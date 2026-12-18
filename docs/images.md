@@ -19,8 +19,9 @@ library never grows. The component and its cache keys belong to the core lane; t
    - **Eviction:** when the band is full, the least recently used shelf that no image drew from in this frame is emptied whole. An
      image used in the current frame is never evicted, so a full pool refuses the newcomer (`images_place` returns NULL). The core
      then draws its placeholder.
-   - **Memory:** the pool's own bookkeeping is about 2 KiB. The texels belong to the driver, like the glyph atlas: on a GPU
-     platform the GPU texture plus its staging copy. They are not counted as library-owned RAM.
+   - **Memory:** the pool's own bookkeeping is about 2 KiB. The texels belong to the driver, like the glyph atlas. With the
+     atlas in its GPU form (`text_atlas_reset(atlas, NULL, side)`), no CPU copy of the page exists: a driver uploads the decoded
+     pixels straight into the slot's area. `images_write` serves the CPU form, which is used by the CPU rasteriser.
 3. **Decode at the size shown, never larger.**
    - `images_fit(source, room)` gives the decode target: the size the image is drawn at, times the scale. It keeps the aspect
      ratio, never enlarges, and stays within the band.

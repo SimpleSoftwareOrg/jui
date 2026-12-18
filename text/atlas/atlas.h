@@ -11,11 +11,11 @@ enum text_atlas_limits {
     text_atlas_side_least = 64,
     text_atlas_side_most = 2048,
     text_atlas_texel_bytes = 4,
-    text_atlas_glyph_capacity = 512,
-    text_atlas_index_capacity = 1024,
+    text_atlas_glyph_capacity = 256,
+    text_atlas_index_capacity = 512,
     text_atlas_shelf_capacity = 64,
     text_atlas_face_capacity = 16,
-    text_atlas_tile_bytes = msdf_texel_capacity * msdf_channels,
+    text_atlas_staging_bytes = 10240,
     text_atlas_em_texels = 32,
     text_atlas_range_texels = 4,
     text_atlas_plane_unit = 1024
@@ -41,11 +41,20 @@ struct text_atlas_shelf {
     uint32_t used;
 };
 
+_Static_assert(text_atlas_staging_bytes <= sizeof(struct msdf_shape), "a tile is staged in the shape, which glyph_render reads before it writes");
+
+struct text_atlas_upload {
+    struct render_area area;
+    const uint8_t *texels;
+    int32_t stride;
+};
+
 struct text_atlas {
     uint8_t *texels;
     int32_t side;
     int32_t rows;
-    uint8_t tile[text_atlas_tile_bytes];
+    struct text_atlas_upload upload;
+    bool pending;
     struct glyph_job job;
     struct text_atlas_glyph glyphs[text_atlas_glyph_capacity];
     uint32_t index[text_atlas_index_capacity];
@@ -64,6 +73,7 @@ uint32_t text_atlas_add_face(struct text_atlas *atlas, const struct font_face *f
 const struct text_atlas_glyph *text_atlas_lookup(struct text_atlas *atlas, uint32_t face, uint32_t glyph);
 uint32_t text_atlas_step(struct text_atlas *atlas, uint32_t budget);
 void text_atlas_next_frame(struct text_atlas *atlas);
+bool text_atlas_take_upload(struct text_atlas *atlas, struct text_atlas_upload *upload);
 bool text_atlas_take_dirty(struct text_atlas *atlas, struct render_area *area);
 struct render_atlas text_atlas_view(const struct text_atlas *atlas);
 

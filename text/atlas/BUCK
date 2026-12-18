@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "atlas",
-    srcs = ["src/atlas.c", "src/index.c", "src/shelves.c"],
+    srcs = ["src/atlas.c", "src/index.c", "src/shelves.c", "src/tiles.c"],
     headers = ["atlas.h", "src/internal.h"],
     exported_deps = ["//render:render", "//text/glyph:glyph"],
     visibility = ["PUBLIC"],
