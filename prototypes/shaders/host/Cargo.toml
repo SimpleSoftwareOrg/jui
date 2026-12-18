@@ -1,0 +1,15 @@
+[package]
+name = "simple-ui-host"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+wgpu = { version = "31", default-features = false, features = ["vulkan", "wgsl", "std"] }
+pollster = "0.4"
+png = "0.18"
+bytemuck = { version = "1", features = ["derive"] }
+
+[profile.release]
+debug = false
+overflow-checks = true
