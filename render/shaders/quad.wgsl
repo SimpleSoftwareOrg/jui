@@ -30,6 +30,7 @@ struct Varyings {
 
 const KIND_SHADOW: f32 = 1.0;
 const KIND_GLYPH: f32 = 2.0;
+const KIND_IMAGE: f32 = 3.0;
 const KIND_HALF: f32 = 0.5;
 
 @vertex
@@ -134,9 +135,20 @@ fn shadow_colour(pixel: vec2<f32>, in: Varyings) -> vec4<f32> {
     return premultiply(in.fill) * shadow_coverage(delta, half_size, in.radii.x, in.params.z);
 }
 
-fn glyph_colour(pixel: vec2<f32>, in: Varyings) -> vec4<f32> {
+fn texture_point(pixel: vec2<f32>, in: Varyings) -> vec2<f32> {
     let fraction = (pixel - in.rect.xy) / in.rect.zw;
-    let texel = textureSampleLevel(glyph_atlas, glyph_sampler, mix(in.extra.xy, in.extra.zw, fraction), 0.0);
+    return mix(in.extra.xy, in.extra.zw, fraction);
+}
+
+fn image_colour(pixel: vec2<f32>, in: Varyings) -> vec4<f32> {
+    let half_size = in.rect.zw * 0.5;
+    let distance = rounded_rect_distance(pixel - in.rect.xy - half_size, half_size, in.radii);
+    let texel = textureSampleLevel(glyph_atlas, glyph_sampler, texture_point(pixel, in), 0.0);
+    return texel * (in.fill.a * coverage(distance));
+}
+
+fn glyph_colour(pixel: vec2<f32>, in: Varyings) -> vec4<f32> {
+    let texel = textureSampleLevel(glyph_atlas, glyph_sampler, texture_point(pixel, in), 0.0);
     let distance = median_of_three(texel.rgb);
     return premultiply(in.fill) * clamp((distance - 0.5) * in.params.z + 0.5, 0.0, 1.0);
 }
@@ -146,7 +158,9 @@ fn quad_fragment(in: Varyings) -> @location(0) vec4<f32> {
     let pixel = in.position.xy;
     let inside = pixel.x >= in.clip.x && pixel.y >= in.clip.y && pixel.x < in.clip.z && pixel.y < in.clip.w;
     var colour: vec4<f32>;
-    if in.params.x > KIND_GLYPH - KIND_HALF {
+    if in.params.x > KIND_IMAGE - KIND_HALF {
+        colour = image_colour(pixel, in);
+    } else if in.params.x > KIND_GLYPH - KIND_HALF {
         colour = glyph_colour(pixel, in);
     } else if in.params.x > KIND_SHADOW - KIND_HALF {
         colour = shadow_colour(pixel, in);

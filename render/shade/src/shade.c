@@ -141,13 +141,27 @@ static void shadow_colour(const struct render_instance *instance, struct shade_p
     premultiplied(instance->fill, shade_shadow_coverage(delta, half_size, instance->radii[0], instance->params[render_param_scale]), colour);
 }
 
-static void glyph_colour(const struct render_instance *instance, const struct render_atlas *atlas, struct shade_point pixel, float *colour) {
+static struct shade_point texture_point_of(const struct render_instance *instance, struct shade_point pixel) {
     float fraction_across = (pixel.across - instance->rect[render_left]) / instance->rect[render_width];
     float fraction_down = (pixel.down - instance->rect[render_top]) / instance->rect[render_height];
     const float *extra = instance->extra;
     struct shade_point texture_point = {mixed(extra[render_left], extra[render_right], fraction_across),
                                         mixed(extra[render_top], extra[render_bottom], fraction_down)};
-    float distance = shade_glyph_distance(atlas, texture_point);
+    return texture_point;
+}
+
+static void image_colour(const struct render_instance *instance, const struct render_atlas *atlas, struct shade_point pixel, float *colour) {
+    struct shade_point half_size = {instance->rect[render_width] * half, instance->rect[render_height] * half};
+    struct shade_point local = {pixel.across - instance->rect[render_left] - half_size.across, pixel.down - instance->rect[render_top] - half_size.down};
+    float scale = unit_of(instance->fill[render_alpha]) * shade_coverage(shade_rounded_rect_distance(local, half_size, instance->radii));
+    shade_texel(atlas, texture_point_of(instance, pixel), colour);
+    for (uint32_t index = 0; index < render_colour_size; index++) {
+        colour[index] *= scale;
+    }
+}
+
+static void glyph_colour(const struct render_instance *instance, const struct render_atlas *atlas, struct shade_point pixel, float *colour) {
+    float distance = shade_glyph_distance(atlas, texture_point_of(instance, pixel));
     float value = (distance - half) * instance->params[render_param_scale] + half;
     premultiplied(instance->fill, smaller(larger(value, 0.0f), 1.0f), colour);
 }
@@ -164,7 +178,9 @@ void shade_instance(const struct render_instance *instance, const struct render_
     if (!inside_clip(instance, pixel)) {
         return;
     }
-    if (instance->params[render_param_kind] > (float)render_kind_glyph - half) {
+    if (instance->params[render_param_kind] > (float)render_kind_image - half) {
+        image_colour(instance, atlas, pixel, colour);
+    } else if (instance->params[render_param_kind] > (float)render_kind_glyph - half) {
         glyph_colour(instance, atlas, pixel, colour);
     } else if (instance->params[render_param_kind] > (float)render_kind_shadow - half) {
         shadow_colour(instance, pixel, colour);

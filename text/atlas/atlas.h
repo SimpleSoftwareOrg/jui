@@ -44,6 +44,7 @@ struct text_atlas_shelf {
 struct text_atlas {
     uint8_t *texels;
     int32_t side;
+    int32_t rows;
     uint8_t tile[text_atlas_tile_bytes];
     struct glyph_job job;
     struct text_atlas_glyph glyphs[text_atlas_glyph_capacity];
@@ -58,6 +59,7 @@ struct text_atlas {
 };
 
 bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side);
+struct render_area text_atlas_reserve(struct text_atlas *atlas, int32_t rows);
 uint32_t text_atlas_add_face(struct text_atlas *atlas, const struct font_face *face);
 const struct text_atlas_glyph *text_atlas_lookup(struct text_atlas *atlas, uint32_t face, uint32_t glyph);
 uint32_t text_atlas_step(struct text_atlas *atlas, uint32_t budget);

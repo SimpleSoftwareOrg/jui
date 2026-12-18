@@ -24,6 +24,7 @@ static const struct scene_golden goldens[scenes_count] = {
     {scenes_shadows, 5, 0x75773b02e3b94c1au, 0xf05af806c35b82f5u},
     {scenes_field_glyphs, 3, 0x14f9c9c3fa045c81u, 0x8bb521badc50c255u},
     {scenes_fractional, 2, 0xcf9b146da55607cdu, 0xc6a03322577ef807u},
+    {scenes_images, 4, 0x62d5ef0246157ee2u, 0x042f2a127ac53b2du},
 };
 
 static void every_scene_matches_its_golden(ctest_t *test) {

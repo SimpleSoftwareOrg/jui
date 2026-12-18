@@ -140,6 +140,31 @@ static void glyph_needs_an_atlas(ctest_t *test) {
     CHECK_EQ_U64(test, list.count, 0);
 }
 
+static void image_maps_texels_and_opacity(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {640, 640, 1280, 640};
+    struct render_image_style style = {{16, 8, 32, 16}, {64 * 30, 0, 0, 0}, 128};
+    CHECK(test, render_list_image(&list, &area, &style));
+    CHECK(test, storage[0].params[0] == 3.0f);
+    const float uv[4] = {0.25f, 0.25f, 0.75f, 0.75f};
+    uint32_t matching = 0;
+    for (uint32_t index = 0; index < 4; index++) {
+        matching += storage[0].extra[index] == uv[index] ? 1 : 0;
+    }
+    CHECK_EQ_U64(test, matching, 4);
+    CHECK(test, storage[0].radii[0] == 5.0f && storage[0].radii[1] == 0.0f);
+    CHECK(test, storage[0].fill[0] == 255 && storage[0].fill[3] == 128);
+}
+
+static void image_needs_an_atlas(ctest_t *test) {
+    struct render_area area = {640, 640, 1280, 640};
+    struct render_image_style style = {{16, 8, 32, 16}, {0, 0, 0, 0}, 255};
+    struct render_list bare;
+    const struct render_surface no_atlas = {200, 100, 0, 0};
+    render_list_reset(&bare, storage, 4, &no_atlas);
+    CHECK(test, !render_list_image(&bare, &area, &style));
+}
+
 static void digest_follows_content(ctest_t *test) {
     struct render_list list = fresh_list(4);
     struct render_area area = {0, 0, 640, 640};
@@ -165,4 +190,6 @@ CTEST_SUITE("render_list",
             { "shadow_without_blur_is_a_box", shadow_without_blur_is_a_box },
             { "glyph_maps_texels_to_uv", glyph_maps_texels_to_uv },
             { "glyph_needs_an_atlas", glyph_needs_an_atlas },
+            { "image_maps_texels_and_opacity", image_maps_texels_and_opacity },
+            { "image_needs_an_atlas", image_needs_an_atlas },
             { "digest_follows_content", digest_follows_content })
