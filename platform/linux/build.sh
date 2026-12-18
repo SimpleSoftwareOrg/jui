@@ -2,7 +2,7 @@
 # platform/linux/build.sh: builds jui-linux, the Linux driver (#23): its own Wayland wire client (no libwayland), xdg-shell with
 # JUI-drawn decorations, fractional scale through wp_viewporter, pointer, keyboard through xkbcommon (keymap, compose for dead
 # keys), IME through text-input-v3, and frames drawn by the CPU rasteriser into wl_shm buffers. The Buck2 toolchain has no
-# xkbcommon, so this builds outside Buck2 with the machine's C compiler (CC, default cc) against libxkbcommon.so.0; its headers
+# xkbcommon, so this builds outside Buck2 with clang (CC; text/msdf uses clang builtins) against libxkbcommon.so.0; its headers
 # come from the pinned upstream tag, fetched into JUI_RENDER_CACHE (XKBCOMMON_INCLUDE overrides). The protocol XML that
 # wayland/src/opcodes.h is generated from is fetched there too, and checked. Output: JUI_RENDER_CACHE/linux/jui-linux.
 set -euo pipefail
@@ -60,6 +60,6 @@ vulkan_include="${VULKAN_INCLUDE:-$(JUI_RENDER_CACHE="$cache" "$here/vulkan/buil
 sources=("$root/render/src/list.c" "$root/render/shade/src/"*.c "$root/render/raster/src/raster.c" "$root/text/"*/src/*.c
   "$here/wayland/src/"*.c "$here/app/src/"*.c "$here/vulkan/src/device.c" "$here/vulkan/src/resources.c" "$here/vulkan/src/pipeline.c"
   "$here/vulkan/src/frame.c" "$here/vulkan/src/variant_plain.c")
-"${CC:-cc}" -std=c17 -O2 -ffp-contract=off -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings -I "$root" -I "$here/wayland" -I "$here/wayland/src" \
+"${CC:-clang}" -std=c17 -O2 -ffp-contract=off -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings -I "$root" -I "$here/wayland" -I "$here/wayland/src" \
   -I "$here/vulkan" -I "$here/vulkan/src" -I "$out/gen" -I "$vulkan_include" "${sources[@]}" -o "$out/jui-linux" -l:libxkbcommon.so.0 -l:libvulkan.so.1 -lm
 echo "build: $out/jui-linux"
