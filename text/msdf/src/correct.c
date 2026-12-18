@@ -39,8 +39,8 @@ static void protect_pair(struct msdf_tile *tile, int32_t first_index, int32_t se
             second_hits = second_hits || second[channel] != second_median;
         }
     }
-    tile->guarded[first_index] = tile->guarded[first_index] || first_hits;
-    tile->guarded[second_index] = tile->guarded[second_index] || second_hits;
+    bit_put(tile->guarded, first_index, bit_get(tile->guarded, first_index) || first_hits);
+    bit_put(tile->guarded, second_index, bit_get(tile->guarded, second_index) || second_hits);
 }
 
 static void protect_texel_edges(struct msdf_tile *tile, int32_t column, int32_t row) {
@@ -70,7 +70,7 @@ static void protect_edges(struct msdf_tile *tile) {
 
 static void protect_texel(struct msdf_tile *tile, int32_t column, int32_t row) {
     if (column >= 0 && row >= 0 && column < tile->width && row < tile->height) {
-        tile->guarded[row * tile->width + column] = true;
+        bit_put(tile->guarded, row * tile->width + column, true);
     }
 }
 
@@ -91,19 +91,19 @@ static void protect_corners(const struct msdf_shape *shape, struct msdf_tile *ti
 }
 
 static void mark_all(struct msdf_tile *tile, bool guarded) {
+    if (!guarded) {
+        bits_clear(tile->flagged);
+        bits_clear(tile->guarded);
+        return;
+    }
     for (int32_t index = 0; index < tile->width * tile->height; index++) {
-        if (guarded) {
-            tile->guarded[index] = true;
-        } else {
-            tile->flagged[index] = false;
-            tile->guarded[index] = false;
-        }
+        bit_put(tile->guarded, index, true);
     }
 }
 
 static void apply_errors(struct msdf_tile *tile) {
     for (int32_t index = 0; index < tile->width * tile->height; index++) {
-        if (tile->flagged[index]) {
+        if (bit_get(tile->flagged, index)) {
             float *texel = tile->field + index * msdf_channels;
             float median = median_texel(texel);
             texel[channel_red] = median;

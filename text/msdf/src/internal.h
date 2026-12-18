@@ -99,6 +99,25 @@ static inline float median_texel(const float *texel) {
     return median_of(texel[channel_red], texel[channel_green], texel[channel_blue]);
 }
 
+enum msdf_bits { bit_word_shift = 5, bit_word_mask = msdf_word_bits - 1 };
+
+static inline bool bit_get(const uint32_t *bits, int32_t index) {
+    uint32_t place = (uint32_t)index;
+    return ((bits[place >> bit_word_shift] >> (place & bit_word_mask)) & 1u) != 0;
+}
+
+static inline void bit_put(uint32_t *bits, int32_t index, bool value) {
+    uint32_t place = (uint32_t)index;
+    uint32_t mask = 1u << (place & bit_word_mask);
+    bits[place >> bit_word_shift] = value ? bits[place >> bit_word_shift] | mask : bits[place >> bit_word_shift] & ~mask;
+}
+
+static inline void bits_clear(uint32_t *bits) {
+    for (uint32_t word = 0; word < msdf_flag_words; word++) {
+        bits[word] = 0;
+    }
+}
+
 double msdf_cube_root(double value);
 void msdf_solve_quadratic(double square_factor, double linear_factor, double constant, double roots[quadratic_roots]);
 void msdf_solve_cubic(const double factors[cubic_roots], double roots[cubic_roots]);

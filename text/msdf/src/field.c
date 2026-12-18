@@ -116,40 +116,45 @@ static void invert_texel(float *texel) {
 }
 
 static bool match_row(const struct msdf_shape *shape, struct msdf_tile *tile, int32_t row) {
-    int8_t *match = tile->sign_match + row * tile->width;
+    int32_t first = row * tile->width;
     bool ambiguous = false;
     msdf_row_crossings(shape, tile, (double)row + unit_half);
     for (int32_t column = 0; column < tile->width; column++) {
         float *texel = tile->field + (row * tile->width + column) * msdf_channels;
         bool filled = is_filled(tile, (double)column + unit_half);
         float median = median_texel(texel);
-        match[column] = 0;
-        if (median == field_half) {
-            ambiguous = true;
-        } else if ((median > field_half) != filled) {
+        bool flipped = median != field_half && (median > field_half) != filled;
+        ambiguous = ambiguous || median == field_half;
+        bit_put(tile->decided, first + column, median != field_half);
+        bit_put(tile->inverted, first + column, flipped);
+        if (flipped) {
             invert_texel(texel);
-            match[column] = -1;
-        } else {
-            match[column] = 1;
         }
     }
     return ambiguous;
 }
 
+static int32_t vote_of(const struct msdf_tile *tile, int32_t index) {
+    if (!bit_get(tile->decided, index)) {
+        return 0;
+    }
+    return bit_get(tile->inverted, index) ? -1 : 1;
+}
+
 static int32_t neighbour_votes(const struct msdf_tile *tile, int32_t column, int32_t row) {
-    const int8_t *match = tile->sign_match + row * tile->width + column;
+    int32_t index = row * tile->width + column;
     int32_t votes = 0;
-    votes += column > 0 ? match[-1] : 0;
-    votes += column < tile->width - 1 ? match[1] : 0;
-    votes += row > 0 ? match[-tile->width] : 0;
-    votes += row < tile->height - 1 ? match[tile->width] : 0;
+    votes += column > 0 ? vote_of(tile, index - 1) : 0;
+    votes += column < tile->width - 1 ? vote_of(tile, index + 1) : 0;
+    votes += row > 0 ? vote_of(tile, index - tile->width) : 0;
+    votes += row < tile->height - 1 ? vote_of(tile, index + tile->width) : 0;
     return votes;
 }
 
 static void resolve_ambiguous(struct msdf_tile *tile) {
     for (int32_t row = 0; row < tile->height; row++) {
         for (int32_t column = 0; column < tile->width; column++) {
-            if (tile->sign_match[row * tile->width + column] == 0 && neighbour_votes(tile, column, row) < 0) {
+            if (!bit_get(tile->decided, row * tile->width + column) && neighbour_votes(tile, column, row) < 0) {
                 invert_texel(tile->field + (row * tile->width + column) * msdf_channels);
             }
         }

@@ -77,7 +77,7 @@ static void gpu_form_waits_for_each_upload(ctest_t *test) {
 }
 
 static void atlas_fits_a_small_budget(ctest_t *test) {
-    CHECK(test, sizeof(struct text_atlas) < 90000);
+    CHECK(test, sizeof(struct text_atlas) < 72000);
     CHECK(test, text_atlas_staging_bytes <= 16384);
 }
 
