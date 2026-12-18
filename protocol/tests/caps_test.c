@@ -238,6 +238,15 @@ static void fill_flat_path_bytes(uint32_t value) {
     input_put("}}\n");
 }
 
+static void fill_template_depth(uint32_t value) {
+    input_put(update_start);
+    input_put("{\"id\":\"p\",\"component\":\"T\",\"t\":{\"@call\":\"formatString\",\"args\":{\"value\":\"");
+    input_repeat("${", value + 1);
+    input_put("x");
+    input_repeat("}", value + 1);
+    input_put("\"}}}]}}\n");
+}
+
 typedef void (*CapFill)(uint32_t value);
 
 typedef struct {
@@ -271,6 +280,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_data_path_bytes, fill_data_path_bytes, "/path", true},
     {protocol_limit_list_index, fill_list_index, "/path", true},
     {protocol_limit_flat_path_bytes, fill_flat_path_bytes, "/path", true},
+    {protocol_limit_template_depth, fill_template_depth, "/components/0/t/args/value", true},
 };
 
 static char needle[2048];

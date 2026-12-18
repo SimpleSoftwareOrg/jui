@@ -206,6 +206,16 @@ It is a stack machine. Every op pushes exactly one value. A checked program leav
 With `constant_only` it also refuses `path`, `call`, `index`, `component` and `concat`. That is the form of an action payload: a
 value tree.
 
+**Templates.** Core's `formatString` returns its `value` argument as it is, so the protocol compiles the `${...}` template of a
+`formatString` call's literal `value` into ops (`protocol/src/template.c`), with the grammar of the reference expression
+parsers. Literal text becomes `string`, `\${` the text `${`, a `${path}` (absolute or relative) `path`, a quoted string,
+number, `true`, `false` or `null` its constant, and a call `name(arg: value, ...)` an `object` of its named arguments and a
+`call`. A call inside a template has no `catalogId` of its own: it gets the catalog slot of the enclosing `formatString` call
+and its function slot there, and it is checked like any other call. `${@index()}` and `${@index(offset: n)}` become `index`.
+The parts are joined by one `concat`; a template that is one literal stays a `string`. Templates nest at most 16 levels
+(`templateDepth` of `docs/limits.md`); a malformed template is refused with `EXPRESSION_ERROR` at the path of `value`.
+As elsewhere, a non-ASCII byte counts as an identifier character in a template (`docs/limits.md`).
+
 **Who does what.** The protocol lane writes the compiler: A2UI values and `${...}` templates go in, programs come out (#13, #94).
 The core lane writes the interpreter and the functions. Each side reads the other's work only through this table and this page.
 Evaluation errors, a recursion limit for instance, go back as `error` records with the A2UI code.

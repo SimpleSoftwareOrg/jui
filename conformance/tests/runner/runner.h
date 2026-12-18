@@ -14,7 +14,8 @@ enum {
 
 enum {
     action_messages = 0,
-    action_data = 1
+    action_data = 1,
+    action_capabilities = 2
 };
 
 enum {
@@ -100,6 +101,7 @@ typedef struct {
     const char *initial;
     const char *const *watch;
     uint32_t watch_count;
+    const char *capabilities;
 } ConformanceCase;
 
 typedef struct {

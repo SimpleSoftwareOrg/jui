@@ -153,6 +153,18 @@ static uint32_t run_message_case(const ConformanceCase *test_case) {
     return outcome;
 }
 
+static uint32_t run_capabilities_case(const ConformanceCase *test_case) {
+    static uint8_t line[protocol_error_line_bytes];
+    ProtocolConfig config = {test_case->strict, test_case->catalogs, test_case->catalog_count};
+    uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
+    size_t expected = strlen(test_case->capabilities);
+    line[length] = 0;
+    if (length < expected || memcmp(line, test_case->capabilities, expected) != 0) {
+        return runner_fail("capabilities mismatch: ", (const char *)line);
+    }
+    return outcome_pass;
+}
+
 static uint32_t run_case(const ConformanceCase *test_case) {
     if (test_case->status != case_run) {
         runner_say(test_case->reason != NULL ? test_case->reason : "");
@@ -161,7 +173,7 @@ static uint32_t run_case(const ConformanceCase *test_case) {
     if (test_case->action == action_data) {
         return runner_data_case(test_case);
     }
-    return run_message_case(test_case);
+    return test_case->action == action_capabilities ? run_capabilities_case(test_case) : run_message_case(test_case);
 }
 
 void runner_run(const ConformanceCase *test_case, ConformanceVerdict *verdict) {

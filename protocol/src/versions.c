@@ -11,15 +11,27 @@ typedef struct {
     VersionCommit commit;
 } VersionEntry;
 
-enum { version_count = 1, version_major_one = 1 };
+enum { version_count = 1, version_major_one = 1, major_digits = 4, decimal_base = 10 };
 
 static const VersionEntry versions[version_count] = {
     {"1.0", version_major_one, commit_version_one},
 };
 
+static uint32_t major_of(const ProtocolText *text) {
+    uint32_t major = 0;
+    uint32_t place = 0;
+    while (place < text->length && place < major_digits && text->bytes[place] >= '0' && text->bytes[place] <= '9') {
+        major = major * decimal_base + (uint32_t)text->bytes[place] - '0';
+        place++;
+    }
+    bool dotted = place > 0 && place < text->length && text->bytes[place] == '.';
+    return dotted ? major : RECORDS_NONE;
+}
+
 uint32_t version_find(const ProtocolText *text) {
+    uint32_t major = major_of(text);
     for (uint32_t i = 0; i < version_count; i++) {
-        if (text_is(text, versions[i].name)) {
+        if (versions[i].major == major && text_is(text, versions[i].name)) {
             return i;
         }
     }

@@ -36,7 +36,7 @@ static const ConformanceStep error_steps[] = {{missing_text, 1, &validation, NUL
 static const ConformanceStep category_steps[] = {{missing_text, 1, &catalog, NULL, 0}};
 
 static ConformanceCase message_case(const ConformanceStep *steps, uint32_t count) {
-    ConformanceCase test_case = {"suite", "case", action_messages, case_run, NULL, true, catalogs, 1, steps, NULL, count, NULL, NULL, 0};
+    ConformanceCase test_case = {"suite", "case", action_messages, case_run, NULL, true, catalogs, 1, steps, NULL, count, NULL, NULL, 0, NULL};
     return test_case;
 }
 
@@ -78,7 +78,7 @@ static void data_cases_watch_values(ctest_t *test) {
     ConformanceCase test_case = {"data", "case", action_data, case_run, NULL, false, NULL, 0, NULL, data_steps, 5,
                                  "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"data-model\",\"catalogId\":\"data-model\","
                                  "\"dataModel\":{\"a\":1,\"b\":true,\"l\":[]}}}",
-                                 watched, 2};
+                                 watched, 2, NULL};
     runner_run(&test_case, &verdict);
     CHECK_EQ_STR(test, verdict.text, "");
     CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
@@ -86,7 +86,7 @@ static void data_cases_watch_values(ctest_t *test) {
 
 static void skipped_cases_keep_their_reason(ctest_t *test) {
     ConformanceCase test_case = {"suite", "case", action_messages, case_skipped, "protocol version 0.9", false, NULL, 0, NULL, NULL, 0,
-                                 NULL, NULL, 0};
+                                 NULL, NULL, 0, NULL};
     runner_run(&test_case, &verdict);
     CHECK_EQ_U64(test, verdict.outcome, outcome_skipped);
     CHECK_EQ_STR(test, verdict.text, "protocol version 0.9");

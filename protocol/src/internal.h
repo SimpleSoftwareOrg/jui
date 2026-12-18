@@ -308,6 +308,8 @@ const char *legacy_envelope(const Protocol *protocol, const ProtocolText *key);
 uint32_t metadata_check(Protocol *protocol);
 uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t count, RecordsOp *call);
 uint32_t references_convert(Protocol *protocol);
+bool template_wanted(const ProtocolText *text);
+uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t catalog);
 
 uint32_t data_begin(Protocol *protocol, const JsonEvent *event);
 uint32_t data_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);

@@ -126,6 +126,7 @@ so a cap added to the table without a test fails the suite. The same table is ad
 | `dataPathBytes` | 512 bytes | `protocol_data_path_cap` | `DATA_ERROR` | Path exceeds the path cap | the `path` of `updateDataModel` |
 | `listIndex` | 4,095 | `protocol_list_index_cap` | `DATA_ERROR` | List index exceeds the list index cap | a list index on write |
 | `flatPathBytes` | 4,096 bytes | `protocol_flat_path_cap` | `DATA_ERROR` | Data path exceeds the flat path cap | the flattened path of one data-model value, as the records carry it |
+| `templateDepth` | 16 levels | `protocol_template_depth_cap` | `EXPRESSION_ERROR` | formatString nesting exceeds the depth cap | nested `${...}` and calls in one `formatString` template, compiled by the protocol |
 
 How the caps meet:
 
@@ -170,14 +171,14 @@ member is a capability name of the table above with its value as a JSON number.
 ## RAM
 
 `sizeof(Protocol)` is 656,520 bytes on x86-64 and 656,464 bytes on wasm32. The protocol's wasm module (`protocol_wasm32` in
-`budgets.json`) owns 748,002 bytes of static data: the `Protocol` struct, the glue's inbox and outbox buffers and the 2,875
-bytes of basic catalog tables. That is 293 KiB under the 1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB
-stack, 229 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
+`budgets.json`) owns 749,860 bytes of static data: the `Protocol` struct, the glue's inbox and outbox buffers and the 2,875
+bytes of basic catalog tables. That is 292 KiB under the 1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB
+stack, 228 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
 (172 KiB), the component slots with their id arena (156 KiB) and the record outbox (128 KiB).
 
 ## Not enforced yet
 
 | Spec limit | Why not yet |
 |---|---|
-| Expression depth 100 | The protocol compiles values to programs; evaluation and its depth are core's. |
+| Expression depth 100 | The protocol compiles values to programs; evaluation and its depth are core's. A `formatString` template nests at most 16 levels (`templateDepth`); the reference parsers allow 100. |
 | UAX #31 identifiers | Checked for ASCII letters, digits and `_`; non-ASCII bytes are accepted as identifier characters until a property table lands. |

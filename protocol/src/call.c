@@ -72,21 +72,60 @@ static uint32_t reduce_index(Protocol *protocol, ProtocolFrame *frame, uint32_t 
     return 0;
 }
 
-static void emit_call(Protocol *protocol, const ProtocolFrame *frame, uint32_t count, const RecordsOp *resolved) {
+static uint32_t template_member(const Protocol *protocol, uint32_t count) {
+    const RecordsOp *ops = protocol->scratch;
+    OpMember member = op_member_last(ops, count - 1);
+    for (uint32_t i = 0; i < ops[count - 1].count; i++) {
+        ProtocolText key = {protocol->program.pool + ops[member.key].offset, ops[member.key].length};
+        ProtocolText value = {protocol->program.pool + ops[member.value].offset, ops[member.value].length};
+        bool string = ops[member.value].code == records_op_string && member.start == member.value;
+        if (text_is(&key, "value")) {
+            return string && template_wanted(&value) ? member.value : RECORDS_NONE;
+        }
+        member = op_member_previous(ops, &member);
+    }
+    return RECORDS_NONE;
+}
+
+static void append_ops(RecordsProgramWriter *program, const RecordsOp *ops, uint32_t count) {
+    if (count > records_cap_program_ops - program->op_count) {
+        program->failed = true;
+        return;
+    }
+    memcpy(program->ops + program->op_count, ops, count * sizeof(RecordsOp));
+    program->op_count += count;
+}
+
+static uint32_t place_args(Protocol *protocol, const ProtocolFrame *frame, uint32_t count, const RecordsOp *name) {
+    RecordsProgramWriter *program = &protocol->program;
+    ProtocolText text = {program->pool + name->offset, name->length};
+    uint32_t value = count > 0 && text_is(&text, "formatString") ? template_member(protocol, count) : RECORDS_NONE;
+    uint32_t head = value == RECORDS_NONE ? count : value;
+    memcpy(program->ops + frame->op_start, protocol->scratch, head * sizeof(RecordsOp));
+    program->op_count = frame->op_start + head;
+    if (value == RECORDS_NONE) {
+        return 0;
+    }
+    uint32_t code = template_compile(protocol, &protocol->scratch[value], name->count);
+    append_ops(program, protocol->scratch + value + 1, count - value - 1);
+    return code;
+}
+
+static uint32_t emit_call(Protocol *protocol, const ProtocolFrame *frame, uint32_t count, const RecordsOp *resolved) {
     RecordsProgramWriter *program = &protocol->program;
     RecordsOp name = program->ops[frame->special_key[special_call] + 1];
-    memcpy(program->ops + frame->op_start, protocol->scratch, count * sizeof(RecordsOp));
-    program->op_count = frame->op_start + count;
+    name.code = records_op_call;
+    name.count = resolved->count;
+    name.index = resolved->index;
+    uint32_t code = place_args(protocol, frame, count, &name);
     if (count == 0) {
         records_program_emit(program, records_op_object, 0, 0);
     }
     records_program_text(program, records_op_call, NULL, 0);
     if (!program->failed) {
-        name.code = records_op_call;
-        name.count = resolved->count;
-        name.index = resolved->index;
         program->ops[program->op_count - 1] = name;
     }
+    return code;
 }
 
 uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame) {
@@ -103,8 +142,5 @@ uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame) {
     }
     RecordsOp resolved = {records_op_call, catalog, RECORDS_NONE, 0, 0};
     code = function_resolve(protocol, &text, count, &resolved);
-    if (code == 0) {
-        emit_call(protocol, frame, count, &resolved);
-    }
-    return code;
+    return code == 0 ? emit_call(protocol, frame, count, &resolved) : code;
 }

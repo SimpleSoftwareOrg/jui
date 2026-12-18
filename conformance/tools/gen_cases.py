@@ -47,7 +47,7 @@ SUITES = [
     "url_security_policy",
 ]
 
-SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model"}
+SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities"}
 EVALUATION_SUITES = {"expressions", "functions", "index_function"}
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel"}
 BASIC_PATH = "catalogs/basic/v1/catalog.json"
@@ -295,6 +295,17 @@ def strict_for(case):
     return case["action"] == "validate"
 
 
+def build_capabilities_case(case, record, catalogs):
+    args = case.get("args") or {}
+    expect = case.get("expect") or {}
+    if args.get("includeInlineCatalogs") or args.get("version", "1.0") != "1.0" or set(expect) != {"1.0"}:
+        record.update(status="notimpl", reason="inline catalogs in the renderer capabilities")
+        return record
+    prefix = '{"1.0":' + json.dumps(expect["1.0"], separators=(",", ":"), ensure_ascii=False) + ","
+    record.update(catalogs=catalogs.for_case(case), capabilities=prefix, steps=[], strict=False)
+    return record
+
+
 def build_case(suite, case, catalogs):
     action = case.get("action")
     version = case_version(case)
@@ -308,6 +319,8 @@ def build_case(suite, case, catalogs):
     if suite in EVALUATION_SUITES:
         record.update(status="notimpl", reason="expression and function evaluation is outside the protocol layer")
         return record
+    if action == "get_renderer_capabilities":
+        return build_capabilities_case(case, record, catalogs)
     if action == "data_model":
         steps, reason = build_data_case(case)
         record.update(initial=initial_message(case.get("initial")), watch=case.get("watch") or [])
@@ -436,7 +449,7 @@ class Emitter:
 
     def case(self, record):
         status = {"run": "case_run", "skip": "case_skipped", "notimpl": "case_not_implemented"}[record["status"]]
-        action = "action_data" if record["action"] == "data_model" else "action_messages"
+        action = {"data_model": "action_data", "get_renderer_capabilities": "action_capabilities"}.get(record["action"], "action_messages")
         catalogs, catalog_count, steps, data_steps, step_count, watch, watch_count = "NULL", 0, "NULL", "NULL", 0, "NULL", 0
         initial = "NULL"
         if record["status"] == "run" and record["action"] == "data_model":
@@ -445,6 +458,9 @@ class Emitter:
             watch = self.string_array(record["watch"])
             watch_count = len(record["watch"])
             initial = self.text(record["initial"])
+        elif record["status"] == "run" and record["action"] == "get_renderer_capabilities":
+            catalogs = self.catalogs(record["catalogs"])
+            catalog_count = len(record["catalogs"])
         elif record["status"] == "run":
             catalogs = self.catalogs(record["catalogs"])
             catalog_count = len(record["catalogs"])
@@ -453,7 +469,7 @@ class Emitter:
         return (
             f"{{{c_string(record['suite'])}, {c_string(record['name'])}, {action}, {status}, {c_string(record['reason'])}, "
             f"{'true' if record.get('strict', False) else 'false'}, {catalogs}, {catalog_count}, {steps}, {data_steps}, "
-            f"{step_count}, {initial}, {watch}, {watch_count}}}"
+            f"{step_count}, {initial}, {watch}, {watch_count}, {self.text(record.get('capabilities'))}}}"
         )
 
 

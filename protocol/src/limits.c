@@ -34,4 +34,6 @@ const ProtocolLimit protocol_limits[protocol_limit_count] = {
     [protocol_limit_data_path_bytes] = {"dataPathBytes", protocol_data_path_cap, records_code_data_error, "Path exceeds the path cap"},
     [protocol_limit_list_index] = {"listIndex", protocol_list_index_cap, records_code_data_error, "List index exceeds the list index cap"},
     [protocol_limit_flat_path_bytes] = {"flatPathBytes", protocol_flat_path_cap, records_code_data_error, "Data path exceeds the flat path cap"},
+    [protocol_limit_template_depth] = {"templateDepth", protocol_template_depth_cap, records_code_expression_error,
+                                       "formatString nesting exceeds the depth cap"},
 };

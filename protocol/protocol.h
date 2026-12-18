@@ -29,6 +29,7 @@ enum {
     protocol_special_count = 4,
     protocol_limb_cap = 96,
     protocol_depth_cap = 50,
+    protocol_template_depth_cap = 16,
     protocol_walk_cap = protocol_depth_cap + 2
 };
 
@@ -60,6 +61,7 @@ enum {
     protocol_limit_data_path_bytes,
     protocol_limit_list_index,
     protocol_limit_flat_path_bytes,
+    protocol_limit_template_depth,
     protocol_limit_count
 };
 
