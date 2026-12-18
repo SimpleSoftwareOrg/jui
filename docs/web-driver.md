@@ -1,0 +1,124 @@
+# Web driver
+
+*Ticket #24 · decisions J14, J18 · measurements: [spikes/workers.md](spikes/workers.md), [spikes/wasm-webgpu.md](spikes/wasm-webgpu.md)*
+
+The driver is hand-written JavaScript in [`platform/web/js`](../platform/web/js) (about 11 KiB gz as it is written, no bundler, no framework)
+around the freestanding wasm core. The core never sees the DOM; the DOM never sees a component.
+
+## Parties
+
+| Party | Files | Does |
+|---|---|---|
+| main thread | `main.js`, `input.js`, `keys.js`, `records.js` | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
+| render worker | `render_worker.js`, `render_host.js`, `gpu.js` | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
+| protocol worker | `protocol_worker.js` | the only party that touches JSON: streams a source into binary records, turns action records back out |
+
+`render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
+the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
+request and does not ship.
+
+**WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
+(`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
+(a canvas cannot be handed over once a context exists). No WebGPU at all is an `error` message to the page; WebGL2 is not in 0.1.
+
+## Channel
+
+Three one-way links carry binary records and nothing else: input (main to render), records (protocol to render), actions (render to
+protocol). Each is a SharedArrayBuffer ring when the page is cross-origin isolated (`canShare()`), else a MessagePort with pooled,
+transferred ArrayBuffers. Both sides sit behind the same `openWriter(end).send(bytes)` and `openReader(end).drain(target)`/`arm(callback)`.
+Nothing blocks: readers use `Atomics.waitAsync`, a full writer retries on the next tick. Records are drained once per frame; a reader
+keeps a partial record until the rest arrives and hands the core whole records only.
+
+## Instantiation order (J18)
+
+`render_host.startRender`: compile the core (streaming, in parallel with the adapter request) -> `createMemory` (a
+`WebAssembly.Memory`, shared when isolated, if and only if the core imports `env.memory`; the `c_wasm` rule today links its own fixed
+memory) -> instantiate the core -> (0.3) packages into windows of that memory on demand. Packages are not loaded in 0.1.
+
+## ABI between the driver and the core
+
+The core module exports (all integers):
+
+| Export | |
+|---|---|
+| `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
+| `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
+| `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
+| `jui_web_frame()` | one frame; bit 0: the display list was drawn, bit 1: call again next frame (animation) |
+| `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
+
+It has **no imports**. Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
+library, so it builds and is tested on every platform; a `__attribute__((import_name))` would not compile outside wasm). The driver takes
+the buffer after `start`, `accept` and `frame` (`jui_web_commands()`, `jui_web_commands_take()`: fixed rows of five words, operation first,
+pointers into the core's memory valid until the core runs again):
+
+| Operation | Words |
+|---|---|
+| `pipeline` | WGSL source pointer and length (the render lane's `quad.wgsl`, embedded in the core) |
+| `atlas`, `viewport` | glyph atlas texels, width, height (r8unorm); four floats: size and inverse size |
+| `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
+| `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there |
+| `selection` | pointer and length of the selected UTF-8 text. The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
+| `cursor`, `log` | pointer shape (0 default, other pointer); debug text |
+
+A core may also export `jui_web_digest(part)` (0 and 1: the two halves of the display-list digest) for the scenario runner.
+
+The driver writes the `frame` record (time, wall clock, counter) into the core's inbox once per frame, so a log of the inbox replays a run.
+`platform/web/stub` is a small core that implements this ABI against the theme library; the tests run it. The real core replaces it by
+building `//platform/web:jui` with the same exports.
+
+## Input records (main thread)
+
+All records are the platform records of [`records/records.tsv`](../records/records.tsv): 16-byte header (length, kind, flags, sequence,
+cause), fixed fields, text tail by span (offset from the record start), length a multiple of 8. `records.js` writes them; a change of the
+table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
+
+- **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in device pixels (CSS pixels times `devicePixelRatio`),
+  `buttons` and modifiers as DOM, the pointer is captured while pressed.
+- **key**: `keydown`/`keyup` of the hidden textarea. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
+  the index of a named key in `keys.js` (Enter, Backspace, arrows, ...). Printable keys also arrive as a **text** commit through the
+  browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
+- **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end). IME: the textarea sits
+  at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits.
+- **viewport**: width, height in device pixels and scale (percent), sent at start and on every resize (`ResizeObserver`).
+- **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
+- Clipboard: `paste` becomes a text commit; `copy` and `cut` answer with the selection last published by the core, and the key record
+  reaches the core as usual, so a cut deletes there.
+
+The accessibility DOM (parallel nodes, live region) comes with 0.3; the textarea is where it will start.
+
+## Isolation and hosting
+
+Rings need `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`; without them the page runs on
+transfer with the same code and about 25 microseconds more per batch (spike #92). The wasm, the JS and the fonts must be same-origin
+(or CORP-marked) for isolation to work.
+
+## Tests
+
+`platform/web/tests/run.sh` builds the stub, then runs `unit.mjs` (record layout, key codes, whole-record prefix) and `web_test.mjs` in
+headless Chrome on the SwiftShader adapter, never the machine's GPU (the page refuses any other adapter; `LVP_ICD` pins Vulkan to a CPU
+driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
+pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
+commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs it in the `build wasm32` job.
+Not covered, because it needs hardware or another browser: Safari 26, Firefox, a real IME on a phone, real GPUs.
+
+## Scenarios and the gallery
+
+`platform/web/scenario.html` runs a scenario in the driver: it starts the core, streams the scenario's A2UI messages through the protocol
+worker, replays the input script as records (the `time` of each entry is the record time, not the wall clock), and reports
+`{digest, canvas: {hash}, actions, errors}` as `window.scenarioResult`. `tests/scenario_run.mjs` runs scenario files in headless Chrome on
+SwiftShader and checks `expect` (`actionCount`, `actions`, `digest`, `canvasHash`); `SCENARIOS="a.json b.json" tests/run.sh` picks them.
+Input entries: `{"time": us, "pointer": [phase, id, x, y, dx, dy, buttons, modifiers]}`, `"key": [phase, code, modifiers, flags]`,
+`"text": [phase, cursor_start, cursor_end, string]`, `"viewport": [width, height, scale]`; the core lane's scenario format
+(`docs/scenarios.md`, #124) replaces this small one and only `scenario.js` changes.
+
+The gallery (#125) opens through `index.html?core=...&protocol=protocol.wasm&stream=<agent URL>&actions=<agent URL>`: the stream is the
+agent's A2UI JSONL, and each action the render core sends is turned into A2UI `action` JSON by the protocol wasm and POSTed to `actions`;
+the response body is fed back as more messages.
+
+## Matrix axes
+
+`theme/matrix.json` entries carry theme, mode and density, and optionally `axes`: `"scale=100,contrast=normal,motion=full"` (text scale
+in percent, contrast, motion). `resolve.sh` selects by all of them and `ant.awk` refuses an axis value it cannot resolve yet, so text
+scale 200, high contrast and reduced motion (#132) and interaction states (#128) are added to the algorithm, the matrix and the slot list
+without touching the generator.

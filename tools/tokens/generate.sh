@@ -8,14 +8,15 @@ directory="$(dirname "$matrix")"
 mkdir -p "$directory/src"
 ${AWK:-awk} -f "$here/names.awk" -f "$here/header.awk" "$directory/slots.txt" > "$directory/theme_slots.h"
 registry_externs="" registry_rows="" count=0
-while IFS=$'\t' read -r theme mode density; do
+while IFS=$'\t' read -r theme mode density axes; do
   identifier="${theme}_${mode}_${density}"
-  "$here/resolve.sh" "$matrix" "$theme" "$mode" "$density" \
+  [ "$axes" = "scale=100,contrast=normal,motion=full" ] || identifier="${identifier}_$(tr -c 'a-z0-9\n' '_' <<< "$axes")"
+  "$here/resolve.sh" "$matrix" "$theme" "$mode" "$density" "$axes" \
     | ${AWK:-awk} -f "$here/names.awk" -f "$here/mode.awk" -v theme="$theme" -v mode="$mode" -v density="$density" > "$directory/src/$identifier.c"
   registry_externs+="extern const jui_theme_mode jui_theme_$identifier;"$'\n'
   registry_rows+="    &jui_theme_$identifier,"$'\n'
   count=$((count + 1))
-done < <(jq -r '.entries[] | [.theme, .mode, .density] | @tsv' "$matrix")
+done < <(jq -r '.entries[] | [.theme, .mode, .density, (.axes // "scale=100,contrast=normal,motion=full")] | @tsv' "$matrix")
 {
   echo '#include "theme/theme.h"'
   echo

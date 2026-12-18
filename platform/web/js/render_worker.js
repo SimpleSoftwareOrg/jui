@@ -1,0 +1,26 @@
+import { startRender } from './render_host.js';
+
+let state = null;
+
+async function probe() {
+  const adapter = self.navigator && navigator.gpu ? await navigator.gpu.requestAdapter() : null;
+  postMessage({ type: 'probe', gpu: adapter !== null });
+}
+
+async function debugCommand(message) {
+  const debug = await import('./debug.js');
+  postMessage(await debug.run(state, message));
+}
+
+onmessage = ({ data }) => {
+  if (data.type === 'probe') probe();
+  if (data.type === 'start') {
+    startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => { state = started; })
+      .catch((error) => postMessage({ type: 'error', error: String(error.stack || error) }));
+  }
+  if (data.type === 'resize' && state) {
+    state.gpu.context.canvas.width = data.width;
+    state.gpu.context.canvas.height = data.height;
+  }
+  if (data.type === 'debug') debugCommand(data);
+};

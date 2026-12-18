@@ -1,0 +1,36 @@
+#ifndef JUI_PLATFORM_WEB_HOST_HOST_H
+#define JUI_PLATFORM_WEB_HOST_HOST_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+enum {
+    host_command_words = 5,
+    host_command_capacity = 256
+};
+
+enum {
+    host_op_pipeline = 1,
+    host_op_atlas,
+    host_op_viewport,
+    host_op_draw,
+    host_op_ime_area,
+    host_op_selection,
+    host_op_cursor,
+    host_op_log
+};
+
+bool host_pipeline(const uint8_t *source, uint32_t length);
+bool host_atlas(const uint8_t *texels, uint32_t width, uint32_t height);
+bool host_viewport(const float *size_and_inverse);
+bool host_draw(const void *instances, uint32_t count, uint32_t clear);
+bool host_ime_area(int32_t left, int32_t top, int32_t width, int32_t height);
+bool host_selection(const char *text, uint32_t length);
+bool host_cursor(uint32_t code);
+bool host_log(const char *text, uint32_t length);
+
+const uint32_t *host_commands(void);
+uint32_t host_command_count(void);
+void host_commands_clear(void);
+
+#endif

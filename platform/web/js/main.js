@@ -1,0 +1,120 @@
+import { canShare, link, now, openWriter, transferables } from './channel.js';
+import { createInput } from './input.js';
+import { RecordBatch, role } from './records.js';
+
+const defaults = { core: 'jui.wasm', protocol: null, stream: null, actions: null, memory: {}, debug: false, expectAdapter: null, readback: false, renderIn: 'auto' };
+
+function worker(name) {
+  return new Worker(new URL(name, import.meta.url), { type: 'module' });
+}
+
+function once(target, type) {
+  return new Promise((resolve) => {
+    const handler = ({ data }) => { if (data.type === type) { target.removeEventListener('message', handler); resolve(data); } };
+    target.addEventListener('message', handler);
+  });
+}
+
+async function chooseRenderer(render) {
+  render.postMessage({ type: 'probe' });
+  const result = await Promise.race([once(render, 'probe'), new Promise((resolve) => setTimeout(resolve, 10000, { gpu: false }))]);
+  return result.gpu === true;
+}
+
+function sizeOf(canvas) {
+  const scale = self.devicePixelRatio || 1;
+  return [Math.max(1, Math.round(canvas.clientWidth * scale)), Math.max(1, Math.round(canvas.clientHeight * scale))];
+}
+
+function connect(canvas, config, listener) {
+  const shared = canShare();
+  const [inputOut, inputIn] = link(shared);
+  const [recordsOut, recordsIn] = link(shared);
+  const [actionsOut, actionsIn] = link(shared);
+  const sendInput = openWriter(inputOut);
+  const queue = [];
+  const pump = () => {
+    while (queue.length && sendInput.send(queue[0])) queue.shift();
+    if (queue.length) setTimeout(pump, 1);
+  };
+  const input = createInput(canvas, (bytes) => { queue.push(bytes); pump(); });
+  return { shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
+}
+
+function hostMessage(session, data) {
+  const { input, listener } = session;
+  if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height);
+  else if (data.type === 'selection') input.selection(data.text);
+  else if (data.type === 'cursor') input.cursor(data.code === 0 ? 'default' : 'pointer');
+  listener('render', data);
+}
+
+function startProtocol(session) {
+  const protocol = worker('protocol_worker.js');
+  const { recordsOut, actionsIn } = session.ends;
+  protocol.onmessage = ({ data }) => session.listener('protocol', data);
+  protocol.postMessage({ type: 'start', config: session.config, records: recordsOut, actions: actionsIn },
+    transferables(recordsOut, actionsIn));
+  return protocol;
+}
+
+async function startOnMainThread(session, canvas) {
+  const { startRender } = await import('./render_host.js');
+  const { inputIn, recordsIn, actionsOut } = session.ends;
+  return startRender({ canvas, config: session.config, records: recordsIn, input: inputIn, actions: actionsOut },
+    (data) => hostMessage(session, data), (callback) => requestAnimationFrame(callback));
+}
+
+function watchSize(canvas, session, resize) {
+  const observer = new ResizeObserver(() => {
+    const [width, height] = sizeOf(canvas);
+    resize(width, height);
+    session.input.viewport(width, height);
+  });
+  observer.observe(canvas);
+  return observer;
+}
+
+export async function startJui(canvas, options = {}) {
+  const { onMessage, ...rest } = options;
+  const config = { ...defaults, ...rest };
+  for (const key of ['core', 'protocol', 'stream', 'actions']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
+  const listener = onMessage || (() => {});
+  const session = connect(canvas, config, listener);
+  const protocol = startProtocol(session);
+  const render = worker('render_worker.js');
+  const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render));
+  const { inputIn, recordsIn, actionsOut } = session.ends;
+  let resize = () => {};
+  let mainState = null;
+  const waiting = new Map();
+  let debugId = 0;
+  const [width, height] = sizeOf(canvas);
+  canvas.width = width;
+  canvas.height = height;
+  if (inWorker) {
+    const offscreen = canvas.transferControlToOffscreen();
+    render.onmessage = ({ data }) => (data.type === 'debug' ? waiting.get(data.id)(data) : hostMessage(session, data));
+    render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
+      [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
+    resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
+  } else {
+    render.terminate();
+    startOnMainThread(session, canvas).then((state) => { mainState = state; }).catch((error) => listener('render', { type: 'error', error: String(error.stack || error) }));
+    resize = (w, h) => { canvas.width = w; canvas.height = h; };
+  }
+  session.input.hello();
+  session.input.viewport(width, height);
+  const observer = watchSize(canvas, session, resize);
+  const debug = async (message) => {
+    if (inWorker) {
+      return new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ type: 'debug', id, ...message }); });
+    }
+    return (await import('./debug.js')).run(mainState, message);
+  };
+  const inject = (write) => session.input.inject(write);
+  return { debug, inject, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
+    stop: () => { observer.disconnect(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
+}
+
+export { RecordBatch, role };

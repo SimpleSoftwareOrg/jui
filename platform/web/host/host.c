@@ -1,0 +1,67 @@
+#include "platform/web/host/host.h"
+
+#include <string.h>
+
+static uint32_t commands[host_command_capacity][host_command_words];
+static uint32_t command_count;
+
+static bool push(uint32_t operation, uint32_t first, uint32_t second, uint32_t third, uint32_t fourth) {
+    if (command_count >= host_command_capacity) {
+        return false;
+    }
+    uint32_t *row = commands[command_count++];
+    row[0] = operation;
+    row[1] = first;
+    row[2] = second;
+    row[3] = third;
+    row[4] = fourth;
+    return true;
+}
+
+static uint32_t address(const void *pointer) {
+    return (uint32_t)(uintptr_t)pointer;
+}
+
+bool host_pipeline(const uint8_t *source, uint32_t length) {
+    return push(host_op_pipeline, address(source), length, 0, 0);
+}
+
+bool host_atlas(const uint8_t *texels, uint32_t width, uint32_t height) {
+    return push(host_op_atlas, address(texels), width, height, 0);
+}
+
+bool host_viewport(const float *size_and_inverse) {
+    return push(host_op_viewport, address(size_and_inverse), 0, 0, 0);
+}
+
+bool host_draw(const void *instances, uint32_t count, uint32_t clear) {
+    return push(host_op_draw, address(instances), count, clear, 0);
+}
+
+bool host_ime_area(int32_t left, int32_t top, int32_t width, int32_t height) {
+    return push(host_op_ime_area, (uint32_t)left, (uint32_t)top, (uint32_t)width, (uint32_t)height);
+}
+
+bool host_selection(const char *text, uint32_t length) {
+    return push(host_op_selection, address(text), length, 0, 0);
+}
+
+bool host_cursor(uint32_t code) {
+    return push(host_op_cursor, code, 0, 0, 0);
+}
+
+bool host_log(const char *text, uint32_t length) {
+    return push(host_op_log, address(text), length, 0, 0);
+}
+
+const uint32_t *host_commands(void) {
+    return &commands[0][0];
+}
+
+uint32_t host_command_count(void) {
+    return command_count;
+}
+
+void host_commands_clear(void) {
+    command_count = 0;
+}

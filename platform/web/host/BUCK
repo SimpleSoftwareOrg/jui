@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "host",
+    srcs = ["host.c"],
+    headers = ["host.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "host_test", srcs = ["tests/host_test.c"], deps = [":host"])
