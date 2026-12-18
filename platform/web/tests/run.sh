@@ -27,8 +27,10 @@ cp platform/web/tests/atlas/atlas.html platform/web/tests/atlas/atlas.js "$stage
 core="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web:jui)"
 runner="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output \
   --target-platforms toolchains//:linux_release //tools/scenario:runner)"
-mkdir -p "$stage/core"
+release="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs:release)"
+mkdir -p "$stage/core" "$stage/catalogs"
 cp "$(awk '{ print $2 }' <<< "$core")" "$stage/jui.wasm"
+cp "$(awk '{ print $2 }' <<< "$release")"/* "$stage/catalogs/"
 cp platform/web/tests/core/core.html platform/web/tests/core/core.js "$stage/core/"
 tools/fonts/web_fonts.sh "$stage/fonts"
 cp platform/web/index.html platform/web/demo.js platform/web/scenario.html platform/web/scenario.js "$stage/"

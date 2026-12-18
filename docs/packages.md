@@ -78,7 +78,11 @@ The same rule can link the core itself (`window = "core"`), once the core import
  "packages": {"nav": "nav.<hash>.wasm"}, "sha256": {"nav": "<full digest>"}}
 ```
 
-`supportedCatalogIds` is what the client advertises to an agent: Basic, in the core, and every package of the release.
+`supportedCatalogIds` is what the client advertises to an agent: Basic, in the core, and every package of the release. The web page
+(`platform/web/demo.js`) reads the release at `catalogs/manifest.json` next to it unless `?packages=` names another manifest (an empty
+value turns packages off), and the protocol worker sends the A2UI v1.0 `a2uiRendererCapabilities` object,
+`{"1.0": {"supportedCatalogIds": [...]}}`, as a query parameter of that name on the stream request and on every action POST (see
+[web-driver.md](web-driver.md)).
 
 ## Budgets
 

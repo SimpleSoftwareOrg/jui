@@ -1,4 +1,5 @@
 import { now, openReader, openWriter } from './channel.js';
+import { capabilitiesOf, readManifest, withCapabilities } from './packages.js';
 import { recordLength } from './records.js';
 
 const decoder = new TextDecoder();
@@ -62,12 +63,12 @@ async function feedStream(reader) {
 }
 
 async function stream(url, tag) {
-  const firstByte = await feedStream((await fetch(url)).body.getReader());
+  const firstByte = await feedStream((await fetch(withCapabilities(url, state.capabilities))).body.getReader());
   postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: state.exports ? state.exports.proto_failures() : 0 });
 }
 
 async function postAction(url, body) {
-  const reply = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  const reply = await fetch(withCapabilities(url, state.capabilities), { method: 'POST', headers: { 'content-type': 'application/json' }, body });
   if (reply.ok && reply.body) await feedStream(reply.body.getReader());
 }
 
@@ -90,6 +91,7 @@ async function start(message) {
   state.actions = openReader(message.actions);
   state.actionInbox = new Uint8Array(chunkBytes);
   state.actionUrl = message.config.actions;
+  if (message.config.packages) state.capabilities = capabilitiesOf(await readManifest(message.config.packages));
   if (message.config.protocol) {
     const { instance } = await WebAssembly.instantiateStreaming(fetch(message.config.protocol));
     state.exports = instance.exports;
