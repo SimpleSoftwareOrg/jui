@@ -1,0 +1,204 @@
+# CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
+# on the runner itself (.github/ci/local.buckconfig): no farm, no build cache, no Actions cache, no secret. `ci green` is the one check to
+# require. One job per target builds and tests it and measures its budget numbers; `gate` runs the gate's structure check, the house rules
+# and the tests of the repository's own tools; `budget` holds the numbers to budgets.json; on main, `ledger` keeps them on the branch ledger.
+name: ci
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux
+            measure: x86_64
+          - target: wasm32
+            measure: wasm32
+          - target: android
+            measure: arm64_android
+    name: build ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Build and test ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          start=$SECONDS
+          mkdir -p "$RUNNER_TEMP/out"
+          code=0
+          .github/ci/build.sh "$TARGET" "$RUNNER_TEMP/out/$TARGET" 2> "$RUNNER_TEMP/out/$TARGET.err" || code=$?
+          grep -E 'build |Commands:|Network:' "$RUNNER_TEMP/out/$TARGET.err" || true
+          if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/out/$TARGET.err" | head -n 200 || true; fi
+          echo "::notice title=metrics::target=$TARGET build=$((SECONDS - start))s exit=$code"
+          exit "$code"
+      - name: Budget numbers of ${{ matrix.measure }} (tools/budget/measure.sh)
+        env:
+          MEASURE: ${{ matrix.measure }}
+        run: |
+          command -v brotli > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends brotli > /dev/null; }
+          mkdir -p "$RUNNER_TEMP/budget"
+          tools/budget/measure.sh "$MEASURE" "$RUNNER_TEMP/budget/$MEASURE.json" 2> "$RUNNER_TEMP/budget/$MEASURE.err" \
+            || { tail -n 40 "$RUNNER_TEMP/budget/$MEASURE.err"; exit 1; }
+          "$BUCK2" kill > /dev/null 2>&1 || true
+          group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
+          echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: budget-${{ matrix.measure }}
+          path: ${{ runner.temp }}/budget/${{ matrix.measure }}.json
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed-${{ matrix.target }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+          if-no-files-found: ignore
+
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: House rules of the C files (tools/style/check.sh)
+        run: |
+          tools/style/tests/style_test.sh > /dev/null
+          tools/style/check.sh
+      - name: Tests of the budget tools (tools/budget/tests)
+        run: |
+          tools/budget/tests/check_test.sh
+          tools/budget/tests/ledger_test.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: The gate's structure check, no baseline (.github/ci/gate.sh)
+        run: |
+          start=$SECONDS
+          .github/ci/gate.sh
+          echo "gate in $((SECONDS - start)) s"
+
+  budget:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      record: ${{ steps.record.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: budget-*
+          path: ${{ runner.temp }}/fragments
+          merge-multiple: true
+      - name: The record of this commit, and the newest record of main (branch ledger)
+        id: record
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          tools/budget/record.sh "$SHA" "$RUNNER_TEMP"/fragments/*.json > "$RUNNER_TEMP/record.json"
+          jq . "$RUNNER_TEMP/record.json"
+          git fetch -q --depth 1 origin ledger 2> /dev/null && git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/previous.json" || echo "no ledger yet"
+          echo "name=budget-record-$SHA" >> "$GITHUB_OUTPUT"
+      - name: Every number within budgets.json (tools/budget/check.sh); a pull request that raises a budget shows it in its diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            git fetch -q --depth 1 origin "$BASE"
+            if git diff --quiet FETCH_HEAD HEAD -- budgets.json; then echo "budgets.json unchanged in this pull request"
+            else echo "::notice title=budgets::budgets.json changes in this pull request"; git diff FETCH_HEAD HEAD -- budgets.json; fi
+          fi
+          code=0
+          tools/budget/check.sh "$RUNNER_TEMP/record.json" budgets.json "$RUNNER_TEMP/previous.json" > "$RUNNER_TEMP/table.md" || code=$?
+          cat "$RUNNER_TEMP/table.md"
+          { echo "### Budgets (change: against the newest record of main)"; echo; cat "$RUNNER_TEMP/table.md"; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ steps.record.outputs.name }}
+          path: ${{ runner.temp }}/record.json
+          retention-days: 90
+          if-no-files-found: ignore
+
+  ledger:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: budget
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: ledger
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/ci
+            tools/budget
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.budget.outputs.record }}
+          path: ${{ runner.temp }}/record
+      - name: Add this commit's record to the branch ledger (tools/budget/ledger.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/budget/ledger.sh "$RUNNER_TEMP/record/record.json"
+
+  ci-green:
+    name: ci green
+    if: ${{ !cancelled() || github.event_name != 'pull_request' }}
+    needs: [build, gate, budget]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every required job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null

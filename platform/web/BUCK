@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_wasm")
+
+c_wasm(
+    name = "jui",
+    deps = ["//core:core"],
+    exports = ["jui_core_share_of_extent"],
+    stack_bytes = 65536,
+    memory_pages = 2,
+)

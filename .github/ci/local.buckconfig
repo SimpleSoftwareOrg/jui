@@ -1,0 +1,2 @@
+[build]
+  execution_platforms = prelude//platforms:default
