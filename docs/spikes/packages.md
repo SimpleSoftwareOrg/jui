@@ -7,8 +7,8 @@ Chrome 159 headless (SwiftShader flags, no WebGPU use), 5 runs per row, load ave
 ## Answer
 
 **Split the render binary into a core and packages that share the core's linear memory, each package in a fixed
-window assigned at build time (linkage a).** It is the smallest and the fastest of the three linkages, keeps
-every static-memory rule, and needs a 220-byte loader:
+window assigned at build time (linkage a).** It is the smallest of the three linkages, ties with side modules
+for the fastest, keeps every static-memory rule, and needs a 220-byte loader:
 
 - A package costs about **130 bytes of brotli** beyond its own code (its import names). The core pays 430 bytes
   once to export the SDK.
@@ -22,8 +22,8 @@ loader (9.6 KB here). It also adds 2.7 KB per package and costs 24% more per fra
 maps whole 16 KiB pages.
 
 - **Private memories with records (linkage b)** work, but a frame takes 2.1× as long as with windows (2.7× the
-  monolith), and each package is twice as large. They also force the core to answer every question a package might ask before it asks. Keep them for
-  untrusted code, which JUI does not plan to load.
+  monolith), and each package is twice as large. They also force the core to answer every question a package
+  might ask before it asks. Keep them for untrusted code, which JUI does not plan to load.
 - **Position-independent side modules (linkage c)** are a close second on speed. Their size costs more: about
   190 B per package and a 480 B loader. They need a growable table. Keep them as the fallback if packages built
   outside JUI's release (third-party catalogs) ever matter.
