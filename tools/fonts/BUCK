@@ -1,4 +1,34 @@
-load("@gate//rules:c.bzl", "c_test")
+load("@gate//rules:c.bzl", "c_library", "c_test", "c_wasm")
+
+c_library(
+    name = "probe",
+    srcs = ["probe/src/chunks.c", "probe/src/probe.c", "probe/src/samples.c"],
+    headers = ["probe/probe.h", "probe/src/internal.h"],
+    deps = [
+        "//text/layout:layout",
+        "//render/raster:raster",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+        "//tools/fonts/chunks:noto_regular_greek",
+        "//tools/fonts/chunks:noto_semibold_latin",
+        "//tools/fonts/chunks:noto_semibold_cyrillic",
+        "//tools/fonts/chunks:noto_semibold_greek",
+        "//tools/fonts/chunks:roboto_regular_latin",
+        "//tools/fonts/chunks:roboto_regular_cyrillic",
+        "//tools/fonts/chunks:roboto_regular_greek",
+        "//tools/fonts/chunks:roboto_medium_latin",
+        "//tools/fonts/chunks:roboto_medium_cyrillic",
+        "//tools/fonts/chunks:roboto_medium_greek",
+    ],
+)
+
+c_wasm(
+    name = "probe_wasm",
+    deps = [":probe"],
+    exports = ["probe_count", "probe_digest", "probe_expected"],
+    stack_bytes = 65536,
+    memory_pages = 48,
+)
 
 c_test(
     name = "font_test",
@@ -14,19 +44,17 @@ c_test(
 c_test(
     name = "glyph_test",
     srcs = ["tests/glyph_test.c"],
+    deps = [":probe", "//text/glyph:glyph", "//tools/fonts/chunks:noto_regular_latin"],
+)
+
+c_test(
+    name = "text_test",
+    srcs = ["tests/text_test.c"],
     deps = [
-        "//text/glyph:glyph",
+        ":probe",
+        "//text/layout:layout",
         "//tools/fonts/chunks:noto_regular_latin",
         "//tools/fonts/chunks:noto_regular_cyrillic",
         "//tools/fonts/chunks:noto_regular_greek",
-        "//tools/fonts/chunks:noto_semibold_latin",
-        "//tools/fonts/chunks:noto_semibold_cyrillic",
-        "//tools/fonts/chunks:noto_semibold_greek",
-        "//tools/fonts/chunks:roboto_regular_latin",
-        "//tools/fonts/chunks:roboto_regular_cyrillic",
-        "//tools/fonts/chunks:roboto_regular_greek",
-        "//tools/fonts/chunks:roboto_medium_latin",
-        "//tools/fonts/chunks:roboto_medium_cyrillic",
-        "//tools/fonts/chunks:roboto_medium_greek",
     ],
 )

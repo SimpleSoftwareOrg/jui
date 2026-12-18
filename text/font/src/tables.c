@@ -12,6 +12,9 @@ enum {
     location_format_at = 50,
     glyph_count_at = 4,
     metric_count_at = 34,
+    ascender_at = 4,
+    descender_at = 6,
+    line_gap_at = 8,
     head_bytes = 54,
     horizontal_header_bytes = 36,
     profile_bytes = 6,
@@ -72,6 +75,9 @@ static bool read_header_tables(struct font_face *face) {
     face->long_locations = font_read16(face, head + location_format_at) != 0;
     face->glyph_count = font_read16(face, profile + glyph_count_at);
     face->metric_count = font_read16(face, horizontal + metric_count_at);
+    face->ascender = font_signed16(face, horizontal + ascender_at);
+    face->descender = font_signed16(face, horizontal + descender_at);
+    face->line_gap = font_signed16(face, horizontal + line_gap_at);
     return face->units_per_em != 0 && face->metric_count != 0;
 }
 

@@ -1,0 +1,108 @@
+#include "ctest/ctest.h"
+#include "tools/fonts/chunks/noto_regular_cyrillic.h"
+#include "tools/fonts/chunks/noto_regular_greek.h"
+#include "tools/fonts/chunks/noto_regular_latin.h"
+#include "text/layout/layout.h"
+#include "tools/fonts/probe/probe.h"
+
+enum {
+    atlas_side = 256,
+    line_capacity = 8,
+    chunk_count = 12,
+    pixel = 64
+};
+
+static uint8_t atlas_texels[atlas_side * atlas_side * text_atlas_texel_bytes];
+static struct text_atlas atlas;
+static struct font_face faces[3];
+static struct text_font font;
+static struct text_line line_storage[line_capacity];
+static const struct render_colour ink = {20, 24, 32, 255};
+
+static struct text_span span_of(const char *text) {
+    uint32_t length = 0;
+    while (text[length] != 0) {
+        length++;
+    }
+    struct text_span span = {(const uint8_t *)text, length};
+    return span;
+}
+
+static bool open_fonts(void) {
+    bool opened = font_open(&faces[0], noto_regular_latin, (uint32_t)noto_regular_latin_len);
+    opened = font_open(&faces[1], noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len) && opened;
+    opened = font_open(&faces[2], noto_regular_greek, (uint32_t)noto_regular_greek_len) && opened;
+    opened = text_atlas_reset(&atlas, atlas_texels, atlas_side) && opened;
+    font.count = 3;
+    for (uint32_t index = 0; index < font.count; index++) {
+        font.faces[index] = &faces[index];
+        font.atlas_faces[index] = text_atlas_add_face(&atlas, &faces[index]);
+    }
+    return opened;
+}
+
+static const char *const sample_titles[] = {"latin 1x", "latin 2x", "bulgarian 1x", "bulgarian 2x", "greek 1x", "greek 2x", "shared atlas"};
+
+static void every_sample_matches_its_golden(ctest_t *test) {
+    for (uint32_t index = chunk_count; index < probe_count(); index++) {
+        uint64_t digest = probe_digest(index);
+        if (digest != probe_expected(index)) {
+            CHECK_EQ_STR(test, sample_titles[index - chunk_count], "");
+        }
+        CHECK_EQ_U64(test, digest, probe_expected(index));
+    }
+}
+
+static void kerning_tightens_pairs(ctest_t *test) {
+    CHECK(test, open_fonts());
+    struct text_style style = {&font, 48 * pixel, ink};
+    int32_t pair = text_width(&style, span_of("AV"));
+    int32_t apart = text_width(&style, span_of("A")) + text_width(&style, span_of("V"));
+    CHECK(test, pair < apart);
+}
+
+static void caret_and_hit_agree(ctest_t *test) {
+    CHECK(test, open_fonts());
+    struct text_style style = {&font, 16 * pixel, ink};
+    struct text_span word = span_of("café ж");
+    int32_t after_e = text_caret(&style, word, 3);
+    CHECK_EQ_U64(test, text_hit(&style, word, after_e), 3);
+    int32_t mark = text_caret(&style, word, 4);
+    CHECK(test, text_hit(&style, word, mark) != 4);
+    CHECK(test, text_hit(&style, word, mark + 1) != 4);
+    CHECK_EQ_U64(test, text_hit(&style, word, -pixel), 0);
+    CHECK_EQ_U64(test, text_hit(&style, word, text_width(&style, word) + pixel), word.length);
+}
+
+static void wrap_keeps_words(ctest_t *test) {
+    CHECK(test, open_fonts());
+    struct text_style style = {&font, 16 * pixel, ink};
+    struct text_lines lines = {line_storage, line_capacity, 0};
+    struct text_span text = span_of("one two three\nfour");
+    CHECK(test, text_wrap(&style, text, text_width(&style, span_of("one two")) + 1, &lines));
+    CHECK_EQ_U64(test, lines.count, 3);
+    CHECK_EQ_U64(test, lines.items[0].end, 8);
+    CHECK_EQ_U64(test, lines.items[0].width, text_width(&style, span_of("one two")));
+    CHECK_EQ_U64(test, lines.items[1].start, 8);
+    CHECK_EQ_U64(test, lines.items[1].end, 14);
+    CHECK_EQ_U64(test, lines.items[2].start, 14);
+}
+
+static void bad_utf8_is_replaced(ctest_t *test) {
+    const uint8_t bytes[] = {0xC3, 0xA9, 0xE2, 0x82, 0x41, 0xF8, 0xED, 0xA0, 0x80};
+    struct text_span span = {bytes, sizeof bytes};
+    uint32_t offset = 0;
+    CHECK_EQ_U64(test, text_decode(span, &offset), 0xE9);
+    CHECK_EQ_U64(test, text_decode(span, &offset), text_replacement);
+    CHECK_EQ_U64(test, text_decode(span, &offset), 'A');
+    CHECK_EQ_U64(test, text_decode(span, &offset), text_replacement);
+    CHECK_EQ_U64(test, text_decode(span, &offset), text_replacement);
+    CHECK_EQ_U64(test, offset, sizeof bytes);
+}
+
+CTEST_SUITE("text",
+            { "every_sample_matches_its_golden", every_sample_matches_its_golden },
+            { "kerning_tightens_pairs", kerning_tightens_pairs },
+            { "caret_and_hit_agree", caret_and_hit_agree },
+            { "wrap_keeps_words", wrap_keeps_words },
+            { "bad_utf8_is_replaced", bad_utf8_is_replaced })
