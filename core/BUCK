@@ -21,6 +21,7 @@ c_library(
     ],
     deps = [
         "//core/engine:engine",
+        "//core/snapshot:snapshot",
         "//platform/web/host:host",
     ],
     visibility = ["PUBLIC"],

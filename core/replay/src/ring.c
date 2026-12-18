@@ -36,7 +36,7 @@ static void drop_oldest(JuiReplay *replay) {
     replay->header.dropped++;
 }
 
-static bool append(JuiReplay *replay, uint32_t kind, const void *bytes, uint32_t length) {
+bool jui_replay_open(JuiReplay *replay, uint32_t kind, uint32_t length) {
     uint32_t size = jui_replay_entry_bytes + padded(length);
     if (size > jui_replay_ring_bytes) {
         return false;
@@ -44,14 +44,30 @@ static bool append(JuiReplay *replay, uint32_t kind, const void *bytes, uint32_t
     while (jui_replay_ring_bytes - replay->used < size) {
         drop_oldest(replay);
     }
-    uint32_t head[2] = {kind, length};
     static const uint8_t zeros[jui_replay_entry_bytes] = {0};
+    uint32_t head[2] = {kind, length};
     uint32_t position = replay->start + replay->used;
     put(replay, position, head, sizeof head);
-    put(replay, position + jui_replay_entry_bytes, bytes, length);
     put(replay, position + jui_replay_entry_bytes + length, zeros, padded(length) - length);
+    replay->cursor = position + jui_replay_entry_bytes;
     replay->used += size;
     replay->header.entries++;
+    return true;
+}
+
+void jui_replay_put(JuiReplay *replay, const void *bytes, uint32_t length) {
+    if (length == 0) {
+        return;
+    }
+    put(replay, replay->cursor, bytes, length);
+    replay->cursor += length;
+}
+
+static bool append(JuiReplay *replay, uint32_t kind, const void *bytes, uint32_t length) {
+    if (!jui_replay_open(replay, kind, length)) {
+        return false;
+    }
+    jui_replay_put(replay, bytes, length);
     return true;
 }
 
@@ -64,6 +80,8 @@ void jui_replay_init(JuiReplay *replay, uint64_t build) {
     replay->used = 0;
     memset(&replay->pending, 0, sizeof replay->pending);
     replay->boundaries = 0;
+    replay->cursor = 0;
+    replay->actions_seen = 0;
     replay->lost = false;
 }
 

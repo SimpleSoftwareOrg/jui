@@ -161,6 +161,9 @@ typedef struct {
     uint32_t window_next;
     uint64_t action_digest[jui_action_digest_cap];
     uint32_t action_count;
+    uint32_t protocol_sequence;
+    RecordsViewport viewport_record;
+    RecordsPreferences preferences_record;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);

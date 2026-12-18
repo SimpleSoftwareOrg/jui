@@ -1,0 +1,106 @@
+#include "internal.h"
+
+#include <string.h>
+
+static uint32_t slot_of(const JuiEngine *engine, uint32_t row) {
+    return row == jui_row_none ? jui_row_none : jui_component_slot_id(&engine->tables, row);
+}
+
+static uint32_t row_of(const JuiEngine *engine, uint32_t slot) {
+    return slot == jui_row_none ? jui_row_none : jui_component_row(&engine->tables, slot);
+}
+
+static bool kept(const JuiEngine *engine, uint32_t row) {
+    bool live = jui_surface_live(&engine->tables, jui_component_surface(&engine->tables, row));
+    return live && (jui_component_state(&engine->tables, row) != 0 || jui_component_extent(&engine->tables, row) != 0);
+}
+
+static uint32_t kept_rows(const JuiEngine *engine) {
+    uint32_t count = 0;
+    for (uint32_t row = 0; row < jui_row_cap; row++) {
+        count += kept(engine, row) ? 1 : 0;
+    }
+    return count;
+}
+
+static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
+    memset(state, 0, sizeof *state);
+    state->sequence = engine->protocol_sequence;
+    state->surface = engine->surface;
+    state->focus_slot = slot_of(engine, engine->focus.row);
+    state->focus_item = engine->focus.item;
+    state->caret = engine->focus.caret;
+    state->anchor = engine->focus.anchor;
+    state->pressed_slot = slot_of(engine, engine->focus.pressed_row);
+    state->input_cause = engine->input_cause;
+    state->outbox_sequence = engine->writer.sequence;
+    state->window_next = engine->window_next;
+    for (uint32_t i = 0; i < jui_window_cap; i++) {
+        state->windows[i].slot = slot_of(engine, engine->windows[i].row);
+        state->windows[i].first = engine->windows[i].first;
+        state->windows[i].count = engine->windows[i].count;
+    }
+    state->rows = kept_rows(engine);
+}
+
+void snapshot_state(Sink *sink, const JuiEngine *engine) {
+    JuiSnapshotState state;
+    fill_state(engine, &state);
+    state.records = sink->records;
+    if (!jui_replay_open(sink->replay, jui_replay_state, sizeof state + state.rows * sizeof(JuiSnapshotRow))) {
+        sink->whole = false;
+        return;
+    }
+    jui_replay_put(sink->replay, &state, sizeof state);
+    for (uint32_t row = 0; row < jui_row_cap; row++) {
+        JuiSnapshotRow kept_row = {slot_of(engine, row), jui_component_state(&engine->tables, row), jui_component_extent(&engine->tables, row)};
+        if (kept(engine, row)) {
+            jui_replay_put(sink->replay, &kept_row, sizeof kept_row);
+        }
+    }
+}
+
+static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
+    engine->surface = state->surface;
+    engine->focus.row = row_of(engine, state->focus_slot);
+    engine->focus.item = state->focus_item;
+    engine->focus.caret = state->caret;
+    engine->focus.anchor = state->anchor;
+    engine->focus.pressed_row = row_of(engine, state->pressed_slot);
+    engine->input_cause = state->input_cause;
+    engine->protocol_sequence = state->sequence;
+    records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, state->outbox_sequence);
+    engine->action_count = 0;
+    engine->window_next = state->window_next % jui_window_cap;
+    for (uint32_t i = 0; i < jui_window_cap; i++) {
+        engine->windows[i].row = row_of(engine, state->windows[i].slot);
+        engine->windows[i].first = state->windows[i].first;
+        engine->windows[i].count = state->windows[i].count;
+    }
+}
+
+static void restore_row(JuiEngine *engine, const uint8_t *bytes) {
+    JuiSnapshotRow kept_row;
+    memcpy(&kept_row, bytes, sizeof kept_row);
+    uint32_t row = row_of(engine, kept_row.slot);
+    if (row != jui_row_none) {
+        jui_component_set_state(&engine->tables, row, kept_row.state);
+        jui_component_set_extent(&engine->tables, row, kept_row.extent);
+    }
+}
+
+bool snapshot_restore(JuiEngine *engine, JuiBytes bytes) {
+    JuiSnapshotState state;
+    if (bytes.length < sizeof state) {
+        return false;
+    }
+    memcpy(&state, bytes.bytes, sizeof state);
+    if (state.rows > jui_row_cap || bytes.length != sizeof state + state.rows * sizeof(JuiSnapshotRow)) {
+        return false;
+    }
+    restore_focus(engine, &state);
+    for (uint32_t i = 0; i < state.rows; i++) {
+        restore_row(engine, bytes.bytes + sizeof state + i * sizeof(JuiSnapshotRow));
+    }
+    return true;
+}

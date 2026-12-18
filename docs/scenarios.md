@@ -99,14 +99,25 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 `core/replay` keeps what the core cannot read again by itself, in a 64 KiB ring that drops the oldest entries when full:
 
 - a header: format, build hash (records layout hash xor SDK ABI hash), the hash of each catalog slot, the face hashes of the fonts
-  in use (set by the text host through `jui_replay_set_font`), entry and dropped counts;
+  in use (set by the text host through `jui_replay_set_font`; the scenario runner records the seven faces of the theme's family and
+  the icon font), entry and dropped counts;
 - every input record (pointer, key, text, viewport, frame: the only way time, locale and input reach the core) in full;
 - per protocol message, its message number and the sequence range of its records, not the records: the agent's session keeps those;
-- per frame, the display-list digest and whether a surface was created or deleted or an action left since the last frame. These are
-  the snapshot points: a replay restarts at the newest surface or action boundary it holds the protocol messages for.
+- per frame, the display-list digest and whether a surface was created or deleted or an action left since the last frame;
+- **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, the compact current state is written
+  into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live
+  surface as `data_write` records in tree order (sparse arrays with their declared length), and one state entry (last protocol
+  sequence applied, current surface, focus, caret and selection, the scroll offset and measured extent of every component that has
+  one, the visible ranges last reported, the outbox sequence). Components are not in it: they come from the protocol messages, which
+  the agent's session keeps. A snapshot is whole when all its records are still in the ring (the state entry counts them).
 
 Entries are 8-byte aligned: `{kind, length}` then the bytes. `jui_replay_export` writes header plus entries oldest first;
 `jui_replay_next` walks them. The web driver keeps one ring per core (`jui_core_replay`).
+
+**Restarting from a snapshot** (`jui_snapshot_find`, `jui_snapshot_apply`): a fresh core takes the protocol records up to the state's
+sequence from the agent's session, then the snapshot's records and state, then the ring's entries after it, skipping protocol records
+it already has. The runner checks both ways after every scenario: from the start when the ring dropped nothing, and from the newest
+whole snapshot always (and only that way when the ring has dropped its oldest entries). The gallery's snapshot is about 19 KiB.
 
 **Stand-ins until other tickets land**, each replaced without changing a scenario:
 

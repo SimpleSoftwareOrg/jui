@@ -2,7 +2,9 @@
 
 #include "core/replay/replay.h"
 #include "core/host/host.h"
+#include "core/snapshot/snapshot.h"
 #include "runner.h"
+#include "tools/scenario/fonts/fonts.h"
 
 enum {
     plain_scale = 100
@@ -30,6 +32,7 @@ void session_start(const Theme *theme) {
     chosen = *theme;
     jui_engine_init(&engine);
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
+    scenario_fonts_note(&replay, theme->theme);
     unrecorded = 0;
 }
 
@@ -39,8 +42,7 @@ JuiApplyStatus session_apply(JuiBytes record) {
 }
 
 void session_frame(void) {
-    jui_engine_frame(&engine);
-    unrecorded += jui_replay_note_digest(&replay, engine.frame.digest, jui_engine_outbox(&engine).length > 0) ? 0 : 1;
+    jui_snapshot_frame(&engine, &replay);
 }
 
 static uint32_t read_word(const uint8_t *bytes) {
@@ -49,11 +51,18 @@ static uint32_t read_word(const uint8_t *bytes) {
     return word;
 }
 
-static bool in_message(const JuiReplayMessage *message, uint32_t sequence) {
-    return sequence >= message->first && sequence - message->first < message->count;
+typedef struct {
+    uint32_t low;
+    uint32_t high;
+    bool protocol;
+} Wanted;
+
+static bool wanted(const Wanted *range, const RecordsHeader *header) {
+    bool kind = !range->protocol || header->kind < records_kind_pointer;
+    return kind && header->sequence >= range->low && header->sequence <= range->high;
 }
 
-static void apply_batch_part(JuiBytes batch, const JuiReplayMessage *message) {
+static void apply_batch_part(JuiBytes batch, const Wanted *range) {
     uint32_t offset = 0;
     while (offset + records_header_bytes <= batch.length) {
         RecordsHeader header;
@@ -62,14 +71,14 @@ static void apply_batch_part(JuiBytes batch, const JuiReplayMessage *message) {
             return;
         }
         JuiBytes record = {batch.bytes + offset, header.length};
-        if (in_message(message, header.sequence) && jui_engine_apply(&twin, record) != jui_apply_ok) {
+        if (wanted(range, &header) && jui_engine_apply(&twin, record) != jui_apply_ok) {
             twin_refused++;
         }
         offset += header.length;
     }
 }
 
-static void apply_message(JuiBytes steps, const JuiReplayMessage *message) {
+static void apply_steps(JuiBytes steps, const Wanted *range) {
     uint32_t offset = 0;
     while (offset + step_header_bytes <= steps.length) {
         uint32_t tag = read_word(steps.bytes + offset);
@@ -80,9 +89,19 @@ static void apply_message(JuiBytes steps, const JuiReplayMessage *message) {
         }
         JuiBytes payload = {steps.bytes + offset, size};
         if (tag == step_records) {
-            apply_batch_part(payload, message);
+            apply_batch_part(payload, range);
         }
         offset += (size + step_align - 1) / step_align * step_align;
+    }
+}
+
+static uint32_t replayed_after;
+
+static void apply_message(JuiBytes steps, const JuiReplayMessage *message) {
+    uint32_t low = message->first > replayed_after ? message->first : replayed_after + 1;
+    Wanted range = {low, message->count > 0 ? message->first + message->count - 1 : 0, false};
+    if (message->count > 0) {
+        apply_steps(steps, &range);
     }
 }
 
@@ -97,6 +116,9 @@ static bool replay_entry(JuiBytes steps, const JuiReplayEntry *entry, uint32_t *
         apply_message(steps, &message);
         return true;
     }
+    if (entry->kind == jui_replay_snapshot || entry->kind == jui_replay_state) {
+        return true;
+    }
     JuiReplayFrame frame;
     memcpy(&frame, entry->bytes.bytes, sizeof frame);
     jui_engine_frame(&twin);
@@ -108,22 +130,55 @@ static bool replay_entry(JuiBytes steps, const JuiReplayEntry *entry, uint32_t *
     return true;
 }
 
-bool session_verify(JuiBytes steps, const char *directory) {
-    JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
-    JuiReplayHeader header;
-    if (unrecorded > 0 || !jui_replay_header(log, &header) || header.dropped > 0) {
-        return fprintf(stderr, "replay: the recording is incomplete (%u entries dropped)\n", replay.header.dropped) < 0;
-    }
-    jui_engine_init(&twin);
-    if (!session_theme(&chosen)) {
-        return false;
-    }
-    uint32_t offset = 0;
+static bool replay_from(JuiBytes steps, JuiBytes log, uint32_t offset) {
     uint32_t frames = 0;
     JuiReplayEntry entry;
     bool same = true;
     while (same && jui_replay_next(log, &offset, &entry)) {
         same = replay_entry(steps, &entry, &frames);
     }
-    return same && runner_save(directory, "replay.log", log);
+    return same;
+}
+
+static bool fresh_twin(void) {
+    jui_engine_init(&twin);
+    replayed_after = 0;
+    return session_theme(&chosen);
+}
+
+static bool restore_snapshot(JuiBytes steps, JuiBytes log, uint32_t *offset, const JuiSnapshotState *state) {
+    Wanted before = {0, state->sequence, true};
+    apply_steps(steps, &before);
+    replayed_after = state->sequence;
+    JuiReplayEntry entry;
+    bool applied = jui_replay_next(log, offset, &entry);
+    while (applied && entry.kind == jui_replay_snapshot) {
+        applied = jui_snapshot_apply(&twin, &entry) && jui_replay_next(log, offset, &entry);
+    }
+    return applied && jui_snapshot_apply(&twin, &entry);
+}
+
+static bool verify_snapshot(JuiBytes steps, JuiBytes log, bool needed) {
+    uint32_t offset = 0;
+    JuiSnapshotState state;
+    if (!jui_snapshot_find(log, &offset, &state)) {
+        return !needed || fprintf(stderr, "replay: the ring dropped entries and holds no whole snapshot\n") < 0;
+    }
+    if (!fresh_twin() || !restore_snapshot(steps, log, &offset, &state)) {
+        return fprintf(stderr, "replay: the newest snapshot does not restore\n") < 0;
+    }
+    return replay_from(steps, log, offset) || fprintf(stderr, "replay: from the newest snapshot\n") < 0;
+}
+
+bool session_verify(JuiBytes steps, const char *directory) {
+    JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
+    JuiReplayHeader header;
+    if (unrecorded > 0 || replay.lost || !jui_replay_header(log, &header)) {
+        return fprintf(stderr, "replay: the recording is incomplete\n") < 0;
+    }
+    bool whole = header.dropped == 0;
+    if (whole && (!fresh_twin() || !replay_from(steps, log, 0))) {
+        return false;
+    }
+    return verify_snapshot(steps, log, !whole) && runner_save(directory, "replay.log", log);
 }

@@ -1,0 +1,132 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "core/snapshot/snapshot.h"
+#include "ctest/ctest.h"
+#include "kit.h"
+
+enum {
+    slot_root,
+    slot_list,
+    slot_item,
+    slot_note,
+    slot_weird
+};
+
+static JuiEngine engine;
+static JuiEngine twin;
+static JuiReplay replay;
+static uint8_t log_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
+static char path[48];
+
+static void agent_messages(JuiEngine *target) {
+    static const uint32_t root[] = {slot_note, slot_list};
+    jui_engine_init(target);
+    kit_create(target);
+    kit_component(target, slot_note, "note", "TextField");
+    kit_bound(target, slot_note, "value", "/form/note");
+    kit_component(target, slot_list, "list", "List");
+    kit_template(target, slot_list, slot_item, "/items");
+    kit_component(target, slot_item, "item", "Text");
+    kit_bound(target, slot_item, "text", "name");
+    kit_component(target, slot_root, "root", "Column");
+    kit_children(target, slot_root, root, 2);
+    kit_data_container(target, "/items", records_value_array);
+    for (uint32_t i = 0; i < 40; i++) {
+        snprintf(path, sizeof path, "/items/%u/name", i);
+        kit_data_text(target, path, "Item");
+    }
+    kit_data_text(target, "/a~1b/c~0d", "escaped");
+    kit_data_number(target, "/form/amount", 12.25);
+    kit_data_length(target, "/rows", 5000);
+    kit_data_text(target, "/rows/4000/name", "far");
+}
+
+static void user_session(void) {
+    agent_messages(&engine);
+    kit_viewport(&engine, 300, 200);
+    kit_frame(&engine, 1766000000000u);
+    jui_engine_frame(&engine);
+    kit_click(&engine, 20, 10);
+    kit_type(&engine, "hello");
+    kit_scroll(&engine, 20, 150, 90);
+    jui_engine_frame(&engine);
+}
+
+static JuiBytes snapshot_log(void) {
+    jui_replay_init(&replay, 1);
+    jui_snapshot_write(&engine, &replay);
+    JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
+    return log;
+}
+
+static bool restore(JuiBytes log) {
+    uint32_t offset = 0;
+    JuiSnapshotState state;
+    if (!jui_snapshot_find(log, &offset, &state)) {
+        return false;
+    }
+    agent_messages(&twin);
+    JuiReplayEntry entry;
+    bool applied = true;
+    bool more = jui_replay_next(log, &offset, &entry);
+    while (more && applied) {
+        applied = jui_snapshot_apply(&twin, &entry);
+        more = entry.kind != jui_replay_state && jui_replay_next(log, &offset, &entry);
+    }
+    return applied;
+}
+
+static JuiBytes text_at(JuiEngine *target, const char *pointer) {
+    JuiBytes where = {(const uint8_t *)pointer, (uint32_t)strlen(pointer)};
+    return jui_data_text(&target->data, jui_data_find(&target->data, jui_data_root(&target->data, kit_surface), where));
+}
+
+static void restored_state_draws_the_same(ctest_t *test) {
+    user_session();
+    CHECK(test, kit_text_is(text_at(&engine, "/form/note"), "hello"));
+    CHECK(test, restore(snapshot_log()));
+    CHECK(test, kit_text_is(text_at(&twin, "/form/note"), "hello"));
+    CHECK(test, kit_text_is(text_at(&twin, "/a~1b/c~0d"), "escaped"));
+    CHECK(test, kit_text_is(text_at(&twin, "/rows/4000/name"), "far"));
+    CHECK_EQ_U64(test, jui_data_nodes_used(&twin.data), jui_data_nodes_used(&engine.data));
+    CHECK_EQ_U64(test, twin.focus.caret, engine.focus.caret);
+    jui_engine_frame(&engine);
+    jui_engine_frame(&twin);
+    CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
+    kit_type(&engine, "!");
+    kit_type(&twin, "!");
+    CHECK(test, kit_text_is(text_at(&twin, "/form/note"), "hello!"));
+}
+
+static void lost_start_is_not_a_snapshot(ctest_t *test) {
+    static uint8_t cut[sizeof log_bytes];
+    user_session();
+    JuiBytes log = snapshot_log();
+    uint32_t offset = 0;
+    JuiReplayEntry first;
+    CHECK(test, jui_replay_next(log, &offset, &first));
+    memcpy(cut, log.bytes, sizeof(JuiReplayHeader));
+    memcpy(cut + sizeof(JuiReplayHeader), log.bytes + offset, log.length - offset);
+    JuiBytes rest = {cut, log.length - offset + (uint32_t)sizeof(JuiReplayHeader)};
+    JuiSnapshotState state;
+    uint32_t found = 0;
+    CHECK(test, !jui_snapshot_find(rest, &found, &state));
+    CHECK(test, jui_snapshot_find(log, &found, &state));
+}
+
+static void boundaries_make_snapshots_due(ctest_t *test) {
+    agent_messages(&engine);
+    jui_replay_init(&replay, 1);
+    CHECK(test, !jui_snapshot_due(&engine, &replay));
+    replay.boundaries = jui_replay_boundary_surface;
+    CHECK(test, jui_snapshot_due(&engine, &replay));
+    jui_snapshot_frame(&engine, &replay);
+    CHECK(test, !jui_snapshot_due(&engine, &replay));
+    CHECK(test, replay.header.entries > 2);
+}
+
+CTEST_SUITE("snapshot",
+            { "restored_state_draws_the_same", restored_state_draws_the_same },
+            { "lost_start_is_not_a_snapshot", lost_start_is_not_a_snapshot },
+            { "boundaries_make_snapshots_due", boundaries_make_snapshots_due })

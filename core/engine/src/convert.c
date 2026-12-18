@@ -120,13 +120,15 @@ static JuiApplyStatus text(JuiEngine *engine, const RecordsText *record) {
 }
 
 static JuiApplyStatus viewport(JuiEngine *engine, const RecordsViewport *record) {
+    engine->viewport_record = *record;
     engine->scale = record->scale > 0 ? record->scale : jui_scale_unit;
     engine->viewport = sdk_size(device(record->width, engine->scale), device(record->height, engine->scale));
     return jui_apply_ok;
 }
 
-static JuiApplyStatus preferences(const RecordsPreferences *record) {
+static JuiApplyStatus preferences(JuiEngine *engine, const RecordsPreferences *record) {
     bool chosen = jui_host_preferences(record->scheme, record->contrast, record->motion, record->text_scale);
+    engine->preferences_record = chosen ? *record : engine->preferences_record;
     return chosen ? jui_apply_ok : jui_apply_malformed;
 }
 
@@ -137,7 +139,7 @@ JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind)
     case records_kind_key: return key(engine, view);
     case records_kind_text: return text(engine, view);
     case records_kind_viewport: return viewport(engine, view);
-    case records_kind_preferences: return preferences(view);
+    case records_kind_preferences: return preferences(engine, view);
     case records_kind_frame:
         engine->wall = tick->wall;
         return jui_apply_ok;

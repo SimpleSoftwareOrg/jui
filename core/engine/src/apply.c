@@ -150,6 +150,8 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     const RecordsHeader *header = view;
     if (header->kind >= records_kind_pointer) {
         engine->input_cause = header->sequence;
+    } else {
+        engine->protocol_sequence = header->sequence;
     }
     jui_frame_enter(engine);
     return protocol_record(engine, view, header->kind);
@@ -170,6 +172,9 @@ void jui_engine_init(JuiEngine *engine) {
     engine->scale = jui_scale_unit;
     engine->wall = 0;
     engine->input_cause = 0;
+    engine->protocol_sequence = 0;
+    memset(&engine->viewport_record, 0, sizeof engine->viewport_record);
+    memset(&engine->preferences_record, 0, sizeof engine->preferences_record);
     window_reset(engine);
 }
 
