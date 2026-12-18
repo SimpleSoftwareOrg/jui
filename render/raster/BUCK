@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "raster",
+    srcs = ["src/raster.c"],
+    headers = ["raster.h"],
+    deps = ["//render/shade:shade"],
+    exported_deps = ["//render:render"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "raster_test", srcs = ["tests/raster_test.c"], deps = [":raster", "//render:render"])

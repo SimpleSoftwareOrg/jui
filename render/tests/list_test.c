@@ -1,0 +1,134 @@
+#include "ctest/ctest.h"
+#include "render/render.h"
+
+static struct render_instance storage[4];
+static const struct render_surface surface = {200, 100, 64, 32};
+static const struct render_colour blue = {22, 119, 255, 255};
+static const struct render_colour grey = {217, 217, 217, 255};
+
+static struct render_list fresh_list(uint32_t capacity) {
+    struct render_list list;
+    render_list_reset(&list, storage, capacity, &surface);
+    return list;
+}
+
+static void box_converts_subpixels_to_pixels(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {640, 320, 96, 64 * 20};
+    struct render_box_style style = {{64, 128, 0, 32}, 64, blue, grey};
+    CHECK(test, render_list_box(&list, &area, &style));
+    CHECK_EQ_U64(test, list.count, 1);
+    CHECK(test, storage[0].rect[0] == 10.0f && storage[0].rect[1] == 5.0f && storage[0].rect[2] == 1.5f && storage[0].rect[3] == 20.0f);
+    CHECK(test, storage[0].params[0] == 0.0f && storage[0].params[1] == 1.0f);
+    CHECK(test, storage[0].edge[2] == 217 && storage[0].fill[2] == 255);
+}
+
+static void radii_clamp_to_half_the_shorter_side(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {0, 0, 64 * 40, 64 * 10};
+    struct render_box_style style = {{64 * 30, -64, 64 * 2, 64 * 5}, 0, blue, grey};
+    CHECK(test, render_list_box(&list, &area, &style));
+    CHECK(test, storage[0].radii[0] == 5.0f && storage[0].radii[1] == 0.0f && storage[0].radii[2] == 2.0f && storage[0].radii[3] == 5.0f);
+}
+
+static void box_without_border_uses_fill_as_edge(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {0, 0, 640, 640};
+    struct render_box_style style = {{0, 0, 0, 0}, 0, blue, grey};
+    CHECK(test, render_list_box(&list, &area, &style));
+    CHECK_EQ_MEM(test, storage[0].edge, 4, storage[0].fill, 4);
+}
+
+static void full_list_refuses_and_counts(ctest_t *test) {
+    struct render_list list = fresh_list(1);
+    struct render_area area = {0, 0, 640, 640};
+    struct render_box_style style = {{0, 0, 0, 0}, 0, blue, grey};
+    CHECK(test, render_list_box(&list, &area, &style));
+    CHECK(test, !render_list_box(&list, &area, &style));
+    CHECK_EQ_U64(test, list.refused, 1);
+    CHECK_EQ_U64(test, list.count, 1);
+}
+
+static void empty_area_adds_nothing(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {0, 0, 0, 640};
+    struct render_box_style style = {{0, 0, 0, 0}, 0, blue, grey};
+    CHECK(test, !render_list_box(&list, &area, &style));
+    CHECK_EQ_U64(test, list.count, 0);
+    CHECK_EQ_U64(test, list.refused, 0);
+}
+
+static void clip_applies_until_reset(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area window = {64, 128, 640, 320};
+    struct render_area area = {0, 0, 640, 640};
+    struct render_box_style style = {{0, 0, 0, 0}, 0, blue, grey};
+    render_list_clip(&list, &window);
+    CHECK(test, render_list_box(&list, &area, &style));
+    render_list_clip(&list, NULL);
+    CHECK(test, render_list_box(&list, &area, &style));
+    CHECK(test, storage[0].clip[0] == 1.0f && storage[0].clip[1] == 2.0f && storage[0].clip[2] == 11.0f && storage[0].clip[3] == 7.0f);
+    CHECK(test, storage[1].clip[2] == 200.0f && storage[1].clip[3] == 100.0f);
+}
+
+static void shadow_widens_the_quad_and_keeps_the_shape(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {640, 640, 1280, 640};
+    struct render_shadow_style style = {128, 128, grey};
+    CHECK(test, render_list_shadow(&list, &area, &style));
+    CHECK(test, storage[0].rect[0] == 3.0f && storage[0].rect[2] == 34.0f);
+    CHECK(test, storage[0].extra[0] == 10.0f && storage[0].extra[2] == 20.0f);
+    CHECK(test, storage[0].params[0] == 1.0f && storage[0].params[2] == 2.0f && storage[0].radii[3] == 2.0f);
+}
+
+static void shadow_without_blur_is_a_box(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {0, 0, 640, 640};
+    struct render_shadow_style style = {64, 0, grey};
+    CHECK(test, render_list_shadow(&list, &area, &style));
+    CHECK(test, storage[0].params[0] == 0.0f && storage[0].radii[0] == 1.0f);
+}
+
+static void glyph_maps_texels_to_uv(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {0, 0, 640, 640};
+    struct render_glyph_style style = {{16, 8, 16, 8}, 256, blue};
+    CHECK(test, render_list_glyph(&list, &area, &style));
+    CHECK(test, storage[0].extra[0] == 0.25f && storage[0].extra[1] == 0.25f && storage[0].extra[2] == 0.5f && storage[0].extra[3] == 0.5f);
+    CHECK(test, storage[0].params[0] == 2.0f && storage[0].params[2] == 4.0f);
+}
+
+static void glyph_needs_an_atlas(ctest_t *test) {
+    struct render_list list;
+    struct render_surface bare = {200, 100, 0, 0};
+    render_list_reset(&list, storage, 4, &bare);
+    struct render_area area = {0, 0, 640, 640};
+    struct render_glyph_style style = {{0, 0, 1, 1}, 64, blue};
+    CHECK(test, !render_list_glyph(&list, &area, &style));
+    CHECK_EQ_U64(test, list.count, 0);
+}
+
+static void digest_follows_content(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {0, 0, 640, 640};
+    struct render_box_style style = {{0, 0, 0, 0}, 0, blue, grey};
+    uint64_t empty = render_list_digest(&list);
+    CHECK(test, render_list_box(&list, &area, &style));
+    uint64_t one = render_list_digest(&list);
+    CHECK(test, empty != one);
+    CHECK_EQ_U64(test, empty, 14695981039346656037u);
+    CHECK_EQ_U64(test, render_digest(14695981039346656037u, (const uint8_t *)"a", 1), 0xaf63dc4c8601ec8cu);
+}
+
+CTEST_SUITE("render_list",
+            { "box_converts_subpixels_to_pixels", box_converts_subpixels_to_pixels },
+            { "radii_clamp_to_half_the_shorter_side", radii_clamp_to_half_the_shorter_side },
+            { "box_without_border_uses_fill_as_edge", box_without_border_uses_fill_as_edge },
+            { "full_list_refuses_and_counts", full_list_refuses_and_counts },
+            { "empty_area_adds_nothing", empty_area_adds_nothing },
+            { "clip_applies_until_reset", clip_applies_until_reset },
+            { "shadow_widens_the_quad_and_keeps_the_shape", shadow_widens_the_quad_and_keeps_the_shape },
+            { "shadow_without_blur_is_a_box", shadow_without_blur_is_a_box },
+            { "glyph_maps_texels_to_uv", glyph_maps_texels_to_uv },
+            { "glyph_needs_an_atlas", glyph_needs_an_atlas },
+            { "digest_follows_content", digest_follows_content })

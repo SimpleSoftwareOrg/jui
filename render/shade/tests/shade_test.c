@@ -1,0 +1,91 @@
+#include "ctest/ctest.h"
+#include "render/shade/shade.h"
+
+static int near(float value, float expected, float tolerance) {
+    float difference = value - expected;
+    return difference <= tolerance && difference >= -tolerance;
+}
+
+static void exponential_matches_known_values(ctest_t *test) {
+    CHECK(test, near(shade_exponential(0.0f), 1.0f, 1e-7f));
+    CHECK(test, near(shade_exponential(-1.0f), 0.36787944f, 1e-7f));
+    CHECK(test, near(shade_exponential(-4.5f), 0.011108996f, 3e-9f));
+    CHECK(test, near(shade_exponential(2.0f), 7.3890561f, 1e-5f));
+    CHECK(test, shade_exponential(-100.0f) == 0.0f);
+}
+
+static void error_function_is_odd_and_bounded(ctest_t *test) {
+    CHECK(test, shade_error_function(0.0f) == 0.0f);
+    CHECK(test, near(shade_error_function(0.5f), 0.52049988f, 2e-7f));
+    CHECK(test, near(shade_error_function(-0.5f), -0.52049988f, 2e-7f));
+    CHECK(test, near(shade_error_function(3.0f), 0.99997791f, 2e-7f));
+}
+
+static void coverage_is_a_one_pixel_ramp(ctest_t *test) {
+    CHECK(test, shade_coverage(-1.0f) == 1.0f);
+    CHECK(test, shade_coverage(0.0f) == 0.5f);
+    CHECK(test, shade_coverage(0.25f) == 0.25f);
+    CHECK(test, shade_coverage(2.0f) == 0.0f);
+}
+
+static void rounded_rect_distance_picks_the_quadrant_radius(ctest_t *test) {
+    static const float radii[4] = {0.0f, 4.0f, 8.0f, 2.0f};
+    struct shade_point half_size = {10.0f, 10.0f};
+    CHECK(test, near(shade_rounded_rect_distance((struct shade_point){-10.0f, -10.0f}, half_size, radii), 0.0f, 1e-6f));
+    CHECK(test, near(shade_rounded_rect_distance((struct shade_point){10.0f, 10.0f}, half_size, radii), 3.3137085f, 1e-5f));
+    CHECK(test, near(shade_rounded_rect_distance((struct shade_point){0.0f, 0.0f}, half_size, radii), -10.0f, 1e-6f));
+    CHECK(test, near(shade_rounded_rect_distance((struct shade_point){12.0f, 0.0f}, half_size, radii), 2.0f, 1e-6f));
+}
+
+static void shadow_is_full_inside_and_half_on_a_straight_edge(ctest_t *test) {
+    struct shade_point half_size = {50.0f, 50.0f};
+    CHECK(test, near(shade_shadow_coverage((struct shade_point){0.0f, 0.0f}, half_size, 0.0f, 2.0f), 1.0f, 3e-3f));
+    CHECK(test, near(shade_shadow_coverage((struct shade_point){50.0f, 0.0f}, half_size, 0.0f, 2.0f), 0.5f, 3e-3f));
+    CHECK(test, shade_shadow_coverage((struct shade_point){0.0f, 70.0f}, half_size, 0.0f, 2.0f) == 0.0f);
+}
+
+static const uint8_t two_texels[8] = {0, 0, 0, 255, 255, 255, 255, 255};
+
+static void glyph_distance_filters_between_texels(ctest_t *test) {
+    struct render_atlas atlas = {two_texels, 2, 1};
+    CHECK(test, near(shade_glyph_distance(&atlas, (struct shade_point){0.25f, 0.5f}), 0.0f, 1e-6f));
+    CHECK(test, near(shade_glyph_distance(&atlas, (struct shade_point){0.5f, 0.5f}), 0.5f, 1e-6f));
+    CHECK(test, near(shade_glyph_distance(&atlas, (struct shade_point){1.0f, 0.5f}), 1.0f, 1e-6f));
+    CHECK(test, shade_glyph_distance(NULL, (struct shade_point){0.5f, 0.5f}) == 0.0f);
+}
+
+static void glyph_distance_takes_the_median(ctest_t *test) {
+    static const uint8_t texel[4] = {255, 0, 51, 255};
+    struct render_atlas atlas = {texel, 1, 1};
+    CHECK(test, near(shade_glyph_distance(&atlas, (struct shade_point){0.5f, 0.5f}), 0.2f, 1e-6f));
+}
+
+static void instance_outside_its_clip_is_transparent(ctest_t *test) {
+    struct render_instance instance = {{0.0f, 0.0f, 10.0f, 10.0f}, {0}, {0}, {0}, {0.0f, 0.0f, 5.0f, 10.0f}, {255, 0, 0, 255}, {255, 0, 0, 255}};
+    float colour[4];
+    shade_instance(&instance, NULL, (struct shade_point){2.5f, 5.5f}, colour);
+    CHECK(test, colour[0] == 1.0f && colour[3] == 1.0f);
+    shade_instance(&instance, NULL, (struct shade_point){7.5f, 5.5f}, colour);
+    CHECK(test, colour[0] == 0.0f && colour[3] == 0.0f);
+}
+
+static void border_band_takes_the_edge_colour(ctest_t *test) {
+    struct render_instance instance = {{0.0f, 0.0f, 10.0f, 10.0f}, {0},           {0.0f, 2.0f, 0.0f, 0.0f}, {0}, {0.0f, 0.0f, 10.0f, 10.0f},
+                                       {255, 255, 255, 255},       {0, 0, 255, 255}};
+    float colour[4];
+    shade_instance(&instance, NULL, (struct shade_point){0.5f, 5.5f}, colour);
+    CHECK(test, colour[0] == 0.0f && colour[2] == 1.0f);
+    shade_instance(&instance, NULL, (struct shade_point){5.5f, 5.5f}, colour);
+    CHECK(test, colour[0] == 1.0f && colour[2] == 1.0f);
+}
+
+CTEST_SUITE("render_shade",
+            { "exponential_matches_known_values", exponential_matches_known_values },
+            { "error_function_is_odd_and_bounded", error_function_is_odd_and_bounded },
+            { "coverage_is_a_one_pixel_ramp", coverage_is_a_one_pixel_ramp },
+            { "rounded_rect_distance_picks_the_quadrant_radius", rounded_rect_distance_picks_the_quadrant_radius },
+            { "shadow_is_full_inside_and_half_on_a_straight_edge", shadow_is_full_inside_and_half_on_a_straight_edge },
+            { "glyph_distance_filters_between_texels", glyph_distance_filters_between_texels },
+            { "glyph_distance_takes_the_median", glyph_distance_takes_the_median },
+            { "instance_outside_its_clip_is_transparent", instance_outside_its_clip_is_transparent },
+            { "border_band_takes_the_edge_colour", border_band_takes_the_edge_colour })

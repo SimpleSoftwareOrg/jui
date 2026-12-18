@@ -1,14 +1,14 @@
 # The tests of prototypes/ (prototypes/README.md) on GitHub-hosted runners, on lavapipe only: no runner has a GPU, and both runs refuse any
-# device that is not llvmpipe. It runs when a pull request or a push to main changes prototypes/ or this file, every Monday (runner image,
+# device that is not llvmpipe. It runs when a pull request or a push to main changes prototypes/, the renderer or this file, every Monday (runner image,
 # Mesa and crates drift while the prototypes do not), and by hand. Not part of `ci green`: the prototypes are reference, not product.
 name: prototypes
 on:
   pull_request:
     branches: [main]
-    paths: [prototypes/**, .github/workflows/prototypes.yml]
+    paths: [prototypes/**, render/**, platform/linux/vulkan/**, .github/workflows/prototypes.yml]
   push:
     branches: [main]
-    paths: [prototypes/**, .github/workflows/prototypes.yml]
+    paths: [prototypes/**, render/**, platform/linux/vulkan/**, .github/workflows/prototypes.yml]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -84,3 +84,8 @@ jobs:
           prototypes/vksc/run.sh
           NAGA=1 prototypes/vksc/run.sh
           NAGA=1 NAGA_GFX=1 NAGA_FLAGS=--keep-coordinate-space prototypes/vksc/run.sh
+      - name: The renderer's Vulkan SC variant, every scene against the CPU rasteriser (platform/linux/vulkan/build.sh sc)
+        env:
+          JUI_RENDER_CACHE: ${{ runner.temp }}/render
+          VKSC_ROOT: ${{ runner.temp }}/vksc
+        run: platform/linux/vulkan/build.sh sc
