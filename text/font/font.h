@@ -17,6 +17,9 @@ struct font_face {
     uint32_t units_per_em;
     uint32_t glyph_count;
     uint32_t metric_count;
+    int32_t ascender;
+    int32_t descender;
+    int32_t line_gap;
     bool long_locations;
 };
 

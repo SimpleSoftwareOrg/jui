@@ -1,0 +1,61 @@
+#ifndef JUI_TEXT_LAYOUT_H
+#define JUI_TEXT_LAYOUT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "render/render.h"
+#include "text/atlas/atlas.h"
+#include "text/font/font.h"
+
+enum text_limits { text_face_capacity = 4, text_size_limit = 16383, text_replacement = 0xFFFD };
+
+struct text_font {
+    const struct font_face *faces[text_face_capacity];
+    uint32_t atlas_faces[text_face_capacity];
+    uint32_t count;
+};
+
+struct text_style {
+    const struct text_font *font;
+    int32_t size;
+    struct render_colour colour;
+};
+
+struct text_span {
+    const uint8_t *bytes;
+    uint32_t length;
+};
+
+struct text_line {
+    uint32_t start;
+    uint32_t end;
+    int32_t width;
+};
+
+struct text_lines {
+    struct text_line *items;
+    uint32_t capacity;
+    uint32_t count;
+};
+
+struct text_pen {
+    int32_t left;
+    int32_t baseline;
+};
+
+struct text_canvas {
+    struct render_list *list;
+    struct text_atlas *atlas;
+};
+
+uint32_t text_decode(struct text_span span, uint32_t *offset);
+int32_t text_ascent(const struct text_style *style);
+int32_t text_line_height(const struct text_style *style);
+int32_t text_width(const struct text_style *style, struct text_span span);
+int32_t text_caret(const struct text_style *style, struct text_span span, uint32_t index);
+uint32_t text_hit(const struct text_style *style, struct text_span span, int32_t offset);
+bool text_wrap(const struct text_style *style, struct text_span span, int32_t width, struct text_lines *lines);
+uint32_t text_draw(struct text_canvas *canvas, const struct text_style *style, struct text_span span, struct text_pen pen);
+
+#endif

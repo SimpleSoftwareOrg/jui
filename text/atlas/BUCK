@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "atlas",
+    srcs = ["src/atlas.c", "src/index.c", "src/shelves.c"],
+    headers = ["atlas.h", "src/internal.h"],
+    exported_deps = ["//render:render", "//text/glyph:glyph"],
+    visibility = ["PUBLIC"],
+)

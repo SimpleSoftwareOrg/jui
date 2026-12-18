@@ -2,7 +2,8 @@
 # tools/fonts/cut.sh: cuts the pinned upstream fonts into the per-script chunks in tools/fonts/chunks/ (J17, #105) and writes its
 # faces.tsv and BUCK. Faces: Noto Sans (Ant) Regular and SemiBold, Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek.
 # Each chunk is a plain TTF with GPOS kerning, no hinting, named by its content hash. Downloads go to JUI_FONTS_CACHE and are
-# checked by SHA-256; fontTools is pinned. Run from anywhere; exit 0 when the chunks are up to date (with --check: when it already was).
+# checked by SHA-256; fontTools is pinned. Then tools/fonts/breaks.py writes text/breaks/src/table.c from the Unicode 16.0.0 line break and
+# grapheme properties of the codepoints the chunks ship. Run from anywhere; exit 0 when both are up to date (with --check: when they already were).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -22,6 +23,9 @@ fetch NotoSans-Regular.ttf "$noto/fonts/NotoSans/unhinted/ttf/NotoSans-Regular.t
 fetch NotoSans-SemiBold.ttf "$noto/fonts/NotoSans/unhinted/ttf/NotoSans-SemiBold.ttf" a7af8d4a11e8e49fea9a19786a6469210b512cd4061413e8036bdd2425722795
 fetch NotoSans-OFL.txt "$noto_licence" cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a
 fetch Roboto_v3.016.zip "$roboto/releases/download/v3.016/Roboto_v3.016.zip" 1653dbe12f248da8fb0b9920db7b9496cd677ed3981154f6f15285c8bd4e334f
+ucd=https://www.unicode.org/Public/16.0.0/ucd
+fetch LineBreak.txt "$ucd/LineBreak.txt" e97e4259d0d20fab150b9c7b4b28abfae5cd78ca97e7f4ac6ed20d685d5f4a7c
+fetch GraphemeBreakProperty.txt "$ucd/auxiliary/GraphemeBreakProperty.txt" c29360bd6f7132811d701d29069541e827eb44bfc4c8fbde8c370d6982689dc1
 fetch Roboto-OFL.txt https://raw.githubusercontent.com/googlefonts/roboto-3-classic/v3.016/OFL.txt 061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41
 
 if [ ! -x "$cache/venv/bin/python" ]; then
@@ -29,3 +33,4 @@ if [ ! -x "$cache/venv/bin/python" ]; then
 fi
 uv pip install -q --python "$cache/venv/bin/python" fonttools==4.69.1 brotli==1.2.1
 "$cache/venv/bin/python" -I "$here/cut.py" "$cache/src" "$here/chunks" "$@"
+"$cache/venv/bin/python" -I "$here/breaks.py" "$cache/src" "$root" "$@"

@@ -63,6 +63,9 @@ jobs:
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
         run: platform/web/tests/run.sh
+      - name: Text tiles and samples in wasm equal native (tools/fonts/probe)
+        if: matrix.target == 'wasm32'
+        run: node tools/fonts/probe/check.mjs "$(awk '$1 == "jui//tools/fonts:probe_wasm" {print $2}' "$RUNNER_TEMP/out/wasm32.wasm32_release.listing")"
       - name: Budget numbers of ${{ matrix.measure }} (tools/budget/measure.sh)
         env:
           MEASURE: ${{ matrix.measure }}
