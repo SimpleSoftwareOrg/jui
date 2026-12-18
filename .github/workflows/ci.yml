@@ -2,7 +2,7 @@
 # on the runner itself (.github/ci/local.buckconfig): no farm, no build cache, no Actions cache, no secret. `ci green` is the one check to
 # require. One job per target builds and tests it and measures its budget numbers; `gate` runs the gate's structure check, the house rules
 # and the tests of the repository's own tools; `vulkan` draws every render scene on lavapipe under the validation layer against the CPU
-# rasteriser; `budget` holds the numbers to budgets.json; on main, `ledger` keeps them on the branch ledger.
+# rasteriser; `fonts` checks that the font files are the pinned cut and measures them; `budget` holds the numbers to budgets.json; on main, `ledger` keeps them on the branch ledger.
 name: ci
 on:
   pull_request:
@@ -171,8 +171,36 @@ jobs:
           platform/linux/build.sh
           platform/linux/smoke.sh
 
+  fonts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: The font chunks, the icon font, the break table and the icon names are the pinned cut (tools/fonts/cut.sh --check)
+        env:
+          JUI_FONTS_CACHE: ${{ runner.temp }}/fonts
+        run: |
+          pipx install -q uv==0.14.0 > /dev/null
+          tools/fonts/cut.sh --check
+      - name: Budget numbers of the fonts (tools/fonts/measure.py)
+        run: |
+          mkdir -p "$RUNNER_TEMP/budget"
+          "$RUNNER_TEMP/fonts/venv/bin/python" -I tools/fonts/measure.py tools/fonts/chunks "$RUNNER_TEMP/budget/fonts.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: budget-fonts
+          path: ${{ runner.temp }}/budget/fonts.json
+          retention-days: 90
+          if-no-files-found: error
+
   budget:
-    needs: build
+    needs: [build, fonts]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -255,7 +283,7 @@ jobs:
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [build, gate, budget, vulkan]
+    needs: [build, gate, fonts, budget, vulkan]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

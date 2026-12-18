@@ -24,6 +24,16 @@
         "total_gz_bytes": 153600
       }
     },
+    "fonts": {
+      "measured_by": "tools/fonts/measure.py, in the fonts job after tools/fonts/cut.sh --check",
+      "budgets": {
+        "noto_sans_regular_latin_cyrillic_br_bytes": 30720,
+        "noto_sans_semibold_latin_cyrillic_br_bytes": 30720,
+        "roboto_regular_latin_cyrillic_br_bytes": 36864,
+        "roboto_medium_latin_cyrillic_br_bytes": 36864,
+        "icons_br_bytes": 4096
+      }
+    },
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
