@@ -162,6 +162,14 @@ jobs:
           JUI_RENDER_CACHE: ${{ runner.temp }}/render
           VULKAN_INCLUDE: /usr/include
         run: platform/linux/vulkan/build.sh plain
+      - name: Linux driver on headless Weston, Vulkan on lavapipe against the CPU rasteriser (platform/linux/smoke.sh)
+        env:
+          JUI_RENDER_CACHE: ${{ runner.temp }}/render
+          VULKAN_INCLUDE: /usr/include
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends weston libxkbcommon0 xkb-data > /dev/null
+          platform/linux/build.sh
+          platform/linux/smoke.sh
 
   budget:
     needs: build
