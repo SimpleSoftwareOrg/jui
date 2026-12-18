@@ -1,0 +1,86 @@
+# The tests of prototypes/ (prototypes/README.md) on GitHub-hosted runners, on lavapipe only: no runner has a GPU, and both runs refuse any
+# device that is not llvmpipe. It runs when a pull request or a push to main changes prototypes/ or this file, every Monday (runner image,
+# Mesa and crates drift while the prototypes do not), and by hand. Not part of `ci green`: the prototypes are reference, not product.
+name: prototypes
+on:
+  pull_request:
+    branches: [main]
+    paths: [prototypes/**, .github/workflows/prototypes.yml]
+  push:
+    branches: [main]
+    paths: [prototypes/**, .github/workflows/prototypes.yml]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: prototypes-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  shaders:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: lavapipe (mesa-vulkan-drivers)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers libvulkan1 > /dev/null
+          ls /usr/share/vulkan/icd.d/
+      - name: WGSL library, naga, SPIR-V, and the GPU against the CPU reference (prototypes/shaders/run.sh)
+        env:
+          PROTOTYPE_CACHE: ${{ runner.temp }}/prototype-cache
+          JOBS: "4"
+          FUZZ_SCENES: "1000"
+        run: |
+          start=$SECONDS
+          rustc --version
+          prototypes/shaders/run.sh
+          echo "shaders in $((SECONDS - start)) s"
+
+  vksc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: lavapipe, cmake, ninja, pyparsing
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers libvulkan1 cmake ninja-build python3-pyparsing > /dev/null
+          ls /usr/share/vulkan/icd.d/
+      - name: naga 31.0.1
+        run: cargo install naga-cli@31.0.1 --locked --root "$RUNNER_TEMP/naga" -j 4 --quiet
+      - name: Khronos Vulkan SC stack from source (prototypes/vksc/fetch_sources.sh, build_stack.sh)
+        env:
+          VKSC_WORK: ${{ runner.temp }}/vksc
+          J: "4"
+          VVL_J: "4"
+        run: |
+          start=$SECONDS
+          prototypes/vksc/fetch_sources.sh
+          prototypes/vksc/build_stack.sh || { tail -n 40 "$VKSC_WORK"/build/logs/*.log | tail -n 80; exit 1; }
+          echo "stack in $((SECONDS - start)) s"
+      - name: hello_sc on SC loader, SC validation, SC emulation, lavapipe (prototypes/vksc/run.sh, GLSL and naga)
+        env:
+          VKSC_WORK: ${{ runner.temp }}/vksc
+        run: |
+          export NAGA_BIN="$RUNNER_TEMP/naga/bin/naga"
+          prototypes/vksc/run.sh
+          NAGA=1 prototypes/vksc/run.sh
+          NAGA=1 NAGA_GFX=1 NAGA_FLAGS=--keep-coordinate-space prototypes/vksc/run.sh
