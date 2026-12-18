@@ -2,7 +2,8 @@
 # on the runner itself (.github/ci/local.buckconfig): no farm, no build cache, no Actions cache, no secret. `ci green` is the one check to
 # require. One job per target builds and tests it and measures its budget numbers; `gate` runs the gate's structure check, the house rules
 # and the tests of the repository's own tools; `vulkan` draws every render scene on lavapipe under the validation layer against the CPU
-# rasteriser; `fonts` checks that the font files are the pinned cut and measures them; `budget` holds the numbers to budgets.json; on main, `ledger` keeps them on the branch ledger.
+# rasteriser; `fonts` checks that the font files are the pinned cut and measures them; `conformance` runs the A2UI conformance suites
+# against the protocol; `budget` holds the numbers to budgets.json; on main, `ledger` keeps them on the branch ledger.
 name: ci
 on:
   pull_request:
@@ -217,6 +218,49 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: a2ui at the commit of conformance/a2ui.version, shallow, by sha
+        run: |
+          commit="$(tr -d '[:space:]' < conformance/a2ui.version)"
+          mkdir -p "$RUNNER_TEMP/a2ui" && cd "$RUNNER_TEMP/a2ui"
+          git init -q && git fetch -q --depth 1 https://github.com/a2ui-project/a2ui "$commit" && git checkout -q FETCH_HEAD
+          echo "a2ui $(git rev-parse HEAD)"
+      - name: python3 with PyYAML
+        run: |
+          /usr/bin/python3 -I -c 'import yaml' 2> /dev/null \
+            || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-yaml > /dev/null; }
+          /usr/bin/python3 -I -c 'import yaml; print("PyYAML", yaml.__version__)'
+      - name: The suites against //protocol:protocol, held to conformance/baseline.txt and the base's baseline (conformance/run.sh)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PYTHON: /usr/bin/python3
+        run: |
+          previous=()
+          if [ "$EVENT" = pull_request ]; then
+            git fetch -q --depth 1 origin "$BASE"
+            if git show FETCH_HEAD:conformance/baseline.txt > "$RUNNER_TEMP/previous-baseline.txt" 2> /dev/null; then
+              previous=("$RUNNER_TEMP/previous-baseline.txt")
+            else echo "the base has no conformance/baseline.txt"; fi
+          fi
+          code=0
+          conformance/run.sh "$RUNNER_TEMP/a2ui" "${previous[@]}" > "$RUNNER_TEMP/conformance.txt" || code=$?
+          cat "$RUNNER_TEMP/conformance.txt"
+          { echo "### A2UI conformance (conformance/run.sh)"; echo; grep '^|' "$RUNNER_TEMP/conformance.txt" || true; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
   budget:
     needs: [build, fonts]
     runs-on: ubuntu-24.04
@@ -301,7 +345,7 @@ jobs:
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [build, gate, fonts, budget, vulkan]
+    needs: [build, gate, fonts, budget, vulkan, conformance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

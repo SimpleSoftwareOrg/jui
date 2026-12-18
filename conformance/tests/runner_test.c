@@ -1,0 +1,97 @@
+#include <string.h>
+
+#include "conformance/tests/runner/runner.h"
+#include "ctest/ctest.h"
+
+static ConformanceVerdict verdict;
+
+static const char *const names[] = {"Text", "Column", NULL};
+static const char *const text_required[] = {"text", NULL};
+static const char *const *const required[] = {text_required, NULL, NULL};
+static const ProtocolCatalog catalogs[] = {{"basic", names, required, 2}};
+
+static const char *const create[] = {
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"dataModel\":{\"n\":1},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"t\"]},{\"id\":\"t\",\"component\":\"Text\",\"text\":\"hi\"}]}}",
+    NULL};
+static const char *const missing_text[] = {
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Text\"}]}}",
+    NULL};
+
+static const ConformanceComponent right_components[] = {
+    {"root", "{\"component\":\"Column\",\"children\":[\"t\"]}"}, {"t", "{\"component\":\"Text\",\"text\":\"hi\",\"extra\":null}"}};
+static const ConformanceComponent wrong_components[] = {
+    {"root", "{\"component\":\"Column\",\"children\":[\"t\"]}"}, {"t", "{\"component\":\"Text\",\"text\":\"bye\"}"}};
+static const ConformanceSurface right_surface[] = {{"s", 1, 0, right_components, 2, "{\"n\":1}"}};
+static const ConformanceSurface wrong_surface[] = {{"s", 1, -1, wrong_components, 2, NULL}};
+static const ConformanceSurface gone_surface[] = {{"other", 0, -1, NULL, -1, NULL}};
+static const ConformanceError validation = {"ValidationError", "VALIDATION_FAILED", "s", NULL};
+static const ConformanceError catalog = {"CatalogError", NULL, NULL, NULL};
+
+static const ConformanceStep right_steps[] = {{create, 1, NULL, right_surface, 1}, {create, 0, NULL, gone_surface, 1}};
+static const ConformanceStep wrong_steps[] = {{create, 1, NULL, wrong_surface, 1}};
+static const ConformanceStep error_steps[] = {{missing_text, 1, &validation, NULL, 0}};
+static const ConformanceStep category_steps[] = {{missing_text, 1, &catalog, NULL, 0}};
+
+static ConformanceCase message_case(const ConformanceStep *steps, uint32_t count) {
+    ConformanceCase test_case = {"suite", "case", action_messages, case_run, NULL, true, catalogs, 1, steps, NULL, count, NULL, NULL, 0};
+    return test_case;
+}
+
+static void states_and_errors_are_judged(ctest_t *test) {
+    ConformanceCase test_case = message_case(right_steps, 2);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    test_case = message_case(wrong_steps, 1);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_fail);
+    CHECK(test, strstr(verdict.text, "property mismatch") != NULL);
+    test_case = message_case(error_steps, 1);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    test_case = message_case(category_steps, 1);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_fail);
+    CHECK(test, strstr(verdict.text, "category mismatch") != NULL);
+}
+
+static const char *const watched[] = {"/a", "/b", NULL};
+static const char *const fired_a[] = {"/a", NULL};
+static const char *const value_paths[] = {"/a", NULL};
+static const char *const value_texts[] = {"2", NULL};
+static const ConformanceError forbidden = {"DataError", NULL, NULL, NULL};
+
+static const ConformanceDataStep data_steps[] = {
+    {data_op_get, "/a", NULL, "1", false, data_type_any, NULL, NULL, -1, NULL, NULL, -1},
+    {data_op_set, "/a",
+     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"data-model\",\"path\":\"/a\",\"value\":2}}", NULL, false,
+     data_type_any, NULL, fired_a, 1, value_paths, value_texts, 1},
+    {data_op_get, "/c", NULL, NULL, true, data_type_any, NULL, NULL, -1, NULL, NULL, -1},
+    {data_op_get, "/l", NULL, NULL, false, data_type_list, NULL, NULL, -1, NULL, NULL, -1},
+    {data_op_get, "/__proto__/x", NULL, NULL, false, data_type_any, &forbidden, NULL, -1, NULL, NULL, -1},
+};
+
+static void data_cases_watch_values(ctest_t *test) {
+    ConformanceCase test_case = {"data", "case", action_data, case_run, NULL, false, NULL, 0, NULL, data_steps, 5,
+                                 "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"data-model\",\"catalogId\":\"data-model\","
+                                 "\"dataModel\":{\"a\":1,\"b\":true,\"l\":[]}}}",
+                                 watched, 2};
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+}
+
+static void skipped_cases_keep_their_reason(ctest_t *test) {
+    ConformanceCase test_case = {"suite", "case", action_messages, case_skipped, "protocol version 0.9", false, NULL, 0, NULL, NULL, 0,
+                                 NULL, NULL, 0};
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_skipped);
+    CHECK_EQ_STR(test, verdict.text, "protocol version 0.9");
+}
+
+CTEST_SUITE("conformance_runner",
+            {"states_and_errors_are_judged", states_and_errors_are_judged},
+            {"data_cases_watch_values", data_cases_watch_values},
+            {"skipped_cases_keep_their_reason", skipped_cases_keep_their_reason})
