@@ -26,7 +26,9 @@ enum {
     jui_placeholder_width = 160,
     jui_pointer_unit = 64,
     jui_scale_unit = 1024,
-    jui_catalog_name_bytes = 256
+    jui_catalog_name_bytes = 256,
+    jui_window_cap = 8,
+    jui_action_digest_cap = 64
 };
 
 typedef enum {
@@ -128,6 +130,12 @@ typedef struct {
 } JuiFocus;
 
 typedef struct {
+    uint32_t row;
+    uint32_t first;
+    uint32_t count;
+} JuiWindowReport;
+
+typedef struct {
     JuiTables tables;
     JuiData data;
     JuiExpr expr;
@@ -149,13 +157,19 @@ typedef struct {
     uint8_t edit[jui_edit_bytes];
     _Alignas(8) uint8_t local[jui_local_bytes];
     uint8_t payload[jui_payload_bytes];
+    JuiWindowReport windows[jui_window_cap];
+    uint32_t window_next;
+    uint64_t action_digest[jui_action_digest_cap];
+    uint32_t action_count;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record);
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
 uint64_t jui_frame_digest(const JuiFrame *frame);
+bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
+uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 

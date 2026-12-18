@@ -32,6 +32,18 @@ static void mark(JuiEngine *engine, uint32_t surface, JuiBytes path, JuiDataStat
     }
 }
 
+static uint32_t declared_length(double number) {
+    uint32_t length = 0;
+    double rest = number;
+    for (uint32_t bit = jui_data_length_cap; bit > 0; bit >>= 1) {
+        if (rest >= bit) {
+            length |= bit;
+            rest -= bit;
+        }
+    }
+    return length < jui_data_length_cap ? length : jui_data_length_cap;
+}
+
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record) {
     JuiScalar scalar = {kind_of(record->value), record->number > 0 || record->number < 0, {0, 0}, {0, 0}};
     JuiBytes path = span_of(&record->header, record->path);
@@ -41,6 +53,7 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
     if (scalar.kind == jui_kind_number && !jui_number_from_double(record->number, &scalar.number)) {
         return jui_apply_data;
     }
+    scalar.number.scale = scalar.kind == jui_kind_array ? declared_length(record->number) : scalar.number.scale;
     scalar.text = span_of(&record->header, record->text);
     JuiDataStatus status = jui_data_put(&engine->data, record->surface, path, &scalar);
     mark(engine, record->surface, path, status);

@@ -186,6 +186,12 @@ JuiApplyStatus kit_data_container(JuiEngine *engine, const char *path, uint32_t 
     return finish(engine);
 }
 
+JuiApplyStatus kit_data_length(JuiEngine *engine, const char *path, uint32_t length) {
+    RecordsDataWrite *record = data_write(path, records_value_array);
+    record->number = length;
+    return finish(engine);
+}
+
 typedef struct {
     uint32_t phase;
     uint32_t left;
