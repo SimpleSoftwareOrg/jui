@@ -2,7 +2,7 @@
 
 #include "records/records.h"
 
-const uint64_t records_layout_hash = 0xb9666e12e3904d2bULL;
+const uint64_t records_layout_hash = 0x536e9b6fc7e4609bULL;
 
 _Static_assert(sizeof(RecordsHello) == 32, "records.tsv: hello");
 _Static_assert(sizeof(RecordsCommit) == 24, "records.tsv: commit");
@@ -66,7 +66,7 @@ const RecordsLayout records_layouts[records_kind_count] = {
         {records_cap_surface},
     },
     [records_kind_component] = {
-        sizeof(RecordsComponent), 1, 2, 4, 0,
+        sizeof(RecordsComponent), 1, 2, 4, 8,
         {
             offsetof(RecordsComponent, component_id),
             offsetof(RecordsComponent, type_name)
@@ -80,7 +80,7 @@ const RecordsLayout records_layouts[records_kind_count] = {
         {records_cap_surface, records_cap_component, records_cap_catalog, records_cap_type},
     },
     [records_kind_property] = {
-        sizeof(RecordsProperty), 1, 2, 3, 0,
+        sizeof(RecordsProperty), 1, 2, 3, 4,
         {
             offsetof(RecordsProperty, key_name),
             offsetof(RecordsProperty, text)
@@ -93,7 +93,7 @@ const RecordsLayout records_layouts[records_kind_count] = {
         {records_cap_surface, records_cap_component, records_cap_key},
     },
     [records_kind_children] = {
-        sizeof(RecordsChildren), 1, 3, 4, 8,
+        sizeof(RecordsChildren), 1, 3, 4, 12,
         {
             offsetof(RecordsChildren, key_name),
             offsetof(RecordsChildren, list),

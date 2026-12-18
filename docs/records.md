@@ -91,7 +91,9 @@ refuses the channel and sends nothing else. Both binaries must come from the sam
 
 Direction: **P** protocol (or Simple's server) to render, **R** render to protocol, **I** platform to render, **any** either
 way. All indexes are slots that the writer assigns: the protocol interns surface ids and component ids into slots and reuses a
-slot only after its surface is deleted.
+slot only after its surface is deleted. `type` (a component type) and `key` (a property) are the slots of the catalog's
+validation tables (#111), or `RECORDS_NONE` when the catalog does not declare them (relaxed mode); `type_name` and `key_name`
+always carry the names.
 
 | kind | dir | fields after the header | meaning |
 |---|---|---|---|
@@ -138,6 +140,15 @@ when it is any of these:
 - an action.
 
 `flags` carries `records_property_action` for action properties: the core evaluates those when the user acts, not when it draws.
+
+**The action payload.** `action.payload` is a constant program. It evaluates to an object with these keys:
+
+- `name`: a string;
+- `context`: an object, with every binding resolved;
+- `userMessage`: a string, only when the action has one.
+
+The protocol adds `surfaceId`, `sourceComponentId` and `timestamp` from the record's slots and `time`, then writes the A2UI
+`action` message.
 
 ## Programs: the bytecode
 

@@ -110,7 +110,7 @@ kind	component	6	protocol
 field	component	index:surface	surface
 field	component	index:component	component
 field	component	index:catalog	catalog
-field	component	index:type	type
+field	component	option:type	type
 field	component	u32	property_count
 field	component	u32	flags
 field	component	span	component_id
@@ -119,7 +119,7 @@ field	component	span	type_name
 kind	property	7	protocol
 field	property	index:surface	surface
 field	property	index:component	component
-field	property	index:key	key
+field	property	option:key	key
 field	property	u32	value
 field	property	u32	flags
 field	property	u32	reserved
@@ -130,7 +130,7 @@ field	property	span	text
 kind	children	8	protocol
 field	children	index:surface	surface
 field	children	index:component	component
-field	children	index:key	key
+field	children	option:key	key
 field	children	option:component	template
 field	children	u32	count
 field	children	u32	flags
