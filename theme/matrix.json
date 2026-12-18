@@ -1,0 +1,6 @@
+{
+  "entries": [
+    {"theme": "ant", "mode": "light", "density": "comfortable", "files": ["ant/seed", "ant/light"]},
+    {"theme": "ant", "mode": "dark", "density": "comfortable", "files": ["ant/seed", "ant/dark"]}
+  ]
+}

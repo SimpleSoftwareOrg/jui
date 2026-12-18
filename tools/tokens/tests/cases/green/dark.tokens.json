@@ -1,0 +1,47 @@
+{
+  "$description": "Ant Design dark algorithm",
+  "$extensions": {
+    "org.jui": {
+      "algorithm": "ant.dark"
+    }
+  },
+  "color": {
+    "$type": "color",
+    "bgBase": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0,
+          0,
+          0
+        ],
+        "alpha": 1,
+        "hex": "#000000"
+      }
+    },
+    "textBase": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "alpha": 1,
+        "hex": "#ffffff"
+      }
+    },
+    "shadow": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "alpha": 0.2,
+        "hex": "#ffffff"
+      }
+    }
+  }
+}

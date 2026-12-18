@@ -1,0 +1,189 @@
+colour colorPrimaryBg
+colour colorPrimaryBgHover
+colour colorPrimaryBorder
+colour colorPrimaryBorderHover
+colour colorPrimaryHover
+colour colorPrimary
+colour colorPrimaryActive
+colour colorPrimaryTextHover
+colour colorPrimaryText
+colour colorPrimaryTextActive
+colour colorSuccessBg
+colour colorSuccessBgHover
+colour colorSuccessBorder
+colour colorSuccessBorderHover
+colour colorSuccessHover
+colour colorSuccess
+colour colorSuccessActive
+colour colorSuccessTextHover
+colour colorSuccessText
+colour colorSuccessTextActive
+colour colorWarningBg
+colour colorWarningBgHover
+colour colorWarningBorder
+colour colorWarningBorderHover
+colour colorWarningHover
+colour colorWarning
+colour colorWarningActive
+colour colorWarningTextHover
+colour colorWarningText
+colour colorWarningTextActive
+colour colorErrorBg
+colour colorErrorBgHover
+colour colorErrorBorder
+colour colorErrorBorderHover
+colour colorErrorHover
+colour colorError
+colour colorErrorActive
+colour colorErrorTextHover
+colour colorErrorText
+colour colorErrorTextActive
+colour colorInfoBg
+colour colorInfoBgHover
+colour colorInfoBorder
+colour colorInfoBorderHover
+colour colorInfoHover
+colour colorInfo
+colour colorInfoActive
+colour colorInfoTextHover
+colour colorInfoText
+colour colorInfoTextActive
+colour colorErrorBgFilledHover
+colour colorErrorBgActive
+colour colorLink
+colour colorLinkHover
+colour colorLinkActive
+colour colorText
+colour colorTextSecondary
+colour colorTextTertiary
+colour colorTextQuaternary
+colour colorFill
+colour colorFillSecondary
+colour colorFillTertiary
+colour colorFillQuaternary
+colour colorBgLayout
+colour colorBgContainer
+colour colorBgElevated
+colour colorBgSpotlight
+colour colorBgSolid
+colour colorBgSolidHover
+colour colorBgSolidActive
+colour colorBgMask
+colour colorBgBlur
+colour colorBorder
+colour colorBorderSecondary
+colour colorBorderDisabled
+colour colorWhite
+colour colorSplit
+colour colorBgBase
+colour colorTextBase
+colour colorShadow
+colour colorFillContent
+colour colorFillContentHover
+colour colorFillAlter
+colour colorBgContainerDisabled
+colour colorBorderBg
+colour colorTextPlaceholder
+colour colorTextDisabled
+colour colorTextHeading
+colour colorTextLabel
+colour colorTextDescription
+colour colorTextLightSolid
+colour colorHighlight
+colour colorBgTextHover
+colour colorBgTextActive
+colour colorIcon
+colour colorIconHover
+colour colorErrorOutline
+colour colorWarningOutline
+colour controlItemBgHover
+colour controlItemBgActive
+colour controlItemBgActiveHover
+colour controlItemBgActiveDisabled
+colour controlTmpOutline
+colour controlOutline
+metric fontSize 1
+metric fontSizeSM 1
+metric fontSizeLG 1
+metric fontSizeXL 1
+metric fontSizeHeading1 1
+metric fontSizeHeading2 1
+metric fontSizeHeading3 1
+metric fontSizeHeading4 1
+metric fontSizeHeading5 1
+metric fontSizeIcon 1
+metric fontHeight 1
+metric fontHeightSM 1
+metric fontHeightLG 1
+metric fontWeightStrong 1
+metric lineWidth 1
+metric lineWidthBold 1
+metric lineWidthFocus 1
+metric controlOutlineWidth 1
+metric controlHeight 1
+metric controlHeightSM 1
+metric controlHeightXS 1
+metric controlHeightLG 1
+metric controlInteractiveSize 1
+metric controlPaddingHorizontal 1
+metric controlPaddingHorizontalSM 1
+metric borderRadius 1
+metric borderRadiusXS 1
+metric borderRadiusSM 1
+metric borderRadiusLG 1
+metric borderRadiusOuter 1
+metric sizeXXL 1
+metric sizeXL 1
+metric sizeLG 1
+metric sizeMD 1
+metric sizeMS 1
+metric size 1
+metric sizeSM 1
+metric sizeXS 1
+metric sizeXXS 1
+metric sizePopupArrow 1
+metric paddingXXS 1
+metric paddingXS 1
+metric paddingSM 1
+metric padding 1
+metric paddingMD 1
+metric paddingLG 1
+metric paddingXL 1
+metric paddingContentHorizontalLG 1
+metric paddingContentVerticalLG 1
+metric paddingContentHorizontal 1
+metric paddingContentVertical 1
+metric paddingContentHorizontalSM 1
+metric paddingContentVerticalSM 1
+metric marginXXS 1
+metric marginXS 1
+metric marginSM 1
+metric margin 1
+metric marginMD 1
+metric marginLG 1
+metric marginXL 1
+metric marginXXL 1
+metric zIndexBase 1
+metric zIndexPopupBase 1
+metric screenXS 1
+metric screenSM 1
+metric screenMD 1
+metric screenLG 1
+metric screenXL 1
+metric screenXXL 1
+metric screenXXXL 1
+metric lineHeight 1000
+metric lineHeightSM 1000
+metric lineHeightLG 1000
+metric lineHeightHeading1 1000
+metric lineHeightHeading2 1000
+metric lineHeightHeading3 1000
+metric lineHeightHeading4 1000
+metric lineHeightHeading5 1000
+metric motionDurationFast 1000
+metric motionDurationMid 1000
+metric motionDurationSlow 1000
+metric opacityLoading 100
+shadow boxShadow
+shadow boxShadowTertiary
+shadow boxShadowCard
