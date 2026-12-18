@@ -87,10 +87,77 @@ static void text_and_icons_need_fonts(ctest_t *test) {
     CHECK_EQ_U64(test, list.count, 0);
 }
 
+static void nested_clips_meet(ctest_t *test) {
+    frame.draw_count = 0;
+    frame.clip_count = 2;
+    frame.clips[0] = (JuiRect){sdk_point(0, 0), sdk_size(100, 100)};
+    frame.clips[1] = (JuiRect){sdk_point(50, 50), sdk_size(100, 100)};
+    frame.nodes = 3;
+    frame.parent[0] = jui_frame_node_cap;
+    frame.parent[1] = 0;
+    frame.parent[2] = 1;
+    frame.clip[0] = 0;
+    frame.inner[0] = 1;
+    frame.clip[1] = 1;
+    frame.inner[1] = 2;
+    frame.clip[2] = 2;
+    frame.inner[2] = 2;
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 0), sdk_size(200, 200)}, sdk_box_card, 2);
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 0), sdk_size(200, 200)}, sdk_box_card, 1);
+    frame.draws[0].node = 2;
+    frame.draws[1].node = 1;
+    CHECK_EQ_U64(test, paint_boxes(unit), 0);
+    CHECK(test, storage[0].clip[0] == 50.0f && storage[0].clip[1] == 50.0f && storage[0].clip[2] == 100.0f && storage[0].clip[3] == 100.0f);
+    CHECK(test, storage[1].clip[0] == 0.0f && storage[1].clip[2] == 100.0f);
+    frame.nodes = 0;
+    frame.clip_count = 0;
+}
+
+static bool placed(const struct render_instance *instance, const float *expected) {
+    return instance != NULL && instance->rect[0] == expected[0] && instance->rect[1] == expected[1] && instance->rect[2] == expected[2] &&
+           instance->rect[3] == expected[3];
+}
+
+static struct render_instance *bar(struct paint_scroll scroll, int32_t scale) {
+    render_list_reset(&list, storage, capacity, &surface);
+    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale};
+    return paint_scrollbar(&target, &scroll) ? &storage[0] : NULL;
+}
+
+static void scrollbar_thumb_follows_the_offset(ctest_t *test) {
+    JuiRect view = {sdk_point(0, 0), sdk_size(100, 200)};
+    CHECK(test, bar((struct paint_scroll){view, 200, 0, sdk_axis_vertical, 0}, unit) == NULL);
+    struct render_instance *top = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0}, unit);
+    CHECK(test, placed(top, (const float[]){92.0f, 2.0f, 6.0f, 49.0f}));
+    CHECK_EQ_U64(test, top->fill[render_alpha], 0x66);
+    struct render_instance *end = bar((struct paint_scroll){view, 800, 600, sdk_axis_vertical, 0}, unit);
+    CHECK(test, placed(end, (const float[]){92.0f, 149.0f, 6.0f, 49.0f}));
+    struct render_instance *past = bar((struct paint_scroll){view, 800, 9000, sdk_axis_vertical, 0}, unit);
+    CHECK(test, placed(past, (const float[]){92.0f, 149.0f, 6.0f, 49.0f}));
+    struct render_instance *long_list = bar((struct paint_scroll){view, 400000, 0, sdk_axis_vertical, 0}, unit);
+    CHECK(test, placed(long_list, (const float[]){92.0f, 2.0f, 6.0f, 24.0f}));
+}
+
+static void scrollbar_widens_on_hover_and_scales(ctest_t *test) {
+    JuiRect view = {sdk_point(10, 0), sdk_size(300, 50)};
+    uint32_t hover = sdk_variant_hover;
+    struct render_instance *wide = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, hover}, unit);
+    CHECK(test, placed(wide, (const float[]){12.0f, 38.0f, 148.0f, 10.0f}));
+    CHECK_EQ_U64(test, wide->fill[render_alpha], 0x99);
+    struct render_instance *pressed = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, sdk_variant_pressed}, unit);
+    CHECK(test, pressed != NULL);
+    CHECK_EQ_U64(test, pressed->fill[render_alpha], 0xCC);
+    struct render_instance *doubled = bar((struct paint_scroll){view, 600, 300, sdk_axis_horizontal, 0}, double_scale);
+    CHECK(test, placed(doubled, (const float[]){320.0f, 84.0f, 296.0f, 12.0f}));
+}
+
 CTEST_SUITE("paint",
             {"colours_come_from_the_host_tokens", colours_come_from_the_host_tokens},
             {"variants_change_the_look", variants_change_the_look},
             {"scale_multiplies_geometry", scale_multiplies_geometry},
             {"every_box_kind_draws_once", every_box_kind_draws_once},
             {"clips_follow_the_draw", clips_follow_the_draw},
-            {"text_and_icons_need_fonts", text_and_icons_need_fonts})
+            {"text_and_icons_need_fonts", text_and_icons_need_fonts},
+            {"nested_clips_meet", nested_clips_meet},
+            {"scrollbar_thumb_follows_the_offset", scrollbar_thumb_follows_the_offset},
+            {"scrollbar_widens_on_hover_and_scales", scrollbar_widens_on_hover_and_scales})

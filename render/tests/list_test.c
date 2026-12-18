@@ -71,6 +71,38 @@ static void clip_applies_until_reset(ctest_t *test) {
     CHECK(test, storage[1].clip[2] == 200.0f && storage[1].clip[3] == 100.0f);
 }
 
+static void shift_moves_quads_but_not_the_clip(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area window = {0, 640, 6400, 1280};
+    struct render_area area = {640, 640, 640, 640};
+    struct render_box_style style = {{0, 0, 0, 0}, 0, blue, grey};
+    render_list_clip(&list, &window);
+    render_list_shift(&list, 64, -320);
+    CHECK(test, render_list_box(&list, &area, &style));
+    render_list_shift(&list, 0, 0);
+    CHECK(test, render_list_box(&list, &area, &style));
+    CHECK(test, storage[0].rect[0] == 11.0f && storage[0].rect[1] == 5.0f && storage[0].rect[2] == 10.0f);
+    CHECK(test, storage[0].clip[1] == 10.0f && storage[0].clip[3] == 30.0f);
+    CHECK(test, storage[1].rect[0] == 10.0f && storage[1].rect[1] == 10.0f);
+    render_list_reset(&list, storage, 4, &surface);
+    CHECK_EQ_U64(test, (uint64_t)list.shift_left, 0);
+    CHECK_EQ_U64(test, (uint64_t)list.shift_top, 0);
+}
+
+static void meet_is_the_overlap_or_empty(ctest_t *test) {
+    struct render_area outer = {0, 0, 640, 640};
+    struct render_area inner = {320, -64, 640, 320};
+    struct render_area meet = render_area_meet(&outer, &inner);
+    CHECK_EQ_U64(test, (uint64_t)meet.left, 320);
+    CHECK_EQ_U64(test, (uint64_t)meet.top, 0);
+    CHECK_EQ_U64(test, (uint64_t)meet.width, 320);
+    CHECK_EQ_U64(test, (uint64_t)meet.height, 256);
+    struct render_area apart = {1280, 0, 64, 64};
+    struct render_area none = render_area_meet(&outer, &apart);
+    CHECK_EQ_U64(test, (uint64_t)none.width, 0);
+    CHECK_EQ_U64(test, (uint64_t)none.height, 64);
+}
+
 static void shadow_widens_the_quad_and_keeps_the_shape(ctest_t *test) {
     struct render_list list = fresh_list(4);
     struct render_area area = {640, 640, 1280, 640};
@@ -127,6 +159,8 @@ CTEST_SUITE("render_list",
             { "full_list_refuses_and_counts", full_list_refuses_and_counts },
             { "empty_area_adds_nothing", empty_area_adds_nothing },
             { "clip_applies_until_reset", clip_applies_until_reset },
+            { "shift_moves_quads_but_not_the_clip", shift_moves_quads_but_not_the_clip },
+            { "meet_is_the_overlap_or_empty", meet_is_the_overlap_or_empty },
             { "shadow_widens_the_quad_and_keeps_the_shape", shadow_widens_the_quad_and_keeps_the_shape },
             { "shadow_without_blur_is_a_box", shadow_without_blur_is_a_box },
             { "glyph_maps_texels_to_uv", glyph_maps_texels_to_uv },
