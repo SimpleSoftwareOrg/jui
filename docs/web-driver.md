@@ -139,3 +139,33 @@ What is stubbed: the real core records only `(node, role, name)` per `sdk_a11y` 
 the stub core builds a four-node update (group, button, textbox, polite status) and answers the activate action with a counted status; the Chrome tests
 read Chrome's accessibility tree (`Accessibility.getFullAXTree`) for the roles and names and the live-region text after the click. NVDA and VoiceOver
 (the ticket's last box) cannot be run here: they need a person with those readers.
+
+## Package loader (#115)
+
+`js/packages.js` is the render worker's loader for component packages (J18, [spike](spikes/packages.md): window linkage). With `?packages=<manifest URL>` the
+render worker reads the manifest, creates the shared `WebAssembly.Memory` and `Table` at the manifest's layout (`memoryPages`, `tableSlots`; the core
+imports both) and instantiates the core against them. Manifest: `catalogs` (catalog id to `{ package, slot, hash }`), `packages` (package name to an
+immutable content-hashed URL, `name.<12 hex of sha256>.wasm`, served `immutable`), optional `sha256` (full digest per package, checked before
+compiling: `integrity`).
+
+When the core names a catalog (a `createSurface`, or an `@catalogId` in a component) it issues the `host_catalog(id, length)` command (op 10). The
+loader fetches and compiles the package (`prefetch` can start every catalog of a surface at once), instantiates it against the core's exports and the
+shared memory and table, and calls the core's exported `jui_web_package_register(slot, descriptor)`. The core does the checks that need its tables
+and answers a status: 0 ok, 1 slot, 2 ABI hash, 3 catalog hash, 4 package descriptor outside the window, 5 a function index outside the window.
+The worker posts `{ type: 'package', catalog, loaded, reason, milliseconds }` for each outcome and wakes the frame loop. Any failure
+(`unknown-catalog`, `fetch`, `compile`, `integrity`, `instantiate`, or the register status) leaves the slot unregistered, so the core draws
+placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Loads are memoised per catalog.
+
+Contract for the core lane: export `jui_web_package_register(slot, descriptor) -> status` (the spike's `core_register`), issue `host_catalog` per
+catalog id of a surface, and keep drawing placeholders for slots that are not registered. Not wired to the real core yet (it has no packages); the
+tests drive the spike's toy core directly.
+
+Tests (`platform/web/tests/packages_test.mjs`, run by `run.sh` when `CLANG` names a wasm32-capable clang with lld beside it; CI uses the pinned
+LLVM): `tests/packages/build.sh` builds the spike's toy core, its basic and chart packages and four deliberately wrong chart builds (another SDK
+header, another component list, linked into the basic window, not wasm); a worker runs the loader and the toy core's frames. Checked: both packages
+register and the frame digest equals the spike's `2095197044`, placeholders until loaded and none after; wrong ABI, wrong catalog hash and a build
+outside its window are refused with `abi`, `catalog`, `bounds`; a 404, a non-wasm body and a tampered digest give `fetch`, `compile`, `integrity`;
+in every failure the other package registers and a frame still draws (placeholders remain); an unknown catalog id is reported. Load time in headless
+Chrome (SwiftShader, localhost, from the fetch to the register status): first run 1.4 to 2.8 ms per catalog, cached run (HTTP cache, immutable URL)
+0.6 ms; both catalogs of a surface in about 3 to 8 ms of a whole trial including the core. The spike measured 0.4 to 1.2 ms for the same steps without
+a worker round trip.

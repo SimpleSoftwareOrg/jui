@@ -1,5 +1,6 @@
 import { now, openReader, openWriter } from './channel.js';
 import { configure, createPipeline, draw, requestDevice, writeAtlas, writeViewport } from './gpu.js';
+import { createPackageLoader, createWindows } from './packages.js';
 import { RecordBatch, wholePrefix } from './records.js';
 
 const acceptFailed = 0x80000000;
@@ -35,6 +36,7 @@ const commandTable = [
   (state, [code]) => state.post({ type: 'cursor', code }),
   (state, [pointer, length]) => state.post({ type: 'log', text: decoder.decode(bytesOf(state, pointer, length)) }),
   (state, [pointer, length]) => state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() }),
+  (state, [pointer, length]) => requestCatalog(state, decoder.decode(bytesOf(state, pointer, length))),
 ];
 
 function runCommands(state) {
@@ -48,10 +50,31 @@ function runCommands(state) {
   }
 }
 
+function requestCatalog(state, catalog) {
+  if (!state.packages) return;
+  state.packages.load(catalog).then((result) => {
+    state.post({ type: 'package', ...result });
+    wake(state);
+  });
+}
+
+async function openPackages(state, config) {
+  if (!config.packages) return null;
+  const manifest = await (await fetch(config.packages)).json();
+  state.windows = createWindows(manifest.layout);
+  return manifest;
+}
+
+function startPackages(state, manifest) {
+  if (!manifest) return;
+  const register = (slot, descriptor) => state.exports.jui_web_package_register(slot, descriptor);
+  state.packages = createPackageLoader({ manifest, base: state.packagesBase, windows: state.windows, core: state, register });
+}
+
 async function instantiateCore(state, config) {
   const module = await state.module;
-  const memory = await createMemory(module, config.memory || {});
-  const imports = memory ? { env: { memory } } : {};
+  const memory = state.windows ? state.windows.memory : await createMemory(module, config.memory || {});
+  const imports = state.windows ? state.windows.imports : memory ? { env: { memory } } : {};
   const instance = await WebAssembly.instantiate(module, imports);
   state.exports = instance.exports;
   state.memory = memory || instance.exports.memory;
@@ -135,7 +158,10 @@ export async function startRender(message, post, raf) {
   state.module = WebAssembly.compileStreaming(fetch(config.core));
   const { device, info } = await requestDevice(config);
   state.gpu = configure(message.canvas, device, config);
+  const manifest = await openPackages(state, config);
+  state.packagesBase = config.packages;
   await instantiateCore(state, config);
+  startPackages(state, manifest);
   state.capacity = state.exports.jui_web_inbox_capacity();
   state.inbox = new Uint8Array(state.capacity);
   state.records = openReader(message.records);

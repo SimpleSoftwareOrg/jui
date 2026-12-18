@@ -22,7 +22,7 @@ export function serve(root) {
     if (!path.startsWith(normalize(root))) { response.writeHead(403); response.end(); return; }
     try {
       const body = await readFile(path);
-      response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': 'no-store',
+      response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': /\.[0-9a-f]{12}\.wasm$/.test(path) ? 'public, max-age=31536000, immutable' : 'no-store',
         ...(isolated ? isolation : {}) });
       response.end(body);
     } catch {
