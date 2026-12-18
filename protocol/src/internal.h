@@ -176,6 +176,7 @@ double number_parse(const ProtocolText *text);
 void slots_open(ProtocolSlots *slots);
 ProtocolText slot_text(const Protocol *protocol, uint32_t slot);
 uint32_t slot_find(const Protocol *protocol, uint32_t surface, const ProtocolText *text);
+bool slot_room(const Protocol *protocol);
 uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *text);
 void slot_release(Protocol *protocol, uint32_t slot);
 bool slot_owns(const Protocol *protocol, uint32_t owner, uint32_t block);

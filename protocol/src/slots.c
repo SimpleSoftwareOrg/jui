@@ -169,6 +169,10 @@ uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *t
     return slot;
 }
 
+bool slot_room(const Protocol *protocol) {
+    return protocol->slots.free_head != RECORDS_NONE || protocol->slots.high_water < records_cap_component;
+}
+
 void slot_release(Protocol *protocol, uint32_t slot) {
     remove_entry(protocol, slot);
     give_slot(protocol, slot);

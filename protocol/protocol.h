@@ -38,6 +38,41 @@ typedef struct {
     uint32_t catalog_count;
 } ProtocolConfig;
 
+enum {
+    protocol_limit_message_depth = 0,
+    protocol_limit_string_bytes,
+    protocol_limit_number_bytes,
+    protocol_limit_identifier_bytes,
+    protocol_limit_key_bytes,
+    protocol_limit_component_id_bytes,
+    protocol_limit_surfaces,
+    protocol_limit_catalogs,
+    protocol_limit_components,
+    protocol_limit_component_properties,
+    protocol_limit_child_references,
+    protocol_limit_component_depth,
+    protocol_limit_value_ops,
+    protocol_limit_value_stack,
+    protocol_limit_value_bytes,
+    protocol_limit_message_bytes,
+    protocol_limit_data_nodes,
+    protocol_limit_data_bytes,
+    protocol_limit_data_path_bytes,
+    protocol_limit_list_index,
+    protocol_limit_flat_path_bytes,
+    protocol_limit_count
+};
+
+typedef struct {
+    const char *name;
+    uint32_t value;
+    uint32_t code;
+    const char *message;
+} ProtocolLimit;
+
+extern const ProtocolLimit protocol_limits[protocol_limit_count];
+extern const char protocol_limits_key[];
+
 typedef struct {
     uint8_t *bytes;
     uint32_t capacity;
@@ -260,6 +295,7 @@ typedef struct {
 } Protocol;
 
 ProtocolConfig protocol_config_default(void);
+uint32_t protocol_capabilities(const ProtocolConfig *config, uint8_t *out, uint32_t capacity);
 void protocol_open(Protocol *protocol, const ProtocolConfig *config);
 uint32_t protocol_feed(Protocol *protocol, const uint8_t *bytes, uint32_t length);
 void protocol_finish(Protocol *protocol);

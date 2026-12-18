@@ -92,7 +92,7 @@ model is replaced.
 
 Replacing the 64 KB data model in place is refused with `DATA_ERROR` "Data model node cap reached": the
 old model (2,689 nodes) is freed only when the new one commits, so both must fit in the 4,096-node table at
-once. That is the price of all-or-nothing messages; the cap is in `docs/limits-draft.md`.
+once. That is the price of all-or-nothing messages; the cap is in `docs/limits.md`.
 
 ## Chunk-boundary property test
 

@@ -120,7 +120,11 @@ uint32_t component_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolT
 uint32_t component_intern(Protocol *protocol, const ProtocolText *text, uint32_t *slot) {
     uint32_t surface = protocol->message.surface == RECORDS_NONE ? surface_pending : protocol->message.surface;
     *slot = slot_intern(protocol, surface, text);
-    return *slot == RECORDS_NONE ? protocol_fail(protocol, records_code_validation_failed, "Component cap reached") : 0;
+    if (*slot != RECORDS_NONE) {
+        return 0;
+    }
+    const char *message = slot_room(protocol) ? "Component id arena cap reached" : "Component cap reached";
+    return protocol_fail(protocol, records_code_validation_failed, message);
 }
 
 static uint32_t identity_check(Protocol *protocol, bool present, const JsonEvent *event) {
