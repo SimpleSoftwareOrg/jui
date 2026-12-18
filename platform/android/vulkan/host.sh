@@ -30,7 +30,7 @@ od -An -v -tx4 -w16 "$root/render/shaders/quad.spv" | awk 'BEGIN { print "static
   { line = "   "; for (i = 1; i <= NF; i++) line = line " 0x" $i "u,"; print line } END { print "};" }' > "$out/quad_spirv.h"
 
 vulkan="$root/platform/linux/vulkan"
-sources=("$root/platform/android/lifecycle/src/"*.c "$root/render/src/list.c" "$root/render/shade/src/"*.c "$root/render/scenes/tests/atlas.c"
+sources=("$root/platform/android/lifecycle/src/"*.c "$root/render/src/"*.c "$root/render/shade/src/"*.c "$root/render/scenes/tests/atlas.c"
   "$root/render/scenes/tests/scenes.c" "$vulkan/src/device.c" "$vulkan/src/resources.c" "$vulkan/src/pipeline.c" "$vulkan/src/frame.c"
   "$vulkan/src/variant_plain.c" "$here/host_cycles.c")
 "${CC:-cc}" -std=c17 -O2 -ffp-contract=off -Wall -Wextra -Werror -Wno-unused-parameter -I "$root" -I "$vulkan" -I "$vulkan/src" -I "$out" \
