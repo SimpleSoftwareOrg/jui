@@ -45,12 +45,35 @@ void render_list_clip(struct render_list *list, const struct render_area *area) 
     set_vector(list->clip, part);
 }
 
+void render_list_shift(struct render_list *list, int32_t left, int32_t top) {
+    list->shift_left = left;
+    list->shift_top = top;
+}
+
+static int32_t larger(int32_t first, int32_t second) {
+    return first > second ? first : second;
+}
+
+static int32_t smaller(int32_t first, int32_t second) {
+    return first < second ? first : second;
+}
+
+struct render_area render_area_meet(const struct render_area *first, const struct render_area *second) {
+    int32_t left = larger(first->left, second->left);
+    int32_t top = larger(first->top, second->top);
+    int32_t right = smaller(first->left + first->width, second->left + second->width);
+    int32_t bottom = smaller(first->top + first->height, second->top + second->height);
+    struct render_area meet = {left, top, larger(right - left, 0), larger(bottom - top, 0)};
+    return meet;
+}
+
 void render_list_reset(struct render_list *list, struct render_instance *storage, uint32_t capacity, const struct render_surface *surface) {
     list->items = storage;
     list->count = 0;
     list->capacity = capacity;
     list->refused = 0;
     list->surface = *surface;
+    render_list_shift(list, 0, 0);
     render_list_clip(list, NULL);
 }
 
@@ -65,7 +88,8 @@ static struct render_instance *next_instance(struct render_list *list, const str
     struct render_instance *instance = &list->items[list->count];
     list->count++;
     *instance = (struct render_instance){0};
-    set_rect(instance->rect, area);
+    struct render_area shifted = {area->left + list->shift_left, area->top + list->shift_top, area->width, area->height};
+    set_rect(instance->rect, &shifted);
     set_vector(instance->clip, list->clip);
     return instance;
 }

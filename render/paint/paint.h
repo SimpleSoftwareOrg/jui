@@ -21,9 +21,18 @@ struct paint_target {
     int32_t scale;
 };
 
+struct paint_scroll {
+    JuiRect viewport;
+    uint32_t content;
+    uint32_t offset;
+    uint32_t axis;
+    uint32_t variants;
+};
+
 struct render_colour paint_colour(uint32_t token);
 struct render_box_style paint_box_style(uint32_t box, int32_t scale);
 struct render_area paint_area(const JuiRect *rect, int32_t scale);
 uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame);
+bool paint_scrollbar(struct paint_target *target, const struct paint_scroll *scroll);
 
 #endif

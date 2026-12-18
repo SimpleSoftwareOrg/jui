@@ -98,10 +98,14 @@ struct render_list {
     uint32_t refused;
     struct render_surface surface;
     float clip[render_vector_size];
+    int32_t shift_left;
+    int32_t shift_top;
 };
 
 void render_list_reset(struct render_list *list, struct render_instance *storage, uint32_t capacity, const struct render_surface *surface);
 void render_list_clip(struct render_list *list, const struct render_area *area);
+void render_list_shift(struct render_list *list, int32_t left, int32_t top);
+struct render_area render_area_meet(const struct render_area *first, const struct render_area *second);
 bool render_list_box(struct render_list *list, const struct render_area *area, const struct render_box_style *style);
 bool render_list_shadow(struct render_list *list, const struct render_area *area, const struct render_shadow_style *style);
 bool render_list_glyph(struct render_list *list, const struct render_area *area, const struct render_glyph_style *style);

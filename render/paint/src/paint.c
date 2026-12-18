@@ -9,12 +9,12 @@ struct render_area paint_area(const JuiRect *rect, int32_t scale) {
     return area;
 }
 
-static void clip_to(struct paint_target *target, const JuiFrame *frame, uint32_t clip) {
-    if (clip == 0 || clip > frame->clip_count) {
+static void clip_to(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
+    if (draw->clip == 0 || draw->clip > frame->clip_count || draw->clip > jui_clip_cap) {
         render_list_clip(target->canvas.list, NULL);
         return;
     }
-    struct render_area area = paint_area(&frame->clips[clip - 1], target->scale);
+    struct render_area area = paint_clip_of(target, frame, draw);
     render_list_clip(target->canvas.list, &area);
 }
 
@@ -39,7 +39,7 @@ static uint32_t paint_icon(struct paint_target *target, const JuiDraw *draw) {
 }
 
 static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    clip_to(target, frame, draw->clip);
+    clip_to(target, frame, draw);
     if (draw->kind == jui_draw_rect) {
         paint_rect(target, draw);
         return 0;
