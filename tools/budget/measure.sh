@@ -8,6 +8,7 @@
 #   stripped_bytes       the artefact after llvm-strip (--strip-all; --strip-unneeded for a static archive, which must still link)
 #   gz_bytes, br_bytes   the stripped artefact after gzip -9 and brotli -q 11 (null without a brotli on PATH)
 #   linear_memory_bytes  wasm32 only: the module's fixed linear memory (stack included), from its memory section
+#   apk_bytes            only for a target with `package` in budgets.json: that target's output (the signed APK) as built
 #   js_bytes, js_gz_bytes, total_gz_bytes   only for a target with `ships_dir` (and `ships_except`) in budgets.json: the JS files of that
 #                        directory that ship with the artefact (every .js file but the ones named in `ships_except`), as they are and each
 #                        after gzip -9, summed (minified first by tools/web/minify.sh when the target says `ships_minified`); total_gz_bytes is gz_bytes + js_gz_bytes (the "core + basic + JS" number of the plan)
@@ -22,10 +23,11 @@ spec="$(jq -e -c --arg target "$target" '.targets[$target]' budgets.json)" || { 
 platform="$(jq -r '.platform' <<< "$spec")"
 artefact="$(jq -r '.artefact' <<< "$spec")"
 mapfile -t ram_from < <(jq -r '.ram_from[]' <<< "$spec")
+mapfile -t package < <(jq -r '.package // empty' <<< "$spec")
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-"$buck2" build "${flags[@]}" --target-platforms "$platform" --show-full-output "$artefact" "${ram_from[@]}" > "$work/listing"
+"$buck2" build "${flags[@]}" --target-platforms "$platform" --show-full-output "$artefact" "${ram_from[@]}" "${package[@]}" > "$work/listing"
 "$buck2" build "${flags[@]}" --target-platforms prelude//platforms:default --show-full-output toolchains//:llvm > "$work/llvm"
 llvm="$(awk '$1 == "toolchains//:llvm" { print $2 }' "$work/llvm")/bin"
 
@@ -58,6 +60,8 @@ memory=null
 case "$built" in *.wasm) memory="$(od -An -v -tu1 "$built" | awk -f "$here/wasm_memory.awk")" ;; esac
 
 ram="$(owned_ram)"
+apk=null
+if [ "${#package[@]}" -gt 0 ]; then apk="$(wc -c < "$(output_of "${package[0]}")")"; fi
 js_bytes=null js_gz=null
 ships_dir="$(jq -r '.ships_dir // empty' <<< "$spec")"
 if [ -n "$ships_dir" ] && [ "$(jq -r '.ships_minified // false' <<< "$spec")" = true ]; then
@@ -77,8 +81,9 @@ if [ -n "$ships_dir" ]; then
 fi
 jq -n --arg target "$target" --arg platform "$platform" --arg artefact "$artefact" \
   --argjson ram "$ram" --argjson file "$(wc -c < "$built")" --argjson stripped "$(wc -c < "$work/artefact")" \
-  --argjson gz "$gz" --argjson br "$br" --argjson memory "$memory" --argjson js "$js_bytes" --argjson jsgz "$js_gz" \
+  --argjson gz "$gz" --argjson br "$br" --argjson memory "$memory" --argjson js "$js_bytes" --argjson jsgz "$js_gz" --argjson apk "$apk" \
   '{target: $target, platform: $platform, artefact: $artefact, owned_ram_bytes: $ram, file_bytes: $file, stripped_bytes: $stripped,
     gz_bytes: $gz, br_bytes: $br} + (if $memory == null then {} else {linear_memory_bytes: $memory} end)
-    + (if $js == null then {} else {js_bytes: $js, js_gz_bytes: $jsgz, total_gz_bytes: ($gz + $jsgz)} end)' > "$out"
+    + (if $js == null then {} else {js_bytes: $js, js_gz_bytes: $jsgz, total_gz_bytes: ($gz + $jsgz)} end)
+    + (if $apk == null then {} else {apk_bytes: $apk} end)' > "$out"
 cat "$out"

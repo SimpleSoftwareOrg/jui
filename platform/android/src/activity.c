@@ -1,0 +1,124 @@
+#include <android/configuration.h>
+#include <stddef.h>
+
+#include "internal.h"
+
+static uint32_t density_of(ANativeActivity *activity) {
+    AConfiguration *configuration = AConfiguration_new();
+    if (configuration == NULL) {
+        return 0;
+    }
+    AConfiguration_fromAssetManager(configuration, activity->assetManager);
+    int32_t density = AConfiguration_getDensity(configuration);
+    AConfiguration_delete(configuration);
+    return density > 0 ? (uint32_t)density : 0u;
+}
+
+static void post(uint32_t kind) {
+    android_thread_post(kind, 0, 0);
+}
+
+static void on_start(ANativeActivity *activity) {
+    (void)activity;
+    post(lifecycle_started);
+}
+
+static void on_resume(ANativeActivity *activity) {
+    (void)activity;
+    post(lifecycle_resumed);
+}
+
+static void on_pause(ANativeActivity *activity) {
+    (void)activity;
+    post(lifecycle_paused);
+}
+
+static void on_stop(ANativeActivity *activity) {
+    (void)activity;
+    post(lifecycle_stopped);
+}
+
+static void on_destroy(ANativeActivity *activity) {
+    (void)activity;
+    android_thread_stop();
+}
+
+static void on_focus(ANativeActivity *activity, int focused) {
+    (void)activity;
+    post(focused != 0 ? lifecycle_focus_gained : lifecycle_focus_lost);
+}
+
+static void on_window_created(ANativeActivity *activity, ANativeWindow *window) {
+    (void)activity;
+    android_thread_post_window(window);
+}
+
+static void on_window_resized(ANativeActivity *activity, ANativeWindow *window) {
+    (void)activity;
+    int32_t width = ANativeWindow_getWidth(window);
+    int32_t height = ANativeWindow_getHeight(window);
+    android_thread_post(lifecycle_window_resized, width > 0 ? (uint32_t)width : 0u, height > 0 ? (uint32_t)height : 0u);
+}
+
+static void on_redraw_needed(ANativeActivity *activity, ANativeWindow *window) {
+    (void)activity;
+    (void)window;
+    post(lifecycle_redraw);
+    android_thread_wait();
+}
+
+static void on_window_destroyed(ANativeActivity *activity, ANativeWindow *window) {
+    (void)activity;
+    (void)window;
+    post(lifecycle_window_lost);
+    android_thread_wait();
+}
+
+static void on_queue_created(ANativeActivity *activity, AInputQueue *queue) {
+    (void)activity;
+    android_input_attach(queue);
+}
+
+static void on_queue_destroyed(ANativeActivity *activity, AInputQueue *queue) {
+    (void)activity;
+    android_input_detach(queue);
+}
+
+static void on_configuration(ANativeActivity *activity) {
+    android_thread_set_density(density_of(activity));
+    post(lifecycle_redraw);
+}
+
+static void *on_save(ANativeActivity *activity, size_t *size) {
+    (void)activity;
+    *size = 0;
+    return NULL;
+}
+
+static void install(ANativeActivityCallbacks *callbacks) {
+    callbacks->onStart = on_start;
+    callbacks->onResume = on_resume;
+    callbacks->onSaveInstanceState = on_save;
+    callbacks->onPause = on_pause;
+    callbacks->onStop = on_stop;
+    callbacks->onDestroy = on_destroy;
+    callbacks->onWindowFocusChanged = on_focus;
+    callbacks->onNativeWindowCreated = on_window_created;
+    callbacks->onNativeWindowResized = on_window_resized;
+    callbacks->onNativeWindowRedrawNeeded = on_redraw_needed;
+    callbacks->onNativeWindowDestroyed = on_window_destroyed;
+    callbacks->onInputQueueCreated = on_queue_created;
+    callbacks->onInputQueueDestroyed = on_queue_destroyed;
+    callbacks->onConfigurationChanged = on_configuration;
+}
+
+void ANativeActivity_onCreate(ANativeActivity *activity, void *saved_state, size_t saved_state_size) {
+    (void)saved_state;
+    (void)saved_state_size;
+    install(activity->callbacks);
+    android_thread_set_density(density_of(activity));
+    if (!android_thread_start()) {
+        android_note("render thread failed to start", 0, 0);
+        ANativeActivity_finish(activity);
+    }
+}

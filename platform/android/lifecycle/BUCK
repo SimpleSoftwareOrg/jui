@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "lifecycle",
+    srcs = ["src/lifecycle.c", "src/mailbox.c"],
+    headers = ["lifecycle.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "lifecycle_test", srcs = ["tests/lifecycle_test.c"], deps = [":lifecycle"])

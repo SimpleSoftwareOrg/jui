@@ -37,10 +37,12 @@
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
+      "package": "//platform/android:jui_apk",
       "ram_from": ["//platform/android:jui"],
       "budgets": {
         "owned_ram_bytes": 1048576,
-        "stripped_bytes": 512000
+        "stripped_bytes": 512000,
+        "apk_bytes": 512000
       }
     }
   }

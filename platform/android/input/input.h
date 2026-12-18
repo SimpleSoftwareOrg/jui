@@ -1,0 +1,74 @@
+#ifndef JUI_PLATFORM_ANDROID_INPUT_INPUT_H
+#define JUI_PLATFORM_ANDROID_INPUT_INPUT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "records/records.h"
+
+enum input_limits { input_inbox_bytes = 16384, input_unidentified = 0, input_subpixels = 64, input_key_repeated = 1 };
+
+enum input_android_action {
+    input_action_down = 0,
+    input_action_up = 1,
+    input_action_move = 2,
+    input_action_cancel = 3,
+    input_action_outside = 4,
+    input_action_pointer_down = 5,
+    input_action_pointer_up = 6,
+    input_action_hover_move = 7,
+    input_action_scroll = 8
+};
+
+enum input_android_meta {
+    input_meta_shift = 0x1,
+    input_meta_alt = 0x2,
+    input_meta_control = 0x1000,
+    input_meta_meta = 0x10000,
+    input_meta_caps_lock = 0x100000
+};
+
+struct input_pointer {
+    uint64_t time;
+    uint32_t action;
+    uint32_t pointer;
+    float across;
+    float down;
+    float scroll_across;
+    float scroll_down;
+    uint32_t buttons;
+    uint32_t meta;
+};
+
+struct input_key {
+    uint64_t time;
+    bool pressed;
+    uint32_t keycode;
+    uint32_t meta;
+    uint32_t repeat;
+};
+
+struct input_viewport {
+    uint64_t time;
+    uint32_t width;
+    uint32_t height;
+    uint32_t density;
+};
+
+struct input_inbox {
+    uint8_t bytes[input_inbox_bytes];
+    RecordsWriter writer;
+    uint32_t sequence;
+    uint32_t dropped;
+};
+
+uint32_t input_key_code(uint32_t keycode, uint32_t meta);
+uint32_t input_modifiers(uint32_t meta);
+uint32_t input_pointer_phase(uint32_t action);
+void input_inbox_reset(struct input_inbox *inbox, uint32_t first_sequence);
+bool input_write_pointer(struct input_inbox *inbox, const struct input_pointer *pointer);
+bool input_write_key(struct input_inbox *inbox, const struct input_key *key);
+bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport *viewport);
+uint32_t input_inbox_used(const struct input_inbox *inbox);
+
+#endif

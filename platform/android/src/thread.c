@@ -1,0 +1,286 @@
+#include <pthread.h>
+#include <stddef.h>
+#include <string.h>
+
+#include "internal.h"
+
+struct shared_state {
+    pthread_mutex_t lock;
+    pthread_cond_t wake;
+    pthread_cond_t handled_signal;
+    struct lifecycle_mailbox mailbox;
+    struct input_inbox inbox;
+    ANativeWindow *incoming;
+    pthread_t thread;
+    uint32_t posted;
+    uint32_t taken;
+    uint32_t handled;
+    uint32_t density;
+    bool running;
+    bool input_pending;
+};
+
+struct worker_state {
+    struct lifecycle_state state;
+    ANativeWindow *held;
+    struct render_instance storage[android_instance_capacity];
+    struct render_list list;
+    struct android_touch touch;
+    uint32_t frames;
+};
+
+static struct shared_state shared = {.lock = PTHREAD_MUTEX_INITIALIZER, .wake = PTHREAD_COND_INITIALIZER, .handled_signal = PTHREAD_COND_INITIALIZER};
+static struct worker_state worker;
+
+static void lock(void) {
+    if (pthread_mutex_lock(&shared.lock) != 0) {
+        android_note("mutex lock failed", 0, 0);
+    }
+}
+
+static void unlock(void) {
+    if (pthread_mutex_unlock(&shared.lock) != 0) {
+        android_note("mutex unlock failed", 0, 0);
+    }
+}
+
+static void wait_on(pthread_cond_t *condition) {
+    if (pthread_cond_wait(condition, &shared.lock) != 0) {
+        android_note("condition wait failed", 0, 0);
+    }
+}
+
+static void post_locked(const struct lifecycle_event *event) {
+    while (shared.running && shared.mailbox.count >= lifecycle_mailbox_cap) {
+        wait_on(&shared.handled_signal);
+    }
+    if (shared.running && lifecycle_post(&shared.mailbox, event)) {
+        shared.posted++;
+        (void)pthread_cond_signal(&shared.wake);
+    }
+}
+
+void android_thread_post(uint32_t kind, uint32_t width, uint32_t height) {
+    struct lifecycle_event event = {kind, width, height};
+    lock();
+    post_locked(&event);
+    unlock();
+}
+
+void android_thread_post_window(ANativeWindow *window) {
+    int32_t width = ANativeWindow_getWidth(window);
+    int32_t height = ANativeWindow_getHeight(window);
+    struct lifecycle_event event = {lifecycle_window_made, width > 0 ? (uint32_t)width : 0u, height > 0 ? (uint32_t)height : 0u};
+    ANativeWindow_acquire(window);
+    lock();
+    while (shared.running && shared.incoming != NULL) {
+        wait_on(&shared.handled_signal);
+    }
+    shared.incoming = window;
+    post_locked(&event);
+    unlock();
+}
+
+void android_thread_wait(void) {
+    lock();
+    uint32_t target = shared.posted;
+    while (shared.running && shared.handled < target) {
+        wait_on(&shared.handled_signal);
+    }
+    unlock();
+}
+
+void android_thread_set_density(uint32_t density) {
+    lock();
+    shared.density = density;
+    unlock();
+}
+
+struct input_inbox *android_inbox_open(void) {
+    lock();
+    return &shared.inbox;
+}
+
+void android_inbox_close(bool wrote) {
+    struct lifecycle_event event = {lifecycle_redraw, 0, 0};
+    if (wrote && !shared.input_pending) {
+        shared.input_pending = true;
+        post_locked(&event);
+    }
+    unlock();
+}
+
+static bool take(struct lifecycle_event *event, bool block) {
+    lock();
+    while (block && shared.mailbox.count == 0) {
+        wait_on(&shared.wake);
+    }
+    bool got = lifecycle_take(&shared.mailbox, event);
+    shared.taken += got ? 1u : 0u;
+    unlock();
+    return got;
+}
+
+static void mark_handled(void) {
+    lock();
+    shared.handled = shared.taken;
+    (void)pthread_cond_broadcast(&shared.handled_signal);
+    unlock();
+}
+
+static void drop_window(void) {
+    if (worker.held != NULL) {
+        ANativeWindow_release(worker.held);
+        worker.held = NULL;
+    }
+}
+
+static void adopt_window(void) {
+    drop_window();
+    lock();
+    worker.held = shared.incoming;
+    shared.incoming = NULL;
+    (void)pthread_cond_broadcast(&shared.handled_signal);
+    unlock();
+}
+
+static void write_viewport(void) {
+    lock();
+    struct input_viewport viewport = {android_now_micros(), worker.state.width, worker.state.height, shared.density};
+    if (!input_write_viewport(&shared.inbox, &viewport)) {
+        android_note("viewport record dropped", worker.state.width, worker.state.height);
+    }
+    unlock();
+}
+
+static void attach(void) {
+    if (worker.held == NULL || !present_attach(worker.held, worker.state.width, worker.state.height)) {
+        android_note("surface attach failed", worker.state.width, worker.state.height);
+        return;
+    }
+    write_viewport();
+    android_note("surface attached", worker.state.width, worker.state.height);
+}
+
+static uint32_t perform(const struct lifecycle_event *event) {
+    uint32_t orders = lifecycle_apply(&worker.state, event);
+    if ((orders & lifecycle_order_release) != 0) {
+        present_release();
+        android_note("surface released", worker.state.attaches, worker.state.releases);
+    }
+    if (event->kind == lifecycle_window_made) {
+        adopt_window();
+    } else if (event->kind == lifecycle_window_lost || event->kind == lifecycle_finished) {
+        drop_window();
+    }
+    if ((orders & lifecycle_order_attach) != 0) {
+        attach();
+    }
+    return orders & (lifecycle_order_draw | lifecycle_order_quit);
+}
+
+static void read_pointer(const uint8_t *record, uint32_t length) {
+    RecordsPointer pointer;
+    if (length < sizeof pointer) {
+        return;
+    }
+    memcpy(&pointer, record, sizeof pointer);
+    worker.touch.seen = true;
+    worker.touch.pressed = pointer.phase == records_pointer_down || (pointer.phase == records_pointer_move && pointer.buttons != 0);
+    worker.touch.across = (float)pointer.pos_x / (float)input_subpixels;
+    worker.touch.down = (float)pointer.pos_y / (float)input_subpixels;
+}
+
+static void consume_inbox(void) {
+    lock();
+    uint32_t used = input_inbox_used(&shared.inbox);
+    for (uint32_t offset = 0; offset < used;) {
+        uint32_t length = records_check(shared.inbox.bytes + offset, used - offset);
+        if (length == 0) {
+            break;
+        }
+        RecordsHeader header;
+        memcpy(&header, shared.inbox.bytes + offset, sizeof header);
+        if (header.kind == records_kind_pointer) {
+            read_pointer(shared.inbox.bytes + offset, length);
+        }
+        worker.touch.records++;
+        offset += length;
+    }
+    input_inbox_reset(&shared.inbox, shared.inbox.sequence);
+    shared.input_pending = false;
+    unlock();
+}
+
+static void draw(void) {
+    const struct render_atlas *atlas = demo_atlas();
+    struct render_surface surface = {worker.state.width, worker.state.height, atlas->width, atlas->height};
+    consume_inbox();
+    render_list_reset(&worker.list, worker.storage, android_instance_capacity, &surface);
+    demo_build(&worker.list, &worker.touch);
+    if (!present_frame(&worker.list, atlas)) {
+        android_note("frame failed", worker.frames, worker.list.count);
+        return;
+    }
+    worker.frames++;
+    if ((worker.frames & (worker.frames - 1u)) == 0) {
+        android_note("frames drawn", worker.frames, worker.list.count);
+    }
+}
+
+static uint32_t drain(void) {
+    uint32_t orders = 0;
+    struct lifecycle_event event;
+    bool block = true;
+    while (take(&event, block)) {
+        orders |= perform(&event);
+        block = false;
+    }
+    return orders;
+}
+
+static void *render_main(void *unused) {
+    (void)unused;
+    bool running = true;
+    while (running) {
+        uint32_t orders = drain();
+        if ((orders & lifecycle_order_draw) != 0 && worker.state.attached && worker.state.started) {
+            draw();
+        }
+        running = (orders & lifecycle_order_quit) == 0;
+        mark_handled();
+    }
+    present_stop();
+    android_note("render thread done", worker.state.attaches, worker.state.releases);
+    android_note("lifecycle balanced, refused", lifecycle_balanced(&worker.state) ? 1 : 0, worker.state.refused);
+    return NULL;
+}
+
+bool android_thread_start(void) {
+    lock();
+    lifecycle_mailbox_reset(&shared.mailbox);
+    input_inbox_reset(&shared.inbox, 0);
+    shared.incoming = NULL;
+    shared.posted = 0;
+    shared.taken = 0;
+    shared.handled = 0;
+    shared.input_pending = false;
+    shared.running = true;
+    unlock();
+    lifecycle_reset(&worker.state);
+    worker.held = NULL;
+    worker.frames = 0;
+    worker.touch = (struct android_touch){0};
+    return pthread_create(&shared.thread, NULL, render_main, NULL) == 0;
+}
+
+void android_thread_stop(void) {
+    android_thread_post(lifecycle_finished, 0, 0);
+    if (pthread_join(shared.thread, NULL) != 0) {
+        android_note("render thread join failed", 0, 0);
+    }
+    lock();
+    shared.running = false;
+    (void)pthread_cond_broadcast(&shared.handled_signal);
+    unlock();
+}
