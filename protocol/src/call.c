@@ -1,0 +1,106 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "protocol/src/internal.h"
+
+enum { index_pattern_ops = 3, index_wrapper_ops = 2 };
+
+static uint32_t value_range(const ProtocolFrame *frame, uint32_t special, uint32_t *start) {
+    uint32_t key = frame->special_key[special];
+    if (key == RECORDS_NONE || frame->special_end[special] == RECORDS_NONE) {
+        *start = 0;
+        return 0;
+    }
+    *start = key + 1;
+    return frame->special_end[special] - *start;
+}
+
+static uint32_t call_catalog(Protocol *protocol, const ProtocolFrame *frame, uint32_t *catalog) {
+    uint32_t start = frame->special_key[special_catalog];
+    *catalog = RECORDS_NO_CATALOG;
+    if (start == RECORDS_NONE) {
+        return 0;
+    }
+    if (!op_is_string(protocol, start, frame->special_end[special_catalog])) {
+        return protocol_fail(protocol, records_code_validation_failed, "catalogId must be a string");
+    }
+    ProtocolText text = op_text(protocol, start + 1);
+    *catalog = text.length <= protocol_id_cap ? catalog_add(protocol, &text) : RECORDS_NONE;
+    return *catalog == RECORDS_NONE ? protocol_fail(protocol, records_code_validation_failed, "Catalog cap reached") : 0;
+}
+
+static uint32_t check_call(Protocol *protocol, const ProtocolFrame *frame, uint32_t *count) {
+    uint32_t start = 0;
+    if (!op_is_string(protocol, frame->special_key[special_call], frame->special_end[special_call])) {
+        return protocol_fail(protocol, records_code_validation_failed, "@call must be a string");
+    }
+    *count = value_range(frame, special_args, &start);
+    if (*count > 0 && protocol->program.ops[start + *count - 1].code != records_op_object) {
+        return protocol_fail(protocol, records_code_validation_failed, "args must be an object");
+    }
+    if (frame->special_key[special_args] != RECORDS_NONE && *count == 0) {
+        return protocol_fail(protocol, records_code_validation_failed, "args must be an object");
+    }
+    memcpy(protocol->scratch, protocol->program.ops + start, *count * sizeof(RecordsOp));
+    return 0;
+}
+
+static bool index_offset(Protocol *protocol, uint32_t *count) {
+    const RecordsOp *first = &protocol->scratch[0];
+    const RecordsOp *last = &protocol->scratch[*count - 1];
+    ProtocolText key = {protocol->program.pool + first->offset, first->length};
+    if (*count < index_pattern_ops || first->code != records_op_string || !text_is(&key, "offset") || last->count != 1) {
+        return false;
+    }
+    *count -= index_wrapper_ops;
+    memmove(protocol->scratch, protocol->scratch + 1, *count * sizeof(RecordsOp));
+    return true;
+}
+
+static uint32_t reduce_index(Protocol *protocol, ProtocolFrame *frame, uint32_t count) {
+    RecordsProgramWriter *program = &protocol->program;
+    uint32_t kept = count;
+    if (count > 0 && !index_offset(protocol, &kept)) {
+        return protocol_fail(protocol, records_code_validation_failed, "@index only takes an offset");
+    }
+    memcpy(program->ops + frame->op_start, protocol->scratch, kept * sizeof(RecordsOp));
+    program->op_count = frame->op_start + kept;
+    if (kept == 0) {
+        records_program_number(program, 0.0);
+    }
+    records_program_emit(program, records_op_index, 0, 0);
+    return 0;
+}
+
+static void emit_call(Protocol *protocol, const ProtocolFrame *frame, uint32_t count, uint32_t catalog) {
+    RecordsProgramWriter *program = &protocol->program;
+    RecordsOp name = program->ops[frame->special_key[special_call] + 1];
+    memcpy(program->ops + frame->op_start, protocol->scratch, count * sizeof(RecordsOp));
+    program->op_count = frame->op_start + count;
+    if (count == 0) {
+        records_program_emit(program, records_op_object, 0, 0);
+    }
+    records_program_text(program, records_op_call, NULL, 0);
+    if (!program->failed) {
+        name.code = records_op_call;
+        name.count = catalog;
+        name.index = RECORDS_NONE;
+        program->ops[program->op_count - 1] = name;
+    }
+}
+
+uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame) {
+    uint32_t count = 0;
+    uint32_t catalog = RECORDS_NO_CATALOG;
+    uint32_t code = check_call(protocol, frame, &count);
+    code = code == 0 ? call_catalog(protocol, frame, &catalog) : code;
+    if (code != 0) {
+        return code;
+    }
+    ProtocolText text = op_text(protocol, frame->special_key[special_call] + 1);
+    if (text_is(&text, "@index")) {
+        return reduce_index(protocol, frame, count);
+    }
+    emit_call(protocol, frame, count, catalog);
+    return 0;
+}

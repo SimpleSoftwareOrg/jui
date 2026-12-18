@@ -1,0 +1,6 @@
+{"version":"1.0","createSurface":{"surfaceId":"s","dataModel":{"a":{"b":[1,2,3]},"c":"x"}}}
+{"version":"1.0","updateDataModel":{"surfaceId":"s","path":"/a/b/5","value":{"x":[true,null,-1.5e3]}}}
+{"version":"1.0","updateDataModel":{"surfaceId":"s","path":"/a/b/0","value":null}}
+{"version":"1.0","updateDataModel":{"surfaceId":"s","path":"/c"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"s","path":"/","value":[0]}}
+{"version":"1.0","deleteSurface":{"surfaceId":"s"}}

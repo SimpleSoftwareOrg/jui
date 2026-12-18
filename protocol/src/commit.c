@@ -1,0 +1,218 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "protocol/src/internal.h"
+
+static const uint8_t surface_path[] = "/surfaceId";
+static const uint8_t data_model_path[] = "/dataModel";
+
+static uint32_t fail_path(Protocol *protocol, uint32_t code, const char *message, const uint8_t *path) {
+    ProtocolText text = {path, text_size((const char *)path)};
+    return protocol_fail_at(protocol, code, message, &text);
+}
+
+static uint32_t require_surface(Protocol *protocol) {
+    if (!protocol->message.surface_id.present) {
+        return fail_path(protocol, records_code_validation_failed, "surfaceId is required", surface_path);
+    }
+    protocol->message.surface = surface_find(protocol, &protocol->message.surface_id);
+    return 0;
+}
+
+static uint32_t require_active(Protocol *protocol) {
+    uint32_t code = require_surface(protocol);
+    if (code == 0 && protocol->message.surface == RECORDS_NONE) {
+        return fail_path(protocol, records_code_integrity_error, "Surface is not active", surface_path);
+    }
+    return code;
+}
+
+static uint32_t outbox_full(Protocol *protocol) {
+    ProtocolText empty = {NULL, 0};
+    return protocol_fail_at(protocol, records_code_validation_failed, "Message exceeds the record outbox", &empty);
+}
+
+static uint32_t check_create_room(Protocol *protocol) {
+    ProtocolMessage *message = &protocol->message;
+    if (message->data_root == 0 && node_free_count(protocol) == 0) {
+        return fail_path(protocol, records_code_data_error, "Data model node cap reached", data_model_path);
+    }
+    if (message->catalog_slot == RECORDS_NONE) {
+        ProtocolText none = {NULL, 0};
+        message->catalog_slot = catalog_add(protocol, &none);
+    }
+    return message->catalog_slot == RECORDS_NONE ? fail_path(protocol, records_code_validation_failed, "Catalog cap reached", surface_path) : 0;
+}
+
+static uint32_t check_create(Protocol *protocol) {
+    ProtocolMessage *message = &protocol->message;
+    uint32_t code = require_surface(protocol);
+    if (code != 0) {
+        return code;
+    }
+    if (message->surface != RECORDS_NONE) {
+        return fail_path(protocol, records_code_integrity_error, "Surface is already active", surface_path);
+    }
+    message->surface = surface_vacant(protocol);
+    if (message->surface == RECORDS_NONE) {
+        return fail_path(protocol, records_code_validation_failed, "Surface cap reached", surface_path);
+    }
+    return check_create_room(protocol);
+}
+
+static uint32_t commit_create(Protocol *protocol) {
+    uint32_t code = check_create(protocol);
+    if (code != 0) {
+        return code;
+    }
+    slot_resolve_pending(protocol, protocol->message.surface);
+    code = validate_components(protocol, protocol->message.catalog_slot);
+    if (code != 0 || protocol->message.data_root == 0) {
+        return code;
+    }
+    if (!flat_tree(protocol, protocol->message.data_root, 0)) {
+        return protocol->message.flat_failed ? protocol_fail(protocol, records_code_data_error, "Data path exceeds the flat path cap") : outbox_full(protocol);
+    }
+    return 0;
+}
+
+static uint32_t commit_components(Protocol *protocol) {
+    uint32_t code = require_active(protocol);
+    if (code != 0) {
+        return code;
+    }
+    slot_resolve_pending(protocol, protocol->message.surface);
+    return validate_components(protocol, protocol->surfaces.catalog[protocol->message.surface]);
+}
+
+static uint32_t commit_delete(Protocol *protocol) {
+    uint32_t code = require_surface(protocol);
+    if (code != 0 || protocol->message.surface == RECORDS_NONE) {
+        return code;
+    }
+    RecordsSurfaceDelete *record = outbox_start(&protocol->outbox, records_kind_surface_delete);
+    if (record == NULL || !outbox_finish(&protocol->outbox)) {
+        return outbox_full(protocol);
+    }
+    return 0;
+}
+
+static uint32_t commit_kind(Protocol *protocol) {
+    switch (protocol->message.kind) {
+    case message_create_surface:
+        return commit_create(protocol);
+    case message_update_components:
+        return commit_components(protocol);
+    case message_update_data_model:
+        return require_active(protocol) == 0 ? commit_data(protocol) : records_code_integrity_error;
+    case message_delete_surface:
+        return commit_delete(protocol);
+    case message_none:
+        return fail_path(protocol, records_code_validation_failed, "Message has no message kind", (const uint8_t *)"");
+    default:
+        return 0;
+    }
+}
+
+static uint32_t commit_version_one(Protocol *protocol) {
+    return commit_kind(protocol);
+}
+
+static bool write_surface_create(Protocol *protocol) {
+    ProtocolMessage *message = &protocol->message;
+    ProtocolOutbox *outbox = &protocol->outbox;
+    RecordsSurfaceCreate *record = outbox_start(outbox, records_kind_surface_create);
+    if (record == NULL) {
+        return false;
+    }
+    ProtocolText catalog = catalog_name(protocol, message->catalog_slot);
+    record->catalog = message->catalog_slot;
+    record->flags = message->send_data_model ? records_surface_send_data_model : 0;
+    record->surface_id = outbox_tail(outbox, message->surface_id.text, message->surface_id.length);
+    record->catalog_id = outbox_tail(outbox, catalog.bytes, catalog.length);
+    return outbox_finish(outbox);
+}
+
+static bool write_header(Protocol *protocol) {
+    uint32_t middle = protocol->outbox.used;
+    bool written = catalog_announce(protocol);
+    if (written && protocol->message.kind == message_create_surface) {
+        written = write_surface_create(protocol);
+    }
+    if (written) {
+        outbox_rotate(&protocol->outbox, protocol->message.start, middle);
+    }
+    return written;
+}
+
+static bool write_commit(Protocol *protocol) {
+    ProtocolOutbox *outbox = &protocol->outbox;
+    RecordsCommit *record = outbox_start(outbox, records_kind_commit);
+    if (record == NULL) {
+        return false;
+    }
+    record->header.sequence = outbox->sequence;
+    record->message = outbox->messages;
+    return outbox_finish(outbox);
+}
+
+static void apply_kind(Protocol *protocol) {
+    ProtocolMessage *message = &protocol->message;
+    uint32_t surface = message->surface;
+    if (message->kind == message_create_surface) {
+        uint32_t root = message->data_root != 0 ? message->data_root : node_allocate(protocol, node_object);
+        surface_activate(protocol, surface, root);
+        message->data_root = 0;
+    }
+    if (message->kind == message_create_surface || message->kind == message_update_components) {
+        slot_apply_pending(protocol, surface);
+        apply_components(protocol);
+    }
+    if (message->kind == message_update_data_model) {
+        data_apply(protocol, &protocol->surfaces.data_root[surface], message->data_root);
+        message->data_root = 0;
+    }
+    if (message->kind == message_delete_surface && surface != RECORDS_NONE) {
+        surface_destroy(protocol, surface);
+    }
+}
+
+static uint32_t commit_version(Protocol *protocol) {
+    ProtocolMessage *message = &protocol->message;
+    if (!message->has_version) {
+        return fail_path(protocol, records_code_validation_failed, "Missing required version field", (const uint8_t *)"");
+    }
+    if (message->version == RECORDS_NONE) {
+        return fail_path(protocol, records_code_validation_failed, "Unsupported protocol version", (const uint8_t *)"");
+    }
+    return commit_version_one(protocol);
+}
+
+uint32_t commit_message(Protocol *protocol) {
+    uint32_t code = commit_version(protocol);
+    if (code != 0 || protocol->message.failed) {
+        return code;
+    }
+    if (!write_header(protocol)) {
+        return outbox_full(protocol);
+    }
+    patch_records(protocol);
+    if (!write_commit(protocol)) {
+        return outbox_full(protocol);
+    }
+    protocol->outbox.sequence++;
+    protocol->outbox.messages++;
+    apply_kind(protocol);
+    catalog_commit(protocol);
+    slot_commit(protocol);
+    outbox_commit(&protocol->outbox);
+    return 0;
+}
+
+void message_rollback(Protocol *protocol) {
+    outbox_rewind(&protocol->outbox, protocol->outbox.committed);
+    slot_rollback(protocol);
+    catalog_rollback(protocol);
+    node_free_tree(protocol, protocol->message.data_root);
+    protocol->message.data_root = 0;
+}

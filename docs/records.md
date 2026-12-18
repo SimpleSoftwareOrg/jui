@@ -78,6 +78,12 @@ Arrays inside a tail are checked when they are read, also in O(1) per element:
 processes. The receiver copies them into private memory first and checks them there. A check followed by a second read from
 shared memory is a double fetch.
 
+**Between threads.** `records/ring` is the single-producer, single-consumer ring of one process: caller storage of a
+power-of-two size, `head` and `tail` on their own 64-byte lines. The writer publishes a whole batch with one release store, or
+nothing. The reader copies into its private buffer first, checks there with `records_check` and takes whole records only; bytes
+that fail the check are dropped and counted. `protocol/thread` runs a `Protocol` between four rings: JSON in, records out, action
+records in, JSON out.
+
 **Fuzzing.** `records/tests/records_fuzz.c` (`c_fuzz`, seeds in `records/tests/corpus/`) walks every record the check accepts. It
 reads every span, every child entry and every program operand, and traps if a reference leaves its record or program. ASan
 catches any read outside the input. 2026-12-18: 40.5 million runs in 150 s on the final format (and 50.7 million on the

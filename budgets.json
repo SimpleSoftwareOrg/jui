@@ -34,6 +34,16 @@
         "icons_br_bytes": 4096
       }
     },
+    "protocol_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//platform/web/protocol:protocol",
+      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/json:json", "//records:records"],
+      "budgets": {
+        "owned_ram_bytes": 1048576,
+        "linear_memory_bytes": 1048576,
+        "gz_bytes": 61440
+      }
+    },
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",

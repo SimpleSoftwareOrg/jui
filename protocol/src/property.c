@@ -1,0 +1,246 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "protocol/src/internal.h"
+
+enum { template_pairs_max = 2, ops_per_pair = 2 };
+
+static uint32_t outbox_full(Protocol *protocol) {
+    return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+}
+
+static RecordsProperty *property_start(Protocol *protocol, uint32_t value) {
+    ProtocolComponent *component = &protocol->message.component;
+    RecordsProperty *record = outbox_start(&protocol->outbox, records_kind_property);
+    if (record == NULL) {
+        return NULL;
+    }
+    record->surface = RECORDS_NONE;
+    record->component = RECORDS_NONE;
+    record->key = RECORDS_NONE;
+    record->value = value;
+    record->flags = component->key_role == role_action ? records_property_action : 0;
+    record->key_name = outbox_tail(&protocol->outbox, protocol->message.key.text, protocol->message.key.length);
+    return record;
+}
+
+static uint32_t property_done(Protocol *protocol) {
+    if (!outbox_finish(&protocol->outbox)) {
+        return outbox_full(protocol);
+    }
+    protocol->message.component.records++;
+    protocol->message.component.properties++;
+    return 0;
+}
+
+static uint32_t child_record(Protocol *protocol, const JsonEvent *event);
+
+static void fill_plain(Protocol *protocol, RecordsProperty *record, const JsonEvent *event) {
+    ProtocolText text = {event->text, event->length};
+    if (event->kind == json_event_number) {
+        record->number = number_parse(&text);
+    }
+    record->number = event->kind == json_event_true ? 1.0 : record->number;
+    if (event->kind == json_event_string) {
+        record->text = outbox_tail(&protocol->outbox, event->text, event->length);
+    }
+}
+
+uint32_t property_plain(Protocol *protocol, const JsonEvent *event) {
+    static const uint32_t values[] = {records_value_null, records_value_null, records_value_null, records_value_null,
+                                      records_value_null, records_value_null, records_value_null, records_value_string,
+                                      records_value_number, records_value_boolean, records_value_boolean, records_value_null};
+    if (protocol->message.component.key_role == role_child && event->kind == json_event_string) {
+        return child_record(protocol, event);
+    }
+    RecordsProperty *record = property_start(protocol, values[event->kind]);
+    if (record == NULL) {
+        return outbox_full(protocol);
+    }
+    fill_plain(protocol, record, event);
+    return property_done(protocol);
+}
+
+static uint32_t reference_slot(Protocol *protocol, const ProtocolText *text, uint32_t *slot) {
+    if (text->length > protocol_id_cap) {
+        return protocol_fail(protocol, records_code_validation_failed, "Child reference exceeds the atom caps");
+    }
+    if (protocol->strict && !text_identifier(text)) {
+        return protocol_fail(protocol, records_code_validation_failed, "Child reference must be a UAX #31 identifier");
+    }
+    return component_intern(protocol, text, slot);
+}
+
+static RecordsChildren *children_start(Protocol *protocol, uint32_t count) {
+    RecordsChildren *record = outbox_start(&protocol->outbox, records_kind_children);
+    if (record == NULL) {
+        return NULL;
+    }
+    record->surface = RECORDS_NONE;
+    record->component = RECORDS_NONE;
+    record->key = RECORDS_NONE;
+    record->template = RECORDS_NONE;
+    record->count = count;
+    record->key_name = outbox_tail(&protocol->outbox, protocol->message.key.text, protocol->message.key.length);
+    return record;
+}
+
+static uint32_t children_done(Protocol *protocol) {
+    if (!outbox_finish(&protocol->outbox)) {
+        return outbox_full(protocol);
+    }
+    protocol->message.component.records++;
+    return 0;
+}
+
+static uint32_t child_record(Protocol *protocol, const JsonEvent *event) {
+    ProtocolText text = {event->text, event->length};
+    uint32_t slot = RECORDS_NONE;
+    uint32_t code = reference_slot(protocol, &text, &slot);
+    if (code != 0) {
+        return code;
+    }
+    RecordsChildren *record = children_start(protocol, 1);
+    if (record == NULL) {
+        return outbox_full(protocol);
+    }
+    record->list = outbox_tail(&protocol->outbox, &slot, sizeof slot);
+    return children_done(protocol);
+}
+
+static uint32_t intern_list(Protocol *protocol, uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        ProtocolText text = op_text(protocol, i);
+        uint32_t slot = RECORDS_NONE;
+        uint32_t code = reference_slot(protocol, &text, &slot);
+        if (code != 0) {
+            return code;
+        }
+        protocol->program.ops[i].index = slot;
+    }
+    return 0;
+}
+
+static uint32_t list_record(Protocol *protocol, uint32_t count) {
+    uint32_t code = intern_list(protocol, count);
+    if (code != 0) {
+        return code;
+    }
+    ProtocolOutbox *outbox = &protocol->outbox;
+    RecordsChildren *record = children_start(protocol, count);
+    if (record == NULL) {
+        return outbox_full(protocol);
+    }
+    uint32_t offset = outbox_align(outbox);
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t slot = protocol->program.ops[i].index;
+        if (!outbox_append(outbox, &slot, sizeof slot)) {
+            return outbox_full(protocol);
+        }
+    }
+    record->list = outbox_span(outbox, offset);
+    return children_done(protocol);
+}
+
+static bool is_list(const Protocol *protocol) {
+    const RecordsProgramWriter *program = &protocol->program;
+    uint32_t last = program->op_count - 1;
+    if (program->ops[last].code != records_op_list || program->ops[last].count != last) {
+        return false;
+    }
+    for (uint32_t i = 0; i < last; i++) {
+        if (program->ops[i].code != records_op_string) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static uint32_t template_part(const Protocol *protocol, uint32_t pair, ProtocolText *ident, ProtocolText *path) {
+    ProtocolText key = op_text(protocol, pair * ops_per_pair);
+    ProtocolText value = op_text(protocol, pair * ops_per_pair + 1);
+    bool strings = protocol->program.ops[pair * ops_per_pair].code == records_op_string &&
+                   protocol->program.ops[pair * ops_per_pair + 1].code == records_op_string;
+    if (strings && text_is(&key, "componentId") && ident->bytes == NULL) {
+        *ident = value;
+        return 1;
+    }
+    if (strings && text_is(&key, "path") && path->bytes == NULL) {
+        *path = value;
+        return 1;
+    }
+    return 0;
+}
+
+static bool is_template(const Protocol *protocol, ProtocolText *ident, ProtocolText *path) {
+    const RecordsProgramWriter *program = &protocol->program;
+    uint32_t last = program->op_count - 1;
+    uint32_t pairs = program->ops[last].count;
+    if (program->ops[last].code != records_op_object || pairs == 0 || pairs > template_pairs_max || last != pairs * ops_per_pair) {
+        return false;
+    }
+    uint32_t found = 0;
+    for (uint32_t pair = 0; pair < pairs; pair++) {
+        found += template_part(protocol, pair, ident, path);
+    }
+    return found == pairs && ident->bytes != NULL;
+}
+
+static uint32_t template_record(Protocol *protocol, const ProtocolText *ident, const ProtocolText *path) {
+    uint32_t slot = RECORDS_NONE;
+    uint32_t code = reference_slot(protocol, ident, &slot);
+    if (code != 0) {
+        return code;
+    }
+    RecordsChildren *record = children_start(protocol, 0);
+    if (record == NULL) {
+        return outbox_full(protocol);
+    }
+    record->template = slot;
+    record->path = outbox_tail(&protocol->outbox, path->bytes, path->length);
+    return children_done(protocol);
+}
+
+uint32_t children_convert(Protocol *protocol, bool *converted) {
+    ProtocolText ident = {NULL, 0};
+    ProtocolText path = {NULL, 0};
+    *converted = false;
+    if (protocol->program.failed || protocol->program.op_count == 0) {
+        return 0;
+    }
+    if (is_list(protocol)) {
+        *converted = true;
+        return list_record(protocol, protocol->program.op_count - 1);
+    }
+    if (is_template(protocol, &ident, &path)) {
+        *converted = true;
+        return template_record(protocol, &ident, &path);
+    }
+    return 0;
+}
+
+static uint32_t property_program(Protocol *protocol, RecordsProperty *record) {
+    uint32_t offset = outbox_align(&protocol->outbox);
+    uint32_t room = 0;
+    uint8_t *cursor = outbox_cursor(&protocol->outbox, &room);
+    uint32_t length = records_program_finish(&protocol->program, cursor, room);
+    if (protocol->program.failed || (length > 0 && !records_program_check(cursor, length, false))) {
+        return protocol_fail(protocol, records_code_validation_failed, "Property value exceeds the program caps");
+    }
+    if (length == 0) {
+        return outbox_full(protocol);
+    }
+    outbox_advance(&protocol->outbox, length);
+    record->text = outbox_span(&protocol->outbox, offset);
+    return property_done(protocol);
+}
+
+uint32_t property_finish(Protocol *protocol) {
+    bool converted = false;
+    uint32_t code = protocol->message.component.key_role == role_children ? children_convert(protocol, &converted) : 0;
+    if (code != 0 || converted) {
+        return code;
+    }
+    RecordsProperty *record = property_start(protocol, records_value_program);
+    return record == NULL ? outbox_full(protocol) : property_program(protocol, record);
+}

@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_library", "c_test", "c_wasm")
+
+c_library(
+    name = "glue",
+    srcs = ["src/glue.c"],
+    headers = ["glue.h"],
+    deps = ["//protocol:protocol"],
+    visibility = ["PUBLIC"],
+)
+
+c_wasm(
+    name = "protocol",
+    deps = [":glue"],
+    exports = [
+        "proto_start",
+        "proto_json_inbox_capacity",
+        "proto_json_inbox_address",
+        "proto_feed",
+        "proto_outbox_address",
+        "proto_failures",
+        "proto_record_inbox_capacity",
+        "proto_record_inbox_address",
+        "proto_actions",
+        "proto_json_take",
+        "proto_json_outbox_address",
+    ],
+    stack_bytes = 65536,
+    memory_pages = 16,
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "glue_test", srcs = ["tests/glue_test.c"], deps = [":glue", "//records:records"])
