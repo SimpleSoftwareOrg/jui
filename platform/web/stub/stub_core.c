@@ -20,6 +20,7 @@ enum {
     kind_text = 15,
     kind_viewport = 16,
     kind_frame = 17,
+    kind_preferences = 18,
     phase_down = 1,
     phase_up = 2,
     text_commit = 1,
@@ -54,6 +55,9 @@ enum stat {
     stat_dark,
     stat_frames_drawn,
     stat_dropped,
+    stat_contrast,
+    stat_motion,
+    stat_scale,
     stat_count
 };
 
@@ -98,8 +102,16 @@ static int32_t read_i32(const uint8_t *bytes, uint32_t offset) {
 }
 
 static const jui_theme_mode *current_theme(void) {
-    uint32_t mode = stats[stat_dark] ? JUI_THEME_MODE_DARK : JUI_THEME_MODE_LIGHT;
-    return jui_theme_find(JUI_THEME_ID_ANT, mode, JUI_THEME_DENSITY_COMFORTABLE);
+    static jui_theme_mode selected;
+    jui_theme_request request = {JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE, 0, 0, 100};
+    request.mode = stats[stat_dark] ? JUI_THEME_MODE_DARK : JUI_THEME_MODE_LIGHT;
+    request.high_contrast = stats[stat_contrast] ? 1 : 0;
+    request.reduced_motion = stats[stat_motion] ? 1 : 0;
+    request.text_scale_percent = stats[stat_scale] ? (uint16_t)stats[stat_scale] : 100;
+    if (!jui_theme_select(&request, &selected)) {
+        return NULL;
+    }
+    return &selected;
 }
 
 static void unpack(uint32_t colour, uint8_t *out) {
@@ -247,6 +259,13 @@ static void on_viewport(const uint8_t *record) {
     note(host_viewport(viewport_floats));
 }
 
+static void on_preferences(const uint8_t *record) {
+    stats[stat_dark] = read_u32(record, 24);
+    stats[stat_contrast] = read_u32(record, 28);
+    stats[stat_motion] = read_u32(record, 32);
+    stats[stat_scale] = read_u32(record, 36);
+}
+
 static void apply(const uint8_t *record, uint32_t kind) {
     stats[stat_records]++;
     if (kind == kind_hello) {
@@ -259,6 +278,8 @@ static void apply(const uint8_t *record, uint32_t kind) {
         on_text(record);
     } else if (kind == kind_viewport) {
         on_viewport(record);
+    } else if (kind == kind_preferences) {
+        on_preferences(record);
     } else if (kind == kind_frame) {
         stats[stat_frame]++;
     }

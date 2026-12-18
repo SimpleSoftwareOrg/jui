@@ -1,5 +1,6 @@
 import { canShare, link, now, openWriter, transferables } from './channel.js';
 import { createInput } from './input.js';
+import { watchPreferences } from './preferences.js';
 import { RecordBatch, role } from './records.js';
 
 const defaults = { core: 'jui.wasm', protocol: null, stream: null, actions: null, memory: {}, debug: false, expectAdapter: null, readback: false, renderIn: 'auto' };
@@ -105,6 +106,7 @@ export async function startJui(canvas, options = {}) {
   }
   session.input.hello();
   session.input.viewport(width, height);
+  const preferences = watchPreferences((prefs) => session.input.preferences(prefs));
   const observer = watchSize(canvas, session, resize);
   const debug = async (message) => {
     if (inWorker) {
@@ -114,7 +116,7 @@ export async function startJui(canvas, options = {}) {
   };
   const inject = (write) => session.input.inject(write);
   return { debug, inject, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    stop: () => { observer.disconnect(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
+    stop: () => { observer.disconnect(); preferences.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }
 
 export { RecordBatch, role };

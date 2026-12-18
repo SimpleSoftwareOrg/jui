@@ -1,6 +1,70 @@
 {
-  "entries": [
-    {"theme": "ant", "mode": "light", "density": "comfortable", "files": ["ant/seed", "ant/light"]},
-    {"theme": "ant", "mode": "dark", "density": "comfortable", "files": ["ant/seed", "ant/dark"]}
+  "axes": {
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "densities": [
+      "touch",
+      "comfortable",
+      "compact"
+    ],
+    "scales": [
+      100,
+      150,
+      200
+    ],
+    "contrasts": [
+      "normal",
+      "high"
+    ],
+    "motions": [
+      "full",
+      "reduced"
+    ]
+  },
+  "themes": [
+    {
+      "theme": "ant",
+      "modes": {
+        "light": [
+          "ant/seed",
+          "ant/light"
+        ],
+        "dark": [
+          "ant/seed",
+          "ant/dark"
+        ]
+      },
+      "densities": {
+        "touch": [
+          "ant/touch"
+        ],
+        "comfortable": [],
+        "compact": []
+      }
+    },
+    {
+      "theme": "material",
+      "modes": {
+        "light": [
+          "material/seed",
+          "material/light"
+        ],
+        "dark": [
+          "material/seed",
+          "material/dark"
+        ]
+      },
+      "densities": {
+        "touch": [
+          "material/touch"
+        ],
+        "comfortable": [],
+        "compact": [
+          "material/compact"
+        ]
+      }
+    }
   ]
 }

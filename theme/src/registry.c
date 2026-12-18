@@ -1,11 +1,18 @@
 #include "theme/theme.h"
 
-extern const jui_theme_mode jui_theme_ant_light_comfortable;
-extern const jui_theme_mode jui_theme_ant_dark_comfortable;
+extern const jui_theme_palette jui_theme_ant_palettes[JUI_THEME_PALETTE_COUNT];
+extern const jui_theme_metrics jui_theme_ant_metrics[JUI_THEME_METRICS_COUNT];
+extern const jui_theme_palette jui_theme_material_palettes[JUI_THEME_PALETTE_COUNT];
+extern const jui_theme_metrics jui_theme_material_metrics[JUI_THEME_METRICS_COUNT];
 
-const jui_theme_mode *const jui_theme_registry[] = {
-    &jui_theme_ant_light_comfortable,
-    &jui_theme_ant_dark_comfortable,
+const jui_theme_palette *const jui_theme_palette_table[JUI_THEME_ID_COUNT] = {
+    jui_theme_ant_palettes,
+    jui_theme_material_palettes,
 };
 
-const uint32_t jui_theme_registry_count = 2;
+const jui_theme_metrics *const jui_theme_metrics_table[JUI_THEME_ID_COUNT] = {
+    jui_theme_ant_metrics,
+    jui_theme_material_metrics,
+};
+
+const uint16_t jui_theme_scale_percent[JUI_THEME_SCALE_COUNT] = { 100, 150, 200 };

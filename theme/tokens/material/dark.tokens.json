@@ -1,0 +1,8 @@
+{
+  "$description": "Material 3 tonal-spot scheme, dark",
+  "$extensions": {
+    "org.jui": {
+      "algorithm": "material.dark"
+    }
+  }
+}

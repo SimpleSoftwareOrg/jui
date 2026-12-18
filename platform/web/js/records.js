@@ -1,16 +1,19 @@
 export const layoutVersion = 0;
 export const layoutHash = 0n;
 
-export const kind = { hello: 1, action: 11, pointer: 13, key: 14, text: 15, viewport: 16, frame: 17 };
+export const kind = { hello: 1, action: 11, pointer: 13, key: 14, text: 15, viewport: 16, frame: 17, preferences: 18 };
 export const role = { protocol: 1, render: 2, platform: 3, server: 4 };
 export const pointerPhase = { down: 1, up: 2, move: 3, cancel: 4, scroll: 5 };
 export const keyPhase = { down: 1, up: 2 };
 export const textPhase = { commit: 1, preedit: 2 };
+export const scheme = { light: 0, dark: 1 };
+export const contrast = { normal: 0, high: 1 };
+export const motion = { full: 0, reduced: 1 };
 export const modifier = { shift: 1, control: 2, alt: 4, meta: 8 };
 
 const headerBytes = 16;
 const alignment = 8;
-const sizes = { hello: 32, pointer: 56, key: 40, text: 48, viewport: 40, frame: 40 };
+const sizes = { hello: 32, pointer: 56, key: 40, text: 48, viewport: 40, frame: 40, preferences: 40 };
 const encoder = new TextEncoder();
 
 const alignedUp = (length) => Math.ceil(length / alignment) * alignment;
@@ -82,6 +85,14 @@ export class RecordBatch {
     if (start < 0) return false;
     this.view.setBigUint64(start + 16, BigInt(time), true);
     [width, height, scale].forEach((word, index) => this.view.setUint32(start + 24 + index * 4, word, true));
+    return true;
+  }
+
+  preferences(time, colourScheme, contrastLevel, motionLevel, textScalePercent) {
+    const start = this.begin(kind.preferences, sizes.preferences);
+    if (start < 0) return false;
+    this.view.setBigUint64(start + 16, BigInt(time), true);
+    [colourScheme, contrastLevel, motionLevel, textScalePercent].forEach((word, index) => this.view.setUint32(start + 24 + index * 4, word, true));
     return true;
   }
 

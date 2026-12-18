@@ -102,6 +102,21 @@ colour controlItemBgActiveHover
 colour controlItemBgActiveDisabled
 colour controlTmpOutline
 colour controlOutline
+colour colorStateHover
+colour colorStateFocus
+colour colorStatePressed
+colour colorFocusRing
+colour colorErrorFocusRing
+colour colorReadOnlyFill
+colour colorReadOnlyBorder
+colour colorLoadingOverlay
+colour colorLoadingSkeleton
+ratio stateOpacityHover
+ratio stateOpacityFocus
+ratio stateOpacityPressed
+ratio stateOpacityDragged
+ratio stateOpacityDisabledContent
+ratio stateOpacityDisabledContainer
 metric fontSize 1
 metric fontSizeSM 1
 metric fontSizeLG 1
@@ -184,6 +199,45 @@ metric motionDurationFast 1000
 metric motionDurationMid 1000
 metric motionDurationSlow 1000
 metric opacityLoading 100
+metric focusRingWidth 1
+metric focusRingOffset 1
+metric controlHitSize 1
+metric shapeExtraSmall 1
+metric shapeSmall 1
+metric shapeMedium 1
+metric shapeLarge 1
+metric shapeExtraLarge 1
+metric shapeFull 1
+metric typeDisplayLargeSize 1
+metric typeDisplayLargeHeight 1
+metric typeDisplayMediumSize 1
+metric typeDisplayMediumHeight 1
+metric typeDisplaySmallSize 1
+metric typeDisplaySmallHeight 1
+metric typeHeadlineLargeSize 1
+metric typeHeadlineLargeHeight 1
+metric typeHeadlineMediumSize 1
+metric typeHeadlineMediumHeight 1
+metric typeHeadlineSmallSize 1
+metric typeHeadlineSmallHeight 1
+metric typeTitleLargeSize 1
+metric typeTitleLargeHeight 1
+metric typeTitleMediumSize 1
+metric typeTitleMediumHeight 1
+metric typeTitleSmallSize 1
+metric typeTitleSmallHeight 1
+metric typeBodyLargeSize 1
+metric typeBodyLargeHeight 1
+metric typeBodyMediumSize 1
+metric typeBodyMediumHeight 1
+metric typeBodySmallSize 1
+metric typeBodySmallHeight 1
+metric typeLabelLargeSize 1
+metric typeLabelLargeHeight 1
+metric typeLabelMediumSize 1
+metric typeLabelMediumHeight 1
+metric typeLabelSmallSize 1
+metric typeLabelSmallHeight 1
 shadow boxShadow
 shadow boxShadowTertiary
 shadow boxShadowCard

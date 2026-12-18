@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { RecordBatch, textPhase } from '../js/records.js';
 
 const [stage, profile, icd] = process.argv.slice(2);
-const stat = { records: 0, hello: 1, pointer: 2, key: 3, text: 4, viewport: 5, frame: 6, lastKey: 7, committed: 8, preedit: 9, actions: 13, dark: 14, drawn: 15 };
+const stat = { records: 0, hello: 1, pointer: 2, key: 3, text: 4, viewport: 5, frame: 6, lastKey: 7, committed: 8, preedit: 9, actions: 13, dark: 14, drawn: 15, dropped: 16, contrast: 17, motion: 18, scale: 19 };
 const results = [];
 let failures = 0;
 
@@ -18,7 +18,7 @@ const near = (pixel, expected, tolerance = 2) => pixel.every((channel, index) =>
 const hex = (text) => [1, 3, 5].map((at) => parseInt(text.slice(at, at + 2), 16)).concat(255);
 
 const page = (jui, expression) => evaluate(jui.session, expression);
-const stats = async (jui) => (await page(jui, 'jui.debug({command:"stats",count:16}).then(r=>JSON.stringify(r.stats))').then(JSON.parse));
+const stats = async (jui) => (await page(jui, 'jui.debug({command:"stats",count:20}).then(r=>JSON.stringify(r.stats))').then(JSON.parse));
 const pixels = async (jui, points) => JSON.parse(await page(jui, `jui.debug({command:"pixels",points:${JSON.stringify(points)}}).then(r=>JSON.stringify(r.pixels))`));
 
 async function waitStat(jui, index, predicate, what) {
@@ -114,6 +114,26 @@ async function themeScenario(jui, label) {
   check(`${label}: dark mode switches layout and container`, near(corner, hex('#000000')) && near(card, hex('#141414')), JSON.stringify([corner, card]));
 }
 
+async function preferencesScenario(jui, label) {
+  const features = (scheme, contrast, motion) => [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-contrast', value: contrast },
+    { name: 'prefers-reduced-motion', value: motion }];
+  await jui.session.send('Emulation.setEmulatedMedia', { features: features('dark', 'more', 'reduce') });
+  const changed = await waitStat(jui, stat.contrast, (value) => value === 1, 'high contrast preference');
+  check(`${label}: prefers-color-scheme, prefers-contrast and prefers-reduced-motion arrive as a preferences record`,
+    changed[stat.dark] === 1 && changed[stat.contrast] === 1 && changed[stat.motion] === 1, JSON.stringify(changed));
+  await settle(jui);
+  const [button] = await pixels(jui, [[104, 40]]);
+  check(`${label}: the high-contrast dark palette is drawn`, near(button, hex('#73a4ea')), JSON.stringify(button));
+  await page(jui, 'document.documentElement.style.fontSize = "32px"');
+  const scaled = await waitStat(jui, stat.scale, (value) => value === 200, 'text scale 200');
+  check(`${label}: the text size of the page arrives as a text scale of 200 percent`, scaled[stat.scale] === 200, JSON.stringify(scaled));
+  await page(jui, 'document.documentElement.style.fontSize = ""');
+  await jui.session.send('Emulation.setEmulatedMedia', { features: features('light', 'no-preference', 'no-preference') });
+  const restored = await waitStat(jui, stat.contrast, (value, all) => value === 0 && all[stat.scale] === 100, 'preferences back to normal');
+  check(`${label}: the preferences return to normal`, restored[stat.dark] === 0 && restored[stat.motion] === 0, JSON.stringify(restored));
+  await settle(jui);
+}
+
 async function run(jui, base, query, label, withText) {
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm${query}`, label);
   const adapter = JSON.parse(await page(jui, 'jui.debug({command:"adapter"}).then(r=>JSON.stringify(r.adapter))'));
@@ -121,6 +141,7 @@ async function run(jui, base, query, label, withText) {
   await scenePixels(jui, label, true);
   await pointerScenario(jui, label);
   if (withText) await textScenario(jui, label);
+  if (withText) await preferencesScenario(jui, label);
   await themeScenario(jui, label);
   await scenePixels(jui, `${label} dark`, false);
 }

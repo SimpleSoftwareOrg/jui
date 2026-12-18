@@ -1,30 +1,104 @@
 #!/usr/bin/env bash
-# tools/tokens/generate.sh MATRIX: writes, next to MATRIX, theme_slots.h (from slots.txt), src/<theme>_<mode>_<density>.c for every entry of the
-# matrix (from resolve.sh) and src/registry.c. The output is committed; tools/tokens/tests/tokens_test.sh fails when it is stale.
+# tools/tokens/generate.sh MATRIX: writes, next to MATRIX, theme_slots.h (from slots.txt), theme_axes.h (the enums of the axes of MATRIX) and, per theme,
+# src/<theme>_palettes.c (colours and shadows, per mode and contrast) and src/<theme>_metrics.c (lengths, type scale, durations, per density, text
+# scale and motion), and src/registry.c, from resolve.sh. Colours do not depend on density, scale or motion and metrics not on mode or contrast;
+# the generator checks that on every table it writes. The output is committed; tools/tokens/tests/tokens_test.sh fails when it is stale.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 matrix="$1"
 directory="$(dirname "$matrix")"
 mkdir -p "$directory/src"
+rm -f "$directory"/src/*_palettes.c "$directory"/src/*_metrics.c "$directory"/src/registry.c
 ${AWK:-awk} -f "$here/names.awk" -f "$here/header.awk" "$directory/slots.txt" > "$directory/theme_slots.h"
-registry_externs="" registry_rows="" count=0
-while IFS=$'\t' read -r theme mode density axes; do
-  identifier="${theme}_${mode}_${density}"
-  [ "$axes" = "scale=100,contrast=normal,motion=full" ] || identifier="${identifier}_$(tr -c 'a-z0-9\n' '_' <<< "$axes")"
-  "$here/resolve.sh" "$matrix" "$theme" "$mode" "$density" "$axes" \
-    | ${AWK:-awk} -f "$here/names.awk" -f "$here/mode.awk" -v theme="$theme" -v mode="$mode" -v density="$density" > "$directory/src/$identifier.c"
-  registry_externs+="extern const jui_theme_mode jui_theme_$identifier;"$'\n'
-  registry_rows+="    &jui_theme_$identifier,"$'\n'
-  count=$((count + 1))
-done < <(jq -r '.entries[] | [.theme, .mode, .density, (.axes // "scale=100,contrast=normal,motion=full")] | @tsv' "$matrix")
+axis() { jq -r --arg name "$1" '.axes[$name][] | tostring' "$matrix"; }
+mapfile -t themes < <(jq -r '.themes[].theme' "$matrix")
+mapfile -t modes < <(axis modes)
+mapfile -t densities < <(axis densities)
+mapfile -t scales < <(axis scales)
+mapfile -t contrasts < <(axis contrasts)
+mapfile -t motions < <(axis motions)
+default_axes() { echo "scale=100,contrast=normal,motion=full"; }
+enum_block() { # enum_block PREFIX VALUES...
+  local prefix="$1" first=1 value
+  shift
+  echo "enum {"
+  for value in "$@"; do
+    echo "    JUI_THEME_${prefix}_$(tr 'a-z-' 'A-Z_' <<< "$value")$([ "$first" = 1 ] && echo ' = 0'),"
+    first=0
+  done
+  echo "    JUI_THEME_${prefix}_COUNT"
+  echo "};"
+  echo
+}
+{
+  echo "#ifndef JUI_THEME_THEME_AXES_H"
+  echo "#define JUI_THEME_THEME_AXES_H"
+  echo
+  enum_block ID "${themes[@]}"
+  enum_block MODE "${modes[@]}"
+  enum_block DENSITY "${densities[@]}"
+  enum_block CONTRAST "${contrasts[@]}"
+  enum_block MOTION "${motions[@]}"
+  echo "enum {"
+  echo "    JUI_THEME_SCALE_COUNT = ${#scales[@]},"
+  echo "    JUI_THEME_PALETTE_COUNT = $((${#modes[@]} * ${#contrasts[@]})),"
+  echo "    JUI_THEME_METRICS_COUNT = $((${#densities[@]} * ${#scales[@]} * ${#motions[@]}))"
+  echo "};"
+  echo
+  echo "#endif"
+} > "$directory/theme_axes.h"
+resolve() { "$here/resolve.sh" "$matrix" "$@"; }
+kind_lines() { grep -P "^$1\t"; }
 {
   echo '#include "theme/theme.h"'
   echo
-  printf '%s\n' "${registry_externs%$'\n'}"
+  for theme in "${themes[@]}"; do
+    echo "extern const jui_theme_palette jui_theme_${theme}_palettes[JUI_THEME_PALETTE_COUNT];"
+    echo "extern const jui_theme_metrics jui_theme_${theme}_metrics[JUI_THEME_METRICS_COUNT];"
+  done
   echo
-  echo 'const jui_theme_mode *const jui_theme_registry[] = {'
-  printf '%s\n' "${registry_rows%$'\n'}"
-  echo '};'
+  echo "const jui_theme_palette *const jui_theme_palette_table[JUI_THEME_ID_COUNT] = {"
+  for theme in "${themes[@]}"; do echo "    jui_theme_${theme}_palettes,"; done
+  echo "};"
   echo
-  echo "const uint32_t jui_theme_registry_count = $count;"
+  echo "const jui_theme_metrics *const jui_theme_metrics_table[JUI_THEME_ID_COUNT] = {"
+  for theme in "${themes[@]}"; do echo "    jui_theme_${theme}_metrics,"; done
+  echo "};"
+  echo
+  echo "const uint16_t jui_theme_scale_percent[JUI_THEME_SCALE_COUNT] = { $(IFS=,; echo "${scales[*]}" | sed 's/,/, /g') };"
 } > "$directory/src/registry.c"
+for theme in "${themes[@]}"; do
+  {
+    echo '#include "theme/theme.h"'
+    echo
+    echo "const jui_theme_palette jui_theme_${theme}_palettes[JUI_THEME_PALETTE_COUNT] = {"
+    for mode in "${modes[@]}"; do
+      for contrast in "${contrasts[@]}"; do
+        echo "    {"
+        resolve "$theme" "$mode" "${densities[0]}" "scale=${scales[0]},contrast=$contrast,motion=${motions[0]}" | ${AWK:-awk} -f "$here/table.awk" -v kind=palette
+        echo "    },"
+      done
+    done
+    echo "};"
+  } > "$directory/src/${theme}_palettes.c"
+  {
+    echo '#include "theme/theme.h"'
+    echo
+    echo "const jui_theme_metrics jui_theme_${theme}_metrics[JUI_THEME_METRICS_COUNT] = {"
+    for density in "${densities[@]}"; do
+      for scale in "${scales[@]}"; do
+        for motion in "${motions[@]}"; do
+          axes="scale=$scale,contrast=${contrasts[0]},motion=$motion"
+          first="$(resolve "$theme" "${modes[0]}" "$density" "$axes" | kind_lines metric)"
+          for mode in "${modes[@]:1}"; do
+            [ "$first" = "$(resolve "$theme" "$mode" "$density" "$axes" | kind_lines metric)" ] || { echo "generate: $theme metrics differ between modes at $density/$axes" >&2; exit 2; }
+          done
+          echo "    { {"
+          echo "$first" | ${AWK:-awk} -f "$here/table.awk" -v kind=metrics
+          echo "    } },"
+        done
+      done
+    done
+    echo "};"
+  } > "$directory/src/${theme}_metrics.c"
+done
