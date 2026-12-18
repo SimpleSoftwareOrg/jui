@@ -20,6 +20,7 @@ copy fresh
 "$gen" "$work/fresh" || fail "the real table does not generate"
 cmp -s "$work/fresh/records/records.h" "$root/records/records.h" || fail "records/records.h is stale: run tools/records/gen.sh"
 cmp -s "$work/fresh/records/src/layouts.c" "$root/records/src/layouts.c" || fail "records/src/layouts.c is stale: run tools/records/gen.sh"
+cmp -s "$work/fresh/platform/web/protocol/records_layout.js" "$root/platform/web/protocol/records_layout.js" || fail "records_layout.js is stale: run tools/records/gen.sh"
 
 copy renamed
 sed -i 's/^field\tframe\tu32\treserved$/field\tframe\tu32\tspare/' "$work/renamed/records/records.tsv"

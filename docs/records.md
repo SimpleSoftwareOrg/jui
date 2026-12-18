@@ -12,9 +12,12 @@ One table, `records/records.tsv`, lists every cap, enum, error code, bytecode op
 
 - `records/records.h`: the one public header, with the structs, enums and functions below;
 - `records/src/layouts.c`: the per-kind layout table that `records_check` reads, the op shapes, the error code names, a
-  `_Static_assert` per struct that the compiler's size matches the generator's, and `records_layout_hash`.
+  `_Static_assert` per struct that the compiler's size matches the generator's, and `records_layout_hash`;
+- `platform/web/protocol/records_layout.js`: the same layout for the web glue, as an ES module. It exports `layoutHash` (a
+  BigInt), `layoutVersion`, `caps`, one `enum_<group>` object per enum group, `code`, `op`, `kind`, `sizes`, and
+  `fields[kind][name] = [offset, type]`. The web glue writes and reads records through these and hand-writes no offsets.
 
-Never edit the two generated files: change the table or the template and run `tools/records/gen.sh`.
+Never edit the generated files: change the table or the template and run `tools/records/gen.sh`.
 `tools/records/tests/gen_test.sh` (CI, job `gate`) fails when they are stale.
 
 **The layout hash.** It is the first 64 bits of the SHA-256 of two things: the canonical layout text and the template. The
@@ -28,7 +31,7 @@ moving a field changes the hash, and so does changing a cap or the template. The
 - **Length.** It is a multiple of 8, at least the kind's struct size and at most `records_cap_record_bytes` (64 KiB).
 - **Header** (`RecordsHeader`, 16 bytes):
   - `length`: the whole record, struct and tail and padding;
-  - `kind`: one of `records_kind_*`;
+  - `kind`: one of `records_kind_*`, a full `uint32_t`;
   - `sequence`: the writer's running number;
   - `cause`: the `sequence` of the record from the other side that caused this one (an action names its input record), or 0.
 - **Spans** (`RecordsSpan {offset, length}`). A span is a byte range of the record's own tail: UTF-8 text, a child list or a
@@ -110,10 +113,11 @@ always carry the names.
 | `action` (11) | R | `surface`, `component`, `input`, `flags`, `time`, span `payload` | the user triggered `component`'s action; `payload` is the evaluated action as a constant program; `time` is Unix ms from the `frame` record; the header's `cause` names the input record |
 | `error` (12) | any | `code`, `surface` (option), `component` (option), spans `path`, `message` | an A2UI error; `records_code_names[code]` is its wire name |
 | `pointer` (13) | I | `time`, `phase`, `pointer`, `pos_x`, `pos_y`, `delta_x`, `delta_y`, `buttons`, `modifiers` | pointer input; positions and scroll deltas in 1/64 device pixel |
-| `key` (14) | I | `time`, `phase`, `code`, `modifiers`, `flags` | a key; `code` is the USB HID usage (page 7) |
+| `key` (14) | I | `time`, `phase`, `code`, `modifiers`, `flags` | a key; `code` is the logical key: the Unicode scalar of a printable key, or `records_key_named_base` (0x110000) plus the index of a named key (Enter, Backspace, arrows, ...) in the platform's named-key table |
 | `text` (15) | I | `time`, `phase` (`commit`, `preedit`), `cursor_start`, `cursor_end`, span `text` | IME text |
 | `viewport` (16) | I | `time`, `width`, `height`, `scale` | size in device pixels; `scale` is device pixels per CSS pixel × 1024 |
 | `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
+| `preferences` (18) | I | `time`, `scheme` (`records_scheme_*`), `contrast`, `motion`, `text_scale` (percent) | the user's display preferences, at start and on every change (docs/theme.md) |
 
 `time` in input records is the platform's monotonic clock in µs. These units are format 0's choice: the render and platform
 lanes may need others, and changing them adds a kind rather than reinterpreting a field.

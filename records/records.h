@@ -67,12 +67,19 @@ enum {
     records_pointer_scroll = 5,
     records_key_down = 1,
     records_key_up = 2,
+    records_key_named_base = 1114112,
     records_modifier_shift = 1,
     records_modifier_control = 2,
     records_modifier_alt = 4,
     records_modifier_meta = 8,
     records_text_commit = 1,
     records_text_preedit = 2,
+    records_scheme_light = 0,
+    records_scheme_dark = 1,
+    records_contrast_normal = 0,
+    records_contrast_high = 1,
+    records_motion_full = 0,
+    records_motion_reduced = 1,
     records_code_validation_failed = 1,
     records_code_unallowed_parent = 2,
     records_code_unallowed_child = 3,
@@ -118,7 +125,8 @@ enum {
     records_kind_text = 15,
     records_kind_viewport = 16,
     records_kind_frame = 17,
-    records_kind_count = 18
+    records_kind_preferences = 18,
+    records_kind_count = 19
 };
 
 typedef struct {
@@ -282,6 +290,15 @@ typedef struct {
     uint32_t frame;
     uint32_t reserved;
 } RecordsFrame;
+
+typedef struct {
+    RecordsHeader header;
+    uint64_t time;
+    uint32_t scheme;
+    uint32_t contrast;
+    uint32_t motion;
+    uint32_t text_scale;
+} RecordsPreferences;
 
 enum {
     records_pops_fixed = 0,

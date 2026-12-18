@@ -50,6 +50,13 @@ enum	modifier	alt	4
 enum	modifier	meta	8
 enum	text	commit	1
 enum	text	preedit	2
+enum	key	named_base	1114112
+enum	scheme	light	0
+enum	scheme	dark	1
+enum	contrast	normal	0
+enum	contrast	high	1
+enum	motion	full	0
+enum	motion	reduced	1
 
 code	validation_failed	1
 code	unallowed_parent	2
@@ -206,3 +213,10 @@ field	frame	u64	time
 field	frame	u64	wall
 field	frame	u32	frame
 field	frame	u32	reserved
+
+kind	preferences	18	platform
+field	preferences	u64	time
+field	preferences	u32	scheme
+field	preferences	u32	contrast
+field	preferences	u32	motion
+field	preferences	u32	text_scale
