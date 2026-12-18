@@ -1,0 +1,107 @@
+# JUI (Just UI): product plan draft for discussion
+
+*2026-12-18 · owner accepted all recommendations the same day (J2: public repo, ELv2) · research report: [research-2026-12-18.md](research-2026-12-18.md) · earlier UI work: Simple branch `ui-plan`*
+
+## 1. What JUI is
+
+A UI library in C that renders **A2UI v1.0** (stable since Nov 2026) and adds what A2UI leaves out, as JUI-owned
+catalogs: navigation, data tables, charts, rich inputs, theming. Static memory, Vulkan written under SC rules,
+WebGPU from wasm on the web. First consumer: Simple (back office and till).
+
+## 2. What is possible and what is not
+
+| Possible | Not possible, or not as stated |
+|---|---|
+| ≤1 MB **library-owned** CPU RAM, fixed pools | ≤1 MB **process** RAM: a bare Vulkan device is ~71 MB RSS (lavapipe), one 1080p swapchain image is 8.3 MB, both owned by the driver |
+| ≤1 MB on disk; web ~50–120 KB gz, APK ~150–500 KB (estimates) | Complex scripts + CJK with shipped fonts inside 1 MB |
+| All of A2UI v1.0 without forking; extensions as catalogs | Adding Table/navigation to the official Basic catalog (Google refused) |
+| Vulkan under SC rules + Khronos SC emulation in CI | A real Vulkan SC driver on AMD, Intel, Mesa or Android (only NVIDIA ships one) |
+| Everything created at startup | ...on Android: surface and swapchain die on pause/rotate, must be re-creatable |
+| Shaders compiled offline (SPIR-V) for Vulkan | ...on the web: browsers compile WGSL at run time |
+| C-only core on all platforms | No Java on Android: IME and accessibility need a small Java View |
+| Full replay from logged inputs | Identical pixels across GPUs (compare display-list digests instead) |
+| WebGPU in Chrome/Edge/Safari 26/Firefox Win+Mac | WebGPU in most Linux browsers (~15% working) → WebGL2 fallback later |
+
+## 3. Architecture
+
+```mermaid
+flowchart LR
+    agent[Agent / Simple server] -- A2UI JSONL --> parse
+    subgraph core[JUI core: pure C, static arenas]
+      parse[Streaming parser] --> tables[(Component table + data model + binding index)]
+      tables --> layout[Integer layout] --> dl[Display list, rebuilt per frame]
+      layout --> hit[Hit test + focus]
+      hit -- action + display digest --> agent
+    end
+    plat[Platform driver: input, IME, a11y, clock] -- input records --> ring[(Input ring 64 KB)]
+    ring --> hit
+    dl --> vk[Vulkan: Linux, Android]
+    dl --> wg[WebGPU: wasm]
+    dl -.-> cpu[CPU rasteriser: golden + fallback]
+```
+
+- **Core = one pure fold:** `apply(state, message or input) → state`, in place on static arenas. Fuzz and CBMC target.
+- **Renderer:** instanced quads (rects, rounded rects, borders, glyphs, icons) from one WGSL source;
+  naga → SPIR-V offline for Vulkan; WGSL as-is for WebGPU.
+- **Text:** CPU-rasterised glyph atlas per size; Latin + Cyrillic + Greek need no shaper.
+- **Limits:** fixed caps per table, refused with A2UI's own error codes, advertised under a JUI extension key.
+
+### Event sourcing on the client: log inputs, recompute the rest
+
+- The earlier UI plan stored the display list as events: 21–35 MB/day, 2 fsyncs per frame. Too much for a client.
+- A2UI puts every decision on the agent side, so Simple's server log already holds everything except raw input.
+- The client keeps a 64 KB input ring (~20 KB/h till, ~85 KB/h back office, estimates) plus a periodic snapshot;
+  every `action` carries a digest of the screen the user saw. Replay = server log + input ring → same state.
+- Kept: pure modules, time and input only as records, integer layout, full replay. Given up: durable client log
+  (it is a ring), per-frame group commit; replay needs the identical build (hash in the log header).
+
+## 4. Themes
+
+| Theme | Use | Status |
+|---|---|---|
+| **Ant Design** (light, dark, compact) | back office: 32 px controls, dense tables and forms | 1.0, fully maintained |
+| **Material 3** (touch, comfortable, compact) | till and touch: 48 dp targets, rail, FAB | 1.0, fully maintained |
+| Carbon or a Fluent-like set | optional third, tokens only, no own draw code | after 1.0 or never |
+| Atlassian, Polaris, Salesforce, Apple, GOV.UK | — | licences block shipping |
+
+How: DTCG 2025.10 token files → build-time resolver (Ant seed algorithms, Material HCT) → `static const` C tables,
+~1–2.5 KB per theme mode. One component set; a few per-theme "skins" (Material ripple and floating label, Ant
+table header). Icons: 150–300 curated glyphs compiled to path data. Liquid-glass style effects excluded.
+
+## 5. Versions (= GitHub milestones)
+
+Each version has one exit test. Sizes and RAM are measured in CI from 0.1 onward and may never grow without a
+recorded decision.
+
+| Version | Scope | Exit test |
+|---|---|---|
+| **0.0 Spikes** | compiled sizes of the text stack (stb_truetype, trimmed FreeType, kb_text_shape, SheenBidi); RAM of a minimal Vulkan app on lavapipe (real GPU only with your OK); naga/Tint WGSL round trip; wasm + WebGPU hello with no Emscripten | numbers replace the estimates in §2 |
+| **0.1 MVP** | A2UI v1.0 parser into fixed tables; createSurface, updateComponents, updateDataModel, deleteSurface, action; Text, Row, Column, List (templates), Card, Divider, Button, TextField, CheckBox, Icon; Ant light + dark; Linux Wayland + Vulkan and web WebGPU; input ring + action digest + CI replay | A2UI conformance (validator, message processor, data model) green; ≤1 MB owned RAM and ≤150 KB gz wasm in CI; one Simple till screen driven by an agent |
+| **0.2 Android + Material** | full Basic catalog, functions and checks, both RPC directions; Material 3 theme + densities; Android NativeActivity + Vulkan + Java IME view | full conformance suite; APK ≤500 KB; theme switch changes no component |
+| **0.3 Navigation** | JUI `nav` catalog (NavHost, NavBar, Rail, Drawer, Breadcrumb, Steps, route + back stack in the data model); Dialog, Sheet, Popover, Tooltip, Toast, Menu; web and Android accessibility | multi-page back-office flow usable by keyboard and TalkBack |
+| **0.4 Data table** | JUI `table` catalog: sort, filter, virtualisation, fixed header, resize, pin, select, paging, inline edit, CSV; Descriptions, Statistic | 100k rows scroll at frame rate, RAM flat in row count |
+| **0.5 Charts** | JUI `chart` catalog: line, bar, area, pie/donut, KPI + sparkline, scatter, heatmap | venue dashboard from agent data |
+| **0.6 Forms + POS** | Select, AutoComplete, date range, money input, Form layouts, Calendar, Tree, Timeline, QRCode, POS kit (keypad, product tiles, cart) | Simple's till runs fully on JUI |
+| **0.7 Reach** | Linux AT-SPI; CLDR number/date/plural tables; WebGL2 fallback; optional VegaChart subset | Simple's back office runs fully on JUI; Linux Chrome without WebGPU works |
+| **0.8 Hardening** | fuzzing, CBMC proofs on fold/binding/layout/hit, perf budgets, WCAG 2.1 AA audit of consumer flows | no open crash or replay-divergence bugs |
+| **1.0** | ~45–55 components, 2 themes, 3 platforms, declared limits, stable `v1` catalog ids, upstream proposals filed | size, RAM and conformance gates hold for one release cycle |
+
+Mac/iOS later: portability flag on, MoltenVK-safe features only, WGSL source (naga → MSL), window code behind a seam.
+
+## 6. Decisions (accepted by the owner 2026-12-18)
+
+| # | Question | Decision |
+|---|---|---|
+| J1 | What does "≤1 MB RAM" count? | library-owned CPU memory; GPU buffers (~1–2 MB) and driver reported separately |
+| J2 | Repo, org and licence | new public repo `SimpleSoftwareOrg/jui`, Elastic License 2.0 like Simple |
+| J3 | Build and gate | Buck2 like Simple, graded by c-rigor-gate from the first commit |
+| J4 | Scripts for 1.0 | Latin, Cyrillic, Greek; complex scripts as a later build option |
+| J5 | Web text | ship a 25–60 KB subset font (deterministic replay) over browser `fillText` |
+| J6 | Themes | Ant first (0.1), Material second (0.2), no third before 1.0 |
+| J7 | Earlier `ui-plan` in Simple | JUI supersedes it; reuse its WGSL shaders, SC stack and Rust reference; drop "stored display list" (UR5) |
+| J8 | Client log | input ring + digest per action; ring uploads on crash or on request |
+| J9 | Charts | own simple `chart` catalog first, VegaChart subset later |
+| J10 | Android | min API 29 (system fonts), hand-written Java view for IME + a11y |
+| J11 | Linux windowing | Wayland only; X11 only if a real device needs it |
+| J12 | Upstream | file the limits proposal (#659) and the table catalog with Google (needs CLA) |
+| J13 | Real-GPU measurements in 0.0 | yes (approved 2026-12-18), small, lavapipe first |
