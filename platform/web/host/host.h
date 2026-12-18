@@ -17,7 +17,8 @@ enum {
     host_op_ime_area,
     host_op_selection,
     host_op_cursor,
-    host_op_log
+    host_op_log,
+    host_op_a11y
 };
 
 bool host_pipeline(const uint8_t *source, uint32_t length);
@@ -28,6 +29,7 @@ bool host_ime_area(int32_t left, int32_t top, int32_t width, int32_t height);
 bool host_selection(const char *text, uint32_t length);
 bool host_cursor(uint32_t code);
 bool host_log(const char *text, uint32_t length);
+bool host_a11y(const void *update, uint32_t length);
 
 const uint32_t *host_commands(void);
 uint32_t host_command_count(void);

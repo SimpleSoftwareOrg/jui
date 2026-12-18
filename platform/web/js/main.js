@@ -1,4 +1,5 @@
 import { canShare, link, now, openWriter, transferables } from './channel.js';
+import { createA11y } from './a11y.js';
 import { createInput } from './input.js';
 import { watchPreferences } from './preferences.js';
 import { RecordBatch, role } from './records.js';
@@ -47,6 +48,7 @@ function hostMessage(session, data) {
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'cursor') input.cursor(data.code === 0 ? 'default' : 'pointer');
+  else if (data.type === 'a11y' && session.a11y) session.a11y.apply(data.bytes);
   listener('render', data);
 }
 
@@ -71,6 +73,7 @@ function watchSize(canvas, session, resize) {
     const [width, height] = sizeOf(canvas);
     resize(width, height);
     session.input.viewport(width, height);
+    if (session.a11y) session.a11y.scale(self.devicePixelRatio || 1);
   });
   observer.observe(canvas);
   return observer;
@@ -106,6 +109,8 @@ export async function startJui(canvas, options = {}) {
   }
   session.input.hello();
   session.input.viewport(width, height);
+  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.textarea);
+  session.a11y.scale(self.devicePixelRatio || 1);
   const preferences = watchPreferences((prefs) => session.input.preferences(prefs));
   const observer = watchSize(canvas, session, resize);
   const debug = async (message) => {
@@ -116,7 +121,7 @@ export async function startJui(canvas, options = {}) {
   };
   const inject = (write) => session.input.inject(write);
   return { debug, inject, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    stop: () => { observer.disconnect(); preferences.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
+    stop: () => { observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }
 
 export { RecordBatch, role };

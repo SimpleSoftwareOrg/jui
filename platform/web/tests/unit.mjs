@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { keyCode, keyName } from '../js/keys.js';
 import { kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/records.js';
+import { decodeUpdate, flag } from '../js/a11y.js';
 
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);
@@ -49,3 +50,30 @@ const prefView = new DataView(prefBytes.buffer);
 assert.equal(prefBytes.length, 40);
 assert.equal(prefView.getUint16(4, true), kind.preferences);
 assert.deepEqual([24, 28, 32, 36].map((at) => prefView.getUint32(at, true)), [1, 1, 1, 200]);
+
+function encodeNodes(nodes) {
+  const text = new TextEncoder();
+  const parts = nodes.map((node) => {
+    const name = text.encode(node.name);
+    const value = text.encode(node.value || '');
+    const bytes = new Uint8Array(11 * 4 + Math.ceil((name.length + value.length) / 4) * 4);
+    const view = new DataView(bytes.buffer);
+    [node.id, node.parent, node.order, node.role, node.flags, ...node.rect, name.length, value.length].forEach((word, index) => view.setInt32(index * 4, word, true));
+    bytes.set(name, 44);
+    bytes.set(value, 44 + name.length);
+    return bytes;
+  });
+  const out = new Uint8Array(4 + parts.reduce((sum, part) => sum + part.length, 0));
+  new DataView(out.buffer).setUint32(0, nodes.length, true);
+  parts.reduce((at, part) => { out.set(part, at); return at + part.length; }, 4);
+  return out;
+}
+
+const decoded = decodeUpdate(encodeNodes([
+  { id: 1, parent: 0, order: 0, role: 3, flags: 0, rect: [0, 0, 100, 50], name: 'Demo' },
+  { id: 2, parent: 1, order: 1, role: 6, flags: flag.focusable | flag.required, rect: [5, -6, 7, 8], name: 'Mail', value: 'a@b.c' },
+]));
+assert.equal(decoded.length, 2);
+assert.deepEqual([decoded[0].id, decoded[0].role, decoded[0].name, decoded[0].value], [1, 3, 'Demo', '']);
+assert.deepEqual([decoded[1].parent, decoded[1].flags, decoded[1].rect, decoded[1].name, decoded[1].value], [1, flag.focusable | flag.required, [5, -6, 7, 8], 'Mail', 'a@b.c']);
+console.log('ok   accessibility update decoding');

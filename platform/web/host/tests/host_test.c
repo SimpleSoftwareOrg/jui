@@ -24,6 +24,16 @@ static void draw_carries_count_and_clear_colour(ctest_t *test) {
     CHECK_EQ_U64(test, rows[3], 0xff00ff00u);
 }
 
+static void an_accessibility_update_carries_its_address_and_length(ctest_t *test) {
+    host_commands_clear();
+    static const uint8_t update[16] = {0};
+    CHECK(test, host_a11y(update, sizeof update));
+    const uint32_t *rows = host_commands();
+    CHECK_EQ_U64(test, rows[0], host_op_a11y);
+    CHECK_EQ_U64(test, rows[1], (uint32_t)(uintptr_t)update);
+    CHECK_EQ_U64(test, rows[2], sizeof update);
+}
+
 static void a_full_buffer_refuses_and_clears(ctest_t *test) {
     host_commands_clear();
     for (uint32_t index = 0; index < host_command_capacity; index++) {
@@ -39,4 +49,5 @@ static void a_full_buffer_refuses_and_clears(ctest_t *test) {
 CTEST_SUITE("web_host",
             { "commands_are_fixed_rows_in_order", commands_are_fixed_rows_in_order },
             { "draw_carries_count_and_clear_colour", draw_carries_count_and_clear_colour },
+            { "an_accessibility_update_carries_its_address_and_length", an_accessibility_update_carries_its_address_and_length },
             { "a_full_buffer_refuses_and_clears", a_full_buffer_refuses_and_clears })
