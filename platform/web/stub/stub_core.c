@@ -99,7 +99,7 @@ static uint32_t dirty = 1;
 static uint32_t field_focused;
 static Instance instances[instance_capacity];
 static float viewport_floats[4];
-static uint8_t atlas_texels[1];
+static uint8_t atlas_texels[4];
 static uint32_t a11y_words[a11y_capacity];
 static uint32_t a11y_used;
 static uint32_t a11y_dirty = 1;

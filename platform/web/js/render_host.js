@@ -1,5 +1,5 @@
 import { now, openReader, openWriter } from './channel.js';
-import { configure, createPipeline, draw, requestDevice, writeAtlas, writeViewport } from './gpu.js';
+import { configure, createPipeline, decodeImage, draw, requestDevice, writeAtlas, writeAtlasImage, writeAtlasTile, writeViewport } from './gpu.js';
 import { createPackageLoader, createWindows } from './packages.js';
 import { RecordBatch, wholePrefix } from './records.js';
 
@@ -20,6 +20,9 @@ export async function createMemory(module, memoryConfig) {
 const commandWords = 5;
 const instanceBytes = 88;
 const viewportBytes = 16;
+const texelBytes = 4;
+const areaShift = 16;
+const areaMask = 0xffff;
 
 function bytesOf(state, pointer, length) {
   return new Uint8Array(state.memory.buffer, pointer, length);
@@ -28,7 +31,7 @@ function bytesOf(state, pointer, length) {
 const commandTable = [
   null,
   (state, [pointer, length]) => createPipeline(state.gpu, decoder.decode(bytesOf(state, pointer, length))),
-  (state, [pointer, width, height]) => writeAtlas(state.gpu, bytesOf(state, pointer, width * height), width, height),
+  (state, [pointer, width, height]) => writeAtlas(state.gpu, pointer ? bytesOf(state, pointer, width * height * texelBytes) : null, width, height),
   (state, [pointer]) => writeViewport(state.gpu, bytesOf(state, pointer, viewportBytes)),
   (state, [pointer, count, clear]) => draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear),
   (state, [left, top, width, height]) => state.post({ type: 'ime', x: left | 0, y: top | 0, width: width | 0, height: height | 0 }),
@@ -37,7 +40,26 @@ const commandTable = [
   (state, [pointer, length]) => state.post({ type: 'log', text: decoder.decode(bytesOf(state, pointer, length)) }),
   (state, [pointer, length]) => state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() }),
   (state, [pointer, length]) => requestCatalog(state, decoder.decode(bytesOf(state, pointer, length))),
+  (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
+  (state, [pointer, length, origin, size]) => loadImage(state, decoder.decode(bytesOf(state, pointer, length)), origin, size),
 ];
+
+function writeTile(state, pointer, origin, size) {
+  const [width, height] = [size & areaMask, size >>> areaShift];
+  writeAtlasTile(state.gpu, bytesOf(state, pointer, width * height * texelBytes), origin & areaMask, origin >>> areaShift, width, height, width * texelBytes);
+}
+
+function loadImage(state, url, origin, size) {
+  const [left, top, width, height] = [origin & areaMask, origin >>> areaShift, size & areaMask, size >>> areaShift];
+  decodeImage(url, width, height).then((bitmap) => {
+    writeAtlasImage(state.gpu, bitmap, left, top, width, height);
+    bitmap.close();
+    return true;
+  }, () => false).then((loaded) => {
+    if (state.exports.jui_web_image_ready) state.exports.jui_web_image_ready(origin, size, loaded ? 1 : 0);
+    wake(state);
+  });
+}
 
 function runCommands(state) {
   const count = state.exports.jui_web_commands_take();

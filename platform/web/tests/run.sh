@@ -19,6 +19,11 @@ export TMPDIR="$cache/tmp"
 cd "$root"
 listing="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web/stub:stub)"
 cp "$(awk '{ print $2 }' <<< "$listing")" "$stage/stub.wasm"
+probe="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //tools/fonts:probe_wasm)"
+mkdir -p "$stage/atlas"
+cp "$(awk '{ print $2 }' <<< "$probe")" "$stage/probe.wasm"
+cp render/shaders/quad.wgsl "$stage/"
+cp platform/web/tests/atlas/atlas.html platform/web/tests/atlas/atlas.js "$stage/atlas/"
 cp platform/web/index.html platform/web/demo.js platform/web/scenario.html platform/web/scenario.js "$stage/"
 cp platform/web/tests/scenarios/*.json "$stage/"
 if [ "${JUI_WEB_MINIFY:-0}" = 1 ]; then tools/web/minify.sh platform/web/js "$stage/js"; else cp platform/web/js/*.js "$stage/js/"; fi
@@ -34,5 +39,6 @@ if [ -n "${CLANG:-}" ]; then
 fi
 node "$here/unit.mjs"
 node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"
+node --experimental-websocket "$here/atlas/atlas_test.mjs" "$stage" "$cache/chrome-profile-atlas" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 if [ -n "${CLANG:-}" ]; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi

@@ -41,15 +41,40 @@ export function createPipeline(gpu, source) {
     fragment: { module, entryPoint: 'quad_fragment', targets: [{ format: gpu.format, blend }] },
     primitive: { topology: 'triangle-strip' },
   });
-  if (!gpu.atlas) writeAtlas(gpu, new Uint8Array(1), 1, 1);
+  if (!gpu.atlas) createAtlasPage(gpu, 1);
+  gpu.bindGroup = null;
+}
+
+const texelBytes = 4;
+
+export function createAtlasPage(gpu, side) {
+  if (gpu.atlas) gpu.atlas.destroy();
+  gpu.atlas = gpu.device.createTexture({ size: [side, side], format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT });
+  gpu.atlasSide = side;
   gpu.bindGroup = null;
 }
 
 export function writeAtlas(gpu, texels, width, height) {
-  gpu.atlas = gpu.device.createTexture({ size: [width, height], format: 'r8unorm',
-    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
-  gpu.device.queue.writeTexture({ texture: gpu.atlas }, texels, { bytesPerRow: width }, [width, height]);
-  gpu.bindGroup = null;
+  if (!gpu.atlas || gpu.atlasSide !== width || width !== height) createAtlasPage(gpu, Math.max(width, height));
+  if (!texels) return;
+  gpu.device.queue.writeTexture({ texture: gpu.atlas }, texels, { bytesPerRow: width * texelBytes }, [width, height]);
+}
+
+export function writeAtlasTile(gpu, texels, left, top, width, height, stride) {
+  if (!gpu.atlas || width === 0 || height === 0) return;
+  gpu.device.queue.writeTexture({ texture: gpu.atlas, origin: [left, top] }, texels, { bytesPerRow: stride }, [width, height]);
+}
+
+export function writeAtlasImage(gpu, source, left, top, width, height) {
+  if (!gpu.atlas || width === 0 || height === 0) return;
+  gpu.device.queue.copyExternalImageToTexture({ source }, { texture: gpu.atlas, origin: [left, top], premultipliedAlpha: true }, [width, height]);
+}
+
+export async function decodeImage(url, width, height) {
+  const blob = await (await fetch(url)).blob();
+  return createImageBitmap(blob, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high', premultiplyAlpha: 'premultiply',
+    colorSpaceConversion: 'none' });
 }
 
 function bindGroupOf(gpu) {

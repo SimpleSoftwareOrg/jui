@@ -23,8 +23,8 @@ enum {
 };
 
 const uint64_t probe_samples[probe_sample_count] = {0x22ed11fb427b01f9u, 0xd4ddba5a9df96274u, 0x199c9d2c5d8f07c5u, 0xda513e2523dc1c1eu,
-                                                    0x37ec1df18c5f98bdu, 0x12d6d174423ef2fbu, 0x62ff0869080d8272u, 0x87f5b4fa30e4cf19u, 0x6e86b29759676007u,
-                                                    0xfbd69871b31ead44u};
+                                                    0x37ec1df18c5f98bdu, 0x12d6d174423ef2fbu, 0x62ff0869080d8272u, 0x87f5b4fa30e4cf19u, 0x8f9d929337d44945u,
+                                                    0xd5a3461b38319a5fu};
 
 static uint8_t atlas_texels[atlas_side * atlas_side * text_atlas_texel_bytes];
 static struct text_atlas atlas;
