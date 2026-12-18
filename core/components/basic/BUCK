@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "basic",
+    srcs = [
+        "src/controls.c",
+        "src/field.c",
+        "src/layout.c",
+        "src/package.c",
+    ],
+    headers = ["basic.h"],
+    deps = ["//core/frame:frame"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)

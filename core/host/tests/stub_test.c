@@ -1,0 +1,47 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "core/host/host.h"
+#include "core/sdk/sdk.h"
+
+static JuiBytes text(const char *value) {
+    JuiBytes bytes = {(const uint8_t *)value, (uint32_t)strlen(value)};
+    return bytes;
+}
+
+static void one_line_without_limit(ctest_t *test) {
+    SdkSize size = jui_host_text_size(text("Hello world"), sdk_style_body, 0);
+    CHECK_EQ_U64(test, sdk_width(size), 88);
+    CHECK_EQ_U64(test, sdk_height(size), 22);
+}
+
+static void wraps_at_spaces(ctest_t *test) {
+    SdkSize size = jui_host_text_size(text("Hello world again"), sdk_style_body, 100);
+    CHECK_EQ_U64(test, sdk_width(size), 88);
+    CHECK_EQ_U64(test, sdk_height(size), 44);
+}
+
+static void counts_code_points(ctest_t *test) {
+    SdkSize size = jui_host_text_size(text("\xd0\x9a\xd0\xb0"), sdk_style_caption, 0);
+    CHECK_EQ_U64(test, sdk_width(size), 14);
+    CHECK_EQ_U64(test, jui_host_text_offset(text("\xd0\x9a\xd0\xb0"), sdk_style_body, 1), 8);
+}
+
+static void index_rounds_to_nearest(ctest_t *test) {
+    CHECK_EQ_U64(test, jui_host_text_index(text("abcd"), sdk_style_body, 11), 1);
+    CHECK_EQ_U64(test, jui_host_text_index(text("abcd"), sdk_style_body, 13), 2);
+    CHECK_EQ_U64(test, jui_host_text_index(text("abcd"), sdk_style_body, 999), 4);
+}
+
+static void tokens_are_ant_light(ctest_t *test) {
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_control_height), 32);
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_color_primary), 0x1677ffff);
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_count), 0);
+}
+
+CTEST_SUITE("host_stub",
+            { "one_line_without_limit", one_line_without_limit },
+            { "wraps_at_spaces", wraps_at_spaces },
+            { "counts_code_points", counts_code_points },
+            { "index_rounds_to_nearest", index_rounds_to_nearest },
+            { "tokens_are_ant_light", tokens_are_ant_light })

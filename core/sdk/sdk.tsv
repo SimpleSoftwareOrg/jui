@@ -94,6 +94,8 @@ enum	sdk_key	end	8
 enum	sdk_key	select_left	9
 enum	sdk_key	select_right	10
 enum	sdk_key	select_all	11
+enum	sdk_key	tab	12
+enum	sdk_key	back_tab	13
 enum	sdk_edit	insert	0
 enum	sdk_edit	erase_back	1
 enum	sdk_edit	erase_forward	2
@@ -140,6 +142,7 @@ fn	int32_t	sdk_data_value	SdkNode node, uint32_t index
 fn	uint32_t	sdk_state	SdkNode node
 fn	void	sdk_set_state	SdkNode node, uint32_t value
 fn	void	sdk_write_number	SdkNode node, uint32_t slot, int32_t value
+fn	void	sdk_write_flag	SdkNode node, uint32_t slot, uint32_t value
 fn	void	sdk_constrain	SdkNode child, SdkSize max
 fn	SdkSize	sdk_child_size	SdkNode child
 fn	void	sdk_place	SdkNode child, SdkPoint point, SdkSize size
@@ -153,8 +156,7 @@ fn	uint32_t	sdk_text_index	SdkNode node, uint32_t slot, uint32_t style, uint32_t
 fn	uint32_t	sdk_text_edit	SdkNode node, uint32_t slot, uint32_t edit, uint32_t argument
 fn	void	sdk_rect	SdkPoint point, SdkSize size, uint32_t box
 fn	void	sdk_icon	SdkPoint point, SdkSize size, uint32_t icon, uint32_t style
-fn	void	sdk_clip_push	SdkPoint point, SdkSize size
-fn	void	sdk_clip_pop	void
+fn	void	sdk_clip	SdkNode node, SdkPoint point, SdkSize size
 fn	uint32_t	sdk_token	uint32_t token
 fn	void	sdk_focus	SdkNode node, SdkPoint point, SdkSize size
 fn	uint32_t	sdk_focused	SdkNode node

@@ -108,7 +108,7 @@ static uint32_t expected_arguments(uint32_t function) {
     return function == jui_function_format_number ? format_number_arguments : single_argument;
 }
 
-JuiExprStatus functions_apply(JuiExpr *expr, const JuiFrame *frame, JuiValue *result) {
+JuiExprStatus functions_apply(JuiExpr *expr, const JuiExprFrame *frame, JuiValue *result) {
     const JuiValue *arguments = &expr->stack[frame->base];
     if (frame->function == function_concat) {
         return concat(expr, arguments, frame->arguments, result);

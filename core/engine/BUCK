@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "engine",
+    srcs = [
+        "src/apply.c",
+        "src/build.c",
+        "src/input.c",
+        "src/packages.c",
+        "src/passes.c",
+    ],
+    headers = ["engine.h"],
+    deps = ["//core/components/basic:basic"],
+    exported_deps = ["//core/frame:frame"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "engine_test",
+    srcs = [
+        "tests/engine_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+    ],
+)

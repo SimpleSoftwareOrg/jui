@@ -143,6 +143,20 @@ static bool component_valid(const JuiTables *tables, const JuiComponent *compone
            component->identifier.length > 0 && component->catalog < jui_catalog_count;
 }
 
+static void discard(JuiTables *tables, uint32_t slot, uint32_t row) {
+    if (tables->index[slot] != 0) {
+        index_remove(tables, slot);
+    }
+    give_row(tables, row);
+}
+
+static void clear_state(JuiTables *tables, uint32_t slot, uint32_t row) {
+    if (tables->index[slot] == 0) {
+        tables->state[row] = 0;
+        tables->extent[row] = 0;
+    }
+}
+
 JuiTablesStatus jui_component_put(JuiTables *tables, const JuiComponent *component) {
     if (!component_valid(tables, component)) {
         return jui_tables_invalid;
@@ -153,12 +167,10 @@ JuiTablesStatus jui_component_put(JuiTables *tables, const JuiComponent *compone
         return jui_tables_full;
     }
     if (!block_write(tables, row, component)) {
-        if (tables->index[slot] != 0) {
-            index_remove(tables, slot);
-        }
-        give_row(tables, row);
+        discard(tables, slot, row);
         return jui_tables_full;
     }
+    clear_state(tables, slot, row);
     fill_row(tables, row, component, block_hash(component->surface, component->identifier));
     tables->index[slot] = row + 1;
     return jui_tables_ok;
@@ -232,4 +244,18 @@ uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path) {
         }
     }
     return marked;
+}
+
+uint32_t jui_component_extent(const JuiTables *tables, uint32_t row) {
+    return is_row(tables, row) ? tables->extent[row] : 0;
+}
+
+void jui_component_set_extent(JuiTables *tables, uint32_t row, uint32_t extent) {
+    if (is_row(tables, row)) {
+        tables->extent[row] = extent;
+    }
+}
+
+uint32_t jui_component_surface(const JuiTables *tables, uint32_t row) {
+    return is_row(tables, row) ? tables->surface[row] : jui_row_none;
 }

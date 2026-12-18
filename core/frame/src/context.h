@@ -1,0 +1,21 @@
+#ifndef JUI_CORE_FRAME_SRC_CONTEXT_H
+#define JUI_CORE_FRAME_SRC_CONTEXT_H
+
+#include "core/frame/frame.h"
+
+enum {
+    context_word = sizeof(uint32_t),
+    context_unbounded = sdk_pack_mask
+};
+
+JuiEngine *context_engine(void);
+bool context_node(uint32_t node);
+JuiValue context_eval(uint32_t node, uint32_t slot);
+JuiBytes context_text(uint32_t node, uint32_t slot);
+uint32_t context_keep_text(JuiBytes text);
+void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text);
+bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path);
+void context_write(uint32_t node, JuiBytes path, JuiBytes value);
+uint32_t context_min(uint32_t first, uint32_t second);
+
+#endif
