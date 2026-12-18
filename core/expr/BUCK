@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "expr",
+    srcs = [
+        "src/eval.c",
+        "src/format.c",
+        "src/functions.c",
+    ],
+    headers = ["expr.h"],
+    exported_deps = ["//core/data:data"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "expr_test", srcs = ["tests/expr_test.c"], deps = [":expr"])
