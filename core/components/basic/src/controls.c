@@ -57,6 +57,9 @@ static uint32_t button_box(SdkNode node) {
 
 void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, button_box(node));
+    if (sdk_number(node, jui_basic_button_variant) == jui_basic_variant_primary) {
+        sdk_ink(node, sdk_style_inverse);
+    }
     if (sdk_child_count(node) > 0) {
         SdkNode child = sdk_child(node, 0);
         SdkSize label = fitted(sdk_child_size(child), size);

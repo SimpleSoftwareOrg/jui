@@ -13,10 +13,7 @@ c_library(
         "src/write.c",
     ],
     headers = ["frame.h"],
-    deps = [
-        "//core/host:host",
-        "//core/host:stub",
-    ],
+    deps = ["//core/host:host"],
     exported_deps = [
         "//core/data:data",
         "//core/expr:expr",

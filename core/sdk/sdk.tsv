@@ -169,6 +169,7 @@ fn	SdkSize	sdk_stack_measure	SdkNode node, SdkSize max, uint32_t layout
 fn	void	sdk_stack_place	SdkNode node, SdkPoint point, SdkSize size, uint32_t layout
 fn	SdkSize	sdk_text_size	SdkNode node, uint32_t slot, uint32_t style, uint32_t max_width
 fn	void	sdk_text_draw	SdkNode node, uint32_t slot, SdkPoint point, uint32_t style
+fn	void	sdk_ink	SdkNode node, uint32_t style
 fn	uint32_t	sdk_text_length	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_text_offset	SdkNode node, uint32_t slot, uint32_t style, uint32_t index
 fn	uint32_t	sdk_text_index	SdkNode node, uint32_t slot, uint32_t style, uint32_t offset

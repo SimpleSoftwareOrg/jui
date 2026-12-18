@@ -12,5 +12,5 @@ c_library(
 c_test(
     name = "paint_test",
     srcs = ["tests/paint_test.c"],
-    deps = [":paint"],
+    deps = [":paint", "//core/host:text"],
 )

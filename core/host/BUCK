@@ -8,15 +8,37 @@ c_library(
 )
 
 c_library(
-    name = "stub",
-    srcs = ["src/stub.c"],
+    name = "tokens",
+    srcs = ["src/tokens.c"],
     deps = [
         ":host",
-        "//core/data:data",
         "//core/sdk:sdk",
         "//theme:theme",
     ],
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "stub_test", srcs = ["tests/stub_test.c"], deps = [":host", ":stub", "//core/sdk:sdk", "//theme:theme"])
+c_library(
+    name = "text",
+    srcs = [
+        "src/fallback.c",
+        "src/fonts.c",
+        "src/text.c",
+    ],
+    headers = [
+        "fonts.h",
+        "src/fallback.h",
+    ],
+    deps = [
+        ":host",
+        "//core/sdk:sdk",
+        "//theme:theme",
+    ],
+    exported_deps = [
+        ":tokens",
+        "//render/paint:paint",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "host_test", srcs = ["tests/host_test.c"], deps = [":host", ":text", "//core/sdk:sdk", "//theme:theme"])

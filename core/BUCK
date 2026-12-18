@@ -10,12 +10,11 @@ c_library(
     headers = ["core.h"],
     exported_deps = [
         "//core/a11y:a11y",
+        "//core/draw:draw",
         "//core/replay:replay",
     ],
     deps = [
         "//core/engine:engine",
-        "//core/host:stub",
-        "//core/skin:skin",
         "//platform/web/host:host",
     ],
     visibility = ["PUBLIC"],

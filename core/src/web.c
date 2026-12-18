@@ -2,7 +2,7 @@
 
 #include "core/core.h"
 #include "core/engine/engine.h"
-#include "core/skin/skin.h"
+#include "core/draw/draw.h"
 #include "platform/web/host/host.h"
 
 enum {
@@ -24,9 +24,10 @@ static JuiReplay replay;
 static uint32_t unrecorded;
 static JuiA11yMirror mirror;
 static struct render_instance instances[jui_core_instance_cap];
-static struct render_list list;
+static uint8_t texels[jui_core_atlas_side * jui_core_atlas_side * text_atlas_texel_bytes];
+static struct text_atlas atlas;
+static JuiDrawing drawing;
 static float viewport[viewport_floats];
-static const uint8_t blank_texel = 0;
 static uint32_t outbox_taken;
 static bool changed = true;
 
@@ -53,8 +54,9 @@ void jui_web_start(void) {
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     jui_a11y_reset(&mirror);
     unrecorded = 0;
-    bool sent = host_atlas(&blank_texel, 1, 1);
-    changed = sent || changed;
+    bool opened = text_atlas_reset(&atlas, texels, jui_core_atlas_side) && jui_draw_open(&drawing, &atlas, jui_core_font_files());
+    unrecorded += opened ? 0 : 1;
+    changed = true;
 }
 
 uint8_t *jui_core_inbox(void) {
@@ -119,18 +121,36 @@ static uint32_t clear_colour(void) {
     return red | green << blue_shift | blue << green_shift | (colour & byte_mask) << red_shift;
 }
 
-static struct render_surface surface_of(void) {
-    uint32_t scale = engine.scale > 0 ? engine.scale : jui_scale_unit;
-    struct render_surface surface = {sdk_width(engine.viewport) * scale / jui_scale_unit, sdk_height(engine.viewport) * scale / jui_scale_unit, 1, 1};
-    return surface;
-}
-
 static bool send_viewport(const struct render_surface *surface) {
     viewport[viewport_width] = (float)surface->width;
     viewport[viewport_height] = (float)surface->height;
     viewport[viewport_inverse_width] = surface->width > 0 ? 1.0f / (float)surface->width : 0.0f;
     viewport[viewport_inverse_height] = surface->height > 0 ? 1.0f / (float)surface->height : 0.0f;
     return host_viewport(viewport);
+}
+
+static bool send_atlas(void) {
+    struct render_area dirty;
+    if (!text_atlas_take_dirty(&atlas, &dirty)) {
+        return true;
+    }
+    return host_atlas(texels, jui_core_atlas_side, jui_core_atlas_side);
+}
+
+static bool step_glyphs(void) {
+    if (drawing.missing == 0) {
+        text_atlas_next_frame(&atlas);
+        return false;
+    }
+    uint32_t made = text_atlas_step(&atlas, jui_draw_glyphs_per_round);
+    text_atlas_next_frame(&atlas);
+    return made > 0;
+}
+
+static bool paint(void) {
+    bool painted = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap);
+    bool sent = send_atlas() && send_viewport(&drawing.list.surface) && host_draw(instances, drawing.list.count, clear_colour());
+    return painted && sent;
 }
 
 uint32_t jui_web_frame(void) {
@@ -140,15 +160,12 @@ uint32_t jui_web_frame(void) {
     changed = false;
     jui_engine_frame(&engine);
     unrecorded += jui_replay_note_digest(&replay, engine.frame.digest, jui_engine_outbox(&engine).length > 0) ? 0 : 1;
-    struct render_surface surface = surface_of();
-    render_list_reset(&list, instances, jui_core_instance_cap, &surface);
-    bool painted = jui_skin_paint(&engine, &list);
-    bool sent = send_viewport(&surface) && host_draw(instances, list.count, clear_colour());
+    bool drawn = paint();
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);
-    changed = mirror.pending || !told;
+    changed = mirror.pending || !told || step_glyphs();
     uint32_t again = changed ? jui_core_frame_again : 0;
-    return (painted && sent ? jui_core_frame_drawn : 0) | again;
+    return (drawn ? jui_core_frame_drawn : 0) | again;
 }
 
 uint32_t jui_web_outbox(void) {

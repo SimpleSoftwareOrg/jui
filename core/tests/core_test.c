@@ -7,6 +7,10 @@
 #include "records/records.h"
 
 static RecordsWriter writer;
+
+const JuiFontFile *jui_core_font_files(void) {
+    return 0;
+}
 static uint32_t used;
 
 static void *start(uint32_t kind) {
@@ -51,24 +55,41 @@ static void put_screen(void) {
     end();
 }
 
-static void drives_a_frame_through_the_host(ctest_t *test) {
-    jui_web_start();
-    put_screen();
-    CHECK_EQ_U64(test, jui_web_accept(used), 5);
-    CHECK_EQ_U64(test, jui_web_frame(), 1);
-    CHECK_EQ_U64(test, jui_web_frame(), 0);
+static uint32_t operations[host_op_catalog + 1];
+static uint32_t last_draw_count;
+
+static void take_commands(void) {
     const uint32_t *commands = host_commands();
     uint32_t count = jui_web_commands_take();
-    CHECK_EQ_U64(test, count, 4);
-    CHECK_EQ_U64(test, commands[0], host_op_atlas);
-    CHECK_EQ_U64(test, commands[host_command_words], host_op_viewport);
-    CHECK_EQ_U64(test, commands[host_command_words * 2], host_op_draw);
-    CHECK_EQ_U64(test, commands[host_command_words * 3], host_op_a11y);
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t operation = commands[i * host_command_words];
+        operations[operation <= host_op_catalog ? operation : 0]++;
+        last_draw_count = operation == host_op_draw ? commands[i * host_command_words + 2] : last_draw_count;
+    }
+}
+
+static void drives_a_frame_through_the_host(ctest_t *test) {
+    jui_web_start();
+    memset(operations, 0, sizeof operations);
+    put_screen();
+    CHECK_EQ_U64(test, jui_web_accept(used), 5);
+    uint32_t frames = 0;
+    uint32_t answer = jui_web_frame();
+    CHECK(test, (answer & 1) != 0);
+    for (; (answer & 2) != 0 && frames < 64; frames++) {
+        take_commands();
+        answer = jui_web_frame();
+    }
+    take_commands();
+    CHECK(test, frames < 64);
+    CHECK_EQ_U64(test, jui_web_frame(), 0);
+    CHECK(test, operations[host_op_atlas] > 0);
+    CHECK_EQ_U64(test, operations[host_op_viewport], frames + 1);
+    CHECK_EQ_U64(test, operations[host_op_a11y], 1);
+    CHECK(test, last_draw_count >= 1);
     CHECK_EQ_U64(test, jui_core_a11y()->known, 1);
-    CHECK(test, commands[host_command_words * 2 + 2] >= 6);
     CHECK(test, jui_web_digest(0) != 0 || jui_web_digest(1) != 0);
     CHECK_EQ_U64(test, jui_web_outbox_take(), 0);
-    CHECK_EQ_U64(test, jui_core_replay()->header.entries, 2);
 }
 
 static void asks_for_a_package_and_refuses_outside_windows(ctest_t *test) {

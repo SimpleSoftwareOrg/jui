@@ -137,7 +137,7 @@ int main(int count, char **arguments) {
     }
     uint32_t length = load(arguments[argument_steps]);
     Theme theme = {number_of(arguments[argument_theme]), number_of(arguments[argument_mode]), number_of(arguments[argument_density])};
-    bool themed = session_theme(&theme);
+    bool themed = runner_fonts() && session_theme(&theme);
     session_start(&theme);
     bool done = length > 0 && themed && run_steps(arguments[argument_out], length);
     JuiBytes recorded = {steps, length};

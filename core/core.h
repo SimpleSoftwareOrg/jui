@@ -4,11 +4,13 @@
 #include <stdint.h>
 
 #include "core/a11y/a11y.h"
+#include "core/host/fonts.h"
 #include "core/replay/replay.h"
 
 enum {
     jui_core_inbox_bytes = 65536,
     jui_core_instance_cap = 2048,
+    jui_core_atlas_side = 256,
     jui_core_refused_bit = 31,
     jui_core_frame_drawn = 1,
     jui_core_frame_again = 2,
@@ -21,6 +23,7 @@ typedef struct {
 } JuiWindow;
 
 extern const JuiWindow jui_core_windows[jui_core_package_slots];
+const JuiFontFile *jui_core_font_files(void);
 
 uint32_t jui_core_share_of_extent(uint32_t extent, uint32_t share_count, uint32_t share_index);
 

@@ -17,6 +17,7 @@ enum {
     jui_target_cap = 512,
     jui_clip_cap = 128,
     jui_a11y_cap = 512,
+    jui_ink_cap = 64,
     jui_list_window = 48,
     jui_outbox_bytes = 32768,
     jui_edit_bytes = 1024,
@@ -111,6 +112,9 @@ typedef struct {
     uint32_t target_count;
     JuiA11y a11y[jui_a11y_cap];
     uint32_t a11y_count;
+    uint32_t ink_node[jui_ink_cap];
+    uint32_t ink_style[jui_ink_cap];
+    uint32_t ink_count;
     uint32_t refused;
     uint64_t digest;
 } JuiFrame;

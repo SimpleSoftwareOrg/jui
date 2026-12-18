@@ -9,6 +9,7 @@ c_library(
         "//icons:icons",
         "//render/paint:paint",
         "//render/raster:raster",
+        "//core/host:text",
         "//tools/fonts/chunks:noto_regular_latin",
         "//tools/fonts/chunks:noto_regular_cyrillic",
         "//tools/fonts/chunks:noto_regular_greek",

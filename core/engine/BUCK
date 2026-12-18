@@ -30,6 +30,7 @@ c_test(
     deps = [
         ":engine",
         "//core/components/basic:basic",
+        "//core/host:text",
     ],
 )
 
@@ -39,5 +40,8 @@ c_test(
         "tests/kit.c",
         "tests/packages_test.c",
     ],
-    deps = [":engine"],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
 )

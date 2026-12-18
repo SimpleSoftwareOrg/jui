@@ -86,6 +86,33 @@ SdkSize sdk_text_size(SdkNode node, uint32_t slot, uint32_t style, uint32_t max_
     return context_node(node) ? jui_host_text_size(shown(node, slot, style), plain(style), max_width) : 0;
 }
 
+void sdk_ink(SdkNode node, uint32_t style) {
+    if (!context_node(node)) {
+        return;
+    }
+    JuiFrame *frame = &context_engine()->frame;
+    if (frame->ink_count >= jui_ink_cap) {
+        frame->refused++;
+        return;
+    }
+    frame->ink_node[frame->ink_count] = node;
+    frame->ink_style[frame->ink_count] = style;
+    frame->ink_count++;
+}
+
+static uint32_t ink_of(const JuiFrame *frame, SdkNode node) {
+    uint32_t current = node;
+    for (uint32_t depth = 0; depth < jui_frame_level_cap && current < frame->nodes; depth++) {
+        for (uint32_t i = 0; i < frame->ink_count; i++) {
+            if (frame->ink_node[i] == current) {
+                return frame->ink_style[i];
+            }
+        }
+        current = frame->parent[current] != current ? frame->parent[current] : frame->nodes;
+    }
+    return sdk_style_body;
+}
+
 void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) {
     if (!context_node(node)) {
         return;
@@ -94,8 +121,9 @@ void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) 
     JuiBytes text = shown(node, slot, style);
     uint32_t width = sdk_width(frame->size[node]);
     JuiRect rect = {point, jui_host_text_size(text, plain(style), width)};
+    uint32_t drawn = plain(style) == sdk_style_body ? ink_of(frame, node) : plain(style);
     if (text.length > 0) {
-        context_draw(jui_draw_text, rect, plain(style), text);
+        context_draw(jui_draw_text, rect, drawn, text);
     }
 }
 
