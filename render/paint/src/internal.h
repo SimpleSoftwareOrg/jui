@@ -1,0 +1,33 @@
+#ifndef JUI_RENDER_PAINT_INTERNAL_H
+#define JUI_RENDER_PAINT_INTERNAL_H
+
+#include "render/paint/paint.h"
+
+enum { paint_none = sdk_token_count, paint_keep = sdk_token_count + 1 };
+
+struct paint_look {
+    uint8_t fill;
+    uint8_t border;
+    uint8_t hover_fill;
+    uint8_t hover_border;
+    uint8_t pressed_fill;
+    uint8_t pressed_border;
+    uint8_t focus_border;
+    uint8_t width;
+    bool rounded;
+};
+
+struct paint_words {
+    uint8_t colour;
+    uint8_t size;
+    uint8_t line;
+    bool strong;
+};
+
+extern const struct paint_look paint_looks[sdk_box_count];
+extern const struct paint_words paint_styles[sdk_style_count];
+
+int32_t paint_scaled(uint32_t pixels, int32_t scale);
+uint32_t paint_text(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw);
+
+#endif
