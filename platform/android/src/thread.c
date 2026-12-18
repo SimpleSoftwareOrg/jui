@@ -189,6 +189,21 @@ static void read_pointer(const uint8_t *record, uint32_t length) {
     worker.touch.pressed = pointer.phase == records_pointer_down || (pointer.phase == records_pointer_move && pointer.buttons != 0);
     worker.touch.across = (float)pointer.pos_x / (float)input_subpixels;
     worker.touch.down = (float)pointer.pos_y / (float)input_subpixels;
+    if (pointer.phase == records_pointer_up) {
+        android_ime_request(true);
+    }
+}
+
+static void read_text(const uint8_t *record, uint32_t length) {
+    RecordsText text;
+    if (length < sizeof text) {
+        return;
+    }
+    memcpy(&text, record, sizeof text);
+    bool inside = text.text.offset <= length && text.text.length <= length - text.text.offset;
+    uint32_t shown = inside ? text.text.length : 0u;
+    android_note_text("text record", record + (inside ? text.text.offset : 0u), shown, text.phase);
+    android_note("text cursor", text.cursor_start, text.cursor_end);
 }
 
 static void consume_inbox(void) {
@@ -203,6 +218,8 @@ static void consume_inbox(void) {
         memcpy(&header, shared.inbox.bytes + offset, sizeof header);
         if (header.kind == records_kind_pointer) {
             read_pointer(shared.inbox.bytes + offset, length);
+        } else if (header.kind == records_kind_text) {
+            read_text(shared.inbox.bytes + offset, length);
         }
         worker.touch.records++;
         offset += length;

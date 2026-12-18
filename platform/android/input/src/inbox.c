@@ -65,6 +65,22 @@ bool input_write_key(struct input_inbox *inbox, const struct input_key *key) {
     return finish(inbox);
 }
 
+bool input_write_text(struct input_inbox *inbox, const struct input_text *text) {
+    if (text->phase == 0 || text->phase >= input_text_phase_limit) {
+        return false;
+    }
+    RecordsText *record = start(inbox, records_kind_text);
+    if (record == NULL) {
+        return false;
+    }
+    record->time = text->time;
+    record->phase = text->phase;
+    record->cursor_start = text->first;
+    record->cursor_end = text->second;
+    record->text = records_writer_tail(&inbox->writer, text->bytes, text->length);
+    return finish(inbox);
+}
+
 bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport *viewport) {
     RecordsViewport *record = start(inbox, records_kind_viewport);
     if (record == NULL) {

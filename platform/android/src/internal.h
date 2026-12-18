@@ -11,7 +11,7 @@
 #include "platform/android/lifecycle/lifecycle.h"
 #include "render/render.h"
 
-enum android_limits { android_instance_capacity = 768, android_property_bytes = 92 };
+enum android_limits { android_instance_capacity = 768, android_property_bytes = 92, android_text_bytes = 4096 };
 
 struct android_touch {
     bool seen;
@@ -22,6 +22,7 @@ struct android_touch {
 };
 
 void android_note(const char *what, int64_t first, int64_t second);
+void android_note_text(const char *what, const uint8_t *bytes, uint32_t length, int64_t number);
 bool android_property_on(const char *name);
 uint64_t android_now_micros(void);
 
@@ -33,6 +34,10 @@ void android_thread_stop(void);
 void android_thread_set_density(uint32_t density);
 struct input_inbox *android_inbox_open(void);
 void android_inbox_close(bool wrote);
+
+bool android_ime_start(ANativeActivity *activity);
+void android_ime_request(bool shown);
+void android_ime_stop(void);
 
 void android_input_attach(AInputQueue *queue);
 void android_input_detach(AInputQueue *queue);

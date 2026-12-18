@@ -13,6 +13,11 @@ void android_note(const char *what, int64_t first, int64_t second) {
     (void)__android_log_print(ANDROID_LOG_INFO, note_tag, "%s %lld %lld", what, (long long)first, (long long)second);
 }
 
+void android_note_text(const char *what, const uint8_t *bytes, uint32_t length, int64_t number) {
+    int shown = length < android_text_bytes ? (int)length : (int)android_text_bytes;
+    (void)__android_log_print(ANDROID_LOG_INFO, note_tag, "%s %lld [%.*s]", what, (long long)number, shown, (const char *)bytes);
+}
+
 bool android_property_on(const char *name) {
     char value[android_property_bytes];
     int length = __system_property_get(name, value);

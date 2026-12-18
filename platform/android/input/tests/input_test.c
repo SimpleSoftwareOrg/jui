@@ -106,6 +106,31 @@ static void viewport_scale_follows_density(ctest_t *test) {
     CHECK(test, input_write_viewport(&inbox, &unknown));
 }
 
+static void text_record_carries_utf8_and_cursor(ctest_t *test) {
+    input_inbox_reset(&inbox, 0);
+    static const uint8_t word[] = "\xd0\xb7\xd0\xb4\xd1\x80";
+    struct input_text text = {7, input_text_preedit, 6, 6, word, sizeof word - 1u};
+    CHECK(test, input_write_text(&inbox, &text));
+    uint8_t bytes[sizeof(RecordsText) + sizeof word];
+    CHECK(test, first_record(records_kind_text, bytes, sizeof bytes));
+    RecordsText record;
+    memcpy(&record, bytes, sizeof record);
+    CHECK(test, record.phase == records_text_preedit && record.cursor_start == 6 && record.cursor_end == 6);
+    CHECK_EQ_U64(test, record.text.length, sizeof word - 1u);
+    CHECK(test, record.text.offset + record.text.length <= sizeof bytes);
+    CHECK(test, memcmp(bytes + record.text.offset, word, record.text.length) == 0);
+}
+
+static void text_phases_outside_the_stub_are_refused(ctest_t *test) {
+    input_inbox_reset(&inbox, 0);
+    struct input_text removal = {7, input_text_delete_surrounding, 3, 0, NULL, 0};
+    CHECK(test, input_write_text(&inbox, &removal));
+    struct input_text unknown = {7, input_text_phase_limit, 0, 0, NULL, 0};
+    CHECK(test, !input_write_text(&inbox, &unknown));
+    struct input_text none = {7, 0, 0, 0, NULL, 0};
+    CHECK(test, !input_write_text(&inbox, &none));
+}
+
 static void full_inbox_drops_and_recovers(ctest_t *test) {
     input_inbox_reset(&inbox, 0);
     struct input_key key = {1, false, keycode_enter, 0, 0};
@@ -126,4 +151,6 @@ CTEST_SUITE("input", {"named_keys_follow_the_shared_table", named_keys_follow_th
             {"pointer_record_carries_subpixels", pointer_record_carries_subpixels},
             {"key_record_carries_code_and_repeat", key_record_carries_code_and_repeat},
             {"viewport_scale_follows_density", viewport_scale_follows_density},
+            {"text_record_carries_utf8_and_cursor", text_record_carries_utf8_and_cursor},
+            {"text_phases_outside_the_stub_are_refused", text_phases_outside_the_stub_are_refused},
             {"full_inbox_drops_and_recovers", full_inbox_drops_and_recovers})
