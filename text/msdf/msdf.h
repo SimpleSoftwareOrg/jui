@@ -12,6 +12,8 @@ enum msdf_limits {
     msdf_segment_points = 3,
     msdf_crossing_capacity = 320,
     msdf_colour_classes = 4,
+    msdf_word_bits = 32,
+    msdf_flag_words = msdf_texel_capacity / msdf_word_bits,
 };
 
 struct msdf_point {
@@ -45,9 +47,10 @@ struct msdf_shape {
 
 struct msdf_tile {
     float field[msdf_texel_capacity * msdf_channels];
-    bool flagged[msdf_texel_capacity];
-    bool guarded[msdf_texel_capacity];
-    int8_t sign_match[msdf_texel_capacity];
+    uint32_t flagged[msdf_flag_words];
+    uint32_t guarded[msdf_flag_words];
+    uint32_t decided[msdf_flag_words];
+    uint32_t inverted[msdf_flag_words];
     double crossing_columns[msdf_crossing_capacity];
     int32_t crossing_steps[msdf_crossing_capacity];
     int32_t order[msdf_segment_capacity];

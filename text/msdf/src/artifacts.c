@@ -257,7 +257,7 @@ static bool texel_has_artifact(struct artifact_probe *probe, int32_t column, int
     double side_span = deviation_ratio * (1.0 / probe->tile->range);
     probe->texel = texel_at(probe->tile, column, row);
     probe->centre = point_make((double)column + unit_half, (double)row + unit_half);
-    probe->is_guarded = probe->tile->guarded[row * probe->tile->width + column];
+    probe->is_guarded = bit_get(probe->tile->guarded, row * probe->tile->width + column);
     probe->span = side_span;
     if (side_artifact(probe, column, row)) {
         return true;
@@ -271,11 +271,11 @@ void msdf_find_errors(const struct msdf_shape *shape, struct msdf_tile *tile, bo
     for (int32_t row = 0; row < tile->height; row++) {
         for (int32_t column = 0; column < tile->width; column++) {
             int32_t index = row * tile->width + column;
-            if (checks_distance && tile->flagged[index]) {
+            if (checks_distance && bit_get(tile->flagged, index)) {
                 continue;
             }
             if (texel_has_artifact(&probe, column, row)) {
-                tile->flagged[index] = true;
+                bit_put(tile->flagged, index, true);
             }
         }
     }
