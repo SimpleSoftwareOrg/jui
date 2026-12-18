@@ -1,0 +1,214 @@
+# Binary records (format 0)
+
+*Ticket #93 · plan §3, decision J14 · source of truth: [`records/records.tsv`](../records/records.tsv) · owner: protocol lane*
+
+The protocol binary, the render binary, the platform glue and Simple's server talk only through binary records. A record is a
+fixed C struct followed by a variable tail. The receiver checks a record in O(1) and then reads it as its struct without parsing.
+
+## Where it comes from
+
+One table, `records/records.tsv`, lists every cap, enum, error code, bytecode op, record kind and field.
+`tools/records/gen.sh` turns it, with the hand-written parts in `records/records.h.in`, into:
+
+- `records/records.h`: the one public header, with the structs, enums and functions below;
+- `records/src/layouts.c`: the per-kind layout table that `records_check` reads, the op shapes, the error code names, a
+  `_Static_assert` per struct that the compiler's size matches the generator's, and `records_layout_hash`.
+
+Never edit the two generated files: change the table or the template and run `tools/records/gen.sh`.
+`tools/records/tests/gen_test.sh` (CI, job `gate`) fails when they are stale.
+
+**The layout hash.** It is the first 64 bits of the SHA-256 of two things: the canonical layout text and the template. The
+canonical text holds every kind, every field with its type and offset, and every cap, enum, code and op. Renaming, retyping or
+moving a field changes the hash, and so does changing a cap or the template. The test checks each of these.
+
+## Framing
+
+- **Alignment.** A stream is a sequence of records, each starting at a multiple of 8 bytes from an 8-aligned buffer. Use
+  `uint64_t` storage, or a wasm data area.
+- **Length.** It is a multiple of 8, at least the kind's struct size and at most `records_cap_record_bytes` (64 KiB).
+- **Header** (`RecordsHeader`, 16 bytes):
+  - `length`: the whole record, struct and tail and padding;
+  - `kind`: one of `records_kind_*`;
+  - `sequence`: the writer's running number;
+  - `cause`: the `sequence` of the record from the other side that caused this one (an action names its input record), or 0.
+- **Spans** (`RecordsSpan {offset, length}`). A span is a byte range of the record's own tail: UTF-8 text, a child list or a
+  program. `offset` counts from the start of the record. An empty span is `{0, 0}`. Text is not NUL-terminated.
+- **Indexes** (`index:CAP` fields) are `uint32_t` slots below a cap. `option:CAP` fields may also be `RECORDS_NONE`.
+- **No pointers, no unions, no floats but `double` values.** Records can cross processes later (spike #92, "native note").
+
+## The receiver check
+
+`uint32_t records_check(const uint8_t *bytes, uint32_t available)` returns the record's length, or 0 to refuse it. Its work does
+not depend on the record's size: at most `records_cap_field` (8) spans and 8 indexes per kind, read from the generated table.
+
+It checks that:
+
+- the header fits in `available`;
+- the kind is known;
+- the length is a multiple of 8, at least the struct size, at most `available` and at most 64 KiB;
+- a kind with no span has no tail;
+- every span is empty or lies inside the record's tail;
+- every index is below its cap (an option field may be `RECORDS_NONE`).
+
+After a non-zero return the receiver reads the record as its struct. The gate forbids casts from bytes to structs, so it does
+this through `const void *`:
+
+```c
+uint32_t length = records_check(inbox + offset, used - offset);
+if (length == 0) { /* refuse the batch */ }
+const void *view = inbox + offset;
+const RecordsHeader *header = view;
+if (header->kind == records_kind_component) {
+    const RecordsComponent *component = view;
+    const uint8_t *id = records_span_bytes(header, component->component_id);   /* component->component_id.length bytes */
+}
+```
+
+Arrays inside a tail are checked when they are read, also in O(1) per element:
+
+- `records_child(children, position, &component)` reads one entry of a child list. It returns false past `count`, past the
+  span, or for an index not below `records_cap_component`.
+- `records_program_check(program, length, constant_only)` checks a program once, in O(ops) with at most 256 ops (below).
+  After it passes, `records_program_op` reads op by op.
+
+**Copy, then check.** Records arrive in a buffer the other side can still write: a SAB ring, or later shared memory between
+processes. The receiver copies them into private memory first and checks them there. A check followed by a second read from
+shared memory is a double fetch.
+
+**Fuzzing.** `records/tests/records_fuzz.c` (`c_fuzz`, seeds in `records/tests/corpus/`) walks every record the check accepts. It
+reads every span, every child entry and every program operand, and traps if a reference leaves its record or program. ASan
+catches any read outside the input. 2026-12-18: 40.5 million runs in 150 s on the final format (and 50.7 million on the
+previous one), no finding. In CI, `records_test` mutates every byte of a sample stream of 13 kinds to 7 values (7,616 walks)
+and `program_test` does the same for a program, in release and under ASan + UBSan.
+
+## The handshake
+
+Each side opens a channel with a `hello` record: `layout_hash = records_layout_hash`, `version = records_format` and its
+`role` (`records_role_protocol`, `render`, `platform` or `server`). A side whose `records_hello_matches(hello)` is false
+refuses the channel and sends nothing else. Both binaries must come from the same table.
+
+## Kinds
+
+Direction: **P** protocol (or Simple's server) to render, **R** render to protocol, **I** platform to render, **any** either
+way. All indexes are slots that the writer assigns: the protocol interns surface ids and component ids into slots and reuses a
+slot only after its surface is deleted.
+
+| kind | dir | fields after the header | meaning |
+|---|---|---|---|
+| `hello` (1) | any | `layout_hash`, `version`, `role` | opens a channel |
+| `commit` (2) | P | `message`, `flags` | end of one A2UI message: everything before it is one atomic step; render may draw after it |
+| `catalog` (3) | P | `catalog` slot, `type_count`, `catalog_hash`, span `catalog_id` | names a catalog slot before first use; render prefetches its package |
+| `surface_create` (4) | P | `surface`, `catalog`, `flags` (`records_surface_send_data_model`), spans `surface_id`, `catalog_id` | a new surface with its default catalog |
+| `surface_delete` (5) | P | `surface` | drop the surface, its components and its data model |
+| `component` (6) | P | `surface`, `component`, `catalog`, `type`, `property_count`, `flags`, spans `component_id`, `type_name` | (re)defines a component: clears its old properties and children. `property_count` `property` records and its `children` records follow before the `commit` |
+| `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below) |
+| `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | a child list property: `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
+| `data_write` (9) | P | `surface`, `value`, `flags`, `number`, spans `path`, `text` | sets the value at a JSON Pointer `path` (empty path: the root) |
+| `data_delete` (10) | P | `surface`, `flags`, span `path` | removes the value at `path` |
+| `action` (11) | R | `surface`, `component`, `input`, `flags`, `time`, span `payload` | the user triggered `component`'s action; `payload` is the evaluated action as a constant program; `time` is Unix ms from the `frame` record; the header's `cause` names the input record |
+| `error` (12) | any | `code`, `surface` (option), `component` (option), spans `path`, `message` | an A2UI error; `records_code_names[code]` is its wire name |
+| `pointer` (13) | I | `time`, `phase`, `pointer`, `pos_x`, `pos_y`, `delta_x`, `delta_y`, `buttons`, `modifiers` | pointer input; positions and scroll deltas in 1/64 device pixel |
+| `key` (14) | I | `time`, `phase`, `code`, `modifiers`, `flags` | a key; `code` is the USB HID usage (page 7) |
+| `text` (15) | I | `time`, `phase` (`commit`, `preedit`), `cursor_start`, `cursor_end`, span `text` | IME text |
+| `viewport` (16) | I | `time`, `width`, `height`, `scale` | size in device pixels; `scale` is device pixels per CSS pixel × 1024 |
+| `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
+
+`time` in input records is the platform's monotonic clock in µs. These units are format 0's choice: the render and platform
+lanes may need others, and changing them adds a kind rather than reinterpreting a field.
+
+### Values
+
+`property.value` and `data_write.value` are one of `records_value_*`:
+
+| value | where it is |
+|---|---|
+| `null` | nothing |
+| `boolean` | `number` is 0 or 1 |
+| `number` | `number` |
+| `string` | `text`, UTF-8 |
+| `object`, `array` | `data_write` only: an empty object or array replaces the value at `path`; its members follow as more writes to deeper paths, in the same message |
+| `program` | `text` is a program (below): anything bound to data, computed, or structured |
+
+The protocol sends a property as a plain value when it is a literal string, number or boolean. A property becomes a program
+when it is any of these:
+
+- a `{"@path": ...}` binding;
+- a `{"@call": ...}` call;
+- a list or object literal;
+- an action.
+
+`flags` carries `records_property_action` for action properties: the core evaluates those when the user acts, not when it draws.
+
+## Programs: the bytecode
+
+A program is a self-contained blob: the core can copy it out of the record and keep it. Its layout:
+
+- `RecordsProgram {op_count, pool_bytes}`, 8 bytes;
+- `op_count` ops of 20 bytes each, `RecordsOp {code, count, index, offset, length}`;
+- a constant pool of `pool_bytes` bytes.
+
+Op `offset`s count from the start of the blob and point into the pool. Read ops and numbers with `memcpy`:
+`records_program_op` does it for ops. The blob has no alignment.
+
+It is a stack machine. Every op pushes exactly one value. A checked program leaves exactly one value: the result.
+
+| op | pops | operand | pushes |
+|---|---|---|---|
+| `null`, `true`, `false` | 0 | — | that constant |
+| `number` | 0 | `offset` → a `double` in the pool (`length` 8) | the number |
+| `string` | 0 | `offset`, `length` → UTF-8 in the pool | the string |
+| `list` | `count` | — | a list of the popped values, in push order |
+| `object` | 2 × `count` | — | an object: pairs pushed as key (a string), value, ... in order; a later key wins |
+| `path` | 0 | `offset`, `length` → the path text | the data-model value at the path, resolved in the current data context: a path starting with `/` is absolute, otherwise relative to the template item; a missing value is `null` |
+| `call` | 1 (the args object) | `offset`, `length` → the function name; `count` = catalog slot or `RECORDS_NO_CATALOG`; `index` = function slot in that catalog or `RECORDS_NONE` (not in a known catalog: an agent function) | the function's result |
+| `index` | 1 (the offset, a number) | — | the `@index` system function: the 0-based index of the current template item plus the offset |
+| `component` | 0 | `index` = a component slot | a reference to a component (for structured properties such as tab items) |
+| `concat` | `count` | — | the popped values turned into strings and joined in push order: the compiled form of a `formatString` template |
+
+`records_program_check(program, length, constant_only)` refuses:
+
+- an unknown op;
+- an operand outside the pool;
+- a call with a catalog or function slot past its cap;
+- a component slot past its cap;
+- a stack underflow;
+- more than `records_cap_program_stack` (32) values on the stack;
+- more than 256 ops;
+- a pool over 16 KiB;
+- an end with other than one value.
+
+With `constant_only` it also refuses `path`, `call`, `index`, `component` and `concat`. That is the form of an action payload: a
+value tree.
+
+**Who does what.** The protocol lane writes the compiler: A2UI values and `${...}` templates go in, programs come out (#13, #94).
+The core lane writes the interpreter and the functions. Each side reads the other's work only through this table and this page.
+Evaluation errors, a recursion limit for instance, go back as `error` records with the A2UI code.
+
+**Writing programs.** `RecordsProgramWriter` is caller storage of about 21 KiB, fine for a static. The calls:
+
+1. `records_program_reset`;
+2. `records_program_emit(code, count, index)`, `records_program_text(code, text, length)` (for `string`, `path` and `call`),
+   `records_program_number`, and `records_program_resolve(catalog, function)` (fills in the call just emitted);
+3. `records_program_finish(out, capacity)`, which returns the blob's length, or 0 after any overflow.
+
+## Writing records
+
+`RecordsWriter` writes into an 8-aligned buffer. The calls:
+
+1. `records_writer_open(buffer, capacity, first_sequence)`;
+2. `records_writer_start(kind, cause)` returns the zeroed struct with its header filled in;
+3. `records_writer_tail(bytes, length)` appends to the tail, 8-aligned, and returns the span;
+4. `records_writer_finish` pads the record and sets its length.
+
+A record that does not fit is rolled back. `failed` then stays set until the writer is opened again, so a batch writer can stop and
+retry later (backpressure).
+
+## Changing the format
+
+- **Additive only:**
+  - new kinds go at the end;
+  - new enum values and caps go at the end of their group;
+  - a new field goes in a new kind, not into an old struct. Every struct change moves the hash, and binaries built from
+    different tables then refuse each other at `hello`.
+- **`format`** goes up only for a change that is not additive.
+- **Review.** The table and this page change in the same pull request.
