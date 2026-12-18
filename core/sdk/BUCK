@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "sdk",
+    headers = ["sdk.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "sdk_test", srcs = ["tests/sdk_test.c"], deps = [":sdk"])

@@ -1,0 +1,162 @@
+abi	sdk	1
+type	SdkNode	uint32_t
+type	SdkPoint	uint32_t
+type	SdkSize	uint32_t
+enum	sdk_pack	shift	16
+enum	sdk_pack	mask	65535
+enum	sdk_node	none	65535
+enum	sdk_slot	first	0
+enum	sdk_slot	weight	7
+enum	sdk_slot	count	8
+enum	sdk_style	body	0
+enum	sdk_style	caption	1
+enum	sdk_style	strong	2
+enum	sdk_style	inverse	3
+enum	sdk_style	placeholder	4
+enum	sdk_style	link	5
+enum	sdk_style	count	6
+enum	sdk_box	surface	0
+enum	sdk_box	card	1
+enum	sdk_box	divider	2
+enum	sdk_box	button	3
+enum	sdk_box	button_primary	4
+enum	sdk_box	button_borderless	5
+enum	sdk_box	field	6
+enum	sdk_box	check_off	7
+enum	sdk_box	check_on	8
+enum	sdk_box	focus_ring	9
+enum	sdk_box	caret	10
+enum	sdk_box	selection	11
+enum	sdk_box	placeholder	12
+enum	sdk_box	count	13
+enum	sdk_variant	shift	8
+enum	sdk_variant	hover	1
+enum	sdk_variant	pressed	2
+enum	sdk_variant	focused	4
+enum	sdk_variant	disabled	8
+enum	sdk_token	gap	0
+enum	sdk_token	padding	1
+enum	sdk_token	control_height	2
+enum	sdk_token	control_padding	3
+enum	sdk_token	radius	4
+enum	sdk_token	border_width	5
+enum	sdk_token	font_size_body	6
+enum	sdk_token	font_size_caption	7
+enum	sdk_token	line_height_body	8
+enum	sdk_token	line_height_caption	9
+enum	sdk_token	divider_thickness	10
+enum	sdk_token	check_size	11
+enum	sdk_token	icon_size	12
+enum	sdk_token	card_padding	13
+enum	sdk_token	focus_width	14
+enum	sdk_token	caret_width	15
+enum	sdk_token	color_text	16
+enum	sdk_token	color_text_secondary	17
+enum	sdk_token	color_text_inverse	18
+enum	sdk_token	color_text_placeholder	19
+enum	sdk_token	color_primary	20
+enum	sdk_token	color_primary_hover	21
+enum	sdk_token	color_primary_active	22
+enum	sdk_token	color_border	23
+enum	sdk_token	color_background	24
+enum	sdk_token	color_container	25
+enum	sdk_token	color_fill_hover	26
+enum	sdk_token	color_divider	27
+enum	sdk_token	color_focus	28
+enum	sdk_token	color_selection	29
+enum	sdk_token	count	30
+enum	sdk_role	none	0
+enum	sdk_role	text	1
+enum	sdk_role	button	2
+enum	sdk_role	group	3
+enum	sdk_role	image	4
+enum	sdk_role	checkbox	5
+enum	sdk_role	textbox	6
+enum	sdk_role	list	7
+enum	sdk_role	listitem	8
+enum	sdk_role	separator	9
+enum	sdk_event	press	0
+enum	sdk_event	release	1
+enum	sdk_event	key	2
+enum	sdk_event	text	3
+enum	sdk_event	focus	4
+enum	sdk_event	blur	5
+enum	sdk_event	scroll	6
+enum	sdk_event	count	7
+enum	sdk_key	enter	1
+enum	sdk_key	space	2
+enum	sdk_key	backspace	3
+enum	sdk_key	delete	4
+enum	sdk_key	left	5
+enum	sdk_key	right	6
+enum	sdk_key	home	7
+enum	sdk_key	end	8
+enum	sdk_key	select_left	9
+enum	sdk_key	select_right	10
+enum	sdk_key	select_all	11
+enum	sdk_edit	insert	0
+enum	sdk_edit	erase_back	1
+enum	sdk_edit	erase_forward	2
+enum	sdk_edit	caret_to	3
+enum	sdk_edit	select_to	4
+enum	sdk_edit	caret	5
+enum	sdk_edit	anchor	6
+enum	sdk_axis	horizontal	0
+enum	sdk_axis	vertical	1
+enum	sdk_stack	axis_shift	0
+enum	sdk_stack	justify_shift	1
+enum	sdk_stack	align_shift	4
+enum	sdk_stack	gap_shift	7
+enum	sdk_stack	field_mask	7
+enum	sdk_justify	start	0
+enum	sdk_justify	center	1
+enum	sdk_justify	end	2
+enum	sdk_justify	space_between	3
+enum	sdk_justify	space_around	4
+enum	sdk_justify	space_evenly	5
+enum	sdk_justify	stretch	6
+enum	sdk_align	start	0
+enum	sdk_align	center	1
+enum	sdk_align	end	2
+enum	sdk_align	stretch	3
+callback	void	SdkConstrain	SdkNode node, SdkSize max
+callback	SdkSize	SdkMeasure	SdkNode node, SdkSize max
+callback	void	SdkPaint	SdkNode node, SdkPoint point, SdkSize size
+callback	uint32_t	SdkEvent	SdkNode node, uint32_t kind, uint32_t argument
+field	SdkComponent	SdkConstrain	constrain
+field	SdkComponent	SdkMeasure	measure
+field	SdkComponent	SdkPaint	paint
+field	SdkComponent	SdkEvent	event
+field	SdkPackage	uint32_t	abi_hash
+field	SdkPackage	uint32_t	catalog_hash
+field	SdkPackage	uint32_t	component_count
+field	SdkPackage	const SdkComponent *	components
+fn	uint32_t	sdk_child_count	SdkNode node
+fn	SdkNode	sdk_child	SdkNode node, uint32_t index
+fn	uint32_t	sdk_kind	SdkNode node
+fn	int32_t	sdk_number	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_data_count	SdkNode node
+fn	int32_t	sdk_data_value	SdkNode node, uint32_t index
+fn	uint32_t	sdk_state	SdkNode node
+fn	void	sdk_set_state	SdkNode node, uint32_t value
+fn	void	sdk_write_number	SdkNode node, uint32_t slot, int32_t value
+fn	void	sdk_constrain	SdkNode child, SdkSize max
+fn	SdkSize	sdk_child_size	SdkNode child
+fn	void	sdk_place	SdkNode child, SdkPoint point, SdkSize size
+fn	SdkSize	sdk_stack_measure	SdkNode node, SdkSize max, uint32_t layout
+fn	void	sdk_stack_place	SdkNode node, SdkPoint point, SdkSize size, uint32_t layout
+fn	SdkSize	sdk_text_size	SdkNode node, uint32_t slot, uint32_t style, uint32_t max_width
+fn	void	sdk_text_draw	SdkNode node, uint32_t slot, SdkPoint point, uint32_t style
+fn	uint32_t	sdk_text_length	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_text_offset	SdkNode node, uint32_t slot, uint32_t style, uint32_t index
+fn	uint32_t	sdk_text_index	SdkNode node, uint32_t slot, uint32_t style, uint32_t offset
+fn	uint32_t	sdk_text_edit	SdkNode node, uint32_t slot, uint32_t edit, uint32_t argument
+fn	void	sdk_rect	SdkPoint point, SdkSize size, uint32_t box
+fn	void	sdk_icon	SdkPoint point, SdkSize size, uint32_t icon, uint32_t style
+fn	void	sdk_clip_push	SdkPoint point, SdkSize size
+fn	void	sdk_clip_pop	void
+fn	uint32_t	sdk_token	uint32_t token
+fn	void	sdk_focus	SdkNode node, SdkPoint point, SdkSize size
+fn	uint32_t	sdk_focused	SdkNode node
+fn	void	sdk_a11y	SdkNode node, uint32_t role, uint32_t slot
+fn	void	sdk_action	SdkNode node, uint32_t slot

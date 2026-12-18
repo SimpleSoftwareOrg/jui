@@ -1,0 +1,246 @@
+#ifndef JUI_CORE_SDK_SDK_H
+#define JUI_CORE_SDK_SDK_H
+
+#include <stdint.h>
+
+static const uint32_t sdk_abi_version = 1;
+static const uint32_t sdk_abi_hash = 3571416960;
+
+typedef uint32_t SdkNode;
+typedef uint32_t SdkPoint;
+typedef uint32_t SdkSize;
+enum {
+    sdk_pack_shift = 16,
+    sdk_pack_mask = 65535,
+};
+
+enum {
+    sdk_node_none = 65535,
+};
+
+enum {
+    sdk_slot_first = 0,
+    sdk_slot_weight = 7,
+    sdk_slot_count = 8,
+};
+
+enum {
+    sdk_style_body = 0,
+    sdk_style_caption = 1,
+    sdk_style_strong = 2,
+    sdk_style_inverse = 3,
+    sdk_style_placeholder = 4,
+    sdk_style_link = 5,
+    sdk_style_count = 6,
+};
+
+enum {
+    sdk_box_surface = 0,
+    sdk_box_card = 1,
+    sdk_box_divider = 2,
+    sdk_box_button = 3,
+    sdk_box_button_primary = 4,
+    sdk_box_button_borderless = 5,
+    sdk_box_field = 6,
+    sdk_box_check_off = 7,
+    sdk_box_check_on = 8,
+    sdk_box_focus_ring = 9,
+    sdk_box_caret = 10,
+    sdk_box_selection = 11,
+    sdk_box_placeholder = 12,
+    sdk_box_count = 13,
+};
+
+enum {
+    sdk_variant_shift = 8,
+    sdk_variant_hover = 1,
+    sdk_variant_pressed = 2,
+    sdk_variant_focused = 4,
+    sdk_variant_disabled = 8,
+};
+
+enum {
+    sdk_token_gap = 0,
+    sdk_token_padding = 1,
+    sdk_token_control_height = 2,
+    sdk_token_control_padding = 3,
+    sdk_token_radius = 4,
+    sdk_token_border_width = 5,
+    sdk_token_font_size_body = 6,
+    sdk_token_font_size_caption = 7,
+    sdk_token_line_height_body = 8,
+    sdk_token_line_height_caption = 9,
+    sdk_token_divider_thickness = 10,
+    sdk_token_check_size = 11,
+    sdk_token_icon_size = 12,
+    sdk_token_card_padding = 13,
+    sdk_token_focus_width = 14,
+    sdk_token_caret_width = 15,
+    sdk_token_color_text = 16,
+    sdk_token_color_text_secondary = 17,
+    sdk_token_color_text_inverse = 18,
+    sdk_token_color_text_placeholder = 19,
+    sdk_token_color_primary = 20,
+    sdk_token_color_primary_hover = 21,
+    sdk_token_color_primary_active = 22,
+    sdk_token_color_border = 23,
+    sdk_token_color_background = 24,
+    sdk_token_color_container = 25,
+    sdk_token_color_fill_hover = 26,
+    sdk_token_color_divider = 27,
+    sdk_token_color_focus = 28,
+    sdk_token_color_selection = 29,
+    sdk_token_count = 30,
+};
+
+enum {
+    sdk_role_none = 0,
+    sdk_role_text = 1,
+    sdk_role_button = 2,
+    sdk_role_group = 3,
+    sdk_role_image = 4,
+    sdk_role_checkbox = 5,
+    sdk_role_textbox = 6,
+    sdk_role_list = 7,
+    sdk_role_listitem = 8,
+    sdk_role_separator = 9,
+};
+
+enum {
+    sdk_event_press = 0,
+    sdk_event_release = 1,
+    sdk_event_key = 2,
+    sdk_event_text = 3,
+    sdk_event_focus = 4,
+    sdk_event_blur = 5,
+    sdk_event_scroll = 6,
+    sdk_event_count = 7,
+};
+
+enum {
+    sdk_key_enter = 1,
+    sdk_key_space = 2,
+    sdk_key_backspace = 3,
+    sdk_key_delete = 4,
+    sdk_key_left = 5,
+    sdk_key_right = 6,
+    sdk_key_home = 7,
+    sdk_key_end = 8,
+    sdk_key_select_left = 9,
+    sdk_key_select_right = 10,
+    sdk_key_select_all = 11,
+};
+
+enum {
+    sdk_edit_insert = 0,
+    sdk_edit_erase_back = 1,
+    sdk_edit_erase_forward = 2,
+    sdk_edit_caret_to = 3,
+    sdk_edit_select_to = 4,
+    sdk_edit_caret = 5,
+    sdk_edit_anchor = 6,
+};
+
+enum {
+    sdk_axis_horizontal = 0,
+    sdk_axis_vertical = 1,
+};
+
+enum {
+    sdk_stack_axis_shift = 0,
+    sdk_stack_justify_shift = 1,
+    sdk_stack_align_shift = 4,
+    sdk_stack_gap_shift = 7,
+    sdk_stack_field_mask = 7,
+};
+
+enum {
+    sdk_justify_start = 0,
+    sdk_justify_center = 1,
+    sdk_justify_end = 2,
+    sdk_justify_space_between = 3,
+    sdk_justify_space_around = 4,
+    sdk_justify_space_evenly = 5,
+    sdk_justify_stretch = 6,
+};
+
+enum {
+    sdk_align_start = 0,
+    sdk_align_center = 1,
+    sdk_align_end = 2,
+    sdk_align_stretch = 3,
+};
+
+typedef void (*SdkConstrain)(SdkNode node, SdkSize max);
+typedef SdkSize (*SdkMeasure)(SdkNode node, SdkSize max);
+typedef void (*SdkPaint)(SdkNode node, SdkPoint point, SdkSize size);
+typedef uint32_t (*SdkEvent)(SdkNode node, uint32_t kind, uint32_t argument);
+typedef struct {
+    SdkConstrain constrain;
+    SdkMeasure measure;
+    SdkPaint paint;
+    SdkEvent event;
+} SdkComponent;
+
+typedef struct {
+    uint32_t abi_hash;
+    uint32_t catalog_hash;
+    uint32_t component_count;
+    const SdkComponent *components;
+} SdkPackage;
+
+uint32_t sdk_child_count(SdkNode node);
+SdkNode sdk_child(SdkNode node, uint32_t index);
+uint32_t sdk_kind(SdkNode node);
+int32_t sdk_number(SdkNode node, uint32_t slot);
+uint32_t sdk_data_count(SdkNode node);
+int32_t sdk_data_value(SdkNode node, uint32_t index);
+uint32_t sdk_state(SdkNode node);
+void sdk_set_state(SdkNode node, uint32_t value);
+void sdk_write_number(SdkNode node, uint32_t slot, int32_t value);
+void sdk_constrain(SdkNode child, SdkSize max);
+SdkSize sdk_child_size(SdkNode child);
+void sdk_place(SdkNode child, SdkPoint point, SdkSize size);
+SdkSize sdk_stack_measure(SdkNode node, SdkSize max, uint32_t layout);
+void sdk_stack_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t layout);
+SdkSize sdk_text_size(SdkNode node, uint32_t slot, uint32_t style, uint32_t max_width);
+void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style);
+uint32_t sdk_text_length(SdkNode node, uint32_t slot);
+uint32_t sdk_text_offset(SdkNode node, uint32_t slot, uint32_t style, uint32_t index);
+uint32_t sdk_text_index(SdkNode node, uint32_t slot, uint32_t style, uint32_t offset);
+uint32_t sdk_text_edit(SdkNode node, uint32_t slot, uint32_t edit, uint32_t argument);
+void sdk_rect(SdkPoint point, SdkSize size, uint32_t box);
+void sdk_icon(SdkPoint point, SdkSize size, uint32_t icon, uint32_t style);
+void sdk_clip_push(SdkPoint point, SdkSize size);
+void sdk_clip_pop(void);
+uint32_t sdk_token(uint32_t token);
+void sdk_focus(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t sdk_focused(SdkNode node);
+void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot);
+void sdk_action(SdkNode node, uint32_t slot);
+
+static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
+    return width << sdk_pack_shift | (height & sdk_pack_mask);
+}
+
+static inline uint32_t sdk_width(SdkSize size) {
+    return size >> sdk_pack_shift;
+}
+
+static inline uint32_t sdk_height(SdkSize size) {
+    return size & sdk_pack_mask;
+}
+
+static inline SdkPoint sdk_point(uint32_t left, uint32_t top) {
+    return left << sdk_pack_shift | (top & sdk_pack_mask);
+}
+
+static inline uint32_t sdk_left(SdkPoint point) {
+    return point >> sdk_pack_shift;
+}
+
+static inline uint32_t sdk_top(SdkPoint point) {
+    return point & sdk_pack_mask;
+}
+
+#endif
