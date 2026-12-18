@@ -127,6 +127,35 @@ static void number_cap_holds(ctest_t *test) {
     CHECK_EQ_U64(test, whole.bytes[whole.used - 3], '0' + json_error_number);
 }
 
+static uint32_t feed_all(JsonTokenizer *tokenizer, const char *text) {
+    const uint8_t *bytes = (const uint8_t *)text;
+    uint32_t length = (uint32_t)strlen(text);
+    uint32_t place = 0;
+    JsonEvent event;
+    do {
+        place += json_next(tokenizer, bytes + place, length - place, &event);
+    } while (event.kind != json_event_none);
+    return place;
+}
+
+static void idle_between_documents(ctest_t *test) {
+    static JsonTokenizer tokenizer;
+    json_open(&tokenizer);
+    CHECK(test, json_idle(&tokenizer));
+    CHECK_EQ_U64(test, feed_all(&tokenizer, "{\"a\":[1,"), 8);
+    CHECK(test, !json_idle(&tokenizer));
+    CHECK_EQ_U64(test, feed_all(&tokenizer, "2]}\n"), 4);
+    CHECK(test, json_idle(&tokenizer));
+    feed_all(&tokenizer, "{\"s\":\"x");
+    CHECK(test, !json_idle(&tokenizer));
+    feed_all(&tokenizer, "\"}");
+    CHECK(test, json_idle(&tokenizer));
+    feed_all(&tokenizer, "{bad");
+    CHECK(test, !json_idle(&tokenizer));
+    feed_all(&tokenizer, " more\n");
+    CHECK(test, json_idle(&tokenizer));
+}
+
 CTEST_SUITE("json",
             {"objects_arrays_and_literals", objects_arrays_and_literals},
             {"chunk_boundaries_never_matter", chunk_boundaries_never_matter},
@@ -137,4 +166,5 @@ CTEST_SUITE("json",
             {"end_of_input_finishes", end_of_input_finishes},
             {"depth_cap_holds", depth_cap_holds},
             {"string_cap_holds", string_cap_holds},
-            {"number_cap_holds", number_cap_holds})
+            {"number_cap_holds", number_cap_holds},
+            {"idle_between_documents", idle_between_documents})
