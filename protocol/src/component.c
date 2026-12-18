@@ -68,6 +68,9 @@ static uint32_t role_of(const ProtocolText *key) {
     if (text_is(key, "child")) {
         return role_child;
     }
+    if (text_is(key, "@metadata")) {
+        return role_metadata;
+    }
     if (text_is(key, "children")) {
         return role_children;
     }
@@ -102,9 +105,14 @@ uint32_t component_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolT
         frame->current = slot_component_type;
         return 0;
     }
-    if (text_is(key, "@catalogId")) {
+    if (text_is(key, "@catalogId") || legacy_catalog(protocol, key)) {
         frame->current = slot_component_catalog;
         return 0;
+    }
+    const char *envelope = legacy_envelope(protocol, key);
+    if (envelope != NULL) {
+        ProtocolText renamed = {(const uint8_t *)envelope, text_size(envelope)};
+        return property_key(protocol, frame, &renamed);
     }
     return property_key(protocol, frame, key);
 }
@@ -214,6 +222,10 @@ static bool write_component(Protocol *protocol) {
 uint32_t component_end(Protocol *protocol) {
     ProtocolComponent *component = &protocol->message.component;
     ProtocolOutbox *outbox = &protocol->outbox;
+    uint32_t code = references_convert(protocol);
+    if (code != 0) {
+        return code;
+    }
     uint32_t middle = outbox->used;
     if (!write_component(protocol)) {
         return outbox_full(protocol);

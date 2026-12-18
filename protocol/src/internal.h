@@ -61,7 +61,8 @@ enum {
     role_plain = 0,
     role_child = 1,
     role_children = 2,
-    role_action = 3
+    role_action = 3,
+    role_metadata = 4
 };
 
 enum {
@@ -81,6 +82,17 @@ enum {
 };
 
 enum { arena_ids = 0, arena_values = 1 };
+
+enum {
+    shape_null = 0,
+    shape_string = 1,
+    shape_number = 2,
+    shape_boolean = 3,
+    shape_dynamic = 4,
+    shape_object = 5,
+    shape_list = 6,
+    shape_children = 7
+};
 
 enum { index_valid = 0, index_invalid = 1, index_too_large = 2 };
 
@@ -110,6 +122,12 @@ typedef struct {
     uint32_t used;
     bool failed;
 } ProtocolWriter;
+
+typedef struct {
+    uint32_t key;
+    uint32_t value;
+    uint32_t start;
+} OpMember;
 
 void arena_open(ProtocolArena *arena, uint8_t *bytes, uint32_t capacity);
 uint32_t arena_room(const ProtocolArena *arena);
@@ -174,8 +192,13 @@ ProtocolText catalog_name(const Protocol *protocol, uint32_t slot);
 bool catalog_configured(const Protocol *protocol, uint32_t slot);
 uint32_t catalog_add(Protocol *protocol, const ProtocolText *text);
 void catalog_rollback(Protocol *protocol);
-uint32_t catalog_type(const Protocol *protocol, uint32_t slot, const ProtocolText *type);
-const char *const *catalog_required(const Protocol *protocol, uint32_t slot, uint32_t type);
+const ProtocolCatalog *catalog_table(const Protocol *protocol, uint32_t slot);
+ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset);
+bool catalog_usable(const Protocol *protocol, uint32_t slot);
+uint32_t catalog_type(const ProtocolCatalog *catalog, const ProtocolText *type);
+uint32_t catalog_function(const ProtocolCatalog *catalog, const ProtocolText *name);
+uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *key);
+bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text);
 bool catalog_announce(Protocol *protocol);
 void catalog_commit(Protocol *protocol);
 
@@ -230,6 +253,7 @@ ProtocolText name_text(const ProtocolName *name);
 bool name_set(ProtocolName *name, const ProtocolText *text);
 
 uint32_t protocol_fail(Protocol *protocol, uint32_t code, const char *message);
+uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *argument);
 uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *path);
 uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field);
 uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place);
@@ -258,6 +282,7 @@ uint32_t component_end(Protocol *protocol);
 uint32_t property_finish(Protocol *protocol);
 uint32_t property_plain(Protocol *protocol, const JsonEvent *event);
 uint32_t children_convert(Protocol *protocol, bool *converted);
+uint32_t children_single(Protocol *protocol, const ProtocolText *text);
 uint32_t component_intern(Protocol *protocol, const ProtocolText *text, uint32_t *slot);
 
 uint32_t program_begin(Protocol *protocol, const JsonEvent *event);
@@ -269,12 +294,34 @@ uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame);
 bool op_is_string(const Protocol *protocol, uint32_t start, uint32_t end);
 ProtocolText op_text(const Protocol *protocol, uint32_t entry);
 
+uint32_t op_subtree_start(const RecordsOp *ops, uint32_t end);
+OpMember op_member_last(const RecordsOp *ops, uint32_t object);
+OpMember op_member_previous(const RecordsOp *ops, const OpMember *after);
+bool program_load(Protocol *protocol, const uint8_t *blob, uint32_t length);
+
+uint32_t default_catalog(const Protocol *protocol);
+uint32_t component_catalog(const Protocol *protocol);
+const CatalogType *component_entry(const Protocol *protocol, uint32_t slot, const ProtocolCatalog **catalog);
+bool legacy_catalog(const Protocol *protocol, const ProtocolText *key);
+const char *legacy_envelope(const Protocol *protocol, const ProtocolText *key);
+uint32_t metadata_check(Protocol *protocol);
+uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t count, RecordsOp *call);
+uint32_t references_convert(Protocol *protocol);
+
 uint32_t data_begin(Protocol *protocol, const JsonEvent *event);
 uint32_t data_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 uint32_t data_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
 
+uint32_t version_find(const ProtocolText *text);
+const char *protocol_version_name(const Protocol *protocol);
+uint32_t version_dispatch(Protocol *protocol);
+uint32_t commit_version_one(Protocol *protocol);
 uint32_t commit_message(Protocol *protocol);
 uint32_t validate_components(Protocol *protocol, uint32_t surface_catalog);
+uint32_t shape_of_op(uint32_t code);
+bool kind_takes(const ProtocolCatalog *catalog, const CatalogProperty *property, uint32_t shape, const ProtocolText *literal);
+ProtocolText record_key_text(const Protocol *protocol, uint32_t place);
+uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type);
 uint32_t graph_check(Protocol *protocol);
 uint32_t composition_check(Protocol *protocol);
 void patch_records(Protocol *protocol);

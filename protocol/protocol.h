@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "protocol/catalogs/catalogs.h"
 #include "protocol/json/json.h"
 #include "records/records.h"
 
@@ -32,17 +33,8 @@ enum {
 };
 
 typedef struct {
-    const char *catalog_id;
-    const char *const *component_names;
-    const char *const *const *required_properties;
-    uint32_t component_count;
-    const char *const *const *allowed_parents;
-    const char *const *const *allowed_children;
-} ProtocolCatalog;
-
-typedef struct {
     bool strict;
-    const ProtocolCatalog *catalogs;
+    const ProtocolCatalog *const *catalogs;
     uint32_t catalog_count;
 } ProtocolConfig;
 
@@ -73,7 +65,7 @@ typedef struct {
 } ProtocolJsonOut;
 
 typedef struct {
-    const ProtocolCatalog *configured;
+    const ProtocolCatalog *const *configured;
     uint32_t configured_count;
     uint32_t count;
     uint32_t announced;
@@ -267,6 +259,7 @@ typedef struct {
     ProtocolJsonOut json;
 } Protocol;
 
+ProtocolConfig protocol_config_default(void);
 void protocol_open(Protocol *protocol, const ProtocolConfig *config);
 uint32_t protocol_feed(Protocol *protocol, const uint8_t *bytes, uint32_t length);
 void protocol_finish(Protocol *protocol);

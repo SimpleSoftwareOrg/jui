@@ -9,10 +9,11 @@ static Protocol protocol;
 static Capture capture;
 static Capture other;
 
-static const char *const basic_names[] = {"Text", "Button", "Column", NULL};
-static const char *const text_required[] = {"text", NULL};
-static const char *const *const basic_required[] = {text_required, NULL, NULL};
-static const ProtocolCatalog basic = {"basic", basic_names, basic_required, 3, NULL, NULL};
+static const char basic_strings[] = "Text\000Button\000Column\000text";
+static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0}};
+static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0}};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions};
+static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static const char create_input[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\",\"catalogId\":\"basic\",\"components\":["
@@ -44,12 +45,12 @@ static void create_surface_records(ctest_t *test) {
 }
 
 static void catalogs_fill_types(ctest_t *test) {
-    harness_open(&protocol, false, &basic, 1);
+    harness_open(&protocol, false, basic_list, 1);
     harness_reset(&capture);
     harness_run(&protocol, create_input, 0, &capture);
     CHECK_EQ_STR(test, harness_describe(&capture),
                  "hello\ncatalog 0 3 'basic'\ncreate 0 0 0 'main' 'basic'\ncomponent 0 0 0 2 0 'root' 'Column'\n"
-                 "children 0 0 'children' list 1\ncomponent 0 1 0 0 4 'title' 'Text'\nproperty 0 1 'text' 'Hi'\n"
+                 "children 0 0 'children' list 1\ncomponent 0 1 0 0 4 'title' 'Text'\nproperty 0 1 'text'#0 'Hi'\n"
                  "property 0 1 'n' 2\nproperty 0 1 'b' true\nproperty 0 1 'z' null\ncommit 0\n");
     CHECK_EQ_U64(test, capture.json_used, 0);
 }
@@ -428,12 +429,11 @@ static void depth_is_bounded(ctest_t *test) {
                 "\"message\":\"Global recursion limit exceeded\"}}\n");
 }
 
-static const char *const composed_names[] = {"Column", "Header", "Text", NULL};
-static const char *const header_parents[] = {"Column", NULL};
-static const char *const column_children[] = {"Header", NULL};
-static const char *const *const composed_parents[] = {NULL, header_parents, NULL};
-static const char *const *const composed_children[] = {column_children, NULL, NULL};
-static const ProtocolCatalog composed = {"composed", composed_names, NULL, 3, composed_parents, composed_children};
+static const char composed_strings[] = "Column\000Header\000Text";
+static const uint16_t composed_names[] = {0, 7};
+static const CatalogType composed_types[] = {{0, 0, 0, 0, 0, 0, 1, 1}, {7, 0, 0, 0, 0, 1, 0, 0}, {14, 0, 0, 0, 0, 0, 0, 0}};
+static const ProtocolCatalog composed = {"composed", "1.0", composed_strings, composed_names, composed_types, NULL, NULL, 3, 0, catalog_open_functions};
+static const ProtocolCatalog *const composed_list[] = {&composed};
 
 static void composition_is_checked(ctest_t *test) {
     static const char input[] =
@@ -444,7 +444,7 @@ static void composition_is_checked(ctest_t *test) {
         "{\"id\":\"root\",\"component\":\"Header\"}]}}\n"
         "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"composed\",\"components\":["
         "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"h\"]},{\"id\":\"h\",\"component\":\"Header\"}]}}\n";
-    harness_open(&protocol, false, &composed, 1);
+    harness_open(&protocol, false, composed_list, 1);
     harness_reset(&capture);
     harness_run(&protocol, input, 0, &capture);
     static const char expected[] =
@@ -461,7 +461,7 @@ static void message_rules(ctest_t *test) {
         "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"m\",\"catalogId\":\"basic\",\"metadata\":{\"owner\":\"me\"}}}\n"
         "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"p\",\"catalogId\":\"basic\",\"components\":["
         "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@path\":\"/a~2\"}}]}}\n";
-    harness_open(&protocol, false, &basic, 1);
+    harness_open(&protocol, false, basic_list, 1);
     harness_reset(&capture);
     harness_run(&protocol, input, 0, &capture);
     CHECK(test, capture_has(&capture, "\"CATALOG_NOT_FOUND\",\"surfaceId\":\"u\",\"path\":\"/catalogId\""));

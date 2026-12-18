@@ -22,6 +22,11 @@ static void write_hello(Protocol *protocol) {
     }
 }
 
+ProtocolConfig protocol_config_default(void) {
+    ProtocolConfig config = {false, protocol_catalog_defaults, protocol_catalog_default_count};
+    return config;
+}
+
 void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     protocol->strict = config->strict;
     protocol->start_pending = false;

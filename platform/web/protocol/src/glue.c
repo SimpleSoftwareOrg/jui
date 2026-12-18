@@ -20,7 +20,7 @@ typedef struct {
 static Glue glue;
 
 void proto_start(void) {
-    ProtocolConfig config = {false, NULL, 0};
+    ProtocolConfig config = protocol_config_default();
     protocol_open(&glue.protocol, &config);
     glue.pending_used = 0;
     glue.records_returned = 0;

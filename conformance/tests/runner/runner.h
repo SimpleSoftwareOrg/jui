@@ -92,7 +92,7 @@ typedef struct {
     uint32_t status;
     const char *reason;
     bool strict;
-    const ProtocolCatalog *catalogs;
+    const ProtocolCatalog *const *catalogs;
     uint32_t catalog_count;
     const ConformanceStep *steps;
     const ConformanceDataStep *data_steps;

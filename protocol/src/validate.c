@@ -14,54 +14,31 @@ static ProtocolText span_text(const Protocol *protocol, uint32_t place, RecordsS
     return text;
 }
 
-static ProtocolText key_of(const Protocol *protocol, uint32_t place) {
-    RecordsSpan span = {0, 0};
-    uint32_t kind = outbox_record_kind(&protocol->outbox, place);
-    size_t offset = kind == records_kind_property ? offsetof(RecordsProperty, key_name) : offsetof(RecordsChildren, key_name);
-    memcpy(&span, outbox_view(&protocol->outbox) + place + offset, sizeof span);
-    return span_text(protocol, place, span);
-}
-
-static bool has_key(const Protocol *protocol, uint32_t place, const char *name) {
-    const ProtocolOutbox *outbox = &protocol->outbox;
-    uint32_t cursor = place + outbox_record_length(outbox, place);
-    while (cursor < outbox->used && outbox_record_kind(outbox, cursor) != records_kind_component) {
-        ProtocolText key = key_of(protocol, cursor);
-        if (text_is(&key, name)) {
-            return true;
-        }
-        cursor += outbox_record_length(outbox, cursor);
+static uint32_t catalog_found(Protocol *protocol, uint32_t slot) {
+    if (catalog_name(protocol, slot).length == 0) {
+        return protocol_fail_component(protocol, records_code_catalog_not_found, "Surface has no default catalogId", "component");
     }
-    return false;
-}
-
-static uint32_t check_required(Protocol *protocol, uint32_t place, const char *const *required) {
-    for (uint32_t i = 0; required != NULL && required[i] != NULL; i++) {
-        bool identity = strcmp(required[i], "id") == 0 || strcmp(required[i], "component") == 0;
-        if (!identity && !has_key(protocol, place, required[i])) {
-            return protocol_fail_component(protocol, records_code_validation_failed, "Component is missing a required property", "");
-        }
+    if (!catalog_usable(protocol, slot)) {
+        return protocol_fail_component(protocol, records_code_catalog_not_found, "Catalog not found", "component");
     }
     return 0;
 }
 
 static uint32_t check_catalog(Protocol *protocol, uint32_t place, RecordsComponent *record) {
-    if (protocol->catalogs.configured_count == 0) {
+    uint32_t code = protocol->catalogs.configured_count == 0 ? 0 : catalog_found(protocol, record->catalog);
+    if (code != 0 || protocol->catalogs.configured_count == 0) {
+        return code;
+    }
+    const ProtocolCatalog *catalog = catalog_table(protocol, record->catalog);
+    ProtocolText type = span_text(protocol, place, record->type_name);
+    record->type = catalog_type(catalog, &type);
+    if (record->type != RECORDS_NONE) {
+        return schema_check(protocol, place, catalog, record->type);
+    }
+    if ((catalog->flags & catalog_open_components) != 0) {
         return 0;
     }
-    ProtocolText name = catalog_name(protocol, record->catalog);
-    if (name.length == 0) {
-        return protocol_fail_component(protocol, records_code_catalog_not_found, "Surface has no default catalogId", "component");
-    }
-    if (!catalog_configured(protocol, record->catalog)) {
-        return protocol_fail_component(protocol, records_code_catalog_not_found, "Catalog not found", "component");
-    }
-    ProtocolText type = span_text(protocol, place, record->type_name);
-    record->type = catalog_type(protocol, record->catalog, &type);
-    if (record->type == RECORDS_NONE) {
-        return protocol_fail_component(protocol, records_code_validation_failed, "Unknown component type for the catalog", "component");
-    }
-    return check_required(protocol, place, catalog_required(protocol, record->catalog, record->type));
+    return protocol_fail_component(protocol, records_code_validation_failed, "Unknown component type for the catalog", "component");
 }
 
 static uint32_t check_identity(Protocol *protocol, uint32_t place, const RecordsComponent *record) {

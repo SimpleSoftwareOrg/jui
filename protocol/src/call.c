@@ -72,7 +72,7 @@ static uint32_t reduce_index(Protocol *protocol, ProtocolFrame *frame, uint32_t 
     return 0;
 }
 
-static void emit_call(Protocol *protocol, const ProtocolFrame *frame, uint32_t count, uint32_t catalog) {
+static void emit_call(Protocol *protocol, const ProtocolFrame *frame, uint32_t count, const RecordsOp *resolved) {
     RecordsProgramWriter *program = &protocol->program;
     RecordsOp name = program->ops[frame->special_key[special_call] + 1];
     memcpy(program->ops + frame->op_start, protocol->scratch, count * sizeof(RecordsOp));
@@ -83,8 +83,8 @@ static void emit_call(Protocol *protocol, const ProtocolFrame *frame, uint32_t c
     records_program_text(program, records_op_call, NULL, 0);
     if (!program->failed) {
         name.code = records_op_call;
-        name.count = catalog;
-        name.index = RECORDS_NONE;
+        name.count = resolved->count;
+        name.index = resolved->index;
         program->ops[program->op_count - 1] = name;
     }
 }
@@ -101,6 +101,10 @@ uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame) {
     if (text_is(&text, "@index")) {
         return reduce_index(protocol, frame, count);
     }
-    emit_call(protocol, frame, count, catalog);
-    return 0;
+    RecordsOp resolved = {records_op_call, catalog, RECORDS_NONE, 0, 0};
+    code = function_resolve(protocol, &text, count, &resolved);
+    if (code == 0) {
+        emit_call(protocol, frame, count, &resolved);
+    }
+    return code;
 }

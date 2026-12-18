@@ -8,10 +8,11 @@
 static Protocol protocol;
 static Capture capture;
 
-static const char *const basic_names[] = {"Text", "Button", "Column", NULL};
-static const char *const text_required[] = {"text", NULL};
-static const char *const *const basic_required[] = {text_required, NULL, NULL};
-static const ProtocolCatalog basic = {"basic", basic_names, basic_required, 3, NULL, NULL};
+static const char basic_strings[] = "Text\000Button\000Column\000text";
+static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0}};
+static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0}};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions};
+static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static void run(bool strict, const char *input, Capture *into) {
     harness_open(&protocol, strict, NULL, 0);
@@ -188,7 +189,7 @@ static void component_rules(ctest_t *test) {
 static void catalogs_validate(ctest_t *test) {
     static const char *const cases[][2] = {
         {"{\"id\":\"p\",\"component\":\"Image\"}", "\"message\":\"Unknown component type for the catalog"},
-        {"{\"id\":\"p\",\"component\":\"Text\"}", "\"path\":\"/components/0\",\"message\":\"Component is missing a required property"},
+        {"{\"id\":\"p\",\"component\":\"Text\"}", "\"path\":\"/components/0/text\",\"message\":\"Component is missing a required property"},
         {"{\"id\":\"p\",\"component\":\"Text\",\"@catalogId\":\"other\"}", "CATALOG_NOT_FOUND\",\"surfaceId\":\"s\",\"path\":\"/components/0/component"},
     };
     for (uint32_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
@@ -196,7 +197,7 @@ static void catalogs_validate(ctest_t *test) {
         input_put("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"components\":[");
         input_put(cases[i][0]);
         input_put("]}}\n");
-        harness_open(&protocol, false, &basic, 1);
+        harness_open(&protocol, false, basic_list, 1);
         harness_reset(&capture);
         harness_run(&protocol, input_text(), 0, &capture);
         CHECK(test, capture_has(&capture, cases[i][1]));

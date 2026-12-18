@@ -5,10 +5,11 @@
 
 static ConformanceVerdict verdict;
 
-static const char *const names[] = {"Text", "Column", NULL};
-static const char *const text_required[] = {"text", NULL};
-static const char *const *const required[] = {text_required, NULL, NULL};
-static const ProtocolCatalog catalogs[] = {{"basic", names, required, 2, NULL, NULL}};
+static const char strings[] = "Text\000Column\000text";
+static const CatalogType types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0}};
+static const CatalogProperty properties[] = {{12, catalog_kind_dynamic_string, catalog_property_required, 0, 0}};
+static const ProtocolCatalog basic = {"basic", "1.0", strings, NULL, types, properties, NULL, 2, 0, catalog_open_functions};
+static const ProtocolCatalog *const catalogs[] = {&basic};
 
 static const char *const create[] = {
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"dataModel\":{\"n\":1},\"components\":["

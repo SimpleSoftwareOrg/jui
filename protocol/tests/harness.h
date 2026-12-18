@@ -19,7 +19,7 @@ typedef struct {
     bool stalled;
 } Capture;
 
-void harness_open(Protocol *protocol, bool strict, const ProtocolCatalog *catalogs, uint32_t count);
+void harness_open(Protocol *protocol, bool strict, const ProtocolCatalog *const *catalogs, uint32_t count);
 void harness_reset(Capture *capture);
 void harness_drain(Protocol *protocol, Capture *capture);
 void harness_feed(Protocol *protocol, const uint8_t *input, uint32_t length, Capture *capture);

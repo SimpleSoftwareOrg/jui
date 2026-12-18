@@ -217,6 +217,19 @@ Evaluation errors, a recursion limit for instance, go back as `error` records wi
    `records_program_number`, and `records_program_resolve(catalog, function)` (fills in the call just emitted);
 3. `records_program_finish(out, capacity)`, which returns the blob's length, or 0 after any overflow.
 
+## Catalog tables
+
+The slots in `type`, `key` and a call's `index` point into the catalog's validation tables, `ProtocolCatalog` of
+`protocol/catalogs/catalogs.h`: per component type its properties (name, value kind, enum values, required), whether its schema
+is closed and checkable, its allowed parents and children; per function its arguments, return kind and callers. A property's
+slot is its position in its type's list, a function's slot its position in the catalog's list. `tools/catalog/gen.py` writes
+the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
+the committed file is stale. The protocol registers the basic catalog by default (`protocol_config_default`, relaxed mode).
+
+`protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
+Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
+the names, kinds and enum values of that schema as data, not its text.
+
 ## Writing records
 
 `RecordsWriter` writes into an 8-aligned buffer. The calls:

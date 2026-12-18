@@ -43,8 +43,6 @@ static const char *const kind_names[message_kind_count] = {
     "", "createSurface", "updateComponents", "updateDataModel", "deleteSurface", "callRendererFunction", "agentFunctionResponse",
 };
 
-static const char *const protocol_versions[] = {"1.0"};
-
 ProtocolFrame *frame_top(Protocol *protocol) {
     return &protocol->message.frames[protocol->message.depth];
 }
@@ -116,20 +114,11 @@ uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTe
     return unknown_key(protocol, frame, "Unknown message key");
 }
 
-static uint32_t version_index(const ProtocolText *text) {
-    for (uint32_t i = 0; i < sizeof protocol_versions / sizeof protocol_versions[0]; i++) {
-        if (text_is(text, protocol_versions[i])) {
-            return i;
-        }
-    }
-    return RECORDS_NONE;
-}
-
 uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
     if (frame->current == slot_version) {
         ProtocolText text = {event->text, event->length};
         protocol->message.has_version = true;
-        protocol->message.version = event->kind == json_event_string ? version_index(&text) : RECORDS_NONE;
+        protocol->message.version = event->kind == json_event_string ? version_find(&text) : RECORDS_NONE;
         return event->kind == json_event_string ? 0 : protocol_fail(protocol, records_code_validation_failed, "version must be a string");
     }
     if (frame->current == slot_kind) {

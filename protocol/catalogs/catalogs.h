@@ -1,0 +1,81 @@
+#ifndef JUI_PROTOCOL_CATALOGS_CATALOGS_H
+#define JUI_PROTOCOL_CATALOGS_CATALOGS_H
+
+#include <stdint.h>
+
+enum {
+    catalog_kind_any = 0,
+    catalog_kind_string = 1,
+    catalog_kind_number = 2,
+    catalog_kind_boolean = 3,
+    catalog_kind_dynamic_string = 4,
+    catalog_kind_dynamic_number = 5,
+    catalog_kind_dynamic_boolean = 6,
+    catalog_kind_dynamic_string_list = 7,
+    catalog_kind_dynamic_value = 8,
+    catalog_kind_component_id = 9,
+    catalog_kind_component_list = 10,
+    catalog_kind_child_list = 11,
+    catalog_kind_action = 12,
+    catalog_kind_enum = 13,
+    catalog_kind_dynamic_enum = 14,
+    catalog_kind_object = 15,
+    catalog_kind_array = 16,
+    catalog_kind_void = 17,
+    catalog_kind_validation = 18,
+    catalog_kind_count = 19
+};
+
+enum { catalog_property_required = 1 };
+
+enum { catalog_type_declared = 1, catalog_type_closed = 2, catalog_type_checkable = 4 };
+
+enum { catalog_function_renderer = 1, catalog_function_agent = 2, catalog_function_closed = 4 };
+
+enum { catalog_open_components = 1, catalog_open_functions = 2 };
+
+typedef struct {
+    uint16_t name;
+    uint8_t kind;
+    uint8_t flags;
+    uint16_t first;
+    uint16_t count;
+} CatalogProperty;
+
+typedef struct {
+    uint16_t name;
+    uint16_t flags;
+    uint16_t first;
+    uint16_t count;
+    uint16_t parents;
+    uint16_t parent_count;
+    uint16_t children;
+    uint16_t child_count;
+} CatalogType;
+
+typedef struct {
+    uint16_t name;
+    uint8_t returns;
+    uint8_t flags;
+    uint16_t first;
+    uint16_t count;
+} CatalogFunction;
+
+typedef struct {
+    const char *catalog_id;
+    const char *version;
+    const char *strings;
+    const uint16_t *names;
+    const CatalogType *types;
+    const CatalogProperty *properties;
+    const CatalogFunction *functions;
+    uint32_t type_count;
+    uint32_t function_count;
+    uint32_t flags;
+} ProtocolCatalog;
+
+extern const ProtocolCatalog protocol_catalog_basic;
+extern const ProtocolCatalog *const protocol_catalog_defaults[];
+extern const uint32_t protocol_catalog_default_count;
+
+#endif

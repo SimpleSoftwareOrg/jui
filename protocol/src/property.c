@@ -50,8 +50,12 @@ uint32_t property_plain(Protocol *protocol, const JsonEvent *event) {
     static const uint32_t values[] = {records_value_null, records_value_null, records_value_null, records_value_null,
                                       records_value_null, records_value_null, records_value_null, records_value_string,
                                       records_value_number, records_value_boolean, records_value_boolean, records_value_null};
-    if (protocol->message.component.key_role == role_child && event->kind == json_event_string) {
+    uint32_t role = protocol->message.component.key_role;
+    if (role == role_child && event->kind == json_event_string) {
         return child_record(protocol, event);
+    }
+    if (role == role_metadata && event->kind != json_event_null) {
+        return protocol_fail(protocol, records_code_validation_failed, "metadata must be an object");
     }
     RecordsProperty *record = property_start(protocol, values[event->kind]);
     if (record == NULL) {
@@ -92,8 +96,12 @@ static uint32_t children_done(Protocol *protocol) {
 
 static uint32_t child_record(Protocol *protocol, const JsonEvent *event) {
     ProtocolText text = {event->text, event->length};
+    return children_single(protocol, &text);
+}
+
+uint32_t children_single(Protocol *protocol, const ProtocolText *text) {
     uint32_t slot = RECORDS_NONE;
-    uint32_t code = reference_slot(protocol, &text, &slot);
+    uint32_t code = reference_slot(protocol, text, &slot);
     if (code != 0) {
         return code;
     }
@@ -180,7 +188,7 @@ static bool is_template(const Protocol *protocol, ProtocolText *ident, ProtocolT
     for (uint32_t pair = 0; pair < pairs; pair++) {
         found += template_part(protocol, pair, ident, path);
     }
-    return found == pairs && ident->bytes != NULL;
+    return found == pairs && ident->bytes != NULL && path->bytes != NULL;
 }
 
 static uint32_t template_record(Protocol *protocol, const ProtocolText *ident, const ProtocolText *path) {
@@ -234,7 +242,9 @@ static uint32_t property_program(Protocol *protocol, RecordsProperty *record) {
 
 uint32_t property_finish(Protocol *protocol) {
     bool converted = false;
-    uint32_t code = protocol->message.component.key_role == role_children ? children_convert(protocol, &converted) : 0;
+    uint32_t role = protocol->message.component.key_role;
+    uint32_t code = role == role_children ? children_convert(protocol, &converted) : 0;
+    code = code == 0 && role == role_metadata ? metadata_check(protocol) : code;
     if (code != 0 || converted) {
         return code;
     }

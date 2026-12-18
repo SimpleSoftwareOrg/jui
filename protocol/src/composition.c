@@ -3,43 +3,42 @@
 
 #include "protocol/src/internal.h"
 
+typedef struct {
+    const ProtocolCatalog *catalog;
+    uint32_t first;
+    uint32_t count;
+} AllowedNames;
+
 static const ProtocolCatalog *known_catalog(const Protocol *protocol, uint32_t slot) {
     const ProtocolGraph *graph = &protocol->graph;
-    if (slot >= records_cap_component || graph->member[slot] == 0 || !catalog_configured(protocol, graph->catalog[slot])) {
+    if (slot >= records_cap_component || graph->member[slot] == 0) {
         return NULL;
     }
-    const ProtocolCatalog *catalog = &protocol->catalogs.configured[graph->catalog[slot]];
-    return graph->type[slot] < catalog->component_count ? catalog : NULL;
+    const ProtocolCatalog *catalog = catalog_table(protocol, graph->catalog[slot]);
+    return catalog != NULL && graph->type[slot] < catalog->type_count ? catalog : NULL;
 }
 
 static ProtocolText type_name(const Protocol *protocol, uint32_t slot) {
     ProtocolText text = {NULL, 0};
     const ProtocolCatalog *catalog = known_catalog(protocol, slot);
     if (catalog != NULL) {
-        const char *name = catalog->component_names[protocol->graph.type[slot]];
-        text.bytes = (const uint8_t *)name;
-        text.length = text_size(name);
+        text = catalog_text(catalog, catalog->types[protocol->graph.type[slot]].name);
     }
     return text;
 }
 
-static const char *const *allowed(const Protocol *protocol, uint32_t slot, bool parents) {
-    const ProtocolCatalog *catalog = known_catalog(protocol, slot);
-    const char *const *const *table = NULL;
-    if (catalog != NULL) {
-        table = parents ? catalog->allowed_parents : catalog->allowed_children;
+static AllowedNames allowed(const Protocol *protocol, uint32_t slot, bool parents) {
+    AllowedNames names = {known_catalog(protocol, slot), 0, 0};
+    if (names.catalog != NULL) {
+        const CatalogType *entry = &names.catalog->types[protocol->graph.type[slot]];
+        names.first = parents ? entry->parents : entry->children;
+        names.count = parents ? entry->parent_count : entry->child_count;
     }
-    const char *const *names = table == NULL ? NULL : table[protocol->graph.type[slot]];
-    return names != NULL && names[0] != NULL ? names : NULL;
+    return names;
 }
 
-static bool listed(const char *const *names, const ProtocolText *name) {
-    for (uint32_t i = 0; names[i] != NULL; i++) {
-        if (text_is(name, names[i])) {
-            return true;
-        }
-    }
-    return false;
+static bool listed(const AllowedNames *names, const ProtocolText *name) {
+    return catalog_listed(names->catalog, names->first, names->count, name);
 }
 
 static ProtocolPlace component_place(const Protocol *protocol, uint32_t slot) {
@@ -48,7 +47,7 @@ static ProtocolPlace component_place(const Protocol *protocol, uint32_t slot) {
     return place;
 }
 
-static bool owner_refused(const Protocol *protocol, uint32_t owner, uint32_t slot, const char *const *names) {
+static bool owner_refused(const Protocol *protocol, uint32_t owner, uint32_t slot, const AllowedNames *names) {
     const ProtocolGraph *graph = &protocol->graph;
     ProtocolText type = type_name(protocol, owner);
     for (uint32_t i = 0; i < graph->count[owner]; i++) {
@@ -61,14 +60,14 @@ static bool owner_refused(const Protocol *protocol, uint32_t owner, uint32_t slo
 
 static uint32_t check_parents(Protocol *protocol, uint32_t slot) {
     const ProtocolGraph *graph = &protocol->graph;
-    const char *const *names = allowed(protocol, slot, true);
+    AllowedNames names = allowed(protocol, slot, true);
     ProtocolText surface = {(const uint8_t *)"Surface", text_size("Surface")};
-    if (names == NULL) {
+    if (names.count == 0) {
         return 0;
     }
-    bool refused = slot == graph->root && !listed(names, &surface);
+    bool refused = slot == graph->root && !listed(&names, &surface);
     for (uint32_t owner = 0; !refused && owner < protocol->slots.high_water; owner++) {
-        refused = graph->member[owner] != 0 && owner_refused(protocol, owner, slot, names);
+        refused = graph->member[owner] != 0 && owner_refused(protocol, owner, slot, &names);
     }
     ProtocolPlace place = component_place(protocol, slot);
     return refused ? protocol_fail_place(protocol, records_code_unallowed_parent, "Component cannot be placed under this parent", &place) : 0;
@@ -114,20 +113,29 @@ static uint32_t fail_child(Protocol *protocol, uint32_t slot, uint32_t edge) {
 
 static uint32_t check_children(Protocol *protocol, uint32_t slot) {
     const ProtocolGraph *graph = &protocol->graph;
-    const char *const *names = allowed(protocol, slot, false);
-    for (uint32_t i = 0; names != NULL && i < graph->count[slot]; i++) {
+    AllowedNames names = allowed(protocol, slot, false);
+    for (uint32_t i = 0; names.count > 0 && i < graph->count[slot]; i++) {
         ProtocolText type = type_name(protocol, graph->targets[graph->first[slot] + i]);
-        if (type.length > 0 && !listed(names, &type)) {
+        if (type.length > 0 && !listed(&names, &type)) {
             return fail_child(protocol, slot, i);
         }
     }
     return 0;
 }
 
+static bool catalog_declares(const ProtocolCatalog *catalog) {
+    for (uint32_t i = 0; i < catalog->type_count; i++) {
+        if (catalog->types[i].parent_count > 0 || catalog->types[i].child_count > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool declared(const Protocol *protocol) {
     const ProtocolCatalogs *catalogs = &protocol->catalogs;
     for (uint32_t i = 0; i < catalogs->configured_count; i++) {
-        if (catalogs->configured[i].allowed_parents != NULL || catalogs->configured[i].allowed_children != NULL) {
+        if (catalog_declares(catalogs->configured[i])) {
             return true;
         }
     }

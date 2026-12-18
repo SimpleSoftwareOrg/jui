@@ -5,11 +5,18 @@ git-ignored): one ConformanceCase per case (conformance/tests/runner/runner.h) a
 protocol with. YAML is read here only, never at run time; nothing of the checkout is committed.
 """
 
+import importlib.util
 import json
 import pathlib
 import sys
 
 import yaml
+
+sys.dont_write_bytecode = True
+GENERATOR = pathlib.Path(__file__).resolve().parents[2] / "tools" / "catalog" / "gen.py"
+spec = importlib.util.spec_from_file_location("catalog_gen", GENERATOR)
+catalog_gen = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(catalog_gen)
 
 SUITES = [
     "validator_v1_0",
@@ -86,62 +93,34 @@ def case_version(case):
     return normalize_version(version)
 
 
-def required_properties(schema):
-    found = []
-    if not isinstance(schema, dict):
-        return found
-    for name in schema.get("required", []) or []:
-        if name not in found:
-            found.append(name)
-    for part in schema.get("allOf", []) or []:
-        for name in required_properties(part):
-            if name not in found:
-                found.append(name)
-    return found
-
-
-def composition(schema, key):
-    value = schema.get(key) if isinstance(schema, dict) else None
-    return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []
-
-
-def catalog_components(components):
-    if isinstance(components, dict):
-        return [
-            (name, required_properties(schema), composition(schema, "allowedParents"), composition(schema, "allowedChildren"))
-            for name, schema in components.items()
-        ]
-    if isinstance(components, list):
-        return [(item, [], [], []) if isinstance(item, str) else (item.get("name"), [], [], []) for item in components]
-    return []
+def path_version(path):
+    for marker, version in (("v0_8", "0.8"), ("v08", "0.8"), ("v0_9_1", "0.9.1"), ("v0_9", "0.9"), ("v09", "0.9")):
+        if marker in path:
+            return version
+    return None
 
 
 class CatalogSet:
     def __init__(self, a2ui_dir):
         self.a2ui_dir = a2ui_dir
-        basic = json.loads((a2ui_dir / BASIC_PATH).read_text())
-        self.basic_id = basic["catalogId"]
-        self.basic_components = catalog_components(basic["components"])
+        self.basic_document = json.loads((a2ui_dir / BASIC_PATH).read_text())
+        self.basic_id = self.basic_document["catalogId"]
 
     def basic(self, catalog_id, version="1.0"):
-        return {"id": catalog_id, "version": version, "components": self.basic_components}
+        return {"id": catalog_id, "version": version, "document": self.basic_document}
 
     def from_path(self, path, version):
         document = json.loads((self.a2ui_dir / path).read_text())
         catalog_id = document.get("catalogId") or document.get("id") or "test-catalog"
-        if catalog_id == self.basic_id or "basic/" in path:
-            return [self.basic(catalog_id)]
-        own_version = normalize_version(document.get("protocolVersion")) or version
-        components = catalog_components(document.get("components"))
-        found = [{"id": catalog_id, "version": own_version, "components": components}]
+        own_version = normalize_version(document.get("protocolVersion")) or path_version(path) or version
+        found = [{"id": catalog_id, "version": own_version, "document": document}]
         if catalog_id != "test-catalog":
-            found.append({"id": "test-catalog", "version": own_version, "components": components})
+            found.append({"id": "test-catalog", "version": own_version, "document": document})
         return found
 
     def inline(self, spec, catalog_id, version):
-        components = catalog_components(spec.get("components")) if spec.get("components") else self.basic_components
         own_version = normalize_version(spec.get("protocolVersion")) or version
-        return {"id": catalog_id, "version": own_version, "components": components}
+        return {"id": catalog_id, "version": own_version, "document": spec}
 
     def for_case(self, case):
         version = case_version(case) or "1.0"
@@ -371,28 +350,19 @@ class Emitter:
     def catalog_entry(self, catalog):
         key = to_json(catalog)
         if key not in self.catalog_names:
-            components = catalog["components"]
-            names = self.string_array([component[0] for component in components])
-            required_name = self.table("required", [component[1] for component in components], True)
-            parents = self.table("parents", [component[2] for component in components], False)
-            children = self.table("children", [component[3] for component in components], False)
-            self.catalog_names[key] = f"{names}, {required_name}, {len(components)}, {parents}, {children}"
-        return f"{{{c_string(catalog['id'])}, {self.catalog_names[key]}}}"
-
-    def table(self, prefix, lists, always):
-        if not always and not any(lists):
-            return "NULL"
-        name = self.name(prefix)
-        body = "".join((self.string_array(items) if items or always else "NULL") + ", " for items in lists)
-        self.lines.append(f"static const char *const *const {name}[] = {{{body}NULL}};")
-        return name
+            name = self.name("catalog")
+            tables = catalog_gen.catalog_tables(catalog["document"], catalog["id"], catalog["version"])
+            lines, _ = catalog_gen.emit_catalog(tables, name, "static ", "static ")
+            self.lines.extend(lines)
+            self.catalog_names[key] = name
+        return "&" + self.catalog_names[key]
 
     def catalogs(self, catalogs):
         if not catalogs:
             return "NULL"
-        name = self.name("catalogs")
         entries = ", ".join(self.catalog_entry(catalog) for catalog in catalogs)
-        self.lines.append(f"static const ProtocolCatalog {name}[] = {{{entries}}};")
+        name = self.name("catalogs")
+        self.lines.append(f"static const ProtocolCatalog *const {name}[] = {{{entries}}};")
         return name
 
     def error(self, error):

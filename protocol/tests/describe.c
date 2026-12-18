@@ -89,6 +89,15 @@ static void put_span(Line *line, RecordsSpan span) {
     put(line, "'");
 }
 
+static void put_call(Line *line, const RecordsOp *entry) {
+    put(line, "/");
+    put_unsigned(line, entry->count == RECORDS_NO_CATALOG ? 0 : entry->count + 1);
+    if (entry->index != RECORDS_NONE) {
+        put(line, ".");
+        put_unsigned(line, entry->index);
+    }
+}
+
 static void put_op(Line *line, const uint8_t *program, const RecordsOp *entry) {
     static const char *const names[] = {"?", "null", "true", "false", "n:", "s:", "list:", "object:", "path:", "call:", "index", "component:", "concat:"};
     put(line, " ");
@@ -103,8 +112,7 @@ static void put_op(Line *line, const uint8_t *program, const RecordsOp *entry) {
         put_unsigned(line, entry->count);
     }
     if (entry->code == records_op_call) {
-        put(line, "/");
-        put_unsigned(line, entry->count == RECORDS_NO_CATALOG ? 0 : entry->count + 1);
+        put_call(line, entry);
     }
 }
 
@@ -134,10 +142,18 @@ static void put_value(Line *line, uint32_t value, double number, RecordsSpan tex
     }
 }
 
+static void put_key(Line *line, uint32_t key) {
+    if (key != RECORDS_NONE) {
+        put(line, "#");
+        put_unsigned(line, key);
+    }
+}
+
 static void put_children(Line *line, const RecordsChildren *children) {
     put_slot(line, children->surface);
     put_slot(line, children->component);
     put_span(line, children->key_name);
+    put_key(line, children->key);
     if (children->template != RECORDS_NONE) {
         put(line, " template");
         put_slot(line, children->template);
@@ -165,6 +181,7 @@ static void put_property(Line *line, const RecordsProperty *property) {
     put_slot(line, property->surface);
     put_slot(line, property->component);
     put_span(line, property->key_name);
+    put_key(line, property->key);
     put_value(line, property->value, property->number, property->text);
     put(line, property->flags == records_property_action ? " action" : "");
 }

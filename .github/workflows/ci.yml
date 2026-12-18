@@ -32,7 +32,7 @@ jobs:
           - target: linux
             measure: x86_64
           - target: wasm32
-            measure: wasm32 protocol_wasm32 package_nav package_overlay package_table
+            measure: wasm32 protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32
           - target: android
             measure: arm64_android arm64_android_protocol
     name: build ${{ matrix.target }}
@@ -242,6 +242,10 @@ jobs:
           /usr/bin/python3 -I -c 'import yaml' 2> /dev/null \
             || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-yaml > /dev/null; }
           /usr/bin/python3 -I -c 'import yaml; print("PyYAML", yaml.__version__)'
+      - name: protocol/catalogs/basic.c is current (tools/catalog/tests/gen_test.sh)
+        env:
+          PYTHON: /usr/bin/python3
+        run: tools/catalog/tests/gen_test.sh "$RUNNER_TEMP/a2ui"
       - name: The suites against //protocol:protocol, held to conformance/baseline.txt and the base's baseline (conformance/run.sh)
         env:
           EVENT: ${{ github.event_name }}
