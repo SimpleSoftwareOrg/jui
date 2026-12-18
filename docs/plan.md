@@ -1,12 +1,12 @@
 # JUI (Just UI): product plan draft for discussion
 
-*2026-12-18 · owner accepted all recommendations the same day (J2: public repo, ELv2); J14–J19 and the measured numbers added after the 0.0 spikes · research report: [research-2026-12-18.md](research-2026-12-18.md) · earlier UI work: Simple branch `ui-plan`*
+*2026-12-18 · owner accepted all recommendations the same day (J2: public repo, ELv2); J14–J20 and the measured numbers added after the 0.0 spikes · research report: [research-2026-12-18.md](research-2026-12-18.md) · earlier UI work: Simple branch `ui-plan`*
 
 ## 1. What JUI is
 
 A UI library in C that renders **A2UI v1.0** (stable since Nov 2026) and adds what A2UI leaves out, as JUI-owned
 catalogs: navigation, data tables, charts, rich inputs, theming. Static memory, Vulkan written under SC rules,
-WebGPU from wasm on the web. First consumer: Simple (back office and till).
+WebGPU from wasm on the web. Proven first over the A2UI path with JUI's own demo agent, scenario harness and gallery (J20); Simple (back office and till) integrates later.
 
 ## 2. What is possible and what is not
 
@@ -162,11 +162,26 @@ recorded decision.
 | **0.2 Android + Material** | full Basic catalog, functions and checks, both RPC directions; Material 3 theme + densities; Android NativeActivity + Vulkan + Java IME view | full conformance suite; APK ≤500 KB; theme switch changes no component |
 | **0.3 Navigation** | JUI `nav` catalog (NavHost, NavBar, Rail, Drawer, Breadcrumb, Steps, route + back stack in the data model); Dialog, Sheet, Popover, Tooltip, Toast, Menu; web and Android accessibility | multi-page back-office flow usable by keyboard and TalkBack |
 | **0.4 Data table** | JUI `table` catalog: sort, filter, virtualisation, fixed header, resize, pin, select, paging, inline edit, CSV; Descriptions, Statistic | 100k rows scroll at frame rate, RAM flat in row count |
-| **0.5 Charts** | JUI `chart` catalog: line, bar, area, pie/donut, KPI + sparkline, scatter, heatmap | venue dashboard from agent data |
-| **0.6 Forms + POS** | Select, AutoComplete, date range, money input, Form layouts, Calendar, Tree, Timeline, QRCode, POS kit (keypad, product tiles, cart) | Simple's till runs fully on JUI |
-| **0.7 Reach** | Linux AT-SPI; CLDR number/date/plural tables; WebGL2 fallback; optional VegaChart subset | Simple's back office runs fully on JUI; Linux Chrome without WebGPU works |
+| **0.5 Charts** | JUI `chart` catalog: line, bar, area, pie/donut, KPI + sparkline, scatter, heatmap | dashboard from the demo agent |
+| **0.6 Forms + POS** | Select, AutoComplete, date range, money input, Form layouts, Calendar, Tree, Timeline, QRCode, POS kit (keypad, product tiles, cart) | a full till flow from the demo agent runs on all platforms (Simple's till later) |
+| **0.7 Reach** | Linux AT-SPI; CLDR number/date/plural tables; WebGL2 fallback; optional VegaChart subset | a back-office flow from the demo agent runs on all platforms; Linux Chrome without WebGPU works |
 | **0.8 Hardening** | fuzzing, CBMC proofs on fold/binding/layout/hit, perf budgets, WCAG 2.1 AA audit of consumer flows | no open crash or replay-divergence bugs |
-| **1.0** | ~45–55 components, 2 themes, 3 platforms, declared limits, stable `v1` catalog ids, upstream proposals filed | size, RAM and conformance gates hold for one release cycle |
+| **1.0** | ~45–55 components, 2 themes, 3 platforms, declared limits, stable `v1` catalog ids, the UI-library basics of §5a | size, RAM and conformance gates hold for one release cycle |
+
+### 5a. UI-library basics (added 2026-12-18, J20)
+
+A2UI says what to show; a UI library still owes the user how it behaves. These run alongside the catalogs:
+
+| Version | Basics |
+|---|---|
+| 0.1 | A2UI scenario harness (messages + input script → actions, data model, digests, goldens) natively and in headless Chrome; component gallery from the demo agent |
+| 0.2 | text editing (caret, selection, word/line navigation, clipboard, composition); undo/redo stack for local edits; interaction states (hover, pressed, focus-visible, disabled, read-only, loading, error); scrolling |
+| 0.3 | selection model for collections; keyboard shortcuts and command routing; text scale, high contrast, reduced motion; context menus and long press |
+| 0.4 | drag and drop reordering with a keyboard alternative |
+| 0.5 | motion: transitions driven by tokens, replayable from input time |
+| 0.6 | responsive layout: breakpoints and density per window size |
+
+Accessibility runs through every version (0.1 focus order, 0.3 web/Android trees, 0.7 AT-SPI, 0.8 audit).
 
 Mac/iOS later: portability flag on, MoltenVK-safe features only, WGSL source (naga → MSL), window code behind a seam.
 
@@ -185,7 +200,7 @@ Mac/iOS later: portability flag on, MoltenVK-safe features only, WGSL source (na
 | J9 | Charts | own simple `chart` catalog first, VegaChart subset later |
 | J10 | Android | min API 29 (system fonts), hand-written Java view for IME + a11y |
 | J11 | Linux windowing | Wayland only; X11 only if a real device needs it |
-| J12 | Upstream | file the limits proposal (#659) and the table catalog with Google (needs CLA) |
+| J12 | Upstream | ~~file the limits proposal and table catalog with Google~~ superseded by J20: nothing external for now |
 | J13 | Real-GPU measurements in 0.0 | yes (approved 2026-12-18), small, lavapipe first |
 | J14 | Parser placement (owner, 2026-12-18) | two binaries: protocol (JSON ⇄ binary records) and render (binary records only), worker-to-worker on the web, threads on native; trusted struct cast with O(1) bounds checks |
 | J15 | Text rendering (owner, 2026-12-18) | MSDF only, at all sizes, generated on the client from font outlines (spike #103); accepted: softer 12–16 px text and ~2 frames of first-screen generation |
@@ -193,3 +208,4 @@ Mac/iOS later: portability flag on, MoltenVK-safe features only, WGSL source (na
 | J17 | Fonts (owner, 2026-12-18) | Noto Sans for Ant, Roboto for Material; same-origin per-script chunks, cached; system and browser fonts as logged fallbacks; uploads after 1.0 |
 | J18 | Component packages (owner, 2026-12-18) | one package per catalog; web: fixed windows in one shared memory, prefetched on createSurface, placeholders until loaded; native: static linking per app; Basic in the core |
 | J19 | RAM budget (owner, 2026-12-18) | ≤1 MiB owned RAM per binary: render (core + package windows) and protocol separately |
+| J20 | Focus (owner, 2026-12-18) | prove JUI over the A2UI path with its own demo agent, scenarios and gallery; Simple integration moves to a later milestone; no upstream proposals or other external work for now; add the UI-library basics of §5a |
