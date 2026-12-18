@@ -3,7 +3,12 @@ load("@gate//rules:c.bzl", "c_test")
 c_test(
     name = "font_test",
     srcs = ["tests/font_test.c"],
-    deps = ["//text/font:font", "//fonts:noto_regular_latin", "//fonts:noto_regular_cyrillic", "//fonts:roboto_regular_latin"],
+    deps = [
+        "//text/font:font",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
 )
 
 c_test(
@@ -11,17 +16,17 @@ c_test(
     srcs = ["tests/glyph_test.c"],
     deps = [
         "//text/glyph:glyph",
-        "//fonts:noto_regular_latin",
-        "//fonts:noto_regular_cyrillic",
-        "//fonts:noto_regular_greek",
-        "//fonts:noto_semibold_latin",
-        "//fonts:noto_semibold_cyrillic",
-        "//fonts:noto_semibold_greek",
-        "//fonts:roboto_regular_latin",
-        "//fonts:roboto_regular_cyrillic",
-        "//fonts:roboto_regular_greek",
-        "//fonts:roboto_medium_latin",
-        "//fonts:roboto_medium_cyrillic",
-        "//fonts:roboto_medium_greek",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+        "//tools/fonts/chunks:noto_regular_greek",
+        "//tools/fonts/chunks:noto_semibold_latin",
+        "//tools/fonts/chunks:noto_semibold_cyrillic",
+        "//tools/fonts/chunks:noto_semibold_greek",
+        "//tools/fonts/chunks:roboto_regular_latin",
+        "//tools/fonts/chunks:roboto_regular_cyrillic",
+        "//tools/fonts/chunks:roboto_regular_greek",
+        "//tools/fonts/chunks:roboto_medium_latin",
+        "//tools/fonts/chunks:roboto_medium_cyrillic",
+        "//tools/fonts/chunks:roboto_medium_greek",
     ],
 )

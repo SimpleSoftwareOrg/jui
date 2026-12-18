@@ -1,7 +1,7 @@
 #include "ctest/ctest.h"
-#include "fonts/noto_regular_cyrillic.h"
-#include "fonts/noto_regular_latin.h"
-#include "fonts/roboto_regular_latin.h"
+#include "tools/fonts/chunks/noto_regular_cyrillic.h"
+#include "tools/fonts/chunks/noto_regular_latin.h"
+#include "tools/fonts/chunks/roboto_regular_latin.h"
 #include "text/font/font.h"
 
 static struct font_face face;

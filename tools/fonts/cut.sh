@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# tools/fonts/cut.sh: cuts the pinned upstream fonts into the per-script chunks in fonts/ (J17, #105) and writes fonts/faces.tsv and
-# fonts/BUCK. Faces: Noto Sans (Ant) Regular and SemiBold, Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek.
+# tools/fonts/cut.sh: cuts the pinned upstream fonts into the per-script chunks in tools/fonts/chunks/ (J17, #105) and writes its
+# faces.tsv and BUCK. Faces: Noto Sans (Ant) Regular and SemiBold, Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek.
 # Each chunk is a plain TTF with GPOS kerning, no hinting, named by its content hash. Downloads go to JUI_FONTS_CACHE and are
-# checked by SHA-256; fontTools is pinned. Run from anywhere; exit 0 when fonts/ is up to date (with --check: when it already was).
+# checked by SHA-256; fontTools is pinned. Run from anywhere; exit 0 when the chunks are up to date (with --check: when it already was).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -28,4 +28,4 @@ if [ ! -x "$cache/venv/bin/python" ]; then
   uv venv -q --python 3.12 "$cache/venv"
 fi
 uv pip install -q --python "$cache/venv/bin/python" fonttools==4.69.1 brotli==1.2.1
-"$cache/venv/bin/python" -I "$here/cut.py" "$cache/src" "$root/fonts" "$@"
+"$cache/venv/bin/python" -I "$here/cut.py" "$cache/src" "$here/chunks" "$@"
