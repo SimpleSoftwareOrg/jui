@@ -1,5 +1,22 @@
 #include "parts.h"
 
+#include "core/components/basic/basic.h"
+
+enum {
+    list_across = 2
+};
+
+static void list_scroll(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    bool basic = jui_component_catalog(&engine->tables, frame->row[node]) == jui_catalog_basic;
+    if (!basic || jui_component_kind(&engine->tables, frame->row[node]) != jui_basic_list || jui_frame_scroll_of(frame, node) != 0) {
+        return;
+    }
+    JuiRect rect = {frame->point[node], frame->size[node]};
+    uint32_t axis = sdk_number(node, jui_basic_list_direction) == list_across ? sdk_axis_horizontal : sdk_axis_vertical;
+    jui_frame_scroll_register(engine, node, rect, axis);
+}
+
 static void default_constraints(JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->count[node]; i++) {
         frame->max[frame->first[node] + i] = frame->max[node];
@@ -34,6 +51,7 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     if (!parts_paint(engine, node, frame->point[node], frame->size[node])) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
     }
+    list_scroll(engine, node);
 }
 
 void passes_run(JuiEngine *engine) {

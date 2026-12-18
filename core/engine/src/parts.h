@@ -29,7 +29,24 @@ void build_frame(JuiEngine *engine);
 void passes_run(JuiEngine *engine);
 void window_report(JuiEngine *engine);
 void window_reset(JuiEngine *engine);
-void input_pointer(JuiEngine *engine, uint32_t phase, SdkPoint point, uint32_t amount);
+typedef struct {
+    uint32_t phase;
+    SdkPoint point;
+    uint32_t amount;
+    uint64_t time;
+} PointerInput;
+
+void input_pointer(JuiEngine *engine, const PointerInput *pointer);
+bool parts_inside(JuiRect rect, SdkPoint point);
+uint32_t parts_focused_target(const JuiEngine *engine);
+void parts_cancel_press(JuiEngine *engine);
+bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
+void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time);
+bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time);
+bool scroll_release(JuiEngine *engine);
+void scroll_tick(JuiEngine *engine, uint64_t time);
+bool scroll_key(JuiEngine *engine, uint32_t key);
+void scroll_reveal(JuiEngine *engine, uint32_t index);
 void input_key(JuiEngine *engine, uint32_t key);
 void input_text(JuiEngine *engine, uint32_t code_point);
 

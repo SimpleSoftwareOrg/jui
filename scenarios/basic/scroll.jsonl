@@ -1,0 +1,52 @@
+{"scenario": {"title": "Scrolling: wheel with chaining limits, touch drag past the slop with inertia from input times, PageDown/End/Home on the focused list, Tab keeps the focused item in view, scrollbars", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"]}}
+{"viewport": [240, 160]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"name": "Item 0"}, {"name": "Item 1"}, {"name": "Item 2"}, {"name": "Item 3"}, {"name": "Item 4"}, {"name": "Item 5"}, {"name": "Item 6"}, {"name": "Item 7"}, {"name": "Item 8"}, {"name": "Item 9"}, {"name": "Item 10"}, {"name": "Item 11"}, {"name": "Item 12"}, {"name": "Item 13"}, {"name": "Item 14"}, {"name": "Item 15"}, {"name": "Item 16"}, {"name": "Item 17"}, {"name": "Item 18"}, {"name": "Item 19"}, {"name": "Item 20"}, {"name": "Item 21"}, {"name": "Item 22"}, {"name": "Item 23"}, {"name": "Item 24"}, {"name": "Item 25"}, {"name": "Item 26"}, {"name": "Item 27"}, {"name": "Item 28"}, {"name": "Item 29"}, {"name": "Item 30"}, {"name": "Item 31"}, {"name": "Item 32"}, {"name": "Item 33"}, {"name": "Item 34"}, {"name": "Item 35"}, {"name": "Item 36"}, {"name": "Item 37"}, {"name": "Item 38"}, {"name": "Item 39"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/items", "componentId": "row"}}, {"id": "row", "component": "Button", "variant": "borderless", "child": "label", "action": {"event": {"name": "pick", "context": {"index": {"@call": "@index"}}}}}, {"id": "label", "component": "Text", "text": {"@path": "name"}}]}}
+{"expect": {"golden": "top"}}
+{"scroll": [100, 80, -500]}
+{"expect": {"golden": "top"}}
+{"scroll": [100, 80, 200]}
+{"expect": {"golden": "wheel"}}
+{"pointer": ["down", 100, 140], "time": 2000000}
+{"pointer": ["move", 100, 136], "time": 2008000}
+{"expect": {"golden": "pressed"}}
+{"pointer": ["move", 100, 100], "time": 2016000}
+{"pointer": ["move", 100, 60], "time": 2032000}
+{"pointer": ["up", 100, 60], "time": 2040000}
+{"expect": {"golden": "dragged", "actions": []}}
+{"frame": 1766000000016, "time": 2056000}
+{"frame": 1766000000032, "time": 2072000}
+{"frame": 1766000000048, "time": 2088000}
+{"frame": 1766000000064, "time": 2104000}
+{"frame": 1766000000080, "time": 2120000}
+{"frame": 1766000000096, "time": 2136000}
+{"frame": 1766000000112, "time": 2152000}
+{"frame": 1766000000128, "time": 2168000}
+{"frame": 1766000000144, "time": 2184000}
+{"frame": 1766000000160, "time": 2200000}
+{"expect": {"golden": "glided"}}
+{"key": "Home"}
+{"expect": {"golden": "home"}}
+{"key": "PageDown"}
+{"expect": {"golden": "paged"}}
+{"key": "End"}
+{"expect": {"golden": "end"}}
+{"key": "Home"}
+{"expect": {"golden": "home"}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"expect": {"golden": "tabbed"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "pick", "context": {"index": 14}}]}}

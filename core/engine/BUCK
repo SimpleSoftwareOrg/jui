@@ -11,6 +11,7 @@ c_library(
         "src/packages.c",
         "src/passes.c",
         "src/property.c",
+        "src/scroll.c",
         "src/window.c",
     ],
     headers = ["engine.h"],
@@ -52,6 +53,18 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/window_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "scroll_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/scroll_test.c",
     ],
     deps = [
         ":engine",

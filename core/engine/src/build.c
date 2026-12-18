@@ -115,6 +115,7 @@ static void reset_frame(JuiFrame *frame) {
     frame->clip_count = 0;
     frame->target_count = 0;
     frame->a11y_count = 0;
+    frame->scroll_count = 0;
     frame->ink_count = 0;
     frame->refused = 0;
     frame->current = 0;

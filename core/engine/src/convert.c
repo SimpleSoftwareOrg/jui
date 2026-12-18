@@ -15,6 +15,10 @@ enum {
     usage_end = 0x4d,
     usage_right = 0x4f,
     usage_left = 0x50,
+    usage_page_up = 0x4b,
+    usage_page_down = 0x4e,
+    usage_down = 0x51,
+    usage_up = 0x52,
     continuation_mask = 0xc0,
     continuation_mark = 0x80,
     six_bits = 6,
@@ -57,8 +61,9 @@ static uint32_t phase_of(uint32_t phase) {
 }
 
 static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
-    SdkPoint point = sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y));
-    input_pointer(engine, phase_of(record->phase), point, scroll_of(engine, record->delta_y));
+    PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
+                          scroll_of(engine, record->delta_y), record->time};
+    input_pointer(engine, &input);
     return jui_apply_ok;
 }
 
@@ -66,6 +71,8 @@ static const uint32_t key_usages[][key_pair] = {
     {usage_enter, sdk_key_enter}, {usage_space, sdk_key_space}, {usage_backspace, sdk_key_backspace},
     {usage_delete, sdk_key_delete}, {usage_left, sdk_key_left}, {usage_right, sdk_key_right},
     {usage_home, sdk_key_home}, {usage_end, sdk_key_end}, {usage_tab, sdk_key_tab},
+    {usage_page_up, sdk_key_page_up}, {usage_page_down, sdk_key_page_down}, {usage_up, sdk_key_up},
+    {usage_down, sdk_key_down},
 };
 
 static uint32_t plain_key(uint32_t code) {
@@ -142,6 +149,7 @@ JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind)
     case records_kind_preferences: return preferences(engine, view);
     case records_kind_frame:
         engine->wall = tick->wall;
+        scroll_tick(engine, tick->time);
         return jui_apply_ok;
     default: return jui_apply_unknown_kind;
     }
