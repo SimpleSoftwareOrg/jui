@@ -1,0 +1,100 @@
+#ifndef JUI_CORE_DATA_DATA_H
+#define JUI_CORE_DATA_DATA_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "core/arena/arena.h"
+
+enum {
+    jui_data_node_cap = 2048,
+    jui_data_arena_capacity = 32768,
+    jui_data_surface_cap = 4,
+    jui_data_index_limit = 10000,
+    jui_data_segment_cap = 32,
+    jui_data_path_bytes = 512,
+    jui_data_scale_cap = 18,
+    jui_number_base = 10,
+    jui_data_handle_cap = 2 * jui_data_node_cap
+};
+
+static const uint32_t jui_data_none = UINT32_MAX;
+
+typedef enum {
+    jui_kind_absent,
+    jui_kind_null,
+    jui_kind_bool,
+    jui_kind_number,
+    jui_kind_string,
+    jui_kind_object,
+    jui_kind_array
+} JuiKind;
+
+typedef enum {
+    jui_data_ok,
+    jui_data_unchanged,
+    jui_data_invalid,
+    jui_data_full
+} JuiDataStatus;
+
+typedef enum {
+    jui_value_null = 'z',
+    jui_value_true = 't',
+    jui_value_false = 'f',
+    jui_value_number = 'n',
+    jui_value_string = 's',
+    jui_value_object = 'o',
+    jui_value_array = 'a',
+    jui_value_key = 'k'
+} JuiValueTag;
+
+typedef struct {
+    int64_t mantissa;
+    uint32_t scale;
+} JuiNumber;
+
+typedef struct {
+    const uint8_t *bytes;
+    uint32_t length;
+} JuiBytes;
+
+typedef struct {
+    uint32_t parent[jui_data_node_cap];
+    uint32_t first[jui_data_node_cap];
+    uint32_t next[jui_data_node_cap];
+    JuiKind kind[jui_data_node_cap];
+    uint32_t slot[jui_data_node_cap];
+    uint32_t count[jui_data_node_cap];
+    JuiNumber number[jui_data_node_cap];
+    uint32_t roots[jui_data_surface_cap];
+    uint32_t free_head;
+    uint32_t used;
+    uint32_t offsets[jui_data_handle_cap];
+    uint8_t bytes[jui_data_arena_capacity];
+    JuiArena arena;
+    uint8_t path_text[jui_data_path_bytes];
+    uint32_t segment_start[jui_data_segment_cap];
+    uint32_t segment_length[jui_data_segment_cap];
+    uint32_t segment_count;
+    uint32_t build_node[jui_data_segment_cap];
+    uint32_t build_left[jui_data_segment_cap];
+} JuiData;
+
+void jui_data_init(JuiData *data);
+JuiDataStatus jui_data_open(JuiData *data, uint32_t surface);
+void jui_data_close(JuiData *data, uint32_t surface);
+uint32_t jui_data_root(const JuiData *data, uint32_t surface);
+uint32_t jui_data_find(const JuiData *data, uint32_t base, JuiBytes path);
+JuiDataStatus jui_data_set(JuiData *data, uint32_t surface, JuiBytes path, JuiBytes value);
+
+JuiKind jui_data_kind(const JuiData *data, uint32_t node);
+bool jui_data_flag(const JuiData *data, uint32_t node);
+JuiNumber jui_data_number(const JuiData *data, uint32_t node);
+JuiBytes jui_data_text(const JuiData *data, uint32_t node);
+JuiBytes jui_data_key(const JuiData *data, uint32_t node);
+uint32_t jui_data_count(const JuiData *data, uint32_t node);
+uint32_t jui_data_item(const JuiData *data, uint32_t node, uint32_t index);
+uint32_t jui_data_nodes_used(const JuiData *data);
+bool jui_data_paths_related(JuiBytes left, JuiBytes right);
+
+#endif

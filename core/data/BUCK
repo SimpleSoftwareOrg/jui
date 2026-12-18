@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "data",
+    srcs = [
+        "src/build.c",
+        "src/data.c",
+        "src/node.c",
+        "src/path.c",
+        "src/tree.c",
+        "src/write.c",
+    ],
+    headers = ["data.h"],
+    exported_deps = ["//core/arena:arena"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "data_test", srcs = ["tests/data_test.c"], deps = [":data"])

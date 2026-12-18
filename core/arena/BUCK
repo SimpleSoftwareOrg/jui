@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "arena",
+    srcs = ["src/arena.c"],
+    headers = ["arena.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "arena_test", srcs = ["tests/arena_test.c"], deps = [":arena"])
