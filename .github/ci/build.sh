@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# .github/ci/build.sh TARGET OUT: build and test JUI for TARGET on this machine (local.buckconfig: every action here, no cache):
+#   linux    every target in release, then in san (linux_release, linux_san); building a c_test's <name>_results runs the test
+#   wasm32   every c_wasm module for toolchains//:wasm32_release
+#   android  every target for toolchains//:android_release (c_android_so and the libraries; tests do not run there)
+# Writes OUT.<platform>.listing (Buck2's --show-full-output) for each build; Buck2's console goes to stderr. Then checks the test results
+# of the listings (results.sh). Exit status: that of the first build or check that failed.
+set -uo pipefail
+target="$1" out="$2"
+buck2="${BUCK2:-gate/tools/buck2}"
+flags=(--config-file .github/ci/local.buckconfig --console simple --show-full-output)
+here="$(cd "$(dirname "$0")" && pwd)"
+code=0
+build() { # build PLATFORM PATTERN...
+  local platform="$1" start=$SECONDS
+  shift
+  "$buck2" build "${flags[@]}" --target-platforms "toolchains//:$platform" "$@" > "$out.$platform.listing" || { status=$?; [ "$code" != 0 ] || code=$status; }
+  echo "build $platform: exit $code in $((SECONDS - start)) s, $(wc -l < "$out.$platform.listing") outputs" >&2
+}
+case "$target" in
+  linux)
+    build linux_release //...
+    build linux_san //...
+    [ "$code" != 0 ] || "$here/results.sh" "$out".linux_*.listing || code=$?
+    ;;
+  wasm32)
+    mapfile -t modules < <("$buck2" uquery --config-file .github/ci/local.buckconfig 'kind(wasm_module, //...)' 2> /dev/null)
+    [ "${#modules[@]}" -gt 0 ] || { echo "build: no c_wasm module" >&2; exit 1; }
+    build wasm32_release "${modules[@]}"
+    ;;
+  android)
+    build android_release //...
+    ;;
+  *) echo "build: unknown target $target" >&2; exit 2 ;;
+esac
+exit "$code"

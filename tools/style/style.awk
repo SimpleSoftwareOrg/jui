@@ -1,0 +1,34 @@
+# The house rules of JUI's C files, on their text (CONTRIBUTING.md): no comments, no pragmas, a directive is an #include, the include
+# guard, or a #define of a constant or of one expression; names of three characters or more (except i and j); no allocation. String
+# and character literals are taken out first. One line per problem: FILE:LINE: what.
+function problem(what) { printf "%s:%d: %s\n", FILENAME, FNR, what; found = 1 }
+function short(word) { return word ~ /^[A-Za-z_][A-Za-z0-9_]?$/ && word !~ /^(i|j|if|do)$/ }
+function directive(   body) {
+  if (/^[ \t]*#[ \t]*pragma/) { problem("a pragma"); return }
+  if (/^[ \t]*#[ \t]*(include|ifndef|endif|if|ifdef|else|elif)([ \t]|$)/) return
+  if (!/^[ \t]*#[ \t]*define[ \t]/) { problem("a directive that is no #include, include guard or #define"); return }
+  if (short($2)) problem("a short name: " $2)
+  body = $0
+  sub(/^[ \t]*#[ \t]*define[ \t]+[A-Za-z_][A-Za-z0-9_]*(\([^)]*\))?[ \t]*/, "", body)
+  if (body == "" && $2 != guard) problem("a #define without a value that is not the include guard")
+  if (body ~ /[;{}]/) problem("a macro of more than one expression: " $2)
+}
+FNR == 1 { guard = "" }
+FNR <= 2 && /^#ifndef / { guard = $2 }
+{ sub(/\r$/, "") }
+{ gsub(/"([^"\\]|\\.)*"|'([^'\\]|\\.)*'/, "\"\"") }
+/\/\/|\/\*/ { problem("a comment") }
+/\\[ \t]*$/ { problem("a line that goes on in the next one") }
+/_Pragma/ { problem("a pragma") }
+/^[ \t]*#/ { directive(); next }
+{
+  line = $0
+  while (match(line, /[A-Za-z_][A-Za-z0-9_]*/)) {
+    word = substr(line, RSTART, RLENGTH)
+    rest = substr(line, RSTART + RLENGTH)
+    if (short(word)) problem("a short name: " word)
+    if (word ~ /^(malloc|calloc|realloc|free|aligned_alloc|posix_memalign|memalign|valloc|reallocarray|strdup|strndup|alloca)$/ && rest ~ /^[ \t]*\(/) problem("an allocation: " word)
+    line = rest
+  }
+}
+END { exit found }

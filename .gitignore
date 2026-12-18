@@ -1,0 +1,15 @@
+buck-out/
+.buckd/
+/cache/
+.buck2-client/
+.buckconfig.local
+*.profraw
+*.profdata
+/crash-*
+/leak-*
+/timeout-*
+/oom-*
+/slow-unit-*
+/prototypes/shaders/out/
+/prototypes/shaders/.cache/
+/prototypes/vksc/work/
