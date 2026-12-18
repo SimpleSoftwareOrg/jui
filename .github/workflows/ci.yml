@@ -1,7 +1,8 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
 # on the runner itself (.github/ci/local.buckconfig): no farm, no build cache, no Actions cache, no secret. `ci green` is the one check to
 # require. One job per target builds and tests it and measures its budget numbers; `gate` runs the gate's structure check, the house rules
-# and the tests of the repository's own tools; `budget` holds the numbers to budgets.json; on main, `ledger` keeps them on the branch ledger.
+# and the tests of the repository's own tools; `vulkan` draws every render scene on lavapipe under the validation layer against the CPU
+# rasteriser; `budget` holds the numbers to budgets.json; on main, `ledger` keeps them on the branch ledger.
 name: ci
 on:
   pull_request:
@@ -112,6 +113,32 @@ jobs:
           .github/ci/gate.sh
           echo "gate in $((SECONDS - start)) s"
 
+  vulkan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: lavapipe, Vulkan headers and the Khronos validation layer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers libvulkan1 libvulkan-dev vulkan-validationlayers > /dev/null
+          ls /usr/share/vulkan/icd.d/
+      - name: naga 31.0.1
+        run: cargo install naga-cli@31.0.1 --locked --root "$RUNNER_TEMP/naga" -j 4 --quiet
+      - name: quad.spv is naga's output of quad.wgsl (render/shaders/check.sh)
+        run: NAGA="$RUNNER_TEMP/naga/bin/naga" render/shaders/check.sh
+      - name: Every scene on Vulkan (lavapipe, validation with sync validation) against the CPU rasteriser (platform/linux/vulkan/build.sh)
+        env:
+          JUI_RENDER_CACHE: ${{ runner.temp }}/render
+          VULKAN_INCLUDE: /usr/include
+        run: platform/linux/vulkan/build.sh plain
+
   budget:
     needs: build
     runs-on: ubuntu-24.04
@@ -196,7 +223,7 @@ jobs:
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [build, gate, budget]
+    needs: [build, gate, budget, vulkan]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

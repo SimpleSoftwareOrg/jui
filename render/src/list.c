@@ -1,0 +1,156 @@
+#include "render/render.h"
+
+static const uint64_t digest_basis = 14695981039346656037u;
+static const uint64_t digest_prime = 1099511628211u;
+static const float subpixel_scale = 1.0f / (float)render_subpixels;
+static const int32_t shadow_reach = 3;
+static const int32_t halves = 2;
+
+static float pixels_of(int32_t subpixels) {
+    return (float)subpixels * subpixel_scale;
+}
+
+static void set_vector(float *vector, const float *values) {
+    for (uint32_t index = 0; index < render_vector_size; index++) {
+        vector[index] = values[index];
+    }
+}
+
+static void set_colour(uint8_t *target, struct render_colour colour) {
+    target[render_red] = colour.red;
+    target[render_green] = colour.green;
+    target[render_blue] = colour.blue;
+    target[render_alpha] = colour.alpha;
+}
+
+static void set_rect(float *vector, const struct render_area *area) {
+    const float values[render_vector_size] = {pixels_of(area->left), pixels_of(area->top), pixels_of(area->width), pixels_of(area->height)};
+    set_vector(vector, values);
+}
+
+static void set_params(float *vector, enum render_kind kind, float border, float scale) {
+    const float values[render_vector_size] = {(float)kind, border, scale, 0.0f};
+    set_vector(vector, values);
+}
+
+void render_list_clip(struct render_list *list, const struct render_area *area) {
+    if (area == NULL) {
+        const float whole[render_vector_size] = {0.0f, 0.0f, (float)list->surface.width, (float)list->surface.height};
+        set_vector(list->clip, whole);
+        return;
+    }
+    float left = pixels_of(area->left);
+    float top = pixels_of(area->top);
+    const float part[render_vector_size] = {left, top, left + pixels_of(area->width), top + pixels_of(area->height)};
+    set_vector(list->clip, part);
+}
+
+void render_list_reset(struct render_list *list, struct render_instance *storage, uint32_t capacity, const struct render_surface *surface) {
+    list->items = storage;
+    list->count = 0;
+    list->capacity = capacity;
+    list->refused = 0;
+    list->surface = *surface;
+    render_list_clip(list, NULL);
+}
+
+static struct render_instance *next_instance(struct render_list *list, const struct render_area *area) {
+    if (area->width <= 0 || area->height <= 0) {
+        return NULL;
+    }
+    if (list->count >= list->capacity) {
+        list->refused++;
+        return NULL;
+    }
+    struct render_instance *instance = &list->items[list->count];
+    list->count++;
+    *instance = (struct render_instance){0};
+    set_rect(instance->rect, area);
+    set_vector(instance->clip, list->clip);
+    return instance;
+}
+
+static float clamped_radius(int32_t radius, const struct render_area *area) {
+    int32_t shorter = area->width < area->height ? area->width : area->height;
+    int32_t limit = shorter / halves;
+    if (radius < 0) {
+        return 0.0f;
+    }
+    return pixels_of(radius < limit ? radius : limit);
+}
+
+bool render_list_box(struct render_list *list, const struct render_area *area, const struct render_box_style *style) {
+    struct render_instance *instance = next_instance(list, area);
+    if (instance == NULL) {
+        return false;
+    }
+    for (uint32_t index = 0; index < render_corner_count; index++) {
+        instance->radii[index] = clamped_radius(style->radii[index], area);
+    }
+    float border = style->border_width > 0 ? pixels_of(style->border_width) : 0.0f;
+    set_params(instance->params, render_kind_box, border, 0.0f);
+    set_colour(instance->fill, style->fill);
+    set_colour(instance->edge, style->border_width > 0 ? style->border : style->fill);
+    return true;
+}
+
+static struct render_area shadow_reach_area(const struct render_area *area, int32_t sigma) {
+    int32_t reach = shadow_reach * sigma + render_subpixels;
+    struct render_area wider = {area->left - reach, area->top - reach, area->width + reach + reach, area->height + reach + reach};
+    return wider;
+}
+
+bool render_list_shadow(struct render_list *list, const struct render_area *area, const struct render_shadow_style *style) {
+    if (style->sigma <= 0) {
+        struct render_box_style box = {{style->radius, style->radius, style->radius, style->radius}, 0, style->colour, style->colour};
+        return render_list_box(list, area, &box);
+    }
+    struct render_area wider = shadow_reach_area(area, style->sigma);
+    struct render_instance *instance = next_instance(list, &wider);
+    if (instance == NULL) {
+        return false;
+    }
+    float radius = clamped_radius(style->radius, area);
+    const float radii[render_vector_size] = {radius, radius, radius, radius};
+    set_vector(instance->radii, radii);
+    set_params(instance->params, render_kind_shadow, 0.0f, pixels_of(style->sigma));
+    set_rect(instance->extra, area);
+    set_colour(instance->fill, style->colour);
+    set_colour(instance->edge, style->colour);
+    return true;
+}
+
+static void set_texture_rect(float *vector, const struct render_area *texels, const struct render_surface *surface) {
+    float across = 1.0f / (float)surface->atlas_width;
+    float down = 1.0f / (float)surface->atlas_height;
+    const float values[render_vector_size] = {(float)texels->left * across, (float)texels->top * down,
+                                              (float)(texels->left + texels->width) * across, (float)(texels->top + texels->height) * down};
+    set_vector(vector, values);
+}
+
+bool render_list_glyph(struct render_list *list, const struct render_area *area, const struct render_glyph_style *style) {
+    if (list->surface.atlas_width == 0 || list->surface.atlas_height == 0) {
+        return false;
+    }
+    struct render_instance *instance = next_instance(list, area);
+    if (instance == NULL) {
+        return false;
+    }
+    set_texture_rect(instance->extra, &style->texels, &list->surface);
+    set_params(instance->params, render_kind_glyph, 0.0f, pixels_of(style->range));
+    set_colour(instance->fill, style->colour);
+    set_colour(instance->edge, style->colour);
+    return true;
+}
+
+uint64_t render_digest(uint64_t digest, const uint8_t *bytes, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        digest = (digest ^ bytes[index]) * digest_prime;
+    }
+    return digest;
+}
+
+uint64_t render_list_digest(const struct render_list *list) {
+    const uint8_t *bytes = (const uint8_t *)list->items;
+    return render_digest(digest_basis, bytes, (size_t)list->count * sizeof(struct render_instance));
+}

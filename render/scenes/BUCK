@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "scenes",
+    srcs = ["tests/atlas.c", "tests/scenes.c"],
+    headers = ["scenes.h"],
+    deps = ["//render/shade:shade"],
+    exported_deps = ["//render:render"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "scenes_test", srcs = ["tests/scenes_test.c"], deps = [":scenes", "//render:render", "//render/raster:raster"])

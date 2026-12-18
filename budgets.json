@@ -3,7 +3,7 @@
     "x86_64": {
       "platform": "toolchains//:linux_release",
       "artefact": "//core:core",
-      "ram_from": ["//core:core"],
+      "ram_from": ["//core:core", "//render:render", "//render/shade:shade", "//render/raster:raster"],
       "budgets": {
         "owned_ram_bytes": 1048576,
         "stripped_bytes": 1048576
@@ -12,7 +12,7 @@
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web:jui",
-      "ram_from": ["//core:core"],
+      "ram_from": ["//core:core", "//render:render", "//render/shade:shade", "//render/raster:raster"],
       "budgets": {
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
