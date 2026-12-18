@@ -13,6 +13,7 @@ static const char *const adapter_tag = "jui";
 static int forward_pipe[2] = {-1, -1};
 
 bool juivk_start(uint32_t width, uint32_t height, uint32_t capacity, const struct render_atlas *atlas);
+bool juivk_atlas(const struct render_atlas *atlas, const struct render_area *dirty);
 bool juivk_draw(const struct render_list *list);
 const uint8_t *juivk_pixels(void);
 uint32_t juivk_messages(void);
@@ -69,6 +70,10 @@ bool juivk_start(uint32_t width, uint32_t height, uint32_t capacity, const struc
     }
     config.validate = false;
     return start_with(&config, atlas);
+}
+
+bool juivk_atlas(const struct render_atlas *atlas, const struct render_area *dirty) {
+    return vulkan_renderer_atlas(atlas, dirty);
 }
 
 bool juivk_draw(const struct render_list *list) {

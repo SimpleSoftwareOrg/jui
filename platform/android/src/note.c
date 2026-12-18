@@ -18,6 +18,20 @@ void android_note_text(const char *what, const uint8_t *bytes, uint32_t length, 
     (void)__android_log_print(ANDROID_LOG_INFO, note_tag, "%s %lld [%.*s]", what, (long long)number, shown, (const char *)bytes);
 }
 
+void android_note_codepoint(const char *what, uint32_t codepoint) {
+    (void)__android_log_print(ANDROID_LOG_INFO, note_tag, "%s U+%04X", what, (unsigned int)codepoint);
+}
+
+bool android_property_text(const char *name, char *value, uint32_t size) {
+    char found[android_property_bytes];
+    int length = __system_property_get(name, found);
+    if (length <= 0 || (uint32_t)length >= size) {
+        return false;
+    }
+    memcpy(value, found, (size_t)length + 1);
+    return true;
+}
+
 bool android_property_on(const char *name) {
     char value[android_property_bytes];
     int length = __system_property_get(name, value);

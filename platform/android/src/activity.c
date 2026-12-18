@@ -127,6 +127,7 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved_state, size
     if (!android_ime_start(activity)) {
         android_note("no text input, keys only", 0, 0);
     }
+    android_fonts_start(activity);
     if (!android_thread_start()) {
         android_note("render thread failed to start", 0, 0);
         ANativeActivity_finish(activity);

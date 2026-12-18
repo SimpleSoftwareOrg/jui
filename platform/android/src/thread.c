@@ -27,6 +27,7 @@ struct worker_state {
     struct render_list list;
     struct android_touch touch;
     uint32_t frames;
+    bool again;
 };
 
 static struct shared_state shared = {.lock = PTHREAD_MUTEX_INITIALIZER, .wake = PTHREAD_COND_INITIALIZER, .handled_signal = PTHREAD_COND_INITIALIZER};
@@ -204,6 +205,8 @@ static void read_text(const uint8_t *record, uint32_t length) {
     uint32_t shown = inside ? text.text.length : 0u;
     android_note_text("text record", record + (inside ? text.text.offset : 0u), shown, text.phase);
     android_note("text cursor", text.cursor_start, text.cursor_end);
+    struct input_text typed = {text.time, text.phase, text.cursor_start, text.cursor_end, record + (inside ? text.text.offset : 0u), shown};
+    demo_type(&typed);
 }
 
 static void consume_inbox(void) {
@@ -229,12 +232,28 @@ static void consume_inbox(void) {
     unlock();
 }
 
+static uint32_t density(void) {
+    lock();
+    uint32_t value = shared.density;
+    unlock();
+    return value;
+}
+
+static void build(const struct render_atlas *atlas) {
+    struct render_surface surface = {worker.state.width, worker.state.height, atlas->width, atlas->height};
+    struct render_area dirty;
+    render_list_reset(&worker.list, worker.storage, android_instance_capacity, &surface);
+    demo_build(&worker.list, &worker.touch, density());
+    if (demo_dirty(&dirty)) {
+        present_atlas(atlas, &dirty);
+    }
+    worker.again = demo_waiting();
+}
+
 static void draw(void) {
     const struct render_atlas *atlas = demo_atlas();
-    struct render_surface surface = {worker.state.width, worker.state.height, atlas->width, atlas->height};
     consume_inbox();
-    render_list_reset(&worker.list, worker.storage, android_instance_capacity, &surface);
-    demo_build(&worker.list, &worker.touch);
+    build(atlas);
     if (!present_frame(&worker.list, atlas)) {
         android_note("frame failed", worker.frames, worker.list.count);
         return;
@@ -245,10 +264,9 @@ static void draw(void) {
     }
 }
 
-static uint32_t drain(void) {
+static uint32_t drain(bool block) {
     uint32_t orders = 0;
     struct lifecycle_event event;
-    bool block = true;
     while (take(&event, block)) {
         orders |= perform(&event);
         block = false;
@@ -260,8 +278,10 @@ static void *render_main(void *unused) {
     (void)unused;
     bool running = true;
     while (running) {
-        uint32_t orders = drain();
-        if ((orders & lifecycle_order_draw) != 0 && worker.state.attached && worker.state.started) {
+        uint32_t orders = drain(!worker.again);
+        bool wanted = (orders & lifecycle_order_draw) != 0 || worker.again;
+        worker.again = false;
+        if (wanted && worker.state.attached && worker.state.started) {
             draw();
         }
         running = (orders & lifecycle_order_quit) == 0;
@@ -287,6 +307,7 @@ bool android_thread_start(void) {
     lifecycle_reset(&worker.state);
     worker.held = NULL;
     worker.frames = 0;
+    worker.again = false;
     worker.touch = (struct android_touch){0};
     return pthread_create(&shared.thread, NULL, render_main, NULL) == 0;
 }
