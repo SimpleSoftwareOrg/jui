@@ -8,6 +8,9 @@
 #   stripped_bytes       the artefact after llvm-strip (--strip-all; --strip-unneeded for a static archive, which must still link)
 #   gz_bytes, br_bytes   the stripped artefact after gzip -9 and brotli -q 11 (null without a brotli on PATH)
 #   linear_memory_bytes  wasm32 only: the module's fixed linear memory (stack included), from its memory section
+#   js_bytes, js_gz_bytes, total_gz_bytes   only for a target with `ships_dir` (and `ships_except`) in budgets.json: the JS files of that
+#                        directory that ship with the artefact (every .js file but the ones named in `ships_except`), as they are and each
+#                        after gzip -9, summed; total_gz_bytes is gz_bytes + js_gz_bytes (the "core + basic + JS" number of the plan)
 # Run from the repository root. BUCK2 is the Buck2 command (default gate/tools/buck2); BUCK2_CONFIG a --config-file for it (default
 # .github/ci/local.buckconfig, every action on this machine). Exit 0: OUT written; 1: a build or a measurement failed.
 set -euo pipefail
@@ -55,9 +58,23 @@ memory=null
 case "$built" in *.wasm) memory="$(od -An -v -tu1 "$built" | awk -f "$here/wasm_memory.awk")" ;; esac
 
 ram="$(owned_ram)"
+js_bytes=null js_gz=null
+ships_dir="$(jq -r '.ships_dir // empty' <<< "$spec")"
+if [ -n "$ships_dir" ]; then
+  mapfile -t except < <(jq -r '.ships_except[]?' <<< "$spec")
+  js_bytes=0 js_gz=0
+  for file in "$ships_dir"/*.js; do
+    skip=0
+    for name in "${except[@]}"; do [ "$(basename "$file")" = "$name" ] && skip=1; done
+    [ "$skip" = 1 ] && continue
+    js_bytes=$((js_bytes + $(wc -c < "$file")))
+    js_gz=$((js_gz + $(gzip -9 -n -c "$file" | wc -c)))
+  done
+fi
 jq -n --arg target "$target" --arg platform "$platform" --arg artefact "$artefact" \
   --argjson ram "$ram" --argjson file "$(wc -c < "$built")" --argjson stripped "$(wc -c < "$work/artefact")" \
-  --argjson gz "$gz" --argjson br "$br" --argjson memory "$memory" \
+  --argjson gz "$gz" --argjson br "$br" --argjson memory "$memory" --argjson js "$js_bytes" --argjson jsgz "$js_gz" \
   '{target: $target, platform: $platform, artefact: $artefact, owned_ram_bytes: $ram, file_bytes: $file, stripped_bytes: $stripped,
-    gz_bytes: $gz, br_bytes: $br} + (if $memory == null then {} else {linear_memory_bytes: $memory} end)' > "$out"
+    gz_bytes: $gz, br_bytes: $br} + (if $memory == null then {} else {linear_memory_bytes: $memory} end)
+    + (if $js == null then {} else {js_bytes: $js, js_gz_bytes: $jsgz, total_gz_bytes: ($gz + $jsgz)} end)' > "$out"
 cat "$out"

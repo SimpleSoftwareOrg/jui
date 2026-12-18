@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# platform/web/tests/run.sh: the web driver in headless Chrome on the SwiftShader adapter only (never the machine's GPU), against the stub core.
+# Needs google-chrome (CHROME) and Node 20.10 or later. LVP_ICD (default lavapipe's icd file, when it exists) pins Vulkan to a CPU driver, so
+# Chrome cannot reach a real GPU; the test also refuses any adapter that is not SwiftShader.
+# JUI_WEB_CACHE is the scratch directory (default under XDG_CACHE_HOME). Exit 0: every check holds.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../../.." && pwd)"
+cache="${JUI_WEB_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/jui-web}"
+buck2="${BUCK2:-gate/tools/buck2}"
+icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
+[ -f "$icd" ] || icd=""
+stage="$cache/stage"
+rm -rf "$stage"
+mkdir -p "$stage/js" "$cache/tmp"
+export TMPDIR="$cache/tmp"
+cd "$root"
+listing="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web/stub:stub)"
+cp "$(awk '{ print $2 }' <<< "$listing")" "$stage/stub.wasm"
+cp platform/web/index.html platform/web/demo.js "$stage/"
+cp platform/web/js/*.js "$stage/js/"
+node "$here/unit.mjs"
+node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"

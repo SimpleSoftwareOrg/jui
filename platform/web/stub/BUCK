@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_wasm")
+
+c_embed(name = "stub_shader", src = "stub.wgsl", symbol = "stub_shader")
+
+c_library(
+    name = "stub_core",
+    srcs = ["stub_core.c"],
+    headers = ["stub_core.h"],
+    deps = [":stub_shader", "//theme:theme"],
+    visibility = ["PUBLIC"],
+)
+
+c_wasm(
+    name = "stub",
+    deps = [":stub_core"],
+    exports = [
+        "jui_web_start",
+        "jui_web_inbox",
+        "jui_web_inbox_capacity",
+        "jui_web_accept",
+        "jui_web_frame",
+        "jui_web_outbox",
+        "jui_web_outbox_take",
+        "jui_web_stat",
+    ],
+    stack_bytes = 16384,
+    memory_pages = 4,
+)

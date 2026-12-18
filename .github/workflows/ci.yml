@@ -57,6 +57,11 @@ jobs:
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/out/$TARGET.err" | head -n 200 || true; fi
           echo "::notice title=metrics::target=$TARGET build=$((SECONDS - start))s exit=$code"
           exit "$code"
+      - name: Web driver in headless Chrome on SwiftShader (platform/web/tests)
+        if: matrix.target == 'wasm32'
+        env:
+          JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
+        run: platform/web/tests/run.sh
       - name: Budget numbers of ${{ matrix.measure }} (tools/budget/measure.sh)
         env:
           MEASURE: ${{ matrix.measure }}

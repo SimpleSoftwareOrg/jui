@@ -1,0 +1,160 @@
+import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { RecordBatch, textPhase } from '../js/records.js';
+
+const [stage, profile, icd] = process.argv.slice(2);
+const stat = { records: 0, hello: 1, pointer: 2, key: 3, text: 4, viewport: 5, frame: 6, lastKey: 7, committed: 8, preedit: 9, actions: 13, dark: 14, drawn: 15 };
+const results = [];
+let failures = 0;
+
+function check(name, ok, detail = '') {
+  results.push(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` ${detail}`}`);
+  if (!ok) failures++;
+}
+
+const near = (pixel, expected, tolerance = 2) => pixel.every((channel, index) => Math.abs(channel - expected[index]) <= tolerance);
+const hex = (text) => [1, 3, 5].map((at) => parseInt(text.slice(at, at + 2), 16)).concat(255);
+
+const page = (jui, expression) => evaluate(jui.session, expression);
+const stats = async (jui) => (await page(jui, 'jui.debug({command:"stats",count:16}).then(r=>JSON.stringify(r.stats))').then(JSON.parse));
+const pixels = async (jui, points) => JSON.parse(await page(jui, `jui.debug({command:"pixels",points:${JSON.stringify(points)}}).then(r=>JSON.stringify(r.pixels))`));
+
+async function waitStat(jui, index, predicate, what) {
+  const deadline = Date.now() + 15000;
+  let current = [];
+  while (Date.now() < deadline) {
+    current = await stats(jui);
+    if (predicate(current[index], current)) return current;
+    await sleep(40);
+  }
+  throw new Error(`timeout: ${what} ${JSON.stringify(current)}`);
+}
+
+async function settle(jui) {
+  const before = (await stats(jui))[stat.drawn];
+  await sleep(120);
+  await waitStat(jui, stat.drawn, (value) => value >= before, 'frame');
+  await sleep(80);
+}
+
+async function mouse(jui, type, x, y, buttons = 0) {
+  await jui.session.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: 1 });
+}
+
+async function open(jui, url, label) {
+  await jui.session.send('Page.navigate', { url });
+  await until(jui.session, 'window.juiReady ? "x" : null', 20000, 'page');
+  await until(jui.session, 'window.juiReady.then(() => true)', 30000, 'jui');
+  await until(jui.session, 'window.juiMessages.some(m => m.type === "ready" && m.source === "render")', 60000, 'render ready');
+  await waitStat(jui, stat.drawn, (value) => value >= 1, 'first frame');
+  await settle(jui);
+  const messages = JSON.parse(await page(jui, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))'));
+  check(`${label}: no error or rejected record`, messages.length === 0, JSON.stringify(messages));
+}
+
+async function scenePixels(jui, label, light) {
+  const [corner, card, button] = await pixels(jui, [[2, 2], [300, 300], [104, 40]]);
+  check(`${label}: layout colour`, near(corner, hex(light ? '#f5f5f5' : '#000000')), JSON.stringify(corner));
+  check(`${label}: container colour`, near(card, hex(light ? '#ffffff' : '#141414')), JSON.stringify(card));
+  check(`${label}: primary button`, near(button, hex(light ? '#1677ff' : '#1668dc')), JSON.stringify(button));
+}
+
+async function pointerScenario(jui, label) {
+  await mouse(jui, 'mouseMoved', 104, 40);
+  await waitStat(jui, stat.pointer, (value) => value >= 1, 'pointer move');
+  await settle(jui);
+  check(`${label}: hover colour from the theme`, near((await pixels(jui, [[104, 40]]))[0], hex('#4096ff')));
+  await mouse(jui, 'mousePressed', 104, 40, 1);
+  const pressed = await waitStat(jui, stat.actions, (value) => value >= 1, 'action');
+  await settle(jui);
+  check(`${label}: pressed colour from the theme`, near((await pixels(jui, [[104, 40]]))[0], hex('#0958d9')));
+  check(`${label}: pointer down became a record and an action`, pressed[stat.pointer] >= 2 && pressed[stat.actions] === 1);
+  const action = await until(jui.session, 'window.juiMessages.find(m => m.source === "protocol" && m.type === "action") ? "yes" : null', 10000, 'action at protocol');
+  check(`${label}: the action reaches the protocol worker`, action === 'yes');
+  await mouse(jui, 'mouseReleased', 104, 40, 0);
+}
+
+async function textScenario(jui, label) {
+  await mouse(jui, 'mouseMoved', 320, 88);
+  await mouse(jui, 'mousePressed', 320, 88, 1);
+  await mouse(jui, 'mouseReleased', 320, 88, 0);
+  await page(jui, 'document.activeElement && document.activeElement.tagName');
+  await until(jui.session, 'document.activeElement.tagName === "TEXTAREA" ? "x" : null', 5000, 'textarea focus');
+  await jui.session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', text: 'a' });
+  await jui.session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA' });
+  const typed = await waitStat(jui, stat.key, (value) => value >= 2, 'key records');
+  check(`${label}: key down and up arrive as records`, typed[stat.lastKey] === 'a'.codePointAt(0), JSON.stringify(typed));
+  check(`${label}: a typed letter arrives as a text commit`, (await waitStat(jui, stat.committed, (value) => value >= 1, 'typed char'))[stat.committed] === 1);
+  await jui.session.send('Input.imeSetComposition', { text: 'ab', selectionStart: 2, selectionEnd: 2 });
+  const composing = await waitStat(jui, stat.preedit, (value) => value === 2, 'preedit');
+  check(`${label}: IME preedit arrives as a text record`, composing[stat.preedit] === 2);
+  await jui.session.send('Input.insertText', { text: 'ab' });
+  const committed = await waitStat(jui, stat.committed, (value) => value >= 3, 'commit');
+  check(`${label}: IME commit arrives as a text record`, committed[stat.committed] === 3 && committed[stat.preedit] === 0, JSON.stringify(committed));
+  await page(jui, 'document.activeElement.dispatchEvent(Object.assign(new ClipboardEvent("paste", { clipboardData: new DataTransfer(), cancelable: true })))');
+  await page(jui, `(() => { const data = new DataTransfer(); data.setData('text/plain', 'xyz'); document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, cancelable: true })); })()`);
+  const pasted = await waitStat(jui, stat.committed, (value) => value >= 6, 'paste');
+  check(`${label}: paste arrives as a text commit`, pasted[stat.committed] === 6, JSON.stringify(pasted));
+  const copied = await until(jui.session, `(() => { const data = new DataTransfer(); document.activeElement.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, cancelable: true })); return data.getData('text/plain') || null; })()`, 5000, 'copy');
+  check(`${label}: copy gives the selection the core published`, copied === 'aabxyz', copied);
+  await settle(jui);
+  check(`${label}: typed text bar is drawn`, (await pixels(jui, [[40, 89]]))[0][0] < 90);
+}
+
+async function themeScenario(jui, label) {
+  await jui.session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'd', code: 'KeyD', text: 'd' });
+  await jui.session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'd', code: 'KeyD' });
+  await waitStat(jui, stat.dark, (value) => value === 1, 'dark');
+  await settle(jui);
+  await mouse(jui, 'mouseMoved', 600, 380);
+  await settle(jui);
+  const [corner, card] = await pixels(jui, [[2, 2], [300, 300]]);
+  check(`${label}: dark mode switches layout and container`, near(corner, hex('#000000')) && near(card, hex('#141414')), JSON.stringify([corner, card]));
+}
+
+async function run(jui, base, query, label, withText) {
+  await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm${query}`, label);
+  const adapter = JSON.parse(await page(jui, 'jui.debug({command:"adapter"}).then(r=>JSON.stringify(r.adapter))'));
+  check(`${label}: the adapter is SwiftShader`, adapter && adapter.architecture === 'swiftshader', JSON.stringify(adapter));
+  await scenePixels(jui, label, true);
+  await pointerScenario(jui, label);
+  if (withText) await textScenario(jui, label);
+  await themeScenario(jui, label);
+  await scenePixels(jui, `${label} dark`, false);
+}
+
+async function streamScenario(jui, base) {
+  const batch = new RecordBatch(16384);
+  for (let index = 0; index < 200; index++) batch.text(index, textPhase.commit, 1, 1, 'q');
+  await writeFile(join(stage, 'records.bin'), batch.take());
+  await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm&stream=records.bin`, 'record stream');
+  const counted = await waitStat(jui, stat.committed, (value) => value >= 200, 'records from the protocol worker');
+  check('record stream: 200 records cross the protocol worker and the channel whole', counted[stat.committed] === 200 && counted[stat.text] === 200, JSON.stringify(counted));
+}
+
+async function main() {
+  const server = await serve(stage);
+  const { chrome, session, version } = await launch(profile, icd);
+  const jui = { session };
+  try {
+    await session.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 400, deviceScaleFactor: 1, mobile: false });
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    await run(jui, `${origin}/plain`, '', 'transfer channel', true);
+    await run(jui, `${origin}/coi`, '', 'ring channel', false);
+    await streamScenario(jui, `${origin}/coi`);
+    check('ring channel page is cross-origin isolated', (await page(jui, 'window.jui.shared')) === true);
+    await run(jui, `${origin}/plain`, '&render=main', 'render on the main thread', false);
+    const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
+    check('no console warning or error', lines.length === 0, lines.join(' | '));
+  } finally {
+    chrome.kill('SIGTERM');
+    server.close();
+    session.close();
+  }
+  console.log(`${version}\n${results.join('\n')}`);
+  process.exit(failures ? 1 : 0);
+}
+
+main().catch((error) => { console.error(results.join('\n')); console.error(error); process.exit(1); });
