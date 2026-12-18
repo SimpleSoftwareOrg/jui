@@ -1,0 +1,93 @@
+# Component SDK v1
+
+*Ticket #110 · plan §3 "Component packages", decisions J18 and J19 · spike: [spikes/packages.md](spikes/packages.md)*
+
+The component SDK is the one interface between the core of the render binary and every component package (Basic, linked into the
+core; `nav`, `table`, `chart`, ... in their own windows on the web, linked statically on native). A package imports these functions
+from the core instead of carrying its own tree, data, layout, text, drawing, theme or focus code.
+
+- **Source:** [`core/sdk/sdk.tsv`](../core/sdk/sdk.tsv), one table. [`tools/sdk/gen.sh`](../tools/sdk/gen.sh) makes
+  [`core/sdk/sdk.h`](../core/sdk/sdk.h) from it; `tools/sdk/check.sh` (CI, job `gate`) fails when the committed header differs.
+- **ABI hash:** `sdk_abi_hash` is the POSIX `cksum` (CRC-32) of the table. Any change of any row changes it: a signature, an
+  enumerator, a field of the package descriptor. A package carries the hash it was built against (`SdkPackage.abi_hash`) and the core
+  refuses one whose hash differs, so a stale package never runs against a newer core. Packages and core ship from one release.
+
+## Rules
+
+1. **No pointer crosses the SDK.** Every argument and result is an integer, a node handle or a packed point or size. The one
+   exception is the package descriptor the core reads once at registration. Strings stay in the core; a package names them by node
+   and property slot.
+2. **Points and sizes are packed:** 16 bits each, `sdk_size(width, height)`, `sdk_point(left, top)` and their readers. Layout is in
+   integer pixels.
+3. **Packages keep scratch only.** Long-lived per-node state (pressed, caret, scroll offset) lives in the core's state word
+   (`sdk_state`, `sdk_set_state`), so snapshots and replay cover it.
+4. **No clock, random number, locale or font is read by a package.** Time and input arrive as events from logged input records.
+5. **Additive evolution.** New functions and enumerators are appended; nothing is renumbered within a version.
+
+## Node handles and property slots
+
+A node (`SdkNode`) is a node of the current frame's layout tree: a component, or one instance of a List template. `sdk_node_none`
+means no node. A component's properties sit in up to `sdk_slot_count` (8) slots whose meaning the component's catalog fixes (Basic's
+in `core/components/basic`); `sdk_slot_weight` (7) is the A2UI `weight` of every component. A slot holds an expression (a literal, a
+data binding or a function call); the core evaluates it against the node's data context when a package reads it.
+
+## Functions
+
+| Group | Function | What |
+|---|---|---|
+| tree | `sdk_child_count(node)`, `sdk_child(node, index)` | the node's children in this frame (template instances included) |
+| | `sdk_kind(node)` | the component's index in its package's `components` |
+| data | `sdk_number(node, slot)` | the slot's value as an integer: numbers rounded half away from zero, booleans 0 or 1, enumerations their index |
+| | `sdk_data_count(node)`, `sdk_data_value(node, index)` | the length and integer items of the list bound to the node (charts, Lists) |
+| | `sdk_write_number(node, slot, value)` | write back through the slot's binding (CheckBox) |
+| state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node |
+| layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
+| | `sdk_child_size(child)` | after pass 2: the child's measured size |
+| | `sdk_place(child, point, size)` | pass 3, top-down: the child's place and final size |
+| | `sdk_stack_measure(node, max, layout)`, `sdk_stack_place(node, point, size, layout)` | the core's row/column algorithm (justify, align, gap, weights), so packages need no flex code of their own |
+| text | `sdk_text_size(node, slot, style, max_width)` | the size of the slot's text, wrapped at `max_width` |
+| | `sdk_text_draw(node, slot, point, style)` | draw it |
+| | `sdk_text_length(node, slot)`, `sdk_text_offset(node, slot, style, index)`, `sdk_text_index(node, slot, style, offset)` | code points, caret x of an index, index at an x |
+| | `sdk_text_edit(node, slot, edit, argument)` | edit the bound text (`sdk_edit_*`: insert a code point, erase, move caret, select); the core writes the data model |
+| draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
+| | `sdk_icon(point, size, icon, style)` | an icon by id, coloured as the text style |
+| | `sdk_clip_push(point, size)`, `sdk_clip_pop()` | clip the draws between them |
+| theme | `sdk_token(token)` | a theme token (`sdk_token_*`): sizes in pixels, colours as 0xRRGGBBAA |
+| focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
+| | `sdk_focused(node)` | 1 when the node has the keyboard focus |
+| a11y | `sdk_a11y(node, role, slot)` | the node's accessibility role (`sdk_role_*`) and the slot of its name |
+| action | `sdk_action(node, slot)` | send the action in the slot (A2UI `event` or `functionCall`) with the digest of the frame the user saw |
+
+## Package entry
+
+```c
+typedef struct { SdkConstrain constrain; SdkMeasure measure; SdkPaint paint; SdkEvent event; } SdkComponent;
+typedef struct { uint32_t abi_hash; uint32_t catalog_hash; uint32_t component_count; const SdkComponent *components; } SdkPackage;
+```
+
+A frame runs three passes over the layout tree, level by level, with no recursion:
+
+1. `constrain(node, max)`, parents first: give each child its largest size with `sdk_constrain`. A null `constrain` passes `max`
+   to every child.
+2. `measure(node, max)`, children first: return the node's size, reading the children's with `sdk_child_size`.
+3. `paint(node, point, size)`, parents first: place the children with `sdk_place` and draw.
+
+`event(node, kind, argument)` takes input that the hit test or the focus routed to the node (`sdk_event_*`; keys are `sdk_key_*`,
+text events carry one code point) and returns 1 when it used it.
+
+## Enumerations
+
+| Group | Values |
+|---|---|
+| `sdk_style_*` text styles | body, caption, strong, inverse, placeholder, link |
+| `sdk_box_*` boxes | surface, card, divider, button, button_primary, button_borderless, field, check_off, check_on, focus_ring, caret, selection, placeholder |
+| `sdk_token_*` | sizes: gap, padding, control_height, control_padding, radius, border_width, font sizes and line heights of body and caption, divider_thickness, check_size, icon_size, card_padding, focus_width, caret_width; colours: text, text_secondary, text_inverse, text_placeholder, primary (+ hover, active), border, background, container, fill_hover, divider, focus, selection |
+| `sdk_role_*` | none, text, button, group, image, checkbox, textbox, list, listitem, separator |
+| `sdk_stack_*` | the `layout` word of the stack helpers: axis (bit 0), justify (`sdk_justify_*`, bits 1–3), align (`sdk_align_*`, bits 4–6), gap token (bits 7 and up) |
+
+## Growth over spike #108
+
+The spike had 13 functions. v1 keeps all 13: twelve unchanged (`sdk_child_count`, `sdk_child`, `sdk_child_size`, `sdk_place`, `sdk_number`,
+`sdk_data_count`, `sdk_data_value`, `sdk_text_draw`, `sdk_rect`, `sdk_token`, `sdk_focus`, `sdk_a11y`; `sdk_text_size` gained
+`max_width`) and adds what Basic needs: constraints and stack layout, per-node state, write-back, caret and edit for TextField, icons,
+clips, focus query and actions. The descriptor's components gained `constrain` and `event`.
