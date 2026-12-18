@@ -41,6 +41,12 @@ static void on_stop(ANativeActivity *activity) {
 static void on_destroy(ANativeActivity *activity) {
     (void)activity;
     android_thread_stop();
+    android_ime_stop();
+}
+
+static void on_content_rect(ANativeActivity *activity, const ARect *rect) {
+    (void)activity;
+    android_note("content rect", rect->right - rect->left, rect->bottom - rect->top);
 }
 
 static void on_focus(ANativeActivity *activity, int focused) {
@@ -110,6 +116,7 @@ static void install(ANativeActivityCallbacks *callbacks) {
     callbacks->onInputQueueCreated = on_queue_created;
     callbacks->onInputQueueDestroyed = on_queue_destroyed;
     callbacks->onConfigurationChanged = on_configuration;
+    callbacks->onContentRectChanged = on_content_rect;
 }
 
 void ANativeActivity_onCreate(ANativeActivity *activity, void *saved_state, size_t saved_state_size) {
@@ -117,6 +124,9 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved_state, size
     (void)saved_state_size;
     install(activity->callbacks);
     android_thread_set_density(density_of(activity));
+    if (!android_ime_start(activity)) {
+        android_note("no text input, keys only", 0, 0);
+    }
     if (!android_thread_start()) {
         android_note("render thread failed to start", 0, 0);
         ANativeActivity_finish(activity);

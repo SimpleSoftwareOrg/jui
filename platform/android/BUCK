@@ -6,6 +6,7 @@ c_android_so(
         "src/activity.c",
         "src/demo.c",
         "src/events.c",
+        "src/ime.c",
         "src/note.c",
         "src/present.c",
         "src/thread.c",
@@ -30,4 +31,14 @@ c_apk(
     version_code = 1,
     version_name = "0.2.0",
     orientation = "unspecified",
+    java_srcs = [
+        "JuiConnection.java",
+        "JuiInput.java",
+    ],
+    java_classes = [
+        "dev.jui.platform.JuiConnection",
+        "dev.jui.platform.JuiInput",
+    ],
+    java_packages = ["dev.jui.platform"],
+    soft_input_mode = "adjustResize",
 )

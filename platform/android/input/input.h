@@ -48,6 +48,24 @@ struct input_key {
     uint32_t repeat;
 };
 
+enum input_text_phase {
+    input_text_commit = records_text_commit,
+    input_text_preedit = records_text_preedit,
+    input_text_delete_surrounding = 3,
+    input_text_selection = 4,
+    input_text_compose_region = 5,
+    input_text_phase_limit = 6
+};
+
+struct input_text {
+    uint64_t time;
+    uint32_t phase;
+    uint32_t first;
+    uint32_t second;
+    const uint8_t *bytes;
+    uint32_t length;
+};
+
 struct input_viewport {
     uint64_t time;
     uint32_t width;
@@ -68,6 +86,7 @@ uint32_t input_pointer_phase(uint32_t action);
 void input_inbox_reset(struct input_inbox *inbox, uint32_t first_sequence);
 bool input_write_pointer(struct input_inbox *inbox, const struct input_pointer *pointer);
 bool input_write_key(struct input_inbox *inbox, const struct input_key *key);
+bool input_write_text(struct input_inbox *inbox, const struct input_text *text);
 bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport *viewport);
 uint32_t input_inbox_used(const struct input_inbox *inbox);
 
