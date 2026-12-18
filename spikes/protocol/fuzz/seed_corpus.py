@@ -31,6 +31,7 @@ def main():
     for path in sorted(messages_dir.glob("*.jsonl")):
         text = path.read_text()
         emit(output_dir, text, 0)
+        emit(output_dir, text, 3)
         for line in text.splitlines():
             emit(output_dir, line + "\n", 1)
     for path in sorted((a2ui_dir / "conformance" / "core").glob("*.yaml")):
@@ -38,7 +39,9 @@ def main():
             messages = list(find_messages(case)) if isinstance(case, dict) else []
             if messages:
                 strict = 1 if case.get("strictMode") else 0
-                emit(output_dir, "\n".join(json.dumps(message) for message in messages) + "\n", strict)
+                text = "\n".join(json.dumps(message) for message in messages) + "\n"
+                emit(output_dir, text, strict)
+                emit(output_dir, text, strict | 2)
 
 
 if __name__ == "__main__":

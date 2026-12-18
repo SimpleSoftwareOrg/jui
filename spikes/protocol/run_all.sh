@@ -17,12 +17,13 @@ fi
 git -C "$A2UI_DIR" fetch --quiet origin "$A2UI_COMMIT" 2>/dev/null || true
 git -C "$A2UI_DIR" checkout --quiet "$A2UI_COMMIT"
 
-if python3 -c "import yaml" 2>/dev/null; then
-    PYTHON=python3
-else
-    uv venv --quiet "$CACHE/venv"
-    uv pip install --quiet --python "$CACHE/venv/bin/python" pyyaml
+PYTHON=python3
+if ! python3 -I -c "import yaml" 2>/dev/null; then
     PYTHON=$CACHE/venv/bin/python
+    if ! "$PYTHON" -I -c "import yaml" 2>/dev/null; then
+        uv venv --quiet --allow-existing "$CACHE/venv"
+        uv pip install --quiet --python "$PYTHON" pyyaml
+    fi
 fi
 
 mkdir -p "$BUILD_DIR/messages"
