@@ -125,5 +125,6 @@ uint32_t validate_components(Protocol *protocol, uint32_t surface_catalog) {
         }
         edges += kind == records_kind_children ? edge_count(protocol, place) : 0;
     }
-    return check_edges(protocol, edges);
+    uint32_t code = check_edges(protocol, edges);
+    return code != 0 ? code : graph_check(protocol);
 }

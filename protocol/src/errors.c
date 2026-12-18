@@ -155,3 +155,28 @@ uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *
     }
     return report(protocol, code, message);
 }
+
+static void result_component(ProtocolResult *result, const ProtocolPlace *place) {
+    static const uint8_t prefix[] = "/components";
+    result->path_length = 0;
+    result_bytes(result, prefix, sizeof prefix - 1);
+    if (place->index != RECORDS_NONE) {
+        result_index(result, place->index);
+        return;
+    }
+    result_byte(result, '/');
+    result_bytes(result, place->component.bytes, place->component.length);
+}
+
+uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place) {
+    ProtocolResult *result = &protocol->message.result;
+    result_component(result, place);
+    if (place->key.length > 0) {
+        result_byte(result, '/');
+        result_bytes(result, place->key.bytes, place->key.length);
+    }
+    if (place->item != RECORDS_NONE) {
+        result_index(result, place->item);
+    }
+    return report(protocol, code, message);
+}

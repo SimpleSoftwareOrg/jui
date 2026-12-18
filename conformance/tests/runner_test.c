@@ -8,7 +8,7 @@ static ConformanceVerdict verdict;
 static const char *const names[] = {"Text", "Column", NULL};
 static const char *const text_required[] = {"text", NULL};
 static const char *const *const required[] = {text_required, NULL, NULL};
-static const ProtocolCatalog catalogs[] = {{"basic", names, required, 2}};
+static const ProtocolCatalog catalogs[] = {{"basic", names, required, 2, NULL, NULL}};
 
 static const char *const create[] = {
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"dataModel\":{\"n\":1},\"components\":["

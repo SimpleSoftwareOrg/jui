@@ -26,7 +26,9 @@ enum {
     protocol_property_cap = 256,
     protocol_frame_cap = json_depth_cap + 1,
     protocol_special_count = 4,
-    protocol_limb_cap = 96
+    protocol_limb_cap = 96,
+    protocol_depth_cap = 50,
+    protocol_walk_cap = protocol_depth_cap + 2
 };
 
 typedef struct {
@@ -34,6 +36,8 @@ typedef struct {
     const char *const *component_names;
     const char *const *const *required_properties;
     uint32_t component_count;
+    const char *const *const *allowed_parents;
+    const char *const *const *allowed_children;
 } ProtocolCatalog;
 
 typedef struct {
@@ -216,6 +220,23 @@ typedef struct {
 } ProtocolTree;
 
 typedef struct {
+    uint8_t member[records_cap_component];
+    uint8_t visit[records_cap_component];
+    uint8_t catalog[records_cap_component];
+    uint16_t type[records_cap_component];
+    uint16_t batch[records_cap_component];
+    uint32_t place[records_cap_component];
+    uint16_t first[records_cap_component];
+    uint16_t count[records_cap_component];
+    uint16_t targets[protocol_edge_cap];
+    uint16_t stack[protocol_walk_cap];
+    uint16_t cursor[protocol_walk_cap];
+    uint32_t used;
+    uint32_t root;
+    uint32_t height;
+} ProtocolGraph;
+
+typedef struct {
     uint32_t lengths[protocol_frame_cap + 1];
     uint32_t positions[protocol_frame_cap + 1];
     uint32_t depth;
@@ -239,6 +260,7 @@ typedef struct {
     RecordsOp scratch[records_cap_program_ops];
     ProtocolTree tree;
     ProtocolWalk walk;
+    ProtocolGraph graph;
     uint32_t limbs[protocol_limb_cap];
     uint8_t flat[protocol_flat_path_cap];
     ProtocolOutbox outbox;

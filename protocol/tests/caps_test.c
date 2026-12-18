@@ -11,7 +11,7 @@ static Capture capture;
 static const char *const basic_names[] = {"Text", "Button", "Column", NULL};
 static const char *const text_required[] = {"text", NULL};
 static const char *const *const basic_required[] = {text_required, NULL, NULL};
-static const ProtocolCatalog basic = {"basic", basic_names, basic_required, 3};
+static const ProtocolCatalog basic = {"basic", basic_names, basic_required, 3, NULL, NULL};
 
 static void run(bool strict, const char *input, Capture *into) {
     harness_open(&protocol, strict, NULL, 0);

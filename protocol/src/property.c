@@ -65,9 +65,6 @@ static uint32_t reference_slot(Protocol *protocol, const ProtocolText *text, uin
     if (text->length > protocol_id_cap) {
         return protocol_fail(protocol, records_code_validation_failed, "Child reference exceeds the atom caps");
     }
-    if (protocol->strict && !text_identifier(text)) {
-        return protocol_fail(protocol, records_code_validation_failed, "Child reference must be a UAX #31 identifier");
-    }
     return component_intern(protocol, text, slot);
 }
 

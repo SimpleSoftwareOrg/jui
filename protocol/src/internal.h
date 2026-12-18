@@ -99,6 +99,12 @@ typedef struct {
 } ProtocolError;
 
 typedef struct {
+    uint32_t index;
+    ProtocolText component;
+    ProtocolText key;
+    uint32_t item;
+} ProtocolPlace;
+typedef struct {
     uint8_t *bytes;
     uint32_t capacity;
     uint32_t used;
@@ -226,6 +232,7 @@ bool name_set(ProtocolName *name, const ProtocolText *text);
 uint32_t protocol_fail(Protocol *protocol, uint32_t code, const char *message);
 uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *path);
 uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field);
+uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place);
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 bool json_room(Protocol *protocol, uint32_t needed);
 bool json_error_text(Protocol *protocol, const ProtocolError *error);
@@ -268,6 +275,8 @@ uint32_t data_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *e
 
 uint32_t commit_message(Protocol *protocol);
 uint32_t validate_components(Protocol *protocol, uint32_t surface_catalog);
+uint32_t graph_check(Protocol *protocol);
+uint32_t composition_check(Protocol *protocol);
 void patch_records(Protocol *protocol);
 void apply_components(Protocol *protocol);
 uint32_t commit_data(Protocol *protocol);

@@ -9,7 +9,7 @@ static Model model;
 
 static const char *const basic_names[] = {"Text", "Column", "List", NULL};
 static const char *const *const basic_required[] = {NULL, NULL, NULL, NULL};
-static const ProtocolCatalog basic = {"basic", basic_names, basic_required, 3};
+static const ProtocolCatalog basic = {"basic", basic_names, basic_required, 3, NULL, NULL};
 
 static void drain(void) {
     uint32_t length = 0;

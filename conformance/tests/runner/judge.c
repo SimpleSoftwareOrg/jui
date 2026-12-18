@@ -3,7 +3,7 @@
 
 #include "conformance/tests/runner/internal.h"
 
-enum { category_count = 7, category_codes_cap = 7 };
+enum { category_count = 7, category_codes_cap = 9 };
 
 typedef struct {
     const char *category;
@@ -12,7 +12,8 @@ typedef struct {
 
 static const CategoryCodes category_table[category_count] = {
     {"ValidationError",
-     {"VALIDATION_FAILED", "UNALLOWED_PARENT", "UNALLOWED_CHILD", "INVALID_RESERVED_KEY", "INVALID_FUNCTION_CALL", "UNKNOWN_FUNCTION", NULL}},
+     {"VALIDATION_FAILED", "UNALLOWED_PARENT", "UNALLOWED_CHILD", "INVALID_RESERVED_KEY", "INVALID_FUNCTION_CALL", "UNKNOWN_FUNCTION",
+      "INTEGRITY_ERROR", "RECURSION_LIMIT_EXCEEDED", NULL}},
     {"CatalogError", {"CATALOG_NOT_FOUND", "CATALOG_ERROR", NULL}},
     {"IntegrityError", {"INTEGRITY_ERROR", "RECURSION_LIMIT_EXCEEDED", NULL}},
     {"RecursionError", {"RECURSION_LIMIT_EXCEEDED", NULL}},

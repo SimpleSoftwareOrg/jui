@@ -100,11 +100,19 @@ def required_properties(schema):
     return found
 
 
+def composition(schema, key):
+    value = schema.get(key) if isinstance(schema, dict) else None
+    return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []
+
+
 def catalog_components(components):
     if isinstance(components, dict):
-        return [(name, required_properties(schema)) for name, schema in components.items()]
+        return [
+            (name, required_properties(schema), composition(schema, "allowedParents"), composition(schema, "allowedChildren"))
+            for name, schema in components.items()
+        ]
     if isinstance(components, list):
-        return [(item, []) if isinstance(item, str) else (item.get("name"), []) for item in components]
+        return [(item, [], [], []) if isinstance(item, str) else (item.get("name"), [], [], []) for item in components]
     return []
 
 
@@ -141,6 +149,8 @@ class CatalogSet:
         for alias in BASIC_ALIASES:
             registry[alias] = self.basic(alias, "0.9" if alias == "standard" else "1.0")
         single = case.get("catalog")
+        if isinstance(single, dict) and isinstance(single.get("catalogSchema"), dict):
+            single = {**single["catalogSchema"], "protocolVersion": single.get("protocolVersion")}
         if isinstance(single, dict) and ("components" in single or "catalogId" in single):
             catalog_id = single.get("catalogId") or f"catalog-{case.get('name')}"
             registry[catalog_id] = self.inline(single, catalog_id, version)
@@ -293,6 +303,10 @@ def build_data_case(case):
 def strict_for(case):
     if "strictMode" in case:
         return bool(case["strictMode"])
+    allowances = ("allowOrphanComponents", "allowDanglingReferences", "allowMissingRoot")
+    config = case.get("validationConfig")
+    if isinstance(config, dict) and not any(config.get(key) for key in allowances):
+        return True
     return case["action"] == "validate"
 
 
@@ -351,14 +365,21 @@ class Emitter:
     def catalog_entry(self, catalog):
         key = to_json(catalog)
         if key not in self.catalog_names:
-            names = self.string_array([name for name, _ in catalog["components"]])
-            required = [self.string_array(props) for _, props in catalog["components"]]
-            required_name = self.name("required")
-            body = "".join(item + ", " for item in required)
-            self.lines.append(f"static const char *const *const {required_name}[] = {{{body}NULL}};")
-            self.catalog_names[key] = (names, required_name, len(catalog["components"]))
-        names, required_name, count = self.catalog_names[key]
-        return f"{{{c_string(catalog['id'])}, {names}, {required_name}, {count}}}"
+            components = catalog["components"]
+            names = self.string_array([component[0] for component in components])
+            required_name = self.table("required", [component[1] for component in components], True)
+            parents = self.table("parents", [component[2] for component in components], False)
+            children = self.table("children", [component[3] for component in components], False)
+            self.catalog_names[key] = f"{names}, {required_name}, {len(components)}, {parents}, {children}"
+        return f"{{{c_string(catalog['id'])}, {self.catalog_names[key]}}}"
+
+    def table(self, prefix, lists, always):
+        if not always and not any(lists):
+            return "NULL"
+        name = self.name(prefix)
+        body = "".join((self.string_array(items) if items or always else "NULL") + ", " for items in lists)
+        self.lines.append(f"static const char *const *const {name}[] = {{{body}NULL}};")
+        return name
 
     def catalogs(self, catalogs):
         if not catalogs:
