@@ -15,7 +15,7 @@ static bool is_container(const JuiData *data, uint32_t node) {
 
 static JuiDataStatus attach_new(JuiData *data, uint32_t container, JuiBytes segment, uint32_t node) {
     if (data->kind[container] == jui_kind_array) {
-        if (!path_index_below(segment, &data->slot[node], tree_index_limit(data, container))) {
+        if (!path_index(segment, &data->slot[node])) {
             return jui_data_invalid;
         }
         tree_insert(data, container, node);
@@ -184,7 +184,6 @@ static uint32_t scalar_node(JuiData *data, const JuiScalar *value, JuiDataStatus
     }
     data->number[node] = value->number;
     data->number[node].mantissa = value->kind == jui_kind_bool ? (value->flag ? 1 : 0) : value->number.mantissa;
-    data->count[node] = value->kind == jui_kind_array ? jui_data_declared(data, node) : 0;
     if (value->kind == jui_kind_string && !tree_set_text(data, node, value->text)) {
         tree_free(data, node);
         *status = jui_data_full;

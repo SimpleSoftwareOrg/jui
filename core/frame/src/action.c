@@ -22,44 +22,26 @@ static void fill(JuiEngine *engine, RecordsAction *record, uint32_t row, uint32_
     record->payload = records_writer_tail(&engine->writer, engine->payload, length);
 }
 
-static void keep_digest(JuiEngine *engine) {
-    if (engine->action_count < jui_action_digest_cap) {
-        engine->action_digest[engine->action_count] = engine->frame.digest;
-    }
-    engine->action_count++;
-}
-
-bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length) {
-    RecordsAction *record = length > 0 ? records_writer_start(&engine->writer, records_kind_action, engine->input_cause) : 0;
-    if (record == 0) {
-        return false;
-    }
-    fill(engine, record, row, length);
-    if (records_writer_finish(&engine->writer) == 0) {
-        return false;
-    }
-    keep_digest(engine);
-    return true;
-}
-
 void sdk_action(SdkNode node, uint32_t slot) {
     if (!context_node(node)) {
         return;
     }
     JuiEngine *engine = context_engine();
+    uint32_t row = engine->frame.row[node];
     uint32_t length = payload_of(engine, node, slot);
-    if (!jui_frame_send(engine, engine->frame.row[node], length)) {
+    RecordsAction *record = length > 0 ? records_writer_start(&engine->writer, records_kind_action, engine->input_cause) : 0;
+    if (record == 0) {
+        engine->frame.refused++;
+        return;
+    }
+    fill(engine, record, row, length);
+    if (records_writer_finish(&engine->writer) == 0) {
         engine->frame.refused++;
     }
 }
 
-uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index) {
-    return index < engine->action_count && index < jui_action_digest_cap ? engine->action_digest[index] : 0;
-}
-
 void jui_engine_outbox_clear(JuiEngine *engine) {
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, engine->writer.sequence);
-    engine->action_count = 0;
 }
 
 JuiBytes jui_engine_outbox(const JuiEngine *engine) {

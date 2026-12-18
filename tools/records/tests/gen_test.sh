@@ -20,7 +20,7 @@ copy fresh
 "$gen" "$work/fresh" || fail "the real table does not generate"
 cmp -s "$work/fresh/records/records.h" "$root/records/records.h" || fail "records/records.h is stale: run tools/records/gen.sh"
 cmp -s "$work/fresh/records/src/layouts.c" "$root/records/src/layouts.c" || fail "records/src/layouts.c is stale: run tools/records/gen.sh"
-cmp -s "$work/fresh/platform/web/js/records_layout.js" "$root/platform/web/js/records_layout.js" || fail "records_layout.js is stale: run tools/records/gen.sh"
+cmp -s "$work/fresh/platform/web/protocol/records_layout.js" "$root/platform/web/protocol/records_layout.js" || fail "records_layout.js is stale: run tools/records/gen.sh"
 
 copy renamed
 sed -i 's/^field\tframe\tu32\treserved$/field\tframe\tu32\tspare/' "$work/renamed/records/records.tsv"
@@ -50,6 +50,5 @@ refused twice 's/^field\tframe\tu32\treserved$/field\tframe\tu32\tframe/'
 refused short_field 's/^field\tframe\tu32\treserved$/field\tframe\tu32\tre/'
 refused kind_gap 's/^kind\tframe\t17\tplatform$/kind\tframe\t18\tplatform/'
 
-node "$here/web_records_test.mjs" > /dev/null || fail "platform/web/js/records.js does not write the table's layout"
 [ "$failures" = 0 ] || exit 1
 echo "gen_test: the generated files are current, the hash follows the layout, 6 bad tables refused"

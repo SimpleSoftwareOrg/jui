@@ -170,7 +170,6 @@ void jui_engine_init(JuiEngine *engine) {
     engine->scale = jui_scale_unit;
     engine->wall = 0;
     engine->input_cause = 0;
-    window_reset(engine);
 }
 
 void jui_engine_frame(JuiEngine *engine) {
@@ -178,6 +177,5 @@ void jui_engine_frame(JuiEngine *engine) {
     build_frame(engine);
     passes_run(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);
-    window_report(engine);
     jui_tables_clean(&engine->tables);
 }

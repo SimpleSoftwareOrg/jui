@@ -11,7 +11,6 @@ c_library(
         "src/packages.c",
         "src/passes.c",
         "src/property.c",
-        "src/window.c",
     ],
     headers = ["engine.h"],
     deps = [
@@ -40,18 +39,6 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/packages_test.c",
-    ],
-    deps = [
-        ":engine",
-        "//core/host:text",
-    ],
-)
-
-c_test(
-    name = "window_test",
-    srcs = [
-        "tests/kit.c",
-        "tests/window_test.c",
     ],
     deps = [
         ":engine",

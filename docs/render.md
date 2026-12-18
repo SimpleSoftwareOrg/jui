@@ -1,0 +1,23 @@
+# Render primitives
+
+*render lane · the display list beyond boxes, shadows, glyphs and images*
+
+Every primitive is one or more 88-byte instances of the same quad pipeline (`render/render.h`), shaded the same way by `quad.wgsl`
+(WebGPU, and Vulkan through naga's `quad.spv`) and by `render/shade` for the CPU rasteriser. Positions are subpixels (64 per pixel) and
+move with `render_list_shift`; every instance takes the clip that is current when it is added.
+
+| Call | Instances | Notes |
+|---|---|---|
+| `render_list_stroke(list, path, style)` | one `segment` (kind 4) per edge | `width`, `cap` (butt, round, square), `join` (miter with limit 4, then bevel; round; bevel), `dash`/`gap`/`phase` (0: solid; caps apply to dashes). Joints split the overlap on the bisector exactly, so a translucent stroke is not darker at its corners. Repeated points are skipped |
+| `render_list_fill(list, path, paint)` | trapezoids (kind 5) | even-odd, up to `render_fill_points` (32) points, self-crossing allowed. Strips split at every vertex and crossing; only the outermost vertical sides are anti-aliased |
+| `render_list_area(list, line, baseline, paint)` | one trapezoid per step | the area between an x-increasing line and a baseline, split where the line crosses it (area charts) |
+| `render_list_trapezoid(list, trapezoid, paint)` | one trapezoid | `sides` picks which vertical sides are anti-aliased |
+| `render_list_arc(list, style)` | one `arc` (kind 6) | `start` and `sweep` in 1/65536 turn, clockwise on screen from 3 o'clock; `inner` 0 is a sector, else a ring; a full turn is a circle or ring |
+| `render_list_scrim(list, colour)` | one box | the whole surface, whatever the shift |
+| `render_list_elevation(list, area, radius, level, colour)` | two shadows | ambient (sigma `level`, half the alpha) and key (sigma and drop `level / 2`); the shadow integral is within 0.6/255 of the exact one up to sigma 48 |
+| `render_list_push_clip(list, area)`, `render_list_push_layer(list)`, `render_list_pop_clip(list)` | none | a clip stack of `render_clip_depth` (8) levels. `push_clip` narrows; `push_layer` starts an overlay at the whole surface; `render_list_clip` then works inside the top level. Too deep: refused |
+
+`struct render_paint` is a solid colour (`render_paint_solid`) or a linear gradient from `from` at `start` to `toward` at `end`.
+
+The scenes `strokes`, `fills`, `arcs` and `overlay` (`render/scenes`) pin list and CPU frame digests; `platform/linux/vulkan/build.sh plain`
+draws every scene on lavapipe within 2 of the CPU raster with no validation message.

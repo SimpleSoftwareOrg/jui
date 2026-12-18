@@ -53,7 +53,7 @@ uint32_t tree_step(const JuiData *data, uint32_t node, JuiBytes segment) {
     if (data->kind[node] == jui_kind_object) {
         return member_by_segment(data, node, segment);
     }
-    if (data->kind[node] == jui_kind_array && path_index_below(segment, &index, tree_index_limit(data, node))) {
+    if (data->kind[node] == jui_kind_array && path_index(segment, &index)) {
         return tree_element(data, node, index);
     }
     return jui_data_none;
@@ -122,18 +122,6 @@ uint32_t jui_data_item(const JuiData *data, uint32_t node, uint32_t index) {
         current = data->next[current];
     }
     return current;
-}
-
-uint32_t jui_data_declared(const JuiData *data, uint32_t node) {
-    if (jui_data_kind(data, node) != jui_kind_array || data->number[node].scale > jui_data_length_cap) {
-        return 0;
-    }
-    return data->number[node].scale;
-}
-
-uint32_t tree_index_limit(const JuiData *data, uint32_t array) {
-    uint32_t declared = jui_data_declared(data, array);
-    return declared > jui_data_index_limit ? declared - 1 : jui_data_index_limit;
 }
 
 uint32_t jui_data_nodes_used(const JuiData *data) {

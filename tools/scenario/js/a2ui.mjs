@@ -220,7 +220,7 @@ export class Compiler {
       this.emit('data_delete', { surface, flags: 0, path });
       return;
     }
-    const pending = body.juiWindow ? this.windowWrites(surface, path, body) : [[path, body.value]];
+    const pending = [[path, body.value]];
     while (pending.length > 0) {
       const [at, value] = pending.shift();
       this.emit('data_write', { surface, flags: 0, ...this.dataValue(value), path: at });
@@ -228,12 +228,6 @@ export class Compiler {
         for (const [key, item] of Object.entries(value)) pending.push([`${at}/${escapePointer(key)}`, item]);
       }
     }
-  }
-
-  windowWrites(surface, path, body) {
-    const { offset = 0, length } = body.juiWindow;
-    this.emit('data_write', { surface, flags: 0, value: this.table.enums.value_array, number: length, path });
-    return (body.value ?? []).map((item, index) => [`${path}/${offset + index}`, item]);
   }
 
   dataValue(value) {

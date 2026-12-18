@@ -1,4 +1,4 @@
-#include "render/render.h"
+#include "render/src/internal.h"
 
 static const uint64_t digest_basis = 14695981039346656037u;
 static const uint64_t digest_prime = 1099511628211u;
@@ -7,21 +7,33 @@ static const int32_t shadow_reach = 3;
 static const int32_t halves = 2;
 static const uint8_t opaque = 255;
 
-static float pixels_of(int32_t subpixels) {
+float list_pixels(int32_t subpixels) {
     return (float)subpixels * subpixel_scale;
 }
 
-static void set_vector(float *vector, const float *values) {
+static float pixels_of(int32_t subpixels) {
+    return list_pixels(subpixels);
+}
+
+void list_set_vector(float *vector, const float *values) {
     for (uint32_t index = 0; index < render_vector_size; index++) {
         vector[index] = values[index];
     }
 }
 
-static void set_colour(uint8_t *target, struct render_colour colour) {
+static void set_vector(float *vector, const float *values) {
+    list_set_vector(vector, values);
+}
+
+void list_set_colour(uint8_t *target, struct render_colour colour) {
     target[render_red] = colour.red;
     target[render_green] = colour.green;
     target[render_blue] = colour.blue;
     target[render_alpha] = colour.alpha;
+}
+
+static void set_colour(uint8_t *target, struct render_colour colour) {
+    list_set_colour(target, colour);
 }
 
 static void set_rect(float *vector, const struct render_area *area) {
@@ -34,16 +46,28 @@ static void set_params(float *vector, enum render_kind kind, float border, float
     set_vector(vector, values);
 }
 
-void render_list_clip(struct render_list *list, const struct render_area *area) {
-    if (area == NULL) {
-        const float whole[render_vector_size] = {0.0f, 0.0f, (float)list->surface.width, (float)list->surface.height};
-        set_vector(list->clip, whole);
-        return;
-    }
+void list_whole_surface(const struct render_list *list, float *vector) {
+    const float whole[render_vector_size] = {0.0f, 0.0f, (float)list->surface.width, (float)list->surface.height};
+    set_vector(vector, whole);
+}
+
+void list_clip_vector(const struct render_area *area, float *vector) {
     float left = pixels_of(area->left);
     float top = pixels_of(area->top);
     const float part[render_vector_size] = {left, top, left + pixels_of(area->width), top + pixels_of(area->height)};
-    set_vector(list->clip, part);
+    set_vector(vector, part);
+}
+
+void render_list_clip(struct render_list *list, const struct render_area *area) {
+    if (list->depth > 0 && list->depth <= render_clip_depth) {
+        list_clip_within(list, area, list->levels[list->depth - 1].base);
+        return;
+    }
+    if (area == NULL) {
+        list_whole_surface(list, list->clip);
+        return;
+    }
+    list_clip_vector(area, list->clip);
 }
 
 void render_list_shift(struct render_list *list, int32_t left, int32_t top) {
@@ -74,12 +98,13 @@ void render_list_reset(struct render_list *list, struct render_instance *storage
     list->capacity = capacity;
     list->refused = 0;
     list->surface = *surface;
+    list->depth = 0;
     render_list_shift(list, 0, 0);
     render_list_clip(list, NULL);
 }
 
-static struct render_instance *next_instance(struct render_list *list, const struct render_area *area) {
-    if (area->width <= 0 || area->height <= 0) {
+struct render_instance *list_take(struct render_list *list, const float *rect) {
+    if (!(rect[render_width] > 0.0f) || !(rect[render_height] > 0.0f)) {
         return NULL;
     }
     if (list->count >= list->capacity) {
@@ -89,10 +114,23 @@ static struct render_instance *next_instance(struct render_list *list, const str
     struct render_instance *instance = &list->items[list->count];
     list->count++;
     *instance = (struct render_instance){0};
-    struct render_area shifted = {area->left + list->shift_left, area->top + list->shift_top, area->width, area->height};
-    set_rect(instance->rect, &shifted);
+    set_vector(instance->rect, rect);
     set_vector(instance->clip, list->clip);
     return instance;
+}
+
+struct render_instance *list_next(struct render_list *list, const struct render_area *area) {
+    if (area->width <= 0 || area->height <= 0) {
+        return NULL;
+    }
+    struct render_area shifted = {area->left + list->shift_left, area->top + list->shift_top, area->width, area->height};
+    float rect[render_vector_size];
+    set_rect(rect, &shifted);
+    return list_take(list, rect);
+}
+
+static struct render_instance *next_instance(struct render_list *list, const struct render_area *area) {
+    return list_next(list, area);
 }
 
 static float clamped_radius(int32_t radius, const struct render_area *area) {
@@ -139,7 +177,8 @@ bool render_list_shadow(struct render_list *list, const struct render_area *area
     const float radii[render_vector_size] = {radius, radius, radius, radius};
     set_vector(instance->radii, radii);
     set_params(instance->params, render_kind_shadow, 0.0f, pixels_of(style->sigma));
-    set_rect(instance->extra, area);
+    struct render_area shape = {area->left + list->shift_left, area->top + list->shift_top, area->width, area->height};
+    set_rect(instance->extra, &shape);
     set_colour(instance->fill, style->colour);
     set_colour(instance->edge, style->colour);
     return true;

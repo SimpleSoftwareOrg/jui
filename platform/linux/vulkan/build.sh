@@ -33,7 +33,7 @@ spirv_header() { # spirv_header DIRECTORY
     { line = "   "; for (i = 1; i <= NF; i++) line = line " 0x" $i "u,"; print line } END { print "};" }' > "$1/quad_spirv.h"
 }
 
-sources=("$root/render/src/list.c" "$root/render/shade/src/"*.c "$root/render/raster/src/raster.c" "$root/render/scenes/tests/atlas.c" "$root/render/scenes/tests/scenes.c"
+sources=("$root/render/src/"*.c "$root/render/shade/src/"*.c "$root/render/raster/src/raster.c" "$root/render/scenes/tests/atlas.c" "$root/render/scenes/tests/scenes.c"
   "$here/src/device.c" "$here/src/resources.c" "$here/src/pipeline.c" "$here/src/frame.c" "$here/tests/golden.c")
 flags=(-std=c17 -O2 -ffp-contract=off -Wall -Wextra -Werror -Wno-unused-parameter -I "$root" -I "$here" -I "$here/src" -I "$out/gen")
 lavapipe="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2> /dev/null | head -n 1)"

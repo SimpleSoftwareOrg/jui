@@ -57,7 +57,7 @@ protocols
 font_header
 vulkan_include="${VULKAN_INCLUDE:-$(JUI_RENDER_CACHE="$cache" "$here/vulkan/build.sh" headers)}"
 "$here/vulkan/build.sh" spirv "$out/gen"
-sources=("$root/render/src/list.c" "$root/render/shade/src/"*.c "$root/render/raster/src/raster.c" "$root/text/"*/src/*.c
+sources=("$root/render/src/"*.c "$root/render/shade/src/"*.c "$root/render/raster/src/raster.c" "$root/text/"*/src/*.c
   "$here/wayland/src/"*.c "$here/app/src/"*.c "$here/vulkan/src/device.c" "$here/vulkan/src/resources.c" "$here/vulkan/src/pipeline.c"
   "$here/vulkan/src/frame.c" "$here/vulkan/src/variant_plain.c")
 "${CC:-clang}" -std=c17 -O2 -ffp-contract=off -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings -I "$root" -I "$here/wayland" -I "$here/wayland/src" \
