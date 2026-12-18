@@ -1,0 +1,129 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "platform/android/input/input.h"
+
+enum android_keycodes {
+    keycode_enter = 66,
+    keycode_del = 67,
+    keycode_forward_del = 112,
+    keycode_dpad_left = 21,
+    keycode_f1 = 131,
+    keycode_f12 = 142,
+    keycode_a = 29,
+    keycode_z = 54,
+    keycode_digit_seven = 14,
+    keycode_space = 62,
+    keycode_comma = 55,
+    keycode_volume_up = 24
+};
+
+static struct input_inbox inbox;
+
+static bool first_record(uint32_t kind, void *out, size_t size) {
+    uint32_t used = input_inbox_used(&inbox);
+    uint32_t offset = 0;
+    while (offset < used) {
+        uint32_t length = records_check(inbox.bytes + offset, used - offset);
+        RecordsHeader header;
+        memcpy(&header, inbox.bytes + offset, sizeof header);
+        if (length == 0 || header.kind == kind) {
+            memcpy(out, inbox.bytes + offset, size);
+            return length != 0;
+        }
+        offset += length;
+    }
+    return false;
+}
+
+static void named_keys_follow_the_shared_table(ctest_t *test) {
+    CHECK_EQ_U64(test, input_key_code(keycode_enter, 0), records_key_named_base);
+    CHECK_EQ_U64(test, input_key_code(keycode_del, 0), records_key_named_base + 1u);
+    CHECK_EQ_U64(test, input_key_code(keycode_forward_del, 0), records_key_named_base + 2u);
+    CHECK_EQ_U64(test, input_key_code(keycode_dpad_left, 0), records_key_named_base + 5u);
+    CHECK_EQ_U64(test, input_key_code(keycode_f1, 0), records_key_named_base + 20u);
+    CHECK_EQ_U64(test, input_key_code(keycode_f12, 0), records_key_named_base + 31u);
+}
+
+static void letters_follow_shift_and_caps_lock(ctest_t *test) {
+    CHECK_EQ_U64(test, input_key_code(keycode_a, 0), 'a');
+    CHECK_EQ_U64(test, input_key_code(keycode_z, input_meta_shift), 'Z');
+    CHECK_EQ_U64(test, input_key_code(keycode_a, input_meta_caps_lock), 'A');
+    CHECK_EQ_U64(test, input_key_code(keycode_a, input_meta_caps_lock | input_meta_shift), 'a');
+}
+
+static void digits_and_punctuation_are_unshifted_only(ctest_t *test) {
+    CHECK_EQ_U64(test, input_key_code(keycode_digit_seven, 0), '7');
+    CHECK_EQ_U64(test, input_key_code(keycode_space, 0), ' ');
+    CHECK_EQ_U64(test, input_key_code(keycode_comma, 0), ',');
+    CHECK_EQ_U64(test, input_key_code(keycode_digit_seven, input_meta_shift), input_unidentified);
+    CHECK_EQ_U64(test, input_key_code(keycode_volume_up, 0), input_unidentified);
+}
+
+static void modifiers_map_every_meta_bit(ctest_t *test) {
+    uint32_t meta = input_meta_shift | input_meta_alt | input_meta_control | input_meta_meta | input_meta_caps_lock;
+    CHECK_EQ_U64(test, input_modifiers(meta), records_modifier_shift | records_modifier_control | records_modifier_alt | records_modifier_meta);
+    CHECK_EQ_U64(test, input_modifiers(input_meta_caps_lock), 0);
+}
+
+static void motion_actions_become_phases(ctest_t *test) {
+    CHECK_EQ_U64(test, input_pointer_phase(input_action_down), records_pointer_down);
+    CHECK_EQ_U64(test, input_pointer_phase(input_action_pointer_up), records_pointer_up);
+    CHECK_EQ_U64(test, input_pointer_phase(input_action_hover_move), records_pointer_move);
+    CHECK_EQ_U64(test, input_pointer_phase(input_action_scroll), records_pointer_scroll);
+    CHECK_EQ_U64(test, input_pointer_phase(input_action_outside), records_pointer_cancel);
+}
+
+static void pointer_record_carries_subpixels(ctest_t *test) {
+    input_inbox_reset(&inbox, 7);
+    struct input_pointer pointer = {1234, input_action_down, 2, 10.5f, 20.25f, 0.0f, -1.0f, 1, input_meta_shift};
+    CHECK(test, input_write_pointer(&inbox, &pointer));
+    RecordsPointer record;
+    CHECK(test, first_record(records_kind_pointer, &record, sizeof record));
+    CHECK(test, record.pos_x == 672 && record.pos_y == 1296 && record.delta_y == -64);
+    CHECK(test, record.header.sequence == 7 && record.phase == records_pointer_down && record.pointer == 2);
+    CHECK(test, record.modifiers == records_modifier_shift && record.time == 1234);
+}
+
+static void key_record_carries_code_and_repeat(ctest_t *test) {
+    input_inbox_reset(&inbox, 0);
+    struct input_key key = {99, true, keycode_a, input_meta_shift, 3};
+    CHECK(test, input_write_key(&inbox, &key));
+    RecordsKey record;
+    CHECK(test, first_record(records_kind_key, &record, sizeof record));
+    CHECK(test, record.code == 'A' && record.phase == records_key_down);
+    CHECK(test, record.flags == input_key_repeated && record.modifiers == records_modifier_shift);
+}
+
+static void viewport_scale_follows_density(ctest_t *test) {
+    input_inbox_reset(&inbox, 0);
+    struct input_viewport viewport = {5, 1080, 2400, 420};
+    CHECK(test, input_write_viewport(&inbox, &viewport));
+    RecordsViewport record;
+    CHECK(test, first_record(records_kind_viewport, &record, sizeof record));
+    CHECK(test, record.width == 1080 && record.height == 2400 && record.scale == 2688);
+    struct input_viewport unknown = {5, 10, 10, 0};
+    CHECK(test, input_write_viewport(&inbox, &unknown));
+}
+
+static void full_inbox_drops_and_recovers(ctest_t *test) {
+    input_inbox_reset(&inbox, 0);
+    struct input_key key = {1, false, keycode_enter, 0, 0};
+    uint32_t written = 0;
+    while (input_write_key(&inbox, &key)) {
+        written++;
+    }
+    CHECK(test, written > 0 && inbox.dropped == 1);
+    input_inbox_reset(&inbox, inbox.sequence);
+    CHECK(test, input_write_key(&inbox, &key));
+    CHECK_EQ_U64(test, inbox.sequence, written + 1u);
+}
+
+CTEST_SUITE("input", {"named_keys_follow_the_shared_table", named_keys_follow_the_shared_table},
+            {"letters_follow_shift_and_caps_lock", letters_follow_shift_and_caps_lock},
+            {"digits_and_punctuation_are_unshifted_only", digits_and_punctuation_are_unshifted_only},
+            {"modifiers_map_every_meta_bit", modifiers_map_every_meta_bit}, {"motion_actions_become_phases", motion_actions_become_phases},
+            {"pointer_record_carries_subpixels", pointer_record_carries_subpixels},
+            {"key_record_carries_code_and_repeat", key_record_carries_code_and_repeat},
+            {"viewport_scale_follows_density", viewport_scale_follows_density},
+            {"full_inbox_drops_and_recovers", full_inbox_drops_and_recovers})

@@ -171,6 +171,12 @@ jobs:
           platform/linux/build.sh
           platform/linux/smoke.sh
 
+      - name: The Android surface sequence, 1,000 rounds of leave, come back and rotate, under validation (platform/android/vulkan/host.sh)
+        env:
+          JUI_ANDROID_CACHE: ${{ runner.temp }}/android
+          VULKAN_INCLUDE: /usr/include
+        run: platform/android/vulkan/host.sh
+
   fonts:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

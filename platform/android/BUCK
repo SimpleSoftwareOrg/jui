@@ -1,9 +1,33 @@
-load("@gate//rules:c.bzl", "c_android_so")
+load("@gate//rules:c.bzl", "c_android_so", "c_apk")
 
 c_android_so(
     name = "jui",
-    srcs = ["src/entry.c"],
-    deps = ["//core:core"],
+    srcs = [
+        "src/activity.c",
+        "src/demo.c",
+        "src/events.c",
+        "src/note.c",
+        "src/present.c",
+        "src/thread.c",
+        "src/vulkan.c",
+    ],
+    deps = [
+        "//platform/android/input:input",
+        "//platform/android/lifecycle:lifecycle",
+        "//render:render",
+        "//render/raster:raster",
+        "//render/scenes:scenes",
+    ],
     exports = ["ANativeActivity_onCreate"],
-    system_libs = ["android"],
+    system_libs = ["android", "log"],
+)
+
+c_apk(
+    name = "jui_apk",
+    so = ":jui",
+    package = "dev.jui.gallery",
+    label = "JUI",
+    version_code = 1,
+    version_name = "0.2.0",
+    orientation = "unspecified",
 )
