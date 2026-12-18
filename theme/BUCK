@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "theme",
+    srcs = [
+        "src/ant_dark_comfortable.c",
+        "src/ant_light_comfortable.c",
+        "src/registry.c",
+        "src/theme.c",
+    ],
+    headers = ["theme.h", "theme_slots.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "theme_test", srcs = ["tests/theme_test.c"], deps = [":theme"])

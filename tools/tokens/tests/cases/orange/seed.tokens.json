@@ -1,0 +1,154 @@
+{
+  "$description": "Ant Design 6.7.4 seed tokens (MIT, ant-design/ant-design), as W3C DTCG 2025.10",
+  "color": {
+    "$type": "color",
+    "primary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          0.4,
+          0
+        ],
+        "alpha": 1,
+        "hex": "#ff6600"
+      }
+    },
+    "success": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3215686274509804,
+          0.7686274509803922,
+          0.10196078431372549
+        ],
+        "alpha": 1,
+        "hex": "#52c41a"
+      }
+    },
+    "warning": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9803921568627451,
+          0.6784313725490196,
+          0.0784313725490196
+        ],
+        "alpha": 1,
+        "hex": "#faad14"
+      }
+    },
+    "error": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          0.30196078431372547,
+          0.30980392156862746
+        ],
+        "alpha": 1,
+        "hex": "#ff4d4f"
+      }
+    },
+    "info": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          0.4,
+          0
+        ],
+        "alpha": 1,
+        "hex": "#ff6600"
+      }
+    }
+  },
+  "font": {
+    "size": {
+      "$type": "dimension",
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    }
+  },
+  "line": {
+    "width": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    }
+  },
+  "radius": {
+    "base": {
+      "$type": "dimension",
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "size": {
+    "unit": {
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "step": {
+      "$type": "number",
+      "$value": 4
+    },
+    "popupArrow": {
+      "$type": "dimension",
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    }
+  },
+  "control": {
+    "height": {
+      "$type": "dimension",
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
+    }
+  },
+  "motion": {
+    "unit": {
+      "$type": "duration",
+      "$value": {
+        "value": 0.1,
+        "unit": "s"
+      }
+    },
+    "base": {
+      "$type": "duration",
+      "$value": {
+        "value": 0,
+        "unit": "s"
+      }
+    }
+  },
+  "zIndex": {
+    "base": {
+      "$type": "number",
+      "$value": 0
+    },
+    "popupBase": {
+      "$type": "number",
+      "$value": 1000
+    }
+  },
+  "opacity": {
+    "loading": {
+      "$type": "number",
+      "$value": 0.65
+    }
+  }
+}
