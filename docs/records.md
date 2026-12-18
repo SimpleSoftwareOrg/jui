@@ -82,7 +82,8 @@ shared memory is a double fetch.
 power-of-two size, `head` and `tail` on their own 64-byte lines. The writer publishes a whole batch with one release store, or
 nothing. The reader copies into its private buffer first, checks there with `records_check` and takes whole records only; bytes
 that fail the check are dropped and counted. `protocol/thread` runs a `Protocol` between four rings: JSON in, records out, action
-records in, JSON out.
+records in, JSON out. On Linux, `platform/linux/transport` ([transport.md](transport.md)) runs a `Protocol` on the window's own
+thread instead, fed from the agent's socket.
 
 **Fuzzing.** `records/tests/records_fuzz.c` (`c_fuzz`, seeds in `records/tests/corpus/`) walks every record the check accepts. It
 reads every span, every child entry and every program operand, and traps if a reference leaves its record or program. ASan
