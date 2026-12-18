@@ -1,9 +1,8 @@
 // Runs the real core (//platform/web:jui) on WebGPU in this page: hands in the Ant fonts, replays a native scenario run's log (records
 // in, a frame where the native runner drew one) and returns each frame digest next to the native one, then the last frame's pixels
 // next to the native CPU raster golden. platform/web/tests/core/core_test.mjs writes the log as ops and judges the result.
-import { handFonts } from '../js/fonts.js';
 import { configure, createPipeline, encode, requestDevice } from '../js/gpu.js';
-import { createMemory, runCommands } from '../js/render_host.js';
+import { createMemory, handFonts, runCommands } from '../js/render_host.js';
 
 const params = new URLSearchParams(location.search);
 const acceptFailed = 0x80000000;

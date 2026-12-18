@@ -87,7 +87,7 @@ RAM; it holds one family whole: regular and strong in Latin, Cyrillic and Greek,
 | `jui_web_font_commit(file)` | after the copy: the core opens the face. 0 ok, 1 nothing reserved for `file`, 2 not a font the core can read |
 | `jui_web_font_clear()` | empties the window and the glyph atlas, for a theme of the other family; the driver then hands the new chunks |
 
-The driver does this in `js/fonts.js` when the page passes `fonts`, the URL of a manifest that `tools/fonts/web_fonts.sh OUT` writes
+The driver does this in `js/render_host.js` when the page passes `fonts`, the URL of a manifest that `tools/fonts/web_fonts.sh OUT` writes
 with the chunks (`files` in the core's file order, `families.noto` and `families.roboto` in hand-in order, `default`; `fontFamily`
 picks one). It starts right after `jui_web_start`, posts `{type: 'fonts', results}` and wakes a frame.
 

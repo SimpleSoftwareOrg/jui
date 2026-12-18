@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/fonts/web_fonts.sh OUT: copies the committed font chunks into OUT and writes OUT/fonts.json, the web driver's font manifest
-# (platform/web/js/fonts.js): `files` in the core's file order (faces.tsv rows, then the icon font, core/host/fonts.h), and per family the
+# (platform/web/js/render_host.js, handFonts): `files` in the core's file order (faces.tsv rows, then the icon font, core/host/fonts.h), and per family the
 # files to hand in, Latin regular and strong and the icons first. The chunk names carry their content hash, so OUT may be cached forever.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
