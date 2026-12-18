@@ -70,9 +70,34 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     JuiA11y *entry = &frame->a11y[frame->a11y_count];
     entry->node = node;
     entry->role = role;
+    entry->flags = 0;
     entry->text_offset = context_keep_text(name);
     entry->text_length = frame->text_used - entry->text_offset;
+    entry->value_offset = frame->text_used;
+    entry->value_length = 0;
     frame->a11y_count++;
+}
+
+static JuiA11y *a11y_of(JuiFrame *frame, SdkNode node) {
+    for (uint32_t i = frame->a11y_count; i > 0; i--) {
+        if (frame->a11y[i - 1].node == node) {
+            return &frame->a11y[i - 1];
+        }
+    }
+    return 0;
+}
+
+void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
+    JuiA11y *entry = context_node(node) ? a11y_of(&context_engine()->frame, node) : 0;
+    if (entry == 0) {
+        return;
+    }
+    entry->flags |= flags;
+    if (value_slot < sdk_slot_count) {
+        JuiFrame *frame = &context_engine()->frame;
+        entry->value_offset = context_keep_text(context_text(node, value_slot));
+        entry->value_length = frame->text_used - entry->value_offset;
+    }
 }
 
 static uint64_t mix(uint64_t hash, uint32_t word) {
@@ -103,7 +128,7 @@ uint64_t jui_frame_digest(const JuiFrame *frame) {
         hash = mix(mix(hash, frame->targets[i].rect.point), frame->targets[i].rect.size);
     }
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
-        hash = mix(mix(hash, frame->a11y[i].role), frame->a11y[i].text_length);
+        hash = mix(mix(mix(hash, frame->a11y[i].role), frame->a11y[i].flags), frame->a11y[i].text_length);
     }
     return hash;
 }

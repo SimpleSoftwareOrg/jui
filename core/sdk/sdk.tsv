@@ -76,6 +76,24 @@ enum	sdk_role	textbox	6
 enum	sdk_role	list	7
 enum	sdk_role	listitem	8
 enum	sdk_role	separator	9
+enum	sdk_a11y	disabled	1
+enum	sdk_a11y	checked	2
+enum	sdk_a11y	mixed	4
+enum	sdk_a11y	expanded	8
+enum	sdk_a11y	has_expanded	16
+enum	sdk_a11y	selected	32
+enum	sdk_a11y	has_selected	64
+enum	sdk_a11y	focused	128
+enum	sdk_a11y	focusable	256
+enum	sdk_a11y	read_only	512
+enum	sdk_a11y	required	1024
+enum	sdk_a11y	invalid	2048
+enum	sdk_a11y	busy	4096
+enum	sdk_a11y	hidden	8192
+enum	sdk_a11y	removed	16384
+enum	sdk_a11y	has_checked	32768
+enum	sdk_a11y	live_polite	65536
+enum	sdk_a11y	live_assertive	131072
 enum	sdk_event	press	0
 enum	sdk_event	release	1
 enum	sdk_event	key	2
@@ -162,4 +180,5 @@ fn	uint32_t	sdk_token	uint32_t token
 fn	void	sdk_focus	SdkNode node, SdkPoint point, SdkSize size
 fn	uint32_t	sdk_focused	SdkNode node
 fn	void	sdk_a11y	SdkNode node, uint32_t role, uint32_t slot
+fn	void	sdk_a11y_state	SdkNode node, uint32_t flags, uint32_t value_slot
 fn	void	sdk_action	SdkNode node, uint32_t slot

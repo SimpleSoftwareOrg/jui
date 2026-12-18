@@ -11,5 +11,6 @@ uint32_t jui_host_text_offset(JuiBytes text, uint32_t style, uint32_t index);
 uint32_t jui_host_text_index(JuiBytes text, uint32_t style, uint32_t offset);
 uint32_t jui_host_token(uint32_t token);
 bool jui_host_theme(uint32_t theme, uint32_t mode, uint32_t density);
+bool jui_host_preferences(uint32_t mode, uint32_t contrast, uint32_t motion, uint32_t text_scale);
 
 #endif

@@ -56,6 +56,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
 | a11y | `sdk_a11y(node, role, slot)` | the node's accessibility role (`sdk_role_*`) and the slot of its name |
+| | `sdk_a11y_state(node, flags, value_slot)` | after `sdk_a11y`: state flags (`sdk_a11y_*`: checked, disabled, expanded, live region...) and the slot of its value text (`sdk_slot_count`: none). The core adds `focusable`, `focused`, the rectangle, the parent and the order |
 | action | `sdk_action(node, slot)` | send the action in the slot (A2UI `event` or `functionCall`) with the digest of the frame the user saw |
 
 ## Package entry
@@ -84,6 +85,21 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 | `scroll` | the distance in pixels in the low 16 bits; a non-zero high half scrolls back. Unused scrolls go to the parent |
 
 Tab and back-tab move the focus between the `sdk_focus` targets in reading order (top, then left); they never reach a package.
+
+**Packages other than Basic.** A `catalog` record whose id is not Basic gives its catalog slot its own catalog index, and the
+core asks the driver for the package once (`jui_engine_wanted_catalog`; on the web the `host_catalog` command). Components of
+that catalog arrive by type index (`type`) and set properties by key index (`key`, the property slot); until a package is
+registered they lay out and draw as placeholders. `jui_engine_register(engine, package)` checks the ABI hash, that every
+component has `measure` and `paint`, and binds the package to every announced catalog whose hash (low 32 bits of the record's
+`catalog_hash`) equals the package's; status `jui_package_*` (0 ok, 1 slot, 2 ABI, 3 catalog, 4 bounds, 5 shape). On the web,
+`jui_web_package_register(slot, descriptor)` first checks that the descriptor and its component array lie inside the slot's
+window (`jui_core_windows`, `core/src/windows.c`). No window is assigned yet: the package build (J18) fills that table, and
+until it does every package is refused with 4.
+
+**Accessibility updates.** `core/a11y` turns each frame's entries into the update the web driver's `host_a11y` takes
+(docs/web-driver.md, "Accessibility"): ids stable across frames (from the component row and template item), parents, order,
+device-pixel rectangles, name and value; only new and changed nodes, removed ones with the `removed` flag. An update is at most
+4 KiB; what does not fit goes in the next frame (`jui_web_frame` answers bit 1, "again").
 
 ## Where it lives
 

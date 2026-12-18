@@ -7,4 +7,16 @@ void jui_engine_init(JuiEngine *engine);
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record);
 void jui_engine_frame(JuiEngine *engine);
 
+typedef enum {
+    jui_package_ok,
+    jui_package_slot,
+    jui_package_abi,
+    jui_package_catalog,
+    jui_package_bounds,
+    jui_package_shape
+} JuiPackageStatus;
+
+JuiPackageStatus jui_engine_register(JuiEngine *engine, const SdkPackage *package);
+uint32_t jui_engine_wanted_catalog(JuiEngine *engine, JuiBytes *name);
+
 #endif

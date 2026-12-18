@@ -118,25 +118,43 @@ uint32_t jui_host_text_index(JuiBytes text, uint32_t style, uint32_t offset) {
     return index < points ? index : points;
 }
 
-static bool select_theme(uint32_t theme, uint32_t mode, uint32_t density) {
-    bool known = theme < JUI_THEME_ID_COUNT && mode < JUI_THEME_MODE_COUNT && density < JUI_THEME_DENSITY_COUNT;
-    jui_theme_request request = {0, 0, 0, 0, 0, JUI_THEME_SCALE_PERCENT_MIN};
-    memcpy(&request.theme, &theme, known ? sizeof request.theme : 0);
-    memcpy(&request.mode, &mode, known ? sizeof request.mode : 0);
-    memcpy(&request.density, &density, known ? sizeof request.density : 0);
+static jui_theme_request current = {JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE, 0, 0, JUI_THEME_SCALE_PERCENT_MIN};
+
+static bool select_request(const jui_theme_request *request) {
     jui_theme_mode found;
-    bool done = known && jui_theme_select(&request, &found) != 0;
+    bool done = jui_theme_select(request, &found) != 0;
     selected = done ? found : selected;
+    current = done ? *request : current;
     chosen = chosen || done;
     return done;
 }
 
+static void put_byte(uint8_t *target, uint32_t value) {
+    memcpy(target, &value, sizeof *target);
+}
+
 bool jui_host_theme(uint32_t theme, uint32_t mode, uint32_t density) {
-    return select_theme(theme, mode, density);
+    bool known = theme < JUI_THEME_ID_COUNT && mode < JUI_THEME_MODE_COUNT && density < JUI_THEME_DENSITY_COUNT;
+    jui_theme_request request = current;
+    put_byte(&request.theme, known ? theme : 0);
+    put_byte(&request.mode, known ? mode : 0);
+    put_byte(&request.density, known ? density : 0);
+    return known && select_request(&request);
+}
+
+bool jui_host_preferences(uint32_t mode, uint32_t contrast, uint32_t motion, uint32_t text_scale) {
+    bool known = mode < JUI_THEME_MODE_COUNT && contrast < JUI_THEME_CONTRAST_COUNT && motion < JUI_THEME_MOTION_COUNT;
+    jui_theme_request request = current;
+    put_byte(&request.mode, known ? mode : 0);
+    put_byte(&request.high_contrast, contrast == JUI_THEME_CONTRAST_HIGH ? 1 : 0);
+    put_byte(&request.reduced_motion, motion == JUI_THEME_MOTION_REDUCED ? 1 : 0);
+    uint32_t scale = text_scale >= JUI_THEME_SCALE_PERCENT_MIN && text_scale <= UINT16_MAX ? text_scale : JUI_THEME_SCALE_PERCENT_MIN;
+    memcpy(&request.text_scale_percent, &scale, sizeof request.text_scale_percent);
+    return known && select_request(&request);
 }
 
 static const jui_theme_mode *mode_of(void) {
-    if (!chosen && !select_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE)) {
+    if (!chosen && !select_request(&current)) {
         return NULL;
     }
     return &selected;

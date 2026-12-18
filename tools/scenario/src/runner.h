@@ -37,7 +37,14 @@ bool runner_raster(const JuiEngine *engine, const char *path);
 bool runner_tap(uint32_t slot, uint32_t item);
 bool runner_save(const char *directory, const char *name, JuiBytes bytes);
 JuiEngine *session_engine(void);
-void session_start(void);
+typedef struct {
+    uint32_t theme;
+    uint32_t mode;
+    uint32_t density;
+} Theme;
+
+bool session_theme(const Theme *theme);
+void session_start(const Theme *theme);
 JuiApplyStatus session_apply(JuiBytes record);
 void session_frame(void);
 bool session_verify(JuiBytes steps, const char *directory);

@@ -63,6 +63,8 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     sdk_focus(node, field, box);
     sdk_a11y(node, sdk_role_textbox, jui_basic_field_label);
+    bool hidden = sdk_number(node, jui_basic_field_variant) == jui_basic_field_obscured;
+    sdk_a11y_state(node, 0, hidden ? sdk_slot_count : jui_basic_field_value);
 }
 
 static bool accepts(SdkNode node, uint32_t code_point) {

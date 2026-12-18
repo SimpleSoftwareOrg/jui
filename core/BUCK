@@ -5,9 +5,13 @@ c_library(
     srcs = [
         "src/core.c",
         "src/web.c",
+        "src/windows.c",
     ],
     headers = ["core.h"],
-    exported_deps = ["//core/replay:replay"],
+    exported_deps = [
+        "//core/a11y:a11y",
+        "//core/replay:replay",
+    ],
     deps = [
         "//core/engine:engine",
         "//core/host:stub",

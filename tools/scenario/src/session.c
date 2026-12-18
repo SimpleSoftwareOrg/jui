@@ -1,7 +1,12 @@
 #include <string.h>
 
 #include "core/replay/replay.h"
+#include "core/host/host.h"
 #include "runner.h"
+
+enum {
+    plain_scale = 100
+};
 
 static JuiEngine engine;
 static JuiEngine twin;
@@ -14,7 +19,15 @@ JuiEngine *session_engine(void) {
     return &engine;
 }
 
-void session_start(void) {
+static Theme chosen;
+
+bool session_theme(const Theme *theme) {
+    bool plain = jui_host_preferences(theme->mode, 0, 0, plain_scale);
+    return plain && jui_host_theme(theme->theme, theme->mode, theme->density);
+}
+
+void session_start(const Theme *theme) {
+    chosen = *theme;
     jui_engine_init(&engine);
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     unrecorded = 0;
@@ -102,6 +115,9 @@ bool session_verify(JuiBytes steps, const char *directory) {
         return fprintf(stderr, "replay: the recording is incomplete (%u entries dropped)\n", replay.header.dropped) < 0;
     }
     jui_engine_init(&twin);
+    if (!session_theme(&chosen)) {
+        return false;
+    }
     uint32_t offset = 0;
     uint32_t frames = 0;
     JuiReplayEntry entry;

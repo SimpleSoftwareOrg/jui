@@ -136,8 +136,9 @@ int main(int count, char **arguments) {
         return fputs("usage: runner STEPS OUT THEME MODE DENSITY\n", stderr) >= 0 ? EXIT_FAILURE : EXIT_FAILURE;
     }
     uint32_t length = load(arguments[argument_steps]);
-    bool themed = jui_host_theme(number_of(arguments[argument_theme]), number_of(arguments[argument_mode]), number_of(arguments[argument_density]));
-    session_start();
+    Theme theme = {number_of(arguments[argument_theme]), number_of(arguments[argument_mode]), number_of(arguments[argument_density])};
+    bool themed = session_theme(&theme);
+    session_start(&theme);
     bool done = length > 0 && themed && run_steps(arguments[argument_out], length);
     JuiBytes recorded = {steps, length};
     done = done && session_verify(recorded, arguments[argument_out]);

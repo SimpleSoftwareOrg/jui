@@ -28,6 +28,8 @@ JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height);
 JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers);
 JuiApplyStatus kit_type(JuiEngine *engine, const char *text);
 JuiApplyStatus kit_frame(JuiEngine *engine, uint64_t wall);
+JuiApplyStatus kit_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, uint64_t hash);
+JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type);
 JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length);
 
 uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot);
