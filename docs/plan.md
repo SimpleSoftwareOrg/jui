@@ -1,6 +1,6 @@
 # JUI (Just UI): product plan draft for discussion
 
-*2026-12-18 · owner accepted all recommendations the same day (J2: public repo, ELv2) · research report: [research-2026-12-18.md](research-2026-12-18.md) · earlier UI work: Simple branch `ui-plan`*
+*2026-12-18 · owner accepted all recommendations the same day (J2: public repo, ELv2); J14–J17 and the measured numbers added after the 0.0 spikes · research report: [research-2026-12-18.md](research-2026-12-18.md) · earlier UI work: Simple branch `ui-plan`*
 
 ## 1. What JUI is
 
@@ -12,8 +12,8 @@ WebGPU from wasm on the web. First consumer: Simple (back office and till).
 
 | Possible | Not possible, or not as stated |
 |---|---|
-| ≤1 MB **library-owned** CPU RAM, fixed pools | ≤1 MB **process** RAM: a bare Vulkan device is ~71 MB RSS (lavapipe), one 1080p swapchain image is 8.3 MB, both owned by the driver |
-| ≤1 MB on disk; web ~50–120 KB gz, APK ~150–500 KB (estimates) | Complex scripts + CJK with shipped fonts inside 1 MB |
+| ≤1 MB **library-owned** CPU RAM, fixed pools (render spike: ~7 KiB state + 25 KiB code; protocol tables 485 KiB, to be tuned) | ≤1 MB **process** RAM: measured after the first 1080p frame: 58 MiB RSS on radv, 91 MiB on lavapipe, almost all driver |
+| ≤1 MB on disk: web driver ~3 KB gz (measured), render core est. 55–110 KB gz at 0.1; text path 24.7 KiB br for Bulgarian + ASCII incl. the font (measured) | Complex scripts + CJK with shipped fonts inside 1 MB |
 | All of A2UI v1.0 without forking; extensions as catalogs | Adding Table/navigation to the official Basic catalog (Google refused) |
 | Vulkan under SC rules + Khronos SC emulation in CI | A real Vulkan SC driver on AMD, Intel, Mesa or Android (only NVIDIA ships one) |
 | Everything created at startup | ...on Android: surface and swapchain die on pause/rotate, must be re-creatable |
@@ -68,7 +68,15 @@ flowchart LR
 - **Core = one pure fold:** `apply(state, message or input) → state`, in place on static arenas. Fuzz and CBMC target.
 - **Renderer:** instanced quads (rects, rounded rects, borders, glyphs, icons) from one WGSL source;
   naga → SPIR-V offline for Vulkan; WGSL as-is for WebGPU.
-- **Text:** CPU-rasterised glyph atlas per size; Latin + Cyrillic + Greek need no shaper.
+- **Text (J15, J17):** MSDF at every size, built on the client from font outlines (stb_truetype parser + JUI's C
+  generator, byte-identical to LUI's fontc). Nothing precomputed ships: metrics and kerning come from the font, a
+  ~256 KiB GPU atlas holds only the glyphs on screen. A first screen costs ~21–33 ms of generation, spread over
+  frames and done in the render worker. Built with `-ffp-contract=off` so native and wasm produce the same bytes.
+  Latin + Cyrillic + Greek need no shaper.
+- **Fonts (J17):** Noto Sans (Ant) and Roboto (Material), served same-origin as per-script chunks (Latin 14 KiB,
+  Cyrillic 15 KiB brotli) at content-hashed immutable URLs, preloaded with the wasm, other scripts on demand;
+  cached on disk natively. Browser `fillText` (web) and system fonts (Android, Linux) are fallbacks only, logged as
+  not replayable. The replay log header names every face by SHA-256. User-uploaded fonts come after 1.0.
 - **Limits:** fixed caps per table, refused with A2UI's own error codes, advertised under a JUI extension key.
 
 ### Event sourcing on the client: log inputs, recompute the rest
@@ -121,7 +129,7 @@ Mac/iOS later: portability flag on, MoltenVK-safe features only, WGSL source (na
 | J2 | Repo, org and licence | new public repo `SimpleSoftwareOrg/jui`, Elastic License 2.0 like Simple |
 | J3 | Build and gate | Buck2 like Simple, graded by c-rigor-gate from the first commit |
 | J4 | Scripts for 1.0 | Latin, Cyrillic, Greek; complex scripts as a later build option |
-| J5 | Web text | ship a 25–60 KB subset font (deterministic replay) over browser `fillText` |
+| J5 | Web text | ship our own font (deterministic replay) over browser `fillText`; refined by J17 |
 | J6 | Themes | Ant first (0.1), Material second (0.2), no third before 1.0 |
 | J7 | Earlier `ui-plan` in Simple | JUI supersedes it; reuse its WGSL shaders, SC stack and Rust reference; drop "stored display list" (UR5) |
 | J8 | Client log | input ring + digest per action; ring uploads on crash or on request |
@@ -131,3 +139,6 @@ Mac/iOS later: portability flag on, MoltenVK-safe features only, WGSL source (na
 | J12 | Upstream | file the limits proposal (#659) and the table catalog with Google (needs CLA) |
 | J13 | Real-GPU measurements in 0.0 | yes (approved 2026-12-18), small, lavapipe first |
 | J14 | Parser placement (owner, 2026-12-18) | two binaries: protocol (JSON ⇄ binary records) and render (binary records only), worker-to-worker on the web, threads on native; trusted struct cast with O(1) bounds checks |
+| J15 | Text rendering (owner, 2026-12-18) | MSDF only, at all sizes, generated on the client from font outlines (spike #103); accepted: softer 12–16 px text and ~2 frames of first-screen generation |
+| J16 | LUI code (owner, 2026-12-18) | LUI-derived code may come into JUI under ELv2: WGSL rounded rect/coverage/shadow, the CPU raster design, the replay digest |
+| J17 | Fonts (owner, 2026-12-18) | Noto Sans for Ant, Roboto for Material; same-origin per-script chunks, cached; system and browser fonts as logged fallbacks; uploads after 1.0 |
