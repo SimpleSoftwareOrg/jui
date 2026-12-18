@@ -1,6 +1,6 @@
 #include "internal.h"
 
-enum { halves = 2 };
+enum { halves = 2, ascii_limit = 0x80, latin_symbols_last = 0xBF, multiplication = 0xD7, division = 0xF7 };
 
 static const struct breaks_range outside = {0, breaks_line_al, breaks_cluster_other};
 
@@ -84,4 +84,20 @@ bool breaks_cluster_boundary(uint32_t before, uint32_t after) {
         return false;
     }
     return is_control(left) || is_control(right) || right != breaks_cluster_extend;
+}
+
+static bool ascii_word(uint32_t codepoint) {
+    return (codepoint >= '0' && codepoint <= '9') || (codepoint >= 'A' && codepoint <= 'Z') || (codepoint >= 'a' && codepoint <= 'z') ||
+           codepoint == '_';
+}
+
+bool breaks_word_part(uint32_t codepoint) {
+    if (codepoint < ascii_limit) {
+        return ascii_word(codepoint);
+    }
+    if (codepoint <= latin_symbols_last || codepoint == multiplication || codepoint == division) {
+        return false;
+    }
+    uint32_t line = range_of(codepoint)->line;
+    return line == breaks_line_al || line == breaks_line_nu || line == breaks_line_cm || line == breaks_line_zwj;
 }
