@@ -1,0 +1,32 @@
+{
+  "targets": {
+    "x86_64": {
+      "platform": "toolchains//:linux_release",
+      "artefact": "//core:core",
+      "ram_from": ["//core:core"],
+      "budgets": {
+        "owned_ram_bytes": 1048576,
+        "stripped_bytes": 1048576
+      }
+    },
+    "wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//platform/web:jui",
+      "ram_from": ["//core:core"],
+      "budgets": {
+        "owned_ram_bytes": 1048576,
+        "linear_memory_bytes": 1048576,
+        "gz_bytes": 153600
+      }
+    },
+    "arm64_android": {
+      "platform": "toolchains//:android_release",
+      "artefact": "//platform/android:jui",
+      "ram_from": ["//platform/android:jui"],
+      "budgets": {
+        "owned_ram_bytes": 1048576,
+        "stripped_bytes": 512000
+      }
+    }
+  }
+}
