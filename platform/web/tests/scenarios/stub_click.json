@@ -1,0 +1,12 @@
+{
+  "name": "stub_click",
+  "core": "stub.wasm",
+  "input": [
+    {"time": 1000, "viewport": [640, 400, 100]},
+    {"time": 2000, "pointer": [3, 0, 104, 40, 0, 0, 0, 0]},
+    {"time": 3000, "pointer": [1, 0, 104, 40, 0, 0, 1, 0]},
+    {"time": 4000, "pointer": [2, 0, 104, 40, 0, 0, 0, 0]},
+    {"time": 5000, "key": [1, 100, 0, 0]}
+  ],
+  "expect": {"actionCount": 1}
+}

@@ -50,6 +50,7 @@ same "an alias resolves to its target" "$tools/reference/ant-6.7.4-light.tsv" "$
 jq '.color.info["$value"] = "{color.missing}"' "$root/theme/tokens/ant/seed.tokens.json" > "$work/alias/tokens/case/seed.tokens.json"
 expect "an unresolved alias is refused" 2 "$tools/resolve.sh" "$work/alias/matrix.json" ant light comfortable
 expect "a density the theme lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light compact
+expect "an axis the theme cannot resolve yet is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable "scale=200,contrast=normal,motion=full"
 expect "an entry the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light touch
 
 mkdir -p "$work/generated"

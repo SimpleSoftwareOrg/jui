@@ -49,8 +49,7 @@ function feedJson(chunk) {
   }
 }
 
-async function stream(url, tag) {
-  const reader = (await fetch(url)).body.getReader();
+async function feedStream(reader) {
   const feed = state.exports ? feedJson : forward;
   let firstByte = 0;
   for (;;) {
@@ -59,7 +58,17 @@ async function stream(url, tag) {
     if (!firstByte) firstByte = now();
     feed(value);
   }
+  return firstByte;
+}
+
+async function stream(url, tag) {
+  const firstByte = await feedStream((await fetch(url)).body.getReader());
   postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: state.exports ? state.exports.proto_failures() : 0 });
+}
+
+async function postAction(url, body) {
+  const reply = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  if (reply.ok && reply.body) await feedStream(reply.body.getReader());
 }
 
 function answerActions() {
@@ -67,7 +76,9 @@ function answerActions() {
   if (length && state.exports) {
     view(state.exports.proto_record_inbox_address(), length).set(state.actionInbox.subarray(0, length));
     const jsonLength = state.exports.proto_actions(length);
-    postMessage({ type: 'action', json: decoder.decode(view(state.exports.proto_json_outbox_address(), jsonLength)), at: now() });
+    const json = decoder.decode(view(state.exports.proto_json_outbox_address(), jsonLength));
+    postMessage({ type: 'action', json, at: now() });
+    if (state.actionUrl) postAction(state.actionUrl, json);
   } else if (length) {
     postMessage({ type: 'action', records: state.actionInbox.slice(0, length), at: now() });
   }
@@ -78,6 +89,7 @@ async function start(message) {
   state.records = openWriter(message.records);
   state.actions = openReader(message.actions);
   state.actionInbox = new Uint8Array(chunkBytes);
+  state.actionUrl = message.config.actions;
   if (message.config.protocol) {
     const { instance } = await WebAssembly.instantiateStreaming(fetch(message.config.protocol));
     state.exports = instance.exports;

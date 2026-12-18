@@ -6,7 +6,7 @@ c_library(
     name = "stub_core",
     srcs = ["stub_core.c"],
     headers = ["stub_core.h"],
-    deps = [":stub_shader", "//theme:theme"],
+    deps = [":stub_shader", "//platform/web/host:host", "//theme:theme"],
     visibility = ["PUBLIC"],
 )
 
@@ -21,6 +21,8 @@ c_wasm(
         "jui_web_frame",
         "jui_web_outbox",
         "jui_web_outbox_take",
+        "jui_web_commands",
+        "jui_web_commands_take",
         "jui_web_stat",
     ],
     stack_bytes = 16384,

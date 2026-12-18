@@ -47,16 +47,21 @@ The core module exports (all integers):
 | `jui_web_frame()` | one frame; bit 0: the display list was drawn, bit 1: call again next frame (animation) |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
-It imports (`jui_gpu`, the render lane's side; `jui_host`, the platform's):
+It has **no imports**. Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
+library, so it builds and is tested on every platform; a `__attribute__((import_name))` would not compile outside wasm). The driver takes
+the buffer after `start`, `accept` and `frame` (`jui_web_commands()`, `jui_web_commands_take()`: fixed rows of five words, operation first,
+pointers into the core's memory valid until the core runs again):
 
-| Import | |
+| Operation | Words |
 |---|---|
-| `jui_gpu.create_pipeline(ptr, len)` | WGSL source (the render lane's `quad.wgsl`, embedded in the core) |
-| `jui_gpu.write_atlas(ptr, width, height)`, `jui_gpu.write_viewport(ptr)` | glyph atlas (r8unorm), viewport uniform (size, inverse size) |
-| `jui_gpu.draw(ptr, count, clear)` | the display list: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`), clear colour as `R | G << 8 | B << 16 | A << 24` |
-| `jui_host.ime_area(x, y, w, h)` | where the text field is, in device pixels: the hidden textarea follows it so the IME window opens there |
-| `jui_host.selection(ptr, len)` | the selected text, UTF-8. The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
-| `jui_host.cursor(code)`, `jui_host.log(ptr, len)` | pointer shape (0 default, other pointer), debug text |
+| `pipeline` | WGSL source pointer and length (the render lane's `quad.wgsl`, embedded in the core) |
+| `atlas`, `viewport` | glyph atlas texels, width, height (r8unorm); four floats: size and inverse size |
+| `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
+| `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there |
+| `selection` | pointer and length of the selected UTF-8 text. The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
+| `cursor`, `log` | pointer shape (0 default, other pointer); debug text |
+
+A core may also export `jui_web_digest(part)` (0 and 1: the two halves of the display-list digest) for the scenario runner.
 
 The driver writes the `frame` record (time, wall clock, counter) into the core's inbox once per frame, so a log of the inbox replays a run.
 `platform/web/stub` is a small core that implements this ABI against the theme library; the tests run it. The real core replaces it by
@@ -96,3 +101,24 @@ driver when present). Three runs: transfer channel, ring channel (served with CO
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs it in the `build wasm32` job.
 Not covered, because it needs hardware or another browser: Safari 26, Firefox, a real IME on a phone, real GPUs.
+
+## Scenarios and the gallery
+
+`platform/web/scenario.html` runs a scenario in the driver: it starts the core, streams the scenario's A2UI messages through the protocol
+worker, replays the input script as records (the `time` of each entry is the record time, not the wall clock), and reports
+`{digest, canvas: {hash}, actions, errors}` as `window.scenarioResult`. `tests/scenario_run.mjs` runs scenario files in headless Chrome on
+SwiftShader and checks `expect` (`actionCount`, `actions`, `digest`, `canvasHash`); `SCENARIOS="a.json b.json" tests/run.sh` picks them.
+Input entries: `{"time": us, "pointer": [phase, id, x, y, dx, dy, buttons, modifiers]}`, `"key": [phase, code, modifiers, flags]`,
+`"text": [phase, cursor_start, cursor_end, string]`, `"viewport": [width, height, scale]`; the core lane's scenario format
+(`docs/scenarios.md`, #124) replaces this small one and only `scenario.js` changes.
+
+The gallery (#125) opens through `index.html?core=...&protocol=protocol.wasm&stream=<agent URL>&actions=<agent URL>`: the stream is the
+agent's A2UI JSONL, and each action the render core sends is turned into A2UI `action` JSON by the protocol wasm and POSTed to `actions`;
+the response body is fed back as more messages.
+
+## Matrix axes
+
+`theme/matrix.json` entries carry theme, mode and density, and optionally `axes`: `"scale=100,contrast=normal,motion=full"` (text scale
+in percent, contrast, motion). `resolve.sh` selects by all of them and `ant.awk` refuses an axis value it cannot resolve yet, so text
+scale 200, high contrast and reduced motion (#132) and interaction states (#128) are added to the algorithm, the matrix and the slot list
+without touching the generator.

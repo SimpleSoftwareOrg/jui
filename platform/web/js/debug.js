@@ -3,24 +3,31 @@ import { encode } from './gpu.js';
 const rowAlignment = 256;
 const bytesPerPixel = 4;
 
-async function pixels(state, points) {
-  const canvas = state.gpu.context.canvas;
-  const width = canvas.width;
-  const height = canvas.height;
+async function readTexture(state) {
+  const { width, height } = state.gpu.context.canvas;
   const rowBytes = Math.ceil(width * bytesPerPixel / rowAlignment) * rowAlignment;
   const buffer = state.gpu.device.createBuffer({ size: rowBytes * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   encode(state.gpu, (encoder, texture) => encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: rowBytes }, [width, height]));
   await buffer.mapAsync(GPUMapMode.READ);
-  const bytes = new Uint8Array(buffer.getMappedRange());
+  const packed = new Uint8Array(width * height * bytesPerPixel);
+  const mapped = new Uint8Array(buffer.getMappedRange());
   const swapped = state.gpu.format.startsWith('bgra');
-  const read = ([x, y]) => {
-    const at = y * rowBytes + x * bytesPerPixel;
-    return swapped ? [bytes[at + 2], bytes[at + 1], bytes[at], bytes[at + 3]] : [bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]];
-  };
-  const result = points.map(read);
+  for (let y = 0; y < height; y++) packed.set(mapped.subarray(y * rowBytes, y * rowBytes + width * bytesPerPixel), y * width * bytesPerPixel);
+  if (swapped) for (let at = 0; at < packed.length; at += bytesPerPixel) [packed[at], packed[at + 2]] = [packed[at + 2], packed[at]];
   buffer.unmap();
   buffer.destroy();
-  return result;
+  return { packed, width, height };
+}
+
+async function pixels(state, points) {
+  const { packed, width } = await readTexture(state);
+  return points.map(([x, y]) => Array.from(packed.subarray((y * width + x) * bytesPerPixel, (y * width + x + 1) * bytesPerPixel)));
+}
+
+async function canvasHash(state) {
+  const { packed, width, height } = await readTexture(state);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', packed));
+  return { hash: Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''), width, height };
 }
 
 export async function run(state, message) {
@@ -29,6 +36,11 @@ export async function run(state, message) {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }
   if (message.command === 'pixels') reply.pixels = await pixels(state, message.points);
+  if (message.command === 'canvas') reply.canvas = await canvasHash(state);
+  if (message.command === 'digest') {
+    const read = state.exports.jui_web_digest;
+    reply.digest = read ? [read(0), read(1)].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('') : null;
+  }
   if (message.command === 'adapter') reply.adapter = state.adapter;
   return reply;
 }

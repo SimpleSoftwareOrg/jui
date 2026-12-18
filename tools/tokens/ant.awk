@@ -9,6 +9,7 @@ BEGIN {
   CONVFMT = "%.17g"
   OFMT = "%.17g"
   if (density != "comfortable") fail("Ant supports density comfortable only, not " density)
+  if (axes != "scale=100,contrast=normal,motion=full") fail("Ant resolves the default axes only, not " axes)
   if (algorithm != "ant.default" && algorithm != "ant.dark") fail("unknown algorithm " algorithm)
   dark = (algorithm == "ant.dark")
   hexdigits = "0123456789abcdef"

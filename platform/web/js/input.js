@@ -39,6 +39,7 @@ export function createInput(canvas, send) {
   canvas.addEventListener('mousedown', (event) => { event.preventDefault(); textarea.focus({ preventScroll: true }); });
   return {
     textarea,
+    inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
     viewport: (width, height) => add(() => batch.viewport(Math.round(performance.now() * 1000), width, height, scaleOf())),
     selection: (text) => { state.selection = text; },

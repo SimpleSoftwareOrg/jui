@@ -8,6 +8,7 @@ window.juiReady = startJui(document.getElementById('screen'), {
   core: params.get('core') || 'jui.wasm',
   protocol: params.get('protocol'),
   stream: params.get('stream'),
+  actions: params.get('actions'),
   debug: params.has('debug'),
   readback: params.has('debug'),
   expectAdapter: params.get('adapter'),

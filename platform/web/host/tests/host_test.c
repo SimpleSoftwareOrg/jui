@@ -1,0 +1,42 @@
+#include "ctest/ctest.h"
+#include "platform/web/host/host.h"
+
+static void commands_are_fixed_rows_in_order(ctest_t *test) {
+    host_commands_clear();
+    CHECK(test, host_cursor(1));
+    CHECK(test, host_ime_area(-5, 6, 7, 8));
+    CHECK_EQ_U64(test, host_command_count(), 2);
+    const uint32_t *rows = host_commands();
+    CHECK_EQ_U64(test, rows[0], host_op_cursor);
+    CHECK_EQ_U64(test, rows[1], 1);
+    CHECK_EQ_U64(test, rows[host_command_words], host_op_ime_area);
+    CHECK_EQ_U64(test, rows[host_command_words + 1], (uint32_t)-5);
+    CHECK_EQ_U64(test, rows[host_command_words + 4], 8);
+}
+
+static void draw_carries_count_and_clear_colour(ctest_t *test) {
+    host_commands_clear();
+    static const uint8_t instances[8] = {0};
+    CHECK(test, host_draw(instances, 3, 0xff00ff00u));
+    const uint32_t *rows = host_commands();
+    CHECK_EQ_U64(test, rows[0], host_op_draw);
+    CHECK_EQ_U64(test, rows[2], 3);
+    CHECK_EQ_U64(test, rows[3], 0xff00ff00u);
+}
+
+static void a_full_buffer_refuses_and_clears(ctest_t *test) {
+    host_commands_clear();
+    for (uint32_t index = 0; index < host_command_capacity; index++) {
+        CHECK(test, host_cursor(index));
+    }
+    CHECK(test, !host_cursor(0));
+    CHECK_EQ_U64(test, host_command_count(), host_command_capacity);
+    host_commands_clear();
+    CHECK_EQ_U64(test, host_command_count(), 0);
+    CHECK(test, host_log("x", 1));
+}
+
+CTEST_SUITE("web_host",
+            { "commands_are_fixed_rows_in_order", commands_are_fixed_rows_in_order },
+            { "draw_carries_count_and_clear_colour", draw_carries_count_and_clear_colour },
+            { "a_full_buffer_refuses_and_clears", a_full_buffer_refuses_and_clears })

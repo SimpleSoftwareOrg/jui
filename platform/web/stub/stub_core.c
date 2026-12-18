@@ -1,17 +1,11 @@
 #include "platform/web/stub/stub_core.h"
 
+#include <stdbool.h>
 #include <string.h>
 
+#include "platform/web/host/host.h"
 #include "platform/web/stub/stub_shader.h"
 #include "theme/theme.h"
-
-__attribute__((import_module("jui_gpu"), import_name("create_pipeline"))) void gpu_create_pipeline(const unsigned char *source, uint32_t length);
-__attribute__((import_module("jui_gpu"), import_name("write_atlas"))) void gpu_write_atlas(const uint8_t *texels, uint32_t width, uint32_t height);
-__attribute__((import_module("jui_gpu"), import_name("write_viewport"))) void gpu_write_viewport(const float *viewport);
-__attribute__((import_module("jui_gpu"), import_name("draw"))) void gpu_draw(const void *instances, uint32_t count, uint32_t clear);
-__attribute__((import_module("jui_host"), import_name("ime_area"))) void host_ime_area(int32_t left, int32_t top, int32_t width, int32_t height);
-__attribute__((import_module("jui_host"), import_name("selection"))) void host_selection(const char *text, uint32_t length);
-__attribute__((import_module("jui_host"), import_name("cursor"))) void host_cursor(uint32_t code);
 
 enum {
     inbox_capacity = 65536,
@@ -59,6 +53,7 @@ enum stat {
     stat_actions,
     stat_dark,
     stat_frames_drawn,
+    stat_dropped,
     stat_count
 };
 
@@ -85,6 +80,12 @@ static int32_t viewport_height = 1;
 static uint32_t dirty = 1;
 static uint32_t field_focused;
 static Instance instances[instance_capacity];
+static float viewport_floats[4];
+static uint8_t atlas_texels[1];
+
+static void note(bool accepted) {
+    stats[stat_dropped] += accepted ? 0 : 1;
+}
 
 static uint32_t read_u32(const uint8_t *bytes, uint32_t offset) {
     uint32_t value;
@@ -192,7 +193,7 @@ static void focus_field(uint32_t focused) {
     }
     field_focused = focused;
     if (focused) {
-        host_ime_area(padding, padding + button_height + gap, viewport_width - 2 * padding, field_height);
+        note(host_ime_area(padding, padding + button_height + gap, viewport_width - 2 * padding, field_height));
     }
 }
 
@@ -207,7 +208,7 @@ static void on_pointer(const uint8_t *record) {
             emit_action(read_u32(record, 8));
         }
     }
-    host_cursor(over_button() ? 1 : 0);
+    note(host_cursor(over_button() ? 1 : 0));
 }
 
 static void on_key(const uint8_t *record) {
@@ -231,7 +232,7 @@ static void on_text(const uint8_t *record) {
         memcpy(typed + typed_length, record + offset, length);
         typed_length += length;
         stats[stat_committed] += length;
-        host_selection(typed, typed_length);
+        note(host_selection(typed, typed_length));
     }
 }
 
@@ -239,8 +240,11 @@ static void on_viewport(const uint8_t *record) {
     stats[stat_viewport]++;
     viewport_width = read_i32(record, 24);
     viewport_height = read_i32(record, 28);
-    float viewport[4] = {(float)viewport_width, (float)viewport_height, (float)1 / (float)viewport_width, (float)1 / (float)viewport_height};
-    gpu_write_viewport(viewport);
+    viewport_floats[0] = (float)viewport_width;
+    viewport_floats[1] = (float)viewport_height;
+    viewport_floats[2] = (float)1 / (float)viewport_width;
+    viewport_floats[3] = (float)1 / (float)viewport_height;
+    note(host_viewport(viewport_floats));
 }
 
 static void apply(const uint8_t *record, uint32_t kind) {
@@ -262,9 +266,8 @@ static void apply(const uint8_t *record, uint32_t kind) {
 }
 
 void jui_web_start(void) {
-    gpu_create_pipeline(stub_shader, stub_shader_len);
-    uint8_t atlas[1] = {0};
-    gpu_write_atlas(atlas, 1, 1);
+    note(host_pipeline(stub_shader, (uint32_t)stub_shader_len));
+    note(host_atlas(atlas_texels, 1, 1));
 }
 
 uint8_t *jui_web_inbox(void) {
@@ -299,7 +302,7 @@ uint32_t jui_web_frame(void) {
     dirty = 0;
     uint32_t count = build();
     stats[stat_frames_drawn]++;
-    gpu_draw(instances, count, clear_colour());
+    note(host_draw(instances, count, clear_colour()));
     return frame_drew;
 }
 
@@ -315,4 +318,14 @@ uint32_t jui_web_outbox_take(void) {
 
 uint32_t jui_web_stat(uint32_t index) {
     return index < stat_count ? stats[index] : 0;
+}
+
+const uint32_t *jui_web_commands(void) {
+    return host_commands();
+}
+
+uint32_t jui_web_commands_take(void) {
+    uint32_t count = host_command_count();
+    host_commands_clear();
+    return count;
 }

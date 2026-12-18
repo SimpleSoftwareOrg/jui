@@ -16,30 +16,41 @@ export async function createMemory(module, memoryConfig) {
   return new WebAssembly.Memory({ initial, maximum, shared: shared === true && self.crossOriginIsolated === true });
 }
 
-function hostImports(state) {
-  const bytes = (pointer, length) => new Uint8Array(state.memory.buffer, pointer, length);
-  const post = (message) => state.post(message);
-  return {
-    jui_gpu: {
-      create_pipeline: (pointer, length) => createPipeline(state.gpu, decoder.decode(bytes(pointer, length))),
-      write_atlas: (pointer, width, height) => writeAtlas(state.gpu, bytes(pointer, width * height), width, height),
-      write_viewport: (pointer) => writeViewport(state.gpu, bytes(pointer, 16)),
-      draw: (pointer, count, clear) => draw(state.gpu, bytes(pointer, count * state.instanceBytes), count, clear),
-    },
-    jui_host: {
-      ime_area: (x, y, width, height) => post({ type: 'ime', x, y, width, height }),
-      selection: (pointer, length) => post({ type: 'selection', text: decoder.decode(bytes(pointer, length)) }),
-      cursor: (code) => post({ type: 'cursor', code }),
-      log: (pointer, length) => post({ type: 'log', text: decoder.decode(bytes(pointer, length)) }),
-    },
-  };
+const commandWords = 5;
+const instanceBytes = 88;
+const viewportBytes = 16;
+
+function bytesOf(state, pointer, length) {
+  return new Uint8Array(state.memory.buffer, pointer, length);
+}
+
+const commandTable = [
+  null,
+  (state, [pointer, length]) => createPipeline(state.gpu, decoder.decode(bytesOf(state, pointer, length))),
+  (state, [pointer, width, height]) => writeAtlas(state.gpu, bytesOf(state, pointer, width * height), width, height),
+  (state, [pointer]) => writeViewport(state.gpu, bytesOf(state, pointer, viewportBytes)),
+  (state, [pointer, count, clear]) => draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear),
+  (state, [left, top, width, height]) => state.post({ type: 'ime', x: left | 0, y: top | 0, width: width | 0, height: height | 0 }),
+  (state, [pointer, length]) => state.post({ type: 'selection', text: decoder.decode(bytesOf(state, pointer, length)) }),
+  (state, [code]) => state.post({ type: 'cursor', code }),
+  (state, [pointer, length]) => state.post({ type: 'log', text: decoder.decode(bytesOf(state, pointer, length)) }),
+];
+
+function runCommands(state) {
+  const count = state.exports.jui_web_commands_take();
+  if (!count) return;
+  const words = new Uint32Array(state.memory.buffer, state.exports.jui_web_commands(), count * commandWords);
+  for (let row = 0; row < count; row++) {
+    const at = row * commandWords;
+    const handler = commandTable[words[at]];
+    if (handler) handler(state, words.subarray(at + 1, at + commandWords));
+  }
 }
 
 async function instantiateCore(state, config) {
   const module = await state.module;
   const memory = await createMemory(module, config.memory || {});
-  const imports = hostImports(state);
-  if (memory) imports.env = { memory };
+  const imports = memory ? { env: { memory } } : {};
   const instance = await WebAssembly.instantiate(module, imports);
   state.exports = instance.exports;
   state.memory = memory || instance.exports.memory;
@@ -75,6 +86,7 @@ function deliver(state) {
   view(state, state.exports.jui_web_inbox(), state.capacity).set(state.inbox.subarray(0, length));
   const accepted = state.exports.jui_web_accept(length);
   if (accepted & acceptFailed) state.post({ type: 'rejected', accepted: accepted & ~acceptFailed, length });
+  runCommands(state);
 }
 
 function sendActions(state) {
@@ -94,6 +106,7 @@ function frame(state) {
   deliver(state);
   sendActions(state);
   const result = state.exports.jui_web_frame();
+  runCommands(state);
   if (result & frameDrew) present(state, tick);
   if (result & frameAgain) wake(state);
   state.records.arm(() => wake(state));
@@ -116,7 +129,7 @@ function wake(state) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, instanceBytes: 88, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false,
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false,
     frames: new RecordBatch(frameRecordBytes) };
   state.module = WebAssembly.compileStreaming(fetch(config.core));
   const { device, info } = await requestDevice(config);
@@ -129,6 +142,7 @@ export async function startRender(message, post, raf) {
   state.sources = [state.records, state.input].map((reader) => ({ reader, buffer: new Uint8Array(state.capacity), used: 0 }));
   state.actions = openWriter(message.actions);
   state.exports.jui_web_start();
+  runCommands(state);
   state.adapter = info;
   post({ type: 'ready', adapter: info, started, at: now(), isolated: self.crossOriginIsolated === true, format: state.gpu.format });
   wake(state);
