@@ -1,0 +1,157 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "protocol/src/internal.h"
+
+enum { first_level = 2, decimal_base = 10, index_room = 12 };
+
+static const uint8_t digit_text[] = "0123456789";
+
+static void result_byte(ProtocolResult *result, uint8_t byte) {
+    if (result->path_length < protocol_error_path_cap) {
+        result->path[result->path_length] = byte;
+        result->path_length++;
+    }
+}
+
+static void result_bytes(ProtocolResult *result, const uint8_t *bytes, uint32_t length) {
+    for (uint32_t i = 0; i < length; i++) {
+        result_byte(result, bytes[i]);
+    }
+}
+
+static void result_index(ProtocolResult *result, uint32_t value) {
+    uint8_t digits[index_room];
+    uint32_t count = 0;
+    uint32_t rest = value;
+    do {
+        digits[count] = digit_text[rest % decimal_base];
+        rest /= decimal_base;
+        count++;
+    } while (rest > 0);
+    result_byte(result, '/');
+    while (count > 0) {
+        count--;
+        result_byte(result, digits[count]);
+    }
+}
+
+static void format_path(Protocol *protocol) {
+    ProtocolMessage *message = &protocol->message;
+    message->result.path_length = 0;
+    for (uint32_t level = message->depth >= first_level ? first_level : 1; level <= message->depth; level++) {
+        const ProtocolFrame *frame = &message->frames[level];
+        if (frame->is_array && frame->elements > 0) {
+            result_index(&message->result, frame->elements - 1);
+        } else if (!frame->is_array) {
+            result_bytes(&message->result, message->key_path + frame->segment_start, frame->segment_end - frame->segment_start);
+        }
+    }
+}
+
+void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
+    ProtocolMessage *message = &protocol->message;
+    uint32_t length = frame->segment_start;
+    for (uint32_t i = 0; i <= key->length && length < protocol_error_path_cap; i++) {
+        uint8_t byte = i == 0 ? '/' : key->bytes[i - 1];
+        bool escaped = i > 0 && (byte == '~' || byte == '/');
+        if (escaped && length + 1 < protocol_error_path_cap) {
+            message->key_path[length] = '~';
+            length++;
+            byte = byte == '~' ? '0' : '1';
+        }
+        message->key_path[length] = byte;
+        length++;
+    }
+    message->key_path_length = length;
+    frame->segment_end = length;
+}
+
+static void json_compact(Protocol *protocol) {
+    ProtocolJsonOut *json = &protocol->json;
+    if (json->drained > 0) {
+        memmove(json->bytes, json->bytes + json->drained, json->used - json->drained);
+        json->used -= json->drained;
+        json->drained = 0;
+    }
+}
+
+bool json_room(Protocol *protocol, uint32_t needed) {
+    json_compact(protocol);
+    return protocol_json_outbox_bytes - protocol->json.used >= needed;
+}
+
+static void write_error_fields(ProtocolWriter *writer, const ProtocolError *error) {
+    uint32_t code = error->code;
+    writer_text(writer, "{\"version\":\"1.0\",\"error\":{\"code\":");
+    writer_string(writer, (const uint8_t *)records_code_names[code], text_size(records_code_names[code]));
+    if (error->surface != NULL) {
+        writer_member(writer, "surfaceId", false);
+        writer_string(writer, error->surface->bytes, error->surface->length);
+    }
+    bool path_required = code == records_code_validation_failed || code == records_code_unallowed_parent || code == records_code_unallowed_child;
+    if (path_required || error->path.length > 0) {
+        writer_member(writer, "path", false);
+        writer_string(writer, error->path.bytes, error->path.length);
+    }
+}
+
+ProtocolWriter json_writer(Protocol *protocol) {
+    ProtocolJsonOut *json = &protocol->json;
+    json_compact(protocol);
+    ProtocolWriter writer = {json->bytes + json->used, protocol_json_outbox_bytes - json->used, 0, false};
+    return writer;
+}
+
+void json_commit(Protocol *protocol, const ProtocolWriter *writer) {
+    protocol->json.used += writer->failed ? 0 : writer->used;
+}
+
+bool json_error_text(Protocol *protocol, const ProtocolError *error) {
+    ProtocolWriter writer = json_writer(protocol);
+    write_error_fields(&writer, error);
+    writer_member(&writer, "message", false);
+    writer_string(&writer, error->message.bytes, error->message.length);
+    writer_text(&writer, "}}\n");
+    json_commit(protocol, &writer);
+    return !writer.failed;
+}
+
+static uint32_t report(Protocol *protocol, uint32_t code, const char *text) {
+    ProtocolMessage *message = &protocol->message;
+    ProtocolText surface = name_text(&message->surface_id);
+    ProtocolText path = {message->result.path, message->result.path_length};
+    message->result.code = code;
+    message->result.message = text;
+    message_rollback(protocol);
+    ProtocolError error = {code, message->surface_id.present ? &surface : NULL, path, {(const uint8_t *)text, text_size(text)}};
+    if (!json_error_text(protocol, &error)) {
+        protocol->refused++;
+    }
+    message->failed = true;
+    return code;
+}
+
+uint32_t protocol_fail(Protocol *protocol, uint32_t code, const char *message) {
+    format_path(protocol);
+    return report(protocol, code, message);
+}
+
+uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *path) {
+    protocol->message.result.path_length = 0;
+    result_bytes(&protocol->message.result, path->bytes, path->length);
+    return report(protocol, code, message);
+}
+
+uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field) {
+    ProtocolResult *result = &protocol->message.result;
+    static const uint8_t prefix[] = "/components";
+    result->path_length = 0;
+    result_bytes(result, prefix, sizeof prefix - 1);
+    result_index(result, protocol->message.components);
+    if (field[0] != 0) {
+        result_byte(result, '/');
+        result_bytes(result, (const uint8_t *)field, text_size(field));
+    }
+    return report(protocol, code, message);
+}
