@@ -1,84 +1,55 @@
 export const registerStatus = ['ok', 'slot', 'abi', 'catalog', 'bounds', 'shape'];
 
-export function createWindows(layout) {
-  const memory = new WebAssembly.Memory({ initial: layout.memoryPages, maximum: layout.memoryPages });
-  const table = new WebAssembly.Table({ initial: layout.tableSlots, maximum: layout.tableSlots, element: 'anyfunc' });
+export function createWindows({ memoryPages, tableSlots }) {
+  const memory = new WebAssembly.Memory({ initial: memoryPages, maximum: memoryPages });
+  const table = new WebAssembly.Table({ initial: tableSlots, maximum: tableSlots, element: 'anyfunc' });
   return { memory, table, imports: { env: { memory, __indirect_function_table: table } } };
 }
 
-export function coreEnvironment(windows, exports) {
-  return { ...exports, ...windows.imports.env };
-}
+const fail = (reason, error) => Object.assign(error instanceof Error ? error : new Error(String(error)), { reason });
 
-async function digest(bytes) {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return [...hash].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-const tagged = (reason, error) => Object.assign(error instanceof Error ? error : new Error(String(error)), { reason });
-
-async function download(url) {
-  try {
-    const response = await fetch(url, { cache: 'force-cache' });
-    if (!response.ok) throw new Error(`${response.status}`);
-    return response;
-  } catch (error) {
-    throw tagged('fetch', error);
-  }
-}
-
-async function compile(response, expected) {
+async function download(url, expected) {
+  const response = await fetch(url, { cache: 'force-cache' }).catch((error) => { throw fail('fetch', error); });
+  if (!response.ok) throw fail('fetch', response.status);
   try {
     if (!expected) return await WebAssembly.compileStreaming(response);
     const bytes = await response.arrayBuffer();
-    if ((await digest(bytes)).slice(0, expected.length) !== expected) throw tagged('integrity', new Error('digest'));
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    if (!hash.reduce((text, byte) => text + byte.toString(16).padStart(2, '0'), '').startsWith(expected)) throw fail('integrity', 'digest');
     return await WebAssembly.compile(bytes);
   } catch (error) {
-    throw error.reason ? error : tagged('compile', error);
+    throw error.reason ? error : fail('compile', error);
   }
 }
 
 export function createPackageLoader({ manifest, base, windows, core, register, report = () => {} }) {
   const compiled = new Map();
   const loaded = new Map();
-  const finish = (catalog, reason, startedAt) => {
+  const prefetch = (catalog) => {
+    const entry = manifest.catalogs[catalog];
+    if (!entry || !manifest.packages[entry.package] || compiled.has(catalog)) return;
+    const module = download(new URL(manifest.packages[entry.package], base), manifest.sha256 && manifest.sha256[entry.package]);
+    module.catch(() => {});
+    compiled.set(catalog, module);
+  };
+  const run = async (catalog) => {
+    const startedAt = performance.now();
+    const entry = manifest.catalogs[catalog];
+    let reason = entry ? 'no-package' : 'unknown-catalog';
+    prefetch(catalog);
+    try {
+      if (compiled.has(catalog)) {
+        const { exports } = await WebAssembly.instantiate(await compiled.get(catalog), { env: { ...core.exports, ...windows.imports.env } });
+        const code = register(entry.slot, exports[`${entry.package}_package`]());
+        reason = code === 0 ? 'ok' : registerStatus[code] || 'register';
+      }
+    } catch (error) {
+      reason = error.reason || 'instantiate';
+    }
     const result = { catalog, loaded: reason === 'ok', reason, milliseconds: performance.now() - startedAt };
     report(result);
     return result;
   };
-  const entryOf = (catalog) => {
-    const entry = manifest.catalogs[catalog];
-    const url = entry && manifest.packages[entry.package];
-    return url ? { entry, url } : null;
-  };
-  const prefetch = (catalog) => {
-    const found = entryOf(catalog);
-    if (!found || compiled.has(catalog)) return;
-    const expected = manifest.sha256 && manifest.sha256[found.entry.package];
-    const module = download(new URL(found.url, base)).then((response) => compile(response, expected));
-    module.catch(() => {});
-    compiled.set(catalog, module);
-  };
-  const instantiate = async (catalog, found) => {
-    const module = await compiled.get(catalog);
-    const { exports } = await WebAssembly.instantiate(module, { env: coreEnvironment(windows, core.exports) });
-    return register(found.entry.slot, exports[`${found.entry.package}_package`]());
-  };
-  const run = async (catalog) => {
-    const startedAt = performance.now();
-    const found = entryOf(catalog);
-    if (!found) return finish(catalog, manifest.catalogs[catalog] ? 'no-package' : 'unknown-catalog', startedAt);
-    prefetch(catalog);
-    try {
-      const code = await instantiate(catalog, found);
-      return finish(catalog, code === 0 ? 'ok' : registerStatus[code] || 'register', startedAt);
-    } catch (error) {
-      return finish(catalog, error.reason || 'instantiate', startedAt);
-    }
-  };
-  const load = (catalog) => {
-    if (!loaded.has(catalog)) loaded.set(catalog, run(catalog));
-    return loaded.get(catalog);
-  };
-  return { prefetch: (catalogs) => catalogs.forEach(prefetch), load, loadAll: (catalogs) => Promise.all(catalogs.map(load)), loaded: () => [...loaded.keys()] };
+  const load = (catalog) => loaded.get(catalog) || loaded.set(catalog, run(catalog)).get(catalog);
+  return { prefetch: (catalogs) => catalogs.forEach(prefetch), load, loadAll: (catalogs) => Promise.all(catalogs.map(load)) };
 }
