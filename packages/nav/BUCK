@@ -20,6 +20,7 @@ c_test(
     deps = [
         ":nav",
         "//core/engine:engine",
+        "//core/host:text",
         "//records:records",
     ],
 )
