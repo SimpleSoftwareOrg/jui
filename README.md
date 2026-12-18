@@ -14,4 +14,7 @@ Status: planning. The plan is [docs/plan.md](docs/plan.md), the research behind 
 [docs/research-2026-12-18.md](docs/research-2026-12-18.md), and the work is tracked as
 [milestones 0.0–1.0](https://github.com/SimpleSoftwareOrg/jui/milestones).
 
+Building, the house rules, CI and the size and RAM budgets: [CONTRIBUTING.md](CONTRIBUTING.md). Earlier UI prototypes:
+[prototypes/](prototypes/README.md).
+
 Licence: [Elastic License 2.0](LICENSE).
