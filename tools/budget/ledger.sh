@@ -2,11 +2,12 @@
 # tools/budget/ledger.sh RECORD: adds RECORD (record.sh) to the ledger, the branch `ledger` of the repository GITHUB_REPOSITORY: one line
 # of history.jsonl per commit of main, and latest.json, the newest record, which pull requests compare against. The branch holds nothing
 # else and is made, without a parent, the first time. A record whose commit is already in history.jsonl is not added twice.
-# GH_TOKEN pushes (contents: write). A push that loses a race with another is tried again on the new tip, up to 5 times.
+# GH_TOKEN pushes (contents: write); LEDGER_URL replaces the repository (tests/ledger_test.sh pushes to a bare repository of its own).
+# A push that loses a race with another is tried again on the new tip, up to 5 times.
 set -euo pipefail
 record="$1"
 commit="$(jq -r '.commit' "$record")"
-url="https://github.com/${GITHUB_REPOSITORY}.git"
+url="${LEDGER_URL:-https://github.com/${GITHUB_REPOSITORY}.git}"
 auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
