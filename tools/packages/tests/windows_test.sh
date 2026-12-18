@@ -5,7 +5,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 windows="$here/../windows.sh"
 catalog="$here/../catalog.sh"
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf "$work" "${probe:-}"' EXIT
 failed=0
 check() { # check NAME CONDITION...
   local name="$1"
@@ -53,4 +53,8 @@ check "renaming a property changes the hash" test "$("$catalog" hash "$work/cata
 jq '.components.Pane.properties += {a: {}, b: {}, c: {}, d: {}, e: {}, f: {}}' "$work/catalog.json" > "$work/wide.json"
 check "more than 7 slots fail" fails "$catalog" hash "$work/wide.json"
 check "the committed generated files are current" "$here/../check.sh"
+probe="$here/../../../catalogs/nav/probe_$$.c"
+: > "$probe"
+check "C under catalogs/ fails the check" fails "$here/../check.sh"
+rm -f "$probe"
 exit "$failed"

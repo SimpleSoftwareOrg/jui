@@ -139,7 +139,7 @@ jobs:
         run: tools/web/tests/minify_test.sh
       - name: The generated record header is current (tools/records/tests)
         run: tools/records/tests/gen_test.sh
-      - name: Package windows and catalogs, generated files current (tools/packages/tests)
+      - name: Package windows and catalogs, generated files current, no C under catalogs/ (tools/packages/tests)
         run: tools/packages/tests/windows_test.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
