@@ -10,7 +10,7 @@
 #   linear_memory_bytes  wasm32 only: the module's fixed linear memory (stack included), from its memory section
 #   js_bytes, js_gz_bytes, total_gz_bytes   only for a target with `ships_dir` (and `ships_except`) in budgets.json: the JS files of that
 #                        directory that ship with the artefact (every .js file but the ones named in `ships_except`), as they are and each
-#                        after gzip -9, summed; total_gz_bytes is gz_bytes + js_gz_bytes (the "core + basic + JS" number of the plan)
+#                        after gzip -9, summed (minified first by tools/web/minify.sh when the target says `ships_minified`); total_gz_bytes is gz_bytes + js_gz_bytes (the "core + basic + JS" number of the plan)
 # Run from the repository root. BUCK2 is the Buck2 command (default gate/tools/buck2); BUCK2_CONFIG a --config-file for it (default
 # .github/ci/local.buckconfig, every action on this machine). Exit 0: OUT written; 1: a build or a measurement failed.
 set -euo pipefail
@@ -60,6 +60,10 @@ case "$built" in *.wasm) memory="$(od -An -v -tu1 "$built" | awk -f "$here/wasm_
 ram="$(owned_ram)"
 js_bytes=null js_gz=null
 ships_dir="$(jq -r '.ships_dir // empty' <<< "$spec")"
+if [ -n "$ships_dir" ] && [ "$(jq -r '.ships_minified // false' <<< "$spec")" = true ]; then
+  "$here/../web/minify.sh" "$ships_dir" "$work/minified"
+  ships_dir="$work/minified"
+fi
 if [ -n "$ships_dir" ]; then
   mapfile -t except < <(jq -r '.ships_except[]?' <<< "$spec")
   js_bytes=0 js_gz=0
