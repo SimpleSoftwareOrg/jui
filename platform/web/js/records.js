@@ -1,20 +1,18 @@
-export const layoutVersion = 0;
-export const layoutHash = 0n;
+import * as layout from './records_layout.js';
 
-export const kind = { hello: 1, action: 11, pointer: 13, key: 14, text: 15, viewport: 16, frame: 17, preferences: 18, a11yAction: 19 };
-export const role = { protocol: 1, render: 2, platform: 3, server: 4 };
-export const pointerPhase = { down: 1, up: 2, move: 3, cancel: 4, scroll: 5 };
-export const keyPhase = { down: 1, up: 2 };
-export const textPhase = { commit: 1, preedit: 2 };
-export const scheme = { light: 0, dark: 1 };
-export const contrast = { normal: 0, high: 1 };
-export const motion = { full: 0, reduced: 1 };
-export const modifier = { shift: 1, control: 2, alt: 4, meta: 8 };
+export const { layoutVersion, layoutHash, kind } = layout;
+export const role = layout.enum_role;
+export const pointerPhase = layout.enum_pointer;
+export const keyPhase = layout.enum_key;
+export const textPhase = layout.enum_text;
+export const scheme = layout.enum_scheme;
+export const contrast = layout.enum_contrast;
+export const motion = layout.enum_motion;
+export const modifier = layout.enum_modifier;
 
-const headerBytes = 16;
-const alignment = 8;
-const sizes = { hello: 32, pointer: 56, key: 40, text: 48, viewport: 40, frame: 40, preferences: 40, a11yAction: 40 };
+const { headerBytes, alignment, sizes, fields } = layout;
 const encoder = new TextEncoder();
+const setters = { u32: 'setUint32', i32: 'setInt32', u64: 'setBigUint64' };
 
 const alignedUp = (length) => Math.ceil(length / alignment) * alignment;
 
@@ -31,9 +29,19 @@ export class RecordBatch {
     const start = this.length;
     this.bytes.fill(0, start, start + size);
     this.view.setUint32(start, size, true);
-    this.view.setUint16(start + 4, recordKind, true);
+    this.view.setUint32(start + 4, recordKind, true);
     this.view.setUint32(start + 8, ++this.sequence, true);
     this.length += size;
+    return start;
+  }
+
+  record(name, values, tail = 0) {
+    const start = this.begin(kind[name], alignedUp(sizes[name] + tail));
+    if (start < 0) return -1;
+    values.forEach((value, index) => {
+      const [offset, type] = fields[name][index];
+      this.view[setters[type]](start + offset, type === 'u64' ? BigInt(value) : value, true);
+    });
     return start;
   }
 
@@ -44,73 +52,42 @@ export class RecordBatch {
   }
 
   hello(selfRole) {
-    const start = this.begin(kind.hello, sizes.hello);
-    this.view.setBigUint64(start + 16, layoutHash, true);
-    this.view.setUint32(start + 24, layoutVersion, true);
-    this.view.setUint32(start + 28, selfRole, true);
-    return start >= 0;
+    return this.record('hello', [layoutHash, layoutVersion, selfRole]) >= 0;
   }
 
   pointer(time, phase, id, x, y, deltaX, deltaY, buttons, modifiers) {
-    const start = this.begin(kind.pointer, sizes.pointer);
-    if (start < 0) return false;
-    this.view.setBigUint64(start + 16, BigInt(time), true);
-    const words = [phase, id, x, y, deltaX, deltaY, buttons, modifiers];
-    words.forEach((word, index) => this.view.setInt32(start + 24 + index * 4, word, true));
-    return true;
+    return this.record('pointer', [time, phase, id, x, y, deltaX, deltaY, buttons, modifiers]) >= 0;
   }
 
   key(time, phase, code, modifiers, flags) {
-    const start = this.begin(kind.key, sizes.key);
-    if (start < 0) return false;
-    this.view.setBigUint64(start + 16, BigInt(time), true);
-    [phase, code, modifiers, flags].forEach((word, index) => this.view.setUint32(start + 24 + index * 4, word, true));
-    return true;
+    return this.record('key', [time, phase, code, modifiers, flags]) >= 0;
   }
 
   text(time, phase, cursorStart, cursorEnd, string) {
     const body = encoder.encode(string);
-    const start = this.begin(kind.text, alignedUp(sizes.text + body.length));
+    const start = this.record('text', [time, phase, cursorStart, cursorEnd], body.length);
     if (start < 0) return false;
-    this.view.setBigUint64(start + 16, BigInt(time), true);
-    [phase, cursorStart, cursorEnd, 0].forEach((word, index) => this.view.setUint32(start + 24 + index * 4, word, true));
-    this.view.setUint32(start + 40, body.length ? sizes.text : 0, true);
-    this.view.setUint32(start + 44, body.length, true);
+    const [offset] = fields.text.at(-1);
+    this.view.setUint32(start + offset, body.length ? sizes.text : 0, true);
+    this.view.setUint32(start + offset + 4, body.length, true);
     this.bytes.set(body, start + sizes.text);
     return true;
   }
 
   viewport(time, width, height, scale) {
-    const start = this.begin(kind.viewport, sizes.viewport);
-    if (start < 0) return false;
-    this.view.setBigUint64(start + 16, BigInt(time), true);
-    [width, height, scale].forEach((word, index) => this.view.setUint32(start + 24 + index * 4, word, true));
-    return true;
+    return this.record('viewport', [time, width, height, scale]) >= 0;
   }
 
   preferences(time, colourScheme, contrastLevel, motionLevel, textScalePercent) {
-    const start = this.begin(kind.preferences, sizes.preferences);
-    if (start < 0) return false;
-    this.view.setBigUint64(start + 16, BigInt(time), true);
-    [colourScheme, contrastLevel, motionLevel, textScalePercent].forEach((word, index) => this.view.setUint32(start + 24 + index * 4, word, true));
-    return true;
+    return this.record('preferences', [time, colourScheme, contrastLevel, motionLevel, textScalePercent]) >= 0;
   }
 
-  a11yAction(time, node, kindOfAction, argument) {
-    const start = this.begin(kind.a11yAction, sizes.a11yAction);
-    if (start < 0) return false;
-    this.view.setBigUint64(start + 16, BigInt(time), true);
-    [node, kindOfAction, argument].forEach((word, index) => this.view.setUint32(start + 24 + index * 4, word, true));
-    return true;
+  a11yAction(time, node, action, argument) {
+    return this.record('a11y_action', [time, node, action, argument]) >= 0;
   }
 
   frame(time, wall, frame) {
-    const start = this.begin(kind.frame, sizes.frame);
-    if (start < 0) return false;
-    this.view.setBigUint64(start + 16, BigInt(time), true);
-    this.view.setBigUint64(start + 24, BigInt(wall), true);
-    this.view.setUint32(start + 32, frame, true);
-    return true;
+    return this.record('frame', [time, wall, frame]) >= 0;
   }
 }
 

@@ -175,31 +175,25 @@ function layouts(   i, pops) {
 function js_object(name, text) { sub(/, $/, "", text); printf "export const %s = { %s };\n", name, text > js_file }
 function js_fields(kind,   j, text) {
   text = ""
-  for (j = 1; j <= fields; j++) if (field_kind[j] == kind) text = text sprintf("%s: [%d, '%s'], ", field_name[j], field_offset[j], js_type(field_type[j]))
+  for (j = 1; j <= fields; j++) if (field_kind[j] == kind) text = text sprintf("[%d, '%s'], ", field_offset[j], js_type(field_type[j]))
   sub(/, $/, "", text)
   return text
 }
+function js_kind(kind) { return kind == 1 || kind_direction[kind] == "platform" }
 function js_type(type) { return type ~ /^(index|option):/ ? "u32" : type }
 function javascript(   i, j, text, group) {
   printf "export const layoutVersion = %d;\nexport const layoutHash = @HASH@n;\nexport const headerBytes = 16;\nexport const alignment = 8;\n", format > js_file
-  printf "export const none = 0xffffffff;\n" > js_file
-  text = ""; for (i = 1; i <= cap_count; i++) text = text cap_order[i] ": " caps[cap_order[i]] ", "
-  js_object("caps", text)
   for (i = 1; i <= groups; i++) {
     group = group_order[i]; text = ""
     for (j = 1; j <= enum_count[group]; j++) text = text enum_name[group, j] ": " enum_value[group, j] ", "
     js_object("enum_" group, text)
   }
-  text = ""; for (i = 1; i <= code_count; i++) text = text code_name[i] ": " i ", "
-  js_object("code", text)
-  text = ""; for (i = 1; i <= op_count; i++) text = text op_name[i] ": " i ", "
-  js_object("op", text)
-  text = ""; for (i = 1; i <= kinds; i++) text = text kind_name[i] ": " i ", "
+  text = ""; for (i = 1; i <= kinds; i++) if (js_kind(i)) text = text kind_name[i] ": " i ", "
   js_object("kind", text)
-  text = ""; for (i = 1; i <= kinds; i++) text = text kind_name[i] ": " padded(i) ", "
+  text = ""; for (i = 1; i <= kinds; i++) if (js_kind(i)) text = text kind_name[i] ": " padded(i) ", "
   js_object("sizes", text)
   printf "export const fields = {\n" > js_file
-  for (i = 1; i <= kinds; i++) printf "  %s: { %s },\n", kind_name[i], js_fields(i) > js_file
+  for (i = 1; i <= kinds; i++) if (js_kind(i)) printf "  %s: [%s],\n", kind_name[i], js_fields(i) > js_file
   printf "};\n" > js_file
 }
 END {
