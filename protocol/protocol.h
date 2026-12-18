@@ -8,9 +8,9 @@
 #include "records/records.h"
 
 enum {
-    protocol_record_outbox_bytes = 262144,
+    protocol_record_outbox_bytes = 131072,
     protocol_record_reserve_bytes = 16384,
-    protocol_json_outbox_bytes = 32768,
+    protocol_json_outbox_bytes = 16384,
     protocol_error_line_bytes = 4096,
     protocol_id_cap = 255,
     protocol_id_room = 256,
@@ -226,6 +226,7 @@ typedef struct {
     bool strict;
     bool start_pending;
     uint32_t refused;
+    uint32_t errors;
     JsonTokenizer tokenizer;
     ProtocolMessage message;
     ProtocolCatalogs catalogs;

@@ -112,7 +112,7 @@ static void catalog_cap(ctest_t *test) {
 static void outbox_cap(ctest_t *test) {
     start_built();
     input_put("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[");
-    for (uint32_t i = 0; i < 31; i++) {
+    for (uint32_t i = 0; i < 15; i++) {
         input_put(i == 0 ? "{\"id\":\"p" : ",{\"id\":\"p");
         input_number(i);
         input_put("\",\"component\":\"T\",\"t\":\"");
@@ -120,7 +120,7 @@ static void outbox_cap(ctest_t *test) {
         input_put("\"}");
     }
     input_put("]}}\n");
-    expect_refusal(test, "\"path\":\"/components/30/t\",\"message\":\"Message exceeds the record outbox\"");
+    expect_refusal(test, "\"path\":\"/components/14/t\",\"message\":\"Message exceeds the record outbox\"");
 }
 
 static void data_caps(ctest_t *test) {

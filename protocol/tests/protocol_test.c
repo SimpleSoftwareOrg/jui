@@ -232,6 +232,7 @@ static void backpressure_keeps_records(ctest_t *test) {
     CHECK(test, other.short_feeds > 2);
     CHECK(test, !other.stalled);
     CHECK(test, same_capture(&capture, &other));
+    CHECK_EQ_U64(test, protocol.errors, 300);
     CHECK_EQ_U64(test, capture.json_used, 300 * strlen("{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":"
                                                        "\"/version\",\"message\":\"Malformed JSON or a string over the string cap\"}}\n"));
 }

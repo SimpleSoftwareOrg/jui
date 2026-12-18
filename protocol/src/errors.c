@@ -125,9 +125,9 @@ static uint32_t report(Protocol *protocol, uint32_t code, const char *text) {
     message->result.message = text;
     message_rollback(protocol);
     ProtocolError error = {code, message->surface_id.present ? &surface : NULL, path, {(const uint8_t *)text, text_size(text)}};
-    if (!json_error_text(protocol, &error)) {
-        protocol->refused++;
-    }
+    bool written = json_error_text(protocol, &error);
+    protocol->errors += written ? 1 : 0;
+    protocol->refused += written ? 0 : 1;
     message->failed = true;
     return code;
 }

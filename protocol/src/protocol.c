@@ -26,6 +26,7 @@ void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     protocol->strict = config->strict;
     protocol->start_pending = false;
     protocol->refused = 0;
+    protocol->errors = 0;
     json_open(&protocol->tokenizer);
     memset(&protocol->message, 0, sizeof protocol->message);
     catalogs_open(protocol, config);
