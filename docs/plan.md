@@ -1,6 +1,6 @@
 # JUI (Just UI): product plan draft for discussion
 
-*2026-12-18 · owner accepted all recommendations the same day (J2: public repo, ELv2); J14–J17 and the measured numbers added after the 0.0 spikes · research report: [research-2026-12-18.md](research-2026-12-18.md) · earlier UI work: Simple branch `ui-plan`*
+*2026-12-18 · owner accepted all recommendations the same day (J2: public repo, ELv2); J14–J19 and the measured numbers added after the 0.0 spikes · research report: [research-2026-12-18.md](research-2026-12-18.md) · earlier UI work: Simple branch `ui-plan`*
 
 ## 1. What JUI is
 
@@ -63,7 +63,56 @@ flowchart LR
   falling back to transferred ArrayBuffers; plain shared memory between threads on native.
 - **Where the disk saving comes from:** the render binary carries no JSON code. Simple speaks binary records
   directly, so a Simple client never downloads the protocol binary; only third-party agents need it, loaded lazily.
-- **Same budget:** ≤1 MiB owned RAM covers both binaries together.
+- **Budget per binary (J19):** the render binary (core + loaded package windows) ≤1 MiB owned RAM; the protocol
+  binary ≤1 MiB on its own and only loaded for third-party agents, so a Simple client stays under 1 MiB in total.
+
+### Component packages (J18)
+
+The render binary is a core plus component packages, one per JUI catalog, fetched only when a surface needs them
+(spike #108).
+
+```mermaid
+flowchart LR
+    cs[createSurface names catalogs] --> pf[Prefetch packages by catalog id]
+    subgraph W[Render worker: one WebAssembly.Memory]
+      core[Core + Basic catalog<br/>SDK: tree, data, layout, text, draw, theme, focus, a11y]
+      nav[nav window]
+      tbl[table window]
+      cht[chart window]
+    end
+    pf --> tbl
+    pf --> cht
+    core <-- direct calls, ~1.2 ns --> tbl
+    core <-- direct calls --> cht
+```
+
+- **Web:** one shared linear memory; each package gets a fixed window assigned at build time from one table, so
+  there is no relocation and no allocation, and the build fails if any window overflows. Packages import the
+  core's SDK (13 integer/handle functions today) instead of carrying their own layout, text or drawing code; a
+  package costs ~130 B beyond its own code, the loader ~220 B.
+- **Loading:** a release manifest maps catalog id → package, catalog hash and content-hashed URL. The render worker
+  prefetches when `createSurface` (or any `@catalogId`) names a catalog; nodes draw as placeholders until the
+  package registers; registration checks the ABI hash, the catalog hash and that every index stays in its window.
+  A failed package leaves placeholders and a usable surface.
+- **Native:** the same C package interface, linked statically: one library per app (till, back office) with the
+  packages it needs. dlopen only if a package ever ships apart from the app.
+- **Basic** is linked into the core; the protocol binary keeps all catalogs' validation tables as data (~1 KB each).
+- **Trade-off accepted:** a bug in a package can corrupt the core's memory (private memories would prevent it at
+  ~5× the call cost); packages are first-party and graded by the same gate.
+
+| Package | Est. gz | Window | Budget gz |
+|---|---:|---:|---:|
+| core + basic | 60–110 KB | rest of 1 MiB | 150 KiB (with JS) |
+| nav | 5–10 KB | 16 KiB | 12 KiB |
+| overlay | 6–12 KB | 32 KiB | 14 KiB |
+| table | 25–45 KB | 64 KiB | 48 KiB |
+| chart | 20–35 KB | 32 KiB | 40 KiB |
+| form | 12–22 KB | 32 KiB | 24 KiB |
+| display | 12–20 KB | 32 KiB | 22 KiB |
+| pos | 6–12 KB | 16 KiB | 14 KiB |
+| protocol binary | 25–60 KB | own 1 MiB | 60 KiB |
+
+Fonts are separate cached chunks outside these budgets (J17).
 
 - **Core = one pure fold:** `apply(state, message or input) → state`, in place on static arenas. Fuzz and CBMC target.
 - **Renderer:** instanced quads (rects, rounded rects, borders, glyphs, icons) from one WGSL source;
@@ -109,7 +158,7 @@ recorded decision.
 | Version | Scope | Exit test |
 |---|---|---|
 | **0.0 Spikes** | compiled sizes of the text stack (stb_truetype, trimmed FreeType, kb_text_shape, SheenBidi); RAM of a minimal Vulkan app on lavapipe (real GPU only with your OK); naga/Tint WGSL round trip; wasm + WebGPU hello with no Emscripten | numbers replace the estimates in §2 |
-| **0.1 MVP** | A2UI v1.0 parser into fixed tables; createSurface, updateComponents, updateDataModel, deleteSurface, action; Text, Row, Column, List (templates), Card, Divider, Button, TextField, CheckBox, Icon; Ant light + dark; Linux Wayland + Vulkan and web WebGPU; input ring + action digest + CI replay | A2UI conformance (validator, message processor, data model) green; ≤1 MB owned RAM and ≤150 KB gz wasm in CI; one Simple till screen driven by an agent |
+| **0.1 MVP** | A2UI v1.0 parser into fixed tables; createSurface, updateComponents, updateDataModel, deleteSurface, action; Text, Row, Column, List (templates), Card, Divider, Button, TextField, CheckBox, Icon; Ant light + dark; Linux Wayland + Vulkan and web WebGPU; input ring + action digest + CI replay | A2UI conformance (validator, message processor, data model) green; ≤1 MiB owned RAM and core + basic + JS ≤150 KiB gz in CI; one Simple till screen driven by an agent |
 | **0.2 Android + Material** | full Basic catalog, functions and checks, both RPC directions; Material 3 theme + densities; Android NativeActivity + Vulkan + Java IME view | full conformance suite; APK ≤500 KB; theme switch changes no component |
 | **0.3 Navigation** | JUI `nav` catalog (NavHost, NavBar, Rail, Drawer, Breadcrumb, Steps, route + back stack in the data model); Dialog, Sheet, Popover, Tooltip, Toast, Menu; web and Android accessibility | multi-page back-office flow usable by keyboard and TalkBack |
 | **0.4 Data table** | JUI `table` catalog: sort, filter, virtualisation, fixed header, resize, pin, select, paging, inline edit, CSV; Descriptions, Statistic | 100k rows scroll at frame rate, RAM flat in row count |
@@ -142,3 +191,5 @@ Mac/iOS later: portability flag on, MoltenVK-safe features only, WGSL source (na
 | J15 | Text rendering (owner, 2026-12-18) | MSDF only, at all sizes, generated on the client from font outlines (spike #103); accepted: softer 12–16 px text and ~2 frames of first-screen generation |
 | J16 | LUI code (owner, 2026-12-18) | LUI-derived code may come into JUI under ELv2: WGSL rounded rect/coverage/shadow, the CPU raster design, the replay digest |
 | J17 | Fonts (owner, 2026-12-18) | Noto Sans for Ant, Roboto for Material; same-origin per-script chunks, cached; system and browser fonts as logged fallbacks; uploads after 1.0 |
+| J18 | Component packages (owner, 2026-12-18) | one package per catalog; web: fixed windows in one shared memory, prefetched on createSurface, placeholders until loaded; native: static linking per app; Basic in the core |
+| J19 | RAM budget (owner, 2026-12-18) | ≤1 MiB owned RAM per binary: render (core + package windows) and protocol separately |
