@@ -1,0 +1,108 @@
+#include "parts.h"
+
+static SdkSize label_size(SdkNode node) {
+    return sdk_text_size(node, nav_nav_item_label, sdk_style_caption, 0);
+}
+
+SdkSize nav_item_measure(SdkNode node, SdkSize max) {
+    uint32_t icon = sdk_token(sdk_token_icon_size);
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    SdkSize label = label_size(node);
+    (void)max;
+    uint32_t width = nav_more(icon, sdk_width(label)) + padding + padding;
+    return sdk_size(width, nav_more(icon + sdk_height(label) + padding, sdk_token(sdk_token_control_height)));
+}
+
+static uint32_t item_box(SdkNode node) {
+    uint32_t state = sdk_state(node) != 0 ? sdk_variant_pressed : 0;
+    state |= sdk_focused(node) != 0 ? sdk_variant_focused : 0;
+    return sdk_box_button_borderless | state << sdk_variant_shift;
+}
+
+void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t icon = sdk_token(sdk_token_icon_size);
+    SdkSize label = label_size(node);
+    uint32_t top = sdk_top(point) + nav_centered(sdk_height(size), icon + sdk_height(label));
+    uint32_t mark = nav_choice(node, nav_nav_item_icon, nav_icon_count);
+    sdk_rect(point, size, item_box(node));
+    if (sdk_number(node, nav_nav_item_icon) > 0) {
+        sdk_icon(sdk_point(sdk_left(point) + nav_centered(sdk_width(size), icon), top), sdk_size(icon, icon), mark + 1, sdk_style_body);
+    }
+    uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), sdk_width(label));
+    sdk_text_draw(node, nav_nav_item_label, sdk_point(left, top + icon), sdk_style_caption);
+    sdk_focus(node, point, size);
+    sdk_a11y(node, sdk_role_button, nav_nav_item_label);
+}
+
+uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    bool activate = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
+    if (kind == sdk_event_press) {
+        sdk_set_state(node, 1);
+        return 1;
+    }
+    if (kind == sdk_event_release) {
+        activate = sdk_state(node) != 0 && argument != 0;
+        sdk_set_state(node, 0);
+    }
+    if (activate) {
+        sdk_action(node, nav_nav_item_action);
+    }
+    return activate ? 1 : 0;
+}
+
+static uint32_t bar_layout(void) {
+    return nav_stack_word(sdk_axis_horizontal, sdk_justify_space_evenly, sdk_align_stretch);
+}
+
+SdkSize nav_bar_measure(SdkNode node, SdkSize max) {
+    SdkSize items = sdk_stack_measure(node, max, bar_layout());
+    return sdk_size(sdk_width(max) < sdk_pack_mask ? sdk_width(max) : sdk_width(items), sdk_height(items));
+}
+
+void nav_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_rect(point, size, sdk_box_surface);
+    sdk_stack_place(node, point, size, bar_layout());
+    sdk_a11y(node, sdk_role_group, sdk_slot_count);
+}
+
+static uint32_t column_layout(void) {
+    return nav_stack_word(sdk_axis_vertical, sdk_justify_start, sdk_align_stretch);
+}
+
+static SdkSize side_measure(SdkNode node, SdkSize max, uint32_t width) {
+    SdkSize items = sdk_stack_measure(node, sdk_size(width, sdk_height(max)), column_layout());
+    uint32_t height = sdk_height(max) < sdk_pack_mask ? sdk_height(max) : sdk_height(items);
+    return sdk_size(width, height);
+}
+
+static void side_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_rect(point, size, sdk_box_surface);
+    sdk_stack_place(node, point, size, column_layout());
+    sdk_a11y(node, sdk_role_group, sdk_slot_count);
+}
+
+SdkSize nav_rail_measure(SdkNode node, SdkSize max) {
+    return side_measure(node, max, nav_rail_width);
+}
+
+void nav_rail_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    side_paint(node, point, size);
+}
+
+static bool drawer_shown(SdkNode node) {
+    return sdk_number(node, nav_drawer_variant) != nav_drawer_variant_modal || sdk_number(node, nav_drawer_open) != 0;
+}
+
+SdkSize nav_drawer_measure(SdkNode node, SdkSize max) {
+    return drawer_shown(node) ? side_measure(node, max, nav_drawer_width) : 0;
+}
+
+void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    if (drawer_shown(node)) {
+        side_paint(node, point, size);
+        return;
+    }
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        nav_hide(sdk_child(node, i));
+    }
+}

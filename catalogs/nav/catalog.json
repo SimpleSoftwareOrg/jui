@@ -1,0 +1,394 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.nav.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Navigation Catalog",
+  "description": "Navigation for multi-page surfaces: a host that shows one page per route with a back stack in the data model, navigation chrome (bar, rail, drawer), breadcrumbs and steps. Route and back stack live in the surface data model, so sendDataModel, the agent and replay see them.",
+  "catalogId": "io.github.simplesoftwareorg.jui.nav.v1",
+  "instructions": "Put one NavHost at the root of a multi-page surface. Give it one child per page and, in `routes`, the route of each child in the same order. Bind `route` to /nav/route and `stack` to /nav/stack. Navigate with the client-side functions `navigate` (pushes a route) and `back` (pops it), for example as the `action` of a Button or a NavItem. Put NavItem components inside a NavBar (touch, bottom), a NavigationRail (side, compact) or a Drawer (side, full labels); a NavItem with a `route` and no `action` navigates to its route. Use Breadcrumb for a hierarchy (its children are the levels, the last is the current page) and Steps for a wizard.",
+  "components": {
+    "NavHost": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "NavHost"
+        },
+        "route": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The current route. Bind it to /nav/route. A route not in `routes` shows the first page."
+        },
+        "routes": {
+          "type": "array",
+          "description": "The route of each child, in the order of `children`.",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "stack": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The back stack: the routes below the current one, oldest first. Bind it to /nav/stack. `back` pops it; the system back button and browser history call `back`."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "One page per route."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "route",
+        "routes",
+        "children"
+      ]
+    },
+    "NavItem": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "NavItem"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The destination name."
+        },
+        "icon": {
+          "type": "string",
+          "description": "The icon of the destination, from the Basic catalog icon names.",
+          "enum": [
+            "accountCircle",
+            "add",
+            "arrowBack",
+            "arrowForward",
+            "attachFile",
+            "calendarToday",
+            "call",
+            "camera",
+            "check",
+            "close",
+            "delete",
+            "download",
+            "edit",
+            "event",
+            "error",
+            "fastForward",
+            "favorite",
+            "favoriteOff",
+            "folder",
+            "help",
+            "home",
+            "info",
+            "locationOn",
+            "lock",
+            "lockOpen",
+            "mail",
+            "menu",
+            "moreVert",
+            "moreHoriz",
+            "notificationsOff",
+            "notifications",
+            "pause",
+            "payment",
+            "person",
+            "phone",
+            "photo",
+            "play",
+            "print",
+            "refresh",
+            "rewind",
+            "search",
+            "send",
+            "settings",
+            "share",
+            "shoppingCart",
+            "skipNext",
+            "skipPrevious",
+            "star",
+            "starHalf",
+            "starOff",
+            "stop",
+            "upload",
+            "visibility",
+            "visibilityOff",
+            "volumeDown",
+            "volumeMute",
+            "volumeOff",
+            "volumeUp",
+            "warning"
+          ]
+        },
+        "route": {
+          "type": "string",
+          "description": "The route this item leads to. It is shown selected while the enclosing NavBar, NavigationRail or Drawer has this route."
+        },
+        "badge": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A short count or mark shown on the item, such as \"3\"."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "What a press does. Without it, a press calls navigate with `route`."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "route"
+      ]
+    },
+    "NavBar": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "NavBar"
+        },
+        "route": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The current route, to select the item with this route. Bind it to /nav/route."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Three to five NavItem components."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "NavigationRail": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "NavigationRail"
+        },
+        "route": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The current route, to select the item with this route. Bind it to /nav/route."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "NavItem components, top to bottom."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Drawer": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Drawer"
+        },
+        "route": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The current route, to select the item with this route. Bind it to /nav/route."
+        },
+        "variant": {
+          "type": "string",
+          "description": "`permanent` stays beside the page; `modal` slides over it while `open` is true and closes on a choice, Escape or a press outside.",
+          "enum": [
+            "permanent",
+            "modal"
+          ],
+          "default": "permanent"
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether a modal drawer is shown. The drawer writes false when it closes."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "NavItem components, and Text or Divider components to group them."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Breadcrumb": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Breadcrumb"
+        },
+        "separator": {
+          "type": "string",
+          "description": "The mark between levels.",
+          "enum": [
+            "slash",
+            "chevron"
+          ],
+          "default": "slash"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The levels, root first: Buttons (to go back up) or Text; the last one is the current page."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Steps": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Steps"
+        },
+        "current": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The index of the current step, from 0. Steps before it are shown done."
+        },
+        "direction": {
+          "type": "string",
+          "description": "How the steps are laid out.",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        },
+        "status": {
+          "type": "string",
+          "description": "The state of the current step.",
+          "enum": [
+            "process",
+            "error",
+            "finish"
+          ],
+          "default": "process"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "One Text per step, its title."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "current",
+        "children"
+      ]
+    }
+  },
+  "functions": {
+    "navigate": {
+      "type": "object",
+      "description": "Shows the page of `route`: pushes the current route on the back stack, then writes `route` to the NavHost route.",
+      "returnType": "void",
+      "properties": {
+        "@call": {
+          "const": "navigate"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "route": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "The route to show."
+            },
+            "replace": {
+              "type": "boolean",
+              "description": "Replace the current route instead of pushing it.",
+              "default": false
+            }
+          },
+          "required": [
+            "route"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "back": {
+      "type": "object",
+      "description": "Shows the previous page: pops the back stack into the route. Does nothing on an empty stack.",
+      "returnType": "void",
+      "properties": {
+        "@call": {
+          "const": "back"
+        },
+        "args": {
+          "type": "object",
+          "properties": {},
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/NavHost"
+        },
+        {
+          "$ref": "#/components/NavItem"
+        },
+        {
+          "$ref": "#/components/NavBar"
+        },
+        {
+          "$ref": "#/components/NavigationRail"
+        },
+        {
+          "$ref": "#/components/Drawer"
+        },
+        {
+          "$ref": "#/components/Breadcrumb"
+        },
+        {
+          "$ref": "#/components/Steps"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "oneOf": [
+        {
+          "$ref": "#/functions/navigate"
+        },
+        {
+          "$ref": "#/functions/back"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "nav",
+    srcs = [
+        "src/chrome.c",
+        "src/host.c",
+        "src/package.c",
+        "src/trail.c",
+    ],
+    headers = ["nav.h"],
+    deps = ["//core/frame:frame"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "nav_test",
+    srcs = ["tests/nav_test.c"],
+    deps = [
+        ":nav",
+        "//core/engine:engine",
+        "//records:records",
+    ],
+)

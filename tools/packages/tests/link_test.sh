@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# tools/packages/tests/link_test.sh LLVM: link.sh with the pinned LLVM (LLVM is its tree, toolchains//:llvm) on three small packages:
+# one that fits its window, one whose static pool is larger than its window, one that calls a function the SDK does not export.
+# Only the first may link. Exit 0: every case holds.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+tools="$here/.."
+llvm="$1/bin"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+failed=0
+check() { # check NAME CONDITION...
+  local name="$1"
+  shift
+  if "$@"; then echo "ok   $name"; else echo "FAIL $name"; failed=1; fi
+}
+printf 'name\tmemory_bytes\ttable_slots\tstack_bytes\ncore\t61440\t8\t1024\npackage\t4096\t4\t1024\n' > "$work/windows.tsv"
+link() { # link NAME
+  "$llvm/clang-19" --target=wasm32 -std=c17 -O2 -ffreestanding -nostdlib -c "$here/fixtures/$1.c" -o "$work/$1.o"
+  bash "$tools/link.sh" "$tools/windows.sh" "$tools/window.awk" "$work/windows.tsv" package "$work/$1.wasm" \
+    "$1_package" "$llvm/lld" -flavor wasm -- "$work/$1.o" 2> "$work/$1.err"
+}
+check "a package inside its window links" link fits
+check "the package's data lies in its window" test "$(od -An -v -tu1 "$work/fits.wasm" | awk -f "$tools/window.awk" -v first=62464 \
+  -v end=66560 -v table_first=9 -v table_end=13 -v pages=2 | cut -d ' ' -f 1)" = 62464
+fails() { ! "$@"; }
+check "a package larger than its window fails the link" fails link oversized
+check "the failure names the overflow" grep -q 'past the window' "$work/oversized.err"
+check "no module is left behind by a failed link" test ! -e "$work/oversized.wasm"
+check "a call outside the SDK fails the link" fails link foreign
+exit "$failed"

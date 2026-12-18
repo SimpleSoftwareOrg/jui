@@ -1,0 +1,3 @@
+name	memory_bytes	table_slots	stack_bytes
+core	1039360	256	32768
+nav	8192	32	1024
