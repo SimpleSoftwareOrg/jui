@@ -59,14 +59,33 @@ static void drives_a_frame_through_the_host(ctest_t *test) {
     CHECK_EQ_U64(test, jui_web_frame(), 0);
     const uint32_t *commands = host_commands();
     uint32_t count = jui_web_commands_take();
-    CHECK_EQ_U64(test, count, 3);
+    CHECK_EQ_U64(test, count, 4);
     CHECK_EQ_U64(test, commands[0], host_op_atlas);
     CHECK_EQ_U64(test, commands[host_command_words], host_op_viewport);
     CHECK_EQ_U64(test, commands[host_command_words * 2], host_op_draw);
+    CHECK_EQ_U64(test, commands[host_command_words * 3], host_op_a11y);
+    CHECK_EQ_U64(test, jui_core_a11y()->known, 1);
     CHECK(test, commands[host_command_words * 2 + 2] >= 6);
     CHECK(test, jui_web_digest(0) != 0 || jui_web_digest(1) != 0);
     CHECK_EQ_U64(test, jui_web_outbox_take(), 0);
     CHECK_EQ_U64(test, jui_core_replay()->header.entries, 2);
+}
+
+static void asks_for_a_package_and_refuses_outside_windows(ctest_t *test) {
+    jui_web_start();
+    jui_web_commands_take();
+    open_inbox();
+    RecordsCatalog *catalog = start(records_kind_catalog);
+    catalog->catalog = 2;
+    catalog->catalog_id = text("https://example.org/chart.json");
+    end();
+    CHECK_EQ_U64(test, jui_web_accept(used), 1);
+    const uint32_t *commands = host_commands();
+    CHECK_EQ_U64(test, jui_web_commands_take(), 1);
+    CHECK_EQ_U64(test, commands[0], host_op_catalog);
+    CHECK_EQ_U64(test, commands[2], 30);
+    CHECK_EQ_U64(test, jui_web_package_register(jui_core_package_slots, 64), 1);
+    CHECK_EQ_U64(test, jui_web_package_register(1, 64), 4);
 }
 
 static void refuses_a_bad_record(ctest_t *test) {
@@ -107,6 +126,7 @@ static void out_of_range_is_zero(ctest_t *test) {
 CTEST_SUITE("core",
             { "drives_a_frame_through_the_host", drives_a_frame_through_the_host },
             { "refuses_a_bad_record", refuses_a_bad_record },
+            { "asks_for_a_package_and_refuses_outside_windows", asks_for_a_package_and_refuses_outside_windows },
             { "even_split", even_split },
             { "remainder_goes_to_first_shares", remainder_goes_to_first_shares },
             { "shares_sum_to_extent", shares_sum_to_extent },

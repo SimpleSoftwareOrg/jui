@@ -1,0 +1,245 @@
+#include "core/a11y/a11y.h"
+
+#include <string.h>
+
+enum {
+    word_bytes = 4,
+    byte_bits = 8,
+    byte_mask = 255,
+    word_bits = 32,
+    id_mask = 0x7fffffff,
+    field_id = 0,
+    field_parent = 1,
+    field_order = 2,
+    field_role = 3,
+    field_flags = 4,
+    field_x = 5,
+    field_y = 6,
+    field_width = 7,
+    field_height = 8,
+    field_name = 9,
+    field_value = 10
+};
+
+typedef struct {
+    uint32_t words[jui_a11y_node_words];
+    JuiBytes name;
+    JuiBytes value;
+} Node;
+
+static Node scratch;
+
+static const uint64_t hash_basis = 14695981039346656037u;
+static const uint64_t hash_prime = 1099511628211u;
+
+static uint64_t mix_word(uint64_t hash, uint32_t word) {
+    for (uint32_t shift = 0; shift < word_bits; shift += byte_bits) {
+        hash = (hash ^ (word >> shift & byte_mask)) * hash_prime;
+    }
+    return hash;
+}
+
+static uint64_t mix_bytes(uint64_t hash, JuiBytes bytes) {
+    for (uint32_t i = 0; i < bytes.length; i++) {
+        hash = (hash ^ bytes.bytes[i]) * hash_prime;
+    }
+    return hash;
+}
+
+static uint64_t hash_node(const Node *node) {
+    uint64_t hash = hash_basis;
+    for (uint32_t i = 0; i < jui_a11y_node_words; i++) {
+        hash = mix_word(hash, node->words[i]);
+    }
+    return mix_bytes(mix_bytes(hash, node->name), node->value);
+}
+
+static uint32_t low_bits(uint64_t value, uint32_t mask) {
+    uint32_t words[2] = {0, 0};
+    memcpy(words, &value, sizeof value);
+    return words[0] & mask;
+}
+
+static uint32_t stable_id(const JuiFrame *frame, uint32_t node) {
+    uint64_t hash = mix_word(mix_word(hash_basis, frame->row[node]), frame->item[node]);
+    uint32_t identity = low_bits(hash, id_mask);
+    return identity != 0 ? identity : 1;
+}
+
+static uint32_t device(uint32_t value, uint32_t scale) {
+    return low_bits((uint64_t)value * scale / jui_scale_unit, id_mask);
+}
+
+void jui_a11y_reset(JuiA11yMirror *mirror) {
+    mirror->known = 0;
+    mirror->next_known = 0;
+    mirror->length = 0;
+    mirror->pending = false;
+}
+
+static uint32_t parent_entry(const JuiA11yMirror *mirror, const JuiFrame *frame, uint32_t node) {
+    uint32_t current = node;
+    for (uint32_t depth = 0; depth < jui_frame_level_cap; depth++) {
+        uint32_t parent = frame->parent[current];
+        if (parent >= frame->nodes || parent == current) {
+            return jui_a11y_none;
+        }
+        if (mirror->entry_of[parent] != jui_a11y_none) {
+            return mirror->entry_of[parent];
+        }
+        current = parent;
+    }
+    return jui_a11y_none;
+}
+
+static void map_entries(JuiA11yMirror *mirror, const JuiFrame *frame) {
+    for (uint32_t i = 0; i < frame->nodes && i < jui_frame_node_cap; i++) {
+        mirror->entry_of[i] = jui_a11y_none;
+    }
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        uint32_t node = frame->a11y[i].node;
+        if (node < frame->nodes && mirror->entry_of[node] == jui_a11y_none) {
+            mirror->entry_of[node] = i;
+        }
+    }
+    for (uint32_t i = 0; i <= jui_a11y_cap; i++) {
+        mirror->order_next[i] = 0;
+    }
+}
+
+static void fill_node(const JuiA11yMirror *mirror, const JuiEngine *engine, uint32_t index, Node *out) {
+    const JuiFrame *frame = &engine->frame;
+    const JuiA11y *entry = &frame->a11y[index];
+    uint32_t node = entry->node;
+    uint32_t parent = mirror->parent_of[index];
+    uint32_t scale = engine->scale > 0 ? engine->scale : jui_scale_unit;
+    memset(out->words, 0, sizeof out->words);
+    out->words[field_id] = stable_id(frame, node);
+    out->words[field_parent] = parent != jui_a11y_none ? stable_id(frame, frame->a11y[parent].node) : 0;
+    out->words[field_role] = entry->role;
+    out->words[field_flags] = entry->flags;
+    out->words[field_x] = device(sdk_left(frame->point[node]), scale);
+    out->words[field_y] = device(sdk_top(frame->point[node]), scale);
+    out->words[field_width] = device(sdk_width(frame->size[node]), scale);
+    out->words[field_height] = device(sdk_height(frame->size[node]), scale);
+    out->name = (JuiBytes){frame->text + entry->text_offset, entry->text_length};
+    out->value = (JuiBytes){frame->text + entry->value_offset, entry->value_length};
+    out->words[field_name] = entry->text_length;
+    out->words[field_value] = entry->value_length;
+}
+
+static uint32_t state_flags(const JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t flags = 0;
+    for (uint32_t i = 0; i < frame->target_count; i++) {
+        flags |= frame->targets[i].node == node ? sdk_a11y_focusable : 0;
+    }
+    bool focused = engine->focus.row == frame->row[node] && engine->focus.item == frame->item[node];
+    return flags | (focused && flags != 0 ? sdk_a11y_focused : 0);
+}
+
+static uint32_t padded(uint32_t length) {
+    return (length + word_bytes - 1) / word_bytes * word_bytes;
+}
+
+static void count_one(JuiA11yMirror *mirror) {
+    uint32_t count = 0;
+    memcpy(&count, mirror->bytes, sizeof count);
+    count++;
+    memcpy(mirror->bytes, &count, sizeof count);
+}
+
+static bool emit(JuiA11yMirror *mirror, const Node *node) {
+    uint32_t size = sizeof node->words + padded(node->name.length + node->value.length);
+    if (mirror->length + size > sizeof mirror->bytes) {
+        mirror->pending = true;
+        return false;
+    }
+    uint8_t *out = mirror->bytes + mirror->length;
+    memset(out, 0, size);
+    memcpy(out, node->words, sizeof node->words);
+    if (node->name.length > 0) {
+        memcpy(out + sizeof node->words, node->name.bytes, node->name.length);
+    }
+    if (node->value.length > 0) {
+        memcpy(out + sizeof node->words + node->name.length, node->value.bytes, node->value.length);
+    }
+    mirror->length += size;
+    count_one(mirror);
+    return true;
+}
+
+static uint32_t old_index(JuiA11yMirror *mirror, uint32_t identity, uint32_t hint) {
+    if (hint < mirror->known && mirror->ids[hint] == identity) {
+        return hint;
+    }
+    for (uint32_t i = 0; i < mirror->known; i++) {
+        if (mirror->ids[i] == identity) {
+            return i;
+        }
+    }
+    return jui_a11y_none;
+}
+
+static void remember(JuiA11yMirror *mirror, uint32_t identity, uint32_t hash) {
+    if (mirror->next_known < jui_a11y_cap) {
+        mirror->next_ids[mirror->next_known] = identity;
+        mirror->next_hashes[mirror->next_known] = hash;
+        mirror->next_known++;
+    }
+}
+
+static void visit(JuiA11yMirror *mirror, const JuiEngine *engine, uint32_t index) {
+    Node *node = &scratch;
+    uint32_t parent = parent_entry(mirror, &engine->frame, engine->frame.a11y[index].node);
+    mirror->parent_of[index] = parent;
+    fill_node(mirror, engine, index, node);
+    uint32_t sibling = parent != jui_a11y_none ? parent : jui_a11y_cap;
+    node->words[field_order] = mirror->order_next[sibling];
+    mirror->order_next[sibling] += 1;
+    node->words[field_flags] |= state_flags(engine, engine->frame.a11y[index].node);
+    uint32_t hash = low_bits(hash_node(node), UINT32_MAX);
+    uint32_t old = old_index(mirror, node->words[field_id], index);
+    bool known = old < jui_a11y_cap;
+    if (known) {
+        mirror->seen[old] = 1;
+    }
+    bool same = known && mirror->hashes[old] == hash;
+    bool sent = same || emit(mirror, node);
+    remember(mirror, node->words[field_id], sent ? hash : 0);
+}
+
+static void remove_unseen(JuiA11yMirror *mirror) {
+    for (uint32_t i = 0; i < mirror->known; i++) {
+        if (mirror->seen[i] != 0) {
+            continue;
+        }
+        Node *gone = &scratch;
+        memset(gone, 0, sizeof *gone);
+        gone->words[field_id] = mirror->ids[i];
+        gone->words[field_flags] = sdk_a11y_removed;
+        if (!emit(mirror, gone)) {
+            remember(mirror, mirror->ids[i], 0);
+        }
+    }
+}
+
+uint32_t jui_a11y_update(JuiA11yMirror *mirror, const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    map_entries(mirror, frame);
+    memset(mirror->seen, 0, sizeof mirror->seen);
+    memset(mirror->bytes, 0, word_bytes);
+    mirror->length = word_bytes;
+    mirror->pending = false;
+    mirror->next_known = 0;
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        visit(mirror, engine, i);
+    }
+    remove_unseen(mirror);
+    memcpy(mirror->ids, mirror->next_ids, sizeof mirror->ids);
+    memcpy(mirror->hashes, mirror->next_hashes, sizeof mirror->hashes);
+    mirror->known = mirror->next_known;
+    uint32_t count = 0;
+    memcpy(&count, mirror->bytes, sizeof count);
+    return count > 0 ? mirror->length : 0;
+}

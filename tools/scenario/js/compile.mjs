@@ -80,6 +80,9 @@ function inputRecord(input, entry) {
   } else if (entry.key !== undefined) {
     const [name, ...modifiers] = Array.isArray(entry.key) ? entry.key : [entry.key];
     record('key', { time, phase: table.enums.key_down, code: keyCode(name), modifiers: modifierBits(table, modifiers) });
+  } else if (entry.preferences) {
+    const { scheme = 'light', contrast = 'normal', motion = 'full', textScale = 100 } = entry.preferences;
+    record('preferences', { time, scheme: table.enums[`scheme_${scheme}`], contrast: table.enums[`contrast_${contrast}`], motion: table.enums[`motion_${motion}`], text_scale: textScale });
   } else if (entry.type !== undefined) {
     record('text', { time, phase: table.enums.text_commit, text: entry.type });
   } else {

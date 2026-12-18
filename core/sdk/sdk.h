@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 1758371805
+    sdk_abi_hash = 695190532
 };
 
 typedef uint32_t SdkNode;
@@ -110,6 +110,27 @@ enum {
     sdk_role_list = 7,
     sdk_role_listitem = 8,
     sdk_role_separator = 9,
+};
+
+enum {
+    sdk_a11y_disabled = 1,
+    sdk_a11y_checked = 2,
+    sdk_a11y_mixed = 4,
+    sdk_a11y_expanded = 8,
+    sdk_a11y_has_expanded = 16,
+    sdk_a11y_selected = 32,
+    sdk_a11y_has_selected = 64,
+    sdk_a11y_focused = 128,
+    sdk_a11y_focusable = 256,
+    sdk_a11y_read_only = 512,
+    sdk_a11y_required = 1024,
+    sdk_a11y_invalid = 2048,
+    sdk_a11y_busy = 4096,
+    sdk_a11y_hidden = 8192,
+    sdk_a11y_removed = 16384,
+    sdk_a11y_has_checked = 32768,
+    sdk_a11y_live_polite = 65536,
+    sdk_a11y_live_assertive = 131072,
 };
 
 enum {
@@ -225,6 +246,7 @@ uint32_t sdk_token(uint32_t token);
 void sdk_focus(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t sdk_focused(SdkNode node);
 void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot);
+void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot);
 void sdk_action(SdkNode node, uint32_t slot);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {

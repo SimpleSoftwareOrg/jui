@@ -69,6 +69,24 @@ JuiApplyStatus kit_component(JuiEngine *engine, uint32_t slot, const char *ident
     return finish(engine);
 }
 
+JuiApplyStatus kit_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, uint64_t hash) {
+    RecordsCatalog *record = begin(records_kind_catalog);
+    record->catalog = catalog;
+    record->catalog_hash = hash;
+    record->catalog_id = tail_text(identifier);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type) {
+    RecordsComponent *record = begin(records_kind_component);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->catalog = catalog;
+    record->type = type;
+    record->component_id = tail_text("packaged");
+    return finish(engine);
+}
+
 static RecordsProperty *property(uint32_t slot, const char *key, uint32_t value) {
     RecordsProperty *record = begin(records_kind_property);
     record->surface = kit_surface;

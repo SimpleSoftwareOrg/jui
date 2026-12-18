@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "core/components/basic/basic.h"
+
 static const uint8_t root_identifier[] = "root";
 
 static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
@@ -18,11 +20,6 @@ static JuiApplyStatus from_tables(JuiTablesStatus status) {
     case jui_tables_missing: return jui_apply_integrity;
     default: return jui_apply_malformed;
     }
-}
-
-static JuiApplyStatus catalog(JuiEngine *engine, const RecordsCatalog *record) {
-    engine->catalog_of[record->catalog] = parts_catalog_named(span_of(&record->header, record->catalog_id));
-    return jui_apply_ok;
 }
 
 static uint32_t catalog_for(const JuiEngine *engine, uint32_t slot, JuiBytes name) {
@@ -70,7 +67,8 @@ static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *recor
     uint32_t chosen = record->catalog < records_cap_catalog ? engine->catalog_of[record->catalog] : jui_catalog_count;
     JuiDefinition definition = {record->surface, record->component, jui_catalog_basic, 0, false};
     definition.catalog = chosen == jui_catalog_count ? jui_surface_catalog(&engine->tables, record->surface) : chosen;
-    definition.kind = parts_kind_named(span_of(&record->header, record->type_name));
+    bool basic = definition.catalog == jui_catalog_basic;
+    definition.kind = basic ? parts_kind_named(span_of(&record->header, record->type_name)) : record->type;
     definition.root = identifier.length + 1 == sizeof root_identifier && memcmp(identifier.bytes, root_identifier, identifier.length) == 0;
     uint32_t row = jui_row_none;
     return from_tables(jui_component_define(&engine->tables, &definition, &row));
@@ -86,9 +84,11 @@ static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record)
     if (row == jui_row_none) {
         return jui_apply_integrity;
     }
-    PropertyInput input = {jui_component_kind(&engine->tables, row), span_of(&record->header, record->key_name), record->value,
-                           record->number, span_of(&record->header, record->text)};
-    uint32_t slot = parts_slot_named(input.kind, input.key);
+    bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic;
+    PropertyInput input = {basic ? jui_component_kind(&engine->tables, row) : jui_basic_kind_count, span_of(&record->header, record->key_name),
+                           record->value, record->number, span_of(&record->header, record->text)};
+    uint32_t keyed = record->key < sdk_slot_count ? record->key : sdk_slot_count;
+    uint32_t slot = basic ? parts_slot_named(input.kind, input.key) : keyed;
     if (slot == sdk_slot_count) {
         return jui_apply_ok;
     }
@@ -131,7 +131,7 @@ static JuiApplyStatus protocol_record(JuiEngine *engine, const void *view, uint3
     switch (kind) {
     case records_kind_hello: return records_hello_matches(view) ? jui_apply_ok : jui_apply_malformed;
     case records_kind_commit: return jui_apply_ok;
-    case records_kind_catalog: return catalog(engine, view);
+    case records_kind_catalog: return catalogs_announce(engine, view);
     case records_kind_surface_create: return surface_create(engine, view);
     case records_kind_surface_delete: return surface_delete(engine, view);
     case records_kind_component: return component(engine, view);
@@ -163,9 +163,7 @@ void jui_engine_init(JuiEngine *engine) {
     engine->focus.row = jui_row_none;
     engine->focus.item = jui_row_none;
     engine->focus.pressed_row = jui_row_none;
-    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
-        engine->catalog_of[slot] = jui_catalog_count;
-    }
+    catalogs_reset(engine);
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, 1);
     engine->surface = jui_row_none;
     engine->viewport = 0;

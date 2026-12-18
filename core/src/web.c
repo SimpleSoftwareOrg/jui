@@ -22,6 +22,7 @@ static _Alignas(8) uint8_t inbox[jui_core_inbox_bytes];
 static JuiEngine engine;
 static JuiReplay replay;
 static uint32_t unrecorded;
+static JuiA11yMirror mirror;
 static struct render_instance instances[jui_core_instance_cap];
 static struct render_list list;
 static float viewport[viewport_floats];
@@ -50,6 +51,7 @@ const JuiReplay *jui_core_replay(void) {
 void jui_web_start(void) {
     jui_engine_init(&engine);
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
+    jui_a11y_reset(&mirror);
     unrecorded = 0;
     bool sent = host_atlas(&blank_texel, 1, 1);
     changed = sent || changed;
@@ -67,6 +69,27 @@ uint32_t jui_web_inbox_capacity(void) {
     return sizeof inbox;
 }
 
+const JuiA11yMirror *jui_core_a11y(void) {
+    return &mirror;
+}
+
+static bool request_catalogs(void) {
+    JuiBytes name = {0, 0};
+    bool asked = false;
+    for (uint32_t slot = jui_engine_wanted_catalog(&engine, &name); slot != RECORDS_NONE; slot = jui_engine_wanted_catalog(&engine, &name)) {
+        const char *text = 0;
+        memcpy(&text, &name.bytes, sizeof text);
+        unrecorded += host_catalog(text, name.length) ? 0 : 1;
+        asked = true;
+    }
+    return asked;
+}
+
+static uint32_t apply_one(JuiBytes record) {
+    unrecorded += jui_replay_note_record(&replay, record) ? 0 : 1;
+    return jui_engine_apply(&engine, record) != jui_apply_ok ? 1u : 0u;
+}
+
 uint32_t jui_web_accept(uint32_t length) {
     uint32_t offset = 0;
     uint32_t count = 0;
@@ -79,12 +102,12 @@ uint32_t jui_web_accept(uint32_t length) {
             break;
         }
         JuiBytes record = {inbox + offset, header.length};
-        unrecorded += jui_replay_note_record(&replay, record) ? 0 : 1;
-        refused |= jui_engine_apply(&engine, record) != jui_apply_ok ? 1u : 0u;
+        refused |= apply_one(record);
         offset += header.length;
         count++;
     }
-    changed = changed || count > 0;
+    bool asked = request_catalogs();
+    changed = changed || count > 0 || asked;
     return count | refused << jui_core_refused_bit;
 }
 
@@ -121,7 +144,11 @@ uint32_t jui_web_frame(void) {
     render_list_reset(&list, instances, jui_core_instance_cap, &surface);
     bool painted = jui_skin_paint(&engine, &list);
     bool sent = send_viewport(&surface) && host_draw(instances, list.count, clear_colour());
-    return painted && sent ? jui_core_frame_drawn : 0;
+    uint32_t update = jui_a11y_update(&mirror, &engine);
+    bool told = update == 0 || host_a11y(mirror.bytes, update);
+    changed = mirror.pending || !told;
+    uint32_t again = changed ? jui_core_frame_again : 0;
+    return (painted && sent ? jui_core_frame_drawn : 0) | again;
 }
 
 uint32_t jui_web_outbox(void) {
@@ -142,6 +169,30 @@ uint32_t jui_web_commands_take(void) {
     uint32_t count = host_command_count();
     host_commands_clear();
     return count;
+}
+
+static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
+    return start >= window->start && start <= window->end && size <= window->end - start;
+}
+
+static bool placed(const JuiWindow *window, const SdkPackage *package) {
+    uint32_t components = address(package->components);
+    uint64_t span = (uint64_t)package->component_count * sizeof(SdkComponent);
+    return span <= window->end && inside(window, components, low_word(span));
+}
+
+uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
+    if (slot >= jui_core_package_slots) {
+        return jui_package_slot;
+    }
+    const JuiWindow *window = &jui_core_windows[slot];
+    if (descriptor == 0 || !inside(window, descriptor, sizeof(SdkPackage))) {
+        return jui_package_bounds;
+    }
+    const SdkPackage *package = 0;
+    uintptr_t value = descriptor;
+    memcpy(&package, &value, sizeof package);
+    return placed(window, package) ? jui_engine_register(&engine, package) : jui_package_bounds;
 }
 
 uint32_t jui_web_digest(uint32_t part) {

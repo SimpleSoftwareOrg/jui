@@ -18,6 +18,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`) |
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
+| `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150}}` | the user's display preferences (`preferences` record); missing keys are light, normal, full, 100 |
 | `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps) |
 | `{"pointer": [phase, x, y]}` | `down`, `up`, `move` or `cancel` at CSS pixels |
 | `{"scroll": [x, y, delta]}` | a wheel at x, y: `delta` CSS pixels down (negative: up) |

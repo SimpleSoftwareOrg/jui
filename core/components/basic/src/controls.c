@@ -103,6 +103,8 @@ void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_draw(node, jui_basic_check_label, sdk_point(sdk_left(point) + box + gap, sdk_top(point)), sdk_style_body);
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_checkbox, jui_basic_check_label);
+    uint32_t checked = sdk_number(node, jui_basic_check_value) != 0 ? sdk_a11y_checked : 0;
+    sdk_a11y_state(node, sdk_a11y_has_checked | checked, sdk_slot_count);
 }
 
 uint32_t basic_check_event(SdkNode node, uint32_t kind, uint32_t argument) {

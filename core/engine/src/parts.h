@@ -18,6 +18,8 @@ typedef struct {
 } PropertyInput;
 
 uint32_t parts_catalog_named(JuiBytes name);
+JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record);
+void catalogs_reset(JuiEngine *engine);
 uint32_t parts_kind_named(JuiBytes name);
 uint32_t parts_slot_named(uint32_t kind, JuiBytes key);
 JuiBytes parts_property_program(JuiEngine *engine, const PropertyInput *input);

@@ -44,7 +44,7 @@ static void surface_rules(ctest_t *test) {
     jui_tables_init(&tables);
     CHECK_EQ_U64(test, jui_surface_create(&tables, 3, jui_catalog_basic), jui_tables_ok);
     CHECK_EQ_U64(test, jui_surface_create(&tables, 3, jui_catalog_basic), jui_tables_exists);
-    CHECK_EQ_U64(test, jui_surface_create(&tables, 4, 7), jui_tables_unknown_catalog);
+    CHECK_EQ_U64(test, jui_surface_create(&tables, 4, jui_catalog_count), jui_tables_unknown_catalog);
     CHECK_EQ_U64(test, jui_surface_create(&tables, jui_surface_cap, 0), jui_tables_invalid);
     CHECK(test, define(5, 1, 0) == jui_row_none);
     uint32_t row = define(3, 0, 2);

@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "a11y",
+    srcs = ["src/a11y.c"],
+    headers = ["a11y.h"],
+    exported_deps = ["//core/frame:frame"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "a11y_test",
+    srcs = ["tests/a11y_test.c"],
+    deps = [":a11y"],
+)

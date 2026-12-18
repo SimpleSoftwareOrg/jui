@@ -41,6 +41,15 @@ static void tokens_are_ant_light(ctest_t *test) {
     CHECK_EQ_U64(test, jui_host_token(sdk_token_count), 0);
 }
 
+static void preferences_pick_the_mode(ctest_t *test) {
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_HIGH, JUI_THEME_MOTION_REDUCED, 150));
+    CHECK(test, jui_host_token(sdk_token_color_container) != 0xffffffff);
+    CHECK(test, !jui_host_preferences(JUI_THEME_MODE_COUNT, 0, 0, 100));
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, 100));
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_color_container), 0xffffffff);
+}
+
 static void theme_switches_to_dark(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK(test, jui_host_token(sdk_token_color_container) != 0xffffffff);
@@ -55,4 +64,5 @@ CTEST_SUITE("host_stub",
             { "counts_code_points", counts_code_points },
             { "index_rounds_to_nearest", index_rounds_to_nearest },
             { "tokens_are_ant_light", tokens_are_ant_light },
-            { "theme_switches_to_dark", theme_switches_to_dark })
+            { "theme_switches_to_dark", theme_switches_to_dark },
+            { "preferences_pick_the_mode", preferences_pick_the_mode })

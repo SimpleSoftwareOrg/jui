@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/apply.c",
         "src/build.c",
+        "src/catalogs.c",
         "src/convert.c",
         "src/input.c",
         "src/packages.c",
@@ -12,7 +13,10 @@ c_library(
         "src/property.c",
     ],
     headers = ["engine.h"],
-    deps = ["//core/components/basic:basic"],
+    deps = [
+        "//core/components/basic:basic",
+        "//core/host:host",
+    ],
     exported_deps = ["//core/frame:frame"],
     visibility = ["PUBLIC"],
 )
@@ -27,4 +31,13 @@ c_test(
         ":engine",
         "//core/components/basic:basic",
     ],
+)
+
+c_test(
+    name = "packages_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/packages_test.c",
+    ],
+    deps = [":engine"],
 )

@@ -15,7 +15,7 @@ enum {
     jui_row_block_cap = 24576,
     jui_surface_cap = records_cap_surface,
     jui_catalog_basic = 0,
-    jui_catalog_count = 1,
+    jui_catalog_count = 1 + records_cap_catalog,
     jui_field_children = sdk_slot_count,
     jui_field_count = sdk_slot_count + 1,
     jui_children_tag_list = 'l',

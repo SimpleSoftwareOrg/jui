@@ -24,7 +24,8 @@ enum {
     jui_payload_bytes = 8192,
     jui_placeholder_width = 160,
     jui_pointer_unit = 64,
-    jui_scale_unit = 1024
+    jui_scale_unit = 1024,
+    jui_catalog_name_bytes = 256
 };
 
 typedef enum {
@@ -77,8 +78,11 @@ typedef struct {
 typedef struct {
     uint32_t node;
     uint32_t role;
+    uint32_t flags;
     uint32_t text_offset;
     uint32_t text_length;
+    uint32_t value_offset;
+    uint32_t value_length;
 } JuiA11y;
 
 typedef struct {
@@ -128,6 +132,11 @@ typedef struct {
     _Alignas(8) uint8_t outbox[jui_outbox_bytes];
     RecordsWriter writer;
     uint32_t catalog_of[records_cap_catalog];
+    uint32_t catalog_hash[records_cap_catalog];
+    uint8_t catalog_name[records_cap_catalog][jui_catalog_name_bytes];
+    uint32_t catalog_name_length[records_cap_catalog];
+    uint32_t catalog_wanted;
+    const SdkPackage *packages[records_cap_catalog];
     uint32_t surface;
     SdkSize viewport;
     uint32_t scale;
