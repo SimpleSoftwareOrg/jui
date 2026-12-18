@@ -45,7 +45,7 @@ font_header() {
   : > "$out/gen/fonts.h"
   for chunk in noto-sans-regular-latin noto-sans-regular-cyrillic noto-sans-regular-greek noto-sans-semibold-latin noto-sans-semibold-cyrillic noto-sans-semibold-greek; do
     local file symbol
-    file="$(ls "$root/fonts/$chunk"-*.ttf)"
+    file="$(ls "$root/tools/fonts/chunks/$chunk"-*.ttf)"
     symbol="$(echo "$chunk" | sed 's/noto-sans/noto/; s/-/_/g')"
     od -An -v -tx1 "$file" | awk -v name="$symbol" 'BEGIN { print "static const unsigned char " name "[] = {" }
       { line = "   "; for (i = 1; i <= NF; i++) line = line " 0x" $i ","; print line } END { print "};" }' >> "$out/gen/fonts.h"
