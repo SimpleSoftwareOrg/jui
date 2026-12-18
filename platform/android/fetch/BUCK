@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "fetch",
+    srcs = ["src/http.c", "src/names.c", "src/sha256.c"],
+    headers = ["fetch.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "fetch_test", srcs = ["tests/fetch_test.c"], deps = [":fetch"])

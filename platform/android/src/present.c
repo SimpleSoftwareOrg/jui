@@ -71,6 +71,12 @@ static bool copy_into(const ANativeWindow_Buffer *buffer, const struct render_li
     return true;
 }
 
+void present_atlas(const struct render_atlas *atlas, const struct render_area *dirty) {
+    if (present.vulkan && !android_vulkan_atlas(atlas, dirty)) {
+        android_note("atlas upload failed", dirty->width, dirty->height);
+    }
+}
+
 bool present_frame(const struct render_list *list, const struct render_atlas *atlas) {
     ANativeWindow_Buffer buffer;
     if (present.window == NULL || ANativeWindow_lock(present.window, &buffer, NULL) != 0) {
