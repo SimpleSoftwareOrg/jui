@@ -120,3 +120,22 @@ the response body is fed back as more messages.
 
 `js/preferences.js` turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a
 `preferences` record (kind 18) at start and on every change; the theme tables, axes and slots are described in [theme.md](theme.md).
+
+## Accessibility (#46)
+
+The core pushes a semantic update to the host as the `host_a11y(bytes, length)` command (op 9); the worker posts it to the page and
+`js/a11y.js` keeps a parallel DOM from it, in a fixed host element over the canvas (the canvas itself is `aria-hidden`; the IME textarea stays the
+focus target and takes the focused node's name as its label). Update format, little endian, 32-bit words: `count`, then per node `id`, `parent`
+(0 = root), `order`, `role`, `flags`, `x`, `y`, `width`, `height` (device pixels), `name_length`, `value_length`, then name and value bytes padded to
+a word. A node is created or changed by an update that carries it and removed by one with the `removed` flag; unchanged nodes are not sent (#45).
+Roles 0 to 9 are the SDK's `sdk_role_*`; 10 and up (status, alert, dialog, tabs, menu, heading, link, radio, switch, slider, progressbar, tooltip) are
+the web driver's extension for the components of the later milestones. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
+read-only, required, invalid, busy, hidden, removed, polite and assertive live region.
+
+A click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action 1 focus
+2 activate 3 set value, argument), so the core handles it as it handles a pointer or key.
+
+What is stubbed: the real core records only `(node, role, name)` per `sdk_a11y` call, with no state flags, rect, parent or value. Until #45 adds them
+the stub core builds a four-node update (group, button, textbox, polite status) and answers the activate action with a counted status; the Chrome tests
+read Chrome's accessibility tree (`Accessibility.getFullAXTree`) for the roles and names and the live-region text after the click. NVDA and VoiceOver
+(the ticket's last box) cannot be run here: they need a person with those readers.

@@ -34,6 +34,7 @@ const commandTable = [
   (state, [pointer, length]) => state.post({ type: 'selection', text: decoder.decode(bytesOf(state, pointer, length)) }),
   (state, [code]) => state.post({ type: 'cursor', code }),
   (state, [pointer, length]) => state.post({ type: 'log', text: decoder.decode(bytesOf(state, pointer, length)) }),
+  (state, [pointer, length]) => state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() }),
 ];
 
 function runCommands(state) {

@@ -1,7 +1,7 @@
 export const layoutVersion = 0;
 export const layoutHash = 0n;
 
-export const kind = { hello: 1, action: 11, pointer: 13, key: 14, text: 15, viewport: 16, frame: 17, preferences: 18 };
+export const kind = { hello: 1, action: 11, pointer: 13, key: 14, text: 15, viewport: 16, frame: 17, preferences: 18, a11yAction: 19 };
 export const role = { protocol: 1, render: 2, platform: 3, server: 4 };
 export const pointerPhase = { down: 1, up: 2, move: 3, cancel: 4, scroll: 5 };
 export const keyPhase = { down: 1, up: 2 };
@@ -13,7 +13,7 @@ export const modifier = { shift: 1, control: 2, alt: 4, meta: 8 };
 
 const headerBytes = 16;
 const alignment = 8;
-const sizes = { hello: 32, pointer: 56, key: 40, text: 48, viewport: 40, frame: 40, preferences: 40 };
+const sizes = { hello: 32, pointer: 56, key: 40, text: 48, viewport: 40, frame: 40, preferences: 40, a11yAction: 40 };
 const encoder = new TextEncoder();
 
 const alignedUp = (length) => Math.ceil(length / alignment) * alignment;
@@ -93,6 +93,14 @@ export class RecordBatch {
     if (start < 0) return false;
     this.view.setBigUint64(start + 16, BigInt(time), true);
     [colourScheme, contrastLevel, motionLevel, textScalePercent].forEach((word, index) => this.view.setUint32(start + 24 + index * 4, word, true));
+    return true;
+  }
+
+  a11yAction(time, node, kindOfAction, argument) {
+    const start = this.begin(kind.a11yAction, sizes.a11yAction);
+    if (start < 0) return false;
+    this.view.setBigUint64(start + 16, BigInt(time), true);
+    [node, kindOfAction, argument].forEach((word, index) => this.view.setUint32(start + 24 + index * 4, word, true));
     return true;
   }
 

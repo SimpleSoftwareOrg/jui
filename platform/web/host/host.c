@@ -54,6 +54,10 @@ bool host_log(const char *text, uint32_t length) {
     return push(host_op_log, address(text), length, 0, 0);
 }
 
+bool host_a11y(const void *update, uint32_t length) {
+    return push(host_op_a11y, address(update), length, 0, 0);
+}
+
 const uint32_t *host_commands(void) {
     return &commands[0][0];
 }

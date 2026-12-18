@@ -134,6 +134,31 @@ async function preferencesScenario(jui, label) {
   await settle(jui);
 }
 
+async function axNodes(jui) {
+  await jui.session.send('Accessibility.enable');
+  const { result } = await jui.session.send('Accessibility.getFullAXTree');
+  return result.nodes.filter((node) => !node.ignored).map((node) => ({ role: node.role?.value, name: node.name?.value || '',
+    live: node.properties?.find((property) => property.name === 'live')?.value?.value }));
+}
+
+const has = (nodes, role, name) => nodes.some((node) => node.role === role && node.name === name);
+
+async function a11yScenario(jui, label) {
+  const first = await until(jui.session, 'document.querySelectorAll("[data-jui-a11y] [data-id]").length === 4 || null', 5000, 'a11y nodes');
+  check(`${label}: the parallel DOM holds one element per semantic node`, first === true, String(first));
+  const before = await axNodes(jui);
+  check(`${label}: the accessibility tree has the button, the textbox and the group by name`,
+    has(before, 'button', 'Send') && has(before, 'textbox', 'Message') && has(before, 'group', 'Demo'), JSON.stringify(before));
+  check(`${label}: the canvas is hidden from assistive technology`, !before.some((node) => node.role === 'canvas'));
+  const sent = (await stats(jui))[stat.actions];
+  check(`${label}: the status node is a polite live region that says how many actions were sent`, before.some((node) => node.name === `Sent ${sent}`)
+    && (await page(jui, 'document.getElementById("jui-node-4").getAttribute("aria-live")')) === 'polite', JSON.stringify(before));
+  await page(jui, 'document.getElementById("jui-node-2").click()');
+  await until(jui.session, `document.getElementById("jui-node-4").textContent === "Sent ${sent + 1}" || null`, 5000, 'live region update');
+  const after = await axNodes(jui);
+  check(`${label}: an assistive-technology click reaches the core and the live region announces the result`, after.some((node) => node.name === `Sent ${sent + 1}`), JSON.stringify(after));
+}
+
 async function run(jui, base, query, label, withText) {
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm${query}`, label);
   const adapter = JSON.parse(await page(jui, 'jui.debug({command:"adapter"}).then(r=>JSON.stringify(r.adapter))'));
@@ -142,6 +167,7 @@ async function run(jui, base, query, label, withText) {
   await pointerScenario(jui, label);
   if (withText) await textScenario(jui, label);
   if (withText) await preferencesScenario(jui, label);
+  if (withText) await a11yScenario(jui, label);
   await themeScenario(jui, label);
   await scenePixels(jui, `${label} dark`, false);
 }

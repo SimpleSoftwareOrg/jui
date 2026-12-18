@@ -21,6 +21,20 @@ enum {
     kind_viewport = 16,
     kind_frame = 17,
     kind_preferences = 18,
+    kind_a11y_action = 19,
+    a11y_activate = 2,
+    a11y_capacity = 1024,
+    a11y_node_words = 11,
+    role_group = 3,
+    role_button = 2,
+    role_textbox = 6,
+    role_status = 10,
+    flag_focusable = 256,
+    flag_live_polite = 65536,
+    node_root = 1,
+    node_button = 2,
+    node_field = 3,
+    node_status = 4,
     phase_down = 1,
     phase_up = 2,
     text_commit = 1,
@@ -86,6 +100,10 @@ static uint32_t field_focused;
 static Instance instances[instance_capacity];
 static float viewport_floats[4];
 static uint8_t atlas_texels[1];
+static uint32_t a11y_words[a11y_capacity];
+static uint32_t a11y_used;
+static uint32_t a11y_dirty = 1;
+static char status_text[32];
 
 static void note(bool accepted) {
     stats[stat_dropped] += accepted ? 0 : 1;
@@ -197,6 +215,7 @@ static void emit_action(uint32_t input_sequence) {
     memcpy(record + 8, &words[2], 4);
     memcpy(record + 12, &words[3], 4);
     outbox_used += action_bytes;
+    a11y_dirty = 1;
 }
 
 static void focus_field(uint32_t focused) {
@@ -245,6 +264,7 @@ static void on_text(const uint8_t *record) {
         typed_length += length;
         stats[stat_committed] += length;
         note(host_selection(typed, typed_length));
+        a11y_dirty = 1;
     }
 }
 
@@ -266,6 +286,12 @@ static void on_preferences(const uint8_t *record) {
     stats[stat_scale] = read_u32(record, 36);
 }
 
+static void on_a11y_action(const uint8_t *record) {
+    if (read_u32(record, 28) == a11y_activate && read_u32(record, 24) == node_button) {
+        emit_action(read_u32(record, 8));
+    }
+}
+
 static void apply(const uint8_t *record, uint32_t kind) {
     stats[stat_records]++;
     if (kind == kind_hello) {
@@ -280,6 +306,8 @@ static void apply(const uint8_t *record, uint32_t kind) {
         on_viewport(record);
     } else if (kind == kind_preferences) {
         on_preferences(record);
+    } else if (kind == kind_a11y_action) {
+        on_a11y_action(record);
     } else if (kind == kind_frame) {
         stats[stat_frame]++;
     }
@@ -316,7 +344,55 @@ uint32_t jui_web_accept(uint32_t length) {
     return offset == length ? accepted : accepted | accept_failed;
 }
 
+typedef struct {
+    uint32_t number;
+    uint32_t parent;
+    uint32_t role;
+    uint32_t flags;
+    const int32_t *area;
+    const char *name;
+    const char *value;
+    uint32_t value_length;
+} A11yNode;
+
+static void a11y_add(const A11yNode *node) {
+    uint32_t name_length = (uint32_t)strlen(node->name);
+    uint32_t *words = a11y_words + a11y_used;
+    const uint32_t head[a11y_node_words] = {node->number, node->parent, node->number, node->role, node->flags, (uint32_t)node->area[0],
+                                            (uint32_t)node->area[1], (uint32_t)node->area[2], (uint32_t)node->area[3], name_length, node->value_length};
+    memcpy(words, head, sizeof head);
+    memcpy((char *)(words + a11y_node_words), node->name, name_length);
+    memcpy((char *)(words + a11y_node_words) + name_length, node->value, node->value_length);
+    a11y_used += a11y_node_words + (name_length + node->value_length + 3) / 4;
+}
+
+static void a11y_build(void) {
+    int32_t root[4] = {0, 0, viewport_width, viewport_height};
+    int32_t button[4] = {button_left_edge(), button_top_edge(), button_width, button_height};
+    int32_t field[4] = {padding, padding + button_height + gap, viewport_width - 2 * padding, field_height};
+    int32_t status[4] = {padding, 2 * (padding + button_height) + gap, button_width, button_height};
+    a11y_words[0] = 4;
+    a11y_used = 1;
+    a11y_add(&(A11yNode){node_root, 0, role_group, 0, root, "Demo", "", 0});
+    a11y_add(&(A11yNode){node_button, node_root, role_button, flag_focusable, button, "Send", "", 0});
+    a11y_add(&(A11yNode){node_field, node_root, role_textbox, flag_focusable, field, "Message", typed, typed_length});
+    a11y_add(&(A11yNode){node_status, node_root, role_status, flag_live_polite, status, status_text, "", 0});
+}
+
+static void a11y_publish(void) {
+    if (!a11y_dirty) {
+        return;
+    }
+    a11y_dirty = 0;
+    memcpy(status_text, "Sent ", 5);
+    status_text[5] = (char)('0' + stats[stat_actions] % 10);
+    status_text[6] = 0;
+    a11y_build();
+    note(host_a11y(a11y_words, a11y_used * 4));
+}
+
 uint32_t jui_web_frame(void) {
+    a11y_publish();
     if (!dirty) {
         return 0;
     }

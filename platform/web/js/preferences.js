@@ -1,18 +1,11 @@
 import { contrast, motion, scheme } from './records.js';
 
-const basePixels = 16;
-const percent = 100;
 const queries = {
   dark: '(prefers-color-scheme: dark)',
   more: '(prefers-contrast: more)',
   forced: '(forced-colors: active)',
   reduce: '(prefers-reduced-motion: reduce)',
 };
-
-function textScale(probe) {
-  const pixels = probe.getBoundingClientRect().height;
-  return pixels > 0 ? Math.round((pixels / basePixels) * percent) : percent;
-}
 
 function createProbe() {
   const probe = document.createElement('div');
@@ -22,12 +15,12 @@ function createProbe() {
   return probe;
 }
 
-export function readPreferences(lists, probe) {
+function readPreferences(lists, probe) {
   return {
     scheme: lists.dark.matches ? scheme.dark : scheme.light,
     contrast: lists.more.matches || lists.forced.matches ? contrast.high : contrast.normal,
     motion: lists.reduce.matches ? motion.reduced : motion.full,
-    textScale: textScale(probe),
+    textScale: Math.round(probe.getBoundingClientRect().height * 6.25) || 100,
   };
 }
 
@@ -46,5 +39,5 @@ export function watchPreferences(report) {
   const observer = new ResizeObserver(check);
   observer.observe(probe);
   check();
-  return { check, destroy: () => { observer.disconnect(); Object.values(lists).forEach((list) => list.removeEventListener('change', check)); probe.remove(); } };
+  return { destroy: () => { observer.disconnect(); Object.values(lists).forEach((list) => list.removeEventListener('change', check)); probe.remove(); } };
 }
