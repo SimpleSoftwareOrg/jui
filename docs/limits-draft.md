@@ -49,11 +49,12 @@ is the intended balance; 2,048 such components use about 270 KiB of the 473 KiB 
 | Length of a data path (`path` of `updateDataModel`) | 512 bytes, 128 segments | `DATA_ERROR` | |
 | Object member lookup | – | – | Linear in the number of members; no extra memory. A per-object index is a later option if profiles show it. |
 | Bytes of data-model strings and keys | shared 128 KiB value arena | `DATA_ERROR` | |
+| Component tree depth | 50 below the root (or below the first component walked, without strict mode) | `RECURSION_LIMIT_EXCEEDED` | //protocol checks the surface as it would be after each `createSurface` or `updateComponents`, before applying it: self references and cycles always, a missing root, dangling references and unreachable components in strict mode, and the catalog's `allowedParents` and `allowedChildren` (`UNALLOWED_PARENT`, `UNALLOWED_CHILD`). |
+| JSON nesting of one message | 50 levels below the envelope | `RECURSION_LIMIT_EXCEEDED` | As the reference processor counts it: every object and array, the message object at level 0. |
 
 ## Not yet enforced by the spike
 
 | Spec limit | Why not yet |
 |---|---|
-| Component tree depth 50 (`RECURSION_LIMIT_EXCEEDED`) | Needs the topology pass (cycles, dangling and orphaned components, missing root), which the spike does not have; see `docs/spikes/protocol.md`. |
 | Expression depth 100 | Expressions are stored, not evaluated, by the protocol layer. |
 | UAX #31 identifiers | Checked for ASCII letters, digits and `_`; non-ASCII bytes are accepted as identifier characters. A full UAX #31 table is a later item. |

@@ -146,6 +146,7 @@ class CatalogSet:
     def for_case(self, case):
         version = case_version(case) or "1.0"
         registry = {self.basic_id: self.basic(self.basic_id)}
+        explicit = set()
         for alias in BASIC_ALIASES:
             registry[alias] = self.basic(alias, "0.9" if alias == "standard" else "1.0")
         single = case.get("catalog")
@@ -154,15 +155,18 @@ class CatalogSet:
         if isinstance(single, dict) and ("components" in single or "catalogId" in single):
             catalog_id = single.get("catalogId") or f"catalog-{case.get('name')}"
             registry[catalog_id] = self.inline(single, catalog_id, version)
+            explicit.add(catalog_id)
         for item in case.get("catalogs") or []:
             if isinstance(item, dict):
                 schema = item.get("catalogSchema", item)
                 catalog_id = schema.get("catalogId") or item.get("catalogId")
                 if catalog_id:
                     registry[catalog_id] = self.inline(schema, catalog_id, normalize_version(item.get("protocolVersion")) or version)
+                    explicit.add(catalog_id)
         for path in case.get("catalogPaths") or []:
             for catalog in self.from_path(path, version):
                 registry[catalog["id"]] = catalog
+                explicit.add(catalog["id"])
         expects_catalog_error = isinstance(case.get("expectError"), dict) and case["expectError"].get("category") in (
             "CatalogError",
             "A2uiCatalogError",
@@ -174,7 +178,9 @@ class CatalogSet:
                     message_version = normalize_version(message.get("version")) or version
                     registry[body["catalogId"]] = self.basic(body["catalogId"], message_version)
         texts = [to_json(message) for message in all_messages(case)]
-        return [catalog for catalog in registry.values() if any(to_json(catalog["id"]) in text for text in texts)]
+        named = [catalog for catalog in registry.values() if catalog["id"] in explicit]
+        mentioned = [catalog for catalog in registry.values() if any(to_json(catalog["id"]) in text for text in texts)]
+        return named + [catalog for catalog in mentioned if catalog not in named]
 
 
 def all_messages(case):

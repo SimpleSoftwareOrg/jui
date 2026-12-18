@@ -163,7 +163,8 @@ uint32_t metadata_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTe
         frame->current = slot_extensions;
         return 0;
     }
-    return unknown_key(protocol, frame, "metadata only holds extensions");
+    frame->current = slot_skip;
+    return protocol_fail(protocol, records_code_validation_failed, "metadata only holds extensions");
 }
 
 uint32_t metadata_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {

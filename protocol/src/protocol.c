@@ -173,6 +173,8 @@ static void message_event(Protocol *protocol, const JsonEvent *event) {
         accept_key(protocol, event);
     } else if (kind == json_event_object_end || kind == json_event_array_end) {
         close_frame(protocol);
+    } else if (kind != json_event_none && protocol->message.depth > protocol_depth_cap) {
+        protocol_fail(protocol, records_code_recursion_limit_exceeded, "Global recursion limit exceeded");
     } else if (kind != json_event_none) {
         accept_value(protocol, event);
     }

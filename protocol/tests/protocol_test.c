@@ -455,6 +455,22 @@ static void composition_is_checked(ctest_t *test) {
     CHECK_EQ_MEM(test, capture.json, capture.json_used, expected, strlen(expected));
 }
 
+static void message_rules(ctest_t *test) {
+    static const char input[] =
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"u\",\"catalogId\":\"nope\"}}\n"
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"m\",\"catalogId\":\"basic\",\"metadata\":{\"owner\":\"me\"}}}\n"
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"p\",\"catalogId\":\"basic\",\"components\":["
+        "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@path\":\"/a~2\"}}]}}\n";
+    harness_open(&protocol, false, &basic, 1);
+    harness_reset(&capture);
+    harness_run(&protocol, input, 0, &capture);
+    CHECK(test, capture_has(&capture, "\"CATALOG_NOT_FOUND\",\"surfaceId\":\"u\",\"path\":\"/catalogId\""));
+    CHECK(test, capture_has(&capture, "\"surfaceId\":\"m\",\"path\":\"/metadata/owner\",\"message\":\"metadata only holds extensions\""));
+    CHECK(test, capture_has(&capture, "\"surfaceId\":\"p\",\"path\":\"/components/0/text"));
+    CHECK(test, capture_has(&capture, "\"message\":\"Invalid path syntax\""));
+    CHECK_EQ_U64(test, protocol.errors, 3);
+}
+
 CTEST_SUITE("protocol",
             {"create_surface_records", create_surface_records},
             {"catalogs_fill_types", catalogs_fill_types},
@@ -475,4 +491,5 @@ CTEST_SUITE("protocol",
             {"close_surfaces_waits_for_room", close_surfaces_waits_for_room},
             {"topology_is_checked", topology_is_checked},
             {"depth_is_bounded", depth_is_bounded},
-            {"composition_is_checked", composition_is_checked})
+            {"composition_is_checked", composition_is_checked},
+            {"message_rules", message_rules})
