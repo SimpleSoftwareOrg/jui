@@ -1,0 +1,222 @@
+# The JUI record format: the one table both binaries are built from (docs/records.md).
+# tools/records/gen.sh turns it into records/records.h and records/src/layouts.c; never edit those two by hand.
+# Rows are tab-separated. Change the format only additively: new kinds, enum values and caps at the end of their group.
+#
+# format VERSION
+# cap NAME VALUE                         a bound every receiver checks; index:NAME fields must be below it
+# enum GROUP NAME VALUE                  constants of one group: records_<group>_<name>
+# code NAME VALUE                        an A2UI error code (records_code_<name>, and its wire name)
+# op NAME VALUE POPS PUSHES OPERAND      a bytecode op: POPS is a number, count or pairs; OPERAND none, text, number, component, function
+# kind NAME VALUE DIRECTION              a record kind; DIRECTION says who writes it
+# field KIND TYPE NAME                   the next field of KIND: u32 i32 u64 i64 f64 span index:CAP option:CAP
+
+format	0
+
+cap	surface	16
+cap	catalog	8
+cap	component	4096
+cap	type	256
+cap	key	256
+cap	function	256
+cap	pointer	16
+cap	record_bytes	65536
+cap	program_ops	256
+cap	program_stack	32
+cap	field	8
+
+enum	role	protocol	1
+enum	role	render	2
+enum	role	platform	3
+enum	role	server	4
+enum	value	null	0
+enum	value	boolean	1
+enum	value	number	2
+enum	value	string	3
+enum	value	object	4
+enum	value	array	5
+enum	value	program	6
+enum	surface	send_data_model	1
+enum	property	action	1
+enum	pointer	down	1
+enum	pointer	up	2
+enum	pointer	move	3
+enum	pointer	cancel	4
+enum	pointer	scroll	5
+enum	key	down	1
+enum	key	up	2
+enum	modifier	shift	1
+enum	modifier	control	2
+enum	modifier	alt	4
+enum	modifier	meta	8
+enum	text	commit	1
+enum	text	preedit	2
+enum	key	named_base	1114112
+enum	scheme	light	0
+enum	scheme	dark	1
+enum	contrast	normal	0
+enum	contrast	high	1
+enum	motion	full	0
+enum	motion	reduced	1
+
+code	validation_failed	1
+code	unallowed_parent	2
+code	unallowed_child	3
+code	integrity_error	4
+code	catalog_not_found	5
+code	catalog_error	6
+code	expression_error	7
+code	execution_error	8
+code	invalid_function_call	9
+code	unknown_function	10
+code	recursion_limit_exceeded	11
+code	data_error	12
+code	invalid_action	13
+code	invalid_reserved_key	14
+
+op	null	1	0	1	none
+op	true	2	0	1	none
+op	false	3	0	1	none
+op	number	4	0	1	number
+op	string	5	0	1	text
+op	list	6	count	1	none
+op	object	7	pairs	1	none
+op	path	8	0	1	text
+op	call	9	1	1	function
+op	index	10	1	1	none
+op	component	11	0	1	component
+op	concat	12	count	1	none
+
+kind	hello	1	any
+field	hello	u64	layout_hash
+field	hello	u32	version
+field	hello	u32	role
+
+kind	commit	2	protocol
+field	commit	u32	message
+field	commit	u32	flags
+
+kind	catalog	3	protocol
+field	catalog	index:catalog	catalog
+field	catalog	u32	type_count
+field	catalog	u64	catalog_hash
+field	catalog	span	catalog_id
+
+kind	surface_create	4	protocol
+field	surface_create	index:surface	surface
+field	surface_create	index:catalog	catalog
+field	surface_create	u32	flags
+field	surface_create	u32	reserved
+field	surface_create	span	surface_id
+field	surface_create	span	catalog_id
+
+kind	surface_delete	5	protocol
+field	surface_delete	index:surface	surface
+field	surface_delete	u32	reserved
+
+kind	component	6	protocol
+field	component	index:surface	surface
+field	component	index:component	component
+field	component	index:catalog	catalog
+field	component	option:type	type
+field	component	u32	property_count
+field	component	u32	flags
+field	component	span	component_id
+field	component	span	type_name
+
+kind	property	7	protocol
+field	property	index:surface	surface
+field	property	index:component	component
+field	property	option:key	key
+field	property	u32	value
+field	property	u32	flags
+field	property	u32	reserved
+field	property	f64	number
+field	property	span	key_name
+field	property	span	text
+
+kind	children	8	protocol
+field	children	index:surface	surface
+field	children	index:component	component
+field	children	option:key	key
+field	children	option:component	template
+field	children	u32	count
+field	children	u32	flags
+field	children	span	key_name
+field	children	span	list
+field	children	span	path
+
+kind	data_write	9	protocol
+field	data_write	index:surface	surface
+field	data_write	u32	value
+field	data_write	u32	flags
+field	data_write	u32	reserved
+field	data_write	f64	number
+field	data_write	span	path
+field	data_write	span	text
+
+kind	data_delete	10	protocol
+field	data_delete	index:surface	surface
+field	data_delete	u32	flags
+field	data_delete	span	path
+
+kind	action	11	render
+field	action	index:surface	surface
+field	action	index:component	component
+field	action	u32	input
+field	action	u32	flags
+field	action	u64	time
+field	action	span	payload
+
+kind	error	12	any
+field	error	u32	code
+field	error	option:surface	surface
+field	error	option:component	component
+field	error	u32	reserved
+field	error	span	path
+field	error	span	message
+
+kind	pointer	13	platform
+field	pointer	u64	time
+field	pointer	u32	phase
+field	pointer	index:pointer	pointer
+field	pointer	i32	pos_x
+field	pointer	i32	pos_y
+field	pointer	i32	delta_x
+field	pointer	i32	delta_y
+field	pointer	u32	buttons
+field	pointer	u32	modifiers
+
+kind	key	14	platform
+field	key	u64	time
+field	key	u32	phase
+field	key	u32	code
+field	key	u32	modifiers
+field	key	u32	flags
+
+kind	text	15	platform
+field	text	u64	time
+field	text	u32	phase
+field	text	u32	cursor_start
+field	text	u32	cursor_end
+field	text	u32	reserved
+field	text	span	text
+
+kind	viewport	16	platform
+field	viewport	u64	time
+field	viewport	u32	width
+field	viewport	u32	height
+field	viewport	u32	scale
+field	viewport	u32	reserved
+
+kind	frame	17	platform
+field	frame	u64	time
+field	frame	u64	wall
+field	frame	u32	frame
+field	frame	u32	reserved
+
+kind	preferences	18	platform
+field	preferences	u64	time
+field	preferences	u32	scheme
+field	preferences	u32	contrast
+field	preferences	u32	motion
+field	preferences	u32	text_scale

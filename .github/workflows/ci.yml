@@ -113,6 +113,8 @@ jobs:
         run: tools/tokens/tests/tokens_test.sh
       - name: Minifier of the web JS (tools/web/tests)
         run: tools/web/tests/minify_test.sh
+      - name: The generated record header is current (tools/records/tests)
+        run: tools/records/tests/gen_test.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
       - name: The gate's structure check, no baseline (.github/ci/gate.sh)

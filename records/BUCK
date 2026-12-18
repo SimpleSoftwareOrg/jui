@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "records",
+    srcs = ["src/layouts.c", "src/program.c", "src/records.c"],
+    headers = ["records.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "records_test", srcs = ["tests/records_test.c", "tests/sample.c", "tests/walk.c"], deps = [":records"])
+
+c_test(name = "program_test", srcs = ["tests/program_test.c", "tests/sample.c", "tests/walk.c"], deps = [":records"])
+
+c_fuzz(
+    name = "records_fuzz",
+    srcs = ["tests/records_fuzz.c", "tests/walk.c"],
+    deps = [":records"],
+    corpus = ["tests/corpus/payload", "tests/corpus/program", "tests/corpus/stream"],
+)
