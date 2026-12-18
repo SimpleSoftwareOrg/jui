@@ -1,0 +1,91 @@
+# Contributing to JUI
+
+JUI is built with Buck2 and graded by [c-rigor-gate](https://github.com/SimpleSoftwareOrg/c-rigor-gate), the same toolchain and rules as
+Simple. The rules of the gate's [AGENTS.md](https://github.com/SimpleSoftwareOrg/c-rigor-gate/blob/main/AGENTS.md) apply in full to every C
+file here; [AGENTS.md](AGENTS.md) adds JUI's own.
+
+## Build
+
+The gate is the git submodule `gate/`, at the commit JUI pins. Its `tools/buck2` runs only the Buck2 client whose sha256 is
+`gate/tools/buck2.version` (`BUCK2_BIN` names the binary; CI downloads it from the gate's release `tools-buck2-<first 8 hex>`). Every
+toolchain (LLVM 19.1.7, the glibc sysroot, Android NDK r29) is downloaded by Buck2 and checked against its sha256: nothing is taken from
+the machine but a POSIX userland, `bash`, `git`, `jq`, Info-ZIP `unzip`, `xz` and `zstd`.
+
+```sh
+git submodule update --init gate
+C=".github/ci/local.buckconfig"   # every action on this machine; without it actions go to the remote-execution farm of .buckconfig.local
+gate/tools/buck2 build --config-file $C //...                                                   # x86-64 Linux, release; runs the tests
+gate/tools/buck2 build --config-file $C --target-platforms toolchains//:linux_san //...         # ASan + UBSan + LSan
+gate/tools/buck2 build --config-file $C --target-platforms toolchains//:wasm32_release //platform/web:jui
+gate/tools/buck2 build --config-file $C --target-platforms toolchains//:android_release //...
+```
+
+Building a `c_test`'s `<name>_results` runs the test and writes its results, one JSON line per case; `.github/ci/results.sh` reads
+them. `buck2 test` needs the farm: the gate's test executor is remote only.
+
+| Target | Platform | What ships |
+|---|---|---|
+| x86-64 Linux | `toolchains//:linux_release` (and `linux_san`) | static libraries; tests run here |
+| wasm32 | `toolchains//:wasm32_release`, freestanding: clang builtin headers and the gate's `<string.h>`, no libc, no Emscripten | `//platform/web:jui`, a `.wasm` with a fixed linear memory |
+| Android arm64 | `toolchains//:android_release` (NDK r29, API 28, 16 KB pages) | `//platform/android:jui`, `libjui.so`, exactly the exports listed |
+
+## Layout
+
+- `core/` and every later library directory: one public header, `src/`, `tests/`, one `BUCK`, built with the gate's macros only
+  (`c_library`, `c_test`, `c_fuzz`, ...). Tests use the module's public header only.
+- `platform/<name>/`: the per-platform glue (`c_wasm`, `c_android_so`; later the Wayland, Vulkan and WebGPU drivers).
+- `spikes/<topic>/`: experiments of milestone 0.0, measured, not graded; code that stays moves into a library directory.
+- `prototypes/`: earlier work kept for reference ([prototypes/README.md](prototypes/README.md)); not built by Buck2.
+- `tools/`: the repository's own checks, POSIX shell, bash, awk and jq, each with tests under its `tests/`.
+
+## C house rules
+
+The gate's limits hold for every function: at most 20 lines and 20 statements, 4 parameters, nesting 3, cyclomatic complexity 10, files
+of 500 lines, lines of 160 characters, no recursion, no VLAs, every return value checked. On top of them:
+
+- **No comments.** A name, a type, an enum value or a test named after the behaviour says what a comment would.
+- **Macros only for constants, the include guard and single expressions.** No `#pragma` (no `#pragma once`), no multi-statement macros;
+  prefer `enum` and `static const`, and functions over function-like macros.
+- **Self-documenting names.** No name shorter than three characters but `i` and `j`.
+- **Short functions, small interfaces.** One public header per module, as few functions in it as the callers need.
+- **Static memory.** No `malloc` or any other allocation, ever: fixed pools sized at startup, caller storage handed in.
+
+`tools/style/check.sh` checks the text rules (comments, pragmas, macros, short names, allocation calls) on every C file but those of
+`gate/`, `prototypes/` and `spikes/`; `.github/ci/gate.sh` runs the gate's structure check (`gate/tools/debt.sh`) without a baseline on
+every graded directory (`.github/ci/graded.sh`), so any finding fails.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every pull request to `main`, every merge group and every push to `main`, on standard GitHub-hosted
+runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build or Actions cache: each job builds what it needs from nothing.
+
+| Job | What |
+|---|---|
+| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
+| `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
+| `build android` | `//...` for Android arm64; budget numbers of arm64_android |
+| `gate` | house rules, the tests of `tools/`, the gate's structure check |
+| `budget` | joins the numbers into one record and holds them to `budgets.json` (below) |
+| `ledger` | on `main` only: adds the record to the branch `ledger` |
+| `ci green` | the one check to require: every job above succeeded |
+
+## Budgets
+
+`budgets.json` holds, per target, the platform, the artefact that ships, the libraries whose static data count as owned RAM, and the
+budgets. `tools/budget/measure.sh` builds and measures (with the gate's pinned LLVM):
+
+| Number | What |
+|---|---|
+| `owned_ram_bytes` | data and bss symbols of `ram_from` (llvm-nm types D d B b S s G g V v): static data and fixed pools. On wasm32 read-only data counts too, since wasm has no read-only memory. GPU buffers and driver memory are not library-owned (decision J1) and are reported elsewhere |
+| `file_bytes` | the artefact as built |
+| `stripped_bytes` | after `llvm-strip --strip-all` (a static archive: `--strip-unneeded`) |
+| `gz_bytes`, `br_bytes` | the stripped artefact after `gzip -9` and `brotli -q 11` |
+| `linear_memory_bytes` | wasm32: the module's fixed linear memory, stack included |
+
+A number over its budget fails `budget`. The only way past it is a change of `budgets.json` in the same pull request, where review sees
+it. Every push to `main` adds its record to `history.jsonl` on the branch `ledger` (and `latest.json`, which pull requests are compared
+against); each run also keeps its record as the artifact `budget-record-<commit>` for 90 days.
+
+## Commits and pull requests
+
+Work on a branch, open a pull request to `main`; `main` takes changes only through pull requests with `ci green`. Never push to `main`.
