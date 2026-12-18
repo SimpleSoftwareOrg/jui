@@ -1,5 +1,5 @@
 {
-  "commit": "d098664fe375ab1730d9a7707874e80c8769d6c6",
+  "commit": "9d953d1e3b1f888bb1d0a1943086b4fb63b90ede",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -19,9 +19,9 @@
       "gz_bytes": 190,
       "br_bytes": 155,
       "linear_memory_bytes": 131072,
-      "js_bytes": 38590,
-      "js_gz_bytes": 12747,
-      "total_gz_bytes": 12937
+      "js_bytes": 23267,
+      "js_gz_bytes": 10418,
+      "total_gz_bytes": 10608
     },
     "x86_64": {
       "platform": "toolchains//:linux_release",
