@@ -11,6 +11,9 @@ const SdkComponent jui_basic_components[jui_basic_kind_count] = {
     [jui_basic_text_field] = {0, basic_field_measure, basic_field_paint, basic_field_event},
     [jui_basic_check_box] = {0, basic_check_measure, basic_check_paint, basic_check_event},
     [jui_basic_icon] = {0, basic_icon_measure, basic_icon_paint, 0},
+    [jui_basic_image] = {0, basic_image_measure, basic_image_paint, 0},
+    [jui_basic_slider] = {0, basic_slider_measure, basic_slider_paint, basic_slider_event},
+    [jui_basic_date_time] = {0, basic_field_measure, basic_field_paint, basic_field_event},
 };
 
 const SdkPackage jui_basic_package = {sdk_abi_hash, 0, jui_basic_kind_count, jui_basic_components};

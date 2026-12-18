@@ -1,0 +1,25 @@
+{"scenario": {"title": "Slider: the model places the thumb, a tap moves it, arrow keys step, Home and End, steps snap"}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"volume": 40, "size": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["volume", "size"]}, {"id": "volume", "component": "Slider", "label": "Volume", "min": 0, "max": 100, "value": {"@path": "/volume"}}, {"id": "size", "component": "Slider", "label": "Size", "min": 0, "max": 4, "steps": 4, "value": {"@path": "/size"}}]}}
+{"expect": {"golden": "start", "data": {"/volume": 40, "/size": 2}}}
+{"tap": "volume"}
+{"expect": {"golden": "pressed", "data": {"/volume": 50}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/volume": 51}}}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"expect": {"golden": "focused", "data": {"/volume": 49}}}
+{"key": "End"}
+{"expect": {"data": {"/volume": 100}}}
+{"key": "Home"}
+{"expect": {"data": {"/volume": 0}}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/size": 3}}}
+{"key": "End"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/size": 4}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/volume", "value": 75}}
+{"expect": {"golden": "model", "data": {"/volume": 75}}}

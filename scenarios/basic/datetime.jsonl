@@ -1,0 +1,11 @@
+{"scenario": {"title": "DateTimeInput: label and value from the model, typing edits the ISO text, other characters are refused"}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-19", "time": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["day", "time"]}, {"id": "day", "component": "DateTimeInput", "label": "Day", "enableDate": true, "value": {"@path": "/day"}}, {"id": "time", "component": "DateTimeInput", "label": "Time", "enableTime": true, "value": {"@path": "/time"}}]}}
+{"expect": {"golden": "start", "data": {"/day": "2026-12-19"}}}
+{"tap": "time"}
+{"type": "18:30x"}
+{"expect": {"golden": "typed", "data": {"/time": "18:30"}}}
+{"key": "Backspace"}
+{"expect": {"data": {"/time": "18:3"}}}

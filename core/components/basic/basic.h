@@ -14,7 +14,10 @@ enum {
     jui_basic_text_field = 7,
     jui_basic_check_box = 8,
     jui_basic_icon = 9,
-    jui_basic_kind_count = 10
+    jui_basic_image = 10,
+    jui_basic_slider = 11,
+    jui_basic_date_time = 12,
+    jui_basic_kind_count = 13
 };
 
 enum {
@@ -34,7 +37,22 @@ enum {
     jui_basic_check_label = 0,
     jui_basic_check_value = 1,
     jui_basic_icon_name = 0,
-    jui_basic_divider_vertical = 2
+    jui_basic_divider_vertical = 2,
+    jui_basic_image_url = 0,
+    jui_basic_image_description = 1,
+    jui_basic_image_fit = 2,
+    jui_basic_image_variant = 3,
+    jui_basic_slider_label = 0,
+    jui_basic_slider_min = 1,
+    jui_basic_slider_max = 2,
+    jui_basic_slider_value = 3,
+    jui_basic_slider_steps = 4,
+    jui_basic_date_value = 0,
+    jui_basic_date_enable_date = 1,
+    jui_basic_date_enable_time = 2,
+    jui_basic_date_min = 3,
+    jui_basic_date_max = 4,
+    jui_basic_date_label = 5
 };
 
 enum {
@@ -46,7 +64,13 @@ enum {
     jui_basic_field_number = 3,
     jui_basic_field_obscured = 4,
     jui_basic_text_body = 1,
-    jui_basic_text_caption = 2
+    jui_basic_text_caption = 2,
+    jui_basic_image_icon = 1,
+    jui_basic_image_avatar = 2,
+    jui_basic_image_small = 3,
+    jui_basic_image_medium = 4,
+    jui_basic_image_large = 5,
+    jui_basic_image_header = 6
 };
 
 typedef struct {

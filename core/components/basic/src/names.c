@@ -60,6 +60,33 @@ static const JuiBasicProperty icon_properties[] = {
     {"name", jui_basic_icon_name, icon_names, COUNT_OF(icon_names)},
 };
 
+static const char *const fit_values[] = {"contain", "cover", "fill", "none", "scaleDown"};
+static const char *const image_variants[] = {"icon", "avatar", "smallFeature", "mediumFeature", "largeFeature", "header"};
+
+static const JuiBasicProperty image_properties[] = {
+    {"url", jui_basic_image_url, 0, 0},
+    {"description", jui_basic_image_description, 0, 0},
+    {"fit", jui_basic_image_fit, fit_values, COUNT_OF(fit_values)},
+    {"variant", jui_basic_image_variant, image_variants, COUNT_OF(image_variants)},
+};
+
+static const JuiBasicProperty slider_properties[] = {
+    {"label", jui_basic_slider_label, 0, 0},
+    {"min", jui_basic_slider_min, 0, 0},
+    {"max", jui_basic_slider_max, 0, 0},
+    {"value", jui_basic_slider_value, 0, 0},
+    {"steps", jui_basic_slider_steps, 0, 0},
+};
+
+static const JuiBasicProperty date_properties[] = {
+    {"value", jui_basic_date_value, 0, 0},
+    {"enableDate", jui_basic_date_enable_date, 0, 0},
+    {"enableTime", jui_basic_date_enable_time, 0, 0},
+    {"min", jui_basic_date_min, 0, 0},
+    {"max", jui_basic_date_max, 0, 0},
+    {"label", jui_basic_date_label, 0, 0},
+};
+
 const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
     [jui_basic_text] = {"Text", text_properties, COUNT_OF(text_properties)},
     [jui_basic_row] = {"Row", stack_properties, COUNT_OF(stack_properties)},
@@ -71,4 +98,7 @@ const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
     [jui_basic_text_field] = {"TextField", field_properties, COUNT_OF(field_properties)},
     [jui_basic_check_box] = {"CheckBox", check_properties, COUNT_OF(check_properties)},
     [jui_basic_icon] = {"Icon", icon_properties, COUNT_OF(icon_properties)},
+    [jui_basic_image] = {"Image", image_properties, COUNT_OF(image_properties)},
+    [jui_basic_slider] = {"Slider", slider_properties, COUNT_OF(slider_properties)},
+    [jui_basic_date_time] = {"DateTimeInput", date_properties, COUNT_OF(date_properties)},
 };
