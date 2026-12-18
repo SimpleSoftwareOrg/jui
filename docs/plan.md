@@ -24,21 +24,46 @@ WebGPU from wasm on the web. First consumer: Simple (back office and till).
 
 ## 3. Architecture
 
+Two binaries (owner decision J14, 2026-12-18). The **protocol binary** is the only code that touches JSON and
+untrusted input. The **render binary** never parses: it reads fixed C structs straight out of the buffers it is
+handed. They talk through binary event records over shared-memory rings.
+
 ```mermaid
 flowchart LR
-    agent[Agent / Simple server] -- A2UI JSONL --> parse
-    subgraph core[JUI core: pure C, static arenas]
-      parse[Streaming parser] --> tables[(Component table + data model + binding index)]
-      tables --> layout[Integer layout] --> dl[Display list, rebuilt per frame]
-      layout --> hit[Hit test + focus]
-      hit -- action + display digest --> agent
+    ring1[(Ring: records in)]
+    ring2[(Ring: action records out)]
+    agent[Third-party A2UI agent] -- A2UI JSON --> proto
+    simple[Simple server] -- binary records, no JSON --> ring1
+    subgraph P[Protocol binary: wasm worker / native thread]
+      proto[Streaming JSON tokenizer, id interning, validation, caps] --> ring1
+      ring2 --> ser[Actions → A2UI JSON]
     end
-    plat[Platform driver: input, IME, a11y, clock] -- input records --> ring[(Input ring 64 KB)]
-    ring --> hit
+    ser -- A2UI JSON --> agent
+    ring1 --> tables
+    subgraph R[Render binary: wasm worker with OffscreenCanvas / native thread]
+      tables[(Component table + data model + binding index)] --> layout[Integer layout] --> dl[Display list, rebuilt per frame]
+      layout --> hit[Hit test + focus]
+      hit --> ring2
+    end
+    main[Main thread / platform: input, IME, clipboard, a11y DOM] -- input records --> hit
+    R -- a11y + IME state --> main
     dl --> vk[Vulkan: Linux, Android]
-    dl --> wg[WebGPU: wasm]
+    dl --> wg[WebGPU]
     dl -.-> cpu[CPU rasteriser: golden + fallback]
 ```
+
+- **Records:** Simple's event header (length, kind, sequence, cause) + a fixed C struct + a variable tail for
+  strings (offset and length into the tail). Both binaries are built from one generated header; the channel opens
+  with a layout hash, and a mismatch is refused, as Simple's hashed catalogs do.
+- **Trusted cast, checked bounds:** the receiver casts the buffer without parsing, but still checks in O(1) per
+  record that the length fits, the kind is known, every offset and length stays inside the record and every index
+  is below its cap. That is a few compares, and it keeps a bug in one binary from becoming memory corruption in
+  the other.
+- **Channel:** single-producer single-consumer rings in a SharedArrayBuffer on the web (needs COOP/COEP headers),
+  falling back to transferred ArrayBuffers; plain shared memory between threads on native.
+- **Where the disk saving comes from:** the render binary carries no JSON code. Simple speaks binary records
+  directly, so a Simple client never downloads the protocol binary; only third-party agents need it, loaded lazily.
+- **Same budget:** ≤1 MiB owned RAM covers both binaries together.
 
 - **Core = one pure fold:** `apply(state, message or input) → state`, in place on static arenas. Fuzz and CBMC target.
 - **Renderer:** instanced quads (rects, rounded rects, borders, glyphs, icons) from one WGSL source;
@@ -105,3 +130,4 @@ Mac/iOS later: portability flag on, MoltenVK-safe features only, WGSL source (na
 | J11 | Linux windowing | Wayland only; X11 only if a real device needs it |
 | J12 | Upstream | file the limits proposal (#659) and the table catalog with Google (needs CLA) |
 | J13 | Real-GPU measurements in 0.0 | yes (approved 2026-12-18), small, lavapipe first |
+| J14 | Parser placement (owner, 2026-12-18) | two binaries: protocol (JSON ⇄ binary records) and render (binary records only), worker-to-worker on the web, threads on native; trusted struct cast with O(1) bounds checks |
