@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# platform/linux/vulkan/build.sh MODE: builds the Vulkan renderer with its golden test and runs it on lavapipe only.
+# platform/linux/vulkan/build.sh MODE: builds the Vulkan renderer with its golden test and runs it on lavapipe only. Modes `headers`
+# (print the include directory of the pinned Vulkan-Headers) and `spirv DIR` (write quad_spirv.h) serve platform/linux/build.sh.
 #   plain  Vulkan 1.2 through the system loader (libvulkan.so.1), the Khronos validation layer with synchronization validation
 #          (VkValidationFeaturesEXT)
 #   sc     Vulkan SC 1.0 through the Khronos SC loader, SC validation layer and SC emulation ICD over lavapipe (VKSC_ROOT: a stack
@@ -27,9 +28,9 @@ fetch_headers() {
   echo "$tree/include"
 }
 
-spirv_header() {
+spirv_header() { # spirv_header DIRECTORY
   od -An -v -tx4 -w16 "$root/render/shaders/quad.spv" | awk 'BEGIN { print "static const uint32_t quad_spirv[] = {" }
-    { line = "   "; for (i = 1; i <= NF; i++) line = line " 0x" $i "u,"; print line } END { print "};" }' > "$out/gen/quad_spirv.h"
+    { line = "   "; for (i = 1; i <= NF; i++) line = line " 0x" $i "u,"; print line } END { print "};" }' > "$1/quad_spirv.h"
 }
 
 sources=("$root/render/src/list.c" "$root/render/shade/src/"*.c "$root/render/raster/src/raster.c" "$root/render/scenes/tests/atlas.c" "$root/render/scenes/tests/scenes.c"
@@ -39,9 +40,11 @@ lavapipe="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2> /dev/null | head -n 1)"
 [ -n "$lavapipe" ] || { echo "build: no lavapipe ICD (install mesa-vulkan-drivers)" >&2; exit 2; }
 
 case "$mode" in
+  headers) fetch_headers ;;
+  spirv) spirv_header "${2:?give the directory for quad_spirv.h}" ;;
   plain)
     include="${VULKAN_INCLUDE:-$(fetch_headers)}"
-    spirv_header
+    spirv_header "$out/gen"
     "${CC:-cc}" "${flags[@]}" -I "$include" "${sources[@]}" "$here/src/variant_plain.c" -o "$out/golden" -l:libvulkan.so.1
     env VK_DRIVER_FILES="$lavapipe" VK_ICD_FILENAMES="$lavapipe" NODEVICE_SELECT=1 DISABLE_LAYER_MESA_ANTI_LAG=1 \
       ${VK_ADD_LAYER_PATH:+VK_ADD_LAYER_PATH="$VK_ADD_LAYER_PATH"} timeout 120 "$out/golden" "${JUI_GOLDEN_IMAGES:-}"
