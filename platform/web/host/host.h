@@ -18,7 +18,8 @@ enum {
     host_op_selection,
     host_op_cursor,
     host_op_log,
-    host_op_a11y
+    host_op_a11y,
+    host_op_catalog
 };
 
 bool host_pipeline(const uint8_t *source, uint32_t length);
@@ -30,6 +31,7 @@ bool host_selection(const char *text, uint32_t length);
 bool host_cursor(uint32_t code);
 bool host_log(const char *text, uint32_t length);
 bool host_a11y(const void *update, uint32_t length);
+bool host_catalog(const char *identifier, uint32_t length);
 
 const uint32_t *host_commands(void);
 uint32_t host_command_count(void);

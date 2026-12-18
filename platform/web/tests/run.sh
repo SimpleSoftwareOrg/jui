@@ -2,6 +2,8 @@
 # platform/web/tests/run.sh: the web driver in headless Chrome on the SwiftShader adapter only (never the machine's GPU), against the stub core.
 # Needs google-chrome (CHROME) and Node 20.10 or later. LVP_ICD (default lavapipe's icd file, when it exists) pins Vulkan to a CPU driver, so
 # Chrome cannot reach a real GPU; the test also refuses any adapter that is not SwiftShader.
+# CLANG (default: the pinned LLVM of the build, toolchains//:llvm; any clang with the wasm32 target and ld.lld beside it) builds the packages spike's
+# toy for the package loader tests (packages/).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default under XDG_CACHE_HOME). Exit 0: every check holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -20,6 +22,17 @@ cp "$(awk '{ print $2 }' <<< "$listing")" "$stage/stub.wasm"
 cp platform/web/index.html platform/web/demo.js platform/web/scenario.html platform/web/scenario.js "$stage/"
 cp platform/web/tests/scenarios/*.json "$stage/"
 if [ "${JUI_WEB_MINIFY:-0}" = 1 ]; then tools/web/minify.sh platform/web/js "$stage/js"; else cp platform/web/js/*.js "$stage/js/"; fi
+if [ -z "${CLANG:-}" ]; then
+  tree="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --target-platforms prelude//platforms:default --show-full-output toolchains//:llvm | awk '{ print $2 }')"
+  CLANG="$tree/bin/clang-19"
+fi
+export CLANG
+if [ -n "${CLANG:-}" ]; then
+  "$here/packages/build.sh" "$cache/packages"
+  mkdir -p "$stage/packages"
+  cp "$cache/packages/site"/* "$here"/packages/worker.js "$here"/packages/probe.html "$stage/packages/"
+fi
 node "$here/unit.mjs"
 node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
+if [ -n "${CLANG:-}" ]; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi

@@ -58,6 +58,10 @@ bool host_a11y(const void *update, uint32_t length) {
     return push(host_op_a11y, address(update), length, 0, 0);
 }
 
+bool host_catalog(const char *identifier, uint32_t length) {
+    return push(host_op_catalog, address(identifier), length, 0, 0);
+}
+
 const uint32_t *host_commands(void) {
     return &commands[0][0];
 }

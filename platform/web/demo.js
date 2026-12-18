@@ -9,6 +9,7 @@ window.juiReady = startJui(document.getElementById('screen'), {
   protocol: params.get('protocol'),
   stream: params.get('stream'),
   actions: params.get('actions'),
+  packages: params.get('packages'),
   debug: params.has('debug'),
   readback: params.has('debug'),
   expectAdapter: params.get('adapter'),

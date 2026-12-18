@@ -4,7 +4,7 @@ import { createInput } from './input.js';
 import { watchPreferences } from './preferences.js';
 import { RecordBatch, role } from './records.js';
 
-const defaults = { core: 'jui.wasm', protocol: null, stream: null, actions: null, memory: {}, debug: false, expectAdapter: null, readback: false, renderIn: 'auto' };
+const defaults = { core: 'jui.wasm', protocol: null, stream: null, actions: null, packages: null, memory: {}, debug: false, expectAdapter: null, readback: false, renderIn: 'auto' };
 
 function worker(name) {
   return new Worker(new URL(name, import.meta.url), { type: 'module' });
@@ -82,7 +82,7 @@ function watchSize(canvas, session, resize) {
 export async function startJui(canvas, options = {}) {
   const { onMessage, ...rest } = options;
   const config = { ...defaults, ...rest };
-  for (const key of ['core', 'protocol', 'stream', 'actions']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
+  for (const key of ['core', 'protocol', 'stream', 'actions', 'packages']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
   const listener = onMessage || (() => {});
   const session = connect(canvas, config, listener);
   const protocol = startProtocol(session);
