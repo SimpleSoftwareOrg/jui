@@ -14,5 +14,5 @@ tree() { awk -v label="toolchains//:$1" '$1 == label { print $2 }' "$RUNNER_TEMP
 mapfile -t graded < <(.github/ci/graded.sh)
 echo "gate: structure of ${graded[*]}"
 RIGOR_GATE_DIR="$PWD/gate" RIGOR_PROGRAMS="$programs" RIGOR_CLANG="$(tree llvm)/bin/clang-19" RIGOR_SYSROOT="$(tree sysroot)" \
-  bash gate/tools/debt.sh --cell jui --jobs "$(nproc)" "${graded[@]}"
+  bash gate/tools/debt.sh --cell jui --policy .github/ci/policy.toml --jobs "$(nproc)" "${graded[@]}"
 echo "gate: no finding"

@@ -3,19 +3,24 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "core",
     srcs = [
+        "src/address.c",
         "src/core.c",
+        "src/fonts.c",
+        "src/glyphs.c",
         "src/web.c",
         "src/windows.c",
     ],
-    headers = ["core.h"],
+    headers = [
+        "core.h",
+        "src/internal.h",
+    ],
     exported_deps = [
         "//core/a11y:a11y",
+        "//core/draw:draw",
         "//core/replay:replay",
     ],
     deps = [
         "//core/engine:engine",
-        "//core/host:stub",
-        "//core/skin:skin",
         "//platform/web/host:host",
     ],
     visibility = ["PUBLIC"],

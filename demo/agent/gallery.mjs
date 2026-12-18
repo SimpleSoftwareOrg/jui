@@ -114,7 +114,7 @@ export function createGallery(surfaceId = 'gallery') {
     ...parts.flat(),
   ];
   const model = {
-    venue: 'Asylum', amount: 1234.5, lastAction: 'none',
+    venue: 'the Club', amount: 1234.5, lastAction: 'none',
     checks: { off: false, on: true },
     fields: { field_empty: '', field_filled: 'Filled text', field_number: '42', field_obscured: 'secret', field_long: 'A longer text that wraps' },
     items: Array.from({ length: 100 }, (unused, index) => ({ name: `Item ${index + 1}` })),

@@ -30,6 +30,10 @@ bool host_atlas(const uint8_t *texels, uint32_t width, uint32_t height) {
     return push(host_op_atlas, address(texels), width, height, 0);
 }
 
+bool host_atlas_tile(const uint8_t *texels, uint32_t position, uint32_t size) {
+    return push(host_op_atlas_tile, address(texels), position, size, 0);
+}
+
 bool host_viewport(const float *size_and_inverse) {
     return push(host_op_viewport, address(size_and_inverse), 0, 0, 0);
 }

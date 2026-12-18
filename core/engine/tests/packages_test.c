@@ -69,17 +69,18 @@ static void wrong_packages_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, painted, 0);
 }
 
-static void a_registered_package_is_bound(ctest_t *test) {
+static void a_registered_package_measures_and_paints(ctest_t *test) {
     screen();
     CHECK_EQ_U64(test, jui_engine_register(&engine, &chart), jui_package_ok);
     CHECK(test, engine.packages[chart_catalog] == &chart);
     CHECK(test, engine.packages[0] == 0);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.frame.refused, 0);
+    CHECK_EQ_U64(test, painted, 1);
 }
 
 CTEST_SUITE("packages",
             { "a_named_catalog_is_requested_once", a_named_catalog_is_requested_once },
             { "unloaded_components_draw_placeholders", unloaded_components_draw_placeholders },
             { "wrong_packages_are_refused", wrong_packages_are_refused },
-            { "a_registered_package_is_bound", a_registered_package_is_bound })
+            { "a_registered_package_measures_and_paints", a_registered_package_measures_and_paints })

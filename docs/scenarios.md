@@ -86,7 +86,10 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
    from [`records/records.tsv`](../records/records.tsv), so it cannot drift from the C header.
 2. `tools/scenario/runner` (C, `//tools/scenario:runner`) applies the records to the render core, lays out a frame at each tap and check,
    and writes per check the digest, the outbox (action records), the data values asked for, the display list and, for a golden, the
-   image: the display list through the skin (`core/skin`) into a `render_list`, rasterised in strips.
+   image: the frame through `render/paint` (`paint_frame`, by way of `core/draw`) into a `render_list` with real glyphs and icons from
+   the CPU-fallback atlas (`//core/draw:cpu`, 512 texels square), rasterised in strips by `raster_rows`. The runner links the font
+   chunks (`//tools/scenario:fonts`) and hands them to the text host before the first frame, so layout and paint measure the same
+   text.
 3. `tools/scenario/js/check.mjs` turns action records back into A2UI `action` messages and compares everything.
 4. Every run is also a replay test (#26): the runner records the session in a replay log (`core/replay`) while it runs, then replays
    the log into a fresh core and stops with the first frame whose digest differs. It writes the log as `replay.log` beside the checks.
@@ -109,9 +112,7 @@ Entries are 8-byte aligned: `{kind, length}` then the bytes. `jui_replay_export`
 
 - A2UI to records is the JavaScript compiler above until the protocol binary (#94) exists; then the runner feeds the JSON lines to it.
   It knows only `${/path}` templates in `formatString`.
-- Text in the images is a box per character from the core's stub metrics (`core/host`) until fonts and glyphs (#18, #105) are wired in;
-  icons are a dot until `icons/` is. The goldens change once when they land.
-- The skin (`core/skin`) maps the SDK's boxes to theme tokens; it is the core lane's interim Ant skin.
+- Only the comfortable density is in the matrix of goldens; compact and touch are measured by the host but have no goldens yet.
 
 ## The demo agent
 

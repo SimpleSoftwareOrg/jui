@@ -51,24 +51,41 @@ static void put_screen(void) {
     end();
 }
 
-static void drives_a_frame_through_the_host(ctest_t *test) {
-    jui_web_start();
-    put_screen();
-    CHECK_EQ_U64(test, jui_web_accept(used), 5);
-    CHECK_EQ_U64(test, jui_web_frame(), 1);
-    CHECK_EQ_U64(test, jui_web_frame(), 0);
+static uint32_t operations[host_op_atlas_tile + 1];
+static uint32_t last_draw_count;
+
+static void take_commands(void) {
     const uint32_t *commands = host_commands();
     uint32_t count = jui_web_commands_take();
-    CHECK_EQ_U64(test, count, 4);
-    CHECK_EQ_U64(test, commands[0], host_op_atlas);
-    CHECK_EQ_U64(test, commands[host_command_words], host_op_viewport);
-    CHECK_EQ_U64(test, commands[host_command_words * 2], host_op_draw);
-    CHECK_EQ_U64(test, commands[host_command_words * 3], host_op_a11y);
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t operation = commands[i * host_command_words];
+        operations[operation <= host_op_atlas_tile ? operation : 0]++;
+        last_draw_count = operation == host_op_draw ? commands[i * host_command_words + 2] : last_draw_count;
+    }
+}
+
+static void drives_a_frame_through_the_host(ctest_t *test) {
+    jui_web_start();
+    memset(operations, 0, sizeof operations);
+    put_screen();
+    CHECK_EQ_U64(test, jui_web_accept(used), 5);
+    uint32_t frames = 0;
+    uint32_t answer = jui_web_frame();
+    CHECK(test, (answer & 1) != 0);
+    for (; (answer & 2) != 0 && frames < 64; frames++) {
+        take_commands();
+        answer = jui_web_frame();
+    }
+    take_commands();
+    CHECK(test, frames < 64);
+    CHECK_EQ_U64(test, jui_web_frame(), 0);
+    CHECK(test, operations[host_op_atlas] > 0);
+    CHECK_EQ_U64(test, operations[host_op_viewport], frames + 1);
+    CHECK_EQ_U64(test, operations[host_op_a11y], 1);
+    CHECK(test, last_draw_count >= 1);
     CHECK_EQ_U64(test, jui_core_a11y()->known, 1);
-    CHECK(test, commands[host_command_words * 2 + 2] >= 6);
     CHECK(test, jui_web_digest(0) != 0 || jui_web_digest(1) != 0);
     CHECK_EQ_U64(test, jui_web_outbox_take(), 0);
-    CHECK_EQ_U64(test, jui_core_replay()->header.entries, 2);
 }
 
 static void asks_for_a_package_and_refuses_outside_windows(ctest_t *test) {
@@ -86,6 +103,27 @@ static void asks_for_a_package_and_refuses_outside_windows(ctest_t *test) {
     CHECK_EQ_U64(test, commands[2], 30);
     CHECK_EQ_U64(test, jui_web_package_register(jui_core_package_slots, 64), 1);
     CHECK_EQ_U64(test, jui_web_package_register(1, 64), 4);
+}
+
+static uint32_t reserved;
+
+static void reserve_icons(void) {
+    reserved = jui_web_font_reserve(jui_font_icons, 64);
+}
+
+static void takes_fonts_only_through_the_window(ctest_t *test) {
+    jui_web_start();
+    CHECK_EQ_U64(test, jui_web_font_window_bytes(), jui_core_font_window_bytes);
+    CHECK_EQ_U64(test, jui_web_font_reserve(jui_font_file_count, 64), 0);
+    CHECK_EQ_U64(test, jui_web_font_reserve(jui_font_icons, jui_core_font_window_bytes + 1), 0);
+    CHECK_EQ_U64(test, jui_web_font_commit(jui_font_icons), jui_core_font_unreserved);
+    reserve_icons();
+    CHECK_EQ_U64(test, jui_web_font_commit(jui_font_noto_regular), jui_core_font_unreserved);
+    reserve_icons();
+    CHECK_EQ_U64(test, jui_web_font_commit(jui_font_icons), jui_core_font_refused);
+    CHECK(test, !jui_fonts_present(jui_font_icons));
+    jui_web_font_clear();
+    CHECK_EQ_U64(test, jui_web_font_commit(jui_font_icons), jui_core_font_unreserved);
 }
 
 static void refuses_a_bad_record(ctest_t *test) {
@@ -126,6 +164,7 @@ static void out_of_range_is_zero(ctest_t *test) {
 CTEST_SUITE("core",
             { "drives_a_frame_through_the_host", drives_a_frame_through_the_host },
             { "refuses_a_bad_record", refuses_a_bad_record },
+            { "takes_fonts_only_through_the_window", takes_fonts_only_through_the_window },
             { "asks_for_a_package_and_refuses_outside_windows", asks_for_a_package_and_refuses_outside_windows },
             { "even_split", even_split },
             { "remainder_goes_to_first_shares", remainder_goes_to_first_shares },

@@ -34,6 +34,15 @@ static void an_accessibility_update_carries_its_address_and_length(ctest_t *test
     CHECK_EQ_U64(test, rows[2], sizeof update);
 }
 
+static void an_atlas_tile_packs_its_place_and_size(ctest_t *test) {
+    host_commands_clear();
+    CHECK(test, host_atlas_tile(0, 3u | 4u << host_half_bits, 20u | 30u << host_half_bits));
+    const uint32_t *rows = host_commands();
+    CHECK_EQ_U64(test, rows[0], host_op_atlas_tile);
+    CHECK_EQ_U64(test, rows[2] >> host_half_bits, 4);
+    CHECK_EQ_U64(test, rows[3] & 0xffffu, 20);
+}
+
 static void a_catalog_request_carries_its_identifier(ctest_t *test) {
     host_commands_clear();
     CHECK(test, host_catalog("jui/chart/v1", 12));
@@ -55,6 +64,7 @@ static void a_full_buffer_refuses_and_clears(ctest_t *test) {
 }
 
 CTEST_SUITE("web_host",
+            { "an_atlas_tile_packs_its_place_and_size", an_atlas_tile_packs_its_place_and_size },
             { "commands_are_fixed_rows_in_order", commands_are_fixed_rows_in_order },
             { "draw_carries_count_and_clear_colour", draw_carries_count_and_clear_colour },
             { "an_accessibility_update_carries_its_address_and_length", an_accessibility_update_carries_its_address_and_length },

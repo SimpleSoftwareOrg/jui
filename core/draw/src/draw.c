@@ -1,0 +1,55 @@
+#include "core/draw/draw.h"
+
+void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas) {
+    drawing->atlas = atlas;
+    drawing->missing = 0;
+    jui_fonts_reset(atlas);
+}
+
+static uint32_t scale_of(const JuiEngine *engine) {
+    return engine->scale > 0 ? engine->scale : jui_scale_unit;
+}
+
+static uint32_t device(uint32_t pixels, uint32_t scale) {
+    return pixels / jui_scale_unit * scale + pixels % jui_scale_unit * scale / jui_scale_unit;
+}
+
+struct render_surface jui_draw_surface(const JuiEngine *engine, int32_t atlas_side) {
+    uint32_t scale = scale_of(engine);
+    uint32_t side = atlas_side > 0 ? (uint32_t)atlas_side : 1;
+    struct render_surface surface = {device(sdk_width(engine->viewport), scale), device(sdk_height(engine->viewport), scale), side, side};
+    return surface;
+}
+
+static int32_t paint_scale(const JuiEngine *engine) {
+    uint32_t scaled = device(paint_scale_unit, scale_of(engine));
+    return scaled < paint_scale_limit ? (int32_t)scaled : paint_scale_limit;
+}
+
+static void background(JuiDrawing *drawing, const struct render_surface *surface, int32_t scale) {
+    struct render_area whole = {0, 0, (int32_t)(surface->width * render_subpixels), (int32_t)(surface->height * render_subpixels)};
+    struct render_box_style style = paint_box_style(sdk_box_surface, scale);
+    bool drawn = render_list_box(&drawing->list, &whole, &style);
+    drawing->missing += drawn ? 0 : 1;
+}
+
+bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity) {
+    struct render_surface surface = jui_draw_surface(engine, drawing->atlas != NULL ? drawing->atlas->side : 1);
+    render_list_reset(&drawing->list, storage, capacity, &surface);
+    int32_t scale = paint_scale(engine);
+    drawing->missing = 0;
+    background(drawing, &surface, scale);
+    struct paint_target target = {{&drawing->list, drawing->atlas}, jui_fonts_current(), scale};
+    drawing->missing += paint_frame(&target, &engine->frame);
+    return drawing->list.refused == 0;
+}
+
+bool jui_draw_settle(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity) {
+    bool drawn = jui_draw_frame(drawing, engine, storage, capacity);
+    for (uint32_t round = 0; round < jui_draw_glyph_rounds && drawn && drawing->missing != 0 && drawing->atlas != NULL; round++) {
+        text_atlas_step(drawing->atlas, jui_draw_glyphs_per_round);
+        text_atlas_next_frame(drawing->atlas);
+        drawn = jui_draw_frame(drawing, engine, storage, capacity);
+    }
+    return drawn && drawing->missing == 0;
+}

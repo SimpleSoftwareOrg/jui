@@ -4,6 +4,8 @@
 # the pinned LLVM of the gate (toolchains//:llvm, in the execution platform's configuration, the tree the build itself used). Measures:
 #   owned_ram_bytes      the sizes of the data and bss symbols (llvm-nm types D d B b S s G g V v) of ram_from: the library's static data,
 #                        its fixed pools included. On wasm32 every data symbol is D, read-only ones too: wasm has no read-only memory.
+#   cpu_fallback_owned_ram_bytes   only for a target with `cpu_fallback_ram_from`: the same sum over those libraries, the CPU-rasteriser
+#                        build (its full CPU glyph atlas), which GPU builds do not link
 #   file_bytes           the artefact as built
 #   stripped_bytes       the artefact after llvm-strip (--strip-all; --strip-unneeded for a static archive, which must still link)
 #   gz_bytes, br_bytes   the stripped artefact after gzip -9 and brotli -q 11 (null without a brotli on PATH)
@@ -24,10 +26,11 @@ platform="$(jq -r '.platform' <<< "$spec")"
 artefact="$(jq -r '.artefact' <<< "$spec")"
 mapfile -t ram_from < <(jq -r '.ram_from[]' <<< "$spec")
 mapfile -t package < <(jq -r '.package // empty' <<< "$spec")
+mapfile -t cpu_from < <(jq -r '.cpu_fallback_ram_from[]?' <<< "$spec")
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-"$buck2" build "${flags[@]}" --target-platforms "$platform" --show-full-output "$artefact" "${ram_from[@]}" "${package[@]}" > "$work/listing"
+"$buck2" build "${flags[@]}" --target-platforms "$platform" --show-full-output "$artefact" "${ram_from[@]}" "${package[@]}" "${cpu_from[@]}" > "$work/listing"
 "$buck2" build "${flags[@]}" --target-platforms prelude//platforms:default --show-full-output toolchains//:llvm > "$work/llvm"
 llvm="$(awk '$1 == "toolchains//:llvm" { print $2 }' "$work/llvm")/bin"
 
@@ -38,9 +41,9 @@ output_of() {
   echo "$path"
 }
 
-owned_ram() {
+owned_ram() { # owned_ram LABEL...
   local label path
-  for label in "${ram_from[@]}"; do
+  for label in "$@"; do
     path="$(output_of "$label")"
     "$llvm/llvm-nm" -P -S -t d --defined-only "$path"
   done | awk 'NF == 4 && $2 ~ /^[DdBbSsGgVv]$/ { sum += $4 } END { print sum + 0 }'
@@ -59,7 +62,9 @@ if command -v brotli > /dev/null; then br="$(brotli -q 11 -c "$work/artefact" | 
 memory=null
 case "$built" in *.wasm) memory="$(od -An -v -tu1 "$built" | awk -f "$here/wasm_memory.awk")" ;; esac
 
-ram="$(owned_ram)"
+ram="$(owned_ram "${ram_from[@]}")"
+cpu=null
+if [ "${#cpu_from[@]}" -gt 0 ]; then cpu="$(owned_ram "${cpu_from[@]}")"; fi
 apk=null
 if [ "${#package[@]}" -gt 0 ]; then apk="$(wc -c < "$(output_of "${package[0]}")")"; fi
 js_bytes=null js_gz=null
@@ -81,9 +86,10 @@ if [ -n "$ships_dir" ]; then
 fi
 jq -n --arg target "$target" --arg platform "$platform" --arg artefact "$artefact" \
   --argjson ram "$ram" --argjson file "$(wc -c < "$built")" --argjson stripped "$(wc -c < "$work/artefact")" \
-  --argjson gz "$gz" --argjson br "$br" --argjson memory "$memory" --argjson js "$js_bytes" --argjson jsgz "$js_gz" --argjson apk "$apk" \
+  --argjson gz "$gz" --argjson br "$br" --argjson memory "$memory" --argjson js "$js_bytes" --argjson jsgz "$js_gz" --argjson apk "$apk" --argjson cpu "$cpu" \
   '{target: $target, platform: $platform, artefact: $artefact, owned_ram_bytes: $ram, file_bytes: $file, stripped_bytes: $stripped,
     gz_bytes: $gz, br_bytes: $br} + (if $memory == null then {} else {linear_memory_bytes: $memory} end)
     + (if $js == null then {} else {js_bytes: $js, js_gz_bytes: $jsgz, total_gz_bytes: ($gz + $jsgz)} end)
-    + (if $apk == null then {} else {apk_bytes: $apk} end)' > "$out"
+    + (if $apk == null then {} else {apk_bytes: $apk} end)
+    + (if $cpu == null then {} else {cpu_fallback_owned_ram_bytes: $cpu} end)' > "$out"
 cat "$out"

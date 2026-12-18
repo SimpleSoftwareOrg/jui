@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "draw",
+    srcs = ["src/draw.c"],
+    headers = ["draw.h"],
+    exported_deps = [
+        "//core/frame:frame",
+        "//core/host:text",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "cpu",
+    srcs = ["src/cpu.c"],
+    headers = ["cpu.h"],
+    exported_deps = [":draw"],
+    visibility = ["PUBLIC"],
+)

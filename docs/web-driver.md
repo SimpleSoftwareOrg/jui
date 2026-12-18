@@ -55,13 +55,42 @@ pointers into the core's memory valid until the core runs again):
 | Operation | Words |
 |---|---|
 | `pipeline` | WGSL source pointer and length (the render lane's `quad.wgsl`, embedded in the core) |
-| `atlas`, `viewport` | glyph atlas texels, width, height (r8unorm); four floats: size and inverse size |
+| `atlas`, `viewport` | glyph atlas texels, width, height (`rgba8unorm`; texels 0: create the texture zeroed, the real core does only that); four floats: size and inverse size |
+| `atlas_tile` (op 11) | texels pointer, `left \| top << 16`, `width \| height << 16`: one glyph tile, rows packed (`bytesPerRow = width * 4`), written with `queue.writeTexture` at (left, top) |
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there |
 | `selection` | pointer and length of the selected UTF-8 text. The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
 | `cursor`, `log` | pointer shape (0 default, other pointer); debug text |
 
 A core may also export `jui_web_digest(part)` (0 and 1: the two halves of the display-list digest) for the scenario runner.
+
+### Glyph atlas (GPU form)
+
+The real core keeps no CPU copy of the atlas (text/atlas's GPU form): `atlas` once creates a zeroed 512 × 512 `rgba8unorm` texture, and each
+glyph the core generates goes up as an `atlas_tile` from a 16 KiB upload slab in the core's memory (`jui_core_upload_bytes`), valid until the
+next `jui_web_frame`. A frame uploads what fits in the slab (three or four tiles); while glyphs are missing `jui_web_frame` answers bit 1,
+"again". The gallery's first screen is 112 tiles in 32 calls, so a driver that wants the first screen sooner may call `jui_web_frame`
+several times in one animation frame, taking the commands after each call. Needed from the web lane: the `rgba8unorm` texture (now
+`r8unorm` in `js/gpu.js`, for MSDF and images alike) and op 11.
+
+### Fonts (J17)
+
+Font files never go into the module. The driver fetches the theme's per-script chunks (content-hashed, same origin, cached) and hands each
+one into the core's **font window**, a fixed region of the core's linear memory (`jui_core_font_window_bytes`, 160 KiB, counted in owned
+RAM; it holds one family whole: regular and strong in Latin, Cyrillic and Greek, plus the icon font, 163 KB for Roboto, 142 KB for Noto Sans):
+
+| Export | |
+|---|---|
+| `jui_web_font_window()`, `jui_web_font_window_bytes()` | the window: address and size |
+| `jui_web_font_reserve(file, length)` | room for one chunk: the address to copy its `length` bytes to, or 0 (unknown file, already present, no room) |
+| `jui_web_font_commit(file)` | after the copy: the core opens the face. 0 ok, 1 nothing reserved for `file`, 2 not a font the core can read |
+| `jui_web_font_clear()` | empties the window and the glyph atlas, for a theme of the other family; the driver then hands the new chunks |
+
+`file` is the face's index: 0–2 Noto Sans regular Latin, Cyrillic, Greek; 3–5 Noto Sans semibold; 6–8 Roboto regular; 9–11 Roboto medium;
+12 the icon font (`core/host/fonts.h`, the same order as `tools/fonts/chunks/faces.tsv`). Ant uses 0–5 and 12, Material 6–12. Hand Latin
+first: text in a script whose chunk is not there yet is measured with fixed advances and drawn without glyphs, and the next frame after
+a commit lays out again. `jui_web_start` empties the window, so the driver hands the chunks after it. The replay log header records the
+64-bit digest of each committed chunk in the order of commits (up to 8).
 
 The driver writes the `frame` record (time, wall clock, counter) into the core's inbox once per frame, so a log of the inbox replays a run.
 `platform/web/stub` is a small core that implements this ABI against the theme library; the tests run it. The real core replaces it by

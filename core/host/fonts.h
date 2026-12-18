@@ -1,0 +1,23 @@
+#ifndef JUI_CORE_HOST_FONTS_H
+#define JUI_CORE_HOST_FONTS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "render/paint/paint.h"
+
+enum {
+    jui_font_noto_regular = 0,
+    jui_font_noto_strong = 3,
+    jui_font_roboto_regular = 6,
+    jui_font_roboto_strong = 9,
+    jui_font_icons = 12,
+    jui_font_file_count = 13
+};
+
+void jui_fonts_reset(struct text_atlas *atlas);
+bool jui_fonts_add(uint32_t file, const uint8_t *bytes, uint32_t size);
+bool jui_fonts_present(uint32_t file);
+struct paint_fonts jui_fonts_current(void);
+
+#endif

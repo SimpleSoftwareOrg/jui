@@ -2,7 +2,8 @@
 
 #include "core/core.h"
 #include "core/engine/engine.h"
-#include "core/skin/skin.h"
+#include "core/draw/draw.h"
+#include "core/src/internal.h"
 #include "platform/web/host/host.h"
 
 enum {
@@ -24,28 +25,28 @@ static JuiReplay replay;
 static uint32_t unrecorded;
 static JuiA11yMirror mirror;
 static struct render_instance instances[jui_core_instance_cap];
-static struct render_list list;
+static JuiDrawing drawing;
 static float viewport[viewport_floats];
-static const uint8_t blank_texel = 0;
 static uint32_t outbox_taken;
 static bool changed = true;
 
-static uint32_t low_word(uint64_t value) {
-    uint32_t word = 0;
-    for (uint32_t bit = 0; bit < word_bits; bit++) {
-        word |= (value >> bit & 1) != 0 ? 1u << bit : 0;
-    }
-    return word;
-}
-
-static uint32_t address(const void *pointer) {
-    uintptr_t value = 0;
-    memcpy(&value, &pointer, sizeof value);
-    return value <= UINT32_MAX ? low_word(value) : 0;
-}
-
 const JuiReplay *jui_core_replay(void) {
     return &replay;
+}
+
+JuiReplay *core_replay(void) {
+    return &replay;
+}
+
+void core_redraw(void) {
+    changed = true;
+}
+
+bool core_open_atlas(void) {
+    bool reset = core_atlas_reset();
+    jui_draw_open(&drawing, core_atlas());
+    changed = true;
+    return reset;
 }
 
 void jui_web_start(void) {
@@ -53,8 +54,8 @@ void jui_web_start(void) {
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     jui_a11y_reset(&mirror);
     unrecorded = 0;
-    bool sent = host_atlas(&blank_texel, 1, 1);
-    changed = sent || changed;
+    unrecorded += core_open_atlas() ? 0 : 1;
+    core_fonts_clear();
 }
 
 uint8_t *jui_core_inbox(void) {
@@ -62,7 +63,7 @@ uint8_t *jui_core_inbox(void) {
 }
 
 uint32_t jui_web_inbox(void) {
-    return address(inbox);
+    return core_address(inbox);
 }
 
 uint32_t jui_web_inbox_capacity(void) {
@@ -119,18 +120,18 @@ static uint32_t clear_colour(void) {
     return red | green << blue_shift | blue << green_shift | (colour & byte_mask) << red_shift;
 }
 
-static struct render_surface surface_of(void) {
-    uint32_t scale = engine.scale > 0 ? engine.scale : jui_scale_unit;
-    struct render_surface surface = {sdk_width(engine.viewport) * scale / jui_scale_unit, sdk_height(engine.viewport) * scale / jui_scale_unit, 1, 1};
-    return surface;
-}
-
 static bool send_viewport(const struct render_surface *surface) {
     viewport[viewport_width] = (float)surface->width;
     viewport[viewport_height] = (float)surface->height;
     viewport[viewport_inverse_width] = surface->width > 0 ? 1.0f / (float)surface->width : 0.0f;
     viewport[viewport_inverse_height] = surface->height > 0 ? 1.0f / (float)surface->height : 0.0f;
     return host_viewport(viewport);
+}
+
+static bool paint(void) {
+    bool painted = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap);
+    bool sent = core_atlas_announce() && send_viewport(&drawing.list.surface) && host_draw(instances, drawing.list.count, clear_colour());
+    return painted && sent;
 }
 
 uint32_t jui_web_frame(void) {
@@ -140,19 +141,16 @@ uint32_t jui_web_frame(void) {
     changed = false;
     jui_engine_frame(&engine);
     unrecorded += jui_replay_note_digest(&replay, engine.frame.digest, jui_engine_outbox(&engine).length > 0) ? 0 : 1;
-    struct render_surface surface = surface_of();
-    render_list_reset(&list, instances, jui_core_instance_cap, &surface);
-    bool painted = jui_skin_paint(&engine, &list);
-    bool sent = send_viewport(&surface) && host_draw(instances, list.count, clear_colour());
+    bool drawn = paint();
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);
-    changed = mirror.pending || !told;
+    changed = mirror.pending || !told || core_glyphs_step(drawing.missing);
     uint32_t again = changed ? jui_core_frame_again : 0;
-    return (painted && sent ? jui_core_frame_drawn : 0) | again;
+    return (drawn ? jui_core_frame_drawn : 0) | again;
 }
 
 uint32_t jui_web_outbox(void) {
-    return address(jui_engine_outbox(&engine).bytes);
+    return core_address(jui_engine_outbox(&engine).bytes);
 }
 
 uint32_t jui_web_outbox_take(void) {
@@ -162,7 +160,7 @@ uint32_t jui_web_outbox_take(void) {
 }
 
 uint32_t jui_web_commands(void) {
-    return address(host_commands());
+    return core_address(host_commands());
 }
 
 uint32_t jui_web_commands_take(void) {
@@ -176,9 +174,9 @@ static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
 }
 
 static bool placed(const JuiWindow *window, const SdkPackage *package) {
-    uint32_t components = address(package->components);
+    uint32_t components = core_address(package->components);
     uint64_t span = (uint64_t)package->component_count * sizeof(SdkComponent);
-    return span <= window->end && inside(window, components, low_word(span));
+    return span <= window->end && inside(window, components, core_low_word(span));
 }
 
 uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
@@ -196,5 +194,5 @@ uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
 }
 
 uint32_t jui_web_digest(uint32_t part) {
-    return low_word(part == 0 ? engine.frame.digest : engine.frame.digest >> word_bits);
+    return core_low_word(part == 0 ? engine.frame.digest : engine.frame.digest >> word_bits);
 }
