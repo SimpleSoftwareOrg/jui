@@ -1,0 +1,4 @@
+name	memory_bytes	table_slots	stack_bytes
+core	393216	32	16384
+basic	8192	8	1024
+chart	16384	8	1024

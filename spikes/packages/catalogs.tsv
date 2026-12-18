@@ -1,0 +1,3 @@
+slot	package	catalog	components
+0	basic	jui/basic/v1	Text,Button,Row
+1	chart	jui/chart/v1	BarChart
