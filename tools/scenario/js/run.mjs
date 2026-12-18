@@ -1,0 +1,82 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative } from 'node:path';
+import { Checker, parseResult } from './check.mjs';
+import { compileScenario, readScenario } from './compile.mjs';
+import { loadTable } from './records.mjs';
+import { createAgent } from '../../../demo/agent/agent.mjs';
+
+const density = 'comfortable';
+
+function matrixOf(root) {
+  const matrix = JSON.parse(readFileSync(join(root, 'theme/matrix.json'), 'utf8'));
+  const densityId = matrix.axes.densities.indexOf(density);
+  return matrix.themes.flatMap((theme, themeId) => matrix.axes.modes.map((mode, modeId) => ({
+    name: `${theme.theme}-${mode}-${density}`, ids: [themeId, modeId, densityId],
+  })));
+}
+
+function scenarioFiles(root, picked) {
+  if (picked.length) return picked;
+  const found = [];
+  const pending = [join(root, 'scenarios')];
+  while (pending.length) {
+    const directory = pending.pop();
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory() && entry.name !== 'goldens') pending.push(path);
+      else if (entry.name.endsWith('.jsonl')) found.push(path);
+    }
+  }
+  return found.sort();
+}
+
+function runOne(context, path) {
+  const name = basename(path, '.jsonl');
+  const compiled = compileScenario(context.table, readScenario(path), createAgent);
+  const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  const failures = [];
+  for (const entry of context.matrix.filter((item) => !header.matrix || header.matrix.includes(item.name))) {
+    const group = relative(join(context.root, 'scenarios'), dirname(path));
+    const out = join(context.out, group.startsWith('..') ? basename(dirname(path)) : group, name, entry.name);
+    rmSync(out, { recursive: true, force: true });
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, 'steps.bin'), compiled.steps);
+    const run = spawnSync(context.runner, [join(out, 'steps.bin'), out, ...entry.ids.map(String)], { encoding: 'utf8' });
+    if (run.status !== 0) failures.push(`${name} [${entry.name}]: the runner stopped (exit ${run.status}) ${run.stderr.trim()}`);
+    const checker = new Checker({
+      table: context.table, names: compiled.names, out, matrix: entry.name, goldens: join(dirname(path), 'goldens'),
+      name, density: `${entry.name.split('-')[0]}-${entry.name.split('-').at(-1)}`, update: context.update, tolerance: context.tolerance,
+    });
+    compiled.checks.forEach((check, index) => {
+      const result = join(out, `check-${index}.txt`);
+      const item = { ...check, index };
+      if (existsSync(result)) checker.run(item, parseResult(readFileSync(result, 'utf8')));
+      else checker.fail(item, 'the runner wrote no result (it stopped before this check)');
+    });
+    failures.push(...checker.failures);
+  }
+  return { name, checks: compiled.checks.length, failures };
+}
+
+const [root, runner, out, ...picked] = process.argv.slice(2);
+const context = {
+  root, runner, out, table: loadTable(join(root, 'records/records.tsv')), matrix: matrixOf(root),
+  update: process.env.UPDATE === '1', tolerance: Number(process.env.TOLERANCE ?? 0),
+};
+let failed = 0;
+let total = 0;
+for (const path of scenarioFiles(root, picked)) {
+  let outcome;
+  try {
+    outcome = runOne(context, path);
+  } catch (error) {
+    outcome = { name: basename(path), checks: 0, failures: [`${basename(path)}: ${error.message}`] };
+  }
+  total += 1;
+  failed += outcome.failures.length ? 1 : 0;
+  console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} ${relative(root, path)} (${outcome.checks} checks)`);
+  for (const failure of outcome.failures) console.log(`  ${failure}`);
+}
+console.log(`scenarios: ${total - failed} of ${total} passed${context.update ? ' (goldens written)' : ''}`);
+process.exit(failed ? 1 : 0);

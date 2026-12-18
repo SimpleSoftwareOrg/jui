@@ -1,6 +1,6 @@
 #include "parts.h"
 
-static const uint8_t root_identifier[] = "root";
+#include "core/components/basic/basic.h"
 
 static void clear_geometry(JuiFrame *frame, uint32_t node) {
     frame->max[node] = 0;
@@ -29,30 +29,58 @@ static uint32_t add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32
     return node;
 }
 
+static uint32_t listed_row(const JuiEngine *engine, JuiBytes children, uint32_t index) {
+    uint32_t slot = 0;
+    if (!jui_children_at(children, index, &slot)) {
+        return jui_row_none;
+    }
+    uint32_t row = jui_component_row(&engine->tables, slot);
+    return row != jui_row_none && jui_component_surface(&engine->tables, row) == engine->surface ? row : jui_row_none;
+}
+
+static uint32_t scrolled_past(const JuiEngine *engine, uint32_t node, JuiBytes children) {
+    uint32_t list = engine->frame.row[node];
+    if (jui_component_kind(&engine->tables, list) != jui_basic_list) {
+        return 0;
+    }
+    uint32_t offset = jui_component_state(&engine->tables, list);
+    uint32_t passed = 0;
+    uint32_t skipped = 0;
+    uint32_t count = jui_children_count(children);
+    while (skipped + 1 < count) {
+        uint32_t row = listed_row(engine, children, skipped);
+        uint32_t extent = row != jui_row_none ? jui_component_extent(&engine->tables, row) : 0;
+        if (extent == 0 || passed + extent > offset) {
+            break;
+        }
+        passed += extent;
+        skipped++;
+    }
+    return skipped;
+}
+
 static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
-    uint32_t surface = engine->surface;
-    uint32_t offset = 0;
-    JuiBytes identifier = {0, 0};
-    while (jui_children_next(children, &offset, &identifier)) {
-        uint32_t row = jui_component_find(&engine->tables, surface, identifier);
+    uint32_t count = jui_children_count(children);
+    for (uint32_t i = scrolled_past(engine, node, children); i < count; i++) {
+        uint32_t row = listed_row(engine, children, i);
         if (row != jui_row_none) {
             add_node(&engine->frame, row, engine->frame.context[node], node);
         }
     }
 }
 
-static uint32_t first_visible(const JuiEngine *engine, uint32_t row, uint32_t count) {
-    uint32_t extent = jui_component_extent(&engine->tables, row);
-    uint32_t first = extent > 0 ? jui_component_state(&engine->tables, row) / extent : 0;
+static uint32_t first_visible(const JuiEngine *engine, uint32_t list, uint32_t item, uint32_t count) {
+    uint32_t extent = item != jui_row_none ? jui_component_extent(&engine->tables, item) : 0;
+    uint32_t first = extent > 0 ? jui_component_state(&engine->tables, list) / extent : 0;
     return count > 0 && first >= count ? count - 1 : first;
 }
 
-static void add_template(JuiEngine *engine, uint32_t node, JuiBytes template_id, JuiBytes path) {
+static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slot, JuiBytes path) {
     JuiFrame *frame = &engine->frame;
-    uint32_t row = jui_component_find(&engine->tables, engine->surface, template_id);
+    uint32_t row = jui_component_row(&engine->tables, template_slot);
     uint32_t list = jui_data_find(&engine->data, frame->context[node], path);
     uint32_t count = jui_data_count(&engine->data, list);
-    uint32_t first = first_visible(engine, frame->row[node], count);
+    uint32_t first = first_visible(engine, frame->row[node], row, count);
     uint32_t end = parts_min(count, first + jui_list_window);
     for (uint32_t index = first; index < end && row != jui_row_none; index++) {
         uint32_t child = add_node(frame, row, jui_data_item(&engine->data, list, index), node);
@@ -64,15 +92,15 @@ static void add_template(JuiEngine *engine, uint32_t node, JuiBytes template_id,
 
 static void expand(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
-    JuiBytes children = jui_component_children(&engine->tables, frame->row[node]);
-    JuiBytes template_id = {0, 0};
+    JuiBytes children = jui_component_field(&engine->tables, frame->row[node], jui_field_children);
+    uint32_t template_slot = 0;
     JuiBytes path = {0, 0};
     frame->first[node] = frame->nodes;
     if (frame->depth[node] + 1 >= jui_frame_level_cap) {
         return;
     }
-    if (jui_children_template(children, &template_id, &path)) {
-        add_template(engine, node, template_id, path);
+    if (jui_children_template(children, &template_slot, &path)) {
+        add_template(engine, node, template_slot, path);
     } else {
         add_listed(engine, node, children);
     }
@@ -92,9 +120,8 @@ static void reset_frame(JuiFrame *frame) {
 
 void build_frame(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
-    JuiBytes root = {root_identifier, sizeof root_identifier - 1};
     reset_frame(frame);
-    uint32_t row = jui_component_find(&engine->tables, engine->surface, root);
+    uint32_t row = jui_surface_root(&engine->tables, engine->surface);
     if (row == jui_row_none) {
         return;
     }

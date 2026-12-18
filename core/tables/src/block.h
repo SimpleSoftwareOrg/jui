@@ -4,15 +4,17 @@
 #include "core/tables/tables.h"
 
 enum {
-    block_field_children = sdk_slot_count,
-    block_field_id = sdk_slot_count + 1,
-    block_word = sizeof(uint32_t)
+    block_word = sizeof(uint32_t),
+    flag_dirty = 1,
+    flag_bound = 2
 };
 
-uint32_t block_read_word(const uint8_t *bytes);
-JuiBytes block_span(JuiBytes block, uint32_t *offset);
+uint32_t block_word_at(const uint8_t *bytes);
 JuiBytes block_field(JuiBytes block, uint32_t field);
-bool block_write(JuiTables *tables, uint32_t row, const JuiComponent *component);
-uint32_t block_hash(uint32_t surface, JuiBytes identifier);
+bool block_replace(JuiTables *tables, uint32_t row, uint32_t field, JuiBytes bytes);
+bool block_clear(JuiTables *tables, uint32_t row);
+void tables_give_row(JuiTables *tables, uint32_t row);
+bool block_is_row(const JuiTables *tables, uint32_t row);
+JuiBytes block_of(const JuiTables *tables, uint32_t row);
 
 #endif

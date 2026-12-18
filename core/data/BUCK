@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/build.c",
         "src/data.c",
+        "src/number.c",
         "src/node.c",
         "src/path.c",
         "src/tree.c",

@@ -3,12 +3,17 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "expr",
     srcs = [
+        "src/constant.c",
         "src/eval.c",
         "src/format.c",
         "src/functions.c",
+        "src/integer.c",
     ],
     headers = ["expr.h"],
-    exported_deps = ["//core/data:data"],
+    exported_deps = [
+        "//core/data:data",
+        "//records:records",
+    ],
     visibility = ["PUBLIC"],
 )
 

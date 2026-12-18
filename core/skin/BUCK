@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "skin",
+    srcs = [
+        "src/boxes.c",
+        "src/paint.c",
+        "src/text.c",
+        "src/units.c",
+    ],
+    headers = ["skin.h"],
+    deps = [
+        "//core/host:host",
+        "//core/host:stub",
+    ],
+    exported_deps = [
+        "//core/frame:frame",
+        "//render:render",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "skin_test",
+    srcs = ["tests/skin_test.c"],
+    deps = [
+        ":skin",
+        "//render/raster:raster",
+    ],
+)

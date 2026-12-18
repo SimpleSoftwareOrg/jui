@@ -2,214 +2,175 @@
 
 #include <string.h>
 
-enum {
-    apply_word = sizeof(uint32_t),
-    kind_offset = 4,
-    sequence_offset = 8
-};
+static const uint8_t root_identifier[] = "root";
 
-typedef struct {
-    JuiBytes bytes;
-    uint32_t offset;
-    bool bad;
-} Body;
-
-static uint32_t word_at(JuiBytes bytes, uint32_t offset) {
-    uint32_t word = 0;
-    memcpy(&word, bytes.bytes + offset, apply_word);
-    return word;
-}
-
-static uint32_t take_word(Body *body) {
-    if (body->bytes.length - body->offset < apply_word) {
-        body->bad = true;
-        return 0;
-    }
-    uint32_t word = word_at(body->bytes, body->offset);
-    body->offset += apply_word;
-    return word;
-}
-
-static JuiBytes take_span(Body *body) {
-    JuiBytes span = {0, 0};
-    uint32_t length = take_word(body);
-    if (body->bad || length > body->bytes.length - body->offset) {
-        body->bad = true;
-        return span;
-    }
-    span.bytes = body->bytes.bytes + body->offset;
-    span.length = length;
-    body->offset += length;
-    return span;
+static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
+    JuiBytes bytes = {records_span_bytes(header, span), span.length};
+    return bytes;
 }
 
 static JuiApplyStatus from_tables(JuiTablesStatus status) {
     switch (status) {
     case jui_tables_ok: return jui_apply_ok;
     case jui_tables_full: return jui_apply_full;
+    case jui_tables_unknown_catalog: return jui_apply_catalog;
     case jui_tables_exists:
     case jui_tables_missing: return jui_apply_integrity;
-    case jui_tables_unknown_catalog: return jui_apply_catalog;
     default: return jui_apply_malformed;
     }
 }
 
-static JuiApplyStatus create_surface(JuiEngine *engine, Body *body) {
-    JuiBytes identifier = take_span(body);
-    JuiBytes catalog = take_span(body);
-    uint32_t surface = jui_row_none;
-    if (body->bad) {
-        return jui_apply_malformed;
-    }
-    JuiApplyStatus status = from_tables(jui_surface_create(&engine->tables, identifier, catalog, &surface));
-    if (status != jui_apply_ok) {
-        return status;
-    }
-    if (jui_data_open(&engine->data, surface) != jui_data_ok) {
-        jui_surface_delete(&engine->tables, surface);
-        return jui_apply_full;
-    }
-    engine->surface = surface;
+static JuiApplyStatus catalog(JuiEngine *engine, const RecordsCatalog *record) {
+    engine->catalog_of[record->catalog] = parts_catalog_named(span_of(&record->header, record->catalog_id));
     return jui_apply_ok;
 }
 
-static JuiApplyStatus update_component(JuiEngine *engine, Body *body) {
-    JuiComponent component;
-    memset(&component, 0, sizeof component);
-    component.surface = jui_surface_find(&engine->tables, take_span(body));
-    component.identifier = take_span(body);
-    component.catalog = take_word(body);
-    component.kind = take_word(body);
-    for (uint32_t slot = 0; slot < sdk_slot_count; slot++) {
-        component.slots[slot] = take_span(body);
+static uint32_t catalog_for(const JuiEngine *engine, uint32_t slot, JuiBytes name) {
+    if (slot < records_cap_catalog && engine->catalog_of[slot] != jui_catalog_count) {
+        return engine->catalog_of[slot];
     }
-    component.children = take_span(body);
-    if (body->bad) {
-        return jui_apply_malformed;
-    }
-    if (component.surface == jui_row_none) {
-        return jui_apply_integrity;
-    }
-    return from_tables(jui_component_put(&engine->tables, &component));
+    return parts_catalog_named(name);
 }
 
-static JuiApplyStatus update_data(JuiEngine *engine, Body *body) {
-    uint32_t surface = jui_surface_find(&engine->tables, take_span(body));
-    JuiBytes path = take_span(body);
-    JuiBytes value = take_span(body);
-    if (body->bad) {
-        return jui_apply_malformed;
+static JuiApplyStatus surface_create(JuiEngine *engine, const RecordsSurfaceCreate *record) {
+    uint32_t chosen = catalog_for(engine, record->catalog, span_of(&record->header, record->catalog_id));
+    JuiApplyStatus status = from_tables(jui_surface_create(&engine->tables, record->surface, chosen));
+    if (status != jui_apply_ok) {
+        return status;
     }
-    if (surface == jui_row_none) {
-        return jui_apply_integrity;
+    if (jui_data_open(&engine->data, record->surface) != jui_data_ok) {
+        jui_surface_delete(&engine->tables, record->surface);
+        return jui_apply_full;
     }
-    JuiDataStatus status = jui_data_set(&engine->data, surface, path, value);
-    if (status == jui_data_invalid || status == jui_data_full) {
-        return status == jui_data_full ? jui_apply_full : jui_apply_data;
-    }
-    if (status == jui_data_ok) {
-        jui_tables_mark(&engine->tables, surface, path);
-    }
+    engine->surface = record->surface;
     return jui_apply_ok;
 }
 
 static uint32_t any_surface(const JuiTables *tables) {
     for (uint32_t surface = 0; surface < jui_surface_cap; surface++) {
-        if (jui_surface_id(tables, surface).length > 0) {
+        if (jui_surface_live(tables, surface)) {
             return surface;
         }
     }
     return jui_row_none;
 }
 
-static JuiApplyStatus delete_surface(JuiEngine *engine, Body *body) {
-    uint32_t surface = jui_surface_find(&engine->tables, take_span(body));
-    if (body->bad) {
-        return jui_apply_malformed;
-    }
-    if (surface == jui_row_none) {
+static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDelete *record) {
+    if (!jui_surface_live(&engine->tables, record->surface)) {
         return jui_apply_integrity;
     }
-    jui_surface_delete(&engine->tables, surface);
-    jui_data_close(&engine->data, surface);
-    engine->surface = engine->surface == surface ? any_surface(&engine->tables) : engine->surface;
+    jui_surface_delete(&engine->tables, record->surface);
+    jui_data_close(&engine->data, record->surface);
+    engine->surface = engine->surface == record->surface ? any_surface(&engine->tables) : engine->surface;
     return jui_apply_ok;
 }
 
-static JuiApplyStatus pointer(JuiEngine *engine, Body *body) {
-    uint32_t phase = take_word(body);
-    uint32_t left = take_word(body);
-    uint32_t top = take_word(body);
-    uint32_t amount = take_word(body);
-    if (body->bad) {
-        return jui_apply_malformed;
-    }
-    input_pointer(engine, phase, sdk_point(left, top), amount);
-    return jui_apply_ok;
+static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *record) {
+    JuiBytes identifier = span_of(&record->header, record->component_id);
+    uint32_t chosen = record->catalog < records_cap_catalog ? engine->catalog_of[record->catalog] : jui_catalog_count;
+    JuiDefinition definition = {record->surface, record->component, jui_catalog_basic, 0, false};
+    definition.catalog = chosen == jui_catalog_count ? jui_surface_catalog(&engine->tables, record->surface) : chosen;
+    definition.kind = parts_kind_named(span_of(&record->header, record->type_name));
+    definition.root = identifier.length + 1 == sizeof root_identifier && memcmp(identifier.bytes, root_identifier, identifier.length) == 0;
+    uint32_t row = jui_row_none;
+    return from_tables(jui_component_define(&engine->tables, &definition, &row));
 }
 
-static JuiApplyStatus single_input(JuiEngine *engine, Body *body, uint32_t kind) {
-    uint32_t first = take_word(body);
-    uint32_t second = kind == jui_record_resize || kind == jui_record_tick ? take_word(body) : 0;
-    if (body->bad) {
-        return jui_apply_malformed;
-    }
-    if (kind == jui_record_key) {
-        input_key(engine, first);
-    } else if (kind == jui_record_text) {
-        input_text(engine, first);
-    } else if (kind == jui_record_resize) {
-        engine->viewport = sdk_size(first, second);
-    } else {
-        engine->clock_low = first;
-        engine->clock_high = second;
-    }
-    return jui_apply_ok;
+static uint32_t row_of(const JuiEngine *engine, uint32_t surface, uint32_t slot) {
+    uint32_t row = jui_component_row(&engine->tables, slot);
+    return row != jui_row_none && jui_component_surface(&engine->tables, row) == surface ? row : jui_row_none;
 }
 
-static JuiApplyStatus dispatch_record(JuiEngine *engine, Body *body, uint32_t kind) {
+static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record) {
+    uint32_t row = row_of(engine, record->surface, record->component);
+    if (row == jui_row_none) {
+        return jui_apply_integrity;
+    }
+    PropertyInput input = {jui_component_kind(&engine->tables, row), span_of(&record->header, record->key_name), record->value,
+                           record->number, span_of(&record->header, record->text)};
+    uint32_t slot = parts_slot_named(input.kind, input.key);
+    if (slot == sdk_slot_count) {
+        return jui_apply_ok;
+    }
+    JuiBytes program = parts_property_program(engine, &input);
+    if (program.length == 0) {
+        return jui_apply_expression;
+    }
+    return from_tables(jui_component_set(&engine->tables, row, slot, program));
+}
+
+static JuiApplyStatus children(JuiEngine *engine, const RecordsChildren *record) {
+    uint32_t row = row_of(engine, record->surface, record->component);
+    JuiBytes list = span_of(&record->header, record->list);
+    JuiBytes path = span_of(&record->header, record->path);
+    bool templated = record->template != RECORDS_NONE;
+    uint32_t head = templated ? record->template : 0;
+    JuiBytes tail = templated ? path : list;
+    if (row == jui_row_none || tail.length > jui_payload_bytes - 1 - sizeof head) {
+        return row == jui_row_none ? jui_apply_integrity : jui_apply_full;
+    }
+    engine->payload[0] = templated ? jui_children_tag_template : jui_children_tag_list;
+    uint32_t used = 1;
+    if (templated) {
+        memcpy(engine->payload + used, &head, sizeof head);
+        used += sizeof head;
+    }
+    memcpy(engine->payload + used, tail.bytes, tail.length);
+    JuiBytes bytes = {engine->payload, used + tail.length};
+    return from_tables(jui_component_set(&engine->tables, row, jui_field_children, bytes));
+}
+
+static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
+    if (kind == records_kind_data_write) {
+        return jui_frame_data_write(engine, view);
+    }
+    return kind == records_kind_data_delete ? jui_frame_data_delete(engine, view) : convert_input(engine, view, kind);
+}
+
+static JuiApplyStatus protocol_record(JuiEngine *engine, const void *view, uint32_t kind) {
     switch (kind) {
-    case jui_record_create_surface: return create_surface(engine, body);
-    case jui_record_update_component: return update_component(engine, body);
-    case jui_record_update_data: return update_data(engine, body);
-    case jui_record_delete_surface: return delete_surface(engine, body);
-    case jui_record_pointer: return pointer(engine, body);
-    case jui_record_key:
-    case jui_record_text:
-    case jui_record_resize:
-    case jui_record_tick: return single_input(engine, body, kind);
-    default: return jui_apply_unknown_kind;
+    case records_kind_hello: return records_hello_matches(view) ? jui_apply_ok : jui_apply_malformed;
+    case records_kind_commit: return jui_apply_ok;
+    case records_kind_catalog: return catalog(engine, view);
+    case records_kind_surface_create: return surface_create(engine, view);
+    case records_kind_surface_delete: return surface_delete(engine, view);
+    case records_kind_component: return component(engine, view);
+    case records_kind_property: return property(engine, view);
+    case records_kind_children: return children(engine, view);
+    default: return model_record(engine, view, kind);
     }
 }
 
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
-    if (record.length < jui_record_header_bytes || word_at(record, 0) != record.length) {
+    uint32_t length = records_check(record.bytes, record.length);
+    if (length == 0 || length != record.length) {
         return jui_apply_malformed;
     }
-    uint32_t kind = word_at(record, kind_offset);
-    Body body = {record, jui_record_header_bytes, false};
-    if (kind >= jui_record_pointer) {
-        engine->input_cause = word_at(record, sequence_offset);
+    const void *view = record.bytes;
+    const RecordsHeader *header = view;
+    if (header->kind >= records_kind_pointer) {
+        engine->input_cause = header->sequence;
     }
-    JuiApplyStatus status = dispatch_record(engine, &body, kind);
-    return status == jui_apply_ok && body.offset != record.length ? jui_apply_malformed : status;
+    jui_frame_enter(engine);
+    return protocol_record(engine, view, header->kind);
 }
 
 void jui_engine_init(JuiEngine *engine) {
     jui_tables_init(&engine->tables);
     jui_data_init(&engine->data);
     memset(&engine->frame, 0, sizeof engine->frame);
+    memset(&engine->focus, 0, sizeof engine->focus);
     engine->focus.row = jui_row_none;
     engine->focus.item = jui_row_none;
-    engine->focus.caret = 0;
-    engine->focus.anchor = 0;
     engine->focus.pressed_row = jui_row_none;
-    engine->outbox_used = 0;
-    engine->outbox_sequence = 0;
+    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
+        engine->catalog_of[slot] = jui_catalog_count;
+    }
+    records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, 1);
     engine->surface = jui_row_none;
     engine->viewport = 0;
-    engine->clock_low = 0;
-    engine->clock_high = 0;
+    engine->scale = jui_scale_unit;
+    engine->wall = 0;
     engine->input_cause = 0;
 }
 

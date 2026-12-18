@@ -154,6 +154,16 @@ static JuiDataStatus write_path(Writer *writer, uint32_t root, JuiBytes path, ui
     return status;
 }
 
+static JuiDataStatus place(Writer *writer, uint32_t surface, JuiBytes path, uint32_t fresh) {
+    if (writer->status != jui_data_ok) {
+        return writer->status;
+    }
+    if (!has_segment(path)) {
+        return replace_root(writer->data, surface, fresh);
+    }
+    return write_path(writer, writer->data->roots[surface], path, fresh);
+}
+
 JuiDataStatus jui_data_set(JuiData *data, uint32_t surface, JuiBytes path, JuiBytes value) {
     if (jui_data_root(data, surface) == jui_data_none) {
         return jui_data_invalid;
@@ -163,11 +173,30 @@ JuiDataStatus jui_data_set(JuiData *data, uint32_t surface, JuiBytes path, JuiBy
     if (!writer.erase) {
         fresh = tree_build(data, value, &writer.status);
     }
-    if (writer.status != jui_data_ok) {
-        return writer.status;
+    return place(&writer, surface, path, fresh);
+}
+
+static uint32_t scalar_node(JuiData *data, const JuiScalar *value, JuiDataStatus *status) {
+    uint32_t node = value->kind == jui_kind_absent ? jui_data_none : tree_alloc(data, value->kind);
+    *status = node == jui_data_none ? (value->kind == jui_kind_absent ? jui_data_invalid : jui_data_full) : jui_data_ok;
+    if (node == jui_data_none) {
+        return node;
     }
-    if (!has_segment(path)) {
-        return replace_root(data, surface, fresh);
+    data->number[node] = value->number;
+    data->number[node].mantissa = value->kind == jui_kind_bool ? (value->flag ? 1 : 0) : value->number.mantissa;
+    if (value->kind == jui_kind_string && !tree_set_text(data, node, value->text)) {
+        tree_free(data, node);
+        *status = jui_data_full;
+        return jui_data_none;
     }
-    return write_path(&writer, data->roots[surface], path, fresh);
+    return node;
+}
+
+JuiDataStatus jui_data_put(JuiData *data, uint32_t surface, JuiBytes path, const JuiScalar *value) {
+    if (jui_data_root(data, surface) == jui_data_none) {
+        return jui_data_invalid;
+    }
+    Writer writer = {data, false, jui_data_ok};
+    uint32_t fresh = scalar_node(data, value, &writer.status);
+    return place(&writer, surface, path, fresh);
 }

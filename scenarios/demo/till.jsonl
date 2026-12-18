@@ -1,0 +1,19 @@
+{"scenario": {"title": "The till screen of the demo agent: add products, the cart and total follow, pay clears it", "agent": "till"}}
+{"viewport": [640, 400]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {"golden": "empty", "data": {"/total": 0, "/status": "Ready", "/products": {"$count": 6}}}}
+{"tap": ["till", "product", 0]}
+{"expect": {"actions": [{"name": "add", "surfaceId": "till", "sourceComponentId": "product", "context": {"id": "beer"}}]}}
+{"agent": "respond"}
+{"tap": ["till", "product", 0]}
+{"expect": {"actions": [{"name": "add", "context": {"id": "beer"}}]}}
+{"agent": "respond"}
+{"tap": ["till", "product", 5]}
+{"expect": {"actions": [{"name": "add", "context": {"id": "entry"}}]}}
+{"agent": "respond"}
+{"expect": {"golden": "cart", "data": {"/total": 19, "/cart": {"$count": 2}, "/cart/0/quantity": 2, "/cart/0/amount": 9, "/status": "Added Entry ticket"}}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay", "sourceComponentId": "pay", "context": {"total": 19}}]}}
+{"agent": "respond"}
+{"expect": {"golden": "paid", "data": {"/total": 0, "/cart": {"$count": 0}, "/status": "Paid 19.00"}}}

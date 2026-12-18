@@ -16,9 +16,9 @@ enum {
     lead_two = 0xc0,
     lead_three = 0xe0,
     lead_four = 0xf0,
-    value_bytes = 1 + sizeof(uint32_t),
     two_bytes = 2,
     three_bytes = 3,
+    jui_masked_bytes = 768,
     four_bytes = 4
 };
 
@@ -35,7 +35,6 @@ static const uint8_t byte_values[] = {
     234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255,
 };
 
-static const uint8_t string_tag[] = {jui_value_string};
 
 static uint8_t byte_of(uint32_t value) {
     return byte_values[value & byte_mask];
@@ -61,8 +60,30 @@ static uint32_t byte_offset(JuiBytes text, uint32_t index) {
     return text.length;
 }
 
+static uint8_t masked_text[jui_masked_bytes];
+static const uint8_t bullet[] = "\xe2\x80\xa2";
+
+static JuiBytes shown(SdkNode node, uint32_t slot, uint32_t style) {
+    JuiBytes text = context_text(node, slot);
+    if ((style & sdk_text_masked) == 0) {
+        return text;
+    }
+    uint32_t points = code_points(text);
+    uint32_t used = 0;
+    for (uint32_t i = 0; i < points && used + sizeof bullet - 1 <= sizeof masked_text; i++) {
+        memcpy(masked_text + used, bullet, sizeof bullet - 1);
+        used += sizeof bullet - 1;
+    }
+    JuiBytes masked = {masked_text, used};
+    return masked;
+}
+
+static uint32_t plain(uint32_t style) {
+    return style & (sdk_text_masked - 1);
+}
+
 SdkSize sdk_text_size(SdkNode node, uint32_t slot, uint32_t style, uint32_t max_width) {
-    return context_node(node) ? jui_host_text_size(context_text(node, slot), style, max_width) : 0;
+    return context_node(node) ? jui_host_text_size(shown(node, slot, style), plain(style), max_width) : 0;
 }
 
 void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) {
@@ -70,11 +91,11 @@ void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) 
         return;
     }
     JuiFrame *frame = &context_engine()->frame;
-    JuiBytes text = context_text(node, slot);
+    JuiBytes text = shown(node, slot, style);
     uint32_t width = sdk_width(frame->size[node]);
-    JuiRect rect = {point, jui_host_text_size(text, style, width)};
+    JuiRect rect = {point, jui_host_text_size(text, plain(style), width)};
     if (text.length > 0) {
-        context_draw(jui_draw_text, rect, style, text);
+        context_draw(jui_draw_text, rect, plain(style), text);
     }
 }
 
@@ -83,11 +104,11 @@ uint32_t sdk_text_length(SdkNode node, uint32_t slot) {
 }
 
 uint32_t sdk_text_offset(SdkNode node, uint32_t slot, uint32_t style, uint32_t index) {
-    return context_node(node) ? jui_host_text_offset(context_text(node, slot), style, index) : 0;
+    return context_node(node) ? jui_host_text_offset(shown(node, slot, style), plain(style), index) : 0;
 }
 
 uint32_t sdk_text_index(SdkNode node, uint32_t slot, uint32_t style, uint32_t offset) {
-    return context_node(node) ? jui_host_text_index(context_text(node, slot), style, offset) : 0;
+    return context_node(node) ? jui_host_text_index(shown(node, slot, style), plain(style), offset) : 0;
 }
 
 typedef struct {
@@ -153,12 +174,8 @@ static bool apply_edit(Edit *edit, uint32_t kind, uint32_t argument) {
 }
 
 static void store(uint32_t node, JuiBytes path, const Edit *edit) {
-    uint8_t *encoded = context_engine()->encoded;
-    memcpy(encoded, string_tag, 1);
-    memcpy(encoded + 1, &edit->length, sizeof edit->length);
-    memcpy(encoded + value_bytes, edit->bytes, edit->length);
-    JuiBytes value = {encoded, value_bytes + edit->length};
-    context_write(node, path, value);
+    LocalValue value = {records_value_string, 0, {edit->bytes, edit->length}};
+    context_write(node, path, &value);
 }
 
 static uint32_t change_text(SdkNode node, uint32_t slot, uint32_t kind, uint32_t argument) {

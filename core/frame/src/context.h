@@ -8,6 +8,12 @@ enum {
     context_unbounded = sdk_pack_mask
 };
 
+typedef struct {
+    uint32_t kind;
+    double number;
+    JuiBytes text;
+} LocalValue;
+
 JuiEngine *context_engine(void);
 bool context_node(uint32_t node);
 JuiValue context_eval(uint32_t node, uint32_t slot);
@@ -15,7 +21,7 @@ JuiBytes context_text(uint32_t node, uint32_t slot);
 uint32_t context_keep_text(JuiBytes text);
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text);
 bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path);
-void context_write(uint32_t node, JuiBytes path, JuiBytes value);
+void context_write(uint32_t node, JuiBytes path, const LocalValue *value);
 uint32_t context_min(uint32_t first, uint32_t second);
 
 #endif

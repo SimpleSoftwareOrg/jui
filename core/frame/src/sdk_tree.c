@@ -23,10 +23,10 @@ int32_t sdk_number(SdkNode node, uint32_t slot) {
 
 static uint32_t bound_list(SdkNode node) {
     JuiEngine *engine = context_engine();
-    JuiBytes children = jui_component_children(&engine->tables, engine->frame.row[node]);
-    JuiBytes template_id = {0, 0};
+    JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);
+    uint32_t template_slot = 0;
     JuiBytes path = {0, 0};
-    if (!jui_children_template(children, &template_id, &path)) {
+    if (!jui_children_template(children, &template_slot, &path)) {
         return jui_data_none;
     }
     return jui_data_find(&engine->data, engine->frame.context[node], path);

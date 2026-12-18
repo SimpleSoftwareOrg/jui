@@ -18,30 +18,20 @@ enum {
     jui_clip_cap = 128,
     jui_a11y_cap = 512,
     jui_list_window = 48,
-    jui_outbox_bytes = 4096,
+    jui_outbox_bytes = 32768,
     jui_edit_bytes = 1024,
+    jui_local_bytes = 2048,
+    jui_payload_bytes = 8192,
     jui_placeholder_width = 160,
-    jui_record_header_bytes = 16
+    jui_pointer_unit = 64,
+    jui_scale_unit = 1024
 };
 
 typedef enum {
-    jui_record_create_surface = 1,
-    jui_record_update_component = 2,
-    jui_record_update_data = 3,
-    jui_record_delete_surface = 4,
-    jui_record_pointer = 16,
-    jui_record_key = 17,
-    jui_record_text = 18,
-    jui_record_resize = 19,
-    jui_record_tick = 20,
-    jui_record_action = 32
-} JuiRecordKind;
-
-typedef enum {
-    jui_pointer_down = 0,
-    jui_pointer_up = 1,
-    jui_pointer_move = 2,
-    jui_pointer_scroll = 3
+    jui_pointer_down,
+    jui_pointer_up,
+    jui_pointer_move,
+    jui_pointer_scroll
 } JuiPointerPhase;
 
 typedef enum {
@@ -51,7 +41,8 @@ typedef enum {
     jui_apply_integrity,
     jui_apply_catalog,
     jui_apply_data,
-    jui_apply_full
+    jui_apply_full,
+    jui_apply_expression
 } JuiApplyStatus;
 
 typedef enum {
@@ -117,7 +108,7 @@ typedef struct {
     JuiA11y a11y[jui_a11y_cap];
     uint32_t a11y_count;
     uint32_t refused;
-    uint32_t digest;
+    uint64_t digest;
 } JuiFrame;
 
 typedef struct {
@@ -134,20 +125,23 @@ typedef struct {
     JuiExpr expr;
     JuiFrame frame;
     JuiFocus focus;
-    uint8_t outbox[jui_outbox_bytes];
-    uint32_t outbox_used;
-    uint32_t outbox_sequence;
+    _Alignas(8) uint8_t outbox[jui_outbox_bytes];
+    RecordsWriter writer;
+    uint32_t catalog_of[records_cap_catalog];
     uint32_t surface;
     SdkSize viewport;
-    uint32_t clock_low;
-    uint32_t clock_high;
+    uint32_t scale;
+    uint64_t wall;
     uint32_t input_cause;
     uint8_t edit[jui_edit_bytes];
-    uint8_t encoded[jui_edit_bytes + jui_record_header_bytes];
+    _Alignas(8) uint8_t local[jui_local_bytes];
+    uint8_t payload[jui_payload_bytes];
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
-uint32_t jui_frame_digest(const JuiFrame *frame);
+JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record);
+JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
+uint64_t jui_frame_digest(const JuiFrame *frame);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);

@@ -1,0 +1,145 @@
+#include <stdlib.h>
+#include <string.h>
+
+#include "core/host/host.h"
+#include "runner.h"
+#include "rt/platform.h"
+
+enum {
+    argument_steps = 1,
+    argument_out = 2,
+    argument_theme = 3,
+    argument_mode = 4,
+    argument_density = 5,
+    argument_count = 6,
+    decimal = 10,
+    word_bits = 32
+};
+
+static _Alignas(8) uint8_t steps[steps_capacity];
+static Applied applied;
+
+static uint32_t read_word(const uint8_t *bytes) {
+    uint32_t word = 0;
+    memcpy(&word, bytes, sizeof word);
+    return word;
+}
+
+static const char digit_characters[] = "0123456789";
+
+static uint32_t digit_of(char character) {
+    for (uint32_t digit = 0; digit < decimal; digit++) {
+        if (digit_characters[digit] == character) {
+            return digit;
+        }
+    }
+    return decimal;
+}
+
+static uint32_t number_of(const char *text) {
+    uint32_t value = 0;
+    for (const char *next = text; digit_of(*next) < decimal && value < UINT16_MAX; next++) {
+        value = value * decimal + digit_of(*next);
+    }
+    return value;
+}
+
+static uint32_t narrow(size_t value) {
+    uint32_t result = 0;
+    for (uint32_t bit = 0; bit < word_bits; bit++) {
+        result |= (value >> bit & 1) != 0 ? 1u << bit : 0;
+    }
+    return value <= UINT32_MAX ? result : 0;
+}
+
+static void apply_batch(JuiBytes batch) {
+    uint32_t offset = 0;
+    while (offset + records_header_bytes <= batch.length) {
+        uint32_t length = read_word(batch.bytes + offset);
+        if (length < records_header_bytes || length > batch.length - offset) {
+            break;
+        }
+        JuiBytes record = {batch.bytes + offset, length};
+        JuiApplyStatus status = session_apply(record);
+        applied.applied++;
+        applied.first_status = applied.refused == 0 ? status : applied.first_status;
+        applied.first_refused = applied.refused == 0 ? applied.applied : applied.first_refused;
+        applied.refused += status != jui_apply_ok ? 1 : 0;
+        offset += length;
+    }
+}
+
+static bool run_check(const Check *check) {
+    static char path[path_capacity];
+    session_frame();
+    JuiEngine *engine = session_engine();
+    int written = snprintf(path, sizeof path, "%s/check-%u.txt", check->directory, check->index);
+    FILE *file = written > 0 && (size_t)written < sizeof path ? fopen(path, "w") : 0;
+    bool done = file != 0 && runner_dump(file, engine, &applied, check->paths);
+    done = file != 0 && fclose(file) == 0 && done;
+    jui_engine_outbox_clear(engine);
+    memset(&applied, 0, sizeof applied);
+    if (!done || (check->flags & check_raster) == 0) {
+        return done;
+    }
+    written = snprintf(path, sizeof path, "%s/check-%u.ppm", check->directory, check->index);
+    return written > 0 && (size_t)written < sizeof path && runner_raster(engine, path);
+}
+
+static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
+    if (tag == step_records) {
+        apply_batch(payload);
+        return true;
+    }
+    if (payload.length < step_header_bytes) {
+        return false;
+    }
+    if (tag == step_tap) {
+        return runner_tap(read_word(payload.bytes), read_word(payload.bytes + sizeof(uint32_t)));
+    }
+    if (tag != step_check) {
+        return false;
+    }
+    Check check = {directory, read_word(payload.bytes), read_word(payload.bytes + sizeof(uint32_t)), {0, 0}};
+    check.paths.bytes = payload.bytes + step_header_bytes;
+    check.paths.length = payload.length - step_header_bytes;
+    return run_check(&check);
+}
+
+static bool run_steps(const char *directory, uint32_t length) {
+    uint32_t offset = 0;
+    bool done = true;
+    while (done && offset + step_header_bytes <= length) {
+        uint32_t tag = read_word(steps + offset);
+        uint32_t size = read_word(steps + offset + sizeof(uint32_t));
+        offset += step_header_bytes;
+        done = size <= length - offset;
+        JuiBytes payload = {steps + offset, done ? size : 0};
+        done = done && run_step(directory, tag, payload);
+        offset += (size + step_align - 1) / step_align * step_align;
+    }
+    return done;
+}
+
+static uint32_t load(const char *path) {
+    FILE *file = fopen(path, "rb");
+    if (file == 0) {
+        return 0;
+    }
+    size_t length = fread(steps, 1, sizeof steps, file);
+    bool whole = feof(file) != 0;
+    return fclose(file) == 0 && whole ? narrow(length) : 0;
+}
+
+int main(int count, char **arguments) {
+    if (count != argument_count) {
+        return fputs("usage: runner STEPS OUT THEME MODE DENSITY\n", stderr) >= 0 ? EXIT_FAILURE : EXIT_FAILURE;
+    }
+    uint32_t length = load(arguments[argument_steps]);
+    bool themed = jui_host_theme(number_of(arguments[argument_theme]), number_of(arguments[argument_mode]), number_of(arguments[argument_density]));
+    session_start();
+    bool done = length > 0 && themed && run_steps(arguments[argument_out], length);
+    JuiBytes recorded = {steps, length};
+    done = done && session_verify(recorded, arguments[argument_out]);
+    return done ? EXIT_SUCCESS : EXIT_FAILURE;
+}

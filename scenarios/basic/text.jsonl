@@ -1,0 +1,9 @@
+{"scenario": {"title": "Text: body and caption, a binding, formatString and formatNumber, an update through the data model"}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "Asylum", "total": 1234.5}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["plain", "caption", "bound", "greeting", "amount"]}, {"id": "plain", "component": "Text", "text": "Plain body text"}, {"id": "caption", "component": "Text", "text": "A caption", "variant": "caption"}, {"id": "bound", "component": "Text", "text": {"@path": "/name"}}, {"id": "greeting", "component": "Text", "text": {"@call": "formatString", "args": {"value": "Hello, ${/name}!"}}}, {"id": "amount", "component": "Text", "text": {"@call": "formatNumber", "args": {"value": {"@path": "/total"}, "decimals": 2, "grouping": true}}}]}}
+{"expect": {"golden": "first"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "Night club"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/total", "value": 7}}
+{"expect": {"golden": "updated", "data": {"/name": "Night club", "/total": 7}}}

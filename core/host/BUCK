@@ -14,8 +14,9 @@ c_library(
         ":host",
         "//core/data:data",
         "//core/sdk:sdk",
+        "//theme:theme",
     ],
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "stub_test", srcs = ["tests/stub_test.c"], deps = [":host", ":stub", "//core/sdk:sdk"])
+c_test(name = "stub_test", srcs = ["tests/stub_test.c"], deps = [":host", ":stub", "//core/sdk:sdk", "//theme:theme"])

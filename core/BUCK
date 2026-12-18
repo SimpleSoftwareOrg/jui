@@ -2,9 +2,19 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "core",
-    srcs = ["src/core.c"],
+    srcs = [
+        "src/core.c",
+        "src/web.c",
+    ],
     headers = ["core.h"],
+    exported_deps = ["//core/replay:replay"],
+    deps = [
+        "//core/engine:engine",
+        "//core/host:stub",
+        "//core/skin:skin",
+        "//platform/web/host:host",
+    ],
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "core_test", srcs = ["tests/core_test.c"], deps = [":core"])
+c_test(name = "core_test", srcs = ["tests/core_test.c"], deps = [":core", "//platform/web/host:host", "//records:records"])

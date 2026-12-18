@@ -1,0 +1,20 @@
+{"scenario": {"title": "TextField: label and placeholder, typing into its binding, caret keys, select all, obscured"}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "pin"]}, {"id": "name", "component": "TextField", "label": "Name", "placeholder": "Your name", "value": {"@path": "/name"}}, {"id": "pin", "component": "TextField", "label": "PIN", "variant": "obscured", "value": {"@path": "/pin"}}]}}
+{"expect": {"golden": "empty"}}
+{"tap": "name"}
+{"type": "Ivan"}
+{"expect": {"golden": "typed", "data": {"/name": "Ivan"}}}
+{"key": "ArrowLeft"}
+{"key": "Backspace"}
+{"expect": {"data": {"/name": "Ivn"}}}
+{"key": ["a", "control"]}
+{"type": "Мария"}
+{"expect": {"data": {"/name": "Мария"}}}
+{"key": "Home"}
+{"key": "Delete"}
+{"expect": {"golden": "edited", "data": {"/name": "ария"}}}
+{"key": "Tab"}
+{"type": "1234"}
+{"expect": {"golden": "obscured", "data": {"/pin": "1234"}}}

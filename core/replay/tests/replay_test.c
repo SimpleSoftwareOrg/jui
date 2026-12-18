@@ -1,0 +1,92 @@
+#include <string.h>
+
+#include "core/replay/replay.h"
+#include "ctest/ctest.h"
+
+static JuiReplay replay;
+static uint8_t exported[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
+
+static JuiBytes record_of(uint8_t *bytes, uint32_t length, uint8_t fill) {
+    memset(bytes, fill, length);
+    JuiBytes record = {bytes, length};
+    return record;
+}
+
+static JuiBytes export_log(void) {
+    JuiBytes log = {exported, jui_replay_export(&replay, exported, sizeof exported)};
+    return log;
+}
+
+static void read_back(ctest_t *test, JuiBytes log);
+
+static void entries_come_back_in_order(ctest_t *test) {
+    static uint8_t bytes[40];
+    jui_replay_init(&replay, 7);
+    jui_replay_set_catalog(&replay, 1, 99);
+    jui_replay_set_font(&replay, 0, 5);
+    CHECK(test, jui_replay_note_input(&replay, record_of(bytes, 40, 3)));
+    JuiReplayMessage message = {4, 10, 6};
+    CHECK(test, jui_replay_note_message(&replay, &message));
+    JuiReplayFrame frame = {0x1122334455667788u, jui_replay_boundary_action, 0};
+    CHECK(test, jui_replay_note_frame(&replay, &frame));
+    JuiBytes log = export_log();
+    JuiReplayHeader header;
+    CHECK(test, jui_replay_header(log, &header));
+    CHECK_EQ_U64(test, header.build + header.catalogs[1] + header.fonts[0] + header.entries, 7 + 99 + 5 + 3);
+    read_back(test, log);
+}
+
+static void read_back(ctest_t *test, JuiBytes log) {
+    uint32_t offset = 0;
+    JuiReplayEntry entry;
+    CHECK(test, jui_replay_next(log, &offset, &entry));
+    CHECK_EQ_U64(test, entry.kind * 1000 + entry.bytes.length, jui_replay_input * 1000 + 40);
+    CHECK(test, jui_replay_next(log, &offset, &entry) && entry.kind == jui_replay_message);
+    JuiReplayMessage back;
+    memcpy(&back, entry.bytes.bytes, sizeof back);
+    CHECK_EQ_U64(test, back.first, 10);
+    CHECK(test, jui_replay_next(log, &offset, &entry) && entry.kind == jui_replay_frame);
+    JuiReplayFrame seen;
+    memcpy(&seen, entry.bytes.bytes, sizeof seen);
+    CHECK_EQ_U64(test, seen.digest, 0x1122334455667788u);
+    CHECK(test, !jui_replay_next(log, &offset, &entry));
+}
+
+static void a_full_ring_drops_the_oldest(ctest_t *test) {
+    static uint8_t bytes[1000];
+    jui_replay_init(&replay, 1);
+    for (uint32_t i = 0; i < 200; i++) {
+        CHECK(test, jui_replay_note_input(&replay, record_of(bytes, 1000, (uint8_t)i)));
+    }
+    JuiBytes log = export_log();
+    JuiReplayHeader header;
+    CHECK(test, jui_replay_header(log, &header));
+    CHECK(test, header.dropped > 0);
+    CHECK_EQ_U64(test, header.entries + header.dropped, 200);
+    uint32_t offset = 0;
+    uint32_t count = 0;
+    uint8_t last = 0;
+    JuiReplayEntry entry;
+    while (jui_replay_next(log, &offset, &entry)) {
+        last = entry.bytes.bytes[0];
+        count++;
+    }
+    CHECK_EQ_U64(test, count, header.entries);
+    CHECK_EQ_U64(test, last, 199);
+    CHECK(test, log.length <= sizeof(JuiReplayHeader) + jui_replay_ring_bytes);
+}
+
+static void refuses_what_cannot_fit(ctest_t *test) {
+    static uint8_t bytes[jui_replay_ring_bytes];
+    jui_replay_init(&replay, 1);
+    CHECK(test, !jui_replay_note_input(&replay, record_of(bytes, jui_replay_ring_bytes, 0)));
+    CHECK_EQ_U64(test, jui_replay_export(&replay, exported, 8), 0);
+    JuiBytes short_log = {exported, 8};
+    JuiReplayHeader header;
+    CHECK(test, !jui_replay_header(short_log, &header));
+}
+
+CTEST_SUITE("replay",
+            { "entries_come_back_in_order", entries_come_back_in_order },
+            { "a_full_ring_drops_the_oldest", a_full_ring_drops_the_oldest },
+            { "refuses_what_cannot_fit", refuses_what_cannot_fit })

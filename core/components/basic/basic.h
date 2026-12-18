@@ -33,7 +33,8 @@ enum {
     jui_basic_field_variant = 3,
     jui_basic_check_label = 0,
     jui_basic_check_value = 1,
-    jui_basic_icon_name = 0
+    jui_basic_icon_name = 0,
+    jui_basic_divider_vertical = 2
 };
 
 enum {
@@ -48,6 +49,21 @@ enum {
     jui_basic_text_caption = 2
 };
 
+typedef struct {
+    const char *name;
+    uint32_t slot;
+    const char *const *values;
+    uint32_t value_count;
+} JuiBasicProperty;
+
+typedef struct {
+    const char *name;
+    const JuiBasicProperty *properties;
+    uint32_t property_count;
+} JuiBasicType;
+
+extern const char jui_basic_catalog_id[];
+extern const JuiBasicType jui_basic_types[jui_basic_kind_count];
 extern const SdkComponent jui_basic_components[jui_basic_kind_count];
 extern const SdkPackage jui_basic_package;
 

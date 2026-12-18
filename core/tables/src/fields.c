@@ -1,0 +1,97 @@
+#include "block.h"
+
+#include "core/expr/expr.h"
+
+static bool program_bound(JuiBytes program) {
+    uint32_t position = 0;
+    JuiBytes path = {0, 0};
+    return jui_expr_next_path(program, &position, &path);
+}
+
+static bool row_bound(const JuiTables *tables, uint32_t row) {
+    uint32_t slot = 0;
+    JuiBytes path = {0, 0};
+    bool bound = jui_children_template(jui_component_field(tables, row, jui_field_children), &slot, &path);
+    for (uint32_t field = 0; field < sdk_slot_count && !bound; field++) {
+        bound = program_bound(jui_component_field(tables, row, field));
+    }
+    return bound;
+}
+
+JuiTablesStatus jui_component_set(JuiTables *tables, uint32_t row, uint32_t field, JuiBytes bytes) {
+    if (!block_is_row(tables, row) || field >= jui_field_count) {
+        return jui_tables_invalid;
+    }
+    if (!block_replace(tables, row, field, bytes)) {
+        return jui_tables_full;
+    }
+    tables->flags[row] = flag_dirty | (row_bound(tables, row) ? flag_bound : 0);
+    return jui_tables_ok;
+}
+
+JuiBytes jui_component_field(const JuiTables *tables, uint32_t row, uint32_t field) {
+    return block_field(block_of(tables, row), field);
+}
+
+uint32_t jui_children_count(JuiBytes children) {
+    if (children.length < 1 || children.bytes[0] != jui_children_tag_list) {
+        return 0;
+    }
+    return (children.length - 1) / block_word;
+}
+
+bool jui_children_at(JuiBytes children, uint32_t position, uint32_t *slot) {
+    if (position >= jui_children_count(children)) {
+        return false;
+    }
+    *slot = block_word_at(children.bytes + 1 + position * block_word);
+    return true;
+}
+
+bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path) {
+    if (children.length < 1 + block_word || children.bytes[0] != jui_children_tag_template) {
+        return false;
+    }
+    *slot = block_word_at(children.bytes + 1);
+    path->bytes = children.bytes + 1 + block_word;
+    path->length = children.length - 1 - block_word;
+    return true;
+}
+
+static bool program_related(JuiBytes program, JuiBytes path) {
+    uint32_t position = 0;
+    JuiBytes bound = {0, 0};
+    while (jui_expr_next_path(program, &position, &bound)) {
+        bool absolute = bound.length > 0 && bound.bytes[0] == '/';
+        if (!absolute || jui_data_paths_related(bound, path)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool row_related(const JuiTables *tables, uint32_t row, JuiBytes path) {
+    uint32_t slot = 0;
+    JuiBytes list = {0, 0};
+    if (jui_children_template(jui_component_field(tables, row, jui_field_children), &slot, &list)) {
+        return true;
+    }
+    for (uint32_t field = 0; field < sdk_slot_count; field++) {
+        if (program_related(jui_component_field(tables, row, field), path)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path) {
+    uint32_t marked = 0;
+    for (uint32_t row = 0; row < jui_row_cap; row++) {
+        bool candidate = block_is_row(tables, row) && (tables->flags[row] & flag_bound) != 0 && tables->surface[row] == surface;
+        if (candidate && row_related(tables, row, path)) {
+            tables->flags[row] |= flag_dirty;
+            marked++;
+        }
+    }
+    return marked;
+}

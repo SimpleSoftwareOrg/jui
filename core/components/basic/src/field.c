@@ -19,12 +19,17 @@ static SdkPoint text_origin(SdkPoint field) {
     return sdk_point(sdk_left(field) + sdk_token(sdk_token_control_padding), sdk_top(field) + inset);
 }
 
+static uint32_t value_style(SdkNode node) {
+    bool obscured = sdk_number(node, jui_basic_field_variant) == jui_basic_field_obscured;
+    return obscured ? sdk_style_body | sdk_text_masked : sdk_style_body;
+}
+
 static void paint_caret(SdkNode node, SdkPoint origin) {
     uint32_t caret = sdk_text_edit(node, jui_basic_field_value, sdk_edit_caret, 0);
     uint32_t anchor = sdk_text_edit(node, jui_basic_field_value, sdk_edit_anchor, 0);
     uint32_t line = sdk_token(sdk_token_line_height_body);
-    uint32_t caret_x = sdk_text_offset(node, jui_basic_field_value, sdk_style_body, caret);
-    uint32_t anchor_x = sdk_text_offset(node, jui_basic_field_value, sdk_style_body, anchor);
+    uint32_t caret_x = sdk_text_offset(node, jui_basic_field_value, value_style(node), caret);
+    uint32_t anchor_x = sdk_text_offset(node, jui_basic_field_value, value_style(node), anchor);
     if (anchor_x != caret_x) {
         uint32_t from = anchor_x < caret_x ? anchor_x : caret_x;
         uint32_t span = anchor_x < caret_x ? caret_x - anchor_x : anchor_x - caret_x;
@@ -37,7 +42,7 @@ static void paint_value(SdkNode node, SdkPoint origin) {
     if (sdk_text_length(node, jui_basic_field_value) == 0) {
         sdk_text_draw(node, jui_basic_field_placeholder, origin, sdk_style_placeholder);
     } else {
-        sdk_text_draw(node, jui_basic_field_value, origin, sdk_style_body);
+        sdk_text_draw(node, jui_basic_field_value, origin, value_style(node));
     }
 }
 
@@ -83,7 +88,7 @@ static uint32_t select_all(SdkNode node, uint32_t slot) {
 static uint32_t press_at(SdkNode node, uint32_t slot, SdkPoint where) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t offset = sdk_left(where) > padding ? sdk_left(where) - padding : 0;
-    uint32_t caret = sdk_text_edit(node, slot, sdk_edit_caret_to, sdk_text_index(node, slot, sdk_style_body, offset));
+    uint32_t caret = sdk_text_edit(node, slot, sdk_edit_caret_to, sdk_text_index(node, slot, value_style(node), offset));
     return caret != sdk_node_none ? 1 : 0;
 }
 

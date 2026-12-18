@@ -1,0 +1,126 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { Compiler, Interner } from './a2ui.mjs';
+import { NONE, encodeRecord, loadTable } from './records.mjs';
+import { keyCode, modifierBits } from './keys.mjs';
+
+export const step = { records: 1, check: 2, tap: 3 };
+const pointerUnit = 64;
+const scaleUnit = 1024;
+
+export function readScenario(path) {
+  const lines = readFileSync(path, 'utf8').split('\n');
+  const entries = [];
+  lines.forEach((line, index) => {
+    if (line.trim() === '' || line.trimStart().startsWith('//')) return;
+    try {
+      entries.push({ line: index + 1, value: JSON.parse(line) });
+    } catch (error) {
+      throw new Error(`${path}:${index + 1}: ${error.message}`);
+    }
+  });
+  return entries;
+}
+
+export function compileScenario(table, entries, createAgent = null) {
+  const steps = [];
+  const checks = [];
+  let batch = [];
+  let sequence = 1;
+  let time = 0;
+  const interner = new Interner(table);
+  const record = (kind, values) => batch.push(encodeRecord(table, kind, values, sequence++));
+  const flush = () => {
+    if (batch.length === 0) return;
+    steps.push({ tag: step.records, payload: concat(batch) });
+    batch = [];
+  };
+  const compiler = new Compiler(table, interner, record);
+  const input = { table, record, interner, now: () => (time += 16000), surface: null };
+  const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  const agent = header.agent && createAgent ? createAgent(header.agent) : null;
+  let lastActions = [];
+  for (const { line, value } of entries) {
+    try {
+      if (value.version !== undefined) compiler.message(value);
+      else if (value.agent !== undefined) {
+        if (!agent) throw new Error('an agent line needs "agent" in the scenario line');
+        const messages = value.agent === 'start' ? agent.start() : lastActions.flatMap((action) => agent.act(action));
+        for (const message of messages) compiler.message(message);
+      } else if (value.expect !== undefined) {
+        lastActions = value.expect.actions ?? [];
+        flush();
+        steps.push(checkStep(checks.length, value.expect));
+        checks.push({ line, expect: value.expect });
+      } else if (value.tap !== undefined) {
+        flush();
+        steps.push(tapStep(interner, value.tap));
+      } else if (value.scenario === undefined) inputRecord(input, value);
+    } catch (error) {
+      throw new Error(`line ${line}: ${error.message}`);
+    }
+  }
+  flush();
+  return { steps: encodeSteps(steps), checks, names: interner.names() };
+}
+
+function inputRecord(input, entry) {
+  const { table, record } = input;
+  const time = entry.time ?? input.now();
+  if (entry.viewport) {
+    const [width, height, scale = 1] = entry.viewport;
+    record('viewport', { time, width: width * scale, height: height * scale, scale: Math.round(scale * scaleUnit) });
+  } else if (entry.frame !== undefined) {
+    record('frame', { time, wall: entry.frame, frame: 0 });
+  } else if (entry.pointer) {
+    const [phase, x, y] = entry.pointer;
+    record('pointer', { time, phase: table.enums[`pointer_${phase}`], pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit });
+  } else if (entry.scroll) {
+    const [x, y, delta] = entry.scroll;
+    record('pointer', { time, phase: table.enums.pointer_scroll, pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit, delta_y: delta * pointerUnit });
+  } else if (entry.key !== undefined) {
+    const [name, ...modifiers] = Array.isArray(entry.key) ? entry.key : [entry.key];
+    record('key', { time, phase: table.enums.key_down, code: keyCode(name), modifiers: modifierBits(table, modifiers) });
+  } else if (entry.type !== undefined) {
+    record('text', { time, phase: table.enums.text_commit, text: entry.type });
+  } else {
+    throw new Error(`unknown step: ${JSON.stringify(entry)}`);
+  }
+}
+
+function tapStep(interner, tap) {
+  const [surfaceId, componentId, item] = Array.isArray(tap) ? tap : [null, tap, undefined];
+  const known = [...interner.components.entries()].find(([key]) => key.endsWith(`\u0000${componentId}`) && (surfaceId === null || key.startsWith(`${surfaceId}\u0000`)));
+  if (!known) throw new Error(`tap: unknown component ${componentId}`);
+  return { tag: step.tap, payload: words([known[1], item ?? NONE]) };
+}
+
+function checkStep(index, expect) {
+  const paths = Object.keys(expect.data ?? {});
+  const text = new TextEncoder().encode(paths.map((path) => `${path}\u0000`).join(''));
+  const head = words([index, expect.golden ? 1 : 0]);
+  return { tag: step.check, payload: concat([head, text]) };
+}
+
+function words(list) {
+  return new Uint8Array(new Uint32Array(list).buffer);
+}
+
+function concat(pieces) {
+  const total = pieces.reduce((sum, piece) => sum + piece.length, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const piece of pieces) {
+    out.set(piece, at);
+    at += piece.length;
+  }
+  return out;
+}
+
+function encodeSteps(steps) {
+  const pieces = [];
+  for (const { tag, payload } of steps) {
+    pieces.push(words([tag, payload.length]), payload, new Uint8Array((8 - (payload.length % 8)) % 8));
+  }
+  return concat(pieces);
+}
+

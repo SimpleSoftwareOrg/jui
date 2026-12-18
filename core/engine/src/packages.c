@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include <string.h>
+
 #include "core/components/basic/basic.h"
 
 static uint32_t kind_of(const JuiEngine *engine, uint32_t node) {
@@ -46,4 +48,52 @@ uint32_t parts_event(const JuiEngine *engine, uint32_t node, uint32_t kind, uint
 
 uint32_t parts_min(uint32_t first, uint32_t second) {
     return first < second ? first : second;
+}
+
+static const char weight_name[] = "weight";
+
+static bool named(JuiBytes text, const char *name) {
+    size_t length = strlen(name);
+    return text.length == length && memcmp(text.bytes, name, length) == 0;
+}
+
+uint32_t parts_catalog_named(JuiBytes name) {
+    return name.length == 0 || named(name, jui_basic_catalog_id) ? jui_catalog_basic : jui_catalog_count;
+}
+
+uint32_t parts_kind_named(JuiBytes name) {
+    for (uint32_t kind = 0; kind < jui_basic_kind_count; kind++) {
+        if (named(name, jui_basic_types[kind].name)) {
+            return kind;
+        }
+    }
+    return jui_basic_kind_count;
+}
+
+static const JuiBasicProperty *parts_property(uint32_t kind, JuiBytes key) {
+    const JuiBasicType *type = kind < jui_basic_kind_count ? &jui_basic_types[kind] : 0;
+    for (uint32_t i = 0; type != 0 && i < type->property_count; i++) {
+        if (named(key, type->properties[i].name)) {
+            return &type->properties[i];
+        }
+    }
+    return 0;
+}
+
+uint32_t parts_slot_named(uint32_t kind, JuiBytes key) {
+    const JuiBasicProperty *property = parts_property(kind, key);
+    if (property != 0) {
+        return property->slot;
+    }
+    return named(key, weight_name) ? sdk_slot_weight : sdk_slot_count;
+}
+
+uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text) {
+    const JuiBasicProperty *property = parts_property(kind, key);
+    for (uint32_t i = 0; property != 0 && i < property->value_count; i++) {
+        if (named(text, property->values[i])) {
+            return i + 1;
+        }
+    }
+    return 0;
 }

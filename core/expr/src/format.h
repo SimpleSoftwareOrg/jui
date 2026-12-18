@@ -3,10 +3,6 @@
 
 #include "core/expr/expr.h"
 
-enum {
-    function_concat = 0
-};
-
 typedef struct {
     uint32_t decimals;
     bool grouping;
@@ -14,7 +10,10 @@ typedef struct {
 } NumberStyle;
 
 JuiExprStatus format_number(JuiExpr *expr, JuiNumber number, NumberStyle style, JuiBytes *text);
-JuiExprStatus functions_apply(JuiExpr *expr, const JuiExprFrame *frame, JuiValue *result);
 bool scratch_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length);
+JuiValue value_blank(JuiType type);
+JuiValue value_of_node(const JuiData *data, uint32_t node);
+JuiExprStatus functions_concat(JuiExpr *expr, uint32_t count, JuiValue *result);
+JuiExprStatus functions_call(JuiExpr *expr, JuiBytes name, JuiValue arguments, JuiValue *result);
 
 #endif

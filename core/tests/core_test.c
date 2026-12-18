@@ -1,6 +1,84 @@
 #include "ctest/ctest.h"
 #include "core/core.h"
 
+#include <string.h>
+
+#include "platform/web/host/host.h"
+#include "records/records.h"
+
+static RecordsWriter writer;
+static uint32_t used;
+
+static void *start(uint32_t kind) {
+    return records_writer_start(&writer, kind, 0);
+}
+
+static RecordsSpan text(const char *value) {
+    return records_writer_tail(&writer, value, (uint32_t)strlen(value));
+}
+
+static void end(void) {
+    used = records_writer_finish(&writer) > 0 ? writer.used : 0;
+}
+
+static void open_inbox(void) {
+    records_writer_open(&writer, jui_core_inbox(), jui_web_inbox_capacity(), 1);
+}
+
+static void put_screen(void) {
+    open_inbox();
+    RecordsViewport *viewport = start(records_kind_viewport);
+    viewport->width = 200;
+    viewport->height = 100;
+    viewport->scale = 1024;
+    end();
+    RecordsCatalog *catalog = start(records_kind_catalog);
+    catalog->catalog_id = text("https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json");
+    end();
+    RecordsSurfaceCreate *surface = start(records_kind_surface_create);
+    surface->surface_id = text("main");
+    end();
+    RecordsComponent *component = start(records_kind_component);
+    component->type = RECORDS_NONE;
+    component->component_id = text("root");
+    component->type_name = text("Text");
+    end();
+    RecordsProperty *property = start(records_kind_property);
+    property->key = RECORDS_NONE;
+    property->value = records_value_string;
+    property->key_name = text("text");
+    property->text = text("Hello");
+    end();
+}
+
+static void drives_a_frame_through_the_host(ctest_t *test) {
+    jui_web_start();
+    put_screen();
+    CHECK_EQ_U64(test, jui_web_accept(used), 5);
+    CHECK_EQ_U64(test, jui_web_frame(), 1);
+    CHECK_EQ_U64(test, jui_web_frame(), 0);
+    const uint32_t *commands = host_commands();
+    uint32_t count = jui_web_commands_take();
+    CHECK_EQ_U64(test, count, 3);
+    CHECK_EQ_U64(test, commands[0], host_op_atlas);
+    CHECK_EQ_U64(test, commands[host_command_words], host_op_viewport);
+    CHECK_EQ_U64(test, commands[host_command_words * 2], host_op_draw);
+    CHECK(test, commands[host_command_words * 2 + 2] >= 6);
+    CHECK(test, jui_web_digest(0) != 0 || jui_web_digest(1) != 0);
+    CHECK_EQ_U64(test, jui_web_outbox_take(), 0);
+    CHECK_EQ_U64(test, jui_core_replay()->header.entries, 2);
+}
+
+static void refuses_a_bad_record(ctest_t *test) {
+    jui_web_start();
+    open_inbox();
+    RecordsSurfaceDelete *gone = start(records_kind_surface_delete);
+    gone->surface = 3;
+    end();
+    CHECK_EQ_U64(test, jui_web_accept(used), 1u | 1u << jui_core_refused_bit);
+    CHECK_EQ_U64(test, jui_web_accept(0), 0);
+}
+
 static void even_split(ctest_t *test) {
     CHECK_EQ_U64(test, jui_core_share_of_extent(300, 3, 0), 100);
     CHECK_EQ_U64(test, jui_core_share_of_extent(300, 3, 2), 100);
@@ -27,6 +105,8 @@ static void out_of_range_is_zero(ctest_t *test) {
 }
 
 CTEST_SUITE("core",
+            { "drives_a_frame_through_the_host", drives_a_frame_through_the_host },
+            { "refuses_a_bad_record", refuses_a_bad_record },
             { "even_split", even_split },
             { "remainder_goes_to_first_shares", remainder_goes_to_first_shares },
             { "shares_sum_to_extent", shares_sum_to_extent },
