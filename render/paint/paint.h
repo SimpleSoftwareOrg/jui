@@ -1,0 +1,29 @@
+#ifndef JUI_RENDER_PAINT_H
+#define JUI_RENDER_PAINT_H
+
+#include <stdint.h>
+
+#include "core/frame/frame.h"
+#include "render/render.h"
+#include "text/layout/layout.h"
+
+enum paint_limits { paint_scale_unit = 120, paint_scale_limit = 480, paint_line_capacity = 64 };
+
+struct paint_fonts {
+    const struct text_font *regular;
+    const struct text_font *strong;
+    const struct text_font *icons;
+};
+
+struct paint_target {
+    struct text_canvas canvas;
+    struct paint_fonts fonts;
+    int32_t scale;
+};
+
+struct render_colour paint_colour(uint32_t token);
+struct render_box_style paint_box_style(uint32_t box, int32_t scale);
+struct render_area paint_area(const JuiRect *rect, int32_t scale);
+uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame);
+
+#endif

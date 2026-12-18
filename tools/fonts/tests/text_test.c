@@ -41,7 +41,7 @@ static bool open_fonts(void) {
     return opened;
 }
 
-static const char *const sample_titles[] = {"latin 1x", "latin 2x", "bulgarian 1x", "bulgarian 2x", "greek 1x", "greek 2x", "shared atlas", "icons"};
+static const char *const sample_titles[] = {"latin 1x", "latin 2x", "bulgarian 1x", "bulgarian 2x", "greek 1x", "greek 2x", "shared atlas", "icons", "components 1x", "components 2x"};
 
 static void every_sample_matches_its_golden(ctest_t *test) {
     for (uint32_t index = chunk_count; index < probe_count(); index++) {

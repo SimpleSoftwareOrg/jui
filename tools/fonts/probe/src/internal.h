@@ -7,7 +7,7 @@
 #include "text/layout/layout.h"
 #include "tools/fonts/probe/probe.h"
 
-enum { probe_chunk_count = 13, probe_sample_count = 8, probe_tile_bytes = msdf_texel_capacity * msdf_channels };
+enum { probe_chunk_count = 13, probe_sample_count = 10, probe_tile_bytes = msdf_texel_capacity * msdf_channels };
 
 static const uint64_t probe_digest_basis = 14695981039346656037u;
 static const uint64_t probe_digest_prime = 1099511628211u;
@@ -33,5 +33,6 @@ extern const uint64_t probe_samples[probe_sample_count];
 uint64_t probe_chunk_digest(struct probe_glyphs *work, uint32_t index);
 uint64_t probe_sample_digest(uint32_t index);
 uint64_t probe_icons_digest(void);
+uint64_t probe_components_digest(int32_t scale);
 
 #endif

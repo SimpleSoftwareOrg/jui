@@ -2,11 +2,12 @@ load("@gate//rules:c.bzl", "c_library", "c_test", "c_wasm")
 
 c_library(
     name = "probe",
-    srcs = ["probe/src/chunks.c", "probe/src/icons.c", "probe/src/probe.c", "probe/src/samples.c"],
+    srcs = ["probe/src/chunks.c", "probe/src/components.c", "probe/src/icons.c", "probe/src/probe.c", "probe/src/samples.c"],
     headers = ["probe/probe.h", "probe/src/internal.h"],
     deps = [
         "//text/layout:layout",
         "//icons:icons",
+        "//render/paint:paint",
         "//render/raster:raster",
         "//tools/fonts/chunks:noto_regular_latin",
         "//tools/fonts/chunks:noto_regular_cyrillic",
@@ -29,7 +30,7 @@ c_wasm(
     deps = [":probe"],
     exports = ["probe_count", "probe_digest", "probe_expected"],
     stack_bytes = 65536,
-    memory_pages = 48,
+    memory_pages = 64,
 )
 
 c_test(
