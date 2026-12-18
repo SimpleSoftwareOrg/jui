@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # tools/tokens/tests/tokens_test.sh: the theme compiler on fixed inputs. Exit 0: every case holds.
-#   - the resolver reproduces Ant Design's own values (tools/tokens/reference) for the default seed and four other seeds, light and dark;
-#   - aliases of DTCG files resolve, unknown densities, algorithms and aliases are refused;
-#   - the committed theme_slots.h and src/*.c are what generate.sh writes now.
+#   - HCT solves the colours of material-color-utilities 0.4.0 (reference/hct-grid.tsv), and the Material roles of seven source colours, light and
+#     dark, normal and high contrast, are its roles (reference/material-roles.tsv);
+#   - the Ant resolver reproduces Ant Design's own values (reference/ant-*.tsv): default, dark, compact, the touch seed, 200% text, for the default seed
+#     and four other seeds; the slots Ant does not define (states, shapes, type scale) are derived and checked by the properties below;
+#   - high contrast reaches WCAG AAA for text and accents and 3:1 for borders in every theme and mode, reduced motion zeroes the durations, and colours
+#     do not depend on density, scale or motion nor metrics on mode or contrast;
+#   - aliases of DTCG files resolve, unknown densities, axes, algorithms and aliases are refused;
+#   - the committed theme_slots.h, theme_axes.h and src/*.c are what generate.sh writes now.
+# AWK=mawk (or gawk) picks the awk; CI uses the machine's.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 tools="$here/.."
@@ -10,54 +16,116 @@ root="$(cd "$tools/../.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failed=0
+defaults="scale=100,contrast=normal,motion=full"
 
 expect() { # expect NAME WANTED-EXIT COMMAND...
   local name="$1" wanted="$2" got=0
   shift 2
   "$@" > "$work/out" 2>&1 || got=$?
-  if [ "$got" = "$wanted" ]; then echo "ok   $name"; else echo "FAIL $name: exit $got, wanted $wanted"; sed 's/^/     /' "$work/out" | head -20; failed=1; fi
+  if [ "$got" = "$wanted" ]; then echo "ok   $name"; else echo "FAIL $name: exit $got, wanted $wanted"; sed 's/^/     /' "$work/out" | head -20 || true; failed=1; fi
 }
 
 same() { # same NAME EXPECTED-FILE COMMAND...: the command's output is the file
   local name="$1" wanted="$2"
   shift 2
   "$@" > "$work/got" 2> "$work/err" || true
-  if diff -q "$wanted" "$work/got" > /dev/null; then echo "ok   $name"; else echo "FAIL $name"; diff "$wanted" "$work/got" | head -10 | sed 's/^/     /'; failed=1; fi
+  if diff -q "$wanted" "$work/got" > /dev/null; then echo "ok   $name"; else echo "FAIL $name"; { diff "$wanted" "$work/got" || true; } | head -10 | sed 's/^/     /'; failed=1; fi
 }
 
+covers() { # covers NAME REFERENCE COMMAND...: every line of the reference is a line of the command's output
+  local name="$1" wanted="$2"
+  shift 2
+  "$@" > "$work/got" 2> "$work/err" || true
+  if [ -z "$(grep -vxFf "$work/got" "$wanted" || true)" ]; then echo "ok   $name"; else echo "FAIL $name"; { grep -vxFf "$work/got" "$wanted" || true; } | head -10 | sed 's/^/     /'; failed=1; fi
+}
+
+make_matrix() { # make_matrix DIRECTORY THEME SEEDFILE: a matrix of THEME alone, over its own token files with the given seed file
+  mkdir -p "$1/tokens/case"
+  cp "$root/theme/slots.txt" "$1/slots.txt"
+  jq --arg theme "$2" '.themes |= map(select(.theme == $theme)) | walk(if type == "string" and startswith($theme + "/") then "case/" + ltrimstr($theme + "/") else . end)' \
+    "$root/theme/matrix.json" > "$1/matrix.json"
+  cp "$root/theme/tokens/$2"/*.tokens.json "$1/tokens/case/"
+  cp "$3" "$1/tokens/case/seed.tokens.json"
+}
+
+expect "hct solves the colours of material-color-utilities" 0 ${AWK:-awk} -f "$tools/hct.awk" -f "$here/hct_probe.awk" "$tools/reference/hct-grid.tsv"
+
 for mode in light dark; do
-  same "ant $mode equals Ant Design 6.7.4" "$tools/reference/ant-6.7.4-$mode.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" comfortable
+  covers "ant $mode equals Ant Design 6.7.4" "$tools/reference/ant-6.7.4-$mode.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" comfortable
+  covers "ant $mode compact equals Ant Design's compact algorithm" "$tools/reference/ant-6.7.4-$mode-compact.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" compact
+  covers "ant $mode touch equals Ant Design over the touch seed" "$tools/reference/ant-6.7.4-$mode-touch.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" touch
+  covers "ant $mode at 200% text equals Ant Design" "$tools/reference/ant-6.7.4-$mode-scale200.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" comfortable "scale=200,contrast=normal,motion=full"
+  covers "ant $mode compact at 150% text equals Ant Design" "$tools/reference/ant-6.7.4-$mode-compact-scale150.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" compact "scale=150,contrast=normal,motion=full"
 done
 
 for directory in "$here"/cases/*/; do
   name="$(basename "$directory")"
-  mkdir -p "$work/$name/tokens/case"
-  cp "$root/theme/slots.txt" "$work/$name/slots.txt"
-  cp "$directory"/*.tokens.json "$work/$name/tokens/case/"
-  echo '{"entries": [{"theme": "ant", "mode": "light", "density": "comfortable", "files": ["case/seed", "case/light"]},
-                      {"theme": "ant", "mode": "dark", "density": "comfortable", "files": ["case/seed", "case/dark"]}]}' > "$work/$name/matrix.json"
+  make_matrix "$work/$name" ant "$directory/seed.tokens.json"
+  cp "$directory/light.tokens.json" "$directory/dark.tokens.json" "$work/$name/tokens/case/"
   for mode in light dark; do
-    same "seed $name $mode equals Ant Design" "$directory/$mode.tsv" "$tools/resolve.sh" "$work/$name/matrix.json" ant "$mode" comfortable
+    covers "seed $name $mode equals Ant Design" "$directory/$mode.tsv" "$tools/resolve.sh" "$work/$name/matrix.json" ant "$mode" comfortable
   done
+done
+
+mkdir -p "$work/roles"
+seeds="$(cut -f1 "$tools/reference/material-roles.tsv" | sort -u)"
+for seed in $seeds; do
+  jq --arg hex "#$seed" '.color.seed["$value"] |= (.hex = $hex | .components = ([$hex[1:3], $hex[3:5], $hex[5:7]] | map(. as $pair
+      | ([$pair | explode[] | if . >= 97 then . - 87 else . - 48 end] | .[0] * 16 + .[1]) / 255)))' "$root/theme/tokens/material/seed.tokens.json" > "$work/roles/seed-$seed.json"
+  make_matrix "$work/roles/$seed" material "$work/roles/seed-$seed.json"
+  for mode in light dark; do
+    for contrast in normal high; do
+      awk -F'\t' -v seed="$seed" -v mode="$mode" -v contrast="$contrast" '$1 == seed && $2 == mode && $3 == contrast { print $4 "\t" $5 }' "$tools/reference/material-roles.tsv" > "$work/roles/want"
+      DUMP=roles "$tools/resolve.sh" "$work/roles/$seed/matrix.json" material "$mode" comfortable "scale=100,contrast=$contrast,motion=full" > "$work/roles/got" 2> "$work/err" || true
+      if diff -q "$work/roles/want" "$work/roles/got" > /dev/null; then echo "ok   material roles of #$seed $mode $contrast equal material-color-utilities"
+      else echo "FAIL material roles of #$seed $mode $contrast"; { diff "$work/roles/want" "$work/roles/got" || true; } | head -6 | sed 's/^/     /'; failed=1; fi
+    done
+  done
+done
+
+for theme in ant material; do
+  for mode in light dark; do
+    "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" comfortable "scale=100,contrast=normal,motion=full" > "$work/normal"
+    expect "$theme $mode text reaches 4.5:1 in normal contrast" 0 bash -c "${AWK:-awk} -f '$here/contrast_probe.awk' -v text=4.5 -v weak=1.5 -v border=1.2 < '$work/normal' | grep -v 'colorPrimary\|colorSuccess\|colorWarning\|colorError\|colorInfo\|colorLink' | { ! grep .; }"
+    for density in touch comfortable compact; do
+      "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" "$density" "scale=100,contrast=high,motion=full" > "$work/high"
+      expect "$theme $mode $density high contrast reaches AAA text and 3:1 borders" 0 ${AWK:-awk} -f "$here/contrast_probe.awk" -v text=7 -v weak=4.5 -v border=3 "$work/high"
+      grep -P '^(colour|shadow)\t' "$work/high" > "$work/high-colours"
+      "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" comfortable "scale=200,contrast=high,motion=reduced" | grep -P '^(colour|shadow)\t' > "$work/other-colours"
+      expect "$theme $mode colours are the same at $density and at 200% text with reduced motion" 0 diff "$work/high-colours" "$work/other-colours"
+    done
+    "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" comfortable "scale=100,contrast=normal,motion=reduced" | grep -P 'metric\tmotionDuration' | cut -f3 | sort -u > "$work/durations"
+    expect "$theme $mode reduced motion zeroes every duration" 0 test "$(cat "$work/durations")" = "0"
+  done
+  "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" light touch | grep -P '^metric\t(controlHeight|controlHitSize)\t' | cut -f3 | sort -u > "$work/touch"
+  expect "$theme touch controls are 48 px" 0 test "$(cat "$work/touch")" = "48"
 done
 
 mkdir -p "$work/alias/tokens/case"
 cp "$root/theme/slots.txt" "$work/alias/slots.txt"
 cp "$root"/theme/tokens/ant/*.tokens.json "$work/alias/tokens/case/"
+jq '.themes |= map(select(.theme == "ant") | .modes = {"light": ["case/seed", "case/light"]} | .densities = {"comfortable": [], "touch": [], "compact": []})' "$root/theme/matrix.json" > "$work/alias/matrix.json"
 jq '.color.info["$value"] = "{color.primary}"' "$root/theme/tokens/ant/seed.tokens.json" > "$work/alias/tokens/case/seed.tokens.json"
-echo '{"entries": [{"theme": "ant", "mode": "light", "density": "comfortable", "files": ["case/seed", "case/light"]}]}' > "$work/alias/matrix.json"
-same "an alias resolves to its target" "$tools/reference/ant-6.7.4-light.tsv" "$tools/resolve.sh" "$work/alias/matrix.json" ant light comfortable
+covers "an alias resolves to its target" "$tools/reference/ant-6.7.4-light.tsv" "$tools/resolve.sh" "$work/alias/matrix.json" ant light comfortable
 jq '.color.info["$value"] = "{color.missing}"' "$root/theme/tokens/ant/seed.tokens.json" > "$work/alias/tokens/case/seed.tokens.json"
 expect "an unresolved alias is refused" 2 "$tools/resolve.sh" "$work/alias/matrix.json" ant light comfortable
-expect "a density the theme lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light compact
-expect "an axis the theme cannot resolve yet is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable "scale=200,contrast=normal,motion=full"
-expect "an entry the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light touch
+expect "a density the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light spacious
+expect "a mode the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant sepia comfortable
+expect "a text scale the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable "scale=175,contrast=normal,motion=full"
+expect "a contrast the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable "scale=100,contrast=medium,motion=full"
+expect "an unknown axis is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable "$defaults,tint=red"
+expect "a theme the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" carbon light comfortable
+expect "a table the algorithm lacks is refused" 2 env DUMP=roles "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable
 
 mkdir -p "$work/generated"
 cp -r "$root/theme/matrix.json" "$root/theme/slots.txt" "$root/theme/tokens" "$work/generated/"
+mkdir -p "$work/generated/src"
+cp "$root/theme/src/theme.c" "$work/generated/src/theme.c"
 "$tools/generate.sh" "$work/generated/matrix.json"
-expect "theme_slots.h is current" 0 diff "$root/theme/theme_slots.h" "$work/generated/theme_slots.h"
-for file in "$work"/generated/src/*.c; do
+for file in theme_slots.h theme_axes.h; do
+  expect "$file is current" 0 diff "$root/theme/$file" "$work/generated/$file"
+done
+for file in "$work"/generated/src/*_*.c "$work"/generated/src/registry.c; do
   expect "src/$(basename "$file") is current" 0 diff "$root/theme/src/$(basename "$file")" "$file"
 done
 

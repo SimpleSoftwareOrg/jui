@@ -1,40 +1,17 @@
-# tools/tokens/ant.awk: Ant Design 6.7.4 seed -> map -> alias algorithms for the theme compiler (tools/tokens/resolve.sh).
-# A port of the MIT sources of ant-design/ant-design (components/theme/themes: default, dark, shared; util/alias, getAlphaColor),
+# tools/tokens/ant.awk: Ant Design 6.7.4 seed -> map -> alias algorithms for the theme compiler (tools/tokens/resolve.sh), on top of common.awk.
+# A port of the MIT sources of ant-design/ant-design (components/theme/themes: default, dark, compact, shared; util/alias, getAlphaColor),
 # @ant-design/colors 8.0.1 (generate) and @ant-design/fast-color 3.0.0 (FastColor), pinned in tools/tokens/reference/README.md.
-# Input (stdin): one line per seed token, "path<TAB>color<TAB>r g b a" or "path<TAB>number<TAB>value", plus -v algorithm=ant.default|ant.dark
-# and -v density=comfortable; -v slots=theme/slots.txt names the tokens to print. Output: "colour<TAB>name<TAB>RRGGBBAA", "metric<TAB>name<TAB>integer",
-# "shadow<TAB>name<TAB>layer<TAB>x<TAB>y<TAB>blur<TAB>spread<TAB>RRGGBBAA".
+# -v algorithm=ant.default|ant.dark; -v density=comfortable|compact|touch (compact is Ant's compact algorithm; touch is the default algorithm
+# with the seed tokens of the touch density file); the axes of common.awk. The slots Ant does not know (interaction states, shape and type
+# scales) are derived from its tokens as the plan says (docs/theme.md).
 BEGIN {
-  FS = "\t"
-  CONVFMT = "%.17g"
-  OFMT = "%.17g"
-  if (density != "comfortable") fail("Ant supports density comfortable only, not " density)
-  if (axes != "scale=100,contrast=normal,motion=full") fail("Ant resolves the default axes only, not " axes)
   if (algorithm != "ant.default" && algorithm != "ant.dark") fail("unknown algorithm " algorithm)
+  if (density != "comfortable" && density != "compact" && density != "touch") fail("Ant has no density " density)
   dark = (algorithm == "ant.dark")
-  hexdigits = "0123456789abcdef"
+  compact = (density == "compact")
 }
 
-function fail(message) {
-  print "ant.awk: " message > "/dev/stderr"
-  failed = 1
-  exit 2
-}
-
-function floor(x) { return x == int(x) ? x : (x < 0 ? int(x) - 1 : int(x)) }
-function ceil(x) { return -floor(-x) }
-function rnd(x) { return floor(x + 0.5) }
-function mk(r, g, b, a) { return r " " g " " b " " a }
-function part(c, index_,    fields) { split(c, fields, " "); return fields[index_] + 0 }
-function red(c) { return part(c, 1) }
-function green(c) { return part(c, 2) }
-function blue(c) { return part(c, 3) }
-function alpha(c) { return part(c, 4) }
-function maxchannel(c) { return red(c) > green(c) ? (red(c) > blue(c) ? red(c) : blue(c)) : (green(c) > blue(c) ? green(c) : blue(c)) }
-function minchannel(c) { return red(c) < green(c) ? (red(c) < blue(c) ? red(c) : blue(c)) : (green(c) < blue(c) ? green(c) : blue(c)) }
-function setalpha(c, value) { return mk(red(c), green(c), blue(c), value < 0 ? 0 : (value > 1 ? 1 : value)) }
-function hex2(number) { return substr(hexdigits, int(number / 16) + 1, 1) substr(hexdigits, number % 16 + 1, 1) }
-function rgba8(c) { return hex2(red(c)) hex2(green(c)) hex2(blue(c)) hex2(rnd(alpha(c) * 255)) }
+function dumptable(name) { fail("Ant has no table " name) }
 
 function hue(c,    delta, top) {
   delta = maxchannel(c) - minchannel(c)
@@ -87,26 +64,8 @@ function lighten(c, amount,    l) {
   l = lightness(c) + amount / 100
   return fromhsl(hue(c), saturation(c), l > 1 ? 1 : l, alpha(c))
 }
-function mixchannel(first, second, share) { return (second - first) * share + first }
-function mix(first, second, amount,    share) {
-  share = amount / 100
-  return mk(rnd(mixchannel(red(first), red(second), share)), rnd(mixchannel(green(first), green(second), share)),
-            rnd(mixchannel(blue(first), blue(second), share)), rnd(mixchannel(alpha(first), alpha(second), share) * 100) / 100)
-}
-function stable(x) { return x >= 0 && x <= 255 }
 function solidcolor(base, amount) { return dark ? lighten(base, amount) : darken(base, amount) }
 function alphacolor(base, amount) { return setalpha(base, amount) }
-
-function onbackground(front, back,    fa, r, g, b) {
-  if (alpha(front) < 1) return front
-  for (fa = 0.01; fa <= 1; fa += 0.01) {
-    r = rnd((red(front) - red(back) * (1 - fa)) / fa)
-    g = rnd((green(front) - green(back) * (1 - fa)) / fa)
-    b = rnd((blue(front) - blue(back) * (1 - fa)) / fa)
-    if (stable(r) && stable(g) && stable(b)) return mk(r, g, b, rnd(fa * 100) / 100)
-  }
-  return mk(red(front), green(front), blue(front), 1)
-}
 
 function palettehue(h, step, light) {
   if (h >= 60 && h <= 240) h = light ? h - 2 * step : h + 2 * step
@@ -239,32 +198,6 @@ function aliases(    shadowbase) {
   T["controlOutline"] = onbackground(T["colorPrimaryBg"], T["colorBgContainer"])
 }
 
-function fontsizes(base, result,    position, raw, scaled) {
-  for (position = 0; position < 10; position++) {
-    raw = base * exp((position - 1) / 5)
-    scaled = position > 1 ? floor(raw) : ceil(raw)
-    result[position] = floor(scaled / 2) * 2
-  }
-  result[1] = base
-}
-function lineheight(size) { return (size + 8) / size }
-
-function fonts(    base, sizes) {
-  base = S["font.size"]
-  fontsizes(base, sizes)
-  T["fontSizeSM"] = sizes[0]; T["fontSize"] = sizes[1]; T["fontSizeLG"] = sizes[2]; T["fontSizeXL"] = sizes[3]
-  T["fontSizeHeading1"] = sizes[6]; T["fontSizeHeading2"] = sizes[5]; T["fontSizeHeading3"] = sizes[4]
-  T["fontSizeHeading4"] = sizes[3]; T["fontSizeHeading5"] = sizes[2]
-  T["lineHeightSM"] = lineheight(sizes[0]); T["lineHeight"] = lineheight(sizes[1]); T["lineHeightLG"] = lineheight(sizes[2])
-  T["lineHeightHeading1"] = lineheight(sizes[6]); T["lineHeightHeading2"] = lineheight(sizes[5]); T["lineHeightHeading3"] = lineheight(sizes[4])
-  T["lineHeightHeading4"] = lineheight(sizes[3]); T["lineHeightHeading5"] = lineheight(sizes[2])
-  T["fontHeight"] = rnd(sizes[1] * lineheight(sizes[1]))
-  T["fontHeightSM"] = rnd(sizes[0] * lineheight(sizes[0]))
-  T["fontHeightLG"] = rnd(sizes[2] * lineheight(sizes[2]))
-  T["fontSizeIcon"] = sizes[0]
-  T["fontWeightStrong"] = 600
-}
-
 function radii(base,    large, small, extra, outer) {
   large = base; small = base; extra = base; outer = base
   if (base < 6 && base >= 5) large = base + 1
@@ -282,43 +215,113 @@ function radii(base,    large, small, extra, outer) {
   T["borderRadius"] = base; T["borderRadiusXS"] = extra; T["borderRadiusSM"] = small; T["borderRadiusLG"] = large; T["borderRadiusOuter"] = outer
 }
 
-function controlsizes(    unit, step, height) {
-  unit = S["size.unit"]; step = S["size.step"]; height = S["control.height"]
-  T["sizeXXL"] = unit * (step + 8); T["sizeXL"] = unit * (step + 4); T["sizeLG"] = unit * (step + 2); T["sizeMD"] = unit * (step + 1)
-  T["sizeMS"] = unit * step; T["size"] = unit * step; T["sizeSM"] = unit * (step - 1); T["sizeXS"] = unit * (step - 2)
-  T["sizeXXS"] = unit * (step - 3); T["sizePopupArrow"] = S["size.popupArrow"]
-  T["controlHeight"] = height; T["controlHeightSM"] = height * 0.75; T["controlHeightXS"] = height * 0.5; T["controlHeightLG"] = height * 1.25
-  T["controlInteractiveSize"] = height / 2
-  T["controlPaddingHorizontal"] = 12; T["controlPaddingHorizontalSM"] = 8
+
+function fontsizes(base, result,    position, raw, scaled) {
+  for (position = 0; position < 10; position++) {
+    raw = base * exp((position - 1) / 5)
+    scaled = position > 1 ? floor(raw) : ceil(raw)
+    result[position] = floor(scaled / 2) * 2
+  }
+  result[1] = base
+}
+function lineheight(size) { return (size + 8) / size }
+
+function fontbase(    scaled, sizes) {
+  scaled = rnd(S["font.size"] * SCALE)
+  if (!compact) return scaled
+  fontsizes(scaled, sizes)
+  return sizes[0]
 }
 
-function spacing(    name, mapped) {
-  split("XXS XS SM MD LG XL", mapped, " ")
-  T["paddingXXS"] = T["sizeXXS"]; T["paddingXS"] = T["sizeXS"]; T["paddingSM"] = T["sizeSM"]; T["padding"] = T["size"]
-  T["paddingMD"] = T["sizeMD"]; T["paddingLG"] = T["sizeLG"]; T["paddingXL"] = T["sizeXL"]
-  T["paddingContentHorizontalLG"] = T["sizeLG"]; T["paddingContentVerticalLG"] = T["sizeMS"]
-  T["paddingContentHorizontal"] = T["sizeMS"]; T["paddingContentVertical"] = T["sizeSM"]
-  T["paddingContentHorizontalSM"] = T["size"]; T["paddingContentVerticalSM"] = T["sizeXS"]
-  T["marginXXS"] = T["sizeXXS"]; T["marginXS"] = T["sizeXS"]; T["marginSM"] = T["sizeSM"]; T["margin"] = T["size"]
-  T["marginMD"] = T["sizeMD"]; T["marginLG"] = T["sizeLG"]; T["marginXL"] = T["sizeXL"]; T["marginXXL"] = T["sizeXXL"]
+function fonts(    base, sizes) {
+  base = fontbase()
+  fontsizes(base, sizes)
+  T["fontSizeSM"] = sizes[0]; T["fontSize"] = sizes[1]; T["fontSizeLG"] = sizes[2]; T["fontSizeXL"] = sizes[3]
+  T["fontSizeHeading1"] = sizes[6]; T["fontSizeHeading2"] = sizes[5]; T["fontSizeHeading3"] = sizes[4]
+  T["fontSizeHeading4"] = sizes[3]; T["fontSizeHeading5"] = sizes[2]
+  T["lineHeightSM"] = lineheight(sizes[0]); T["lineHeight"] = lineheight(sizes[1]); T["lineHeightLG"] = lineheight(sizes[2])
+  T["lineHeightHeading1"] = lineheight(sizes[6]); T["lineHeightHeading2"] = lineheight(sizes[5]); T["lineHeightHeading3"] = lineheight(sizes[4])
+  T["lineHeightHeading4"] = lineheight(sizes[3]); T["lineHeightHeading5"] = lineheight(sizes[2])
+  T["fontHeight"] = rnd(sizes[1] * lineheight(sizes[1]))
+  T["fontHeightSM"] = rnd(sizes[0] * lineheight(sizes[0]))
+  T["fontHeightLG"] = rnd(sizes[2] * lineheight(sizes[2]))
+  T["fontSizeIcon"] = sizes[0]
+  T["fontWeightStrong"] = 600
+}
+
+function typemap(role, size_name, height_name) { T["type" role "Size"] = T[size_name]; T["type" role "Height"] = rnd(T[size_name] * T[height_name]) }
+
+function typescales() {
+  typemap("DisplayLarge", "fontSizeHeading1", "lineHeightHeading1"); typemap("DisplayMedium", "fontSizeHeading1", "lineHeightHeading1")
+  typemap("DisplaySmall", "fontSizeHeading2", "lineHeightHeading2"); typemap("HeadlineLarge", "fontSizeHeading2", "lineHeightHeading2")
+  typemap("HeadlineMedium", "fontSizeHeading3", "lineHeightHeading3"); typemap("HeadlineSmall", "fontSizeHeading3", "lineHeightHeading3")
+  typemap("TitleLarge", "fontSizeHeading4", "lineHeightHeading4"); typemap("TitleMedium", "fontSizeLG", "lineHeightLG")
+  typemap("TitleSmall", "fontSize", "lineHeight"); typemap("BodyLarge", "fontSizeLG", "lineHeightLG")
+  typemap("BodyMedium", "fontSize", "lineHeight"); typemap("BodySmall", "fontSizeSM", "lineHeightSM")
+  typemap("LabelLarge", "fontSize", "lineHeight"); typemap("LabelMedium", "fontSizeSM", "lineHeightSM"); typemap("LabelSmall", "fontSizeSM", "lineHeightSM")
+}
+
+function shapes() {
+  T["shapeExtraSmall"] = T["borderRadiusXS"]; T["shapeSmall"] = T["borderRadiusSM"]; T["shapeMedium"] = T["borderRadius"]
+  T["shapeLarge"] = T["borderRadiusLG"]; T["shapeExtraLarge"] = 2 * T["borderRadiusLG"]; T["shapeFull"] = 9999
+}
+
+function scaledheight(    base) {
+  base = S["control.height"] + rnd(S["font.size"] * SCALE) - S["font.size"]
+  return compact ? base - 4 : base
+}
+
+function sizes() {
+  if (compact) { compactsizes(); controlheights(scaledheight()) }
+  else { controlsizes(); controlheights(scaledheight()) }
 }
 
 function commons(    unit, base, line) {
   unit = S["motion.unit"]; base = S["motion.base"]; line = S["line.width"]
-  T["motionDurationFast"] = base + unit; T["motionDurationMid"] = base + unit * 2; T["motionDurationSlow"] = base + unit * 3
+  motion(base + unit, base + unit * 2, base + unit * 3)
   T["lineWidth"] = line; T["lineWidthBold"] = line + 1; T["lineWidthFocus"] = line * 3; T["controlOutlineWidth"] = line * 2
   T["zIndexBase"] = S["zIndex.base"]; T["zIndexPopupBase"] = S["zIndex.popupBase"]; T["opacityLoading"] = S["opacity.loading"]
   T["screenXS"] = 480; T["screenSM"] = 576; T["screenMD"] = 768; T["screenLG"] = 992; T["screenXL"] = 1200; T["screenXXL"] = 1600; T["screenXXXL"] = 1920
   radii(S["radius.base"])
 }
 
-function shadowlayers(name, geometry, alphas,    count, layer, fields, scale) {
-  count = split(alphas, scale, " ")
-  for (layer = 1; layer <= count; layer++) {
-    split(geometry, fields, " ")
-    SHADOW[name, layer] = fields[4 * layer - 3] " " fields[4 * layer - 2] " " fields[4 * layer - 1] " " fields[4 * layer] " " \
-      rgba8(mk(red(T["colorShadow"]), green(T["colorShadow"]), blue(T["colorShadow"]), alpha(T["colorShadow"]) * scale[layer]))
-  }
+function states() {
+  T["colorStateHover"] = T["colorBgTextHover"]; T["colorStateFocus"] = T["colorFillTertiary"]; T["colorStatePressed"] = T["colorBgTextActive"]
+  T["colorFocusRing"] = T["colorPrimary"]; T["colorErrorFocusRing"] = T["colorError"]
+  T["colorReadOnlyFill"] = T["colorFillQuaternary"]; T["colorReadOnlyBorder"] = T["colorBorderSecondary"]
+  T["colorLoadingOverlay"] = setalpha(T["colorBgContainer"], T["opacityLoading"]); T["colorLoadingSkeleton"] = T["colorFillSecondary"]
+  T["focusRingWidth"] = T["controlOutlineWidth"]; T["focusRingOffset"] = T["lineWidth"]
+  T["stateOpacityHover"] = alpha(T["colorStateHover"]); T["stateOpacityFocus"] = alpha(T["colorStateFocus"])
+  T["stateOpacityPressed"] = alpha(T["colorStatePressed"]); T["stateOpacityDragged"] = alpha(T["colorStatePressed"])
+  T["stateOpacityDisabledContent"] = alpha(T["colorTextDisabled"]); T["stateOpacityDisabledContainer"] = alpha(T["colorBgContainerDisabled"])
+  T["controlHitSize"] = T["controlHeight"] < 24 ? 24 : T["controlHeight"]
+}
+
+function contrastratio(first, second,    bright, dim) {
+  bright = luminance(first); dim = luminance(second)
+  return (bright > dim ? bright + 0.05 : dim + 0.05) / (bright > dim ? dim + 0.05 : bright + 0.05)
+}
+
+function legible(base, text, back, ratio,    share, tried) {
+  tried = base
+  for (share = 0; share <= 100 && contrastratio(tried, back) < ratio; share += 5) tried = mix(base, text, share)
+  return tried
+}
+
+function highfamily(prefix,    strong) {
+  strong = legible(T[prefix], T["colorTextBase"], T["colorBgContainer"], 7)
+  T[prefix] = strong; T[prefix "Hover"] = strong; T[prefix "Active"] = strong
+  T[prefix "TextHover"] = strong; T[prefix "Text"] = strong; T[prefix "TextActive"] = strong
+}
+
+function highcontrast(    text, back) {
+  if (!HIGH) return
+  text = T["colorTextBase"]; back = T["colorBgContainer"]
+  T["colorText"] = setalpha(text, 1); T["colorTextSecondary"] = setalpha(text, 0.85); T["colorTextTertiary"] = setalpha(text, 0.7)
+  T["colorTextQuaternary"] = setalpha(text, 0.6)
+  T["colorBorder"] = mix(back, text, 65); T["colorBorderSecondary"] = mix(back, text, 45); T["colorBorderDisabled"] = mix(back, text, 30)
+  highfamily("colorPrimary"); highfamily("colorSuccess"); highfamily("colorWarning"); highfamily("colorError"); highfamily("colorInfo")
+  T["colorLink"] = T["colorPrimary"]; T["colorLinkHover"] = T["colorPrimary"]; T["colorLinkActive"] = T["colorPrimary"]
 }
 
 function shadows() {
@@ -330,36 +333,13 @@ function shadows() {
 function resolve() {
   commons()
   fonts()
-  controlsizes()
+  sizes()
   spacing()
   colourmap()
+  highcontrast()
   aliases()
+  states()
+  typescales()
+  shapes()
   shadows()
-}
-
-function emit(    line, fields, count, layer, parts) {
-  while ((getline line < slots) > 0) {
-    count = split(line, fields, " ")
-    if (fields[1] == "colour") printout("colour", fields[2], rgba8(T[fields[2]]), fields[2])
-    else if (fields[1] == "metric") printout("metric", fields[2], rnd(T[fields[2]] * fields[3]), fields[2])
-    else if (fields[1] == "shadow") for (layer = 1; layer <= 3; layer++) {
-      split(SHADOW[fields[2], layer], parts, " ")
-      print "shadow\t" fields[2] "\t" layer - 1 "\t" parts[1] "\t" parts[2] "\t" parts[3] "\t" parts[4] "\t" parts[5]
-    }
-  }
-}
-function printout(kind, name, text, token) {
-  if (!(token in T)) fail("no token " token)
-  print kind "\t" name "\t" text
-}
-
-{
-  if ($2 == "color") { split($3, channels, " "); S[$1] = mk(channels[1], channels[2], channels[3], channels[4]) }
-  else S[$1] = $3 + 0
-}
-
-END {
-  if (failed) exit 2
-  resolve()
-  emit()
 }

@@ -1,0 +1,5 @@
+{
+  "$description": "Ant Design, touch density: the default algorithm over a 48 px control and 16 px text (not an Ant Design density; Ant ships comfortable and compact)",
+  "font": {"size": {"$type": "dimension", "$value": {"value": 16, "unit": "px"}}},
+  "control": {"height": {"$type": "dimension", "$value": {"value": 48, "unit": "px"}}}
+}

@@ -116,9 +116,7 @@ The gallery (#125) opens through `index.html?core=...&protocol=protocol.wasm&str
 agent's A2UI JSONL, and each action the render core sends is turned into A2UI `action` JSON by the protocol wasm and POSTed to `actions`;
 the response body is fed back as more messages.
 
-## Matrix axes
+## Preferences and themes
 
-`theme/matrix.json` entries carry theme, mode and density, and optionally `axes`: `"scale=100,contrast=normal,motion=full"` (text scale
-in percent, contrast, motion). `resolve.sh` selects by all of them and `ant.awk` refuses an axis value it cannot resolve yet, so text
-scale 200, high contrast and reduced motion (#132) and interaction states (#128) are added to the algorithm, the matrix and the slot list
-without touching the generator.
+`js/preferences.js` turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a
+`preferences` record (kind 18) at start and on every change; the theme tables, axes and slots are described in [theme.md](theme.md).

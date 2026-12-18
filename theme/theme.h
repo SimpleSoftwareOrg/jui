@@ -3,28 +3,12 @@
 
 #include <stdint.h>
 
+#include "theme/theme_axes.h"
 #include "theme/theme_slots.h"
 
 enum {
-    JUI_THEME_ID_ANT = 0,
-    JUI_THEME_ID_COUNT
-};
-
-enum {
-    JUI_THEME_MODE_LIGHT = 0,
-    JUI_THEME_MODE_DARK,
-    JUI_THEME_MODE_COUNT
-};
-
-enum {
-    JUI_THEME_DENSITY_TOUCH = 0,
-    JUI_THEME_DENSITY_COMFORTABLE,
-    JUI_THEME_DENSITY_COMPACT,
-    JUI_THEME_DENSITY_COUNT
-};
-
-enum {
-    JUI_THEME_SHADOW_LAYER_COUNT = 3
+    JUI_THEME_SHADOW_LAYER_COUNT = 3,
+    JUI_THEME_SCALE_PERCENT_MIN = 100
 };
 
 typedef struct {
@@ -40,16 +24,39 @@ typedef struct {
 } jui_theme_shadow;
 
 typedef struct {
+    uint32_t colour[JUI_THEME_COLOUR_COUNT];
+    uint16_t ratio[JUI_THEME_RATIO_COUNT];
+    jui_theme_shadow shadow[JUI_THEME_SHADOW_COUNT];
+} jui_theme_palette;
+
+typedef struct {
+    int16_t metric[JUI_THEME_METRIC_COUNT];
+} jui_theme_metrics;
+
+typedef struct {
     uint8_t theme;
     uint8_t mode;
     uint8_t density;
-    uint32_t colour[JUI_THEME_COLOUR_COUNT];
-    int16_t metric[JUI_THEME_METRIC_COUNT];
-    jui_theme_shadow shadow[JUI_THEME_SHADOW_COUNT];
+    uint8_t contrast;
+    uint8_t motion;
+    uint8_t scale_step;
+    const jui_theme_palette *palette;
+    const jui_theme_metrics *metrics;
 } jui_theme_mode;
 
-const jui_theme_mode *jui_theme_find(uint32_t theme, uint32_t mode, uint32_t density);
+typedef struct {
+    uint8_t theme;
+    uint8_t mode;
+    uint8_t density;
+    uint8_t high_contrast;
+    uint8_t reduced_motion;
+    uint16_t text_scale_percent;
+} jui_theme_request;
+
+int32_t jui_theme_select(const jui_theme_request *request, jui_theme_mode *selected);
+uint32_t jui_theme_scale_percent_of(const jui_theme_mode *mode);
 uint32_t jui_theme_colour(const jui_theme_mode *mode, uint32_t slot);
+uint32_t jui_theme_ratio(const jui_theme_mode *mode, uint32_t slot);
 int32_t jui_theme_metric(const jui_theme_mode *mode, uint32_t slot);
 const jui_theme_shadow *jui_theme_shadow_of(const jui_theme_mode *mode, uint32_t slot);
 

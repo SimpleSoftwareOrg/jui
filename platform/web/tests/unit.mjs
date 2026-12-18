@@ -41,3 +41,11 @@ assert.equal(small.pointer(0, 1, 0, 0, 0, 0, 0, 0, 0), true);
 assert.equal(small.pointer(0, 1, 0, 0, 0, 0, 0, 0, 0), false);
 assert.equal(small.length, 56);
 console.log('ok   records, keys and whole-record prefix');
+
+const preferences = new RecordBatch(64);
+assert.equal(preferences.preferences(12, 1, 1, 1, 200), true);
+const prefBytes = preferences.take();
+const prefView = new DataView(prefBytes.buffer);
+assert.equal(prefBytes.length, 40);
+assert.equal(prefView.getUint16(4, true), kind.preferences);
+assert.deepEqual([24, 28, 32, 36].map((at) => prefView.getUint32(at, true)), [1, 1, 1, 200]);

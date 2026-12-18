@@ -3,12 +3,12 @@ BEGIN {
   print "#ifndef JUI_THEME_THEME_SLOTS_H"
   print "#define JUI_THEME_THEME_SLOTS_H"
   print ""
-  kinds["colour"] = "COLOUR"; kinds["metric"] = "METRIC"; kinds["shadow"] = "SHADOW"
-  order[1] = "colour"; order[2] = "metric"; order[3] = "shadow"
+  kinds["colour"] = "COLOUR"; kinds["metric"] = "METRIC"; kinds["shadow"] = "SHADOW"; kinds["ratio"] = "RATIO"
+  order[1] = "colour"; order[2] = "ratio"; order[3] = "metric"; order[4] = "shadow"
 }
 { names[$1, ++count[$1]] = slotname($1, $2) }
 END {
-  for (position = 1; position <= 3; position++) {
+  for (position = 1; position <= 4; position++) {
     kind = order[position]
     print "enum {"
     for (index_ = 1; index_ <= count[kind]; index_++) {
