@@ -1,0 +1,97 @@
+load("@gate//rules:c.bzl", "c_embed")
+
+c_embed(
+    name = "noto_regular_latin",
+    src = "noto-sans-regular-latin-76bffc3ccf26.ttf",
+    symbol = "noto_regular_latin",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "noto_regular_cyrillic",
+    src = "noto-sans-regular-cyrillic-d2696ec60c40.ttf",
+    symbol = "noto_regular_cyrillic",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "noto_regular_greek",
+    src = "noto-sans-regular-greek-03cdcf829cdc.ttf",
+    symbol = "noto_regular_greek",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "noto_semibold_latin",
+    src = "noto-sans-semibold-latin-fef835d69d0f.ttf",
+    symbol = "noto_semibold_latin",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "noto_semibold_cyrillic",
+    src = "noto-sans-semibold-cyrillic-41ce16b66577.ttf",
+    symbol = "noto_semibold_cyrillic",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "noto_semibold_greek",
+    src = "noto-sans-semibold-greek-5c82f4fd3e55.ttf",
+    symbol = "noto_semibold_greek",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "roboto_regular_latin",
+    src = "roboto-regular-latin-19bedfdc89c3.ttf",
+    symbol = "roboto_regular_latin",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "roboto_regular_cyrillic",
+    src = "roboto-regular-cyrillic-f9e5354cbdfb.ttf",
+    symbol = "roboto_regular_cyrillic",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "roboto_regular_greek",
+    src = "roboto-regular-greek-e60000519c52.ttf",
+    symbol = "roboto_regular_greek",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "roboto_medium_latin",
+    src = "roboto-medium-latin-81600d096143.ttf",
+    symbol = "roboto_medium_latin",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "roboto_medium_cyrillic",
+    src = "roboto-medium-cyrillic-1c1715d8a0f9.ttf",
+    symbol = "roboto_medium_cyrillic",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "roboto_medium_greek",
+    src = "roboto-medium-greek-07bb7f986068.ttf",
+    symbol = "roboto_medium_greek",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
