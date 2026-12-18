@@ -5,12 +5,17 @@
 #include <stdint.h>
 
 #include "core/replay/replay.h"
+#include "text/atlas/atlas.h"
 
 uint32_t core_low_word(uint64_t value);
 uint32_t core_address(const void *pointer);
 JuiReplay *core_replay(void);
 void core_redraw(void);
 bool core_open_atlas(void);
+struct text_atlas *core_atlas(void);
+bool core_atlas_reset(void);
+bool core_atlas_announce(void);
+bool core_glyphs_step(uint32_t missing);
 void core_fonts_clear(void);
 
 #endif

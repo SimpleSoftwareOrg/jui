@@ -7,6 +7,7 @@
       "cpu_fallback_ram_from": ["//render:render", "//render/shade:shade", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/arena:arena", "//core/a11y:a11y", "//core/replay:replay", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//records:records", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme", "//render/raster:raster", "//core/draw:cpu"],
       "budgets": {
         "owned_ram_bytes": 1048576,
+        "cpu_fallback_owned_ram_bytes": 1409093,
         "stripped_bytes": 1048576
       }
     },

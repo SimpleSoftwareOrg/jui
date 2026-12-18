@@ -25,8 +25,6 @@ static JuiReplay replay;
 static uint32_t unrecorded;
 static JuiA11yMirror mirror;
 static struct render_instance instances[jui_core_instance_cap];
-static uint8_t texels[jui_core_atlas_side * jui_core_atlas_side * text_atlas_texel_bytes];
-static struct text_atlas atlas;
 static JuiDrawing drawing;
 static float viewport[viewport_floats];
 static uint32_t outbox_taken;
@@ -45,8 +43,8 @@ void core_redraw(void) {
 }
 
 bool core_open_atlas(void) {
-    bool reset = text_atlas_reset(&atlas, texels, jui_core_atlas_side);
-    jui_draw_open(&drawing, &atlas);
+    bool reset = core_atlas_reset();
+    jui_draw_open(&drawing, core_atlas());
     changed = true;
     return reset;
 }
@@ -130,27 +128,9 @@ static bool send_viewport(const struct render_surface *surface) {
     return host_viewport(viewport);
 }
 
-static bool send_atlas(void) {
-    struct render_area dirty;
-    if (!text_atlas_take_dirty(&atlas, &dirty)) {
-        return true;
-    }
-    return host_atlas(texels, jui_core_atlas_side, jui_core_atlas_side);
-}
-
-static bool step_glyphs(void) {
-    if (drawing.missing == 0) {
-        text_atlas_next_frame(&atlas);
-        return false;
-    }
-    uint32_t made = text_atlas_step(&atlas, jui_draw_glyphs_per_round);
-    text_atlas_next_frame(&atlas);
-    return made > 0;
-}
-
 static bool paint(void) {
     bool painted = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap);
-    bool sent = send_atlas() && send_viewport(&drawing.list.surface) && host_draw(instances, drawing.list.count, clear_colour());
+    bool sent = core_atlas_announce() && send_viewport(&drawing.list.surface) && host_draw(instances, drawing.list.count, clear_colour());
     return painted && sent;
 }
 
@@ -164,7 +144,7 @@ uint32_t jui_web_frame(void) {
     bool drawn = paint();
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);
-    changed = mirror.pending || !told || step_glyphs();
+    changed = mirror.pending || !told || core_glyphs_step(drawing.missing);
     uint32_t again = changed ? jui_core_frame_again : 0;
     return (drawn ? jui_core_frame_drawn : 0) | again;
 }

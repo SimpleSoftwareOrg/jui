@@ -55,13 +55,23 @@ pointers into the core's memory valid until the core runs again):
 | Operation | Words |
 |---|---|
 | `pipeline` | WGSL source pointer and length (the render lane's `quad.wgsl`, embedded in the core) |
-| `atlas`, `viewport` | glyph atlas texels, width, height (r8unorm); four floats: size and inverse size |
+| `atlas`, `viewport` | glyph atlas texels, width, height (`rgba8unorm`; texels 0: create the texture zeroed, the real core does only that); four floats: size and inverse size |
+| `atlas_tile` (op 11) | texels pointer, `left \| top << 16`, `width \| height << 16`: one glyph tile, rows packed (`bytesPerRow = width * 4`), written with `queue.writeTexture` at (left, top) |
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there |
 | `selection` | pointer and length of the selected UTF-8 text. The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
 | `cursor`, `log` | pointer shape (0 default, other pointer); debug text |
 
 A core may also export `jui_web_digest(part)` (0 and 1: the two halves of the display-list digest) for the scenario runner.
+
+### Glyph atlas (GPU form)
+
+The real core keeps no CPU copy of the atlas (text/atlas's GPU form): `atlas` once creates a zeroed 512 × 512 `rgba8unorm` texture, and each
+glyph the core generates goes up as an `atlas_tile` from a 16 KiB upload slab in the core's memory (`jui_core_upload_bytes`), valid until the
+next `jui_web_frame`. A frame uploads what fits in the slab (three or four tiles); while glyphs are missing `jui_web_frame` answers bit 1,
+"again". The gallery's first screen is 112 tiles in 32 calls, so a driver that wants the first screen sooner may call `jui_web_frame`
+several times in one animation frame, taking the commands after each call. Needed from the web lane: the `rgba8unorm` texture (now
+`r8unorm` in `js/gpu.js`, for MSDF and images alike) and op 11.
 
 ### Fonts (J17)
 

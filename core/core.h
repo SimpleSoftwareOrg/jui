@@ -10,7 +10,8 @@
 enum {
     jui_core_inbox_bytes = 65536,
     jui_core_instance_cap = 1024,
-    jui_core_atlas_side = 256,
+    jui_core_atlas_side = 512,
+    jui_core_upload_bytes = 16384,
     jui_core_refused_bit = 31,
     jui_core_frame_drawn = 1,
     jui_core_frame_again = 2,

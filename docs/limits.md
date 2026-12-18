@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any 0.1 scenario needs at any check (`scenarios/`, the gallery and the till of the demo agent included), so each
 cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 467,840 bytes)
+## Engine (`JuiEngine`, 467,840 bytes on x86-64, 465,448 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -46,11 +46,15 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 | Replay ring (#26) | `core/replay/replay.h` `jui_replay_ring_bytes` | 64 KiB | 65,728 |
 | Accessibility mirror (#45) | `core/a11y/a11y.h` | 512 nodes, 4 KiB update | 21,016 |
 | Render instances | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
-| Glyph table of the atlas | `text/atlas/atlas.h` (render lane) | 512 glyphs | 95,456 |
+| Glyph table and MSDF scratch of the atlas | `text/atlas/atlas.h` (render lane) | 256 glyphs | 75,264 |
+| Atlas upload slab (tiles until the driver takes them) | `jui_core_upload_bytes` | 16 KiB | 16,384 |
 | Font window (J17, docs/web-driver.md) | `jui_core_font_window_bytes` | 160 KiB | 163,840 |
 | Host command buffer | `platform/web/host` (web lane) | | 5,124 |
 
-The atlas texels live in the GPU texture on Vulkan and WebGPU, not in owned RAM.
+The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
+
+Measured totals (`tools/budget/measure.sh`): x86_64 976,609 and wasm32 992,469 bytes of owned RAM against 1,048,576. The wasm module
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack.
 
 ## CPU fallback (`//core/draw:cpu`, its own budget line)
 
@@ -61,10 +65,12 @@ web path, plus:
 | Pool | Header | Cap | Bytes |
 |---|---|---|---|
 | Atlas texels | `core/draw/cpu.h` `jui_draw_cpu_atlas_side` | 512 × 512 × 4 B | 1,048,576 |
+| Glyph table of its atlas | `text/atlas/atlas.h` | 256 glyphs | 75,344 |
 | Render instances | `jui_draw_cpu_instance_cap` | 1,024 × 88 B | 90,112 |
 | Raster strip | `render/raster` (render lane) | | 61,440 |
 
-A 256-texel atlas holds too few glyphs for the gallery (two weights at 1x), so the CPU fallback uses 512.
+A 256-texel atlas holds too few glyphs for the gallery (two weights at 1x), so the CPU fallback uses 512. Measured: 1,280,994 bytes;
+its budget line is that plus 10 % (1,409,093).
 
 ## Not yet bounded by a cap here
 

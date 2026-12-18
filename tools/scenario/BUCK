@@ -66,3 +66,14 @@ c_test(
         "//render/raster:raster",
     ],
 )
+
+c_test(
+    name = "web_test",
+    srcs = ["tests/web_test.c"],
+    deps = [
+        ":fonts",
+        "//core:core",
+        "//platform/web/host:host",
+        "//records:records",
+    ],
+)

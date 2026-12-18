@@ -6,6 +6,7 @@ c_library(
         "src/address.c",
         "src/core.c",
         "src/fonts.c",
+        "src/glyphs.c",
         "src/web.c",
         "src/windows.c",
     ],

@@ -51,7 +51,7 @@ static void put_screen(void) {
     end();
 }
 
-static uint32_t operations[host_op_catalog + 1];
+static uint32_t operations[host_op_atlas_tile + 1];
 static uint32_t last_draw_count;
 
 static void take_commands(void) {
@@ -59,7 +59,7 @@ static void take_commands(void) {
     uint32_t count = jui_web_commands_take();
     for (uint32_t i = 0; i < count; i++) {
         uint32_t operation = commands[i * host_command_words];
-        operations[operation <= host_op_catalog ? operation : 0]++;
+        operations[operation <= host_op_atlas_tile ? operation : 0]++;
         last_draw_count = operation == host_op_draw ? commands[i * host_command_words + 2] : last_draw_count;
     }
 }

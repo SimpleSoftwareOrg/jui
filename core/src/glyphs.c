@@ -1,0 +1,77 @@
+#include <string.h>
+
+#include "core/core.h"
+#include "core/draw/draw.h"
+#include "core/src/internal.h"
+#include "platform/web/host/host.h"
+
+static struct text_atlas atlas;
+static _Alignas(8) uint8_t slab[jui_core_upload_bytes];
+static uint32_t slab_used;
+static struct text_atlas_upload held;
+static bool holding;
+static bool announced;
+
+struct text_atlas *core_atlas(void) {
+    return &atlas;
+}
+
+bool core_atlas_reset(void) {
+    holding = false;
+    announced = false;
+    return text_atlas_reset(&atlas, NULL, jui_core_atlas_side);
+}
+
+bool core_atlas_announce(void) {
+    if (announced) {
+        return true;
+    }
+    announced = host_atlas(NULL, jui_core_atlas_side, jui_core_atlas_side);
+    return announced;
+}
+
+static uint32_t tile_bytes(const struct text_atlas_upload *tile) {
+    uint32_t width = tile->area.width > 0 ? (uint32_t)tile->area.width : 0;
+    uint32_t height = tile->area.height > 0 ? (uint32_t)tile->area.height : 0;
+    return width * height * text_atlas_texel_bytes;
+}
+
+static bool send_tile(const struct text_atlas_upload *tile) {
+    uint32_t row_bytes = (uint32_t)tile->area.width * text_atlas_texel_bytes;
+    uint8_t *start = slab + slab_used;
+    for (int32_t row = 0; row < tile->area.height; row++) {
+        memcpy(start + (size_t)row * row_bytes, tile->texels + (size_t)row * (size_t)tile->stride, row_bytes);
+    }
+    slab_used += tile_bytes(tile);
+    uint32_t position = (uint32_t)tile->area.left | (uint32_t)tile->area.top << host_half_bits;
+    uint32_t size = (uint32_t)tile->area.width | (uint32_t)tile->area.height << host_half_bits;
+    return host_atlas_tile(start, position, size);
+}
+
+static bool next_tile(void) {
+    for (uint32_t tries = 0; !holding && tries < jui_draw_glyphs_per_round; tries++) {
+        if (text_atlas_step(&atlas, 1) == 0) {
+            return false;
+        }
+        holding = text_atlas_take_upload(&atlas, &held);
+    }
+    return holding;
+}
+
+static bool upload_one(void) {
+    if (!next_tile() || tile_bytes(&held) > sizeof slab - slab_used) {
+        return false;
+    }
+    holding = !send_tile(&held);
+    return !holding;
+}
+
+bool core_glyphs_step(uint32_t missing) {
+    slab_used = 0;
+    uint32_t sent = 0;
+    while (missing > 0 && sent < jui_draw_glyphs_per_round && upload_one()) {
+        sent++;
+    }
+    text_atlas_next_frame(&atlas);
+    return missing > 0 && (sent > 0 || holding);
+}
