@@ -1,5 +1,6 @@
 import { now, openReader, openWriter } from './channel.js';
 import { configure, createPipeline, decodeImage, draw, requestDevice, writeAtlas, writeAtlasImage, writeAtlasTile, writeViewport } from './gpu.js';
+import { handFonts } from './fonts.js';
 import { createPackageLoader, createWindows } from './packages.js';
 import { RecordBatch, wholePrefix } from './records.js';
 
@@ -61,7 +62,7 @@ function loadImage(state, url, origin, size) {
   });
 }
 
-function runCommands(state) {
+export function runCommands(state) {
   const count = state.exports.jui_web_commands_take();
   if (!count) return;
   const words = new Uint32Array(state.memory.buffer, state.exports.jui_web_commands(), count * commandWords);
@@ -182,6 +183,7 @@ export async function startRender(message, post, raf) {
   state.gpu = configure(message.canvas, device, config);
   const manifest = await openPackages(state, config);
   state.packagesBase = config.packages;
+  if (config.shader) createPipeline(state.gpu, await (await fetch(config.shader)).text());
   await instantiateCore(state, config);
   startPackages(state, manifest);
   state.capacity = state.exports.jui_web_inbox_capacity();
@@ -192,6 +194,10 @@ export async function startRender(message, post, raf) {
   state.actions = openWriter(message.actions);
   state.exports.jui_web_start();
   runCommands(state);
+  handFonts(state, config).then((results) => {
+    if (results.length) state.post({ type: 'fonts', results });
+    wake(state);
+  });
   state.adapter = info;
   post({ type: 'ready', adapter: info, started, at: now(), isolated: self.crossOriginIsolated === true, format: state.gpu.format });
   wake(state);

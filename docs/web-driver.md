@@ -54,7 +54,7 @@ pointers into the core's memory valid until the core runs again):
 
 | Operation | Words |
 |---|---|
-| `pipeline` | WGSL source pointer and length (the render lane's `quad.wgsl`, embedded in the core) |
+| `pipeline` | WGSL source pointer and length; the stub sends its own shader. The real core sends none: the page passes `shader` (the URL of `render/shaders/quad.wgsl`) and the driver makes the pipeline from it before `jui_web_start` |
 | `atlas`, `viewport` | glyph atlas texels, width, height (`rgba8unorm`; texels 0: create the texture zeroed, the real core does only that); four floats: size and inverse size |
 | `atlas_tile` (op 11) | texels pointer, `left \| top << 16`, `width \| height << 16`: one glyph tile, rows packed (`bytesPerRow = width * 4`), written with `queue.writeTexture` at (left, top) |
 | `atlas_image` (op 12) | URL pointer and length, `left \| top << 16`, `width \| height << 16`: the worker decodes the image at that size (`createImageBitmap`, premultiplied) and copies it into the atlas at (left, top); then it calls the core's `jui_web_image_ready(position, size, loaded)` if exported |
@@ -87,6 +87,10 @@ RAM; it holds one family whole: regular and strong in Latin, Cyrillic and Greek,
 | `jui_web_font_commit(file)` | after the copy: the core opens the face. 0 ok, 1 nothing reserved for `file`, 2 not a font the core can read |
 | `jui_web_font_clear()` | empties the window and the glyph atlas, for a theme of the other family; the driver then hands the new chunks |
 
+The driver does this in `js/fonts.js` when the page passes `fonts`, the URL of a manifest that `tools/fonts/web_fonts.sh OUT` writes
+with the chunks (`files` in the core's file order, `families.noto` and `families.roboto` in hand-in order, `default`; `fontFamily`
+picks one). It starts right after `jui_web_start`, posts `{type: 'fonts', results}` and wakes a frame.
+
 `file` is the face's index: 0–2 Noto Sans regular Latin, Cyrillic, Greek; 3–5 Noto Sans semibold; 6–8 Roboto regular; 9–11 Roboto medium;
 12 the icon font (`core/host/fonts.h`, the same order as `tools/fonts/chunks/faces.tsv`). Ant uses 0–5 and 12, Material 6–12. Hand Latin
 first: text in a script whose chunk is not there yet is measured with fixed advances and drawn without glyphs, and the next frame after
@@ -95,7 +99,8 @@ a commit lays out again. `jui_web_start` empties the window, so the driver hands
 
 The driver writes the `frame` record (time, wall clock, counter) into the core's inbox once per frame, so a log of the inbox replays a run.
 `platform/web/stub` is a small core that implements this ABI against the theme library; the tests run it. The real core replaces it by
-building `//platform/web:jui` with the same exports.
+building `//platform/web:jui` with the same exports. `tests/core` replays the native runner's log of `scenarios/demo/gallery.jsonl` into the real core in Chrome on SwiftShader:
+every frame digest equals the native one, and the last frame on WebGPU is within 1 of the CPU golden.
 
 ## Input records (main thread)
 

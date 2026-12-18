@@ -108,6 +108,7 @@ export function draw(gpu, instances, count, clear) {
 }
 
 export function encode(gpu, afterPass) {
+  if (!gpu.pipeline) return;
   const texture = gpu.context.getCurrentTexture();
   const encoder = gpu.device.createCommandEncoder();
   const unit = (shift) => ((gpu.clear >>> shift) & 255) / 255;
