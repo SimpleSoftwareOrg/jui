@@ -16,11 +16,12 @@ enum {
     pixel = 64,
     round_limit = 256,
     glyphs_per_round = 8,
-    shared_sample = 6
+    shared_sample = 6,
+    icons_sample = 7
 };
 
 const uint64_t probe_samples[probe_sample_count] = {0x22ed11fb427b01f9u, 0xd4ddba5a9df96274u, 0x199c9d2c5d8f07c5u, 0xda513e2523dc1c1eu,
-                                                    0x37ec1df18c5f98bdu, 0x12d6d174423ef2fbu, 0x62ff0869080d8272u};
+                                                    0x37ec1df18c5f98bdu, 0x12d6d174423ef2fbu, 0x62ff0869080d8272u, 0x87f5b4fa30e4cf19u};
 
 static uint8_t atlas_texels[atlas_side * atlas_side * text_atlas_texel_bytes];
 static struct text_atlas atlas;
@@ -101,6 +102,9 @@ static uint64_t render_text(const char *text, int32_t scale) {
 }
 
 uint64_t probe_sample_digest(uint32_t index) {
+    if (index == icons_sample) {
+        return probe_icons_digest();
+    }
     open_fonts();
     if (index == shared_sample) {
         render_text(latin, 1);

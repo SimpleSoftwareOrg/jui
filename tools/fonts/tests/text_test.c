@@ -8,7 +8,7 @@
 enum {
     atlas_side = 256,
     line_capacity = 8,
-    chunk_count = 12,
+    chunk_count = 13,
     pixel = 64
 };
 
@@ -41,7 +41,7 @@ static bool open_fonts(void) {
     return opened;
 }
 
-static const char *const sample_titles[] = {"latin 1x", "latin 2x", "bulgarian 1x", "bulgarian 2x", "greek 1x", "greek 2x", "shared atlas"};
+static const char *const sample_titles[] = {"latin 1x", "latin 2x", "bulgarian 1x", "bulgarian 2x", "greek 1x", "greek 2x", "shared atlas", "icons"};
 
 static void every_sample_matches_its_golden(ctest_t *test) {
     for (uint32_t index = chunk_count; index < probe_count(); index++) {

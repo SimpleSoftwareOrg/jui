@@ -10,6 +10,7 @@
 #include "tools/fonts/chunks/roboto_regular_cyrillic.h"
 #include "tools/fonts/chunks/roboto_regular_greek.h"
 #include "tools/fonts/chunks/roboto_regular_latin.h"
+#include "tools/fonts/chunks/icons_material.h"
 #include "internal.h"
 
 const struct probe_chunk probe_chunks[probe_chunk_count] = {
@@ -25,6 +26,7 @@ const struct probe_chunk probe_chunks[probe_chunk_count] = {
     {roboto_medium_latin, &roboto_medium_latin_len, 0xa878b7db937d401du},
     {roboto_medium_cyrillic, &roboto_medium_cyrillic_len, 0x504bedf315d5390fu},
     {roboto_medium_greek, &roboto_medium_greek_len, 0x1939c5e409285a28u},
+    {icons_material, &icons_material_len, 0x9bd17039d48d0881u},
 };
 
 static uint64_t digest_bytes(uint64_t digest, const void *bytes, size_t count) {

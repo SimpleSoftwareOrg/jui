@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # tools/fonts/cut.sh: cuts the pinned upstream fonts into the per-script chunks in tools/fonts/chunks/ (J17, #105) and writes its
 # faces.tsv and BUCK. Faces: Noto Sans (Ant) Regular and SemiBold, Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek.
+# It also cuts the icon font (#20): the A2UI basic catalogue's icons from Material Symbols Outlined (Apache-2.0), listed in
+# chunks/icons.tsv with their notice, and tools/fonts/icons.py writes icons/src/names.c from that list.
 # Each chunk is a plain TTF with GPOS kerning, no hinting, named by its content hash. Downloads go to JUI_FONTS_CACHE and are
 # checked by SHA-256; fontTools is pinned. Then tools/fonts/breaks.py writes text/breaks/src/table.c from the Unicode 16.0.0 line break and
 # grapheme properties of the codepoints the chunks ship. Run from anywhere; exit 0 when both are up to date (with --check: when they already were).
@@ -27,6 +29,9 @@ ucd=https://www.unicode.org/Public/16.0.0/ucd
 fetch LineBreak.txt "$ucd/LineBreak.txt" e97e4259d0d20fab150b9c7b4b28abfae5cd78ca97e7f4ac6ed20d685d5f4a7c
 fetch GraphemeBreakProperty.txt "$ucd/auxiliary/GraphemeBreakProperty.txt" c29360bd6f7132811d701d29069541e827eb44bfc4c8fbde8c370d6982689dc1
 fetch Roboto-OFL.txt https://raw.githubusercontent.com/googlefonts/roboto-3-classic/v3.016/OFL.txt 061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41
+symbols=https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7
+fetch MaterialSymbolsOutlined.ttf "$symbols/variablefont/MaterialSymbolsOutlined%5BFILL,GRAD,opsz,wght%5D.ttf" f7837ba8573d9a7a74931618ced8307bc81f96d49af296bf6c8052c772ed5282
+fetch MaterialSymbols-LICENSE.txt "$symbols/LICENSE" 58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
 
 if [ ! -x "$cache/venv/bin/python" ]; then
   uv venv -q --python 3.12 "$cache/venv"
@@ -34,3 +39,4 @@ fi
 uv pip install -q --python "$cache/venv/bin/python" fonttools==4.69.1 brotli==1.2.1
 "$cache/venv/bin/python" -I "$here/cut.py" "$cache/src" "$here/chunks" "$@"
 "$cache/venv/bin/python" -I "$here/breaks.py" "$cache/src" "$root" "$@"
+"$cache/venv/bin/python" -I "$here/icons.py" "$root" "$@"
