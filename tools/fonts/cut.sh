@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# tools/fonts/cut.sh: cuts the pinned upstream fonts into the per-script chunks in tools/fonts/chunks/ (J17, #105) and writes its
+# faces.tsv and BUCK. Faces: Noto Sans (Ant) Regular and SemiBold, Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek.
+# Each chunk is a plain TTF with GPOS kerning, no hinting, named by its content hash. Downloads go to JUI_FONTS_CACHE and are
+# checked by SHA-256; fontTools is pinned. Run from anywhere; exit 0 when the chunks are up to date (with --check: when it already was).
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+cache="${JUI_FONTS_CACHE:?set JUI_FONTS_CACHE to a cache directory outside the repository}"
+mkdir -p "$cache/src" "$cache/tmp"
+export UV_CACHE_DIR="$cache/uv-cache" TMPDIR="$cache/tmp"
+
+noto=https://raw.githubusercontent.com/notofonts/notofonts.github.io/3a2262c1710440df154ef613c8d7a206c51035d8
+roboto=https://github.com/googlefonts/roboto-3-classic
+noto_licence=https://raw.githubusercontent.com/notofonts/latin-greek-cyrillic/NotoSans-v2.015/OFL.txt
+fetch() { # fetch NAME URL SHA256
+  local path="$cache/src/$1"
+  echo "$3  $path" | sha256sum -c --quiet - > /dev/null 2>&1 || curl -fsSL -o "$path" "$2"
+  echo "$3  $path" | sha256sum -c --quiet - || { echo "cut: $1 does not match its pinned SHA-256" >&2; exit 1; }
+}
+fetch NotoSans-Regular.ttf "$noto/fonts/NotoSans/unhinted/ttf/NotoSans-Regular.ttf" f3961a9cde016d41a4879aecda1474d3a36d6bf54fa0e4643de029cc2248b0e8
+fetch NotoSans-SemiBold.ttf "$noto/fonts/NotoSans/unhinted/ttf/NotoSans-SemiBold.ttf" a7af8d4a11e8e49fea9a19786a6469210b512cd4061413e8036bdd2425722795
+fetch NotoSans-OFL.txt "$noto_licence" cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a
+fetch Roboto_v3.016.zip "$roboto/releases/download/v3.016/Roboto_v3.016.zip" 1653dbe12f248da8fb0b9920db7b9496cd677ed3981154f6f15285c8bd4e334f
+fetch Roboto-OFL.txt https://raw.githubusercontent.com/googlefonts/roboto-3-classic/v3.016/OFL.txt 061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41
+
+if [ ! -x "$cache/venv/bin/python" ]; then
+  uv venv -q --python 3.12 "$cache/venv"
+fi
+uv pip install -q --python "$cache/venv/bin/python" fonttools==4.69.1 brotli==1.2.1
+"$cache/venv/bin/python" -I "$here/cut.py" "$cache/src" "$here/chunks" "$@"

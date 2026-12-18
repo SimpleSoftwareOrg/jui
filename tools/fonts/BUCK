@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_test")
+
+c_test(
+    name = "font_test",
+    srcs = ["tests/font_test.c"],
+    deps = [
+        "//text/font:font",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)
+
+c_test(
+    name = "glyph_test",
+    srcs = ["tests/glyph_test.c"],
+    deps = [
+        "//text/glyph:glyph",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+        "//tools/fonts/chunks:noto_regular_greek",
+        "//tools/fonts/chunks:noto_semibold_latin",
+        "//tools/fonts/chunks:noto_semibold_cyrillic",
+        "//tools/fonts/chunks:noto_semibold_greek",
+        "//tools/fonts/chunks:roboto_regular_latin",
+        "//tools/fonts/chunks:roboto_regular_cyrillic",
+        "//tools/fonts/chunks:roboto_regular_greek",
+        "//tools/fonts/chunks:roboto_medium_latin",
+        "//tools/fonts/chunks:roboto_medium_cyrillic",
+        "//tools/fonts/chunks:roboto_medium_greek",
+    ],
+)

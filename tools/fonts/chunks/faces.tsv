@@ -1,0 +1,13 @@
+chunk	family	weight	script	codepoints	glyphs	bytes	brotli_bytes	sha256	licence
+noto-sans-regular-latin-76bffc3ccf26.ttf	noto-sans	regular	latin	U+0020-007E,U+00A0-017F,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+FFFD	370	26704	14377	76bffc3ccf262e3e80cc87400100676dc21e33565c5b4fc70b01631ece260add	OFL-NotoSans.txt
+noto-sans-regular-cyrillic-d2696ec60c40.ttf	noto-sans	regular	cyrillic	U+0400-04FF,U+20B4,U+20BD,U+2116	288	28292	15290	d2696ec60c40e4549c1ec8ef28c1fe3c495b4a2bfc0448fb03d7285de6730657	OFL-NotoSans.txt
+noto-sans-regular-greek-03cdcf829cdc.ttf	noto-sans	regular	greek	U+0370-03FF	151	12636	7489	03cdcf829cdc32951e631edb43c43f7d3e901ac663c90c303ecfd2984b71129e	OFL-NotoSans.txt
+noto-sans-semibold-latin-fef835d69d0f.ttf	noto-sans	semibold	latin	U+0020-007E,U+00A0-017F,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+FFFD	370	26640	14593	fef835d69d0fcc358be1134ec46a5108776b08442b54d897b55594a4e1f5f865	OFL-NotoSans.txt
+noto-sans-semibold-cyrillic-41ce16b66577.ttf	noto-sans	semibold	cyrillic	U+0400-04FF,U+20B4,U+20BD,U+2116	288	28288	15739	41ce16b66577369f15368691e666842f396587259c1eb4399e5603ebd0e29a49	OFL-NotoSans.txt
+noto-sans-semibold-greek-5c82f4fd3e55.ttf	noto-sans	semibold	greek	U+0370-03FF	151	12576	7633	5c82f4fd3e5509d0de8bc4af8dea1378fc6eb44eafd9458bf27abb0630c7eb7a	OFL-NotoSans.txt
+roboto-regular-latin-19bedfdc89c3.ttf	roboto	regular	latin	U+0020-007E,U+00A0-017F,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+FFFD	377	30948	16920	19bedfdc89c30384dac69b3dceca149c3d2739cf783942e413b475dd50b0514b	OFL-Roboto.txt
+roboto-regular-cyrillic-f9e5354cbdfb.ttf	roboto	regular	cyrillic	U+0400-04FF,U+20B4,U+20BD,U+2116	306	31156	16766	f9e5354cbdfba2e0a7b28418a52a97bfb8dbacd70297bc568a39985decc7d5bd	OFL-Roboto.txt
+roboto-regular-greek-e60000519c52.ttf	roboto	regular	greek	U+0370-03FF	157	15720	9981	e60000519c529c4035b1fd6a31790e0ed72e6255c44e2cc731ba43667360719b	OFL-Roboto.txt
+roboto-medium-latin-81600d096143.ttf	roboto	medium	latin	U+0020-007E,U+00A0-017F,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+FFFD	377	30988	17367	81600d096143f434b8ae8bd22160eb7a545ce7c3b370c42beb57b6e47734ce51	OFL-Roboto.txt
+roboto-medium-cyrillic-1c1715d8a0f9.ttf	roboto	medium	cyrillic	U+0400-04FF,U+20B4,U+20BD,U+2116	306	31196	17328	1c1715d8a0f9c4f37fc0238d4024e044f77aa46e4c8592b9cadd59012fb2fd27	OFL-Roboto.txt
+roboto-medium-greek-07bb7f986068.ttf	roboto	medium	greek	U+0370-03FF	157	15756	10107	07bb7f986068b6dc48ff8a022db8740e580f484fed7ebc648d0c82ea91940865	OFL-Roboto.txt
