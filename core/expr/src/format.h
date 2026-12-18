@@ -14,7 +14,7 @@ typedef struct {
 } NumberStyle;
 
 JuiExprStatus format_number(JuiExpr *expr, JuiNumber number, NumberStyle style, JuiBytes *text);
-JuiExprStatus functions_apply(JuiExpr *expr, const JuiFrame *frame, JuiValue *result);
+JuiExprStatus functions_apply(JuiExpr *expr, const JuiExprFrame *frame, JuiValue *result);
 bool scratch_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length);
 
 #endif

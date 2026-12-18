@@ -1,0 +1,52 @@
+#include "parts.h"
+
+static void default_constraints(JuiFrame *frame, uint32_t node) {
+    for (uint32_t i = 0; i < frame->count[node]; i++) {
+        frame->max[frame->first[node] + i] = frame->max[node];
+    }
+}
+
+static void constrain_pass(JuiEngine *engine) {
+    JuiFrame *frame = &engine->frame;
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        default_constraints(frame, node);
+        parts_constrain(engine, node, frame->max[node]);
+    }
+}
+
+static SdkSize clamped(SdkSize size, SdkSize max) {
+    return sdk_size(parts_min(sdk_width(size), sdk_width(max)), parts_min(sdk_height(size), sdk_height(max)));
+}
+
+static void measure_pass(JuiEngine *engine) {
+    JuiFrame *frame = &engine->frame;
+    for (uint32_t node = frame->nodes; node > 0; node--) {
+        frame->size[node - 1] = clamped(parts_measure(engine, node - 1, frame->max[node - 1]), frame->max[node - 1]);
+    }
+}
+
+static void paint_node(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    uint32_t parent = frame->parent[node];
+    frame->clip[node] = parent == jui_row_none ? 0 : frame->inner[parent];
+    frame->inner[node] = frame->clip[node];
+    frame->current = node;
+    if (!parts_paint(engine, node, frame->point[node], frame->size[node])) {
+        sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
+    }
+}
+
+void passes_run(JuiEngine *engine) {
+    JuiFrame *frame = &engine->frame;
+    if (frame->nodes == 0) {
+        return;
+    }
+    frame->max[0] = engine->viewport;
+    constrain_pass(engine);
+    measure_pass(engine);
+    frame->point[0] = 0;
+    frame->size[0] = engine->viewport;
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        paint_node(engine, node);
+    }
+}

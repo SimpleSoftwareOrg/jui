@@ -1,0 +1,123 @@
+#include "parts.h"
+
+static uint32_t text_style(SdkNode node) {
+    return sdk_number(node, jui_basic_text_variant) == jui_basic_text_caption ? sdk_style_caption : sdk_style_body;
+}
+
+SdkSize basic_text_measure(SdkNode node, SdkSize max) {
+    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : 0;
+    return sdk_text_size(node, jui_basic_text_text, text_style(node), width);
+}
+
+void basic_text_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    (void)size;
+    sdk_text_draw(node, jui_basic_text_text, point, text_style(node));
+    sdk_a11y(node, sdk_role_text, jui_basic_text_text);
+}
+
+uint32_t basic_centered(uint32_t outer, uint32_t inner) {
+    return outer > inner ? (outer - inner) / basic_halves : 0;
+}
+
+static uint32_t larger(uint32_t first, uint32_t second) {
+    return first > second ? first : second;
+}
+
+void basic_button_constrain(SdkNode node, SdkSize max) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t width = sdk_width(max) > padding + padding ? sdk_width(max) - padding - padding : 0;
+    if (sdk_child_count(node) > 0) {
+        sdk_constrain(sdk_child(node, 0), sdk_size(width, sdk_height(max)));
+    }
+}
+
+SdkSize basic_button_measure(SdkNode node, SdkSize max) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    SdkSize child = sdk_child_count(node) > 0 ? sdk_child_size(sdk_child(node, 0)) : 0;
+    (void)max;
+    return sdk_size(sdk_width(child) + padding + padding, larger(sdk_height(child), sdk_token(sdk_token_control_height)));
+}
+
+static uint32_t button_box(SdkNode node) {
+    int32_t variant = sdk_number(node, jui_basic_button_variant);
+    uint32_t box = variant == jui_basic_variant_primary ? sdk_box_button_primary : sdk_box_button;
+    box = variant == jui_basic_variant_borderless ? sdk_box_button_borderless : box;
+    uint32_t state = sdk_state(node) != 0 ? sdk_variant_pressed : 0;
+    state |= sdk_focused(node) != 0 ? sdk_variant_focused : 0;
+    return box | state << sdk_variant_shift;
+}
+
+void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_rect(point, size, button_box(node));
+    if (sdk_child_count(node) > 0) {
+        SdkNode child = sdk_child(node, 0);
+        SdkSize label = sdk_child_size(child);
+        uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), sdk_width(label));
+        uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), sdk_height(label));
+        sdk_place(child, sdk_point(left, top), label);
+    }
+    sdk_focus(node, point, size);
+    sdk_a11y(node, sdk_role_button, sdk_slot_count);
+}
+
+uint32_t basic_button_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    bool activate = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
+    if (kind == sdk_event_press) {
+        sdk_set_state(node, 1);
+        return 1;
+    }
+    if (kind == sdk_event_release) {
+        activate = sdk_state(node) != 0 && argument != 0;
+        sdk_set_state(node, 0);
+    }
+    if (activate) {
+        sdk_action(node, jui_basic_button_action);
+    }
+    return activate ? 1 : 0;
+}
+
+SdkSize basic_check_measure(SdkNode node, SdkSize max) {
+    uint32_t box = sdk_token(sdk_token_check_size);
+    uint32_t gap = sdk_token(sdk_token_gap);
+    SdkSize label = sdk_text_size(node, jui_basic_check_label, sdk_style_body, 0);
+    (void)max;
+    return sdk_size(box + gap + sdk_width(label), larger(sdk_height(label), box));
+}
+
+void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t box = sdk_token(sdk_token_check_size);
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), box);
+    uint32_t style = sdk_number(node, jui_basic_check_value) != 0 ? sdk_box_check_on : sdk_box_check_off;
+    uint32_t state = sdk_focused(node) != 0 ? sdk_variant_focused : 0;
+    style |= state << sdk_variant_shift;
+    sdk_rect(sdk_point(sdk_left(point), top), sdk_size(box, box), style);
+    sdk_text_draw(node, jui_basic_check_label, sdk_point(sdk_left(point) + box + gap, sdk_top(point)), sdk_style_body);
+    sdk_focus(node, point, size);
+    sdk_a11y(node, sdk_role_checkbox, jui_basic_check_label);
+}
+
+uint32_t basic_check_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    bool toggle = kind == sdk_event_press || (kind == sdk_event_key && argument == sdk_key_space);
+    if (toggle) {
+        sdk_write_flag(node, jui_basic_check_value, sdk_number(node, jui_basic_check_value) == 0 ? 1 : 0);
+    }
+    return toggle ? 1 : 0;
+}
+
+SdkSize basic_icon_measure(SdkNode node, SdkSize max) {
+    uint32_t size = sdk_token(sdk_token_icon_size);
+    (void)node;
+    (void)max;
+    return sdk_size(size, size);
+}
+
+void basic_icon_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    int32_t name = sdk_number(node, jui_basic_icon_name);
+    uint32_t icon = 0;
+    for (int32_t i = 0; i < name; i++) {
+        icon++;
+    }
+    sdk_icon(point, size, icon, sdk_style_body);
+    sdk_a11y(node, sdk_role_image, sdk_slot_count);
+}

@@ -8,7 +8,7 @@ from the core instead of carrying its own tree, data, layout, text, drawing, the
 
 - **Source:** [`core/sdk/sdk.tsv`](../core/sdk/sdk.tsv), one table. [`tools/sdk/gen.sh`](../tools/sdk/gen.sh) makes
   [`core/sdk/sdk.h`](../core/sdk/sdk.h) from it; `tools/sdk/check.sh` (CI, job `gate`) fails when the committed header differs.
-- **ABI hash:** `sdk_abi_hash` is the POSIX `cksum` (CRC-32) of the table. Any change of any row changes it: a signature, an
+- **ABI hash:** `sdk_abi_hash` is the POSIX `cksum` (CRC-32) of the table, cut to 31 bits so that it is an enumerator. Any change of any row changes it: a signature, an
   enumerator, a field of the package descriptor. A package carries the hash it was built against (`SdkPackage.abi_hash`) and the core
   refuses one whose hash differs, so a stale package never runs against a newer core. Packages and core ship from one release.
 
@@ -37,9 +37,9 @@ data binding or a function call); the core evaluates it against the node's data 
 |---|---|---|
 | tree | `sdk_child_count(node)`, `sdk_child(node, index)` | the node's children in this frame (template instances included) |
 | | `sdk_kind(node)` | the component's index in its package's `components` |
-| data | `sdk_number(node, slot)` | the slot's value as an integer: numbers rounded half away from zero, booleans 0 or 1, enumerations their index |
+| data | `sdk_number(node, slot)` | the slot's value as an integer: numbers rounded half away from zero, booleans 0 or 1, enumerations their index plus one (0: absent, the default) |
 | | `sdk_data_count(node)`, `sdk_data_value(node, index)` | the length and integer items of the list bound to the node (charts, Lists) |
-| | `sdk_write_number(node, slot, value)` | write back through the slot's binding (CheckBox) |
+| | `sdk_write_number(node, slot, value)`, `sdk_write_flag(node, slot, value)` | write a number or a boolean back through the slot's binding (CheckBox) |
 | state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node |
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
@@ -51,7 +51,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_text_edit(node, slot, edit, argument)` | edit the bound text (`sdk_edit_*`: insert a code point, erase, move caret, select); the core writes the data model |
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
 | | `sdk_icon(point, size, icon, style)` | an icon by id, coloured as the text style |
-| | `sdk_clip_push(point, size)`, `sdk_clip_pop()` | clip the draws between them |
+| | `sdk_clip(node, point, size)` | clip the draws of the node's descendants to this rectangle (intersected with the clips above it) |
 | theme | `sdk_token(token)` | a theme token (`sdk_token_*`): sizes in pixels, colours as 0xRRGGBBAA |
 | focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
@@ -73,7 +73,25 @@ A frame runs three passes over the layout tree, level by level, with no recursio
 3. `paint(node, point, size)`, parents first: place the children with `sdk_place` and draw.
 
 `event(node, kind, argument)` takes input that the hit test or the focus routed to the node (`sdk_event_*`; keys are `sdk_key_*`,
-text events carry one code point) and returns 1 when it used it.
+text events carry one code point) and returns 1 when it used it. The arguments:
+
+| event | argument |
+|---|---|
+| `press` | the pointer, packed as a point relative to the target rectangle of `sdk_focus` |
+| `release` | 1 when the pointer went up inside the target that took the press, 0 outside (cancel) |
+| `key` | an `sdk_key_*` |
+| `text` | one Unicode code point |
+| `scroll` | the distance in pixels in the low 16 bits; a non-zero high half scrolls back. Unused scrolls go to the parent |
+
+Tab and back-tab move the focus between the `sdk_focus` targets in reading order (top, then left); they never reach a package.
+
+## Where it lives
+
+`core/frame` defines every `sdk_*` function and owns the frame: layout tree, draws, text, clips, targets, accessibility entries,
+focus and the outbox of actions. `core/engine` folds records into the tables and the data model, builds the layout tree (List
+templates render only a window of `jui_list_window` items starting at the scroll offset; scrolling snaps to whole items) and
+runs the passes. The Basic catalog is linked into the core: the engine calls its `jui_basic_components` table directly. Text
+measurement goes through `core/host`, a stub with fixed advances until the render lane's `text/` lands.
 
 ## Enumerations
 

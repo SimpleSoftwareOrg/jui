@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "frame",
+    srcs = [
+        "src/action.c",
+        "src/context.c",
+        "src/sdk_draw.c",
+        "src/sdk_layout.c",
+        "src/sdk_text.c",
+        "src/sdk_tree.c",
+        "src/write.c",
+    ],
+    headers = ["frame.h"],
+    deps = [
+        "//core/host:host",
+        "//core/host:stub",
+    ],
+    exported_deps = [
+        "//core/data:data",
+        "//core/expr:expr",
+        "//core/sdk:sdk",
+        "//core/tables:tables",
+    ],
+    visibility = ["PUBLIC"],
+)

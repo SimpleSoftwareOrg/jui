@@ -46,6 +46,7 @@ typedef struct {
     uint32_t kind[jui_row_cap];
     uint32_t hash[jui_row_cap];
     uint32_t state[jui_row_cap];
+    uint32_t extent[jui_row_cap];
     uint32_t flags[jui_row_cap];
     uint32_t next_free[jui_row_cap];
     uint32_t index[jui_index_cap];
@@ -74,11 +75,14 @@ JuiTablesStatus jui_component_remove(JuiTables *tables, uint32_t surface, JuiByt
 uint32_t jui_component_find(const JuiTables *tables, uint32_t surface, JuiBytes identifier);
 uint32_t jui_component_kind(const JuiTables *tables, uint32_t row);
 uint32_t jui_component_catalog(const JuiTables *tables, uint32_t row);
+uint32_t jui_component_surface(const JuiTables *tables, uint32_t row);
 JuiBytes jui_component_id(const JuiTables *tables, uint32_t row);
 JuiBytes jui_component_slot(const JuiTables *tables, uint32_t row, uint32_t slot);
 JuiBytes jui_component_children(const JuiTables *tables, uint32_t row);
 uint32_t jui_component_state(const JuiTables *tables, uint32_t row);
 void jui_component_set_state(JuiTables *tables, uint32_t row, uint32_t state);
+uint32_t jui_component_extent(const JuiTables *tables, uint32_t row);
+void jui_component_set_extent(JuiTables *tables, uint32_t row, uint32_t extent);
 uint32_t jui_tables_rows_used(const JuiTables *tables);
 
 bool jui_children_next(JuiBytes children, uint32_t *offset, JuiBytes *identifier);

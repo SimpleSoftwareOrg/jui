@@ -1,0 +1,16 @@
+#include "parts.h"
+
+const SdkComponent jui_basic_components[jui_basic_kind_count] = {
+    [jui_basic_text] = {0, basic_text_measure, basic_text_paint, 0},
+    [jui_basic_row] = {0, basic_row_measure, basic_row_paint, 0},
+    [jui_basic_column] = {0, basic_column_measure, basic_column_paint, 0},
+    [jui_basic_list] = {0, basic_list_measure, basic_list_paint, basic_list_event},
+    [jui_basic_card] = {basic_card_constrain, basic_card_measure, basic_card_paint, 0},
+    [jui_basic_divider] = {0, basic_divider_measure, basic_divider_paint, 0},
+    [jui_basic_button] = {basic_button_constrain, basic_button_measure, basic_button_paint, basic_button_event},
+    [jui_basic_text_field] = {0, basic_field_measure, basic_field_paint, basic_field_event},
+    [jui_basic_check_box] = {0, basic_check_measure, basic_check_paint, basic_check_event},
+    [jui_basic_icon] = {0, basic_icon_measure, basic_icon_paint, 0},
+};
+
+const SdkPackage jui_basic_package = {sdk_abi_hash, 0, jui_basic_kind_count, jui_basic_components};

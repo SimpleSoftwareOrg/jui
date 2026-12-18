@@ -61,11 +61,11 @@ typedef struct {
     uint32_t function;
     uint32_t arguments;
     uint32_t base;
-} JuiFrame;
+} JuiExprFrame;
 
 typedef struct {
     JuiValue stack[jui_expr_stack_cap];
-    JuiFrame frames[jui_expr_depth_cap];
+    JuiExprFrame frames[jui_expr_depth_cap];
     uint8_t scratch[jui_expr_scratch_bytes];
     uint32_t stack_used;
     uint32_t depth;

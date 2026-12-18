@@ -3,8 +3,10 @@
 
 #include <stdint.h>
 
-static const uint32_t sdk_abi_version = 1;
-static const uint32_t sdk_abi_hash = 3571416960;
+enum {
+    sdk_abi_version = 1,
+    sdk_abi_hash = 1838528543
+};
 
 typedef uint32_t SdkNode;
 typedef uint32_t SdkPoint;
@@ -129,6 +131,8 @@ enum {
     sdk_key_select_left = 9,
     sdk_key_select_right = 10,
     sdk_key_select_all = 11,
+    sdk_key_tab = 12,
+    sdk_key_back_tab = 13,
 };
 
 enum {
@@ -198,6 +202,7 @@ int32_t sdk_data_value(SdkNode node, uint32_t index);
 uint32_t sdk_state(SdkNode node);
 void sdk_set_state(SdkNode node, uint32_t value);
 void sdk_write_number(SdkNode node, uint32_t slot, int32_t value);
+void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value);
 void sdk_constrain(SdkNode child, SdkSize max);
 SdkSize sdk_child_size(SdkNode child);
 void sdk_place(SdkNode child, SdkPoint point, SdkSize size);
@@ -211,8 +216,7 @@ uint32_t sdk_text_index(SdkNode node, uint32_t slot, uint32_t style, uint32_t of
 uint32_t sdk_text_edit(SdkNode node, uint32_t slot, uint32_t edit, uint32_t argument);
 void sdk_rect(SdkPoint point, SdkSize size, uint32_t box);
 void sdk_icon(SdkPoint point, SdkSize size, uint32_t icon, uint32_t style);
-void sdk_clip_push(SdkPoint point, SdkSize size);
-void sdk_clip_pop(void);
+void sdk_clip(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t sdk_token(uint32_t token);
 void sdk_focus(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t sdk_focused(SdkNode node);

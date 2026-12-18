@@ -93,7 +93,7 @@ static JuiExprStatus push(JuiExpr *expr, JuiValue value) {
 
 static JuiExprStatus settle(JuiExpr *expr) {
     while (expr->depth > 0) {
-        const JuiFrame *frame = &expr->frames[expr->depth - 1];
+        const JuiExprFrame *frame = &expr->frames[expr->depth - 1];
         if (expr->stack_used - frame->base < frame->arguments) {
             return jui_expr_ok;
         }
@@ -116,7 +116,7 @@ static JuiExprStatus open_frame(JuiExpr *expr, uint32_t function, uint32_t argum
     if (expr->depth >= jui_expr_depth_cap) {
         return jui_expr_recursion_limit;
     }
-    JuiFrame *frame = &expr->frames[expr->depth];
+    JuiExprFrame *frame = &expr->frames[expr->depth];
     frame->function = function;
     frame->arguments = arguments;
     frame->base = expr->stack_used;
