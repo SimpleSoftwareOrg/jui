@@ -1,0 +1,55 @@
+#include "runner.h"
+
+enum {
+    halves = 2,
+    tap_bytes = 256
+};
+
+static _Alignas(8) uint8_t tap_buffer[tap_bytes];
+static RecordsWriter tap_writer;
+static uint32_t tap_sequence = UINT32_MAX / halves;
+
+static uint32_t node_of(const JuiEngine *engine, uint32_t slot, uint32_t item) {
+    uint32_t row = jui_component_row(&engine->tables, slot);
+    for (uint32_t node = 0; node < engine->frame.nodes; node++) {
+        if (engine->frame.row[node] == row && (item == RECORDS_NONE || engine->frame.item[node] == item)) {
+            return node;
+        }
+    }
+    return RECORDS_NONE;
+}
+
+static int32_t device_of(uint32_t css) {
+    int32_t value = 0;
+    for (uint32_t bit = 1; bit <= UINT16_MAX; bit <<= 1) {
+        value |= (css & bit) != 0 ? (int32_t)bit : 0;
+    }
+    return value * jui_pointer_unit;
+}
+
+static JuiApplyStatus pointer(uint32_t phase, SdkPoint point) {
+    records_writer_open(&tap_writer, tap_buffer, sizeof tap_buffer, tap_sequence);
+    tap_sequence++;
+    RecordsPointer *record = records_writer_start(&tap_writer, records_kind_pointer, 0);
+    if (record == 0) {
+        return jui_apply_full;
+    }
+    record->phase = phase;
+    record->pos_x = device_of(sdk_left(point));
+    record->pos_y = device_of(sdk_top(point));
+    JuiBytes bytes = {tap_buffer, records_writer_finish(&tap_writer)};
+    return session_apply(bytes);
+}
+
+bool runner_tap(uint32_t slot, uint32_t item) {
+    session_frame();
+    const JuiEngine *engine = session_engine();
+    uint32_t node = node_of(engine, slot, item);
+    if (node == RECORDS_NONE) {
+        return fprintf(stderr, "tap: component slot %u item %u is not on screen\n", slot, item) < 0;
+    }
+    SdkPoint corner = engine->frame.point[node];
+    SdkSize size = engine->frame.size[node];
+    SdkPoint centre = sdk_point(sdk_left(corner) + sdk_width(size) / halves, sdk_top(corner) + sdk_height(size) / halves);
+    return pointer(records_pointer_down, centre) == jui_apply_ok && pointer(records_pointer_up, centre) == jui_apply_ok;
+}

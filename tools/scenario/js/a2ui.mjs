@@ -1,0 +1,253 @@
+import { NONE, NO_CATALOG, ProgramWriter } from './records.mjs';
+
+const reserved = new Set(['id', 'component', '@catalogId']);
+const childKeys = new Set(['children', 'child']);
+const templatePattern = /\$\{([^}]*)\}/g;
+
+export class Interner {
+  constructor(table) {
+    this.table = table;
+    this.surfaces = new Map();
+    this.catalogs = new Map();
+    this.components = new Map();
+    this.componentIds = [];
+    this.surfaceIds = [];
+    this.nextComponent = 0;
+  }
+
+  surface(surfaceId) {
+    if (!this.surfaces.has(surfaceId)) {
+      const free = this.surfaceIds.findIndex((entry) => entry === undefined);
+      const slot = free >= 0 ? free : this.surfaceIds.length;
+      this.surfaces.set(surfaceId, slot);
+      this.surfaceIds[slot] = surfaceId;
+    }
+    return this.surfaces.get(surfaceId);
+  }
+
+  dropSurface(surfaceId) {
+    const slot = this.surfaces.get(surfaceId);
+    this.surfaces.delete(surfaceId);
+    if (slot !== undefined) this.surfaceIds[slot] = undefined;
+  }
+
+  component(surfaceId, componentId) {
+    const key = `${surfaceId}\u0000${componentId}`;
+    if (!this.components.has(key)) {
+      this.components.set(key, this.nextComponent);
+      this.componentIds[this.nextComponent] = { surfaceId, componentId };
+      this.nextComponent += 1;
+    }
+    return this.components.get(key);
+  }
+
+  catalog(catalogId) {
+    return this.catalogs.get(catalogId);
+  }
+
+  addCatalog(catalogId) {
+    const slot = this.catalogs.size;
+    this.catalogs.set(catalogId, slot);
+    return slot;
+  }
+
+  names() {
+    return { surfaces: this.surfaceIds, components: this.componentIds };
+  }
+}
+
+export class Compiler {
+  constructor(table, interner, emit) {
+    this.table = table;
+    this.ids = interner;
+    this.emit = emit;
+    this.surfaceCatalog = new Map();
+    this.messages = 0;
+  }
+
+  message(message) {
+    if (message.createSurface) this.createSurface(message.createSurface);
+    else if (message.updateComponents) this.updateComponents(message.updateComponents);
+    else if (message.updateDataModel) this.updateDataModel(message.updateDataModel);
+    else if (message.deleteSurface) this.deleteSurface(message.deleteSurface);
+    else throw new Error(`unsupported message: ${Object.keys(message).join(',')}`);
+    this.messages += 1;
+    this.emit('commit', { message: this.messages, flags: 0 });
+  }
+
+  catalogSlot(catalogId) {
+    let slot = this.ids.catalog(catalogId);
+    if (slot === undefined) {
+      slot = this.ids.addCatalog(catalogId);
+      this.emit('catalog', { catalog: slot, type_count: 0, catalog_hash: 0, catalog_id: catalogId });
+    }
+    return slot;
+  }
+
+  createSurface(body) {
+    const catalog = this.catalogSlot(body.catalogId);
+    const surface = this.ids.surface(body.surfaceId);
+    this.surfaceCatalog.set(body.surfaceId, catalog);
+    const flags = body.sendDataModel ? this.table.enums.surface_send_data_model : 0;
+    this.emit('surface_create', { surface, catalog, flags, surface_id: body.surfaceId, catalog_id: body.catalogId });
+    if (body.components) this.updateComponents({ surfaceId: body.surfaceId, components: body.components });
+    if (body.dataModel) this.updateDataModel({ surfaceId: body.surfaceId, path: '', value: body.dataModel });
+  }
+
+  deleteSurface(body) {
+    this.emit('surface_delete', { surface: this.ids.surface(body.surfaceId) });
+    this.ids.dropSurface(body.surfaceId);
+  }
+
+  updateComponents(body) {
+    const surface = this.ids.surface(body.surfaceId);
+    for (const component of body.components) this.component(body.surfaceId, surface, component);
+  }
+
+  component(surfaceId, surface, definition) {
+    const slot = this.ids.component(surfaceId, definition.id);
+    const keys = Object.keys(definition).filter((key) => !reserved.has(key));
+    const catalogId = definition['@catalogId'];
+    const catalog = catalogId ? this.catalogSlot(catalogId) : this.surfaceCatalog.get(surfaceId);
+    this.emit('component', {
+      surface, component: slot, catalog, type: NONE, property_count: keys.length, flags: 0,
+      component_id: definition.id, type_name: definition.component,
+    });
+    for (const key of keys) {
+      if (childKeys.has(key)) this.children(surfaceId, surface, slot, key, definition[key]);
+      else this.property(surface, slot, key, definition[key]);
+    }
+  }
+
+  children(surfaceId, surface, slot, key, value) {
+    const base = { surface, component: slot, key: NONE, flags: 0, key_name: key };
+    if (typeof value === 'string' || Array.isArray(value)) {
+      const list = (typeof value === 'string' ? [value] : value).map((id) => this.ids.component(surfaceId, id));
+      const words = new Uint8Array(new Uint32Array(list).buffer);
+      this.emit('children', { ...base, template: NONE, count: list.length, list: words });
+      return;
+    }
+    const template = this.ids.component(surfaceId, value.componentId);
+    this.emit('children', { ...base, template, count: 0, path: value.path });
+  }
+
+  property(surface, slot, key, value) {
+    const base = { surface, component: slot, key: NONE, flags: 0, key_name: key };
+    const values = this.table.enums;
+    if (key === 'action') {
+      this.emit('property', { ...base, value: values.value_program, flags: values.property_action, text: this.program(actionValue(value)) });
+    } else if (typeof value === 'string') {
+      this.emit('property', { ...base, value: values.value_string, text: value });
+    } else if (typeof value === 'number') {
+      this.emit('property', { ...base, value: values.value_number, number: value });
+    } else if (typeof value === 'boolean') {
+      this.emit('property', { ...base, value: values.value_boolean, number: value ? 1 : 0 });
+    } else if (value === null) {
+      this.emit('property', { ...base, value: values.value_null });
+    } else {
+      this.emit('property', { ...base, value: values.value_program, text: this.program(value) });
+    }
+  }
+
+  program(value) {
+    const writer = new ProgramWriter(this.table);
+    this.value(writer, value);
+    return writer.finish();
+  }
+
+  value(writer, value) {
+    if (value === null) writer.emit('null');
+    else if (typeof value === 'boolean') writer.emit(value ? 'true' : 'false');
+    else if (typeof value === 'number') writer.number(value);
+    else if (typeof value === 'string') writer.text('string', value);
+    else if (Array.isArray(value)) this.list(writer, value);
+    else if ('@path' in value) writer.text('path', value['@path']);
+    else if ('@call' in value) this.call(writer, value);
+    else this.object(writer, value);
+  }
+
+  list(writer, items) {
+    for (const item of items) this.value(writer, item);
+    writer.emit('list', items.length);
+  }
+
+  object(writer, object) {
+    const entries = Object.entries(object);
+    for (const [key, item] of entries) {
+      writer.text('string', key);
+      this.value(writer, item);
+    }
+    writer.emit('object', entries.length);
+  }
+
+  call(writer, call) {
+    if (call['@call'] === '@index') {
+      this.value(writer, call.args?.offset ?? 0);
+      writer.emit('index');
+      return;
+    }
+    const args = call.args ?? {};
+    if (call['@call'] === 'formatString' && typeof args.value === 'string') this.formatArgs(writer, args);
+    else this.object(writer, args);
+    const catalog = call.catalogId ? this.ids.catalog(call.catalogId) ?? NO_CATALOG : 0;
+    writer.text('call', call['@call'], catalog, NONE);
+  }
+
+  formatArgs(writer, args) {
+    const entries = Object.entries(args);
+    for (const [key, item] of entries) {
+      writer.text('string', key);
+      if (key === 'value') this.template(writer, item);
+      else this.value(writer, item);
+    }
+    writer.emit('object', entries.length);
+  }
+
+  template(writer, text) {
+    const parts = text.split(templatePattern);
+    if (parts.length === 1) {
+      writer.text('string', text);
+      return;
+    }
+    parts.forEach((part, index) => (index % 2 === 1 ? writer.text('path', part.trim()) : writer.text('string', part)));
+    writer.emit('concat', parts.length);
+  }
+
+  updateDataModel(body) {
+    const surface = this.ids.surface(body.surfaceId);
+    const path = body.path === undefined || body.path === '/' ? '' : body.path;
+    if (body.value === null) {
+      this.emit('data_delete', { surface, flags: 0, path });
+      return;
+    }
+    const pending = [[path, body.value]];
+    while (pending.length > 0) {
+      const [at, value] = pending.shift();
+      this.emit('data_write', { surface, flags: 0, ...this.dataValue(value), path: at });
+      if (value !== null && typeof value === 'object') {
+        for (const [key, item] of Object.entries(value)) pending.push([`${at}/${escapePointer(key)}`, item]);
+      }
+    }
+  }
+
+  dataValue(value) {
+    const values = this.table.enums;
+    if (value === null) return { value: values.value_null };
+    if (typeof value === 'boolean') return { value: values.value_boolean, number: value ? 1 : 0 };
+    if (typeof value === 'number') return { value: values.value_number, number: value };
+    if (typeof value === 'string') return { value: values.value_string, text: value };
+    return { value: Array.isArray(value) ? values.value_array : values.value_object };
+  }
+}
+
+function actionValue(action) {
+  if (action.functionCall) return action.functionCall;
+  const event = action.event ?? {};
+  const value = { name: event.name, context: event.context ?? {} };
+  if (event.userMessage !== undefined) value.userMessage = event.userMessage;
+  return value;
+}
+
+function escapePointer(key) {
+  return String(key).replaceAll('~', '~0').replaceAll('/', '~1');
+}

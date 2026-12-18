@@ -253,7 +253,25 @@ static void related_paths(ctest_t *test) {
     CHECK(test, !jui_data_paths_related(text("/items/1"), text("/items/10")));
 }
 
+static int converts(double value, int64_t mantissa, uint32_t scale) {
+    JuiNumber number = {0, 0};
+    return jui_number_from_double(value, &number) && number.mantissa == mantissa && number.scale == scale &&
+           jui_number_to_double(number) == value;
+}
+
+static void doubles_convert(ctest_t *test) {
+    JuiNumber number = {0, 0};
+    CHECK(test, converts(12.5, 125, 1));
+    CHECK(test, converts(0.1, 1, 1));
+    CHECK(test, converts(-3, -3, 0));
+    CHECK(test, converts(0, 0, 0));
+    CHECK(test, converts(1234567.25, 123456725, 2));
+    CHECK(test, !jui_number_from_double(1e20, &number));
+    CHECK(test, jui_number_from_double(0.1 + 0.2, &number) && number.mantissa == 3 && number.scale == 1);
+}
+
 CTEST_SUITE("data",
+            { "doubles_convert", doubles_convert },
             { "related_paths", related_paths },
             { "empty_model_is_object", empty_model_is_object },
             { "nested_paths_resolve", nested_paths_resolve },

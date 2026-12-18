@@ -6,6 +6,7 @@ c_library(
         "src/controls.c",
         "src/field.c",
         "src/layout.c",
+        "src/names.c",
         "src/package.c",
     ],
     headers = ["basic.h"],

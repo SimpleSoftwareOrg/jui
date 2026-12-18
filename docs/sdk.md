@@ -46,7 +46,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_place(child, point, size)` | pass 3, top-down: the child's place and final size |
 | | `sdk_stack_measure(node, max, layout)`, `sdk_stack_place(node, point, size, layout)` | the core's row/column algorithm (justify, align, gap, weights), so packages need no flex code of their own |
 | text | `sdk_text_size(node, slot, style, max_width)` | the size of the slot's text, wrapped at `max_width` |
-| | `sdk_text_draw(node, slot, point, style)` | draw it |
+| | `sdk_text_draw(node, slot, point, style)` | draw it; `style \| sdk_text_masked` draws a bullet per code point (obscured fields), and the offset and index calls measure the bullets |
 | | `sdk_text_length(node, slot)`, `sdk_text_offset(node, slot, style, index)`, `sdk_text_index(node, slot, style, offset)` | code points, caret x of an index, index at an x |
 | | `sdk_text_edit(node, slot, edit, argument)` | edit the bound text (`sdk_edit_*`: insert a code point, erase, move caret, select); the core writes the data model |
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
@@ -91,7 +91,10 @@ Tab and back-tab move the focus between the `sdk_focus` targets in reading order
 focus and the outbox of actions. `core/engine` folds records into the tables and the data model, builds the layout tree (List
 templates render only a window of `jui_list_window` items starting at the scroll offset; scrolling snaps to whole items) and
 runs the passes. The Basic catalog is linked into the core: the engine calls its `jui_basic_components` table directly. Text
-measurement goes through `core/host`, a stub with fixed advances until the render lane's `text/` lands.
+measurement goes through `core/host`, a stub with fixed advances until the render lane's `text/` lands; `sdk_token` reads the
+theme library (`theme/`, Ant light by default, `jui_host_theme` picks another entry of its matrix). `core/skin` turns the frame's
+draws into the render lane's `render_list` (boxes by token, an inverse label on a primary button, clips); behaviour stays in the
+components, colours and radii in the skin.
 
 ## Enumerations
 

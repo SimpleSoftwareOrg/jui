@@ -1,5 +1,11 @@
 #include "context.h"
 
+#include <string.h>
+
+enum {
+    weight_limit = 1000
+};
+
 typedef struct {
     uint32_t axis;
     uint32_t justify;
@@ -62,16 +68,24 @@ static SdkSize oriented(uint32_t main, uint32_t cross, uint32_t axis) {
     return axis == sdk_axis_vertical ? sdk_size(cross, main) : sdk_size(main, cross);
 }
 
+static uint32_t weight_of(SdkNode child) {
+    int32_t weight = sdk_number(child, sdk_slot_weight);
+    uint32_t value = 0;
+    if (weight > 0 && weight <= weight_limit) {
+        memcpy(&value, &weight, sizeof value);
+    }
+    return value;
+}
+
 static Content content_of(SdkNode node, Stack stack) {
     Content content = {0, 0, 0};
     uint32_t count = sdk_child_count(node);
     for (uint32_t i = 0; i < count; i++) {
         SdkNode child = sdk_child(node, i);
         SdkSize size = sdk_child_size(child);
-        int32_t weight = sdk_number(child, sdk_slot_weight);
-        content.main += main_of(size, stack.axis) + (i > 0 ? stack.gap : 0);
+        content.main += (weight_of(child) > 0 ? 0 : main_of(size, stack.axis)) + (i > 0 ? stack.gap : 0);
         content.cross = cross_of(size, stack.axis) > content.cross ? cross_of(size, stack.axis) : content.cross;
-        content.weights += weight > 0 ? 1 : 0;
+        content.weights += weight_of(child);
     }
     return content;
 }
@@ -79,8 +93,8 @@ static Content content_of(SdkNode node, Stack stack) {
 static void remember_extent(SdkNode node, Stack stack) {
     JuiEngine *engine = context_engine();
     uint32_t first = engine->frame.first[node];
-    if (engine->frame.count[node] > 0 && engine->frame.item[first] != jui_row_none) {
-        jui_component_set_extent(&engine->tables, engine->frame.row[node], main_of(engine->frame.size[first], stack.axis) + stack.gap);
+    for (uint32_t child = first; child < first + engine->frame.count[node]; child++) {
+        jui_component_set_extent(&engine->tables, engine->frame.row[child], main_of(engine->frame.size[child], stack.axis) + stack.gap);
     }
 }
 
@@ -146,8 +160,8 @@ static uint32_t cross_offset(uint32_t align, uint32_t room, uint32_t extent) {
 }
 
 static uint32_t weighted_extra(SdkNode child, uint32_t free, uint32_t weights) {
-    int32_t weight = sdk_number(child, sdk_slot_weight);
-    return weight > 0 && weights > 0 ? free / weights : 0;
+    uint32_t bounded = free < context_unbounded ? free : 0;
+    return weights > 0 ? bounded * weight_of(child) / weights : 0;
 }
 
 void sdk_stack_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t layout) {
@@ -161,7 +175,8 @@ void sdk_stack_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t layout
     for (uint32_t i = 0; i < count; i++) {
         SdkNode child = sdk_child(node, i);
         SdkSize own = sdk_child_size(child);
-        uint32_t extent = main_of(own, stack.axis) + spread.stretch + weighted_extra(child, free, content.weights);
+        bool weighted = weight_of(child) > 0;
+        uint32_t extent = weighted ? weighted_extra(child, free, content.weights) : main_of(own, stack.axis) + spread.stretch;
         uint32_t cross = stack.align == sdk_align_stretch ? cross_of(size, stack.axis) : cross_of(own, stack.axis);
         uint32_t offset = cross_offset(stack.align, cross_of(size, stack.axis), cross);
         sdk_place(child, oriented(cursor, start_cross + offset, stack.axis), oriented(extent, cross, stack.axis));

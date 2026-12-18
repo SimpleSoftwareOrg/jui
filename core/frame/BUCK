@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/action.c",
         "src/context.c",
+        "src/model.c",
         "src/sdk_draw.c",
         "src/sdk_layout.c",
         "src/sdk_text.c",
@@ -21,6 +22,7 @@ c_library(
         "//core/expr:expr",
         "//core/sdk:sdk",
         "//core/tables:tables",
+        "//records:records",
     ],
     visibility = ["PUBLIC"],
 )

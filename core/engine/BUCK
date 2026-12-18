@@ -5,9 +5,11 @@ c_library(
     srcs = [
         "src/apply.c",
         "src/build.c",
+        "src/convert.c",
         "src/input.c",
         "src/packages.c",
         "src/passes.c",
+        "src/property.c",
     ],
     headers = ["engine.h"],
     deps = ["//core/components/basic:basic"],

@@ -38,6 +38,14 @@ SdkSize basic_button_measure(SdkNode node, SdkSize max) {
     return sdk_size(sdk_width(child) + padding + padding, larger(sdk_height(child), sdk_token(sdk_token_control_height)));
 }
 
+static SdkSize fitted(SdkSize label, SdkSize size) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t room = sdk_width(size) > padding + padding ? sdk_width(size) - padding - padding : 0;
+    uint32_t width = sdk_width(label) < room ? sdk_width(label) : room;
+    uint32_t height = sdk_height(label) < sdk_height(size) ? sdk_height(label) : sdk_height(size);
+    return sdk_size(width, height);
+}
+
 static uint32_t button_box(SdkNode node) {
     int32_t variant = sdk_number(node, jui_basic_button_variant);
     uint32_t box = variant == jui_basic_variant_primary ? sdk_box_button_primary : sdk_box_button;
@@ -51,7 +59,7 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, button_box(node));
     if (sdk_child_count(node) > 0) {
         SdkNode child = sdk_child(node, 0);
-        SdkSize label = sdk_child_size(child);
+        SdkSize label = fitted(sdk_child_size(child), size);
         uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), sdk_width(label));
         uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), sdk_height(label));
         sdk_place(child, sdk_point(left, top), label);

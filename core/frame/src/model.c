@@ -1,0 +1,59 @@
+#include "context.h"
+
+static JuiApplyStatus status_of(JuiDataStatus status) {
+    switch (status) {
+    case jui_data_ok:
+    case jui_data_unchanged: return jui_apply_ok;
+    case jui_data_full: return jui_apply_full;
+    default: return jui_apply_data;
+    }
+}
+
+static JuiKind kind_of(uint32_t value) {
+    switch (value) {
+    case records_value_null: return jui_kind_null;
+    case records_value_boolean: return jui_kind_bool;
+    case records_value_number: return jui_kind_number;
+    case records_value_string: return jui_kind_string;
+    case records_value_object: return jui_kind_object;
+    case records_value_array: return jui_kind_array;
+    default: return jui_kind_absent;
+    }
+}
+
+static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
+    JuiBytes bytes = {records_span_bytes(header, span), span.length};
+    return bytes;
+}
+
+static void mark(JuiEngine *engine, uint32_t surface, JuiBytes path, JuiDataStatus status) {
+    if (status == jui_data_ok) {
+        jui_tables_mark(&engine->tables, surface, path);
+    }
+}
+
+JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record) {
+    JuiScalar scalar = {kind_of(record->value), record->number > 0 || record->number < 0, {0, 0}, {0, 0}};
+    JuiBytes path = span_of(&record->header, record->path);
+    if (!jui_surface_live(&engine->tables, record->surface) || scalar.kind == jui_kind_absent) {
+        return scalar.kind == jui_kind_absent ? jui_apply_data : jui_apply_integrity;
+    }
+    if (scalar.kind == jui_kind_number && !jui_number_from_double(record->number, &scalar.number)) {
+        return jui_apply_data;
+    }
+    scalar.text = span_of(&record->header, record->text);
+    JuiDataStatus status = jui_data_put(&engine->data, record->surface, path, &scalar);
+    mark(engine, record->surface, path, status);
+    return status_of(status);
+}
+
+JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record) {
+    JuiBytes path = span_of(&record->header, record->path);
+    JuiBytes nothing = {0, 0};
+    if (!jui_surface_live(&engine->tables, record->surface)) {
+        return jui_apply_integrity;
+    }
+    JuiDataStatus status = jui_data_set(&engine->data, record->surface, path, nothing);
+    mark(engine, record->surface, path, status);
+    return status_of(status);
+}

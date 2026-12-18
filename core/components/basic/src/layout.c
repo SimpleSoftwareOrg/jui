@@ -102,7 +102,7 @@ void basic_card_paint(SdkNode node, SdkPoint point, SdkSize size) {
 SdkSize basic_divider_measure(SdkNode node, SdkSize max) {
     uint32_t thickness = sdk_token(sdk_token_divider_thickness);
     uint32_t gap = sdk_token(sdk_token_gap);
-    if (sdk_number(node, jui_basic_divider_axis) != 0) {
+    if (sdk_number(node, jui_basic_divider_axis) == jui_basic_divider_vertical) {
         return sdk_size(thickness + gap + gap, sdk_token(sdk_token_line_height_body));
     }
     return sdk_size(sdk_width(max) < sdk_pack_mask ? sdk_width(max) : 0, thickness + gap + gap);
@@ -111,7 +111,7 @@ SdkSize basic_divider_measure(SdkNode node, SdkSize max) {
 void basic_divider_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t thickness = sdk_token(sdk_token_divider_thickness);
     uint32_t gap = sdk_token(sdk_token_gap);
-    if (sdk_number(node, jui_basic_divider_axis) != 0) {
+    if (sdk_number(node, jui_basic_divider_axis) == jui_basic_divider_vertical) {
         sdk_rect(sdk_point(sdk_left(point) + gap, sdk_top(point)), sdk_size(thickness, sdk_height(size)), sdk_box_divider);
     } else {
         sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + gap), sdk_size(sdk_width(size), thickness), sdk_box_divider);

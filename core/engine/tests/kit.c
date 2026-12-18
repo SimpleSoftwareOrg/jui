@@ -2,227 +2,234 @@
 
 #include <string.h>
 
-static KitBuffer record;
-static KitBuffer pool[64];
-static uint32_t pool_next;
-static uint32_t sequence;
+static _Alignas(8) uint8_t buffer[8192];
+static RecordsWriter writer;
+static RecordsProgramWriter program_writer;
+static uint8_t program[8192];
+static uint32_t sequence = 1;
 
-void kit_reset(KitBuffer *buffer) {
-    buffer->length = 0;
+static void *begin(uint32_t kind) {
+    records_writer_open(&writer, buffer, sizeof buffer, sequence++);
+    return records_writer_start(&writer, kind, 0);
 }
 
-void kit_raw(KitBuffer *buffer, const void *bytes, uint32_t length) {
-    if (length > 0 && buffer->length + length <= kit_bytes) {
-        memcpy(buffer->bytes + buffer->length, bytes, length);
-        buffer->length += length;
-    }
+static RecordsSpan tail(const void *bytes, uint32_t length) {
+    return records_writer_tail(&writer, bytes, length);
 }
 
-void kit_byte(KitBuffer *buffer, uint8_t value) {
-    kit_raw(buffer, &value, 1);
-}
-
-void kit_word(KitBuffer *buffer, uint32_t value) {
-    kit_raw(buffer, &value, 4);
-}
-
-void kit_span(KitBuffer *buffer, const void *bytes, uint32_t length) {
-    kit_word(buffer, length);
-    kit_raw(buffer, bytes, length);
-}
-
-void kit_text(KitBuffer *buffer, const char *text) {
-    kit_span(buffer, text, (uint32_t)strlen(text));
-}
-
-JuiBytes kit_view(const KitBuffer *buffer) {
-    JuiBytes bytes = {buffer->bytes, buffer->length};
-    return bytes;
-}
-
-void kit_code_string(KitBuffer *code, const char *text) {
-    kit_byte(code, jui_op_string);
-    kit_text(code, text);
-}
-
-void kit_code_path(KitBuffer *code, const char *path) {
-    kit_byte(code, jui_op_path);
-    kit_text(code, path);
-}
-
-void kit_code_number(KitBuffer *code, int64_t mantissa, uint8_t scale) {
-    kit_byte(code, jui_op_number);
-    kit_raw(code, &mantissa, 8);
-    kit_byte(code, scale);
-}
-
-void kit_code_call(KitBuffer *code, uint8_t function, uint8_t count) {
-    kit_byte(code, jui_op_call);
-    kit_byte(code, function);
-    kit_byte(code, count);
-}
-
-void kit_value_string(KitBuffer *value, const char *text) {
-    kit_byte(value, 's');
-    kit_text(value, text);
-}
-
-void kit_value_number(KitBuffer *value, int64_t mantissa, uint8_t scale) {
-    kit_byte(value, 'n');
-    kit_raw(value, &mantissa, 8);
-    kit_byte(value, scale);
-}
-
-void kit_value_flag(KitBuffer *value, int flag) {
-    kit_byte(value, flag ? 't' : 'f');
-}
-
-void kit_value_open(KitBuffer *value, char tag, uint32_t count) {
-    kit_byte(value, (uint8_t)tag);
-    kit_word(value, count);
-}
-
-void kit_value_key(KitBuffer *value, const char *key) {
-    kit_byte(value, 'k');
-    kit_text(value, key);
-}
-
-void kit_children(KitBuffer *children, const char *const *identifiers, uint32_t count) {
-    kit_byte(children, 'l');
-    for (uint32_t i = 0; i < count; i++) {
-        kit_text(children, identifiers[i]);
-    }
-}
-
-void kit_template(KitBuffer *children, const char *identifier, const char *path) {
-    kit_byte(children, 't');
-    kit_text(children, identifier);
-    kit_text(children, path);
-}
-
-void kit_action(KitBuffer *action, const char *name, uint32_t count) {
-    kit_byte(action, 'e');
-    kit_text(action, name);
-    kit_word(action, count);
-}
-
-void kit_action_entry(KitBuffer *action, const char *key, const KitBuffer *code) {
-    kit_text(action, key);
-    kit_span(action, code->bytes, code->length);
-}
-
-static void begin(uint32_t kind) {
-    kit_reset(&record);
-    kit_word(&record, 0);
-    kit_word(&record, kind);
-    kit_word(&record, ++sequence);
-    kit_word(&record, 0);
+static RecordsSpan tail_text(const char *text) {
+    return tail(text, (uint32_t)strlen(text));
 }
 
 static JuiApplyStatus finish(JuiEngine *engine) {
-    memcpy(record.bytes, &record.length, 4);
-    return jui_engine_apply(engine, kit_view(&record));
+    uint32_t length = records_writer_finish(&writer);
+    JuiBytes bytes = {buffer, length};
+    return jui_engine_apply(engine, bytes);
 }
 
-JuiApplyStatus kit_create(JuiEngine *engine, const char *surface) {
-    begin(jui_record_create_surface);
-    kit_text(&record, surface);
-    kit_text(&record, "");
+JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length) {
+    memcpy(buffer, bytes, length);
+    JuiBytes view = {buffer, length};
+    return jui_engine_apply(engine, view);
+}
+
+static JuiApplyStatus catalog(JuiEngine *engine) {
+    RecordsCatalog *record = begin(records_kind_catalog);
+    record->catalog = 0;
+    record->catalog_id = tail_text("https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json");
     return finish(engine);
 }
 
-JuiApplyStatus kit_put(JuiEngine *engine, const char *surface, const KitComponent *component) {
-    begin(jui_record_update_component);
-    kit_text(&record, surface);
-    kit_text(&record, component->identifier);
-    kit_word(&record, 0);
-    kit_word(&record, component->kind);
-    for (uint32_t slot = 0; slot < sdk_slot_count; slot++) {
-        const KitBuffer *code = component->slots[slot];
-        kit_span(&record, code != 0 ? code->bytes : 0, code != 0 ? code->length : 0);
+JuiApplyStatus kit_create(JuiEngine *engine) {
+    JuiApplyStatus status = catalog(engine);
+    if (status != jui_apply_ok) {
+        return status;
     }
-    kit_span(&record, component->children != 0 ? component->children->bytes : 0, component->children != 0 ? component->children->length : 0);
+    RecordsSurfaceCreate *record = begin(records_kind_surface_create);
+    record->surface = kit_surface;
+    record->catalog = 0;
+    record->surface_id = tail_text("main");
     return finish(engine);
 }
 
-JuiApplyStatus kit_data(JuiEngine *engine, const char *surface, const char *path, const KitBuffer *value) {
-    begin(jui_record_update_data);
-    kit_text(&record, surface);
-    kit_text(&record, path);
-    kit_span(&record, value != 0 ? value->bytes : 0, value != 0 ? value->length : 0);
+JuiApplyStatus kit_delete(JuiEngine *engine) {
+    RecordsSurfaceDelete *record = begin(records_kind_surface_delete);
+    record->surface = kit_surface;
     return finish(engine);
 }
 
-JuiApplyStatus kit_delete(JuiEngine *engine, const char *surface) {
-    begin(jui_record_delete_surface);
-    kit_text(&record, surface);
+JuiApplyStatus kit_component(JuiEngine *engine, uint32_t slot, const char *identifier, const char *type) {
+    RecordsComponent *record = begin(records_kind_component);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->catalog = 0;
+    record->type = RECORDS_NONE;
+    record->component_id = tail_text(identifier);
+    record->type_name = tail_text(type);
     return finish(engine);
 }
 
-JuiApplyStatus kit_input(JuiEngine *engine, uint32_t kind, const uint32_t *words, uint32_t count) {
-    begin(kind);
-    for (uint32_t i = 0; i < count; i++) {
-        kit_word(&record, words[i]);
-    }
+static RecordsProperty *property(uint32_t slot, const char *key, uint32_t value) {
+    RecordsProperty *record = begin(records_kind_property);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->value = value;
+    record->key_name = tail_text(key);
+    return record;
+}
+
+JuiApplyStatus kit_text(JuiEngine *engine, uint32_t slot, const char *key, const char *text) {
+    RecordsProperty *record = property(slot, key, records_value_string);
+    record->text = tail_text(text);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_number(JuiEngine *engine, uint32_t slot, const char *key, double number) {
+    RecordsProperty *record = property(slot, key, records_value_number);
+    record->number = number;
+    return finish(engine);
+}
+
+static JuiApplyStatus with_program(JuiEngine *engine, uint32_t slot, const char *key) {
+    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    RecordsProperty *record = property(slot, key, records_value_program);
+    record->text = tail(program, length);
+    return finish(engine);
+}
+
+static void op_text(uint32_t code, const char *text) {
+    records_program_text(&program_writer, code, (const uint8_t *)text, (uint32_t)strlen(text));
+}
+
+JuiApplyStatus kit_bound(JuiEngine *engine, uint32_t slot, const char *key, const char *path) {
+    records_program_reset(&program_writer);
+    op_text(records_op_path, path);
+    return with_program(engine, slot, key);
+}
+
+JuiApplyStatus kit_action(JuiEngine *engine, uint32_t slot, const char *name, const char *path) {
+    records_program_reset(&program_writer);
+    op_text(records_op_string, "name");
+    op_text(records_op_string, name);
+    op_text(records_op_string, "context");
+    op_text(records_op_string, "total");
+    op_text(records_op_path, path);
+    records_program_emit(&program_writer, records_op_object, 1, 0);
+    records_program_emit(&program_writer, records_op_object, 2, 0);
+    return with_program(engine, slot, "action");
+}
+
+JuiApplyStatus kit_children(JuiEngine *engine, uint32_t slot, const uint32_t *children, uint32_t count) {
+    RecordsChildren *record = begin(records_kind_children);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->template = RECORDS_NONE;
+    record->count = count;
+    record->key_name = tail_text("children");
+    record->list = tail(children, count * sizeof children[0]);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_template(JuiEngine *engine, uint32_t slot, uint32_t item, const char *path) {
+    RecordsChildren *record = begin(records_kind_children);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->template = item;
+    record->key_name = tail_text("children");
+    record->path = tail_text(path);
+    return finish(engine);
+}
+
+static RecordsDataWrite *data_write(const char *path, uint32_t value) {
+    RecordsDataWrite *record = begin(records_kind_data_write);
+    record->surface = kit_surface;
+    record->value = value;
+    record->path = tail_text(path);
+    return record;
+}
+
+JuiApplyStatus kit_data_text(JuiEngine *engine, const char *path, const char *text) {
+    RecordsDataWrite *record = data_write(path, records_value_string);
+    record->text = tail_text(text);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_data_number(JuiEngine *engine, const char *path, double number) {
+    RecordsDataWrite *record = data_write(path, records_value_number);
+    record->number = number;
+    return finish(engine);
+}
+
+JuiApplyStatus kit_data_container(JuiEngine *engine, const char *path, uint32_t value) {
+    data_write(path, value);
+    return finish(engine);
+}
+
+typedef struct {
+    uint32_t phase;
+    uint32_t left;
+    uint32_t top;
+    int32_t delta;
+} Pointer;
+
+static JuiApplyStatus pointer_record(JuiEngine *engine, Pointer pointer) {
+    RecordsPointer *record = begin(records_kind_pointer);
+    record->phase = pointer.phase;
+    record->pos_x = (int32_t)pointer.left * jui_pointer_unit;
+    record->pos_y = (int32_t)pointer.top * jui_pointer_unit;
+    record->delta_y = pointer.delta * jui_pointer_unit;
     return finish(engine);
 }
 
 JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top) {
-    uint32_t words[] = {phase, left, top, 0};
-    return kit_input(engine, jui_record_pointer, words, 4);
+    Pointer pointer = {phase, left, top, 0};
+    return pointer_record(engine, pointer);
+}
+
+JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta) {
+    Pointer pointer = {records_pointer_scroll, left, top, delta};
+    return pointer_record(engine, pointer);
 }
 
 JuiApplyStatus kit_click(JuiEngine *engine, uint32_t left, uint32_t top) {
-    JuiApplyStatus status = kit_pointer(engine, jui_pointer_down, left, top);
-    return status == jui_apply_ok ? kit_pointer(engine, jui_pointer_up, left, top) : status;
+    JuiApplyStatus status = kit_pointer(engine, records_pointer_down, left, top);
+    return status == jui_apply_ok ? kit_pointer(engine, records_pointer_up, left, top) : status;
 }
 
-JuiApplyStatus kit_resize(JuiEngine *engine, uint32_t width, uint32_t height) {
-    uint32_t words[] = {width, height};
-    return kit_input(engine, jui_record_resize, words, 2);
+JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height) {
+    RecordsViewport *record = begin(records_kind_viewport);
+    record->width = width;
+    record->height = height;
+    record->scale = jui_scale_unit;
+    return finish(engine);
 }
 
-JuiApplyStatus kit_key(JuiEngine *engine, uint32_t key) {
-    return kit_input(engine, jui_record_key, &key, 1);
+JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers) {
+    RecordsKey *record = begin(records_kind_key);
+    record->phase = records_key_down;
+    record->code = usage;
+    record->modifiers = modifiers;
+    return finish(engine);
 }
 
 JuiApplyStatus kit_type(JuiEngine *engine, const char *text) {
-    JuiApplyStatus status = jui_apply_ok;
-    for (const char *cursor = text; *cursor != 0 && status == jui_apply_ok; cursor++) {
-        uint32_t code_point = (uint8_t)*cursor;
-        status = kit_input(engine, jui_record_text, &code_point, 1);
-    }
-    return status;
+    RecordsText *record = begin(records_kind_text);
+    record->phase = records_text_commit;
+    record->text = tail_text(text);
+    return finish(engine);
 }
 
-static KitBuffer *fresh(void) {
-    KitBuffer *buffer = &pool[pool_next % 64];
-    pool_next++;
-    kit_reset(buffer);
-    return buffer;
+JuiApplyStatus kit_frame(JuiEngine *engine, uint64_t wall) {
+    RecordsFrame *record = begin(records_kind_frame);
+    record->wall = wall;
+    return finish(engine);
 }
 
-const KitBuffer *kit_literal(const char *text) {
-    KitBuffer *code = fresh();
-    kit_code_string(code, text);
-    return code;
-}
-
-const KitBuffer *kit_bound(const char *path) {
-    KitBuffer *code = fresh();
-    kit_code_path(code, path);
-    return code;
-}
-
-const KitBuffer *kit_number(int64_t value) {
-    KitBuffer *code = fresh();
-    kit_code_number(code, value, 0);
-    return code;
-}
-
-uint32_t kit_node_of(const JuiEngine *engine, const char *identifier) {
-    JuiBytes wanted = {(const uint8_t *)identifier, (uint32_t)strlen(identifier)};
-    uint32_t row = jui_component_find(&engine->tables, engine->surface, wanted);
+uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot) {
+    uint32_t row = jui_component_row(&engine->tables, slot);
     for (uint32_t node = 0; node < engine->frame.nodes; node++) {
         if (engine->frame.row[node] == row) {
             return node;

@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_binary")
+
+c_binary(
+    name = "runner",
+    srcs = [
+        "src/dump.c",
+        "src/main.c",
+        "src/raster.c",
+        "src/session.c",
+        "src/tap.c",
+    ],
+    deps = [
+        "//core/engine:engine",
+        "//core/replay:replay",
+        "//core/host:host",
+        "//core/host:stub",
+        "//core/skin:skin",
+        "//render/raster:raster",
+        "gate//rt:require",
+    ],
+)

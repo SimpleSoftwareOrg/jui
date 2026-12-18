@@ -9,7 +9,7 @@
 enum {
     jui_data_node_cap = 2048,
     jui_data_arena_capacity = 32768,
-    jui_data_surface_cap = 4,
+    jui_data_surface_cap = 16,
     jui_data_index_limit = 10000,
     jui_data_segment_cap = 32,
     jui_data_path_bytes = 512,
@@ -59,6 +59,13 @@ typedef struct {
 } JuiBytes;
 
 typedef struct {
+    JuiKind kind;
+    bool flag;
+    JuiNumber number;
+    JuiBytes text;
+} JuiScalar;
+
+typedef struct {
     uint32_t parent[jui_data_node_cap];
     uint32_t first[jui_data_node_cap];
     uint32_t next[jui_data_node_cap];
@@ -86,6 +93,7 @@ void jui_data_close(JuiData *data, uint32_t surface);
 uint32_t jui_data_root(const JuiData *data, uint32_t surface);
 uint32_t jui_data_find(const JuiData *data, uint32_t base, JuiBytes path);
 JuiDataStatus jui_data_set(JuiData *data, uint32_t surface, JuiBytes path, JuiBytes value);
+JuiDataStatus jui_data_put(JuiData *data, uint32_t surface, JuiBytes path, const JuiScalar *value);
 
 JuiKind jui_data_kind(const JuiData *data, uint32_t node);
 bool jui_data_flag(const JuiData *data, uint32_t node);
@@ -96,5 +104,7 @@ uint32_t jui_data_count(const JuiData *data, uint32_t node);
 uint32_t jui_data_item(const JuiData *data, uint32_t node, uint32_t index);
 uint32_t jui_data_nodes_used(const JuiData *data);
 bool jui_data_paths_related(JuiBytes left, JuiBytes right);
+bool jui_number_from_double(double value, JuiNumber *number);
+double jui_number_to_double(JuiNumber number);
 
 #endif

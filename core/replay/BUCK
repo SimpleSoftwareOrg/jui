@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "replay",
+    srcs = [
+        "src/note.c",
+        "src/ring.c",
+    ],
+    headers = ["replay.h"],
+    exported_deps = [
+        "//core/data:data",
+        "//records:records",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "replay_test", srcs = ["tests/replay_test.c"], deps = [":replay"])

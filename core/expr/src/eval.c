@@ -2,47 +2,13 @@
 
 #include "format.h"
 
-enum {
-    word_bytes = sizeof(uint32_t),
-    mantissa_bytes = sizeof(int64_t),
-    integer_limit = INT32_MAX,
-    half_base = jui_number_base / 2,
-    call_operand_bytes = 2
-};
-
 typedef struct {
-    JuiBytes code;
-    uint32_t offset;
-    bool bad;
-} Cursor;
+    JuiExpr *expr;
+    const JuiExprInput *input;
+    RecordsOp instruction;
+} Step;
 
-static JuiBytes take_span(Cursor *cursor, uint32_t length) {
-    JuiBytes span = {0, 0};
-    if (length > cursor->code.length - cursor->offset) {
-        cursor->bad = true;
-        return span;
-    }
-    span.bytes = cursor->code.bytes + cursor->offset;
-    span.length = length;
-    cursor->offset += length;
-    return span;
-}
-
-static uint32_t take_byte(Cursor *cursor) {
-    JuiBytes span = take_span(cursor, 1);
-    return span.length == 1 ? span.bytes[0] : 0;
-}
-
-static uint32_t take_word(Cursor *cursor) {
-    uint32_t word = 0;
-    JuiBytes span = take_span(cursor, word_bytes);
-    if (span.length == word_bytes) {
-        memcpy(&word, span.bytes, word_bytes);
-    }
-    return word;
-}
-
-static JuiValue blank(JuiType type) {
+JuiValue value_blank(JuiType type) {
     JuiValue value;
     memset(&value, 0, sizeof value);
     value.type = type;
@@ -50,24 +16,11 @@ static JuiValue blank(JuiType type) {
     return value;
 }
 
-static JuiValue take_number(Cursor *cursor) {
-    JuiValue value = blank(jui_type_number);
-    JuiBytes span = take_span(cursor, mantissa_bytes);
-    value.number.scale = take_byte(cursor);
-    if (span.length == mantissa_bytes) {
-        memcpy(&value.number.mantissa, span.bytes, mantissa_bytes);
-    }
-    cursor->bad = cursor->bad || value.number.scale > jui_data_scale_cap;
-    return value;
-}
-
-static JuiValue node_value(const JuiData *data, uint32_t node) {
+JuiValue value_of_node(const JuiData *data, uint32_t node) {
     JuiKind kind = jui_data_kind(data, node);
-    JuiValue value = blank(jui_type_absent);
+    JuiValue value = value_blank(jui_type_null);
     value.node = node;
-    if (kind == jui_kind_null) {
-        value.type = jui_type_null;
-    } else if (kind == jui_kind_bool) {
+    if (kind == jui_kind_bool) {
         value.type = jui_type_bool;
         value.flag = jui_data_flag(data, node);
     } else if (kind == jui_kind_number) {
@@ -76,7 +29,7 @@ static JuiValue node_value(const JuiData *data, uint32_t node) {
     } else if (kind == jui_kind_string) {
         value.type = jui_type_string;
         value.text = jui_data_text(data, node);
-    } else if (kind != jui_kind_absent) {
+    } else if (kind == jui_kind_object || kind == jui_kind_array) {
         value.type = jui_type_node;
     }
     return value;
@@ -91,159 +44,133 @@ static JuiExprStatus push(JuiExpr *expr, JuiValue value) {
     return jui_expr_ok;
 }
 
-static JuiExprStatus settle(JuiExpr *expr) {
-    while (expr->depth > 0) {
-        const JuiExprFrame *frame = &expr->frames[expr->depth - 1];
-        if (expr->stack_used - frame->base < frame->arguments) {
-            return jui_expr_ok;
-        }
-        JuiValue result = blank(jui_type_absent);
-        JuiExprStatus status = functions_apply(expr, frame, &result);
-        if (status != jui_expr_ok) {
-            return status;
-        }
-        expr->stack_used = frame->base;
-        expr->depth--;
-        status = push(expr, result);
-        if (status != jui_expr_ok) {
-            return status;
-        }
-    }
-    return jui_expr_ok;
+static JuiBytes pool_text(const Step *step) {
+    JuiBytes text = {step->input->program.bytes + step->instruction.offset, step->instruction.length};
+    return text;
 }
 
-static JuiExprStatus open_frame(JuiExpr *expr, uint32_t function, uint32_t arguments) {
-    if (expr->depth >= jui_expr_depth_cap) {
-        return jui_expr_recursion_limit;
-    }
-    JuiExprFrame *frame = &expr->frames[expr->depth];
-    frame->function = function;
-    frame->arguments = arguments;
-    frame->base = expr->stack_used;
-    expr->depth++;
-    return settle(expr);
-}
-
-static JuiValue literal(uint32_t opcode, Cursor *cursor, const JuiExprInput *input) {
-    JuiValue value = blank(jui_type_absent);
-    if (opcode == jui_op_null || opcode == jui_op_true || opcode == jui_op_false) {
-        value.type = opcode == jui_op_null ? jui_type_null : jui_type_bool;
-        value.flag = opcode == jui_op_true;
-    } else if (opcode == jui_op_number) {
-        value = take_number(cursor);
-    } else if (opcode == jui_op_string) {
-        value.type = jui_type_string;
-        value.text = take_span(cursor, take_word(cursor));
-    } else if (opcode == jui_op_path) {
-        JuiBytes path = take_span(cursor, take_word(cursor));
-        value = node_value(input->data, jui_data_find(input->data, input->context, path));
-    } else if (opcode != jui_op_absent) {
-        cursor->bad = true;
+static JuiValue number_value(const Step *step) {
+    double number = 0;
+    JuiValue value = value_blank(jui_type_number);
+    memcpy(&number, step->input->program.bytes + step->instruction.offset, sizeof number);
+    if (!jui_number_from_double(number, &value.number)) {
+        value = value_blank(jui_type_null);
     }
     return value;
 }
 
-static JuiExprStatus step(JuiExpr *expr, Cursor *cursor, const JuiExprInput *input) {
-    uint32_t opcode = take_byte(cursor);
-    if (opcode == jui_op_call) {
-        uint32_t function = take_byte(cursor);
-        return open_frame(expr, function, take_byte(cursor));
+static JuiValue path_value(const Step *step) {
+    const JuiExprInput *input = step->input;
+    uint32_t node = jui_data_find(input->data, input->context, pool_text(step));
+    return node == jui_data_none ? value_blank(jui_type_null) : value_of_node(input->data, node);
+}
+
+static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
+    if (count > expr->stack_used || count > jui_expr_member_cap - expr->member_used) {
+        return count > expr->stack_used ? jui_expr_invalid : jui_expr_full;
     }
-    if (opcode == jui_op_concat) {
-        return open_frame(expr, function_concat, take_byte(cursor));
+    JuiValue value = value_blank(type);
+    value.first = expr->member_used;
+    value.count = count;
+    expr->stack_used -= count;
+    memcpy(&expr->members[expr->member_used], &expr->stack[expr->stack_used], count * sizeof expr->stack[0]);
+    expr->member_used += count;
+    return push(expr, value);
+}
+
+static JuiValue flag_value(bool flag) {
+    JuiValue value = value_blank(jui_type_bool);
+    value.flag = flag;
+    return value;
+}
+
+static JuiValue constant(const Step *step) {
+    JuiValue value = value_blank(jui_type_null);
+    switch (step->instruction.code) {
+    case records_op_true:
+    case records_op_false: return flag_value(step->instruction.code == records_op_true);
+    case records_op_number: return number_value(step);
+    case records_op_string:
+        value.type = jui_type_string;
+        value.text = pool_text(step);
+        return value;
+    case records_op_path: return path_value(step);
+    case records_op_component:
+        value.type = jui_type_component;
+        value.node = step->instruction.index;
+        return value;
+    default: return value;
     }
-    JuiValue value = literal(opcode, cursor, input);
-    JuiExprStatus status = cursor->bad ? jui_expr_invalid : push(expr, value);
-    return status == jui_expr_ok ? settle(expr) : status;
+}
+
+static JuiValue pop(JuiExpr *expr) {
+    if (expr->stack_used == 0) {
+        return value_blank(jui_type_absent);
+    }
+    expr->stack_used--;
+    return expr->stack[expr->stack_used];
+}
+
+static JuiExprStatus index_step(const Step *step) {
+    JuiValue offset = pop(step->expr);
+    JuiValue value = value_blank(jui_type_number);
+    int64_t position = step->input->index;
+    value.number.mantissa = position + jui_expr_integer(offset);
+    return push(step->expr, value);
+}
+
+static JuiExprStatus call_step(const Step *step) {
+    JuiValue arguments = pop(step->expr);
+    JuiValue result = value_blank(jui_type_null);
+    JuiExprStatus status = functions_call(step->expr, pool_text(step), arguments, &result);
+    return status == jui_expr_ok ? push(step->expr, result) : status;
+}
+
+static JuiExprStatus concat_step(const Step *step) {
+    JuiValue result = value_blank(jui_type_null);
+    JuiExprStatus status = functions_concat(step->expr, step->instruction.count, &result);
+    return status == jui_expr_ok ? push(step->expr, result) : status;
+}
+
+static JuiExprStatus run(const Step *step) {
+    switch (step->instruction.code) {
+    case records_op_list: return gather(step->expr, jui_type_list, step->instruction.count);
+    case records_op_object: return gather(step->expr, jui_type_object, step->instruction.count + step->instruction.count);
+    case records_op_call: return call_step(step);
+    case records_op_index: return index_step(step);
+    case records_op_concat: return concat_step(step);
+    default: return push(step->expr, constant(step));
+    }
 }
 
 JuiExprStatus jui_expr_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
-    Cursor cursor = {input.code, 0, false};
+    Step step = {expr, &input, {0, 0, 0, 0, 0}};
     JuiExprStatus status = jui_expr_ok;
     expr->stack_used = 0;
-    expr->depth = 0;
+    expr->member_used = 0;
     expr->scratch_used = 0;
-    *result = blank(jui_type_absent);
-    while (status == jui_expr_ok && cursor.offset < input.code.length) {
-        status = step(expr, &cursor, &input);
+    *result = value_blank(jui_type_absent);
+    if (!records_program_check(input.program.bytes, input.program.length, false)) {
+        return jui_expr_invalid;
     }
-    if (status == jui_expr_ok && (cursor.bad || expr->depth != 0 || expr->stack_used != 1)) {
-        status = jui_expr_invalid;
+    for (uint32_t i = 0; status == jui_expr_ok && records_program_op(input.program.bytes, input.program.length, i, &step.instruction); i++) {
+        status = run(&step);
     }
-    if (status == jui_expr_ok) {
+    if (status == jui_expr_ok && expr->stack_used == 1) {
         *result = expr->stack[0];
     }
-    return status;
+    return status == jui_expr_ok && expr->stack_used != 1 ? jui_expr_invalid : status;
 }
 
-static const int32_t bit_values[] = {
-    1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152,
-    4194304, 8388608, 16777216, 33554432, 67108864, 134217728, 268435456, 536870912, 1073741824,
-};
-
-static int32_t narrowed(int64_t value) {
-    if (value >= integer_limit || value <= -integer_limit) {
-        return value < 0 ? -integer_limit : integer_limit;
-    }
-    int64_t magnitude = value < 0 ? -value : value;
-    int32_t result = 0;
-    for (uint32_t bit = 0; bit < sizeof bit_values / sizeof bit_values[0]; bit++) {
-        if ((magnitude >> bit & 1) != 0) {
-            result += bit_values[bit];
+bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path) {
+    RecordsOp instruction = {0, 0, 0, 0, 0};
+    while (records_program_op(program.bytes, program.length, *position, &instruction)) {
+        *position += 1;
+        if (instruction.code == records_op_path) {
+            path->bytes = program.bytes + instruction.offset;
+            path->length = instruction.length;
+            return true;
         }
     }
-    return value < 0 ? -result : result;
-}
-
-static int64_t rounded_whole(JuiNumber number) {
-    while (number.scale > 0) {
-        int64_t remainder = number.mantissa % jui_number_base;
-        number.mantissa /= jui_number_base;
-        number.scale--;
-        if (number.scale == 0 && (remainder >= half_base || remainder <= -half_base)) {
-            number.mantissa += remainder > 0 ? 1 : -1;
-        }
-    }
-    return number.mantissa;
-}
-
-int32_t jui_expr_integer(JuiValue value) {
-    if (value.type == jui_type_bool) {
-        return value.flag ? 1 : 0;
-    }
-    if (value.type != jui_type_number || value.number.scale > jui_data_scale_cap) {
-        return 0;
-    }
-    return narrowed(rounded_whole(value.number));
-}
-
-static uint32_t operand_bytes(uint32_t opcode, Cursor *cursor) {
-    if (opcode == jui_op_number) {
-        return mantissa_bytes + 1;
-    }
-    if (opcode == jui_op_call) {
-        return call_operand_bytes;
-    }
-    if (opcode == jui_op_concat) {
-        return 1;
-    }
-    if (opcode == jui_op_string) {
-        return take_word(cursor);
-    }
-    return 0;
-}
-
-bool jui_expr_next_path(JuiBytes code, uint32_t *offset, JuiBytes *path) {
-    Cursor cursor = {code, *offset, false};
-    while (!cursor.bad && cursor.offset < code.length) {
-        uint32_t opcode = take_byte(&cursor);
-        if (opcode == jui_op_path) {
-            *path = take_span(&cursor, take_word(&cursor));
-            *offset = cursor.offset;
-            return !cursor.bad;
-        }
-        take_span(&cursor, operand_bytes(opcode, &cursor));
-    }
-    *offset = code.length;
     return false;
 }

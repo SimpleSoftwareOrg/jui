@@ -4,14 +4,17 @@ c_library(
     name = "tables",
     srcs = [
         "src/block.c",
+        "src/fields.c",
         "src/rows.c",
         "src/surface.c",
     ],
     headers = ["tables.h"],
     deps = ["//core/expr:expr"],
     exported_deps = [
+        "//core/arena:arena",
         "//core/data:data",
         "//core/sdk:sdk",
+        "//records:records",
     ],
     visibility = ["PUBLIC"],
 )

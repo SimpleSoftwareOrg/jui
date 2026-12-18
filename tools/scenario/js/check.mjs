@@ -1,0 +1,142 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { decodeRecord, evaluateConstant, loadTable } from './records.mjs';
+import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
+
+export function parseResult(text) {
+  const result = { actions: [], records: [], data: {}, draws: [] };
+  for (const line of text.split('\n')) {
+    const [word, ...rest] = line.split(' ');
+    if (word === 'digest') result.digest = rest[0];
+    else if (word === 'applied') result.applied = { count: Number(rest[0]), refused: Number(rest[2]), first: Number(rest[4]), status: Number(rest[6]) };
+    else if (word === 'frame') result.frameRefused = Number(rest[1]);
+    else if (word === 'action') result.actions.push(Buffer.from(rest[0], 'hex'));
+    else if (word === 'record') result.records.push(Buffer.from(rest[0], 'hex'));
+    else if (word === 'data') result.data[rest[0]] = { kind: rest[1], value: rest[2] };
+    else if (word === 'draw') result.draws.push(rest.join(' '));
+  }
+  return result;
+}
+
+export function actionMessage(table, names, bytes) {
+  const record = decodeRecord(table, new Uint8Array(bytes));
+  const payload = evaluateConstant(table, record.payload);
+  const action = {
+    name: payload.name,
+    surfaceId: names.surfaces[record.surface] ?? null,
+    sourceComponentId: names.components[record.component]?.componentId ?? null,
+    timestamp: new Date(record.time).toISOString(),
+    context: payload.context ?? {},
+  };
+  if (payload.userMessage !== undefined) action.userMessage = payload.userMessage;
+  return { version: '1.0', action };
+}
+
+function dataValue(entry) {
+  if (!entry || entry.kind === 'absent') return '$absent';
+  if (entry.kind === 'null') return null;
+  if (entry.kind === 'bool') return entry.value === 'true';
+  if (entry.kind === 'number') return Number(entry.value);
+  if (entry.kind === 'string') return entry.value === '-' ? '' : Buffer.from(entry.value, 'hex').toString('utf8');
+  return { $count: Number(entry.value) };
+}
+
+function matches(expected, actual) {
+  if (expected === null || typeof expected !== 'object') return Object.is(expected, actual) || expected === actual;
+  if (actual === null || typeof actual !== 'object') return false;
+  if (Array.isArray(expected)) return Array.isArray(actual) && expected.length === actual.length && expected.every((item, index) => matches(item, actual[index]));
+  return Object.entries(expected).every(([key, value]) => matches(value, actual[key]));
+}
+
+export function drawText(line) {
+  const parts = line.split(' ');
+  const hex = parts.at(-1);
+  const text = hex === '-' ? '' : Buffer.from(hex, 'hex').toString('utf8');
+  return `${parts.slice(0, -1).join(' ')} ${JSON.stringify(text)}`;
+}
+
+export class Checker {
+  constructor(options) {
+    Object.assign(this, options);
+    this.failures = [];
+  }
+
+  fail(check, message) {
+    this.failures.push(`${this.name} [${this.matrix}] expect #${check.index} (line ${check.line}): ${message}`);
+  }
+
+  run(check, result) {
+    const expect = check.expect;
+    this.checkApplied(check, result);
+    this.checkActions(check, result);
+    for (const [path, value] of Object.entries(expect.data ?? {})) {
+      const actual = dataValue(result.data[path]);
+      if (!matches(value, actual)) this.fail(check, `data ${path}: expected ${JSON.stringify(value)}, got ${JSON.stringify(actual)}`);
+    }
+    if (expect.digest !== undefined && expect.digest !== result.digest) this.fail(check, `digest: expected ${expect.digest}, got ${result.digest}`);
+    if (expect.golden !== undefined) this.checkGolden(check, result);
+  }
+
+  checkApplied(check, result) {
+    const expected = check.expect.refused ?? 0;
+    if ((result.applied?.refused ?? 0) !== expected) {
+      this.fail(check, `refused records: expected ${expected}, got ${result.applied?.refused} (first: record ${result.applied?.first}, status ${result.applied?.status})`);
+    }
+    if (result.frameRefused !== 0) this.fail(check, `the frame refused ${result.frameRefused} items (a cap was hit)`);
+  }
+
+  checkActions(check, result) {
+    const actual = result.actions.map((bytes) => actionMessage(this.table, this.names, bytes).action);
+    const expected = check.expect.actions ?? [];
+    if (expected.length !== actual.length || !expected.every((item, index) => matches(item, actual[index]))) {
+      this.fail(check, `actions: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    }
+  }
+
+  checkGolden(check, result) {
+    const stem = `${this.name}.${check.expect.golden}`;
+    const listPath = join(this.goldens, `${stem}.${this.density}.list`);
+    const imagePath = join(this.goldens, `${stem}.${this.matrix}.png`);
+    const actualImage = readPpm(readFileSync(join(this.out, `check-${check.index}.ppm`)));
+    const actualList = result.draws.map(drawText).join('\n') + '\n';
+    if (this.update) {
+      mkdirSync(this.goldens, { recursive: true });
+      writeFileSync(listPath, actualList);
+      writeFileSync(imagePath, encodePng(actualImage));
+      return;
+    }
+    this.compareList(check, listPath, actualList);
+    this.compareImage(check, imagePath, actualImage, stem);
+  }
+
+  compareList(check, listPath, actualList) {
+    if (!existsSync(listPath)) {
+      this.fail(check, `no golden ${listPath} (run with UPDATE=1 to write it)`);
+      return;
+    }
+    const expected = readFileSync(listPath, 'utf8').split('\n');
+    const actual = actualList.split('\n');
+    const first = expected.findIndex((line, index) => line !== actual[index]);
+    const index = first >= 0 ? first : expected.length < actual.length ? expected.length : -1;
+    if (index >= 0) {
+      this.fail(check, `display list differs at record ${index + 1}:\n    expected: ${expected[index] ?? '(end)'}\n    actual:   ${actual[index] ?? '(end)'}`);
+    }
+  }
+
+  compareImage(check, imagePath, actualImage, stem) {
+    if (!existsSync(imagePath)) {
+      this.fail(check, `no golden ${imagePath} (run with UPDATE=1 to write it)`);
+      return;
+    }
+    const expectedImage = decodePng(readFileSync(imagePath));
+    const diff = diffImage(expectedImage, actualImage);
+    const sized = expectedImage.width === actualImage.width && expectedImage.height === actualImage.height;
+    if (sized && diff.largest <= this.tolerance) return;
+    const base = join(this.out, `${stem}.${this.matrix}`);
+    writeFileSync(`${base}.expected.png`, encodePng(expectedImage));
+    writeFileSync(`${base}.actual.png`, encodePng(actualImage));
+    writeFileSync(`${base}.diff.png`, encodePng(diff.image));
+    this.fail(check, `image differs in ${diff.differing} pixels (largest channel difference ${diff.largest}); see ${base}.{expected,actual,diff}.png`);
+  }
+}
+

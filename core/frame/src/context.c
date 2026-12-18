@@ -26,9 +26,10 @@ JuiValue context_eval(uint32_t node, uint32_t slot) {
     if (!context_node(node)) {
         return value;
     }
-    JuiExprInput input = {jui_component_slot(&active_engine->tables, active_engine->frame.row[node], slot), &active_engine->data,
-                          active_engine->frame.context[node]};
-    if (input.code.length == 0 || jui_expr_eval(&active_engine->expr, input, &value) != jui_expr_ok) {
+    uint32_t item = active_engine->frame.item[node];
+    JuiExprInput input = {jui_component_field(&active_engine->tables, active_engine->frame.row[node], slot), &active_engine->data,
+                          active_engine->frame.context[node], item == jui_row_none ? 0 : item};
+    if (input.program.length == 0 || jui_expr_eval(&active_engine->expr, input, &value) != jui_expr_ok) {
         memset(&value, 0, sizeof value);
     }
     return value;

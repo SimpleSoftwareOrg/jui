@@ -1,0 +1,134 @@
+# Scenarios
+
+*Ticket #124 · decision J20*
+
+A scenario is one A2UI session written down: the messages an agent sends, the input a user gives, and what must come out. The same
+file runs natively in CI (`tools/scenario/run.sh`: records into the render core, the CPU rasteriser for images) and in headless Chrome
+(the web lane's `platform/web/scenario.html`). Every Basic component has scenarios for its states and its actions in
+[`scenarios/basic`](../scenarios/basic).
+
+## The file
+
+`scenarios/<group>/<name>.jsonl`: one JSON value per line, run top to bottom. Empty lines and lines starting with `//` are skipped.
+
+| Line | Meaning |
+|---|---|
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent |
+| `{"agent": "start"}` | the demo agent's first messages for its screen |
+| `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails) |
+| `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`) |
+| `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
+| `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps) |
+| `{"pointer": [phase, x, y]}` | `down`, `up`, `move` or `cancel` at CSS pixels |
+| `{"scroll": [x, y, delta]}` | a wheel at x, y: `delta` CSS pixels down (negative: up) |
+| `{"key": "Tab"}`, `{"key": ["a", "control"]}` | a key press with modifiers (`shift`, `control`, `alt`, `meta`); names below |
+| `{"type": "text"}` | committed text (typing, IME result, paste) |
+| `{"tap": "componentId"}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as laid out now; `item` picks one instance of a template |
+| `{"expect": {...}}` | a check: draws a frame, then compares (below) |
+
+Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record. Keys: `Enter`,
+`Escape`, `Backspace`, `Tab`, `Space`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`,
+`ArrowDown`, the letters and the digits; they become USB HID usages as the records format says ([records.md](records.md)).
+
+### Expectations
+
+All keys are optional; `{"expect": {}}` still checks the defaults.
+
+| Key | Checks |
+|---|---|
+| `actions` | the A2UI `action` messages sent since the last check, in order, each matched as a subset of `{name, surfaceId, sourceComponentId, timestamp, context, userMessage}`. Missing means none |
+| `data` | `{"/json/pointer": value}` in the data model of the shown surface; `"$absent"` for a missing value, `{"$count": n}` for an object or array of n members |
+| `refused` | how many records the core refused since the last check (default 0: any refused record fails the check) |
+| `digest` | the display-list digest, 16 hex digits (`jui_web_digest` in the browser) |
+| `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
+
+A frame that hits a cap (`frame.refused`) always fails the check.
+
+## Goldens
+
+Next to the scenarios, in `goldens/`. The display list is text, one draw per line (`kind x y width height style clip "text"`), the same
+for every mode (light, dark) of one theme family and density, so a review sees what moved. The image is a PNG of the CPU rasteriser (`render/raster`) per
+matrix entry; `TOLERANCE` sets the largest channel difference allowed (default 0: the rasteriser is deterministic on x86-64).
+
+`UPDATE=1 tools/scenario/run.sh [files]` writes the goldens instead of comparing them; look at every image before committing it.
+
+## A failure
+
+The report names the scenario, the theme, the expectation and its line, and says what differs:
+
+```
+FAIL scenarios/basic/button.jsonl (6 checks)
+  button [ant-light-comfortable] expect #0 (line 7): display list differs at record 1:
+    expected: 1 0 0 78 80 1539 0 ""
+    actual:   1 0 0 78 80 3 0 ""
+  button [ant-light-comfortable] expect #0 (line 7): image differs in 332 pixels (largest channel difference 208); see .../button.variants.ant-light-comfortable.{expected,actual,diff}.png
+  button [ant-light-comfortable] expect #1 (line 9): actions: expected [...], got [...]
+```
+
+The diff image marks differing pixels red over a faded copy of the actual one. CI uploads the output directory (`failed-linux`).
+
+## Running it
+
+```sh
+tools/scenario/run.sh                           # every scenario under scenarios/
+tools/scenario/run.sh scenarios/basic/list.jsonl
+UPDATE=1 tools/scenario/run.sh scenarios/basic/list.jsonl
+tools/scenario/tests/self_test.sh               # a wrong scenario fails with the report above
+```
+
+`RUNNER` names a runner binary (default: Buck2 builds `//tools/scenario:runner` for `linux_release`), `OUT` the output directory
+(default `buck-out/scenarios`). CI runs both scripts in the `build linux` job.
+
+## How it runs
+
+1. `tools/scenario/js/compile.mjs` turns the file into steps: batches of binary records, taps and checks. It reads the record layouts
+   from [`records/records.tsv`](../records/records.tsv), so it cannot drift from the C header.
+2. `tools/scenario/runner` (C, `//tools/scenario:runner`) applies the records to the render core, lays out a frame at each tap and check,
+   and writes per check the digest, the outbox (action records), the data values asked for, the display list and, for a golden, the
+   image: the display list through the skin (`core/skin`) into a `render_list`, rasterised in strips.
+3. `tools/scenario/js/check.mjs` turns action records back into A2UI `action` messages and compares everything.
+4. Every run is also a replay test (#26): the runner records the session in a replay log (`core/replay`) while it runs, then replays
+   the log into a fresh core and stops with the first frame whose digest differs. It writes the log as `replay.log` beside the checks.
+
+## Replay logs
+
+`core/replay` keeps what the core cannot read again by itself, in a 64 KiB ring that drops the oldest entries when full:
+
+- a header: format, build hash (records layout hash xor SDK ABI hash), the hash of each catalog slot, the face hashes of the fonts
+  in use (set by the text host through `jui_replay_set_font`), entry and dropped counts;
+- every input record (pointer, key, text, viewport, frame: the only way time, locale and input reach the core) in full;
+- per protocol message, its message number and the sequence range of its records, not the records: the agent's session keeps those;
+- per frame, the display-list digest and whether a surface was created or deleted or an action left since the last frame. These are
+  the snapshot points: a replay restarts at the newest surface or action boundary it holds the protocol messages for.
+
+Entries are 8-byte aligned: `{kind, length}` then the bytes. `jui_replay_export` writes header plus entries oldest first;
+`jui_replay_next` walks them. The web driver keeps one ring per core (`jui_core_replay`).
+
+**Stand-ins until other tickets land**, each replaced without changing a scenario:
+
+- A2UI to records is the JavaScript compiler above until the protocol binary (#94) exists; then the runner feeds the JSON lines to it.
+  It knows only `${/path}` templates in `formatString`.
+- Text in the images is a box per character from the core's stub metrics (`core/host`) until fonts and glyphs (#18, #105) are wired in;
+  icons are a dot until `icons/` is. The goldens change once when they land.
+- The skin (`core/skin`) maps the SDK's boxes to theme tokens; it is the core lane's interim Ant skin.
+
+## The demo agent
+
+[`demo/agent`](../demo/agent) is a small A2UI agent with two screens: `till` (product tiles, cart lines, total, Clear and Pay, modelled
+on a venue's point of sale) and `gallery` (every Basic component in its variants and data states, the last action it received shown at
+the top). `till.jsonl` and `gallery.jsonl` there are their first messages (`node demo/agent/server.mjs --dump till`). The server:
+
+```sh
+node demo/agent/server.mjs --port 8040      # GET /till.jsonl or /gallery.jsonl starts a session; POST /till/actions answers an action
+node demo/agent/server.mjs --stdio till     # the messages on stdout, then one answer per action line read on stdin
+```
+
+Answers are A2UI JSONL. The HTTP side allows any origin and sends `Cross-Origin-Resource-Policy: cross-origin`, so an isolated page
+can read it. Theme and density are the renderer's choice, not the agent's: the drivers pick a `theme/matrix.json` entry.
+`scenarios/demo` drives both screens, the agent's answers included.
+
+## In the browser
+
+The web lane's runner (`platform/web/scenario.html`, `tests/scenario_run.mjs`) runs the same files on SwiftShader: messages through the
+protocol worker, input lines as platform records, a `tap` through the core's layout, checks against `actions`, `data` and `digest`, and
+images against its own WebGPU goldens.

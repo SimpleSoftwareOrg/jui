@@ -57,6 +57,17 @@ jobs:
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/out/$TARGET.err" | head -n 200 || true; fi
           echo "::notice title=metrics::target=$TARGET build=$((SECONDS - start))s exit=$code"
           exit "$code"
+      - name: The render core and the packages read binary records only (core/tests/records_only.sh, #95)
+        if: matrix.target != 'android'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
+      - name: A2UI scenarios natively (tools/scenario, docs/scenarios.md)
+        if: matrix.target == 'linux'
+        run: |
+          runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/out/linux.linux_release.listing")"
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/run.sh
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh
       - name: Web driver in headless Chrome on SwiftShader (platform/web/tests)
         if: matrix.target == 'wasm32'
         env:

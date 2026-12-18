@@ -1,0 +1,46 @@
+#ifndef JUI_TOOLS_SCENARIO_SRC_RUNNER_H
+#define JUI_TOOLS_SCENARIO_SRC_RUNNER_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+
+#include "core/engine/engine.h"
+
+enum {
+    step_records = 1,
+    step_check = 2,
+    step_tap = 3,
+    check_raster = 1,
+    step_header_bytes = 8,
+    step_align = 8,
+    steps_capacity = 1048576,
+    path_capacity = 512
+};
+
+typedef struct {
+    const char *directory;
+    uint32_t index;
+    uint32_t flags;
+    JuiBytes paths;
+} Check;
+
+typedef struct {
+    uint32_t applied;
+    uint32_t refused;
+    uint32_t first_refused;
+    uint32_t first_status;
+} Applied;
+
+bool runner_dump(FILE *file, const JuiEngine *engine, const Applied *applied, JuiBytes paths);
+bool runner_raster(const JuiEngine *engine, const char *path);
+bool runner_tap(uint32_t slot, uint32_t item);
+bool runner_save(const char *directory, const char *name, JuiBytes bytes);
+JuiEngine *session_engine(void);
+void session_start(void);
+JuiApplyStatus session_apply(JuiBytes record);
+void session_frame(void);
+bool session_verify(JuiBytes steps, const char *directory);
+bool runner_hex(FILE *file, const uint8_t *bytes, uint32_t length);
+
+#endif

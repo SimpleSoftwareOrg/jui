@@ -8,8 +8,8 @@ enum {
     word_bits = 32
 };
 
-static const uint32_t digest_basis = 2166136261;
-static const uint32_t digest_prime = 16777619;
+static const uint64_t digest_basis = 14695981039346656037u;
+static const uint64_t digest_prime = 1099511628211u;
 
 void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     JuiRect rect = {point, size};
@@ -75,14 +75,14 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     frame->a11y_count++;
 }
 
-static uint32_t mix(uint32_t hash, uint32_t word) {
+static uint64_t mix(uint64_t hash, uint32_t word) {
     for (uint32_t shift = 0; shift < word_bits; shift += byte_bits) {
         hash = (hash ^ (word >> shift & byte_mask)) * digest_prime;
     }
     return hash;
 }
 
-static uint32_t mix_draw(uint32_t hash, const JuiDraw *draw) {
+static uint64_t mix_draw(uint64_t hash, const JuiDraw *draw) {
     hash = mix(hash, draw->kind);
     hash = mix(hash, draw->point);
     hash = mix(hash, draw->size);
@@ -91,8 +91,8 @@ static uint32_t mix_draw(uint32_t hash, const JuiDraw *draw) {
     return mix(hash, draw->clip);
 }
 
-uint32_t jui_frame_digest(const JuiFrame *frame) {
-    uint32_t hash = digest_basis;
+uint64_t jui_frame_digest(const JuiFrame *frame) {
+    uint64_t hash = digest_basis;
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         hash = mix_draw(hash, &frame->draws[i]);
     }

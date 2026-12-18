@@ -3,13 +3,21 @@
 #include "format.h"
 
 enum {
-    format_number_arguments = 3,
-    single_argument = 1,
-    grouping_argument = 2
+    pair_width = 2
 };
 
 static const uint8_t word_true[] = "true";
 static const uint8_t word_false[] = "false";
+static const uint8_t name_format_string[] = "formatString";
+static const uint8_t name_format_number[] = "formatNumber";
+static const uint8_t name_required[] = "required";
+static const uint8_t key_value[] = "value";
+static const uint8_t key_decimals[] = "decimals";
+static const uint8_t key_grouping[] = "grouping";
+
+static bool same(JuiBytes text, const uint8_t *word, uint32_t size) {
+    return text.length + 1 == size && memcmp(text.bytes, word, text.length) == 0;
+}
 
 JuiExprStatus jui_expr_text(JuiExpr *expr, JuiValue value, JuiBytes *text) {
     JuiBytes empty = {expr->scratch, 0};
@@ -31,45 +39,55 @@ bool jui_expr_truthy(JuiValue value) {
     case jui_type_bool: return value.flag;
     case jui_type_number: return value.number.mantissa != 0;
     case jui_type_string: return value.text.length > 0;
-    case jui_type_node: return true;
-    default: return false;
+    case jui_type_absent:
+    case jui_type_null: return false;
+    default: return true;
     }
 }
 
 static JuiValue text_value(JuiBytes text) {
-    JuiValue value;
-    memset(&value, 0, sizeof value);
-    value.type = jui_type_string;
+    JuiValue value = value_blank(jui_type_string);
     value.text = text;
     return value;
 }
 
-static JuiExprStatus concat(JuiExpr *expr, const JuiValue *parts, uint32_t count, JuiValue *result) {
+static JuiExprStatus append(JuiExpr *expr, JuiValue part) {
+    JuiBytes text = {0, 0};
+    JuiExprStatus status = jui_expr_text(expr, part, &text);
+    if (status != jui_expr_ok || part.type == jui_type_number || text.length == 0) {
+        return status;
+    }
+    return scratch_put(expr, text.bytes, text.length) ? jui_expr_ok : jui_expr_full;
+}
+
+JuiExprStatus functions_concat(JuiExpr *expr, uint32_t count, JuiValue *result) {
+    if (count > expr->stack_used) {
+        return jui_expr_invalid;
+    }
     uint32_t start = expr->scratch_used;
+    uint32_t base = expr->stack_used - count;
     JuiExprStatus status = jui_expr_ok;
     for (uint32_t i = 0; i < count && status == jui_expr_ok; i++) {
-        JuiBytes text = {0, 0};
-        status = jui_expr_text(expr, parts[i], &text);
-        bool written = parts[i].type == jui_type_number;
-        if (status == jui_expr_ok && text.length > 0 && !written && !scratch_put(expr, text.bytes, text.length)) {
-            status = jui_expr_full;
-        }
+        status = append(expr, expr->stack[base + i]);
     }
+    expr->stack_used = base;
     JuiBytes joined = {expr->scratch + start, expr->scratch_used - start};
     *result = text_value(joined);
     return status;
 }
 
-static bool is_empty(JuiValue value) {
-    return value.type == jui_type_absent || value.type == jui_type_null || (value.type == jui_type_string && value.text.length == 0);
+static JuiValue argument(const JuiExpr *expr, JuiValue arguments, const uint8_t *key, uint32_t size) {
+    for (uint32_t i = 0; arguments.type == jui_type_object && i + 1 < arguments.count; i += pair_width) {
+        const JuiValue *name = &expr->members[arguments.first + i];
+        if (name->type == jui_type_string && same(name->text, key, size)) {
+            return expr->members[arguments.first + i + 1];
+        }
+    }
+    return value_blank(jui_type_absent);
 }
 
-static JuiValue flag_value(bool flag) {
-    JuiValue value;
-    memset(&value, 0, sizeof value);
-    value.type = jui_type_bool;
-    value.flag = flag;
-    return value;
+static bool is_empty(JuiValue value) {
+    return value.type == jui_type_absent || value.type == jui_type_null || (value.type == jui_type_string && value.text.length == 0);
 }
 
 static uint32_t places_of(int32_t wanted) {
@@ -82,46 +100,46 @@ static uint32_t places_of(int32_t wanted) {
     return places;
 }
 
-static NumberStyle number_style(const JuiValue *arguments) {
+static JuiExprStatus number_text(JuiExpr *expr, JuiValue arguments, JuiValue *result) {
+    JuiValue number = argument(expr, arguments, key_value, sizeof key_value);
+    JuiValue decimals = argument(expr, arguments, key_decimals, sizeof key_decimals);
+    JuiValue grouping = argument(expr, arguments, key_grouping, sizeof key_grouping);
     NumberStyle style = {jui_expr_default_decimals, true, true};
-    if (arguments[1].type != jui_type_absent) {
-        style.decimals = places_of(jui_expr_integer(arguments[1]));
-        style.trim = false;
-    }
-    if (arguments[grouping_argument].type != jui_type_absent) {
-        style.grouping = jui_expr_truthy(arguments[grouping_argument]);
-    }
-    return style;
-}
-
-static JuiExprStatus number_text(JuiExpr *expr, const JuiValue *arguments, JuiValue *result) {
-    if (arguments[0].type != jui_type_number) {
+    if (number.type != jui_type_number) {
         return jui_expr_type_error;
     }
+    if (decimals.type != jui_type_absent) {
+        style.decimals = places_of(jui_expr_integer(decimals));
+        style.trim = false;
+    }
+    style.grouping = grouping.type == jui_type_absent || jui_expr_truthy(grouping);
     JuiBytes text = {0, 0};
-    JuiExprStatus status = format_number(expr, arguments[0].number, number_style(arguments), &text);
+    JuiExprStatus status = format_number(expr, number.number, style, &text);
     *result = text_value(text);
     return status;
 }
 
-static uint32_t expected_arguments(uint32_t function) {
-    return function == jui_function_format_number ? format_number_arguments : single_argument;
+static JuiExprStatus string_text(JuiExpr *expr, JuiValue arguments, JuiValue *result) {
+    JuiBytes text = {0, 0};
+    uint32_t start = expr->scratch_used;
+    JuiExprStatus status = append(expr, argument(expr, arguments, key_value, sizeof key_value));
+    text.bytes = expr->scratch + start;
+    text.length = expr->scratch_used - start;
+    *result = text_value(text);
+    return status;
 }
 
-JuiExprStatus functions_apply(JuiExpr *expr, const JuiExprFrame *frame, JuiValue *result) {
-    const JuiValue *arguments = &expr->stack[frame->base];
-    if (frame->function == function_concat) {
-        return concat(expr, arguments, frame->arguments, result);
-    }
-    if (frame->function >= jui_function_count || frame->arguments != expected_arguments(frame->function)) {
-        return jui_expr_invalid;
-    }
-    if (frame->function == jui_function_required) {
-        *result = flag_value(!is_empty(arguments[0]));
+JuiExprStatus functions_call(JuiExpr *expr, JuiBytes name, JuiValue arguments, JuiValue *result) {
+    if (same(name, name_required, sizeof name_required)) {
+        *result = value_blank(jui_type_bool);
+        result->flag = !is_empty(argument(expr, arguments, key_value, sizeof key_value));
         return jui_expr_ok;
     }
-    if (frame->function == jui_function_format_string) {
-        return concat(expr, arguments, 1, result);
+    if (same(name, name_format_number, sizeof name_format_number)) {
+        return number_text(expr, arguments, result);
     }
-    return number_text(expr, arguments, result);
+    if (same(name, name_format_string, sizeof name_format_string)) {
+        return string_text(expr, arguments, result);
+    }
+    return jui_expr_unknown_function;
 }

@@ -1,0 +1,74 @@
+#include "core/components/basic/basic.h"
+
+#define COUNT_OF(array) (sizeof(array) / sizeof((array)[0]))
+
+const char jui_basic_catalog_id[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
+
+static const char *const text_variants[] = {"body", "caption"};
+static const char *const justify_values[] = {"start", "center", "end", "spaceBetween", "spaceAround", "spaceEvenly", "stretch"};
+static const char *const align_values[] = {"start", "center", "end", "stretch"};
+static const char *const direction_values[] = {"vertical", "horizontal"};
+static const char *const axis_values[] = {"horizontal", "vertical"};
+static const char *const button_variants[] = {"default", "primary", "borderless"};
+static const char *const field_variants[] = {"shortText", "longText", "number", "obscured"};
+static const char *const icon_names[] = {
+    "accountCircle", "add", "arrowBack", "arrowForward", "attachFile", "calendarToday", "call", "camera", "check", "close",
+    "delete", "download", "edit", "event", "error", "fastForward", "favorite", "favoriteOff", "folder", "help",
+    "home", "info", "locationOn", "lock", "lockOpen", "mail", "menu", "moreVert", "moreHoriz", "notificationsOff",
+    "notifications", "pause", "payment", "person", "phone", "photo", "play", "print", "refresh", "rewind",
+    "search", "send", "settings", "share", "shoppingCart", "skipNext", "skipPrevious", "star", "starHalf", "starOff",
+    "stop", "upload", "visibility", "visibilityOff", "volumeDown", "volumeMute", "volumeOff", "volumeUp", "warning",
+};
+
+static const JuiBasicProperty text_properties[] = {
+    {"text", jui_basic_text_text, 0, 0},
+    {"variant", jui_basic_text_variant, text_variants, COUNT_OF(text_variants)},
+};
+
+static const JuiBasicProperty stack_properties[] = {
+    {"justify", jui_basic_stack_justify, justify_values, COUNT_OF(justify_values)},
+    {"align", jui_basic_stack_align, align_values, COUNT_OF(align_values)},
+};
+
+static const JuiBasicProperty list_properties[] = {
+    {"direction", jui_basic_list_direction, direction_values, COUNT_OF(direction_values)},
+    {"align", jui_basic_list_align, align_values, COUNT_OF(align_values)},
+};
+
+static const JuiBasicProperty divider_properties[] = {
+    {"axis", jui_basic_divider_axis, axis_values, COUNT_OF(axis_values)},
+};
+
+static const JuiBasicProperty button_properties[] = {
+    {"variant", jui_basic_button_variant, button_variants, COUNT_OF(button_variants)},
+    {"action", jui_basic_button_action, 0, 0},
+};
+
+static const JuiBasicProperty field_properties[] = {
+    {"label", jui_basic_field_label, 0, 0},
+    {"value", jui_basic_field_value, 0, 0},
+    {"placeholder", jui_basic_field_placeholder, 0, 0},
+    {"variant", jui_basic_field_variant, field_variants, COUNT_OF(field_variants)},
+};
+
+static const JuiBasicProperty check_properties[] = {
+    {"label", jui_basic_check_label, 0, 0},
+    {"value", jui_basic_check_value, 0, 0},
+};
+
+static const JuiBasicProperty icon_properties[] = {
+    {"name", jui_basic_icon_name, icon_names, COUNT_OF(icon_names)},
+};
+
+const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
+    [jui_basic_text] = {"Text", text_properties, COUNT_OF(text_properties)},
+    [jui_basic_row] = {"Row", stack_properties, COUNT_OF(stack_properties)},
+    [jui_basic_column] = {"Column", stack_properties, COUNT_OF(stack_properties)},
+    [jui_basic_list] = {"List", list_properties, COUNT_OF(list_properties)},
+    [jui_basic_card] = {"Card", 0, 0},
+    [jui_basic_divider] = {"Divider", divider_properties, COUNT_OF(divider_properties)},
+    [jui_basic_button] = {"Button", button_properties, COUNT_OF(button_properties)},
+    [jui_basic_text_field] = {"TextField", field_properties, COUNT_OF(field_properties)},
+    [jui_basic_check_box] = {"CheckBox", check_properties, COUNT_OF(check_properties)},
+    [jui_basic_icon] = {"Icon", icon_properties, COUNT_OF(icon_properties)},
+};
