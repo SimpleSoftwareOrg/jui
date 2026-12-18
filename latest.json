@@ -1,5 +1,5 @@
 {
-  "commit": "58340a8f6766d8d7a64f090be87e30f00213c162",
+  "commit": "2f7ea0c742bb99b3cdcf160b6fafa160445141e3",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -9,6 +9,13 @@
       "stripped_bytes": 3728,
       "gz_bytes": 1244,
       "br_bytes": 1111
+    },
+    "fonts": {
+      "icons_br_bytes": 3959,
+      "noto_sans_regular_latin_cyrillic_br_bytes": 29667,
+      "noto_sans_semibold_latin_cyrillic_br_bytes": 30332,
+      "roboto_medium_latin_cyrillic_br_bytes": 34695,
+      "roboto_regular_latin_cyrillic_br_bytes": 33686
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
