@@ -10,3 +10,6 @@ buck-out/
 /timeout-*
 /oom-*
 /slow-unit-*
+/prototypes/shaders/out/
+/prototypes/shaders/.cache/
+/prototypes/vksc/work/
