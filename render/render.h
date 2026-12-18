@@ -12,7 +12,7 @@ enum render_constants {
     render_colour_size = 4
 };
 
-enum render_kind { render_kind_box = 0, render_kind_shadow = 1, render_kind_glyph = 2 };
+enum render_kind { render_kind_box = 0, render_kind_shadow = 1, render_kind_glyph = 2, render_kind_image = 3 };
 
 enum render_slot {
     render_left = 0,
@@ -78,6 +78,12 @@ struct render_glyph_style {
     struct render_colour colour;
 };
 
+struct render_image_style {
+    struct render_area texels;
+    int32_t radii[render_corner_count];
+    uint8_t opacity;
+};
+
 struct render_surface {
     uint32_t width;
     uint32_t height;
@@ -109,6 +115,7 @@ struct render_area render_area_meet(const struct render_area *first, const struc
 bool render_list_box(struct render_list *list, const struct render_area *area, const struct render_box_style *style);
 bool render_list_shadow(struct render_list *list, const struct render_area *area, const struct render_shadow_style *style);
 bool render_list_glyph(struct render_list *list, const struct render_area *area, const struct render_glyph_style *style);
+bool render_list_image(struct render_list *list, const struct render_area *area, const struct render_image_style *style);
 uint64_t render_digest(uint64_t digest, const uint8_t *bytes, size_t count);
 uint64_t render_list_digest(const struct render_list *list);
 

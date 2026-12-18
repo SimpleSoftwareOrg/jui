@@ -5,6 +5,7 @@ static const uint64_t digest_prime = 1099511628211u;
 static const float subpixel_scale = 1.0f / (float)render_subpixels;
 static const int32_t shadow_reach = 3;
 static const int32_t halves = 2;
+static const uint8_t opaque = 255;
 
 static float pixels_of(int32_t subpixels) {
     return (float)subpixels * subpixel_scale;
@@ -164,6 +165,25 @@ bool render_list_glyph(struct render_list *list, const struct render_area *area,
     set_params(instance->params, render_kind_glyph, 0.0f, pixels_of(style->range));
     set_colour(instance->fill, style->colour);
     set_colour(instance->edge, style->colour);
+    return true;
+}
+
+bool render_list_image(struct render_list *list, const struct render_area *area, const struct render_image_style *style) {
+    if (list->surface.atlas_width == 0 || list->surface.atlas_height == 0) {
+        return false;
+    }
+    struct render_instance *instance = next_instance(list, area);
+    if (instance == NULL) {
+        return false;
+    }
+    for (uint32_t index = 0; index < render_corner_count; index++) {
+        instance->radii[index] = clamped_radius(style->radii[index], area);
+    }
+    const struct render_colour tint = {opaque, opaque, opaque, style->opacity};
+    set_texture_rect(instance->extra, &style->texels, &list->surface);
+    set_params(instance->params, render_kind_image, 0.0f, 0.0f);
+    set_colour(instance->fill, tint);
+    set_colour(instance->edge, tint);
     return true;
 }
 

@@ -9,22 +9,36 @@ static bool side_allowed(int32_t side) {
     return side >= text_atlas_side_least && side <= text_atlas_side_most && (side & (side - 1)) == 0;
 }
 
+static void forget_glyphs(struct text_atlas *atlas) {
+    for (uint32_t slot = 0; slot < text_atlas_glyph_capacity; slot++) {
+        atlas->glyphs[slot] = (struct text_atlas_glyph){.state = text_atlas_free};
+    }
+    atlas_rebuild_index(atlas);
+    atlas_open_shelves(atlas);
+}
+
+struct render_area text_atlas_reserve(struct text_atlas *atlas, int32_t rows) {
+    int32_t most = atlas->side - text_atlas_side_least;
+    int32_t kept = rows < 0 ? 0 : (rows > most ? most : rows);
+    atlas->rows = atlas->side - kept;
+    forget_glyphs(atlas);
+    struct render_area band = {0, atlas->rows, atlas->side, kept};
+    return band;
+}
+
 bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side) {
     if (texels == NULL || !side_allowed(side)) {
         return false;
     }
     atlas->texels = texels;
     atlas->side = side;
+    atlas->rows = side;
     for (size_t index = 0; index < (size_t)side * (size_t)side * text_atlas_texel_bytes; index++) {
         atlas->texels[index] = 0;
     }
-    for (uint32_t slot = 0; slot < text_atlas_glyph_capacity; slot++) {
-        atlas->glyphs[slot] = (struct text_atlas_glyph){.state = text_atlas_free};
-    }
-    atlas_rebuild_index(atlas);
+    forget_glyphs(atlas);
     atlas->dirty = (struct render_area){0, 0, side, side};
     atlas->face_count = 0;
-    atlas_open_shelves(atlas);
     atlas->frame = 0;
     atlas->evictions = 0;
     return true;

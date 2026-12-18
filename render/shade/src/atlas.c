@@ -47,8 +47,26 @@ static float median_of_three(float red, float green, float blue) {
     return low > upper ? low : upper;
 }
 
+static bool usable(const struct render_atlas *atlas) {
+    return atlas != NULL && atlas->texels != NULL && atlas->width > 0 && atlas->height > 0;
+}
+
+void shade_texel(const struct render_atlas *atlas, struct shade_point texture_point, float *colour) {
+    for (uint32_t index = 0; index < texel_bytes; index++) {
+        colour[index] = 0.0f;
+    }
+    if (!usable(atlas)) {
+        return;
+    }
+    struct texel_axis across = axis_of(texture_point.across, atlas->width);
+    struct texel_axis down = axis_of(texture_point.down, atlas->height);
+    for (uint32_t index = 0; index < texel_bytes; index++) {
+        colour[index] = filtered(atlas, across, down, index);
+    }
+}
+
 float shade_glyph_distance(const struct render_atlas *atlas, struct shade_point texture_point) {
-    if (atlas == NULL || atlas->texels == NULL || atlas->width == 0 || atlas->height == 0) {
+    if (!usable(atlas)) {
         return 0.0f;
     }
     struct texel_axis across = axis_of(texture_point.across, atlas->width);

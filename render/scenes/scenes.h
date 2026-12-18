@@ -16,6 +16,7 @@ enum scenes_name {
     scenes_shadows,
     scenes_field_glyphs,
     scenes_fractional,
+    scenes_images,
     scenes_count
 };
 

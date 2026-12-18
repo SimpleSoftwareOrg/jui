@@ -129,6 +129,15 @@ static bool fractional(struct render_list *list) {
     return background(list) && render_list_box(list, &thin, &style);
 }
 
+static bool images(struct render_list *list) {
+    struct render_image_style rounded = {{0, 0, scenes_atlas_size, scenes_atlas_size}, {pixels(12), pixels(12), pixels(12), pixels(12)}, 255};
+    struct render_image_style faded = {{8, 8, 48, 48}, {0, 0, 0, 0}, 128};
+    struct render_area first = area_of(8, 8, 64, 64);
+    struct render_area second = area_of(80, 12, 40, 56);
+    return background(list) && filled(list, area_of(76, 8, 48, 32), 0, primary) && render_list_image(list, &first, &rounded) &&
+           render_list_image(list, &second, &faded);
+}
+
 static const struct scene_entry entries[scenes_count] = {
     {"button_primary", 120, 64, button_primary},
     {"button_default", 120, 64, button_default},
@@ -142,6 +151,7 @@ static const struct scene_entry entries[scenes_count] = {
     {"shadows", 192, 104, shadows},
     {"field_glyphs", 104, 80, field_glyphs},
     {"fractional", 80, 40, fractional},
+    {"images", 128, 80, images},
 };
 
 const char *scenes_title(uint32_t name) {

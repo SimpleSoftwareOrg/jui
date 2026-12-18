@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "atlas",
@@ -7,3 +7,5 @@ c_library(
     exported_deps = ["//render:render", "//text/glyph:glyph"],
     visibility = ["PUBLIC"],
 )
+
+c_test(name = "atlas_test", srcs = ["tests/atlas_test.c"], deps = [":atlas"])

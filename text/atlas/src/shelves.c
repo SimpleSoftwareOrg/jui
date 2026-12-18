@@ -3,7 +3,7 @@
 enum { shelf_waste_limit = 2 };
 
 void atlas_open_shelves(struct text_atlas *atlas) {
-    atlas->shelves[0] = (struct text_atlas_shelf){0, atlas->side, 0, 0};
+    atlas->shelves[0] = (struct text_atlas_shelf){0, atlas->rows, 0, 0};
     atlas->shelf_count = 1;
 }
 

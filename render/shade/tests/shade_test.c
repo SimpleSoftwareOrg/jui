@@ -79,6 +79,33 @@ static void border_band_takes_the_edge_colour(ctest_t *test) {
     CHECK(test, colour[0] == 1.0f && colour[2] == 1.0f);
 }
 
+static const uint8_t image_texels[8] = {200, 100, 50, 255, 0, 0, 128, 128};
+
+static void image_samples_premultiplied_texels(ctest_t *test) {
+    struct render_atlas atlas = {image_texels, 2, 1};
+    struct render_instance instance = {{0.0f, 0.0f, 10.0f, 10.0f}, {0}, {3.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 1.0f},
+                                       {0.0f, 0.0f, 10.0f, 10.0f}, {255, 255, 255, 255},      {255, 255, 255, 255}};
+    float colour[4];
+    shade_instance(&instance, &atlas, (struct shade_point){0.5f, 5.5f}, colour);
+    CHECK(test, near(colour[0], 200.0f / 255.0f, 1e-6f) && near(colour[1], 100.0f / 255.0f, 1e-6f) && near(colour[3], 1.0f, 1e-6f));
+    shade_instance(&instance, &atlas, (struct shade_point){9.5f, 5.5f}, colour);
+    CHECK(test, near(colour[2], 128.0f / 255.0f, 1e-6f) && near(colour[3], 128.0f / 255.0f, 1e-6f) && colour[0] == 0.0f);
+    instance.fill[3] = 51;
+    shade_instance(&instance, &atlas, (struct shade_point){0.5f, 5.5f}, colour);
+    CHECK(test, near(colour[3], 0.2f, 1e-6f));
+}
+
+static void image_corners_are_rounded(ctest_t *test) {
+    struct render_atlas atlas = {image_texels, 2, 1};
+    struct render_instance instance = {{0.0f, 0.0f, 10.0f, 10.0f}, {4.0f, 4.0f, 4.0f, 4.0f}, {3.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 1.0f},
+                                       {0.0f, 0.0f, 10.0f, 10.0f}, {255, 255, 255, 255},     {255, 255, 255, 255}};
+    float colour[4];
+    shade_instance(&instance, &atlas, (struct shade_point){0.5f, 0.5f}, colour);
+    CHECK(test, colour[3] == 0.0f);
+    shade_instance(&instance, &atlas, (struct shade_point){0.5f, 5.5f}, colour);
+    CHECK(test, near(colour[3], 1.0f, 1e-6f));
+}
+
 CTEST_SUITE("render_shade",
             { "exponential_matches_known_values", exponential_matches_known_values },
             { "error_function_is_odd_and_bounded", error_function_is_odd_and_bounded },
@@ -88,4 +115,6 @@ CTEST_SUITE("render_shade",
             { "glyph_distance_filters_between_texels", glyph_distance_filters_between_texels },
             { "glyph_distance_takes_the_median", glyph_distance_takes_the_median },
             { "instance_outside_its_clip_is_transparent", instance_outside_its_clip_is_transparent },
-            { "border_band_takes_the_edge_colour", border_band_takes_the_edge_colour })
+            { "border_band_takes_the_edge_colour", border_band_takes_the_edge_colour },
+            { "image_samples_premultiplied_texels", image_samples_premultiplied_texels },
+            { "image_corners_are_rounded", image_corners_are_rounded })
