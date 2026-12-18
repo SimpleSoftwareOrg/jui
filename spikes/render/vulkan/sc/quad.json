@@ -1,0 +1,305 @@
+{
+    "GraphicsPipelineState": {
+        "Renderpass": {
+            "sType": "VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO",
+            "pNext": "NULL",
+            "flags": "0",
+            "attachmentCount": 1,
+            "pAttachments": [
+                {
+                    "flags": "0",
+                    "format": "VK_FORMAT_R8G8B8A8_UNORM",
+                    "samples": "VK_SAMPLE_COUNT_1_BIT",
+                    "loadOp": "VK_ATTACHMENT_LOAD_OP_CLEAR",
+                    "storeOp": "VK_ATTACHMENT_STORE_OP_STORE",
+                    "stencilLoadOp": "VK_ATTACHMENT_LOAD_OP_DONT_CARE",
+                    "stencilStoreOp": "VK_ATTACHMENT_STORE_OP_DONT_CARE",
+                    "initialLayout": "VK_IMAGE_LAYOUT_UNDEFINED",
+                    "finalLayout": "VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL"
+                }
+            ],
+            "subpassCount": 1,
+            "pSubpasses": [
+                {
+                    "flags": "0",
+                    "pipelineBindPoint": "VK_PIPELINE_BIND_POINT_GRAPHICS",
+                    "inputAttachmentCount": 0,
+                    "pInputAttachments": "NULL",
+                    "colorAttachmentCount": 1,
+                    "pColorAttachments": [
+                        {
+                            "attachment": 0,
+                            "layout": "VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL"
+                        }
+                    ],
+                    "pResolveAttachments": "NULL",
+                    "pDepthStencilAttachment": "NULL",
+                    "preserveAttachmentCount": 0,
+                    "pPreserveAttachments": "NULL"
+                }
+            ],
+            "dependencyCount": 2,
+            "pDependencies": [
+                {
+                    "srcSubpass": "VK_SUBPASS_EXTERNAL",
+                    "dstSubpass": 0,
+                    "srcStageMask": "VK_PIPELINE_STAGE_TRANSFER_BIT",
+                    "dstStageMask": "VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT",
+                    "srcAccessMask": "VK_ACCESS_TRANSFER_READ_BIT",
+                    "dstAccessMask": "VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT",
+                    "dependencyFlags": 0
+                },
+                {
+                    "srcSubpass": 0,
+                    "dstSubpass": "VK_SUBPASS_EXTERNAL",
+                    "srcStageMask": "VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT",
+                    "dstStageMask": "VK_PIPELINE_STAGE_TRANSFER_BIT",
+                    "srcAccessMask": "VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT",
+                    "dstAccessMask": "VK_ACCESS_TRANSFER_READ_BIT",
+                    "dependencyFlags": 0
+                }
+            ]
+        },
+        "DescriptorSetLayouts": [
+            {
+                "1": {
+                    "sType": "VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO",
+                    "pNext": "NULL",
+                    "flags": "0",
+                    "bindingCount": 3,
+                    "pBindings": [
+                        {
+                            "binding": 0,
+                            "descriptorType": "VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER",
+                            "descriptorCount": 1,
+                            "stageFlags": "VK_SHADER_STAGE_VERTEX_BIT",
+                            "pImmutableSamplers": "NULL"
+                        },
+                        {
+                            "binding": 1,
+                            "descriptorType": "VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE",
+                            "descriptorCount": 1,
+                            "stageFlags": "VK_SHADER_STAGE_FRAGMENT_BIT",
+                            "pImmutableSamplers": "NULL"
+                        },
+                        {
+                            "binding": 2,
+                            "descriptorType": "VK_DESCRIPTOR_TYPE_SAMPLER",
+                            "descriptorCount": 1,
+                            "stageFlags": "VK_SHADER_STAGE_FRAGMENT_BIT",
+                            "pImmutableSamplers": "NULL"
+                        }
+                    ]
+                }
+            }
+        ],
+        "PipelineLayout": {
+            "sType": "VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO",
+            "pNext": "NULL",
+            "flags": 0,
+            "setLayoutCount": 1,
+            "pSetLayouts": [
+                1
+            ],
+            "pushConstantRangeCount": 0,
+            "pPushConstantRanges": "NULL"
+        },
+        "GraphicsPipeline": {
+            "sType": "VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO",
+            "pNext": "NULL",
+            "flags": "0",
+            "stageCount": 2,
+            "pStages": [
+                {
+                    "sType": "VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO",
+                    "pNext": "NULL",
+                    "flags": "0",
+                    "stage": "VK_SHADER_STAGE_VERTEX_BIT",
+                    "module": 0,
+                    "pName": "quad_vertex",
+                    "pSpecializationInfo": "NULL"
+                },
+                {
+                    "sType": "VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO",
+                    "pNext": "NULL",
+                    "flags": "0",
+                    "stage": "VK_SHADER_STAGE_FRAGMENT_BIT",
+                    "module": 1,
+                    "pName": "quad_fragment",
+                    "pSpecializationInfo": "NULL"
+                }
+            ],
+            "pVertexInputState": {
+                "sType": "VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO",
+                "pNext": "NULL",
+                "flags": 0,
+                "vertexBindingDescriptionCount": 1,
+                "pVertexBindingDescriptions": [
+                    {
+                        "binding": 0,
+                        "stride": 56,
+                        "inputRate": "VK_VERTEX_INPUT_RATE_INSTANCE"
+                    }
+                ],
+                "vertexAttributeDescriptionCount": 5,
+                "pVertexAttributeDescriptions": [
+                    {
+                        "location": 0,
+                        "binding": 0,
+                        "format": "VK_FORMAT_R32G32B32A32_SFLOAT",
+                        "offset": 0
+                    },
+                    {
+                        "location": 1,
+                        "binding": 0,
+                        "format": "VK_FORMAT_R8G8B8A8_UNORM",
+                        "offset": 16
+                    },
+                    {
+                        "location": 2,
+                        "binding": 0,
+                        "format": "VK_FORMAT_R8G8B8A8_UNORM",
+                        "offset": 20
+                    },
+                    {
+                        "location": 3,
+                        "binding": 0,
+                        "format": "VK_FORMAT_R32G32B32A32_SFLOAT",
+                        "offset": 24
+                    },
+                    {
+                        "location": 4,
+                        "binding": 0,
+                        "format": "VK_FORMAT_R32G32B32A32_SFLOAT",
+                        "offset": 40
+                    }
+                ]
+            },
+            "pInputAssemblyState": {
+                "sType": "VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO",
+                "pNext": "NULL",
+                "flags": 0,
+                "topology": "VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP",
+                "primitiveRestartEnable": "VK_FALSE"
+            },
+            "pTessellationState": "NULL",
+            "pViewportState": {
+                "sType": "VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO",
+                "pNext": "NULL",
+                "flags": 0,
+                "viewportCount": 1,
+                "pViewports": [
+                    {
+                        "x": 0,
+                        "y": 0,
+                        "width": 1920,
+                        "height": 1080,
+                        "minDepth": 0,
+                        "maxDepth": 1
+                    }
+                ],
+                "scissorCount": 1,
+                "pScissors": [
+                    {
+                        "offset": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "extent": {
+                            "width": 1920,
+                            "height": 1080
+                        }
+                    }
+                ]
+            },
+            "pRasterizationState": {
+                "sType": "VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO",
+                "pNext": "NULL",
+                "flags": 0,
+                "depthClampEnable": "VK_FALSE",
+                "rasterizerDiscardEnable": "VK_FALSE",
+                "polygonMode": "VK_POLYGON_MODE_FILL",
+                "cullMode": "VK_CULL_MODE_NONE",
+                "frontFace": "VK_FRONT_FACE_COUNTER_CLOCKWISE",
+                "depthBiasEnable": "VK_FALSE",
+                "depthBiasConstantFactor": 0,
+                "depthBiasClamp": 0,
+                "depthBiasSlopeFactor": 0,
+                "lineWidth": 1
+            },
+            "pMultisampleState": {
+                "sType": "VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO",
+                "pNext": "NULL",
+                "flags": 0,
+                "rasterizationSamples": "VK_SAMPLE_COUNT_1_BIT",
+                "sampleShadingEnable": "VK_FALSE",
+                "minSampleShading": 0,
+                "pSampleMask": "NULL",
+                "alphaToCoverageEnable": "VK_FALSE",
+                "alphaToOneEnable": "VK_FALSE"
+            },
+            "pDepthStencilState": "NULL",
+            "pColorBlendState": {
+                "sType": "VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO",
+                "pNext": "NULL",
+                "flags": 0,
+                "logicOpEnable": "VK_FALSE",
+                "logicOp": "VK_LOGIC_OP_CLEAR",
+                "attachmentCount": 1,
+                "pAttachments": [
+                    {
+                        "blendEnable": "VK_TRUE",
+                        "srcColorBlendFactor": "VK_BLEND_FACTOR_ONE",
+                        "dstColorBlendFactor": "VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA",
+                        "colorBlendOp": "VK_BLEND_OP_ADD",
+                        "srcAlphaBlendFactor": "VK_BLEND_FACTOR_ONE",
+                        "dstAlphaBlendFactor": "VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA",
+                        "alphaBlendOp": "VK_BLEND_OP_ADD",
+                        "colorWriteMask": "VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT"
+                    }
+                ],
+                "blendConstants": [
+                    0,
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "pDynamicState": "NULL",
+            "layout": 3,
+            "subpass": 0,
+            "renderPass": 4,
+            "basePipelineHandle": "",
+            "basePipelineIndex": 0
+        },
+        "ShaderFileNames": [
+            {
+                "stage": "VK_SHADER_STAGE_VERTEX_BIT",
+                "filename": "quad.spv"
+            },
+            {
+                "stage": "VK_SHADER_STAGE_FRAGMENT_BIT",
+                "filename": "quad.spv"
+            }
+        ]
+    },
+    "EnabledExtensions": [],
+    "PipelineUUID": [
+        74,
+        85,
+        73,
+        45,
+        81,
+        85,
+        65,
+        68,
+        45,
+        80,
+        73,
+        80,
+        69,
+        45,
+        48,
+        49
+    ]
+}
