@@ -77,3 +77,9 @@ c_test(
         "//tools/fonts/chunks:noto_regular_cyrillic",
     ],
 )
+
+c_test(
+    name = "atlas_test",
+    srcs = ["tests/atlas_test.c"],
+    deps = ["//text/atlas:atlas", "//tools/fonts/chunks:noto_regular_latin"],
+)

@@ -11,6 +11,7 @@ void atlas_rebuild_index(struct text_atlas *atlas);
 bool atlas_evict(struct text_atlas *atlas);
 void atlas_open_shelves(struct text_atlas *atlas);
 void atlas_empty_shelf(struct text_atlas *atlas, uint32_t index);
+bool atlas_render_tile(struct text_atlas *atlas, const struct render_area *texels);
 bool atlas_place(struct text_atlas *atlas, struct text_atlas_glyph *entry, int32_t width, int32_t height);
 
 #endif
