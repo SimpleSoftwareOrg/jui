@@ -38,5 +38,10 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize basic_icon_measure(SdkNode node, SdkSize max);
 void basic_icon_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize basic_image_measure(SdkNode node, SdkSize max);
+void basic_image_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize basic_slider_measure(SdkNode node, SdkSize max);
+void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t basic_slider_event(SdkNode node, uint32_t kind, uint32_t argument);
 
 #endif
