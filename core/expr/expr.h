@@ -82,5 +82,6 @@ JuiExprStatus jui_expr_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result)
 JuiExprStatus jui_expr_text(JuiExpr *expr, JuiValue value, JuiBytes *text);
 int32_t jui_expr_integer(JuiValue value);
 bool jui_expr_truthy(JuiValue value);
+bool jui_expr_next_path(JuiBytes code, uint32_t *offset, JuiBytes *path);
 
 #endif

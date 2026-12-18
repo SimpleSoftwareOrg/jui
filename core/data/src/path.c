@@ -1,4 +1,5 @@
 #include "path.h"
+#include "tree.h"
 
 #include <string.h>
 
@@ -94,4 +95,21 @@ bool path_forbidden(JuiBytes segment) {
     return equals_word(segment, forbidden_proto, sizeof forbidden_proto - 1) ||
            equals_word(segment, forbidden_constructor, sizeof forbidden_constructor - 1) ||
            equals_word(segment, forbidden_prototype, sizeof forbidden_prototype - 1);
+}
+
+bool jui_data_paths_related(JuiBytes left, JuiBytes right) {
+    uint32_t left_offset = 0;
+    uint32_t right_offset = 0;
+    JuiBytes left_segment = {0, 0};
+    JuiBytes right_segment = {0, 0};
+    bool left_more = path_next(left, &left_offset, &left_segment);
+    bool right_more = path_next(right, &right_offset, &right_segment);
+    while (left_more && right_more) {
+        if (!tree_bytes_equal(left_segment, right_segment)) {
+            return false;
+        }
+        left_more = path_next(left, &left_offset, &left_segment);
+        right_more = path_next(right, &right_offset, &right_segment);
+    }
+    return true;
 }

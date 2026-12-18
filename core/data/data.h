@@ -95,5 +95,6 @@ JuiBytes jui_data_key(const JuiData *data, uint32_t node);
 uint32_t jui_data_count(const JuiData *data, uint32_t node);
 uint32_t jui_data_item(const JuiData *data, uint32_t node, uint32_t index);
 uint32_t jui_data_nodes_used(const JuiData *data);
+bool jui_data_paths_related(JuiBytes left, JuiBytes right);
 
 #endif

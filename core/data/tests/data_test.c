@@ -245,7 +245,16 @@ static void long_session_reuses_arena(ctest_t *test) {
     CHECK(test, text_at("/items/2", "c"));
 }
 
+static void related_paths(ctest_t *test) {
+    CHECK(test, jui_data_paths_related(text("/user/name"), text("/user")));
+    CHECK(test, jui_data_paths_related(text("/user"), text("//user/name/")));
+    CHECK(test, jui_data_paths_related(text("/"), text("/anything")));
+    CHECK(test, !jui_data_paths_related(text("/user/name"), text("/user/names")));
+    CHECK(test, !jui_data_paths_related(text("/items/1"), text("/items/10")));
+}
+
 CTEST_SUITE("data",
+            { "related_paths", related_paths },
             { "empty_model_is_object", empty_model_is_object },
             { "nested_paths_resolve", nested_paths_resolve },
             { "missing_paths_are_absent", missing_paths_are_absent },

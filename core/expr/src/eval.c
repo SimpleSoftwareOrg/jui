@@ -6,7 +6,8 @@ enum {
     word_bytes = sizeof(uint32_t),
     mantissa_bytes = sizeof(int64_t),
     integer_limit = INT32_MAX,
-    half_base = jui_number_base / 2
+    half_base = jui_number_base / 2,
+    call_operand_bytes = 2
 };
 
 typedef struct {
@@ -214,4 +215,35 @@ int32_t jui_expr_integer(JuiValue value) {
         return 0;
     }
     return narrowed(rounded_whole(value.number));
+}
+
+static uint32_t operand_bytes(uint32_t opcode, Cursor *cursor) {
+    if (opcode == jui_op_number) {
+        return mantissa_bytes + 1;
+    }
+    if (opcode == jui_op_call) {
+        return call_operand_bytes;
+    }
+    if (opcode == jui_op_concat) {
+        return 1;
+    }
+    if (opcode == jui_op_string) {
+        return take_word(cursor);
+    }
+    return 0;
+}
+
+bool jui_expr_next_path(JuiBytes code, uint32_t *offset, JuiBytes *path) {
+    Cursor cursor = {code, *offset, false};
+    while (!cursor.bad && cursor.offset < code.length) {
+        uint32_t opcode = take_byte(&cursor);
+        if (opcode == jui_op_path) {
+            *path = take_span(&cursor, take_word(&cursor));
+            *offset = cursor.offset;
+            return !cursor.bad;
+        }
+        take_span(&cursor, operand_bytes(opcode, &cursor));
+    }
+    *offset = code.length;
+    return false;
 }

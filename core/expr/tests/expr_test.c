@@ -255,7 +255,25 @@ static void integers_round_half_away(ctest_t *test) {
     CHECK_EQ_U64(test, jui_expr_integer(value), INT32_MAX);
 }
 
+static void paths_are_listed(ctest_t *test) {
+    call_op(jui_function_format_string, 1);
+    emit(jui_op_concat);
+    emit(3);
+    number_op(7, 0);
+    path_op("/a");
+    string_op("x");
+    path_op("b/c");
+    JuiBytes all = {code, code_length};
+    uint32_t offset = 0;
+    JuiBytes path = {0, 0};
+    CHECK(test, jui_expr_next_path(all, &offset, &path) && path.length == 2);
+    CHECK(test, jui_expr_next_path(all, &offset, &path) && path.length == 3);
+    CHECK(test, !jui_expr_next_path(all, &offset, &path));
+    code_length = 0;
+}
+
 CTEST_SUITE("expr",
+            { "paths_are_listed", paths_are_listed },
             { "literals_and_paths", literals_and_paths },
             { "missing_and_container_paths", missing_and_container_paths },
             { "format_number_cases", format_number_cases },
