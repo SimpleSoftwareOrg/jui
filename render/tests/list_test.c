@@ -146,10 +146,10 @@ static void image_maps_texels_and_opacity(ctest_t *test) {
     struct render_image_style style = {{16, 8, 32, 16}, {64 * 30, 0, 0, 0}, 128};
     CHECK(test, render_list_image(&list, &area, &style));
     CHECK(test, storage[0].params[0] == 3.0f);
-    const float uv[4] = {0.25f, 0.25f, 0.75f, 0.75f};
+    const float expected[4] = {0.25f, 0.25f, 0.75f, 0.75f};
     uint32_t matching = 0;
     for (uint32_t index = 0; index < 4; index++) {
-        matching += storage[0].extra[index] == uv[index] ? 1 : 0;
+        matching += storage[0].extra[index] == expected[index] ? 1 : 0;
     }
     CHECK_EQ_U64(test, matching, 4);
     CHECK(test, storage[0].radii[0] == 5.0f && storage[0].radii[1] == 0.0f);
