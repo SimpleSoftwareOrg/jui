@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "icons",
+    srcs = ["src/icons.c", "src/names.c"],
+    headers = ["icons.h", "src/internal.h"],
+    exported_deps = ["//render:render", "//text/layout:layout"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "icons_test",
+    srcs = ["tests/icons_test.c"],
+    deps = [":icons"],
+)

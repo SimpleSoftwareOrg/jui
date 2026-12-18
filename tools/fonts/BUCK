@@ -2,10 +2,11 @@ load("@gate//rules:c.bzl", "c_library", "c_test", "c_wasm")
 
 c_library(
     name = "probe",
-    srcs = ["probe/src/chunks.c", "probe/src/probe.c", "probe/src/samples.c"],
+    srcs = ["probe/src/chunks.c", "probe/src/icons.c", "probe/src/probe.c", "probe/src/samples.c"],
     headers = ["probe/probe.h", "probe/src/internal.h"],
     deps = [
         "//text/layout:layout",
+        "//icons:icons",
         "//render/raster:raster",
         "//tools/fonts/chunks:noto_regular_latin",
         "//tools/fonts/chunks:noto_regular_cyrillic",
@@ -19,6 +20,7 @@ c_library(
         "//tools/fonts/chunks:roboto_medium_latin",
         "//tools/fonts/chunks:roboto_medium_cyrillic",
         "//tools/fonts/chunks:roboto_medium_greek",
+        "//tools/fonts/chunks:icons_material",
     ],
 )
 
@@ -57,4 +59,10 @@ c_test(
         "//tools/fonts/chunks:noto_regular_cyrillic",
         "//tools/fonts/chunks:noto_regular_greek",
     ],
+)
+
+c_test(
+    name = "icon_test",
+    srcs = ["tests/icon_test.c"],
+    deps = [":probe", "//icons:icons", "//text/glyph:glyph", "//tools/fonts/chunks:icons_material"],
 )

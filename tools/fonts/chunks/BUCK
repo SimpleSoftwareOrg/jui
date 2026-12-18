@@ -95,3 +95,11 @@ c_embed(
     max_bytes = 131072,
     visibility = ["PUBLIC"],
 )
+
+c_embed(
+    name = "icons_material",
+    src = "icons-material-6e926fee7258.ttf",
+    symbol = "icons_material",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)

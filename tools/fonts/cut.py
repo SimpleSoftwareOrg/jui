@@ -8,7 +8,10 @@ import zipfile
 
 import brotli
 from fontTools import subset
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.scaleUpem import scale_upem
+from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
+from fontTools.varLib import instancer
 
 COMMON = ["U+0020-007E", "U+00A0-017F", "U+2010-2027", "U+2030-203A", "U+20AC", "U+2122", "U+2190-2193", "U+2212", "U+FFFD"]
 SCRIPTS = {
@@ -25,6 +28,32 @@ FACES = [
 LICENCES = {"OFL-NotoSans.txt": "NotoSans-OFL.txt", "OFL-Roboto.txt": "Roboto-OFL.txt"}
 ROBOTO_MEMBERS = {"Roboto-Regular.ttf": "unhinted/static/Roboto-Regular.ttf", "Roboto-Medium.ttf": "unhinted/static/Roboto-Medium.ttf"}
 EMBED_LIMIT = 131072
+ICONS = [
+    ("accountCircle", "account_circle"), ("add", "add"), ("arrowBack", "arrow_back"), ("arrowForward", "arrow_forward"),
+    ("attachFile", "attach_file"), ("calendarToday", "calendar_today"), ("call", "call"), ("camera", "camera"), ("check", "check"),
+    ("close", "close"), ("delete", "delete"), ("download", "download"), ("edit", "edit"), ("event", "event"), ("error", "error"),
+    ("fastForward", "fast_forward"), ("favorite", "favorite.fill"), ("favoriteOff", "favorite"), ("folder", "folder"), ("help", "help"),
+    ("home", "home"), ("info", "info"), ("locationOn", "place"), ("lock", "lock"), ("lockOpen", "lock_open"), ("mail", "mail"),
+    ("menu", "menu"), ("moreVert", "more_vert"), ("moreHoriz", "more_horiz"), ("notificationsOff", "notifications_off"),
+    ("notifications", "notifications"), ("pause", "pause"), ("payment", "credit_card"), ("person", "person"), ("phone", "call"),
+    ("photo", "photo"), ("play", "play_arrow"), ("print", "print"), ("refresh", "refresh"), ("rewind", "fast_rewind"), ("search", "search"),
+    ("send", "send"), ("settings", "settings"), ("share", "share"), ("shoppingCart", "shopping_cart"), ("skipNext", "skip_next"),
+    ("skipPrevious", "skip_previous"), ("star", "star.fill"), ("starHalf", "star_half"), ("starOff", "star"), ("stop", "stop"),
+    ("upload", "upload"), ("visibility", "visibility"), ("visibilityOff", "visibility_off"), ("volumeDown", "volume_down"),
+    ("volumeMute", "volume_mute"), ("volumeOff", "volume_off"), ("volumeUp", "volume_up"), ("warning", "warning"),
+]
+ICON_AXES = {"FILL": 0, "GRAD": 0, "opsz": 24, "wght": 400}
+ICON_UNITS = 384
+ICON_FIRST = 0xE000
+ICON_SOURCE = "google/material-design-icons 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7, variablefont/MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf"
+ICON_NOTICE = f"""The icon font icons-material-*.ttf in this directory is a modified subset of Material Symbols Outlined
+by Google, licensed under the Apache License, Version 2.0 (Apache-2.0-MaterialSymbols.txt).
+Source: {ICON_SOURCE}.
+Changes, made by tools/fonts/cut.py: instanced at {", ".join(f"{axis} {value}" for axis, value in ICON_AXES.items())}
+(the filled glyphs are the font's own .fill glyphs); subset to the {len(ICONS)} icons of the A2UI basic catalogue listed in
+icons.tsv; rescaled to {ICON_UNITS} units per em; character map replaced by U+{ICON_FIRST:04X} onwards in catalogue order;
+hinting, layout, naming and variation tables removed.
+"""
 
 
 def codepoints(ranges):
@@ -56,6 +85,46 @@ def cut(source, ranges):
     output = io.BytesIO()
     font.save(output)
     return output.getvalue()
+
+
+def icon_font(directory):
+    font = instancer.instantiateVariableFont(TTFont(directory / "MaterialSymbolsOutlined.ttf", recalcTimestamp=False), ICON_AXES)
+    chosen = subset.Options()
+    chosen.layout_features = []
+    chosen.hinting = False
+    chosen.notdef_outline = False
+    chosen.recalc_timestamp = False
+    subsetter = subset.Subsetter(chosen)
+    subsetter.populate(glyphs=sorted({glyph for _, glyph in ICONS}))
+    subsetter.subset(font)
+    table = newTable("cmap")
+    table.tableVersion = 0
+    record = CmapSubtable.newSubtable(4)
+    record.platformID, record.platEncID, record.language = 3, 1, 0
+    record.cmap = {ICON_FIRST + index: glyph for index, (_, glyph) in enumerate(ICONS)}
+    table.tables = [record]
+    font["cmap"] = table
+    scale_upem(font, ICON_UNITS)
+    for tag in ("OS/2", "post", "name", "gasp", "prep", "STAT", "GSUB", "GPOS", "HVAR", "MVAR", "fvar", "avar", "gvar", "DSIG", "meta"):
+        if tag in font:
+            del font[tag]
+    output = io.BytesIO()
+    font.save(output)
+    return output.getvalue()
+
+
+def icons(directory):
+    data = icon_font(directory)
+    digest = hashlib.sha256(data).hexdigest()
+    name = f"icons-material-{digest[:12]}.ttf"
+    header = ["index", "name", "glyph", "codepoint"]
+    lines = [header] + [[str(index), icon, glyph, f"{ICON_FIRST + index:04X}"] for index, (icon, glyph) in enumerate(ICONS)]
+    files = {name: data, "icons.tsv": "".join("\t".join(line) + "\n" for line in lines).encode(),
+             "NOTICE-MaterialSymbols.txt": ICON_NOTICE.encode(),
+             "Apache-2.0-MaterialSymbols.txt": (directory / "MaterialSymbols-LICENSE.txt").read_bytes()}
+    row = [name, "material-symbols", "outlined", "icons", "", str(len(TTFont(io.BytesIO(data)).getGlyphOrder())), str(len(data)),
+           str(len(brotli.compress(data, quality=11))), digest, "Apache-2.0-MaterialSymbols.txt"]
+    return files, row
 
 
 def sources(directory):
@@ -104,8 +173,10 @@ def table(rows):
 def main():
     directory, fonts = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     files, rows = chunks(directory)
+    icon_files, icon_row = icons(directory)
+    files.update(icon_files)
     files["faces.tsv"] = table(rows).encode()
-    files["BUCK"] = buck(rows).encode()
+    files["BUCK"] = buck(rows + [icon_row]).encode()
     present = {path.name: path.read_bytes() for path in fonts.iterdir() if path.is_file()} if fonts.is_dir() else {}
     if "--check" in sys.argv[3:]:
         stale = sorted(set(present) ^ set(files) | {name for name in files if present.get(name) != files[name]})
@@ -116,7 +187,7 @@ def main():
         (fonts / name).unlink()
     for name, data in files.items():
         (fonts / name).write_bytes(data)
-    for row in rows:
+    for row in rows + [icon_row]:
         print(f"{row[0]}: {row[5]} glyphs, {row[6]} B, {row[7]} B brotli")
     return 0
 

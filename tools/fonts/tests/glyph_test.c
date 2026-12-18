@@ -3,12 +3,12 @@
 #include "text/glyph/glyph.h"
 #include "tools/fonts/probe/probe.h"
 
-enum { chunk_count = 12, tile_bytes = msdf_texel_capacity * msdf_channels };
+enum { chunk_count = 13, tile_bytes = msdf_texel_capacity * msdf_channels };
 
 static const char *const titles[chunk_count] = {
     "noto_regular_latin",  "noto_regular_cyrillic",  "noto_regular_greek",  "noto_semibold_latin",
     "noto_semibold_cyrillic", "noto_semibold_greek", "roboto_regular_latin", "roboto_regular_cyrillic",
-    "roboto_regular_greek", "roboto_medium_latin",   "roboto_medium_cyrillic", "roboto_medium_greek",
+    "roboto_regular_greek", "roboto_medium_latin",   "roboto_medium_cyrillic", "roboto_medium_greek", "icons_material",
 };
 
 static struct font_face face;
