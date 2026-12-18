@@ -67,3 +67,13 @@ c_test(
     srcs = ["tests/icon_test.c"],
     deps = [":probe", "//icons:icons", "//text/glyph:glyph", "//tools/fonts/chunks:icons_material"],
 )
+
+c_test(
+    name = "edit_test",
+    srcs = ["tests/edit_test.c"],
+    deps = [
+        "//text/edit:edit",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+    ],
+)

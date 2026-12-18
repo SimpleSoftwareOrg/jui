@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "edit",
+    srcs = ["src/areas.c", "src/clusters.c", "src/lines.c", "src/words.c"],
+    headers = ["edit.h", "src/internal.h"],
+    exported_deps = ["//render:render", "//text/layout:layout"],
+    deps = ["//text/breaks:breaks"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "edit_test",
+    srcs = ["tests/edit_test.c"],
+    deps = [":edit", "//text/breaks:breaks"],
+)
