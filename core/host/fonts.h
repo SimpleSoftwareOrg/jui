@@ -15,12 +15,9 @@ enum {
     jui_font_file_count = 13
 };
 
-typedef struct {
-    const uint8_t *bytes;
-    uint32_t size;
-} JuiFontFile;
-
-bool jui_fonts_open(struct text_atlas *atlas, const JuiFontFile *files, uint32_t count);
+void jui_fonts_reset(struct text_atlas *atlas);
+bool jui_fonts_add(uint32_t file, const uint8_t *bytes, uint32_t size);
+bool jui_fonts_present(uint32_t file);
 struct paint_fonts jui_fonts_current(void);
 
 #endif

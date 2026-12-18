@@ -1,9 +1,9 @@
 #include "core/draw/draw.h"
 
-bool jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas, const JuiFontFile *files) {
+void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas) {
     drawing->atlas = atlas;
     drawing->missing = 0;
-    return jui_fonts_open(atlas, files, files != NULL ? jui_font_file_count : 0);
+    jui_fonts_reset(atlas);
 }
 
 static uint32_t scale_of(const JuiEngine *engine) {

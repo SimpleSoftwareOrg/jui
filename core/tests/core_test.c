@@ -7,10 +7,6 @@
 #include "records/records.h"
 
 static RecordsWriter writer;
-
-const JuiFontFile *jui_core_font_files(void) {
-    return 0;
-}
 static uint32_t used;
 
 static void *start(uint32_t kind) {
@@ -109,6 +105,27 @@ static void asks_for_a_package_and_refuses_outside_windows(ctest_t *test) {
     CHECK_EQ_U64(test, jui_web_package_register(1, 64), 4);
 }
 
+static uint32_t reserved;
+
+static void reserve_icons(void) {
+    reserved = jui_web_font_reserve(jui_font_icons, 64);
+}
+
+static void takes_fonts_only_through_the_window(ctest_t *test) {
+    jui_web_start();
+    CHECK_EQ_U64(test, jui_web_font_window_bytes(), jui_core_font_window_bytes);
+    CHECK_EQ_U64(test, jui_web_font_reserve(jui_font_file_count, 64), 0);
+    CHECK_EQ_U64(test, jui_web_font_reserve(jui_font_icons, jui_core_font_window_bytes + 1), 0);
+    CHECK_EQ_U64(test, jui_web_font_commit(jui_font_icons), jui_core_font_unreserved);
+    reserve_icons();
+    CHECK_EQ_U64(test, jui_web_font_commit(jui_font_noto_regular), jui_core_font_unreserved);
+    reserve_icons();
+    CHECK_EQ_U64(test, jui_web_font_commit(jui_font_icons), jui_core_font_refused);
+    CHECK(test, !jui_fonts_present(jui_font_icons));
+    jui_web_font_clear();
+    CHECK_EQ_U64(test, jui_web_font_commit(jui_font_icons), jui_core_font_unreserved);
+}
+
 static void refuses_a_bad_record(ctest_t *test) {
     jui_web_start();
     open_inbox();
@@ -147,6 +164,7 @@ static void out_of_range_is_zero(ctest_t *test) {
 CTEST_SUITE("core",
             { "drives_a_frame_through_the_host", drives_a_frame_through_the_host },
             { "refuses_a_bad_record", refuses_a_bad_record },
+            { "takes_fonts_only_through_the_window", takes_fonts_only_through_the_window },
             { "asks_for_a_package_and_refuses_outside_windows", asks_for_a_package_and_refuses_outside_windows },
             { "even_split", even_split },
             { "remainder_goes_to_first_shares", remainder_goes_to_first_shares },

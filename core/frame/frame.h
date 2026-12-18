@@ -10,16 +10,16 @@
 #include "core/tables/tables.h"
 
 enum {
-    jui_frame_node_cap = 2048,
+    jui_frame_node_cap = 1024,
     jui_frame_level_cap = 64,
-    jui_draw_cap = 2048,
-    jui_frame_text_bytes = 16384,
+    jui_draw_cap = 1024,
+    jui_frame_text_bytes = 8192,
     jui_target_cap = 512,
     jui_clip_cap = 128,
     jui_a11y_cap = 512,
     jui_ink_cap = 64,
     jui_list_window = 48,
-    jui_outbox_bytes = 32768,
+    jui_outbox_bytes = 16384,
     jui_edit_bytes = 1024,
     jui_local_bytes = 2048,
     jui_payload_bytes = 8192,

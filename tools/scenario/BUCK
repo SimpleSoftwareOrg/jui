@@ -3,8 +3,9 @@ load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 c_library(
     name = "fonts",
     srcs = ["fonts/fonts.c"],
+    headers = ["fonts/fonts.h"],
     deps = [
-        "//core:core",
+        "//core/host:text",
         "//tools/fonts/chunks:icons_material",
         "//tools/fonts/chunks:noto_regular_cyrillic",
         "//tools/fonts/chunks:noto_regular_greek",
@@ -33,8 +34,7 @@ c_binary(
     ],
     deps = [
         ":fonts",
-        "//core:core",
-        "//core/draw:draw",
+        "//core/draw:cpu",
         "//core/engine:engine",
         "//core/host:host",
         "//core/replay:replay",
@@ -48,7 +48,6 @@ c_test(
     srcs = ["tests/text_test.c"],
     deps = [
         ":fonts",
-        "//core:core",
         "//core/host:host",
         "//core/host:text",
         "//core/sdk:sdk",
@@ -61,7 +60,6 @@ c_test(
     srcs = ["tests/draw_test.c"],
     deps = [
         ":fonts",
-        "//core:core",
         "//core/draw:draw",
         "//core/engine:engine",
         "//records:records",

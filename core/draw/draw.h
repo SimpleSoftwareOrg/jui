@@ -18,7 +18,7 @@ typedef struct {
     uint32_t missing;
 } JuiDrawing;
 
-bool jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas, const JuiFontFile *files);
+void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas);
 struct render_surface jui_draw_surface(const JuiEngine *engine, int32_t atlas_side);
 bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity);
 bool jui_draw_settle(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity);

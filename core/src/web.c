@@ -3,6 +3,7 @@
 #include "core/core.h"
 #include "core/engine/engine.h"
 #include "core/draw/draw.h"
+#include "core/src/internal.h"
 #include "platform/web/host/host.h"
 
 enum {
@@ -31,22 +32,23 @@ static float viewport[viewport_floats];
 static uint32_t outbox_taken;
 static bool changed = true;
 
-static uint32_t low_word(uint64_t value) {
-    uint32_t word = 0;
-    for (uint32_t bit = 0; bit < word_bits; bit++) {
-        word |= (value >> bit & 1) != 0 ? 1u << bit : 0;
-    }
-    return word;
-}
-
-static uint32_t address(const void *pointer) {
-    uintptr_t value = 0;
-    memcpy(&value, &pointer, sizeof value);
-    return value <= UINT32_MAX ? low_word(value) : 0;
-}
-
 const JuiReplay *jui_core_replay(void) {
     return &replay;
+}
+
+JuiReplay *core_replay(void) {
+    return &replay;
+}
+
+void core_redraw(void) {
+    changed = true;
+}
+
+bool core_open_atlas(void) {
+    bool reset = text_atlas_reset(&atlas, texels, jui_core_atlas_side);
+    jui_draw_open(&drawing, &atlas);
+    changed = true;
+    return reset;
 }
 
 void jui_web_start(void) {
@@ -54,9 +56,8 @@ void jui_web_start(void) {
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     jui_a11y_reset(&mirror);
     unrecorded = 0;
-    bool opened = text_atlas_reset(&atlas, texels, jui_core_atlas_side) && jui_draw_open(&drawing, &atlas, jui_core_font_files());
-    unrecorded += opened ? 0 : 1;
-    changed = true;
+    unrecorded += core_open_atlas() ? 0 : 1;
+    core_fonts_clear();
 }
 
 uint8_t *jui_core_inbox(void) {
@@ -64,7 +65,7 @@ uint8_t *jui_core_inbox(void) {
 }
 
 uint32_t jui_web_inbox(void) {
-    return address(inbox);
+    return core_address(inbox);
 }
 
 uint32_t jui_web_inbox_capacity(void) {
@@ -169,7 +170,7 @@ uint32_t jui_web_frame(void) {
 }
 
 uint32_t jui_web_outbox(void) {
-    return address(jui_engine_outbox(&engine).bytes);
+    return core_address(jui_engine_outbox(&engine).bytes);
 }
 
 uint32_t jui_web_outbox_take(void) {
@@ -179,7 +180,7 @@ uint32_t jui_web_outbox_take(void) {
 }
 
 uint32_t jui_web_commands(void) {
-    return address(host_commands());
+    return core_address(host_commands());
 }
 
 uint32_t jui_web_commands_take(void) {
@@ -193,9 +194,9 @@ static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
 }
 
 static bool placed(const JuiWindow *window, const SdkPackage *package) {
-    uint32_t components = address(package->components);
+    uint32_t components = core_address(package->components);
     uint64_t span = (uint64_t)package->component_count * sizeof(SdkComponent);
-    return span <= window->end && inside(window, components, low_word(span));
+    return span <= window->end && inside(window, components, core_low_word(span));
 }
 
 uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
@@ -213,5 +214,5 @@ uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
 }
 
 uint32_t jui_web_digest(uint32_t part) {
-    return low_word(part == 0 ? engine.frame.digest : engine.frame.digest >> word_bits);
+    return core_low_word(part == 0 ? engine.frame.digest : engine.frame.digest >> word_bits);
 }

@@ -11,8 +11,8 @@
 
 enum {
     jui_row_cap = 1024,
-    jui_row_arena_capacity = 98304,
-    jui_row_block_cap = 24576,
+    jui_row_arena_capacity = 65536,
+    jui_row_block_cap = 16384,
     jui_surface_cap = records_cap_surface,
     jui_catalog_basic = 0,
     jui_catalog_count = 1 + records_cap_catalog,

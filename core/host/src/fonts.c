@@ -6,43 +6,63 @@
 enum {
     scripts = 3,
     weights = 2,
-    families = 2
+    families = 2,
+    icon_font = families * weights
 };
 
 static struct font_face faces[jui_font_file_count];
-static struct text_font fonts[families * weights + 1];
-static bool opened;
+static bool present[jui_font_file_count];
+static uint32_t atlas_face[jui_font_file_count];
+static struct text_font fonts[icon_font + 1];
+static struct text_atlas *bound;
 
-static void build_font(struct text_atlas *atlas, uint32_t font, uint32_t first, uint32_t count) {
+static void build_font(uint32_t font, uint32_t first, uint32_t count) {
     struct text_font *target = &fonts[font];
-    target->count = count;
+    target->count = 0;
     for (uint32_t i = 0; i < count; i++) {
-        target->faces[i] = &faces[first + i];
-        target->atlas_faces[i] = atlas != NULL ? text_atlas_add_face(atlas, &faces[first + i]) : 0;
+        if (present[first + i]) {
+            target->faces[target->count] = &faces[first + i];
+            target->atlas_faces[target->count] = atlas_face[first + i];
+            target->count++;
+        }
     }
 }
 
-bool jui_fonts_open(struct text_atlas *atlas, const JuiFontFile *files, uint32_t count) {
-    bool good = files != NULL && count == jui_font_file_count;
-    for (uint32_t i = 0; good && i < jui_font_file_count; i++) {
-        good = files[i].bytes != NULL && font_open(&faces[i], files[i].bytes, files[i].size);
+static void rebuild(void) {
+    for (uint32_t font = 0; font < icon_font; font++) {
+        build_font(font, font * scripts, scripts);
     }
-    for (uint32_t font = 0; good && font < families * weights; font++) {
-        build_font(atlas, font, font * scripts, scripts);
+    build_font(icon_font, jui_font_icons, 1);
+}
+
+void jui_fonts_reset(struct text_atlas *atlas) {
+    bound = atlas;
+    for (uint32_t i = 0; i < jui_font_file_count; i++) {
+        present[i] = false;
     }
-    if (good) {
-        build_font(atlas, families * weights, jui_font_icons, 1);
+    rebuild();
+}
+
+bool jui_fonts_add(uint32_t file, const uint8_t *bytes, uint32_t size) {
+    if (file >= jui_font_file_count || bytes == NULL || present[file] || !font_open(&faces[file], bytes, size)) {
+        return false;
     }
-    opened = good;
-    return good;
+    present[file] = true;
+    atlas_face[file] = bound != NULL ? text_atlas_add_face(bound, &faces[file]) : 0;
+    rebuild();
+    return true;
+}
+
+bool jui_fonts_present(uint32_t file) {
+    return file < jui_font_file_count && present[file];
+}
+
+static const struct text_font *pick(uint32_t font) {
+    return fonts[font].count > 0 ? &fonts[font] : NULL;
 }
 
 struct paint_fonts jui_fonts_current(void) {
-    if (!opened) {
-        struct paint_fonts none = {NULL, NULL, NULL};
-        return none;
-    }
     uint32_t family = jui_host_theme_id() == JUI_THEME_ID_MATERIAL ? 1 : 0;
-    struct paint_fonts chosen = {&fonts[family * weights], &fonts[family * weights + 1], &fonts[families * weights]};
+    struct paint_fonts chosen = {pick(family * weights), pick(family * weights + 1), pick(icon_font)};
     return chosen;
 }

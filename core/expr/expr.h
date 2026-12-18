@@ -9,7 +9,7 @@
 
 enum {
     jui_expr_stack_cap = records_cap_program_stack,
-    jui_expr_member_cap = 512,
+    jui_expr_member_cap = 256,
     jui_expr_scratch_bytes = 4096,
     jui_expr_default_decimals = 3,
     jui_expr_walk_cap = 2048

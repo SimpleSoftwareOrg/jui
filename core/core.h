@@ -9,13 +9,20 @@
 
 enum {
     jui_core_inbox_bytes = 65536,
-    jui_core_instance_cap = 2048,
+    jui_core_instance_cap = 1024,
     jui_core_atlas_side = 256,
     jui_core_refused_bit = 31,
     jui_core_frame_drawn = 1,
     jui_core_frame_again = 2,
-    jui_core_package_slots = 8
+    jui_core_package_slots = 8,
+    jui_core_font_window_bytes = 163840
 };
+
+typedef enum {
+    jui_core_font_ok = 0,
+    jui_core_font_unreserved = 1,
+    jui_core_font_refused = 2
+} JuiFontStatus;
 
 typedef struct {
     uint32_t start;
@@ -23,7 +30,6 @@ typedef struct {
 } JuiWindow;
 
 extern const JuiWindow jui_core_windows[jui_core_package_slots];
-const JuiFontFile *jui_core_font_files(void);
 
 uint32_t jui_core_share_of_extent(uint32_t extent, uint32_t share_count, uint32_t share_index);
 
@@ -41,6 +47,11 @@ uint32_t jui_web_commands(void);
 uint32_t jui_web_commands_take(void);
 uint32_t jui_web_digest(uint32_t part);
 uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor);
+uint32_t jui_web_font_window(void);
+uint32_t jui_web_font_window_bytes(void);
+uint32_t jui_web_font_reserve(uint32_t file, uint32_t length);
+uint32_t jui_web_font_commit(uint32_t file);
+void jui_web_font_clear(void);
 const JuiA11yMirror *jui_core_a11y(void);
 
 #endif

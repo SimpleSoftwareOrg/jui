@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "core/core.h"
+#include "tools/scenario/fonts/fonts.h"
 #include "core/draw/draw.h"
 #include "core/engine/engine.h"
 #include "ctest/ctest.h"
@@ -82,7 +82,8 @@ static void screen(void) {
 static void draws_glyphs_at_device_scale(ctest_t *test) {
     screen();
     CHECK(test, text_atlas_reset(&atlas, texels, atlas_side));
-    CHECK(test, jui_draw_open(&drawing, &atlas, jui_core_font_files()));
+    jui_draw_open(&drawing, &atlas);
+    CHECK(test, scenario_fonts_load());
     CHECK(test, jui_draw_settle(&drawing, &engine, storage, capacity));
     CHECK_EQ_U64(test, drawing.list.surface.width, 200);
     CHECK(test, drawing.list.count > 4);

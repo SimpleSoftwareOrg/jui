@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "core/core.h"
+#include "tools/scenario/fonts/fonts.h"
 #include "core/host/fonts.h"
 #include "core/host/host.h"
 #include "ctest/ctest.h"
@@ -12,7 +12,8 @@ static JuiBytes text(const char *value) {
 }
 
 static void measures_with_the_theme_font(ctest_t *test) {
-    CHECK(test, jui_fonts_open(NULL, jui_core_font_files(), jui_font_file_count));
+    jui_fonts_reset(NULL);
+    CHECK(test, scenario_fonts_load());
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
     SdkSize size = jui_host_text_size(text("Hello world"), sdk_style_body, 0);
     CHECK(test, sdk_width(size) > 50 && sdk_width(size) < 120);
@@ -45,7 +46,8 @@ static void carets_and_hits_agree(ctest_t *test) {
 }
 
 static void fonts_follow_the_theme(ctest_t *test) {
-    CHECK(test, jui_fonts_open(NULL, jui_core_font_files(), jui_font_file_count));
+    jui_fonts_reset(NULL);
+    CHECK(test, scenario_fonts_load());
     struct paint_fonts ant = jui_fonts_current();
     CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE));
     struct paint_fonts material = jui_fonts_current();

@@ -21,10 +21,28 @@ void parts_constrain(const JuiEngine *engine, uint32_t node, SdkSize max) {
     }
 }
 
+static const SdkComponent *loaded_part(const JuiEngine *engine, uint32_t node) {
+    if (node >= engine->frame.nodes) {
+        return 0;
+    }
+    uint32_t row = engine->frame.row[node];
+    uint32_t catalog = jui_component_catalog(&engine->tables, row);
+    uint32_t kind = jui_component_kind(&engine->tables, row);
+    if (catalog <= jui_catalog_basic || catalog >= jui_catalog_count) {
+        return 0;
+    }
+    const SdkPackage *package = engine->packages[catalog - jui_catalog_basic - 1];
+    return package != 0 && kind < package->component_count ? &package->components[kind] : 0;
+}
+
 SdkSize parts_measure(const JuiEngine *engine, uint32_t node, SdkSize max) {
     uint32_t kind = kind_of(engine, node);
     if (kind < jui_basic_kind_count && jui_basic_components[kind].measure != 0) {
         return jui_basic_components[kind].measure(node, max);
+    }
+    const SdkComponent *part = loaded_part(engine, node);
+    if (part != 0) {
+        return part->measure(node, max);
     }
     return sdk_size(jui_placeholder_width, sdk_token(sdk_token_control_height));
 }
@@ -33,6 +51,11 @@ bool parts_paint(const JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize
     uint32_t kind = kind_of(engine, node);
     if (kind < jui_basic_kind_count && jui_basic_components[kind].paint != 0) {
         jui_basic_components[kind].paint(node, point, size);
+        return true;
+    }
+    const SdkComponent *part = loaded_part(engine, node);
+    if (part != 0) {
+        part->paint(node, point, size);
         return true;
     }
     return false;

@@ -110,11 +110,14 @@ templates render only a window of `jui_list_window` items starting at the scroll
 runs the passes. The Basic catalog is linked into the core: the engine calls its `jui_basic_components` table directly. Text
 measurement goes through `core/host`; the core links only its header, and the final binary picks the implementation.
 `//core/host:text` measures, wraps, places carets and hits with `text/layout` on the theme's faces (Noto Sans for Ant, Roboto for
-Material, regular and strong, Latin, Cyrillic and Greek, plus the icon font); the binary hands it the font files
-(`jui_core_font_files`) and, until it does, it falls back to fixed advances. `//core/host:tokens` answers `sdk_token` from the theme
+Material, regular and strong, Latin, Cyrillic and Greek, plus the icon font); the binary hands it each font chunk
+(`jui_fonts_add`; on the web the driver copies fetched chunks into the font window, docs/web-driver.md) and, for a script whose
+chunk is not there, it falls back to fixed advances. `//core/host:tokens` answers `sdk_token` from the theme
 library (`theme/`: Ant or Material, light or dark, touch, comfortable or compact, contrast, motion and text scale from the
 preferences record). `core/draw` turns a frame into the render lane's `render_list` through `render/paint`, the one path from frame
 to display list (the web driver and the scenario runner both use it), and grows the glyph atlas until no glyph is missing. A
+registered component package (J18) is called only through its descriptor's `measure` and `paint` (the gate's policy declares
+exactly those two, `.github/ci/policy.toml`); a package component gets no `constrain` or `event` calls yet. A
 component marks the text style of its subtree with `sdk_ink` (a primary Button inks its label `sdk_style_inverse`); body text below
 it is drawn in that style.
 

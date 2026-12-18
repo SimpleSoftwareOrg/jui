@@ -10,3 +10,11 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "cpu",
+    srcs = ["src/cpu.c"],
+    headers = ["cpu.h"],
+    exported_deps = [":draw"],
+    visibility = ["PUBLIC"],
+)
