@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "msdf",
+    srcs = ["src/artifacts.c", "src/colour.c", "src/correct.c", "src/crossings.c", "src/distance.c", "src/field.c", "src/maths.c", "src/shape.c"],
+    headers = ["msdf.h", "src/internal.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "msdf_test", srcs = ["tests/msdf_test.c"], deps = [":msdf"])

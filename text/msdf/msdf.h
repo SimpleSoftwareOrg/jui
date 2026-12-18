@@ -1,0 +1,71 @@
+#ifndef JUI_TEXT_MSDF_H
+#define JUI_TEXT_MSDF_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+enum msdf_limits {
+    msdf_segment_capacity = 160,
+    msdf_texel_capacity = 2304,
+    msdf_channels = 3,
+    msdf_segment_points = 3,
+    msdf_crossing_capacity = 320,
+    msdf_colour_classes = 4,
+};
+
+struct msdf_point {
+    double horizontal;
+    double vertical;
+};
+
+struct msdf_segment {
+    struct msdf_point points[msdf_segment_points];
+    struct msdf_point offset;
+    struct msdf_point low;
+    struct msdf_point high;
+    int32_t order;
+    bool linear;
+    int32_t colour;
+    bool corner;
+    int32_t previous;
+};
+
+struct msdf_shape {
+    struct msdf_segment segments[msdf_segment_capacity];
+    struct msdf_point start;
+    struct msdf_point last;
+    struct msdf_point translation;
+    double scale;
+    int32_t segment_count;
+    int32_t contour_first;
+    bool open;
+    bool overflow;
+};
+
+struct msdf_tile {
+    float field[msdf_texel_capacity * msdf_channels];
+    bool flagged[msdf_texel_capacity];
+    bool guarded[msdf_texel_capacity];
+    int8_t sign_match[msdf_texel_capacity];
+    double crossing_columns[msdf_crossing_capacity];
+    int32_t crossing_steps[msdf_crossing_capacity];
+    int32_t order[msdf_segment_capacity];
+    int32_t class_ends[msdf_colour_classes];
+    int32_t crossing_count;
+    double range;
+    int32_t width;
+    int32_t height;
+};
+
+void msdf_shape_reset(struct msdf_shape *shape, double scale, struct msdf_point translation);
+void msdf_shape_move(struct msdf_shape *shape, struct msdf_point point);
+void msdf_shape_line(struct msdf_shape *shape, struct msdf_point point);
+void msdf_shape_quad(struct msdf_shape *shape, struct msdf_point control, struct msdf_point point);
+bool msdf_shape_finish(struct msdf_shape *shape);
+bool msdf_generate(struct msdf_shape *shape, struct msdf_tile *tile, uint8_t *pixels, int32_t stride);
+double msdf_floor(double value);
+double msdf_ceiling(double value);
+int32_t msdf_whole(double value);
+
+#endif
