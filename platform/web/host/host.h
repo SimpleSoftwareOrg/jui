@@ -21,12 +21,14 @@ enum {
     host_op_log,
     host_op_a11y,
     host_op_catalog,
-    host_op_atlas_tile
+    host_op_atlas_tile,
+    host_op_atlas_image
 };
 
 bool host_pipeline(const uint8_t *source, uint32_t length);
 bool host_atlas(const uint8_t *texels, uint32_t width, uint32_t height);
 bool host_atlas_tile(const uint8_t *texels, uint32_t position, uint32_t size);
+bool host_atlas_image(const char *url, uint32_t length, uint32_t position, uint32_t size);
 bool host_viewport(const float *size_and_inverse);
 bool host_draw(const void *instances, uint32_t count, uint32_t clear);
 bool host_ime_area(int32_t left, int32_t top, int32_t width, int32_t height);

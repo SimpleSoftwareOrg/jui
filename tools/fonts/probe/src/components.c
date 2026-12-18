@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "icons/icons.h"
 #include "internal.h"
 #include "render/paint/paint.h"
@@ -18,7 +20,10 @@ enum {
     hover = sdk_variant_hover << sdk_variant_shift,
     pressed = sdk_variant_pressed << sdk_variant_shift,
     focused = sdk_variant_focused << sdk_variant_shift,
-    disabled = sdk_variant_disabled << sdk_variant_shift
+    disabled = sdk_variant_disabled << sdk_variant_shift,
+    tile_log_capacity = 262144,
+    tile_header_bytes = 16,
+    sheet_size_shift = 16
 };
 
 static uint8_t atlas_texels[atlas_side * atlas_side * text_atlas_texel_bytes];
@@ -80,7 +85,6 @@ static void icons_and_list(void) {
     add(jui_draw_rect, sdk_point(16, 280), sdk_size(328, 1), sdk_box_divider);
     frame.clips[frame.clip_count++] = (JuiRect){sdk_point(16, 284), sdk_size(328, 24)};
     words(sdk_point(16, 284), sdk_size(328, 44), sdk_style_body, "Clipped list row one\nrow two below the clip");
-    frame.clip_count = 0;
 }
 
 static void build_frame(void) {
@@ -97,12 +101,12 @@ static void build_frame(void) {
     icons_and_list();
 }
 
-static void open_fonts(void) {
+static void open_fonts(bool gpu_form) {
     font_open(&faces[0], noto_regular_latin, (uint32_t)noto_regular_latin_len);
     font_open(&faces[1], noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len);
     font_open(&faces[2], noto_semibold_latin, (uint32_t)noto_semibold_latin_len);
     font_open(&faces[3], icons_material, (uint32_t)icons_material_len);
-    text_atlas_reset(&atlas, atlas_texels, atlas_side);
+    text_atlas_reset(&atlas, gpu_form ? NULL : atlas_texels, atlas_side);
     regular = (struct text_font){{&faces[0], &faces[1]}, {text_atlas_add_face(&atlas, &faces[0]), text_atlas_add_face(&atlas, &faces[1])}, 2};
     strong = (struct text_font){{&faces[2]}, {text_atlas_add_face(&atlas, &faces[2])}, 1};
     symbols = (struct text_font){{&faces[3]}, {text_atlas_add_face(&atlas, &faces[3])}, 1};
@@ -117,7 +121,7 @@ static uint32_t paint_sheet(int32_t scale) {
 }
 
 uint64_t probe_components_digest(int32_t scale) {
-    open_fonts();
+    open_fonts(false);
     build_frame();
     uint32_t missing = paint_sheet(scale);
     for (uint32_t round = 0; round < round_limit && missing != 0; round++) {
@@ -127,4 +131,82 @@ uint64_t probe_components_digest(int32_t scale) {
     }
     struct render_atlas view = text_atlas_view(&atlas);
     return missing != 0 || list.refused != 0 ? 0 : raster_frame_digest(&list, &view);
+}
+
+static uint8_t tile_log[tile_log_capacity];
+static uint32_t tile_log_used;
+static uint8_t sheet_pixels[(size_t)sheet_width * sheet_height * raster_pixel_bytes];
+
+static void log_upload(const struct text_atlas_upload *upload) {
+    uint32_t row_bytes = (uint32_t)upload->area.width * text_atlas_texel_bytes;
+    uint32_t height = (uint32_t)upload->area.height;
+    if (tile_log_used + tile_header_bytes + row_bytes * height > tile_log_capacity) {
+        tile_log_used = tile_log_capacity;
+        return;
+    }
+    memcpy(&tile_log[tile_log_used], &upload->area, tile_header_bytes);
+    tile_log_used += tile_header_bytes;
+    for (uint32_t row = 0; row < height; row++) {
+        memcpy(&tile_log[tile_log_used], &upload->texels[(size_t)row * (size_t)upload->stride], row_bytes);
+        tile_log_used += row_bytes;
+    }
+}
+
+static void step_uploads(void) {
+    struct text_atlas_upload upload;
+    for (uint32_t made = 0; made < glyphs_per_round && text_atlas_step(&atlas, 1) > 0; made++) {
+        if (text_atlas_take_upload(&atlas, &upload)) {
+            log_upload(&upload);
+        }
+    }
+}
+
+static void raster_sheet(void) {
+    struct render_atlas view = text_atlas_view(&atlas);
+    struct raster_rows rows = {sheet_pixels, sheet_width, 0, sheet_height};
+    raster_rows(&list, &view, &rows);
+}
+
+uint32_t probe_sheet(uint32_t gpu_form) {
+    open_fonts(gpu_form != 0);
+    build_frame();
+    tile_log_used = 0;
+    uint32_t missing = paint_sheet(paint_scale_unit);
+    for (uint32_t round = 0; round < round_limit && missing != 0; round++) {
+        if (gpu_form != 0) {
+            step_uploads();
+        } else {
+            text_atlas_step(&atlas, glyphs_per_round);
+        }
+        text_atlas_next_frame(&atlas);
+        missing = paint_sheet(paint_scale_unit);
+    }
+    if (gpu_form == 0) {
+        raster_sheet();
+    }
+    return missing != 0 || list.refused != 0 || tile_log_used >= tile_log_capacity ? 0 : list.count;
+}
+
+const struct render_instance *probe_sheet_instances(void) {
+    return storage;
+}
+
+const uint8_t *probe_sheet_tiles(void) {
+    return tile_log;
+}
+
+uint32_t probe_sheet_tile_bytes(void) {
+    return tile_log_used;
+}
+
+const uint8_t *probe_sheet_pixels(void) {
+    return sheet_pixels;
+}
+
+uint32_t probe_sheet_size(void) {
+    return sheet_width | sheet_height << sheet_size_shift;
+}
+
+uint32_t probe_sheet_atlas_side(void) {
+    return atlas_side;
 }

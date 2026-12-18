@@ -1,5 +1,6 @@
 #include "ctest/ctest.h"
 #include "text/atlas/atlas.h"
+#include "tools/fonts/probe/probe.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
 
 enum { side = 256, texel_bytes = 4, letters = 6 };
@@ -81,7 +82,20 @@ static void atlas_fits_a_small_budget(ctest_t *test) {
     CHECK(test, text_atlas_staging_bytes <= 16384);
 }
 
+static void probe_sheet_is_the_same_list_in_both_forms(ctest_t *test) {
+    uint32_t gpu_count = probe_sheet(1);
+    uint64_t gpu_list = render_digest(0, (const uint8_t *)probe_sheet_instances(), (size_t)gpu_count * sizeof(struct render_instance));
+    CHECK(test, gpu_count > 100);
+    CHECK(test, probe_sheet_tile_bytes() > 0);
+    uint32_t cpu_count = probe_sheet(0);
+    uint64_t cpu_list = render_digest(0, (const uint8_t *)probe_sheet_instances(), (size_t)cpu_count * sizeof(struct render_instance));
+    CHECK_EQ_U64(test, cpu_count, gpu_count);
+    CHECK_EQ_U64(test, cpu_list, gpu_list);
+    CHECK_EQ_U64(test, probe_sheet_tile_bytes(), 0);
+}
+
 CTEST_SUITE("atlas_forms",
             {"gpu_form_uploads_what_the_cpu_form_keeps", gpu_form_uploads_what_the_cpu_form_keeps},
             {"gpu_form_waits_for_each_upload", gpu_form_waits_for_each_upload},
-            {"atlas_fits_a_small_budget", atlas_fits_a_small_budget})
+            {"atlas_fits_a_small_budget", atlas_fits_a_small_budget},
+            {"probe_sheet_is_the_same_list_in_both_forms", probe_sheet_is_the_same_list_in_both_forms})

@@ -33,10 +33,15 @@ library never grows. The component and its cache keys belong to the core lane; t
    - They multiply it by the instance's opacity (`fill.a`) and by a rounded-rect coverage (`radii`), so rounded avatars cost
      nothing extra.
 5. **Decoders are the platform's.** None is linked into the core.
+6. **On the web the page is one `rgba8unorm` texture.** `host_atlas(NULL, side, side)` makes it zeroed. Each glyph tile from
+   `text_atlas_take_upload` reaches it as `host_atlas_tile(texels, left | top << 16, width | height << 16)` (op 11, rows packed), one
+   `writeTexture` each. Images land in the reserved band of the same texture through `host_atlas_image` (op 12). The `atlas` check in
+   `platform/web/tests` draws the probe's components sheet this way in Chrome on SwiftShader and compares it with the CPU raster of the
+   same sheet: no channel differs by more than 2.
 
 | platform | decoder | how it reaches the page |
 |---|---|---|
-| Web | `createImageBitmap(blob, {resizeWidth, resizeHeight, premultiplyAlpha: 'premultiply'})` in the render worker | `copyExternalImageToTexture` into the slot's area. The CPU copy is skipped. |
+| Web | `createImageBitmap(blob, {resizeWidth, resizeHeight, premultiplyAlpha: 'premultiply'})` in the render worker, asked for by `host_atlas_image(url, length, origin, size)`; the worker calls the core's `jui_web_image_ready(origin, size, loaded)` when the pixels are in | `copyExternalImageToTexture` into the slot's area. The CPU copy is skipped. |
 | Android | `AImageDecoder` with `setTargetSize` and `ANDROID_BITMAP_FORMAT_RGBA_8888` (premultiplied by default) | decode into the staging rows, then `images_write`, then upload the area it returns |
 | Linux | the system's `libpng16`, `libjpeg` (turbo) and `libwebp`, opened at run time like `libxkbcommon`, with scaled decoding where the format has it (JPEG DCT scaling, then a box filter) | `images_write`, then upload the area |
 

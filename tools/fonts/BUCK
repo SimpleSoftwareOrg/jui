@@ -4,6 +4,7 @@ c_library(
     name = "probe",
     srcs = ["probe/src/chunks.c", "probe/src/components.c", "probe/src/icons.c", "probe/src/probe.c", "probe/src/samples.c"],
     headers = ["probe/probe.h", "probe/src/internal.h"],
+    exported_deps = ["//render:render"],
     deps = [
         "//text/layout:layout",
         "//icons:icons",
@@ -29,9 +30,20 @@ c_library(
 c_wasm(
     name = "probe_wasm",
     deps = [":probe"],
-    exports = ["probe_count", "probe_digest", "probe_expected"],
+    exports = [
+        "probe_count",
+        "probe_digest",
+        "probe_expected",
+        "probe_sheet",
+        "probe_sheet_instances",
+        "probe_sheet_tiles",
+        "probe_sheet_tile_bytes",
+        "probe_sheet_pixels",
+        "probe_sheet_size",
+        "probe_sheet_atlas_side",
+    ],
     stack_bytes = 65536,
-    memory_pages = 64,
+    memory_pages = 80,
 )
 
 c_test(
@@ -82,5 +94,5 @@ c_test(
 c_test(
     name = "atlas_test",
     srcs = ["tests/atlas_test.c"],
-    deps = ["//text/atlas:atlas", "//tools/fonts/chunks:noto_regular_latin"],
+    deps = [":probe", "//text/atlas:atlas", "//tools/fonts/chunks:noto_regular_latin"],
 )
