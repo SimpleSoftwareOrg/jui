@@ -69,7 +69,7 @@ void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
 uint32_t table_sort_mark(SdkNode column) {
     SdkNode grid = sdk_parent(column);
     if (grid == sdk_node_none || sdk_text_length(grid, table_data_grid_sort) == 0) {
-        return sdk_state(column) % table_sort_states;
+        return table_column_sort(column) % table_sort_states;
     }
     TableBytes sort = table_read(grid, table_data_grid_sort, sort_text, table_text_cap);
     return table_sort_state(sort, table_read(column, table_data_column_field, field_text, table_field_cap));
@@ -86,8 +86,8 @@ void table_write_sort(SdkNode column, uint32_t state) {
     }
     for (uint32_t i = 0; !edit.adds && i < sdk_child_count(grid); i++) {
         SdkNode other = sdk_child(grid, i);
-        if (other != column && sdk_state(other) != table_sort_none) {
-            sdk_set_state(other, table_sort_none);
+        if (other != column && table_column_sort(other) != table_sort_none) {
+            table_set_column_sort(other, table_sort_none);
         }
     }
     put_scratch(out.bytes, out.length);

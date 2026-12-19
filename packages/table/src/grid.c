@@ -145,6 +145,7 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 SdkSize table_column_measure(SdkNode node, SdkSize max) {
     int32_t width = sdk_number(node, table_data_column_width);
+    width = table_resized_width(node) > 0 ? (int32_t)table_resized_width(node) : width;
     SdkSize title = sdk_text_size(node, table_data_column_title, sdk_style_strong, 0);
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t natural = sdk_width(title) + padding * (table_halves + 1);
@@ -170,6 +171,7 @@ void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
         paint_sort(node, point, size);
     }
     if (sdk_left(point) < table_hidden) {
+        table_resize_area(node, point, size);
         sdk_focus(node, point, size);
     }
     sdk_a11y(node, sdk_role_button, table_data_column_title);
@@ -177,6 +179,9 @@ void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 uint32_t table_column_event(SdkNode node, uint32_t kind, uint32_t argument) {
     bool key = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
+    if (table_resizing(node, kind, argument)) {
+        return 1;
+    }
     if (kind == sdk_event_press) {
         return 1;
     }
@@ -184,7 +189,7 @@ uint32_t table_column_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return 0;
     }
     uint32_t next = (table_sort_mark(node) + 1) % table_sort_states;
-    sdk_set_state(node, next);
+    table_set_column_sort(node, next);
     table_write_sort(node, next);
     return 1;
 }
