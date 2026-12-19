@@ -132,8 +132,23 @@ void overlay_menu_constrain(SdkNode node, SdkSize max) {
     open_constrain(node, overlay_shown(node, overlay_menu_open), max);
 }
 
+static bool menu_stays(SdkNode node) {
+    if (!overlay_shown(node, overlay_menu_open)) {
+        overlay_settle(node, 0);
+        return false;
+    }
+    bool within = overlay_focus_within(node);
+    if (!within && sdk_state(node) != 0) {
+        overlay_settle(node, 0);
+        sdk_write_flag(node, overlay_menu_open, 0);
+        return false;
+    }
+    overlay_settle(node, within ? 1 : sdk_state(node));
+    return true;
+}
+
 void overlay_menu_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    anchored_paint(node, size != 0 && overlay_shown(node, overlay_menu_open), point, size);
+    anchored_paint(node, size != 0 && menu_stays(node), point, size);
 }
 
 uint32_t overlay_menu_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -150,6 +165,9 @@ static SdkPoint context_point(SdkNode node, SdkPoint point) {
 }
 
 void overlay_context_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    if (sdk_state(node) != 0 && !overlay_focus_within(node)) {
+        sdk_set_state(node, 0);
+    }
     bool open = sdk_state(node) != 0 && size != 0;
     if (sdk_child_count(node) == 0) {
         return;

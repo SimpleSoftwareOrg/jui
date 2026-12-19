@@ -55,7 +55,10 @@ The package uses the overlay SDK of core #196; nothing is stubbed (`sdk_next.c` 
 items as one overlay with `sdk_overlay_children(node, 1, sdk_overlay_anchored)` in `constrain` (one stack entry and one slot of the
 cap, however many items), places them next to the anchor (at the pointer for a ContextMenu) and draws their panel with
 `sdk_overlay_box`, so the panel and items paint above the page, unclipped, and a press on the panel between items reaches nothing
-beneath. A press outside sends `sdk_event_dismiss` to the menu, which closes it.
+beneath. A press outside sends `sdk_event_dismiss` to the menu, which closes it. Once the focus is on neither the anchor (the target)
+nor an item, as after a Tab past the last item, the menu closes in `paint`, as Ant and Material close theirs. Tab and Shift+Tab never
+reach a package and overlays come after the page in Tab order, so Tab from an item steps to the next item first and leaves after the
+last one to the page start; closing straight away and moving on from the anchor needs the core (#363).
 
 Also missing, without a workaround in the package: flipping a panel that has no room (the viewport size in `constrain`/`paint` of a node that is not lifted), and the
 anchor's own description (`sdk_a11y_description` describes the Tooltip node, not its anchor). A Basic `Button` anchor uses its presses
@@ -65,7 +68,7 @@ and Enter, so they do not reach a Popover or Menu around it: an anchor is a Text
 Scenarios (`scenarios/packages/`): `overlay.jsonl` (gallery: an open Menu, an error Toast, a Tooltip on hover, a Popover opened from
 its anchor and closed by Escape and by a press outside), `overlay_dialog.jsonl` (open, Tab trapped, Escape, the focus back on the
 opener, a press on the scrim, a bottom Sheet), `overlay_menu.jsonl` (open from the anchor, choose, Enter, Escape, a press outside),
-`overlay_context.jsonl` (long press, choose, Escape) and `overlay_toast.jsonl` (expires on frame ticks). The scenario format has no
+`overlay_context.jsonl` (long press, choose, Escape), `overlay_menu_tab.jsonl` (Tab away closes a Menu and a ContextMenu) and `overlay_toast.jsonl` (expires on frame ticks). The scenario format has no
 right button and no F10 or menu key yet, so the right press and Shift+F10 are covered by the core's tests only.
 
 `scenarios/packages/overlay_cap.jsonl` (the overlay cap, #43; turned on by core #310): nine toasts open at once; the oldest gets
