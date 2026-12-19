@@ -19,7 +19,7 @@ compiler.message({
     components: [
       { id: 'root', component: 'Modal', trigger: 'open', content: 'tabs' },
       { id: 'tabs', component: 'Tabs', tabs: [{ title: 'One', child: 'one' }, { title: 'Two', child: 'two' }] },
-      { id: 'open', component: 'Button', child: 'label', variant: 'primary' },
+      { id: 'open', component: 'Button', child: 'label', variant: 'primary', action: { event: { name: 'open' } } },
     ],
   },
 });
@@ -36,7 +36,14 @@ assert.equal(modal.type, 10);
 assert.equal(modal.property_count, 0);
 assert.deepEqual(kinds('root'), ['children trigger 0', 'children content 1']);
 assert.deepEqual(kinds('tabs'), ['property tabs 0', 'children tabs/0/child 0', 'children tabs/1/child 0']);
-assert.deepEqual(kinds('open'), ['children child 0', 'property variant 1']);
+assert.deepEqual(kinds('open'), ['children child 0', 'property variant 1', 'property action 2']);
+const refused = (component) => {
+  const strict = new Compiler(table, new Interner(table), () => {});
+  strict.message({ createSurface: { surfaceId: 'main', catalogId: basic } });
+  return assert.throws(() => strict.message({ updateComponents: { surfaceId: 'main', components: [component] } }));
+};
+refused({ id: 'bare', component: 'Button', child: 'label' });
+refused({ id: 'odd', component: 'Icon', name: 'notAnIcon' });
 assert.equal(records.find((record) => record.key_name === 'variant').key, 1);
 assert.notEqual(NONE, 0);
 console.log('compile_test: ok');

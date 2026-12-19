@@ -58,8 +58,8 @@ node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cach
   "$root/scenarios/demo/gallery.jsonl"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 live=()
-for name in button card checkbox choicepicker datetime image keyboard_reach list modal nested_focus preferences slider tabs text textedit \
-  textedit_ime textedit_undo textfield ../demo/gallery ../demo/rows ../demo/till; do
+for name in button card checkbox choicepicker datetime icon image keyboard_reach layout list modal nested_focus preferences slider tabs \
+  text textedit textedit_ime textedit_pointer textedit_undo textfield ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done
 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"

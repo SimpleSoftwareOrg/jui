@@ -34,7 +34,9 @@ property carries its slot, an enumeration string is sent as its index plus one, 
 records. The compiler writes children records the way the protocol binary does ([records.md](records.md#child-locations)), from each
 type's Child-typed locations:
 - For the basic catalog it reads the locations from the protocol's own tables (`protocol/catalogs/basic.c`), along with the catalog hash,
-  the type count, type indices and property indices.
+  the type count, type indices and property indices. It refuses what the protocol binary refuses there: a component without one of its
+  required properties (a Button without `action`) and an enumeration string the catalog does not list (an unknown icon `name`), so every
+  scenario is valid A2UI and can also play live in the browser.
 - For a catalog under `catalogs/` it derives them from `catalog.json`.
 - A top-level location (`child`, `children`, Modal's `trigger` and `content`) becomes one `children` record named after it, and no
   `property` record.
@@ -103,8 +105,9 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 
 1. `tools/scenario/js/compile.mjs` turns the file into steps: batches of binary records, taps and checks. It reads the record layouts
    from [`records/records.tsv`](../records/records.tsv), so it cannot drift from the C header.
-2. `tools/scenario/runner` (C, `//tools/scenario:runner`) applies the records to the render core, lays out a frame at each tap and check,
-   and writes per check the digest, the outbox (action records), the data values asked for, the display list and, for a golden, the
+2. `tools/scenario/runner` (C, `//tools/scenario:runner`) applies the records to the render core, lays out a frame at each tap and check
+   and before each pointer record that follows a change (a browser draws after every input, so a press hits what is on screen: a drag
+   right after the tap that focuses a field selects the same letters natively and live), and writes per check the digest, the outbox (action records), the data values asked for, the display list and, for a golden, the
    image: the frame through `render/paint` (`paint_frame`, by way of `core/draw`) into a `render_list` with real glyphs and icons from
    the CPU-fallback atlas (`//core/draw:cpu`, 512 texels square), rasterised in strips by `raster_rows`. The runner links the font
    chunks (`//tools/scenario:fonts`) and hands them to the text host before the first frame, so layout and paint measure the same

@@ -10,7 +10,7 @@
 {"pointer": ["up", 62, 44]}
 {"expect": {"golden": "dragged"}}
 {"type": "X"}
-{"expect": {"data": {"/name": "aXa gamma"}}}
+{"expect": {"data": {"/name": "aXeta gamma"}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
 {"pointer": ["down", 29, 44], "time": 2000000}
 {"pointer": ["up", 29, 44]}
