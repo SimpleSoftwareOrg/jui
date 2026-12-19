@@ -1,5 +1,5 @@
 {
-  "commit": "1b54b2266d0115a8082444fee87cb5df4d9d6712",
+  "commit": "c833c2e8d30144c142ba8129fcb0a7e2711e3b99",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -236,8 +236,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 5200,
-      "frame_us_max": 6300
+      "frame_us_median": 3000,
+      "frame_us_max": 8600
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
