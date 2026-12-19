@@ -116,8 +116,11 @@ a commit lays out again. `jui_web_start` empties the window, so the driver hands
 
 The driver writes the `frame` record (time, wall clock, counter) into the core's inbox once per frame, so a log of the inbox replays a run.
 `platform/web/stub` is a small core that implements this ABI against the theme library; the tests run it. The real core replaces it by
-building `//catalogs/core:wasm` with the same exports. `tests/core` replays the native runner's log of `scenarios/demo/gallery.jsonl` into the real core in Chrome on SwiftShader:
-every frame digest equals the native one, and the last frame on WebGPU is within 1 of the CPU golden.
+building `//catalogs/core:wasm` with the same exports. `tests/core` replays the native runner's log of `scenarios/demo/gallery.jsonl` and `scenarios/demo/rows.jsonl` (body-size digits,
+"Row 9") into the real core in Chrome on SwiftShader, up to the scenario's last golden: every frame digest equals the native one, and that
+frame on WebGPU is within 2 of the CPU golden. `tests/resize_test.mjs` grows the canvas right after the render worker is told to start and
+before it is ready (a phone's address bar hiding just after load): the worker keeps the canvas from `start` and sizes it at once, and the picture
+must equal the one grown after the worker is ready.
 
 ## Input records (main thread)
 

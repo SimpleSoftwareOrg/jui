@@ -69,9 +69,9 @@ static bool upload_one(void) {
 bool core_glyphs_step(uint32_t missing) {
     slab_used = 0;
     uint32_t sent = 0;
-    while (missing > 0 && sent < jui_draw_glyphs_per_round && upload_one()) {
+    while ((missing > 0 || holding) && sent < jui_draw_glyphs_per_round && upload_one()) {
         sent++;
     }
     text_atlas_next_frame(&atlas);
-    return missing > 0 && (sent > 0 || holding);
+    return holding || (missing > 0 && sent > 0);
 }

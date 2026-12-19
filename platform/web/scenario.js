@@ -38,6 +38,7 @@ async function open(scenario, base) {
     readback: true, expectAdapter: 'swiftshader', renderIn: 'worker', onMessage: (source, data) => messages.push({ source, ...data }),
   });
   window.jui = jui;
+  window.renderReady = () => messages.some((message) => message.source === 'render' && message.type === 'ready');
   await waitFor((message) => message.source === 'render' && message.type === 'ready', 60000, 'the render worker');
   if (scenario.fonts) await waitFor((message) => message.type === 'fonts', 60000, 'the fonts');
   if (scenario.stream) await waitFor((message) => message.type === 'streamed', 60000, 'the stream');
