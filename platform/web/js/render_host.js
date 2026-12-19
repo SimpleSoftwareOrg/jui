@@ -199,6 +199,29 @@ export async function handFonts(state, config) {
   return results;
 }
 
+// Replay ring (#26): the core's ring as jui_replay_export writes it, read through the inbox a slice at a time, POSTed to the agent.
+function exportReplay(state) {
+  const { jui_web_replay_size: size, jui_web_replay_export: take } = state.exports;
+  if (!size || !take) return null;
+  const bytes = new Uint8Array(size());
+  for (let offset = 0, count = 1; offset < bytes.length && count > 0; offset += count) {
+    count = take(offset);
+    bytes.set(view(state, state.exports.jui_web_inbox(), count), offset);
+  }
+  return bytes;
+}
+
+export async function uploadReplay(state, url, keepalive = false) {
+  const bytes = url ? exportReplay(state) : null;
+  if (!bytes) return { type: 'replay', uploaded: false, reason: url ? 'core' : 'url', bytes: 0 };
+  try {
+    const response = await fetch(url, { method: 'POST', body: bytes, keepalive, headers: { 'content-type': 'application/octet-stream' } });
+    return { type: 'replay', uploaded: response.ok, reason: response.ok ? 'ok' : `http ${response.status}`, bytes: bytes.length };
+  } catch (error) {
+    return { type: 'replay', uploaded: false, reason: 'fetch', bytes: bytes.length };
+  }
+}
+
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;

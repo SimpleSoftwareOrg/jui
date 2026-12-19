@@ -11,7 +11,8 @@ enum agent_limits {
     agent_path_bytes = 160,
     agent_request_bytes = 8192,
     agent_reply_bytes = 65536,
-    agent_action_bytes = 16384
+    agent_action_bytes = 16384,
+    agent_upload_pieces = 3
 };
 
 enum agent_happening {
@@ -55,6 +56,7 @@ bool agent_fetch(const char *path, AgentBody *body);
 const uint8_t *agent_records_open(uint32_t *length);
 void agent_records_close(uint32_t used);
 uint32_t agent_send(const uint8_t *bytes, uint32_t length);
+bool agent_upload(const AgentBody *pieces, uint32_t count);
 AgentReport agent_report(void);
 const char *agent_path(void);
 

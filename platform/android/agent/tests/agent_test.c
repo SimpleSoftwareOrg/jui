@@ -195,6 +195,22 @@ static void session_records_and_actions_round_trip(ctest_t *test) {
     CHECK_EQ_U64(test, agent_report().refused, 0);
 }
 
+static void upload_posts_the_pieces_in_order(ctest_t *test) {
+    static const char expected[] = "POST /g/replay HTTP/1.1";
+    AgentBody pieces[agent_upload_pieces] = {{(const uint8_t *)"head", 4}, {(const uint8_t *)"-ring", 5}, {(const uint8_t *)"-wrap", 5}};
+    CHECK(test, start_server("kept", NULL, 1));
+    CHECK(test, agent_open(&empty_list, "g", server.address));
+    CHECK(test, agent_upload(pieces, agent_upload_pieces));
+    CHECK(test, stop_server());
+    const char *body = strstr(server.requests[0], "\r\n\r\n");
+    CHECK(test, strncmp(server.requests[0], expected, strlen(expected)) == 0);
+    CHECK(test, strstr(server.requests[0], "Content-Length: 14\r\n") != NULL);
+    CHECK(test, body != NULL && strcmp(body + 4, "head-ring-wrap") == 0);
+    CHECK(test, agent_open(&empty_list, NULL, server.address));
+    CHECK(test, !agent_upload(pieces, agent_upload_pieces));
+}
+
 CTEST_SUITE("agent", {"fetch_reads_the_reply_body", fetch_reads_the_reply_body},
+            {"upload_posts_the_pieces_in_order", upload_posts_the_pieces_in_order},
             {"unusable_servers_fail_with_a_reason", unusable_servers_fail_with_a_reason},
             {"session_records_and_actions_round_trip", session_records_and_actions_round_trip})

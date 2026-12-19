@@ -177,6 +177,14 @@ bool agent_fetch(const char *path, AgentBody *body) {
     return agent_call_run(&agent.call, body, &agent.report);
 }
 
+bool agent_upload(const AgentBody *pieces, uint32_t count) {
+    AgentBody answer = {NULL, 0};
+    bool named = agent.screen[0] != 0 && make_path("/", "/replay");
+    bool sent = named && agent_call_upload(&agent.call, agent.path, pieces, count) && agent_call_run(&agent.call, &answer, &agent.report);
+    agent.call.upload_count = 0;
+    return sent;
+}
+
 const uint8_t *agent_records_open(uint32_t *length) {
     lock();
     return protocol_records(&agent.protocol, length);

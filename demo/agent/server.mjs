@@ -54,7 +54,7 @@ function serve(port, directory) {
     if (request.method === 'POST' && replay && sessions.has(replay[1])) {
       readBody(request, (body) => {
         keepReplay(directory, replay[1], sessions.get(replay[1]), body);
-        response.writeHead(204, headers).end();
+        response.writeHead(200, { ...headers, 'content-type': 'text/plain' }).end('kept\n');
       });
       return undefined;
     }

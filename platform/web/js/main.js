@@ -4,7 +4,12 @@ import { createInput } from './input.js';
 import { watchPreferences } from './preferences.js';
 import { RecordBatch, role } from './records.js';
 
-const defaults = { core: 'jui.wasm', protocol: null, stream: null, actions: null, packages: null, layout: null, fonts: null, shader: null, fontFamily: null, debug: false, expectAdapter: null, readback: false, renderIn: 'auto' };
+const defaults = { core: 'jui.wasm', protocol: null, stream: null, actions: null, replay: null, packages: null, layout: null, fonts: null, shader: null, fontFamily: null, debug: false, expectAdapter: null, readback: false, renderIn: 'auto' };
+
+function replayUrl(config) {
+  if (config.replay === 'none') return null;
+  return config.replay || (config.actions && config.actions.endsWith('/actions') ? `${config.actions.slice(0, -'/actions'.length)}/replay` : null);
+}
 
 function worker(name) {
   return new Worker(new URL(name, import.meta.url), { type: 'module' });
@@ -82,7 +87,7 @@ function watchSize(canvas, session, resize) {
 export async function startJui(canvas, options = {}) {
   const { onMessage, ...rest } = options;
   const config = { ...defaults, ...rest };
-  for (const key of ['core', 'protocol', 'stream', 'actions', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
+  for (const key of ['core', 'protocol', 'stream', 'actions', 'replay', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
   const listener = onMessage || (() => {});
   const session = connect(canvas, config, listener);
   const protocol = startProtocol(session);
@@ -98,7 +103,7 @@ export async function startJui(canvas, options = {}) {
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'debug' ? waiting.get(data.id)(data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'debug' || data.type === 'replay' ? waiting.get(data.id)(data) : hostMessage(session, data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
@@ -120,8 +125,16 @@ export async function startJui(canvas, options = {}) {
     return (await import('./debug.js')).run(mainState, message);
   };
   const inject = (write) => session.input.inject(write);
-  return { debug, inject, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    stop: () => { observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
+  const uploadReplay = async (keepalive = false) => {
+    if (inWorker) {
+      return new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ type: 'replay', id, url: replayUrl(config), keepalive }); });
+    }
+    return (await import('./render_host.js')).uploadReplay(mainState, replayUrl(config), keepalive);
+  };
+  const leave = () => { uploadReplay(true); };
+  addEventListener('pagehide', leave);
+  return { debug, inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
+    stop: () => { removeEventListener('pagehide', leave); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }
 
 export { RecordBatch, role };
