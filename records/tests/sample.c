@@ -144,6 +144,38 @@ static void input_records(RecordsWriter *writer) {
     records_writer_finish(writer);
 }
 
+static void call_records(RecordsWriter *writer) {
+    RecordsFunctionCall *call = records_writer_start(writer, records_kind_function_call, 0);
+    if (call != NULL) {
+        call->surface = 3;
+        call->call_id = tail_text(writer, "call-1");
+        call->program = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, false));
+    }
+    records_writer_finish(writer);
+    RecordsFunctionResult *result = records_writer_start(writer, records_kind_function_result, 0);
+    if (result != NULL) {
+        result->call_id = tail_text(writer, "call-1");
+        result->value = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, true));
+    }
+    records_writer_finish(writer);
+    RecordsSurfaceMetadata *metadata = records_writer_start(writer, records_kind_surface_metadata, 0);
+    if (metadata != NULL) {
+        metadata->surface = 3;
+        metadata->metadata = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, true));
+    }
+    records_writer_finish(writer);
+}
+
+static void agent_record(RecordsWriter *writer) {
+    RecordsAgentCall *call = records_writer_start(writer, records_kind_agent_call, 0);
+    if (call != NULL) {
+        call->surface = 3;
+        call->call_id = tail_text(writer, "agent-1");
+        call->program = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, false));
+    }
+    records_writer_finish(writer);
+}
+
 uint32_t sample_stream(uint8_t *buffer, uint32_t capacity) {
     RecordsWriter writer;
     records_writer_open(&writer, buffer, capacity, 1);
@@ -152,6 +184,8 @@ uint32_t sample_stream(uint8_t *buffer, uint32_t capacity) {
     children_record(&writer);
     data_records(&writer);
     action_records(&writer);
+    call_records(&writer);
+    agent_record(&writer);
     input_records(&writer);
     return writer.failed ? 0 : writer.used;
 }

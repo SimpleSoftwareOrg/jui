@@ -9,11 +9,14 @@ void model_open(Model *model) {
     memset(model->send_data_model, 0, sizeof model->send_data_model);
     memset(model->surface_name, 0, sizeof model->surface_name);
     memset(model->data_root, 0, sizeof model->data_root);
+    memset(model->metadata, 0, sizeof model->metadata);
     memset(model->catalog_name, 0, sizeof model->catalog_name);
     memset(model->component, 0, sizeof model->component);
     for (uint32_t slot = 0; slot < records_cap_component; slot++) {
         model->owner[slot] = RECORDS_NONE;
     }
+    model->calls = vtree_add(&model->tree, vtree_array);
+    model->results = vtree_add(&model->tree, vtree_array);
     model->depth = 0;
     model->messages = 0;
     model->refused = 0;
@@ -51,6 +54,8 @@ static void surface_create(Model *model, const RecordsSurfaceCreate *record) {
     VTree *tree = &model->tree;
     vtree_release(tree, model->surface_name[surface]);
     vtree_release(tree, model->data_root[surface]);
+    vtree_release(tree, model->metadata[surface]);
+    model->metadata[surface] = 0;
     model->active[surface] = true;
     model->send_data_model[surface] = (record->flags & records_surface_send_data_model) != 0;
     model->surface_name[surface] = vtree_add_text(tree, vtree_string, model_span(&record->header, record->surface_id));
@@ -66,8 +71,10 @@ static void surface_delete(Model *model, const RecordsSurfaceDelete *record) {
     }
     vtree_release(&model->tree, model->surface_name[surface]);
     vtree_release(&model->tree, model->data_root[surface]);
+    vtree_release(&model->tree, model->metadata[surface]);
     model->surface_name[surface] = 0;
     model->data_root[surface] = 0;
+    model->metadata[surface] = 0;
     model->active[surface] = false;
     model->send_data_model[surface] = false;
 }
@@ -241,6 +248,19 @@ static bool content_kind(Model *model, const void *view, uint32_t kind) {
     }
 }
 
+static bool request_kind(Model *model, const void *view, uint32_t kind) {
+    if (kind == records_kind_surface_metadata) {
+        model_metadata(model, view);
+    } else if (kind == records_kind_function_call) {
+        model_call(model, view);
+    } else if (kind == records_kind_function_result) {
+        model_result(model, view);
+    } else {
+        return false;
+    }
+    return true;
+}
+
 static bool surface_valid(const Model *model, const void *view, uint32_t kind) {
     const RecordsSurfaceDelete *record = view;
     bool creates = kind == records_kind_surface_create;
@@ -255,7 +275,8 @@ static void apply(Model *model, const void *view) {
         model->refused++;
         return;
     }
-    if (!header_kind(model, view, kind) && !surface_kind(model, view, kind) && !content_kind(model, view, kind)) {
+    if (!header_kind(model, view, kind) && !surface_kind(model, view, kind) && !content_kind(model, view, kind) &&
+        !request_kind(model, view, kind)) {
         model->refused++;
     }
 }

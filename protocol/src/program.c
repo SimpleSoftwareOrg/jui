@@ -59,7 +59,15 @@ static bool reserved_value_key(const ProtocolText *key) {
     return reserved && !text_is(key, "@path") && !text_is(key, "@call");
 }
 
-uint32_t program_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
+static uint32_t literal_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
+    frame->current = special_none;
+    frame->pending++;
+    frame->members++;
+    records_program_text(&protocol->program, records_op_string, key->bytes, key->length);
+    return 0;
+}
+
+static uint32_t value_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
     if (reserved_value_key(key)) {
         return protocol_fail(protocol, records_code_invalid_reserved_key, "Unrecognized reserved key in value");
     }
@@ -76,6 +84,11 @@ uint32_t program_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTex
     uint32_t escape = key->length > 1 && key->bytes[0] == '@' && key->bytes[1] == '@' ? 1 : 0;
     records_program_text(&protocol->program, records_op_string, key->bytes + escape, key->length - escape);
     return 0;
+}
+
+uint32_t program_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
+    bool literal = protocol->message.kind == message_agent_function_response;
+    return literal ? literal_key(protocol, frame, key) : value_key(protocol, frame, key);
 }
 
 static uint32_t extra_members(const ProtocolFrame *frame, bool is_path) {
@@ -130,6 +143,21 @@ static uint32_t reduce_object(Protocol *protocol, ProtocolFrame *frame) {
     return has_path ? reduce_path(protocol, frame) : program_reduce_call(protocol, frame);
 }
 
+static uint32_t value_finished(Protocol *protocol) {
+    ProtocolFrame *parent = frame_top(protocol);
+    if (parent->context == context_component) {
+        return property_finish(protocol);
+    }
+    if (parent->context == context_payload && protocol->message.kind == message_agent_function_response) {
+        return response_program(protocol, parent->current);
+    }
+    if (parent->context == context_payload) {
+        return parent->current == slot_metadata ? metadata_finish(protocol) : call_finish(protocol);
+    }
+    member_done(protocol, parent);
+    return 0;
+}
+
 uint32_t program_close(Protocol *protocol, ProtocolFrame *frame) {
     uint32_t code = 0;
     if (protocol->program.failed) {
@@ -143,10 +171,5 @@ uint32_t program_close(Protocol *protocol, ProtocolFrame *frame) {
         return code;
     }
     frame_pop(protocol);
-    ProtocolFrame *parent = frame_top(protocol);
-    if (parent->context == context_component) {
-        return property_finish(protocol);
-    }
-    member_done(protocol, parent);
-    return 0;
+    return value_finished(protocol);
 }

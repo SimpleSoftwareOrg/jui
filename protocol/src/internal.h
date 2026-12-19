@@ -13,8 +13,6 @@ enum {
     context_component = 4,
     context_value = 5,
     context_data = 6,
-    context_metadata = 7,
-    context_extensions = 8,
     context_skip = 9,
     context_window = 10
 };
@@ -39,8 +37,15 @@ enum {
     slot_skip = 16,
     slot_window = 17,
     slot_offset = 18,
-    slot_length = 19
+    slot_length = 19,
+    slot_call_id = 20,
+    slot_call_function = 21,
+    slot_messages = 22,
+    slot_response_value = 23,
+    slot_response_error = 24
 };
+
+enum { batch_none = 0, batch_open = 1, batch_closed = 2 };
 
 enum {
     message_none = 0,
@@ -137,6 +142,21 @@ typedef struct {
     const ProtocolCatalog *catalog;
     const CatalogType *entry;
 } CatalogScope;
+
+enum { tree_none = UINT16_MAX };
+
+typedef struct {
+    const uint8_t *program;
+    uint32_t length;
+    uint32_t count;
+    uint16_t *first;
+    uint16_t *next;
+    uint16_t *parent;
+    uint16_t *stack;
+    bool *key;
+    uint32_t *limbs;
+    const RecordsOp *ops;
+} ConstantTree;
 
 void arena_open(ProtocolArena *arena, uint8_t *bytes, uint32_t capacity);
 uint32_t arena_room(const ProtocolArena *arena);
@@ -280,6 +300,9 @@ uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *mess
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 bool json_room(Protocol *protocol, uint32_t needed);
 bool json_error_text(Protocol *protocol, const ProtocolError *error);
+bool json_error_synced(Protocol *protocol, const ProtocolError *error);
+void line_open(ProtocolWriter *writer, const Protocol *protocol);
+void line_close(ProtocolWriter *writer, const Protocol *protocol);
 
 ProtocolFrame *frame_top(Protocol *protocol);
 ProtocolFrame *frame_push(Protocol *protocol, uint32_t context, bool is_array);
@@ -291,9 +314,6 @@ uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTe
 uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
 uint32_t payload_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 uint32_t payload_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
-uint32_t metadata_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-uint32_t metadata_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
-uint32_t extensions_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 
 uint32_t component_begin(Protocol *protocol, const JsonEvent *event);
 uint32_t component_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
@@ -325,6 +345,8 @@ const CatalogType *component_entry(const Protocol *protocol, uint32_t slot, cons
 bool legacy_catalog(const Protocol *protocol, const ProtocolText *key);
 const char *legacy_envelope(const Protocol *protocol, const ProtocolText *key);
 uint32_t metadata_check(Protocol *protocol);
+uint32_t metadata_finish(Protocol *protocol);
+uint32_t program_store(Protocol *protocol, RecordsSpan *span);
 uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t count, RecordsOp *call);
 uint32_t references_convert(Protocol *protocol);
 uint32_t references_nested(Protocol *protocol, uint32_t place, const CatalogScope *scope, uint32_t key);
@@ -357,6 +379,45 @@ void patch_records(Protocol *protocol);
 void apply_components(Protocol *protocol);
 uint32_t commit_data(Protocol *protocol);
 void message_rollback(Protocol *protocol);
+
+bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, ConstantTree *tree);
+bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call);
+ProtocolText constant_text(const ConstantTree *tree, uint32_t node);
+void constant_write(ProtocolWriter *writer, const ConstantTree *tree, uint32_t root);
+
+bool batch_begin(Protocol *protocol, const JsonEvent *event);
+bool batch_wrapper(const Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+uint32_t batch_list(Protocol *protocol, const JsonEvent *event);
+bool batch_event(Protocol *protocol, const JsonEvent *event);
+void batch_after(Protocol *protocol, const JsonEvent *event);
+uint32_t batch_base(const Protocol *protocol);
+void finish_message(Protocol *protocol);
+
+bool call_requested(const Protocol *protocol);
+bool call_at_root(const Protocol *protocol);
+void call_refuse(Protocol *protocol);
+uint32_t function_caller(const Protocol *protocol);
+const char *function_boundary(const Protocol *protocol);
+uint32_t call_id_value(Protocol *protocol, const JsonEvent *event);
+uint32_t call_finish(Protocol *protocol);
+uint32_t commit_call(Protocol *protocol);
+uint32_t call_defer(Protocol *protocol);
+void call_scan(Protocol *protocol, const JsonEvent *event);
+void call_answer(Protocol *protocol);
+void response_open(ProtocolWriter *writer, const ProtocolText *call_id);
+void response_error(ProtocolWriter *writer, uint32_t code, const ProtocolText *message);
+bool result_json(Protocol *protocol, const uint8_t *record, bool *valid);
+
+enum { receive_ok = 0, receive_blocked = 1, receive_bad = 2, receive_wait = 3 };
+
+uint32_t agent_receive(Protocol *protocol, const uint8_t *record);
+uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident);
+void calls_release(Protocol *protocol, uint32_t entry);
+void calls_drop_surface(Protocol *protocol, uint32_t surface);
+uint32_t response_value(Protocol *protocol, const JsonEvent *event);
+uint32_t response_program(Protocol *protocol, uint32_t slot);
+uint32_t commit_response(Protocol *protocol);
+void response_settle(Protocol *protocol);
 
 bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
 bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);

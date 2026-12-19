@@ -145,6 +145,10 @@ always carry the names.
 | `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
 | `preferences` (18) | I | `time`, `scheme` (`records_scheme_*`), `contrast`, `motion`, `text_scale` (percent) | the user's display preferences, at start and on every change (docs/theme.md) |
 | `a11y_action` (19) | I | `time`, `node`, `action` (`records_a11y_*`, [below](#accessibility-actions)), `argument` | a screen reader's action on an accessibility node (docs/web-driver.md) |
+| `function_call` (20) | P | `surface` (option), spans `call_id`, `program` | the agent's `callRendererFunction`: run the call `program` (a program whose last op is `call`; `@path` reads the data model of `surface`, or an empty model when `surface` is `RECORDS_NONE`) and answer with one `function_result` carrying the same `call_id` ([below](#renderer-function-calls)) |
+| `function_result` (21) | any | `code`, spans `call_id`, `value`, `message` | an answer: R, render's answer to a `function_call`; P, the answer to an `agent_call` (the agent's `agentFunctionResponse`, or the protocol's refusal), with the header's `cause` set to the `agent_call`'s sequence. `code` 0 and `value` the result as a constant program, or `code` a `records_code_*` (not 0) and `message` its text |
+| `surface_metadata` (22) | P | `surface`, span `metadata` | the `metadata` object of `createSurface` as a constant program; follows the `surface_create` before the `commit` |
+| `agent_call` (23) | R | `surface`, spans `call_id`, `program` | render asks the agent for a function: `program` is the evaluated `args` object as constants followed by one `call` op (its `count` the catalog slot, `RECORDS_NO_CATALOG` for the surface's default; its `index` the function slot or `RECORDS_NONE`); `call_id` is render's own id, unique among its pending calls. Answered by exactly one `function_result` (P) with the same `call_id` ([below](#agent-function-calls)) |
 
 ### Accessibility actions
 
@@ -367,6 +371,89 @@ Table bytes (strings, names, types, properties, functions, locations, as `gen.py
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
 the names, kinds and enum values of that schema as data, not its text. `gen.py` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
 (TextField `readOnly` and `maxLength`, [catalogs/basic.md](catalogs/basic.md)); the hash stays the upstream file's.
+
+### Renderer function calls
+
+`callRendererFunction` is the one agent message that asks for an answer. The protocol checks the call against the catalogs
+(`catalogId` is required at the top level, the function must exist and allow the agent as caller, the arguments must fit its
+schema, nested calls as anywhere else) and against the surfaces (`surfaceId`, when given, must name an active surface). A call
+that passes becomes one `function_call` record and a `commit`; render runs it and sends one `function_result` back, and
+`protocol_receive` turns that into the wire answer:
+
+- `code` 0: `{"version":"1.0","rendererFunctionResponse":{"functionCallId":ID,"value":V}}`;
+- otherwise: `{"version":"1.0","rendererFunctionResponse":{"functionCallId":ID,"error":{"code":C,"message":M}}}`.
+
+A `function_result` with a code past `records_code_count`, a `call_id` over the id cap or a `value` that is not a constant
+program is refused (`refused` counts it, nothing is written). The protocol answers on its own, with no record, when it can
+decide: an unknown function, a function the agent may not call (`rendererOnly`), arguments that do not fit, an `@index` call
+or a `surfaceId` that names no active surface give `rendererFunctionResponse` with an `error`. A message that is malformed
+(no `functionCallId`, no `callFunction`, `callFunction` not an object or not a call, no `catalogId`) gives an `error`
+message correlated by `functionCallId` instead of `surfaceId` (`"surfaceId":""` when even the id is missing). In both forms
+catalog, schema and lookup failures carry `INVALID_FUNCTION_CALL`, a call past a depth cap `EXECUTION_ERROR`.
+
+### Agent function calls
+
+`agent_call` (40 bytes: header 16, `surface` at 16, `reserved` at 20, span `call_id` at 24, span `program` at 32) is render's
+request for a function the agent implements. `protocol_receive` checks it, writes the `callAgentFunction` line and keeps the
+call in a fixed pending table of `pendingAgentCalls` entries ([limits.md](limits.md)):
+
+    {"version":"1.0","callAgentFunction":{"surfaceId":S,"functionCallId":ID,"callFunction":{"@call":F,"catalogId":C,"args":A}}}
+
+where `C` is the resolved catalog id (the call's own, else the surface's default). The checks follow the routing rules of the
+specification. Each refusal is a `function_result` (P) with a code and a message, in its own committed batch, and nothing is
+sent:
+
+| refusal | code |
+|---|---|
+| `surface` names no active surface | `EXPRESSION_ERROR` |
+| an `@` system function | `EXPRESSION_ERROR` |
+| the catalog slot names no registered catalog, or the surface has none | `CATALOG_ERROR` |
+| the catalog declares the function without the renderer as a caller (`agentOnly`) | `EXPRESSION_ERROR` |
+| the arguments do not fit the declared function's schema (unknown key of a closed schema, a wrong type, a missing required key) | `EXPRESSION_ERROR` |
+| `call_id` is already pending | `EXPRESSION_ERROR` |
+| the pending table is full | `EXPRESSION_ERROR` ("Too many pending agent function calls") |
+| the line does not fit an empty JSON outbox | `EXPRESSION_ERROR` |
+
+A function the catalog does not declare is sent. A record that is malformed (no `call_id`, a `call_id` over the id cap, a
+program that is not constant arguments followed by one `call`) is refused (`refused` counts it) and gets no answer. When the
+JSON outbox already holds lines and the request does not fit, or a refusal cannot be written now (a message is open or the record
+outbox is full), `protocol_receive` returns the offset of the `agent_call` so the host retries it after draining.
+
+`agentFunctionResponse` from the agent ends the call: with `value` it becomes a `function_result` with `code` 0 and the value as
+a constant program (its keys are plain data: `@call`, `@path` and the reserved keys are not interpreted); with
+`error: {code, message}` it becomes `code` `EXPRESSION_ERROR`, the code the specification gives routed failures, and the
+agent's `message` verbatim. The `function_result` and a `commit` form one message. A response whose `functionCallId` is not
+pending (unknown, already answered, or dropped) is ignored without an error, as the specification asks. A response without
+`functionCallId`, with both or neither of `value` and `error`, or with an `error` lacking a string `code` and `message`, is a
+`VALIDATION_FAILED` error and the call stays pending. `deleteSurface` and `protocol_close_surfaces` drop the surface's pending
+calls; render treats its own calls on that surface as cancelled. The specification defines no timeout, so the protocol keeps a
+call until one of these happens.
+
+### Renderer data model on renderer-to-agent messages
+
+While an active surface has `sendDataModel`, every line `protocol_receive` writes for the agent (`action`, `error`,
+`rendererFunctionResponse`, `callAgentFunction`) is wrapped with the transport metadata the specification defines
+(`renderer_data_model.json`):
+
+    {"message":<the A2UI message>,"metadata":{"a2uiRendererDataModel":{"version":"1.0","surfaces":{S:MODEL,...}}}}
+
+`surfaces` holds the data model of every active surface with `sendDataModel`, as `protocol_data_model` writes it. The wrapper
+is what the transport sends as the message and its metadata (A2A `message.metadata`). Lines `protocol_feed` writes (errors
+about the agent's own messages and the protocol's own `rendererFunctionResponse` refusals) are not wrapped: they keep a fixed
+4 KiB reserve. A wrapped line that does not fit the 16 KiB JSON outbox is refused like any line that does not fit.
+
+### Batches and topology allowances
+
+Besides one message per JSON document, `protocol_feed` takes the two batch forms of A2UI v1.0: a JSON array of messages
+(`agent_to_renderer_list.json`) and an object whose only key is `messages` holding that array
+(`agent_to_renderer_list_wrapper.json`). Each element is one message with its own `commit` or its own error: a failed element
+is rolled back alone and the next element still runs. An element that is not an object fails with "A message must be a JSON
+object"; a `messages` value that is not an array fails with "messages must be an array of messages".
+
+`Protocol.allowed` relaxes the topology checks of strict mode, as a renderer's validation config does: the bits
+`protocol_allow_orphans` (a component no path from the root reaches), `protocol_allow_dangling` (a child reference to an id
+that does not exist) and `protocol_allow_missing_root` (a surface with components but no `root`). `protocol_open` sets none in
+strict mode and all of them in relaxed mode; the host may change the field between messages.
 
 ## Writing records
 

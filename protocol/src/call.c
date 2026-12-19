@@ -19,7 +19,7 @@ static uint32_t call_catalog(Protocol *protocol, const ProtocolFrame *frame, uin
     uint32_t start = frame->special_key[special_catalog];
     *catalog = RECORDS_NO_CATALOG;
     if (start == RECORDS_NONE) {
-        return 0;
+        return call_at_root(protocol) ? protocol_fail_value(protocol, records_code_validation_failed, "callFunction requires catalogId", NULL) : 0;
     }
     if (!op_is_string(protocol, start, frame->special_end[special_catalog])) {
         return protocol_fail(protocol, records_code_validation_failed, "catalogId must be a string");

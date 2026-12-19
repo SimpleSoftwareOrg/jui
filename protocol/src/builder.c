@@ -14,12 +14,17 @@ enum {
     field_path = 128,
     field_value = 256,
     field_window = 512,
+    field_call_id = 1024,
+    field_call_function = 2048,
+    field_error = 4096,
     kind_create = 2,
     kind_components = 4,
     kind_data = 8,
     kind_delete = 16,
+    kind_call = 32,
+    kind_response = 64,
     kind_surface = kind_create | kind_components | kind_data | kind_delete,
-    payload_slot_count = 9
+    payload_slot_count = 13
 };
 
 typedef struct {
@@ -30,7 +35,7 @@ typedef struct {
 } NamedSlot;
 
 static const NamedSlot payload_slots[payload_slot_count] = {
-    {"surfaceId", slot_surface_id, field_surface_id, kind_surface},
+    {"surfaceId", slot_surface_id, field_surface_id, kind_surface | kind_call},
     {"catalogId", slot_catalog_id, field_catalog_id, kind_create},
     {"sendDataModel", slot_send_data_model, field_send_data_model, kind_create},
     {"components", slot_components, field_components, kind_create | kind_components},
@@ -39,6 +44,10 @@ static const NamedSlot payload_slots[payload_slot_count] = {
     {"path", slot_path, field_path, kind_data},
     {"value", slot_value, field_value, kind_data},
     {"juiWindow", slot_window, field_window, kind_data},
+    {"functionCallId", slot_call_id, field_call_id, kind_call | kind_response},
+    {"callFunction", slot_call_function, field_call_function, kind_call},
+    {"value", slot_response_value, field_value, kind_response},
+    {"error", slot_response_error, field_error, kind_response},
 };
 
 static const char *const kind_names[message_kind_count] = {
@@ -113,7 +122,7 @@ uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTe
             return 0;
         }
     }
-    return unknown_key(protocol, frame, "Unknown message key");
+    return batch_wrapper(protocol, frame, key) ? 0 : unknown_key(protocol, frame, "Unknown message key");
 }
 
 uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
@@ -122,6 +131,9 @@ uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEven
         protocol->message.has_version = true;
         protocol->message.version = event->kind == json_event_string ? version_find(&text) : RECORDS_NONE;
         return event->kind == json_event_string ? 0 : protocol_fail(protocol, records_code_validation_failed, "version must be a string");
+    }
+    if (frame->current == slot_messages) {
+        return batch_list(protocol, event);
     }
     if (frame->current == slot_kind) {
         if (event->kind != json_event_object_begin) {
@@ -135,10 +147,6 @@ uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEven
 
 uint32_t payload_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
     uint32_t kind = protocol->message.kind;
-    if (kind == message_call_renderer_function || kind == message_agent_function_response) {
-        frame->current = slot_skip;
-        return 0;
-    }
     for (uint32_t i = 0; i < payload_slot_count; i++) {
         const NamedSlot *named = &payload_slots[i];
         if (((named->kinds >> kind) & 1) != 0 && text_is(key, named->name)) {
@@ -147,32 +155,4 @@ uint32_t payload_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTex
         }
     }
     return unknown_key(protocol, frame, "Unknown message field");
-}
-
-uint32_t metadata_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
-    if (text_is(key, "extensions")) {
-        frame->current = slot_extensions;
-        return 0;
-    }
-    frame->current = slot_skip;
-    return protocol_fail(protocol, records_code_validation_failed, "metadata only holds extensions");
-}
-
-uint32_t metadata_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
-    if (frame->current != slot_extensions) {
-        return skip_value(protocol, event->kind);
-    }
-    if (event->kind != json_event_object_begin) {
-        return protocol_fail(protocol, records_code_validation_failed, "extensions must be an object");
-    }
-    frame_push(protocol, context_extensions, false);
-    return 0;
-}
-
-uint32_t extensions_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
-    frame->current = slot_skip;
-    if (!text_identifier(key)) {
-        return protocol_fail(protocol, records_code_validation_failed, "Extension key must be a UAX #31 identifier");
-    }
-    return 0;
 }

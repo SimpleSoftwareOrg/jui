@@ -15,7 +15,15 @@ enum {
 enum {
     action_messages = 0,
     action_data = 1,
-    action_capabilities = 2
+    action_capabilities = 2,
+    action_renderer_data_model = 3,
+    action_rpc = 4
+};
+
+enum {
+    rpc_after_none = 0,
+    rpc_after_cancel = 1,
+    rpc_after_dispose = 2
 };
 
 enum {
@@ -47,6 +55,7 @@ typedef struct {
     const char *code;
     const char *surface_id;
     const char *path;
+    const char *function_call_id;
 } ConformanceError;
 
 typedef struct {
@@ -61,6 +70,7 @@ typedef struct {
     const ConformanceComponent *components;
     int32_t component_count;
     const char *data_model;
+    const char *metadata;
 } ConformanceSurface;
 
 typedef struct {
@@ -69,6 +79,7 @@ typedef struct {
     const ConformanceError *error;
     const ConformanceSurface *surfaces;
     uint32_t surface_count;
+    int32_t allowed;
 } ConformanceStep;
 
 typedef struct {
@@ -87,6 +98,35 @@ typedef struct {
 } ConformanceDataStep;
 
 typedef struct {
+    uint32_t code;
+    const char *text;
+    double number;
+    uint32_t count;
+} ConformanceOp;
+
+typedef struct {
+    const ConformanceOp *ops;
+    uint32_t op_count;
+    const char *function;
+} ConformanceProgram;
+
+typedef struct {
+    const char *message;
+    ConformanceProgram mock;
+    const char *mock_error;
+    const char *response;
+    const char *call_id;
+    ConformanceProgram call;
+    const char *outbound;
+    bool second;
+    uint32_t after;
+    const char *cancel;
+    const char *inbound;
+    const char *result;
+    bool late;
+} ConformanceRpc;
+
+typedef struct {
     const char *suite;
     const char *name;
     uint32_t action;
@@ -101,7 +141,9 @@ typedef struct {
     const char *initial;
     const char *const *watch;
     uint32_t watch_count;
-    const char *capabilities;
+    const char *expected;
+    const char *version;
+    const ConformanceRpc *rpc;
 } ConformanceCase;
 
 typedef struct {

@@ -11,7 +11,7 @@ c_library(
 
 c_library(
     name = "model",
-    srcs = ["tests/model/model.c", "tests/model/components.c", "tests/model/program.c", "tests/model/data.c"],
+    srcs = ["tests/model/model.c", "tests/model/components.c", "tests/model/program.c", "tests/model/data.c", "tests/model/calls.c"],
     headers = ["tests/model/model.h", "tests/model/internal.h"],
     exported_deps = [":tree", "//records:records"],
     visibility = ["PUBLIC"],
@@ -19,7 +19,8 @@ c_library(
 
 c_library(
     name = "runner",
-    srcs = ["tests/runner/runner.c", "tests/runner/judge.c", "tests/runner/data.c", "tests/runner/cli.c"],
+    srcs = ["tests/runner/runner.c", "tests/runner/judge.c", "tests/runner/data.c", "tests/runner/cli.c", "tests/runner/renderer.c",
+            "tests/runner/rpc.c"],
     headers = ["tests/runner/runner.h", "tests/runner/internal.h"],
     deps = [":model"],
     exported_deps = ["//protocol:protocol"],

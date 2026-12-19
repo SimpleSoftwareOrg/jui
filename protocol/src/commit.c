@@ -119,6 +119,10 @@ static uint32_t commit_kind(Protocol *protocol) {
         return require_active(protocol) == 0 ? commit_data(protocol) : records_code_integrity_error;
     case message_delete_surface:
         return commit_delete(protocol);
+    case message_call_renderer_function:
+        return commit_call(protocol);
+    case message_agent_function_response:
+        return commit_response(protocol);
     case message_none:
         return fail_path(protocol, records_code_validation_failed, "Message has no message kind", (const uint8_t *)"");
     default:
@@ -168,6 +172,16 @@ static bool write_commit(Protocol *protocol) {
     return outbox_finish(outbox);
 }
 
+static void apply_ending(Protocol *protocol) {
+    const ProtocolMessage *message = &protocol->message;
+    if (message->kind == message_delete_surface && message->surface != RECORDS_NONE) {
+        surface_destroy(protocol, message->surface);
+    }
+    if (message->kind == message_agent_function_response) {
+        response_settle(protocol);
+    }
+}
+
 static void apply_kind(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     uint32_t surface = message->surface;
@@ -184,9 +198,7 @@ static void apply_kind(Protocol *protocol) {
         data_apply(protocol, &protocol->surfaces.data_root[surface], message->data_root);
         message->data_root = 0;
     }
-    if (message->kind == message_delete_surface && surface != RECORDS_NONE) {
-        surface_destroy(protocol, surface);
-    }
+    apply_ending(protocol);
 }
 
 static uint32_t commit_version(Protocol *protocol) {
@@ -202,7 +214,7 @@ static uint32_t commit_version(Protocol *protocol) {
 
 uint32_t commit_message(Protocol *protocol) {
     uint32_t code = commit_version(protocol);
-    if (code != 0 || protocol->message.failed) {
+    if (code != 0 || protocol->message.failed || protocol->message.ignored) {
         return code;
     }
     if (!write_header(protocol)) {

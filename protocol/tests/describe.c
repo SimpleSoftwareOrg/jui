@@ -219,11 +219,39 @@ static void put_catalog(Line *line, const RecordsCatalog *catalog) {
     put_span(line, catalog->catalog_id);
 }
 
+static void put_result(Line *line, const RecordsFunctionResult *result) {
+    put_slot(line, result->code);
+    put_span(line, result->call_id);
+    if (result->code == 0) {
+        put_program(line, result->value);
+    } else {
+        put_span(line, result->message);
+    }
+}
+
+static void put_call_record(Line *line, const RecordsHeader *header) {
+    const void *view = header;
+    if (header->kind == records_kind_function_result) {
+        put_result(line, view);
+    } else if (header->kind == records_kind_function_call) {
+        const RecordsFunctionCall *call = view;
+        put_slot(line, call->surface);
+        put_span(line, call->call_id);
+        put_program(line, call->program);
+    } else if (header->kind == records_kind_surface_metadata) {
+        const RecordsSurfaceMetadata *metadata = view;
+        put_slot(line, metadata->surface);
+        put_program(line, metadata->metadata);
+    }
+}
+
 static void put_record(Line *line, const RecordsHeader *header) {
-    static const char *const kinds[] = {"?", "hello", "commit", "catalog", "create", "delete", "component", "property",
-                                        "children", "write", "remove", "action", "error", "pointer", "key", "text", "viewport", "frame"};
+    static const char *const kinds[] = {"?",      "hello",  "commit", "catalog", "create",     "delete", "component", "property",
+                                        "children", "write", "remove", "action",  "error",      "pointer", "key",      "text",
+                                        "viewport", "frame", "preferences", "a11y", "call", "result", "metadata", "agent"};
     const void *view = header;
     put(line, kinds[header->kind]);
+    put_call_record(line, header);
     if (header->kind == records_kind_commit) {
         const RecordsCommit *commit = view;
         put_slot(line, commit->message);

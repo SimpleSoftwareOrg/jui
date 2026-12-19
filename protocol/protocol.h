@@ -31,7 +31,15 @@ enum {
     protocol_depth_cap = 50,
     protocol_template_depth_cap = 16,
     protocol_window_length_cap = 16777216,
-    protocol_walk_cap = protocol_depth_cap + 2
+    protocol_walk_cap = protocol_depth_cap + 2,
+    protocol_pending_call_cap = 32
+};
+
+enum {
+    protocol_allow_orphans = 1,
+    protocol_allow_dangling = 2,
+    protocol_allow_missing_root = 4,
+    protocol_allow_all = protocol_allow_orphans | protocol_allow_dangling | protocol_allow_missing_root
 };
 
 typedef struct {
@@ -64,6 +72,7 @@ enum {
     protocol_limit_flat_path_bytes,
     protocol_limit_template_depth,
     protocol_limit_window_length,
+    protocol_limit_pending_calls,
     protocol_limit_count
 };
 
@@ -142,6 +151,14 @@ typedef struct {
     uint8_t arena_bytes[protocol_id_arena_bytes];
     ProtocolArena arena;
 } ProtocolSlots;
+
+typedef struct {
+    uint32_t used;
+    uint32_t surface[protocol_pending_call_cap];
+    uint32_t cause[protocol_pending_call_cap];
+    uint32_t id_lengths[protocol_pending_call_cap];
+    uint8_t ids[protocol_pending_call_cap][protocol_id_room];
+} ProtocolCalls;
 
 typedef struct {
     uint16_t owner[protocol_edge_cap];
@@ -238,6 +255,14 @@ typedef struct {
     bool send_data_model;
     bool flat_failed;
     bool has_window;
+    bool has_call;
+    bool answer;
+    bool deferred;
+    bool scan_payload;
+    bool scan_id;
+    bool has_error;
+    bool ignored;
+    ProtocolName call_id;
     ProtocolName surface_id;
     ProtocolName key;
     ProtocolComponent component;
@@ -280,14 +305,23 @@ typedef struct {
 } ProtocolWalk;
 
 typedef struct {
+    uint32_t mode;
+    uint32_t depth;
+    bool idle;
+} ProtocolBatch;
+
+typedef struct {
     bool strict;
     bool start_pending;
+    uint32_t allowed;
+    ProtocolBatch batch;
     uint32_t refused;
     uint32_t errors;
     JsonTokenizer tokenizer;
     ProtocolMessage message;
     ProtocolCatalogs catalogs;
     ProtocolSurfaces surfaces;
+    ProtocolCalls calls;
     ProtocolSlots slots;
     ProtocolEdges edges;
     ProtocolData data;

@@ -103,11 +103,30 @@ static uint32_t data_slot(Protocol *protocol, ProtocolFrame *frame, const JsonEv
     return data_begin(protocol, event);
 }
 
-static uint32_t payload_rest(Protocol *protocol, const ProtocolFrame *frame, const JsonEvent *event) {
-    if (frame->current == slot_window) {
-        return window_begin(protocol, event);
+static uint32_t object_program(Protocol *protocol, const JsonEvent *event, const char *message) {
+    if (event->kind != json_event_object_begin) {
+        return protocol_fail(protocol, records_code_validation_failed, message);
     }
-    return frame->current == slot_path ? path_value(protocol, event) : skip_value(protocol, event->kind);
+    return program_begin(protocol, event);
+}
+
+static uint32_t payload_rest(Protocol *protocol, const ProtocolFrame *frame, const JsonEvent *event) {
+    switch (frame->current) {
+    case slot_window:
+        return window_begin(protocol, event);
+    case slot_path:
+        return path_value(protocol, event);
+    case slot_call_id:
+        return call_id_value(protocol, event);
+    case slot_call_function:
+        return object_program(protocol, event, "callFunction must be an object");
+    case slot_response_value:
+        return response_value(protocol, event);
+    case slot_response_error:
+        return object_program(protocol, event, "error must be an object");
+    default:
+        return skip_value(protocol, event->kind);
+    }
 }
 
 uint32_t payload_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
@@ -121,7 +140,7 @@ uint32_t payload_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent
     case slot_components:
         return container_slot(protocol, event, context_component_list, "components must be an array");
     case slot_metadata:
-        return container_slot(protocol, event, context_metadata, "metadata must be an object");
+        return object_program(protocol, event, "metadata must be an object");
     case slot_data_model:
     case slot_value:
         return data_slot(protocol, frame, event);

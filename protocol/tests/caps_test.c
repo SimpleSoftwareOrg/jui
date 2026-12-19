@@ -11,7 +11,7 @@ static Capture capture;
 static const char basic_strings[] = "Text\000Button\000Column\000text";
 static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions, NULL, 0};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions, NULL, 0, NULL};
 static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static void run(bool strict, const char *input, Capture *into) {
@@ -288,6 +288,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_flat_path_bytes, fill_flat_path_bytes, "/path", true},
     {protocol_limit_template_depth, fill_template_depth, "/components/0/t/args/value", true},
     {protocol_limit_window_length, fill_window_length, "/juiWindow/length", true},
+    {protocol_limit_pending_calls, NULL, NULL, true},
 };
 
 static char needle[2048];
@@ -329,6 +330,9 @@ static void every_cap_refuses(ctest_t *test) {
     for (uint32_t i = 0; i < protocol_limit_count; i++) {
         const CapCase *entry = &cap_cases[i];
         CHECK_EQ_U64(test, entry->limit, i);
+        if (entry->fill == NULL) {
+            continue;
+        }
         start_built();
         entry->fill(protocol_limits[entry->limit].value);
         run(false, input_text(), &capture);

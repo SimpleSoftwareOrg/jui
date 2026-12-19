@@ -114,4 +114,4 @@ static const char protocol_catalog_display_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_display = {"io.github.simplesoftwareorg.jui.display.v1", "1.0", protocol_catalog_display_strings,
     protocol_catalog_display_names, protocol_catalog_display_types, protocol_catalog_display_properties, NULL, 5, 0, 0,
-    protocol_catalog_display_locations, 0x2237c9d463b4dd8eu};
+    protocol_catalog_display_locations, 0x2237c9d463b4dd8eu, NULL};

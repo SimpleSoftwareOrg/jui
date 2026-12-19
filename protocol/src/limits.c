@@ -40,4 +40,6 @@ const ProtocolLimit protocol_limits[protocol_limit_count] = {
                                        "formatString nesting exceeds the depth cap"},
     [protocol_limit_window_length] = {"windowLength", protocol_window_length_cap, records_code_validation_failed,
                                       "juiWindow length exceeds the window cap"},
+    [protocol_limit_pending_calls] = {"pendingAgentCalls", protocol_pending_call_cap, records_code_expression_error,
+                                      "Too many pending agent function calls"},
 };
