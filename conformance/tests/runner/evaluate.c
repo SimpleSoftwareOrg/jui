@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "conformance/tests/runner/route.h"
 #include "core/eval/eval.h"
 
 enum { entry_cap = 1024, constant_bytes = 65536 };
@@ -26,10 +27,33 @@ static uint8_t program[records_program_header_bytes + records_cap_program_ops * 
 static uint8_t constant[constant_bytes];
 static Walk walk;
 static JuiExprStatus last_status;
+typedef struct {
+    RecordsFunctionCall call;
+    uint8_t tail[records_cap_record_bytes];
+} KeptCall;
+
+static KeptCall kept;
+static bool call_kept;
+
+const JuiData *runner_shadow_data(void) {
+    return &shadow;
+}
 
 void runner_shadow_open(void) {
     jui_data_init(&shadow);
     last_status = jui_expr_ok;
+    call_kept = false;
+}
+
+const RecordsFunctionCall *runner_shadow_call(void) {
+    return call_kept ? &kept.call : NULL;
+}
+
+static void keep_call(const RecordsHeader *header) {
+    call_kept = header->length <= sizeof kept;
+    if (call_kept) {
+        memcpy(&kept, header, header->length);
+    }
 }
 
 static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
@@ -79,6 +103,8 @@ static void shadow_apply(const void *view) {
         shadow_write(view);
     } else if (header->kind == records_kind_data_delete) {
         shadow_delete(view);
+    } else if (header->kind == records_kind_function_call) {
+        keep_call(header);
     }
 }
 

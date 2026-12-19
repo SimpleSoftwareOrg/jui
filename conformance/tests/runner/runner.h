@@ -19,7 +19,23 @@ enum {
     action_renderer_data_model = 3,
     action_rpc = 4,
     action_scaling = 5,
-    action_catalog = 6
+    action_catalog = 6,
+    action_route = 7
+};
+
+enum {
+    route_evaluate = 0,
+    route_respond = 1,
+    route_update = 2,
+    route_cancel = 3,
+    route_delete = 4
+};
+
+enum {
+    route_as_binding = 0,
+    route_as_check = 1,
+    route_as_action = 2,
+    route_as_event = 3
 };
 
 enum {
@@ -92,6 +108,7 @@ typedef struct {
     const char *metadata;
     bool accessibility;
     bool subset;
+    const char *checks;
 } ConformanceSurface;
 
 typedef struct {
@@ -149,6 +166,7 @@ typedef struct {
     const char *inbound;
     const char *result;
     bool late;
+    bool evaluate;
 } ConformanceRpc;
 
 typedef struct {
@@ -186,6 +204,33 @@ typedef struct {
 } ConformanceCatalogCheck;
 
 typedef struct {
+    uint32_t kind;
+    uint32_t role;
+    const char *message;
+    uint32_t probe_count;
+    const char *const *keys;
+    bool has_message;
+    const char *name;
+    uint32_t call;
+    const char *answer;
+    const char *outbound;
+    bool any_order;
+    const char *errors;
+    const char *values;
+    const char *actions;
+} ConformanceRouteStep;
+
+typedef struct {
+    const ConformanceRouteStep *steps;
+    uint32_t step_count;
+    bool listener;
+    const char *const *setup;
+    uint32_t setup_count;
+    const char *const *locals;
+    uint32_t local_count;
+} ConformanceRoute;
+
+typedef struct {
     const char *suite;
     const char *name;
     uint32_t action;
@@ -205,6 +250,7 @@ typedef struct {
     const ConformanceRpc *rpc;
     const ConformanceScaling *scaling;
     const ConformanceCatalogCheck *catalog;
+    const ConformanceRoute *route;
 } ConformanceCase;
 
 typedef struct {

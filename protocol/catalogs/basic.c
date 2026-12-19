@@ -53,7 +53,7 @@ static const CatalogFunction protocol_catalog_basic_functions[] = {{1236, catalo
     {1253, catalog_kind_validation, 5, 75, 2}, {1259, catalog_kind_validation, 5, 77, 3}, {1266, catalog_kind_validation, 5, 80, 3},
     {1274, catalog_kind_validation, 5, 83, 1}, {1280, catalog_kind_string, 5, 84, 1}, {1311, catalog_kind_string, 5, 85, 3},
     {1333, catalog_kind_string, 5, 88, 4}, {1355, catalog_kind_string, 5, 92, 2}, {1394, catalog_kind_string, 5, 94, 7},
-    {1404, catalog_kind_void, 5, 101, 1}, {1419, catalog_kind_boolean, 5, 102, 1}, {1423, catalog_kind_boolean, 5, 103, 1},
+    {1404, catalog_kind_void, 13, 101, 1}, {1419, catalog_kind_boolean, 5, 102, 1}, {1423, catalog_kind_boolean, 5, 103, 1},
     {1426, catalog_kind_boolean, 5, 104, 1}};
 static const CatalogLocation protocol_catalog_basic_locations[] = {{687, catalog_kind_child_list, 0}, {687, catalog_kind_child_list, 0},
     {687, catalog_kind_child_list, 0}, {864, catalog_kind_component_id, 0}, {880, catalog_kind_component_id, 0}, {898, catalog_kind_component_id, 0},

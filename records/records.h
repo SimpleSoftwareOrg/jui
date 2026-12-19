@@ -136,6 +136,7 @@ enum {
     records_live_off = 0,
     records_live_polite = 1,
     records_live_assertive = 2,
+    records_agent_activated = 1,
     records_code_validation_failed = 1,
     records_code_unallowed_parent = 2,
     records_code_unallowed_child = 3,
@@ -400,7 +401,7 @@ typedef struct {
 typedef struct {
     RecordsHeader header;
     uint32_t surface;
-    uint32_t reserved;
+    uint32_t flags;
     RecordsSpan call_id;
     RecordsSpan program;
 } RecordsAgentCall;

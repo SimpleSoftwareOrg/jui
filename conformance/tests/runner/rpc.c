@@ -2,13 +2,13 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "conformance/tests/runner/route.h"
 
 enum { rpc_record_words = 2048, rpc_program_bytes = 8192 };
 
 static uint64_t record_words[rpc_record_words];
 static uint8_t program_bytes[rpc_program_bytes];
 static RecordsProgramWriter rpc_program;
-
 static uint32_t text_length(const char *text) {
     return text == NULL ? 0 : strlen(text) & UINT32_MAX;
 }
@@ -33,6 +33,51 @@ static uint32_t build_program(const ConformanceProgram *program) {
         records_program_resolve(&rpc_program, RECORDS_NO_CATALOG, RECORDS_NONE);
     }
     return records_program_finish(&rpc_program, program_bytes, sizeof program_bytes);
+}
+
+static JuiExpr rpc_machine;
+static const uint8_t agent_secret[] = "AGENT_OK";
+
+static bool called_as(const JuiExpr *expr, const char *name) {
+    uint32_t length = strlen(name) & UINT32_MAX;
+    return expr->called.length == length && memcmp(expr->called.bytes, name, length) == 0;
+}
+
+static JuiExprStatus double_answer(JuiExpr *expr) {
+    JuiValue secret;
+    memset(&secret, 0, sizeof secret);
+    secret.type = jui_type_string;
+    secret.text.bytes = agent_secret;
+    secret.text.length = sizeof agent_secret - 1;
+    if (called_as(expr, "echoArgs")) {
+        return jui_expr_answer(expr, expr->arguments);
+    }
+    return called_as(expr, "agentSecret") ? jui_expr_answer(expr, secret) : jui_expr_unknown_function;
+}
+
+static uint32_t evaluate_call(const RecordsFunctionCall *call) {
+    const JuiData *data = runner_shadow_data();
+    uint32_t context = call->surface < records_cap_surface ? jui_data_root(data, call->surface) : jui_data_none;
+    JuiExprInput input = {{records_span_bytes(&call->header, call->program), call->program.length}, data, context, jui_expr_no_item};
+    JuiValue value;
+    JuiExprStatus status = jui_expr_start(&rpc_machine, input);
+    bool calling = status == jui_expr_ok;
+    for (uint32_t i = 0; calling && i <= records_cap_program_ops; i++) {
+        status = jui_expr_resume(&rpc_machine, input, &value);
+        calling = status == jui_expr_call;
+        status = calling ? double_answer(&rpc_machine) : status;
+        calling = calling && status == jui_expr_ok;
+    }
+    JuiSpace space = {program_bytes, sizeof program_bytes};
+    return status == jui_expr_ok ? jui_expr_constant(&rpc_machine, data, value, space) : 0;
+}
+
+static uint32_t answer_value(const ConformanceRpc *rpc) {
+    if (rpc->mock_error != NULL) {
+        return 0;
+    }
+    const RecordsFunctionCall *call = runner_shadow_call();
+    return rpc->evaluate ? (call == NULL ? 0 : evaluate_call(call)) : build_program(&rpc->mock);
 }
 
 static bool receive(RecordsWriter *writer) {
@@ -72,7 +117,7 @@ static bool answer_call(const ConformanceRpc *rpc) {
     VTree *tree = &runner.model.tree;
     uint32_t request = vtree_item(tree, runner.model.calls, 0);
     VText call_id = vtree_text(tree, vtree_member(tree, request, vtree_cstring("functionCallId")));
-    uint32_t value_length = rpc->mock_error == NULL ? build_program(&rpc->mock) : 0;
+    uint32_t value_length = answer_value(rpc);
     RecordsWriter writer;
     records_writer_open(&writer, (uint8_t *)record_words, sizeof record_words, 1);
     RecordsFunctionResult *result = request == 0 ? NULL : records_writer_start(&writer, records_kind_function_result, 0);

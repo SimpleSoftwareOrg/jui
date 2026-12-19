@@ -1,4 +1,6 @@
-#include "internal.h"
+#include <stddef.h>
+
+#include "route.h"
 
 enum {
     reason_cap = 192
@@ -30,14 +32,18 @@ static void note_text(const char *text) {
     }
 }
 
-JuiExprStatus eval_fail(const char *text, JuiBytes detail) {
+void eval_note_reset(const char *text, JuiBytes detail) {
     reason.length = 0;
     note_text(text);
     note(detail.bytes, detail.length);
+}
+
+JuiExprStatus eval_fail(const char *text, JuiBytes detail) {
+    eval_note_reset(text, detail);
     return jui_expr_type_error;
 }
 
-static EvalFunction function_of(JuiBytes name) {
+EvalFunction eval_function_of(JuiBytes name) {
     for (EvalFunction function = eval_required; function < eval_function_count; function++) {
         if (eval_same(name, function_names[function])) {
             return function;
@@ -73,21 +79,30 @@ static JuiExprStatus dispatch(const EvalCall *call, EvalFunction function, JuiVa
     }
 }
 
-static JuiExprStatus answer(JuiExpr *expr, const JuiData *data) {
-    EvalFunction function = function_of(expr->called);
-    if (function == eval_function_count) {
-        reason.length = 0;
-        note(expr->called.bytes, expr->called.length);
-        bool captured = expr->capture && expr->called_catalog < records_cap_catalog;
-        return captured ? jui_expr_answer(expr, expr->arguments) : jui_expr_unknown_function;
-    }
+uint32_t jui_eval_function_bit(JuiBytes name) {
+    EvalFunction function = eval_function_of(name);
+    return function == eval_function_count ? 0 : 1u << function;
+}
+
+JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function) {
     EvalCall call = {expr, data, expr->arguments};
     JuiValue value = eval_blank(jui_type_null);
     JuiExprStatus status = dispatch(&call, function, &value);
     return status == jui_expr_ok ? jui_expr_answer(expr, value) : status;
 }
 
-static JuiExprStatus explained(JuiExprStatus status) {
+JuiExprStatus eval_answer(JuiExpr *expr, const JuiData *data) {
+    EvalFunction function = eval_function_of(expr->called);
+    if (function == eval_function_count) {
+        reason.length = 0;
+        note(expr->called.bytes, expr->called.length);
+        bool captured = expr->capture && expr->called_catalog < records_cap_catalog;
+        return captured ? jui_expr_answer(expr, expr->arguments) : jui_expr_unknown_function;
+    }
+    return eval_local(expr, data, function);
+}
+
+JuiExprStatus eval_explained(JuiExprStatus status) {
     if (status == jui_expr_no_template) {
         reason.length = 0;
         note_text("@index function can only be evaluated inside a collection template iteration scope.");
@@ -95,16 +110,20 @@ static JuiExprStatus explained(JuiExprStatus status) {
     return status;
 }
 
-JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
-    JuiExprStatus status = jui_expr_start(expr, input);
-    bool calling = status == jui_expr_ok;
+JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
     *result = eval_blank(jui_type_absent);
     reason.length = 0;
+    return jui_expr_start(expr, input);
+}
+
+JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+    JuiExprStatus status = eval_start(expr, input, result);
+    bool calling = status == jui_expr_ok;
     for (uint32_t i = 0; calling && i <= records_cap_program_ops; i++) {
         status = jui_expr_resume(expr, input, result);
         calling = status == jui_expr_call;
-        status = calling ? answer(expr, input.data) : status;
+        status = calling ? eval_answer(expr, input.data) : status;
         calling = calling && status == jui_expr_ok;
     }
-    return explained(status);
+    return eval_explained(status);
 }

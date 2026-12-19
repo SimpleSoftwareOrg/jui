@@ -114,6 +114,7 @@ enum	accessibility	hidden	251
 enum	live	off	0
 enum	live	polite	1
 enum	live	assertive	2
+enum	agent	activated	1
 
 code	validation_failed	1
 code	unallowed_parent	2
@@ -307,6 +308,6 @@ field	surface_metadata	span	metadata
 
 kind	agent_call	23	render
 field	agent_call	index:surface	surface
-field	agent_call	u32	reserved
+field	agent_call	u32	flags
 field	agent_call	span	call_id
 field	agent_call	span	program

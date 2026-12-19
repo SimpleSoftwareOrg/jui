@@ -179,7 +179,7 @@ always carry the names.
 | `function_call` (20) | P | `surface` (option), spans `call_id`, `program` | the agent's `callRendererFunction`: run the call `program` (a program whose last op is `call`; `@path` reads the data model of `surface`, or an empty model when `surface` is `RECORDS_NONE`) and answer with one `function_result` carrying the same `call_id` ([below](#renderer-function-calls)) |
 | `function_result` (21) | any | `code`, spans `call_id`, `value`, `message` | an answer: R, render's answer to a `function_call`; P, the answer to an `agent_call` (the agent's `agentFunctionResponse`, or the protocol's refusal), with the header's `cause` set to the `agent_call`'s sequence. `code` 0 and `value` the result as a constant program, or `code` a `records_code_*` (not 0) and `message` its text |
 | `surface_metadata` (22) | P | `surface`, span `metadata` | the `metadata` object of `createSurface` as a constant program; follows the `surface_create` before the `commit` |
-| `agent_call` (23) | R | `surface`, spans `call_id`, `program` | render asks the agent for a function: `program` is the evaluated `args` object as constants followed by one `call` op (its `count` the catalog slot, `RECORDS_NO_CATALOG` for the surface's default; its `index` the function slot or `RECORDS_NONE`); `call_id` is render's own id, unique among its pending calls. Answered by exactly one `function_result` (P) with the same `call_id` ([below](#agent-function-calls)) |
+| `agent_call` (23) | R | `surface`, `flags` (`records_agent_activated`), spans `call_id`, `program` | render asks the agent for a function: `program` is the evaluated `args` object as constants followed by one `call` op (its `count` the catalog slot, `RECORDS_NO_CATALOG` for the surface's default; its `index` the function slot or `RECORDS_NONE`); `call_id` is render's own id, unique among its pending calls. Answered by exactly one `function_result` (P) with the same `call_id` ([below](#agent-function-calls)) |
 
 ### Accessibility actions
 
@@ -503,8 +503,9 @@ catalog, schema and lookup failures carry `INVALID_FUNCTION_CALL`, a call past a
 
 ### Agent function calls
 
-`agent_call` (40 bytes: header 16, `surface` at 16, `reserved` at 20, span `call_id` at 24, span `program` at 32) is render's
-request for a function the agent implements. `protocol_receive` checks it, writes the `callAgentFunction` line and keeps the
+`agent_call` (40 bytes: header 16, `surface` at 16, `flags` at 20, span `call_id` at 24, span `program` at 32) is render's
+request for a function the agent implements. `flags` has one bit, `records_agent_activated` (1): the call comes from an action a
+user started, so a function that `requiresUserActivation` may run. `protocol_receive` checks it, writes the `callAgentFunction` line and keeps the
 call in a fixed pending table of `pendingAgentCalls` entries ([limits.md](limits.md)):
 
     {"version":"1.0","callAgentFunction":{"surfaceId":S,"functionCallId":ID,"callFunction":{"@call":F,"catalogId":C,"args":A}}}
@@ -518,8 +519,9 @@ sent:
 | `surface` names no active surface | `EXPRESSION_ERROR` |
 | an `@` system function | `EXPRESSION_ERROR` |
 | the catalog slot names no registered catalog, or the surface has none | `CATALOG_ERROR` |
-| the catalog declares the function without the renderer as a caller (`agentOnly`) | `EXPRESSION_ERROR` |
-| the arguments do not fit the declared function's schema (unknown key of a closed schema, a wrong type, a missing required key) | `EXPRESSION_ERROR` |
+| the catalog declares the function without the renderer as a caller (`agentOnly`): "Function 'F' is agentOnly and cannot be called by the renderer" | `EXPRESSION_ERROR` |
+| the catalog declares the function with `requiresUserActivation` and `flags` lacks `records_agent_activated`: "Function 'F' requires user activation" | `EXPRESSION_ERROR` |
+| the arguments do not fit the declared function's schema (unknown key of a closed schema, a wrong type, a missing required key): "Validation failed for function 'F': " and the reason | `EXPRESSION_ERROR` |
 | `call_id` is already pending | `EXPRESSION_ERROR` |
 | the pending table is full | `EXPRESSION_ERROR` ("Too many pending agent function calls") |
 | the line does not fit an empty JSON outbox | `EXPRESSION_ERROR` |
@@ -538,6 +540,22 @@ pending (unknown, already answered, or dropped) is ignored without an error, as 
 `VALIDATION_FAILED` error and the call stays pending. `deleteSurface` and `protocol_close_surfaces` drop the surface's pending
 calls; render treats its own calls on that surface as cancelled. The specification defines no timeout, so the protocol keeps a
 call until one of these happens.
+
+Render's side is `jui_eval_route` in `core/eval` (`core/eval/eval.h`). It evaluates a value under the specification's routing
+rules. A call to a function the surface's catalog implements locally runs locally. A system function (`@`) never routes, and an
+unknown one is an `EXPRESSION_ERROR`. Inside a `formatString` template part, a function that is not local, or that fails,
+becomes an empty string, and the failure is noted once. Any other call becomes an `agent_call`. Its arguments are evaluated
+first: a pending or failed argument makes the whole call wait or fail without sending anything. Calls made from bindings and
+checks share one entry per surface, catalog, function name and argument value, with key order ignored. They keep its answer
+until the data model of the surface changes, and a new binding retries a failed one. Calls made from actions get a scope of
+their own (`jui_eval_route_scope`): they are never shared or cached, they carry `records_agent_activated`, and
+`jui_eval_route_release` frees them. `jui_eval_route_send` writes the waiting calls in the order they were made, with the ids
+`r1`, `r2` and so on. `jui_eval_route_settle` takes the `function_result`. A failed answer is queued once for an
+`EXPRESSION_ERROR` (`jui_eval_route_error`), and the value stays failed until it is retried. `deleteSurface` forgets the
+surface's calls (`jui_eval_route_forget`). The table holds `jui_route_call_cap` calls: when it is full, the oldest answered
+entry is reused, and if none is answered the new call fails. `jui_eval_rpc` answers a `function_call` against the surface's
+data model, or against an empty model when the call names no surface. Tests: `core/eval/tests/route_test.c` and the
+conformance runner's `agent_function_routing` suite (`conformance/tests/runner/route*.c`).
 
 ### Renderer data model on renderer-to-agent messages
 
