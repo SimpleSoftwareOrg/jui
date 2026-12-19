@@ -31,7 +31,7 @@ static void stop_renderer(void) {
 
 static bool start_renderer(uint32_t width, uint32_t height) {
     const struct render_atlas *atlas = scenes_atlas();
-    struct vulkan_renderer_config config = {width, height, host_capacity, atlas->width, true};
+    struct vulkan_renderer_config config = {width, height, host_capacity, atlas->width, true, false};
     struct render_area whole = {0, 0, (int32_t)atlas->width, (int32_t)atlas->height};
     bool streamed = run.restarts % 2u == 1u;
     run.running = vulkan_renderer_start(&config) && (streamed || vulkan_renderer_atlas(atlas, &whole));

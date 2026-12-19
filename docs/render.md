@@ -29,3 +29,9 @@ stages one tile: `texels` is the tile's first texel (RGBA8), `stride` the bytes 
 atlas. `vulkan_renderer_atlas(atlas, area)` does the same from a CPU atlas. Tiles go through a 32 KiB host-visible staging ring
 (`vulkan_staging_bytes`); a tile larger than the ring goes in bands of rows, and when the ring or the 64-copy list is full the
 pending copies are submitted at once. The next `vulkan_renderer_draw` records the rest. The first upload clears the atlas on the GPU.
+
+`vulkan_renderer_resize(width, height)` changes the target size in place: it waits for the device, then rebuilds only the colour
+target, its framebuffer, the readback buffer and the viewport; the instance, device, pipeline, atlas and staging ring stay, and so do
+the uploaded tiles. `report.device_bytes` counts every allocation since start, so it grows with each resize. `config.hardware` lets
+`vulkan_renderer_start` pick a non-CPU device (a phone's GPU); left false, which every Linux caller and every test does, only a CPU
+device (lavapipe) is picked. The renderer draws to an offscreen target and reads it back; it has no swapchain yet.

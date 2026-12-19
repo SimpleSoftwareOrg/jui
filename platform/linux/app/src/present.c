@@ -43,7 +43,7 @@ static uint32_t content_height(const struct app_state *app) {
 
 static bool start_vulkan(struct app_state *app) {
     struct vulkan_renderer_config config = {(uint32_t)app->size.buffer_width, content_height(app), driver_instance_capacity, client_atlas_side,
-                                            getenv("JUI_VALIDATE") != NULL};
+                                            getenv("JUI_VALIDATE") != NULL, false};
     if (present.started) {
         vulkan_renderer_stop();
     }
