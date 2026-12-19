@@ -1,0 +1,230 @@
+#define _GNU_SOURCE 1
+
+#include <stdio.h>
+#include <string.h>
+
+#include "app.h"
+#include "core/sdk/sdk.h"
+
+enum { script_bytes = 16384, deadline_micros = 30000000, key_pair = 2, keysym_space = 0x20 };
+
+struct script_state {
+    char text[script_bytes];
+    uint32_t length;
+    uint32_t offset;
+    uint32_t line;
+    uint64_t deadline;
+    bool loaded;
+    bool done;
+    bool failed;
+    bool shot_taken;
+    uint32_t marked_actions;
+    uint32_t marked_applied;
+    char command[app_line_bytes];
+    char argument[app_line_bytes];
+};
+
+static struct script_state script;
+
+static const struct {
+    const char *name;
+    uint32_t keysym;
+} key_names[] = {
+    {"Tab", 0xff09}, {"Return", 0xff0d}, {"BackSpace", 0xff08}, {"Left", 0xff51}, {"Right", 0xff53}, {"Up", 0xff52},
+    {"Down", 0xff54}, {"Home", 0xff50}, {"End", 0xff57}, {"Delete", 0xffff}, {"Escape", 0xff1b}, {"space", keysym_space},
+};
+
+bool app_script_open(const char *path) {
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) {
+        return false;
+    }
+    size_t read = fread(script.text, 1, script_bytes - 1, file);
+    bool whole = feof(file) != 0;
+    fclose(file);
+    script.text[read] = 0;
+    script.length = (uint32_t)read;
+    script.loaded = whole;
+    return whole;
+}
+
+bool app_script_done(void) {
+    return !script.loaded || script.done;
+}
+
+bool app_script_failed(void) {
+    return script.failed;
+}
+
+static bool next_line(void) {
+    while (script.offset < script.length) {
+        char *start = script.text + script.offset;
+        char *end = memchr(start, '\n', script.length - script.offset);
+        uint32_t length = end != NULL ? (uint32_t)(end - start) : script.length - script.offset;
+        script.offset += length + 1;
+        script.line++;
+        if (length == 0 || start[0] == '#' || length >= app_line_bytes) {
+            continue;
+        }
+        char *space = memchr(start, ' ', length);
+        uint32_t head = space != NULL ? (uint32_t)(space - start) : length;
+        memcpy(script.command, start, head);
+        script.command[head] = 0;
+        uint32_t rest = space != NULL ? length - head - 1 : 0;
+        memcpy(script.argument, start + head + (space != NULL ? 1 : 0), rest);
+        script.argument[rest] = 0;
+        return true;
+    }
+    return false;
+}
+
+static void fail(const struct app_state *app, const char *why) {
+    fprintf(stderr, "script: line %u: %s %s: %s\n", script.line, script.command, script.argument, why);
+    for (uint32_t i = 0; i < app->access.count; i++) {
+        const AccessNode *node = &app->access.nodes[i];
+        fprintf(stderr, "script:   node %u role %u at %d,%d %dx%d name \"%s\" value \"%s\"\n", node->identity, node->role, node->left, node->top, node->width,
+                node->height, node->name, node->value);
+    }
+    script.failed = true;
+    script.done = true;
+}
+
+static int32_t logical(const struct app_state *app, int32_t device) {
+    return (int32_t)((int64_t)device * app_subpixel * app_scale_unit / (int64_t)app->size.scale);
+}
+
+static void mark(void) {
+    ClientReport report = client_report();
+    script.marked_actions = report.transport.actions_sent;
+    script.marked_applied = report.driver.applied;
+}
+
+static bool answered(const struct app_state *app) {
+    ClientReport report = client_report();
+    bool applied = report.transport.actions_sent > script.marked_actions && report.driver.applied > script.marked_applied;
+    return applied && !app->dirty && !app->again;
+}
+
+static void tap(struct app_state *app, const AccessNode *node) {
+    mark();
+    int32_t across = logical(app, node->left + node->width / 2);
+    int32_t down = logical(app, node->top + node->height / 2) + app_title_height * app_subpixel;
+    struct wayland_input move = {.kind = wayland_input_move, .across = across, .down = down};
+    struct wayland_input press = {.kind = wayland_input_button, .across = across, .down = down, .button = linux_input_left_button, .pressed = true};
+    struct wayland_input release = press;
+    release.pressed = false;
+    app_input(app, &move);
+    app_input(app, &press);
+    app_input(app, &release);
+}
+
+static bool type(struct app_state *app) {
+    struct wayland_input text = {.kind = wayland_input_text};
+    size_t length = strlen(script.argument);
+    if (length >= sizeof text.text) {
+        return false;
+    }
+    memcpy(text.text, script.argument, length + 1);
+    text.length = (uint32_t)length;
+    text.caret = (int32_t)length;
+    app_input(app, &text);
+    return true;
+}
+
+static bool key(struct app_state *app) {
+    for (size_t i = 0; i < sizeof key_names / sizeof key_names[0]; i++) {
+        if (strcmp(script.argument, key_names[i].name) == 0) {
+            struct wayland_input press = {.kind = wayland_input_key, .pressed = true, .keysym = key_names[i].keysym};
+            press.length = key_names[i].keysym == keysym_space ? 1u : 0u;
+            press.text[0] = key_names[i].keysym == keysym_space ? ' ' : 0;
+            app_input(app, &press);
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool value_matches(const struct app_state *app) {
+    char *space = strstr(script.argument, " = ");
+    if (space == NULL) {
+        return false;
+    }
+    *space = 0;
+    const AccessNode *node = access_named(&app->access, script.argument, false);
+    bool same = node != NULL && strcmp(node->value, space + 3) == 0;
+    *space = ' ';
+    return same;
+}
+
+static bool waiting(const struct app_state *app) {
+    if (strcmp(script.command, "wait") == 0) {
+        return access_named(&app->access, script.argument, true) == NULL;
+    }
+    if (strcmp(script.command, "tap") == 0) {
+        return access_named(&app->access, script.argument, false) == NULL;
+    }
+    if (strcmp(script.command, "value") == 0) {
+        return !value_matches(app);
+    }
+    if (strcmp(script.command, "answered") == 0) {
+        return !answered(app);
+    }
+    return strcmp(script.command, "shot") == 0 && !script.shot_taken;
+}
+
+static bool act(struct app_state *app) {
+    if (strcmp(script.command, "tap") == 0) {
+        tap(app, access_named(&app->access, script.argument, false));
+        return true;
+    }
+    if (strcmp(script.command, "type") == 0) {
+        return type(app);
+    }
+    if (strcmp(script.command, "key") == 0) {
+        return key(app);
+    }
+    script.done = script.done || strcmp(script.command, "quit") == 0;
+    return strcmp(script.command, "wait") == 0 || strcmp(script.command, "value") == 0 || strcmp(script.command, "shot") == 0 ||
+           strcmp(script.command, "answered") == 0 || strcmp(script.command, "quit") == 0;
+}
+
+static bool begin_next(struct app_state *app) {
+    if (!next_line()) {
+        script.done = true;
+        return false;
+    }
+    script.deadline = app->now + deadline_micros;
+    script.shot_taken = false;
+    return true;
+}
+
+bool app_script_step(struct app_state *app) {
+    if (!script.loaded || script.done || (script.command[0] == 0 && !begin_next(app))) {
+        return false;
+    }
+    while (!script.done) {
+        if (waiting(app)) {
+            if (app->now > script.deadline) {
+                fail(app, "timed out");
+            }
+            return strcmp(script.command, "shot") == 0;
+        }
+        if (!act(app)) {
+            fail(app, "unknown command or argument");
+            return false;
+        }
+        script.command[0] = 0;
+        if (script.done || !begin_next(app)) {
+            return false;
+        }
+    }
+    return false;
+}
+
+void app_script_capture(const struct app_state *app, const uint8_t *pixels) {
+    bool named = script.argument[0] != 0 || app->options.shot != NULL;
+    if (script.loaded && !script.done && strcmp(script.command, "shot") == 0 && !app->again && named) {
+        app_save(script.argument[0] != 0 ? script.argument : app->options.shot, pixels, app->size);
+        script.shot_taken = true;
+    }
+}

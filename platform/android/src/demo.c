@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "internal.h"
-#include "platform/android/driver/driver.h"
+#include "platform/native/driver/driver.h"
 
 enum demo_constants {
     demo_subpixels = 64,

@@ -1,0 +1,134 @@
+#include "platform/linux/input/input.h"
+
+#include <string.h>
+
+enum { records_scale_unit = 1024, first_byte_visible = 0x20, delete_byte = 0x7f, primary_button = 1, axis_vertical = 0, command_modifiers = wayland_control | wayland_alt | wayland_super };
+
+void linux_input_open(LinuxInput *input) {
+    input->sequence = 0;
+    input->buttons = 0;
+    records_writer_open(&input->writer, input->bytes, sizeof input->bytes, 0);
+}
+
+const uint8_t *linux_input_records(const LinuxInput *input) {
+    return input->bytes;
+}
+
+static void restart(LinuxInput *input) {
+    records_writer_open(&input->writer, input->bytes, sizeof input->bytes, input->sequence);
+}
+
+static uint32_t done(LinuxInput *input) {
+    input->sequence = input->writer.sequence;
+    return input->writer.used;
+}
+
+static int32_t device(int32_t logical, uint32_t scale) {
+    return (int32_t)((int64_t)logical * (int64_t)scale / linux_input_scale_unit);
+}
+
+static uint32_t modifiers_of(uint32_t modifiers) {
+    uint32_t mapped = (modifiers & wayland_shift) != 0 ? (uint32_t)records_modifier_shift : 0u;
+    mapped |= (modifiers & wayland_control) != 0 ? (uint32_t)records_modifier_control : 0u;
+    mapped |= (modifiers & wayland_alt) != 0 ? (uint32_t)records_modifier_alt : 0u;
+    return mapped | ((modifiers & wayland_super) != 0 ? (uint32_t)records_modifier_meta : 0u);
+}
+
+static uint32_t pointer_phase(LinuxInput *input, const struct wayland_input *event) {
+    switch (event->kind) {
+    case wayland_input_button:
+        input->buttons = event->pressed ? primary_button : 0u;
+        return event->pressed ? records_pointer_down : records_pointer_up;
+    case wayland_input_scroll: return records_pointer_scroll;
+    case wayland_input_leave: return records_pointer_cancel;
+    default: return records_pointer_move;
+    }
+}
+
+static void pointer(LinuxInput *input, const struct wayland_input *event, const LinuxInputPlace *place) {
+    if (event->kind == wayland_input_button && event->button != linux_input_left_button) {
+        return;
+    }
+    uint32_t phase = pointer_phase(input, event);
+    RecordsPointer *record = records_writer_start(&input->writer, records_kind_pointer, RECORDS_NONE);
+    if (record == NULL) {
+        return;
+    }
+    record->time = place->time;
+    record->phase = phase;
+    record->pos_x = device(event->across, place->scale);
+    record->pos_y = device(event->down - place->top, place->scale);
+    int32_t delta = event->kind == wayland_input_scroll ? device(event->caret, place->scale) : 0;
+    record->delta_x = event->button == axis_vertical ? 0 : delta;
+    record->delta_y = event->button == axis_vertical ? delta : 0;
+    record->buttons = input->buttons;
+    record->modifiers = modifiers_of(event->modifiers);
+    (void)records_writer_finish(&input->writer);
+}
+
+static void text(LinuxInput *input, const struct wayland_input *event, uint32_t phase, uint64_t time) {
+    RecordsText *record = records_writer_start(&input->writer, records_kind_text, RECORDS_NONE);
+    if (record == NULL) {
+        return;
+    }
+    uint32_t caret = event->caret >= 0 && (uint32_t)event->caret <= event->length ? (uint32_t)event->caret : event->length;
+    record->time = time;
+    record->phase = phase;
+    record->cursor_start = caret;
+    record->cursor_end = caret;
+    record->text = records_writer_tail(&input->writer, event->text, event->length);
+    (void)records_writer_finish(&input->writer);
+}
+
+static bool typed(const struct wayland_input *event) {
+    uint8_t first = (uint8_t)event->text[0];
+    bool command = (event->modifiers & command_modifiers) != 0;
+    return event->length > 0 && first >= first_byte_visible && first != delete_byte && !command;
+}
+
+static void key(LinuxInput *input, const struct wayland_input *event, uint64_t time) {
+    uint32_t usage = linux_input_usage(event->keysym);
+    bool printable = typed(event);
+    if (usage != 0 && (!printable || event->keysym == ' ')) {
+        RecordsKey *record = records_writer_start(&input->writer, records_kind_key, RECORDS_NONE);
+        if (record != NULL) {
+            record->time = time;
+            record->phase = event->pressed ? records_key_down : records_key_up;
+            record->code = usage;
+            record->modifiers = modifiers_of(event->modifiers);
+            (void)records_writer_finish(&input->writer);
+        }
+    }
+    if (printable && event->pressed) {
+        text(input, event, records_text_commit, time);
+    }
+}
+
+uint32_t linux_input_event(LinuxInput *input, const struct wayland_input *event, const LinuxInputPlace *place) {
+    restart(input);
+    switch (event->kind) {
+    case wayland_input_move:
+    case wayland_input_button:
+    case wayland_input_scroll:
+    case wayland_input_leave: pointer(input, event, place); break;
+    case wayland_input_key: key(input, event, place->time); break;
+    case wayland_input_text: text(input, event, records_text_commit, place->time); break;
+    case wayland_input_preedit: text(input, event, records_text_preedit, place->time); break;
+    default: break;
+    }
+    return done(input);
+}
+
+uint32_t linux_input_viewport(LinuxInput *input, const struct wayland_size *size, int32_t top, uint64_t time) {
+    restart(input);
+    RecordsViewport *record = records_writer_start(&input->writer, records_kind_viewport, RECORDS_NONE);
+    if (record != NULL) {
+        int32_t height = size->buffer_height - device(top, size->scale) / linux_input_subpixels;
+        record->time = time;
+        record->width = size->buffer_width > 0 ? (uint32_t)size->buffer_width : 0u;
+        record->height = height > 0 ? (uint32_t)height : 0u;
+        record->scale = size->scale * records_scale_unit / linux_input_scale_unit;
+        (void)records_writer_finish(&input->writer);
+    }
+    return done(input);
+}

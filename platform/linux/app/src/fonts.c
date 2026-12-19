@@ -1,34 +1,96 @@
+#define _GNU_SOURCE 1
+
+#include <dirent.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include "app.h"
-#include "fonts.h"
+#include "core/host/fonts.h"
+#include "theme/theme_axes.h"
 
-struct embedded {
-    const unsigned char *bytes;
-    unsigned int size;
+static const char *const prefixes[app_font_files] = {
+    "noto-sans-regular-latin-", "noto-sans-regular-cyrillic-", "noto-sans-regular-greek-", "noto-sans-semibold-latin-",
+    "noto-sans-semibold-cyrillic-", "noto-sans-semibold-greek-", "roboto-regular-latin-", "roboto-regular-cyrillic-",
+    "roboto-regular-greek-", "roboto-medium-latin-", "roboto-medium-cyrillic-", "roboto-medium-greek-", "icons-material-",
 };
 
-static const struct embedded chunks[app_face_count] = {
-    {noto_regular_latin, sizeof noto_regular_latin},   {noto_regular_cyrillic, sizeof noto_regular_cyrillic},
-    {noto_regular_greek, sizeof noto_regular_greek},   {noto_semibold_latin, sizeof noto_semibold_latin},
-    {noto_semibold_cyrillic, sizeof noto_semibold_cyrillic}, {noto_semibold_greek, sizeof noto_semibold_greek},
-};
+static char directory[PATH_MAX];
 
-enum { scripts = 3 };
+static bool default_directory(void) {
+    char self[PATH_MAX];
+    ssize_t length = readlink("/proc/self/exe", self, sizeof self - 1);
+    if (length <= 0) {
+        return false;
+    }
+    self[length] = 0;
+    char *slash = strrchr(self, '/');
+    if (slash != NULL) {
+        *slash = 0;
+    }
+    return snprintf(directory, sizeof directory, "%s/fonts", self) < (int)sizeof directory;
+}
 
-static void fill_font(struct app_state *app, struct text_font *font, uint32_t first) {
-    font->count = scripts;
-    for (uint32_t index = 0; index < scripts; index++) {
-        font->faces[index] = &app->fonts.faces[first + index];
-        font->atlas_faces[index] = text_atlas_add_face(&app->atlas, &app->fonts.faces[first + index]);
+static struct app_mapped map_file(const char *name) {
+    char path[PATH_MAX];
+    struct app_mapped mapped = {NULL, 0};
+    struct stat facts;
+    int written = snprintf(path, sizeof path, "%s/%s", directory, name);
+    int file = written > 0 && written < (int)sizeof path ? open(path, O_RDONLY | O_CLOEXEC) : -1;
+    if (file < 0) {
+        return mapped;
+    }
+    if (fstat(file, &facts) == 0 && facts.st_size > 0 && facts.st_size < INT32_MAX) {
+        void *bytes = mmap(NULL, (size_t)facts.st_size, PROT_READ, MAP_PRIVATE, file, 0);
+        mapped = bytes == MAP_FAILED ? mapped : (struct app_mapped){bytes, (uint32_t)facts.st_size};
+    }
+    close(file);
+    return mapped;
+}
+
+static void map_entry(struct app_state *app, const char *name) {
+    for (uint32_t file = 0; file < app_font_files; file++) {
+        bool named = strncmp(name, prefixes[file], strlen(prefixes[file])) == 0 && strstr(name, ".ttf") != NULL;
+        if (named && app->files[file].bytes == NULL) {
+            app->files[file] = map_file(name);
+        }
     }
 }
 
-bool app_fonts_open(struct app_state *app) {
-    for (uint32_t index = 0; index < app_face_count; index++) {
-        if (!font_open(&app->fonts.faces[index], chunks[index].bytes, chunks[index].size)) {
-            return false;
-        }
+static bool map_all(struct app_state *app) {
+    DIR *listing = opendir(directory);
+    if (listing == NULL) {
+        return false;
     }
-    fill_font(app, &app->fonts.regular, 0);
-    fill_font(app, &app->fonts.strong, scripts);
+    for (struct dirent *entry = readdir(listing); entry != NULL; entry = readdir(listing)) {
+        map_entry(app, entry->d_name);
+    }
+    closedir(listing);
     return true;
+}
+
+static bool wanted(uint32_t file, uint32_t theme) {
+    uint32_t first = theme == JUI_THEME_ID_MATERIAL ? jui_font_roboto_regular : jui_font_noto_regular;
+    return file == jui_font_icons || (file >= first && file < first + jui_font_roboto_regular);
+}
+
+bool app_fonts_load(struct app_state *app) {
+    bool named = app->options.fonts != NULL ? snprintf(directory, sizeof directory, "%s", app->options.fonts) < (int)sizeof directory : default_directory();
+    if (!named || !map_all(app)) {
+        fprintf(stderr, "jui: no font directory %s (--fonts)\n", directory);
+        return false;
+    }
+    uint32_t given = 0;
+    for (uint32_t file = 0; file < app_font_files; file++) {
+        struct app_mapped mapped = app->files[file];
+        bool handed = wanted(file, app->options.theme) && mapped.bytes != NULL && client_font(file, mapped.bytes, mapped.size);
+        given += handed ? 1u : 0u;
+    }
+    fprintf(stderr, "jui: %u font files from %s\n", given, directory);
+    return given > 0;
 }

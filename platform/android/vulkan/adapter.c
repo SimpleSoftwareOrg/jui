@@ -5,7 +5,6 @@
 #include <sys/system_properties.h>
 #include <unistd.h>
 
-#include "tiles.h"
 #include "vulkan_renderer.h"
 
 enum adapter_constants { adapter_property_bytes = 92, adapter_line_bytes = 1024, standard_error = 2 };
@@ -79,7 +78,7 @@ bool juivk_atlas(const struct render_atlas *atlas, const struct render_area *dir
 }
 
 bool juivk_tile(const uint8_t *texels, int32_t stride, const struct render_area *area) {
-    return vulkan_tile(texels, stride, area);
+    return vulkan_renderer_tile(texels, stride, area);
 }
 
 bool juivk_draw(const struct render_list *list) {

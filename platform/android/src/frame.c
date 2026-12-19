@@ -3,7 +3,11 @@
 #include "internal.h"
 #include "platform/android/agent/agent.h"
 #include "platform/android/cpu/cpu.h"
-#include "platform/android/driver/driver.h"
+#include "platform/android/input/input.h"
+#include "platform/native/driver/driver.h"
+#include "theme/theme_axes.h"
+
+_Static_assert((uint32_t)input_text_delete_surrounding == (uint32_t)driver_text_delete_surrounding, "the input inbox and the driver agree on the phase");
 
 struct frame_state {
     DriverReport seen;
@@ -17,7 +21,8 @@ struct frame_state {
 static struct frame_state frame;
 
 void frame_start(void) {
-    if (!driver_start(&packages_of_app)) {
+    DriverTheme material = {JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE};
+    if (!driver_start(&packages_of_app, material)) {
         android_note("material theme refused", 0, 0);
     }
     frame = (struct frame_state){0};
@@ -28,7 +33,7 @@ void frame_atlas(bool gpu) {
     frame.fonts_given = false;
     frame.fallback_given = false;
     frame.scanned_length = 0;
-    if (!driver_atlas(gpu ? NULL : cpu_texels())) {
+    if (!driver_atlas(gpu ? NULL : cpu_texels(), driver_atlas_side)) {
         android_note("text atlas refused", driver_atlas_side, 0);
     }
     android_note(gpu ? "text atlas texels on the gpu, side" : "text atlas texels in cpu memory, side", driver_atlas_side, gpu ? 1 : 0);

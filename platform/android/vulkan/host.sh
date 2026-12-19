@@ -33,7 +33,7 @@ od -An -v -tx4 -w16 "$root/render/shaders/quad.spv" | awk 'BEGIN { print "static
 vulkan="$root/platform/linux/vulkan"
 sources=("$root/platform/android/lifecycle/src/"*.c "$root/render/src/"*.c "$root/render/shade/src/"*.c "$root/render/scenes/tests/atlas.c"
   "$root/render/scenes/tests/scenes.c" "$vulkan/src/device.c" "$vulkan/src/resources.c" "$vulkan/src/pipeline.c" "$vulkan/src/frame.c"
-  "$vulkan/src/variant_plain.c" "$here/tiles.c" "$here/host_cycles.c")
+  "$vulkan/src/variant_plain.c" "$vulkan/src/tiles.c" "$here/host_cycles.c")
 "${CC:-cc}" -std=c17 -O2 -ffp-contract=off -Wall -Wextra -Werror -Wno-unused-parameter -I "$root" -I "$vulkan" -I "$vulkan/src" -I "$here" -I "$out" \
   -I "$include" "${sources[@]}" -o "$out/host_cycles" -l:libvulkan.so.1 -lm
 lavapipe="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2> /dev/null | head -n 1)"

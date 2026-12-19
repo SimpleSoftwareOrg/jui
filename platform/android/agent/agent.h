@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "platform/android/packages/packages.h"
+#include "platform/native/packages/packages.h"
 
 enum agent_limits {
     agent_name_bytes = 92,

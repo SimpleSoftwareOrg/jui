@@ -9,12 +9,19 @@
 #include "platform/linux/vulkan/vulkan_renderer.h"
 #include "render/raster/raster.h"
 
+enum { chrome_rounds = 16, chrome_glyphs = 64 };
+
 static const char *const lavapipe_icds[] = {"/usr/share/vulkan/icd.d/lvp_icd.x86_64.json", "/usr/share/vulkan/icd.d/lvp_icd.json"};
 
-static bool started;
-static uint32_t started_width;
-static uint32_t started_height;
-static bool atlas_whole;
+struct present_state {
+    bool started;
+    bool atlas_ready;
+    uint32_t width;
+    uint32_t height;
+};
+
+static struct present_state present;
+static uint8_t cpu_texels[(size_t)client_atlas_side * client_atlas_side * text_atlas_texel_bytes];
 
 void app_pin_lavapipe(void) {
     if (getenv("VK_DRIVER_FILES") != NULL) {
@@ -29,61 +36,100 @@ void app_pin_lavapipe(void) {
     }
 }
 
-static bool start(const struct app_state *app) {
-    struct vulkan_renderer_config config = {(uint32_t)app->size.buffer_width, (uint32_t)app->size.buffer_height, app_instance_capacity, app_atlas_side,
+static uint32_t content_height(const struct app_state *app) {
+    int32_t height = app->size.buffer_height - app_title_pixels(app);
+    return height > 0 ? (uint32_t)height : 0u;
+}
+
+static bool start_vulkan(struct app_state *app) {
+    struct vulkan_renderer_config config = {(uint32_t)app->size.buffer_width, content_height(app), driver_instance_capacity, client_atlas_side,
                                             getenv("JUI_VALIDATE") != NULL};
-    if (started) {
+    if (present.started) {
         vulkan_renderer_stop();
     }
-    started = vulkan_renderer_start(&config);
-    started_width = config.width;
-    started_height = config.height;
-    atlas_whole = true;
-    if (started) {
+    present.started = config.width > 0 && config.height > 0 && vulkan_renderer_start(&config);
+    present.width = config.width;
+    present.height = config.height;
+    if (present.started && client_atlas(NULL)) {
         struct vulkan_renderer_report report = vulkan_renderer_report();
         fprintf(stderr, "jui: Vulkan on %s, %ux%u\n", report.device_name, config.width, config.height);
     }
-    return started;
+    return present.started;
 }
 
-static bool upload_atlas(struct app_state *app) {
-    struct render_area dirty;
-    bool changed = text_atlas_take_dirty(&app->atlas, &dirty);
-    if (atlas_whole) {
-        dirty = (struct render_area){0, 0, app_atlas_side, app_atlas_side};
-        changed = true;
-        atlas_whole = false;
+static bool upload_tiles(struct app_state *app) {
+    struct text_atlas_upload tile;
+    bool uploaded = true;
+    while (client_tile(&tile)) {
+        uploaded = vulkan_renderer_tile(tile.texels, tile.stride, &tile.area) && uploaded;
     }
-    struct render_atlas view = text_atlas_view(&app->atlas);
-    return !changed || vulkan_renderer_atlas(&view, &dirty);
+    app->again = client_tiles_done() || app->again;
+    return uploaded;
 }
 
-bool app_render_vulkan(struct app_state *app, uint8_t *pixels) {
-    bool resized = !started || started_width != (uint32_t)app->size.buffer_width || started_height != (uint32_t)app->size.buffer_height;
-    if (resized && !start(app)) {
+static void copy_rows(const struct app_state *app, uint8_t *pixels, const uint8_t *source, uint32_t rows) {
+    size_t row_bytes = (size_t)app->size.buffer_width * raster_pixel_bytes;
+    uint8_t *target = pixels + (size_t)app_title_pixels(app) * row_bytes;
+    memcpy(target, source, row_bytes * rows);
+}
+
+static bool content_vulkan(struct app_state *app, uint8_t *pixels) {
+    bool resized = !present.started || present.width != (uint32_t)app->size.buffer_width || present.height != content_height(app);
+    if (resized && !start_vulkan(app)) {
         return false;
     }
-    if (!upload_atlas(app) || !vulkan_renderer_draw(&app->list)) {
+    struct render_list framed = *client_frame(app->now, app->wall, false);
+    bool uploaded = upload_tiles(app);
+    framed.surface.width = present.width;
+    framed.surface.height = present.height;
+    if (!uploaded || !vulkan_renderer_draw(&framed)) {
         return false;
     }
-    memcpy(pixels, vulkan_renderer_pixels(), (size_t)app->size.buffer_width * (size_t)app->size.buffer_height * raster_pixel_bytes);
+    copy_rows(app, pixels, vulkan_renderer_pixels(), present.height);
     return true;
 }
 
-void app_render_cpu(struct app_state *app, uint8_t *pixels) {
-    struct render_atlas view = text_atlas_view(&app->atlas);
-    struct raster_rows rows = {pixels, (uint32_t)app->size.buffer_width, 0, (uint32_t)app->size.buffer_height};
-    raster_rows(&app->list, &view, &rows);
+static void content_cpu(struct app_state *app, uint8_t *pixels) {
+    if (!present.atlas_ready) {
+        present.atlas_ready = client_atlas(cpu_texels);
+    }
+    const struct render_list *list = client_frame(app->now, app->wall, true);
+    struct render_atlas view = {cpu_texels, client_atlas_side, client_atlas_side};
+    uint32_t rows = list->surface.height < content_height(app) ? list->surface.height : content_height(app);
+    size_t offset = (size_t)app_title_pixels(app) * (size_t)app->size.buffer_width * raster_pixel_bytes;
+    struct raster_rows target = {pixels + offset, (uint32_t)app->size.buffer_width, 0, rows};
+    raster_rows(list, &view, &target);
+}
+
+static void chrome(struct app_state *app, uint8_t *pixels) {
+    app_chrome_paint(app);
+    for (uint32_t round = 0; round < chrome_rounds && app->chrome.missing > 0; round++) {
+        (void)text_atlas_step(&app->chrome.atlas, chrome_glyphs);
+        app_chrome_paint(app);
+    }
+    struct render_atlas view = text_atlas_view(&app->chrome.atlas);
+    struct raster_rows rows = {pixels, (uint32_t)app->size.buffer_width, 0, (uint32_t)app_title_pixels(app)};
+    raster_rows(&app->chrome.list, &view, &rows);
+}
+
+bool app_present(struct app_state *app, uint8_t *pixels) {
+    app->again = false;
+    chrome(app, pixels);
+    if (app->cpu || !content_vulkan(app, pixels)) {
+        app->cpu = true;
+        content_cpu(app, pixels);
+    }
+    return true;
 }
 
 uint32_t app_render_stop(void) {
     uint32_t messages = 0;
-    if (started) {
+    if (present.started) {
         struct vulkan_renderer_report report = vulkan_renderer_report();
         messages = report.validation_messages + report.faults;
-        fprintf(stderr, "jui: Vulkan validation messages %u\n", report.validation_messages);
+        fprintf(stderr, "jui: Vulkan validation messages %u\n", messages);
         vulkan_renderer_stop();
-        started = false;
+        present.started = false;
     }
     return messages;
 }

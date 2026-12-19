@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "internal.h"
-#include "platform/android/driver/driver.h"
+#include "platform/native/driver/driver.h"
 
 typedef bool (*vulkan_start_call)(uint32_t width, uint32_t height, uint32_t capacity, const struct render_atlas *atlas);
 typedef bool (*vulkan_atlas_call)(const struct render_atlas *atlas, const struct render_area *dirty);

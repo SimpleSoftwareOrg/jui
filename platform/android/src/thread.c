@@ -4,7 +4,7 @@
 
 #include "internal.h"
 #include "platform/android/cpu/cpu.h"
-#include "platform/android/driver/driver.h"
+#include "platform/native/driver/driver.h"
 
 struct shared_state {
     pthread_mutex_t lock;
@@ -412,7 +412,7 @@ static void start_content(void) {
     worker.epoch = UINT32_MAX;
     worker.origin = (struct android_origin){0};
     if (worker.demo) {
-        (void)driver_atlas(cpu_texels());
+        (void)driver_atlas(cpu_texels(), driver_atlas_side);
     } else {
         frame_start();
         frame_atlas(false);

@@ -3,7 +3,7 @@
 
 #include "platform/android/agent/src/internal.h"
 #include "platform/android/fetch/fetch.h"
-#include "platform/android/link/link.h"
+#include "platform/native/link/link.h"
 
 enum agent_constants { agent_retry_rounds = 500 };
 

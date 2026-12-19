@@ -1,0 +1,152 @@
+#include <string.h>
+
+#include "core/components/basic/basic.h"
+#include "core/host/fonts.h"
+#include "ctest/ctest.h"
+#include "platform/native/driver/driver.h"
+#include "theme/theme_axes.h"
+#include "tools/fonts/chunks/roboto_regular_latin.h"
+
+enum { viewport_width = 480, viewport_height = 320, unit_scale = 1024, frame_limit = 64, texel_bytes = 4 };
+
+static const char button_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Button\",\"child\":\"label\","
+    "\"action\":{\"event\":{\"name\":\"button\",\"context\":{}}}},{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Go now\"}]}}\n";
+static const char other_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"https://example.org/other\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"x\"}]}}\n";
+static const char other_id[] = "https://example.org/other";
+
+static const char *const basic_names[jui_basic_kind_count] = {
+    [jui_basic_text] = "Text",       [jui_basic_row] = "Row",         [jui_basic_column] = "Column",       [jui_basic_list] = "List",
+    [jui_basic_card] = "Card",       [jui_basic_divider] = "Divider", [jui_basic_button] = "Button",       [jui_basic_text_field] = "TextField",
+    [jui_basic_check_box] = "CheckBox", [jui_basic_icon] = "Icon",     [jui_basic_image] = "Image",     [jui_basic_slider] = "Slider",
+    [jui_basic_date_time] = "DateTimeInput",
+};
+static const PackagesEntry app_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count}};
+static const PackagesList app_list = {app_entries, 1};
+static const char *const other_names[] = {"Text"};
+static const PackagesEntry known_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count}, {other_id, NULL, other_names, 1}};
+static const PackagesList known_list = {known_entries, 2};
+
+static const DriverTheme material = {JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE};
+static Protocol protocol;
+static PackagesProtocol linked;
+static _Alignas(8) uint8_t scratch[1024];
+static uint8_t texels[(size_t)driver_atlas_side * driver_atlas_side * texel_bytes];
+
+static bool show(const char *jsonl) {
+    if (!packages_protocol(&known_list, &linked) || !driver_start(&app_list, material)) {
+        return false;
+    }
+    protocol_open(&protocol, &linked.config);
+    uint32_t length = (uint32_t)strlen(jsonl);
+    uint32_t fed = protocol_feed(&protocol, (const uint8_t *)jsonl, length);
+    protocol_finish(&protocol);
+    uint32_t size = 0;
+    const uint8_t *records = protocol_records(&protocol, &size);
+    uint32_t used = driver_records(records, size);
+    protocol_records_drained(&protocol, used);
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsViewport *viewport = records_writer_start(&writer, records_kind_viewport, RECORDS_NONE);
+    viewport->width = viewport_width;
+    viewport->height = viewport_height;
+    viewport->scale = unit_scale;
+    driver_input(scratch, records_writer_finish(&writer));
+    return fed == length && used == size && size > 0;
+}
+
+static bool with_font(uint8_t *atlas_texels) {
+    bool reset = driver_atlas(atlas_texels, driver_atlas_side);
+    return reset && jui_fonts_add(jui_font_roboto_regular, roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
+}
+
+static bool tile_inside(const struct text_atlas_upload *tile) {
+    struct render_area area = tile->area;
+    bool placed = area.left >= 0 && area.top >= 0 && area.width > 0 && area.height > 0;
+    bool fits = area.left + area.width <= driver_atlas_side && area.top + area.height <= driver_atlas_side;
+    return placed && fits && tile->texels != NULL && (uint32_t)(area.width * area.height * texel_bytes) <= text_atlas_staging_bytes;
+}
+
+static void gpu_atlas_streams_tiles(ctest_t *test) {
+    CHECK(test, show(button_surface));
+    CHECK(test, with_font(NULL));
+    driver_frame();
+    uint32_t frames = 0;
+    uint32_t outside = 0;
+    struct text_atlas_upload tile;
+    for (const struct render_list *list = driver_paint(false); driver_report().missing > 0 && frames < frame_limit; frames++) {
+        CHECK(test, list->count > 0);
+        while (driver_tile(&tile)) {
+            outside += tile_inside(&tile) ? 0u : 1u;
+        }
+        CHECK(test, driver_tiles_done());
+        list = driver_paint(false);
+    }
+    CHECK(test, frames > 0 && frames < frame_limit);
+    CHECK_EQ_U64(test, outside, 0);
+    CHECK(test, driver_report().tiles > 0);
+    CHECK(test, driver_text_atlas()->texels == NULL);
+}
+
+static void cpu_atlas_settles_in_one_frame(ctest_t *test) {
+    CHECK(test, show(button_surface));
+    CHECK(test, with_font(texels));
+    driver_frame();
+    const struct render_list *list = driver_paint(true);
+    struct text_atlas_upload tile;
+    CHECK(test, list->count > 0);
+    CHECK_EQ_U64(test, driver_report().missing, 0);
+    CHECK(test, !driver_tile(&tile));
+    CHECK(test, list->surface.width == viewport_width && list->surface.height == viewport_height);
+}
+
+static void refusals_leave_before_the_outbox(ctest_t *test) {
+    CHECK(test, show(other_surface));
+    CHECK(test, with_font(NULL));
+    driver_frame();
+    DriverReport report = driver_report();
+    CHECK_EQ_U64(test, report.unlinked, 1);
+    CHECK_EQ_STR(test, report.catalog, other_id);
+    JuiBytes errors = driver_outgoing();
+    CHECK(test, errors.length > 0);
+    RecordsHeader header;
+    memcpy(&header, errors.bytes, sizeof header);
+    CHECK_EQ_U64(test, header.kind, records_kind_error);
+    driver_sent(errors.length);
+    CHECK_EQ_U64(test, driver_outgoing().length, 0);
+    CHECK_EQ_U64(test, driver_keyboard(), driver_keyboard_keep);
+}
+
+static void accessibility_mirror_lists_the_nodes(ctest_t *test) {
+    CHECK(test, show(button_surface));
+    CHECK(test, with_font(NULL));
+    driver_frame();
+    (void)driver_paint(false);
+    uint32_t length = 0;
+    const uint8_t *bytes = driver_access(&length);
+    uint32_t count = 0;
+    CHECK(test, length > sizeof count);
+    memcpy(&count, bytes, sizeof count);
+    CHECK(test, count >= 2);
+    CHECK_EQ_U64(test, driver_report().nodes, count);
+}
+
+static void frame_text_holds_the_labels(ctest_t *test) {
+    CHECK(test, show(button_surface));
+    CHECK(test, with_font(NULL));
+    driver_frame();
+    JuiBytes text = driver_text();
+    static const char label[] = "Go now";
+    bool found = false;
+    for (uint32_t offset = 0; text.length >= sizeof label - 1 && offset <= text.length - (sizeof label - 1); offset++) {
+        found = found || memcmp(text.bytes + offset, label, sizeof label - 1) == 0;
+    }
+    CHECK(test, found);
+}
+
+CTEST_SUITE("driver", {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"cpu_atlas_settles_in_one_frame", cpu_atlas_settles_in_one_frame},
+            {"refusals_leave_before_the_outbox", refusals_leave_before_the_outbox},
+            {"accessibility_mirror_lists_the_nodes", accessibility_mirror_lists_the_nodes}, {"frame_text_holds_the_labels", frame_text_holds_the_labels})
