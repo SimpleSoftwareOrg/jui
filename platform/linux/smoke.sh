@@ -3,7 +3,9 @@
 # backend has no seat, so no clipboard), once through Vulkan on lavapipe under the validation layer and once through the CPU
 # rasteriser. Each run follows platform/linux/gallery.script: it waits for the gallery, taps the Primary button (the action goes to the
 # agent through platform/linux/transport and the protocol, and the agent's answer is applied and drawn), types Cyrillic into a text
-# field and checks its value, cuts it to the Wayland clipboard and pastes it back twice, moves the focus and saves the frame.
+# field and checks its value, cuts it to the Wayland clipboard and pastes it back twice, moves the focus, maximizes the window (the Vulkan
+# renderer resizes its target and keeps its device and glyph atlas) and saves the frame. Weston runs without its panel, so a maximized window
+# is the whole output in both runs, whenever the panel would have come up.
 # At the end of each run the window uploads its replay ring to the agent (#26), which keeps it with the session's messages; jui-linux
 # jui-replay then replays the ring into a fresh core and must reach every recorded frame digest.
 # Exit 0: both runs finished the script, zero validation messages, the agent received both actions, the two frames agree (no channel
@@ -28,8 +30,9 @@ xserver=$!
 trap 'kill "$agent" "$xserver" 2> /dev/null || true' EXIT
 for _ in $(seq 50); do [ -s "$out/xvfb.display" ] && break; sleep 0.1; done
 [ -s "$out/xvfb.display" ] || { echo "smoke: Xvfb did not start" >&2; cat "$out/xvfb.log" >&2; exit 1; }
+printf '[shell]\npanel-position=none\n' > "$out/weston.ini"
 DISPLAY=":$(cat "$out/xvfb.display")" "${WESTON:-weston}" --backend=x11 --use-pixman --socket=jui-smoke --width=1024 --height=768 \
-  --idle-time=0 > "$out/weston.log" 2>&1 &
+  --config="$out/weston.ini" --idle-time=0 > "$out/weston.log" 2>&1 &
 compositor=$!
 trap 'kill "$compositor" "$agent" "$xserver" 2> /dev/null || true' EXIT
 for _ in $(seq 50); do [ -S "$runtime/jui-smoke" ] && grep -q "demo agent on" "$out/agent.log" && break; sleep 0.1; done
@@ -53,6 +56,7 @@ JUI_VALIDATE=1 gallery vulkan
 JUI_RASTER=cpu gallery cpu
 grep -q "Vulkan on" "$out/vulkan.log" || { echo "smoke: the Vulkan run fell back to the CPU rasteriser" >&2; exit 1; }
 grep -qE "frame parts up to ([2-9]|[1-9][0-9])$" "$out/vulkan.log" || { echo "smoke: the gallery did not draw a frame in more than one part" >&2; exit 1; }
+grep -qE "renderer starts 1, resizes [1-9]" "$out/vulkan.log" || { echo "smoke: the maximized window did not keep its Vulkan renderer" >&2; exit 1; }
 digest() { sed -n 's/.*digest \([0-9a-f]*\).*/\1/p' "$out/$1.log"; }
 [ "$(digest vulkan)" = "$(digest cpu)" ] || { echo "smoke: the runs ended on different digests: $(digest vulkan) $(digest cpu)" >&2; exit 1; }
 actions="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"
