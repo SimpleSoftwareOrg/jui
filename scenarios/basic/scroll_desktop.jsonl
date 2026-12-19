@@ -1,4 +1,4 @@
-{"scenario": {"title": "Desktop scroll profile (preferences scroll desktop; web hosts with a fine primary pointer, Linux): a drag past the top is clamped with no rubber band, a fast drag stops where it is released (no fling), and the wheel moves at once with no glide; fixed time steps", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "variants": {"coalescing.moves": "#329: hover sticks to the pressed row when the drag turns into a scroll"}}}
+{"scenario": {"title": "Desktop scroll profile (preferences scroll desktop; web hosts with a fine primary pointer, Linux): a drag past the top is clamped with no rubber band, a fast drag stops where it is released (no fling), and the wheel moves at once with no glide; fixed time steps", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
