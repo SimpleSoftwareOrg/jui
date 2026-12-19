@@ -359,7 +359,8 @@ typedef enum {
     jui_change_other,
     jui_change_typing,
     jui_change_erasing,
-    jui_change_composing
+    jui_change_composing,
+    jui_change_pasting
 } JuiChangeKind;
 
 typedef struct {

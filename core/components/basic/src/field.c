@@ -24,10 +24,11 @@ static uint32_t editor_flags(SdkNode node) {
         return 0;
     }
     uint32_t masked = obscured(node) ? sdk_editor_masked : 0;
+    uint32_t number = sdk_number(node, jui_basic_field_variant) == jui_basic_field_number ? sdk_editor_number : 0;
     uint32_t locked = sdk_number(node, jui_basic_field_read_only) != 0 ? sdk_editor_read_only : 0;
     int32_t limit = sdk_number(node, jui_basic_field_max_length);
     uint32_t most = limit > 0 && limit < basic_field_limit_cap ? (uint32_t)limit : 0;
-    return masked | locked | most << sdk_editor_limit_shift;
+    return masked | number | locked | most << sdk_editor_limit_shift;
 }
 
 static uint32_t label_height(SdkNode node) {
