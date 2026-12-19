@@ -127,7 +127,7 @@ static void print_row(const char *suite, const uint32_t *counts) {
 
 static void print_tallies(void) {
     uint32_t totals[outcome_count] = {0, 0, 0, 0};
-    printf("| suite | pass | fail (baseline) | not implemented | other protocol version |\n|---|---|---|---|---|\n");
+    printf("| suite | pass | fail (baseline) | not implemented | other (protocol version, not applicable) |\n|---|---|---|---|---|\n");
     for (uint32_t i = 0; i < session.tally_count; i++) {
         print_row(session.tallies[i].suite, session.tallies[i].counts);
         for (uint32_t outcome = 0; outcome < outcome_count; outcome++) {

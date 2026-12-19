@@ -14,6 +14,11 @@ The catalog lane may regenerate the protocol's package tables (protocol/catalogs
 command in the pull request that edits a schema: python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json
 protocol/catalogs/<name>.c <name> <(tools/packages/catalog.sh json catalogs/<name>/catalog.json). This generator stays the protocol
 lane's.
+A v1.0 catalog must pass the load rules of A2UI v1.0 first (check_catalog, else CatalogError): a catalogId; component, property,
+function, argument and extension key names that are UAX #31 identifiers (str.isidentifier; the four @ envelope properties
+aside); catalog and component metadata holding only extensions; requiresUserActivation only on rendererOnly functions; no
+$ref outside the document but to common_types.json. Entries an anyComponent or anyFunction union of $defs leaves out are not
+loaded.
 conformance/tools/gen_cases.py imports this file to write the tables of the suites' own catalogs the same way.
 Run with python3 -I. Exit 0: OUT written.
 """
@@ -45,6 +50,8 @@ TYPE_KINDS = {"string": "string", "number": "number", "integer": "number", "bool
 RETURN_KINDS = {"string": "string", "number": "number", "boolean": "boolean", "array": "array", "object": "object",
                 "void": "void", "validationResult": "validation", "any": "any"}
 ENVELOPE = {"id", "component", "@catalogId", "@accessibility", "@metadata", "@checks"}
+STANDARD_MIXINS = {"@catalogId", "@accessibility", "@metadata", "@checks"}
+COMMON_TYPES = "common_types.json"
 CALLERS = {"rendererOnly": 1, "agentOnly": 2, "rendererOrAgent": 3}
 PROPERTY_REQUIRED = 1
 TYPE_DECLARED, TYPE_CLOSED, TYPE_CHECKABLE = 1, 2, 4
@@ -275,9 +282,110 @@ def package_slots(document, layout):
     return {item["name"]: item["properties"] for item in layout["components"]}
 
 
+class CatalogError(ValueError):
+    pass
+
+
+def is_identifier(name):
+    return isinstance(name, str) and name.isidentifier()
+
+
+def references(value):
+    found, pending = [], [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, dict):
+            found.extend(item["$ref"] for key in ("$ref",) if isinstance(item.get(key), str))
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+    return found
+
+
+def is_external(reference):
+    return not reference.startswith("#") and not reference.startswith(COMMON_TYPES + "#")
+
+
+def resolves(reference, document):
+    if not reference.startswith("#"):
+        return reference.startswith(COMMON_TYPES + "#/$defs/")
+    target = document
+    for part in reference[2:].split("/") if reference != "#" else []:
+        part = part.replace("~1", "/").replace("~0", "~")
+        target = target.get(part) if isinstance(target, dict) else None
+    return target is not None
+
+
+def is_self_contained(document):
+    return all(resolves(reference, document) for reference in references(document))
+
+
+def check_extensions(metadata, where):
+    if metadata is None:
+        return
+    if not isinstance(metadata, dict) or any(key != "extensions" for key in metadata):
+        raise CatalogError(f"Unrecognized {where} metadata field: only extensions is allowed")
+    extensions = metadata.get("extensions", {})
+    if not isinstance(extensions, dict) or not all(is_identifier(key) for key in extensions):
+        raise CatalogError(f"Invalid UAX #31 extension key in the {where} metadata")
+
+
+def check_component(name, schema, document):
+    if not is_identifier(name):
+        raise CatalogError(f"Invalid UAX #31 component identifier: {name!r}")
+    schema = schema if isinstance(schema, dict) else {}
+    for part in object_parts(schema, document):
+        for key in part.get("properties") or {} if isinstance(part.get("properties"), dict) else {}:
+            if key not in STANDARD_MIXINS and not is_identifier(key):
+                raise CatalogError(f"Invalid UAX #31 property identifier: {name}.{key}")
+    check_extensions(schema.get("metadata"), f"{name} component")
+
+
+def check_function(name, schema, document):
+    if not is_identifier(name):
+        raise CatalogError(f"Invalid UAX #31 function identifier: {name!r}")
+    schema = local(schema, document) if isinstance(schema, dict) else {}
+    if schema.get("requiresUserActivation") is True and schema.get("allowedCallers", "rendererOnly") != "rendererOnly":
+        raise CatalogError(f"requiresUserActivation needs allowedCallers rendererOnly: {name}")
+    arguments = local((schema.get("properties") or {}).get("args") or {}, document)
+    for part in object_parts(arguments, document) if isinstance(arguments, dict) else []:
+        for key in part.get("properties") or {} if isinstance(part.get("properties"), dict) else {}:
+            if not is_identifier(key):
+                raise CatalogError(f"Invalid UAX #31 argument identifier: {name}.{key}")
+
+
+def check_catalog(document, catalog_id=None, version=None):
+    if not isinstance(document, dict) or not (catalog_id or document.get("catalogId")):
+        raise CatalogError("catalog_id must be provided or exist in catalog schema")
+    if normalize_version(version or document.get("protocolVersion") or "1.0") != "1.0":
+        return
+    external = [reference for reference in references(document) if is_external(reference)]
+    if external:
+        raise CatalogError(f"Unsupported external $ref: {external[0]}")
+    check_extensions(document.get("metadata"), "catalog")
+    for name, schema in (document.get("components") or {}).items() if isinstance(document.get("components"), dict) else []:
+        check_component(name, schema, document)
+    for name, schema in (document.get("functions") or {}).items() if isinstance(document.get("functions"), dict) else []:
+        check_function(name, schema, document)
+
+
+def union_names(document, union):
+    branches = ((document.get("$defs") or {}).get(union) or {}).get("oneOf") if isinstance(document.get("$defs"), dict) else None
+    if not isinstance(branches, list):
+        return None
+    return {reference.rsplit("/", 1)[1] for reference in references(branches) if reference.startswith("#/")}
+
+
+def listed(entries, names):
+    if not isinstance(entries, dict) or names is None:
+        return entries
+    return {name: schema for name, schema in entries.items() if name in names}
+
+
 def catalog_tables(document, catalog_id=None, version=None, digest=0, layout=None):
-    components = document.get("components")
-    functions = document.get("functions")
+    check_catalog(document, catalog_id, version)
+    components = listed(document.get("components"), union_names(document, "anyComponent"))
+    functions = listed(document.get("functions"), union_names(document, "anyFunction"))
     slots = package_slots(document, layout)
     if isinstance(components, list):
         types = [component_entry(item if isinstance(item, str) else item.get("name"), None, document) for item in components]

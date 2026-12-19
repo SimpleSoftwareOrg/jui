@@ -18,7 +18,8 @@ enum {
     action_capabilities = 2,
     action_renderer_data_model = 3,
     action_rpc = 4,
-    action_scaling = 5
+    action_scaling = 5,
+    action_catalog = 6
 };
 
 enum {
@@ -144,6 +145,26 @@ typedef struct {
 } ConformanceScaling;
 
 typedef struct {
+    const char *name;
+    int32_t returns;
+    int32_t callers;
+} ConformanceFunction;
+
+typedef struct {
+    const char *refusal;
+    bool refused;
+    const char *message;
+    const char *catalog_id;
+    const char *version;
+    const char *const *components;
+    int32_t component_count;
+    const ConformanceFunction *functions;
+    int32_t function_count;
+    bool builtin;
+    int32_t contained;
+} ConformanceCatalogCheck;
+
+typedef struct {
     const char *suite;
     const char *name;
     uint32_t action;
@@ -162,6 +183,7 @@ typedef struct {
     const char *version;
     const ConformanceRpc *rpc;
     const ConformanceScaling *scaling;
+    const ConformanceCatalogCheck *catalog;
 } ConformanceCase;
 
 typedef struct {
