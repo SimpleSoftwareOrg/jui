@@ -7,14 +7,13 @@
 #   callback RETURN NAME PARAMETERS         a function pointer type
 #   field    STRUCT C-TYPE NAME             a member; consecutive rows of one struct make one typedef'd struct
 #   fn       RETURN NAME PARAMETERS         a function the core exports to packages
-# The ABI hash is the POSIX cksum (CRC-32) of the table, cut to 31 bits so it is an enumerator: any change of any row, a signature included, changes it. A package
+# The ABI hash (`sdk_abi_hash`) is in core/sdk/sdk_abi.h, made by tools/sdk/abi.sh from the same table, which this header includes. A package
 # carries the hash it was built against and the core refuses a package whose hash differs.
 set -euo pipefail
 export LC_ALL=C
 here="$(cd "$(dirname "$0")" && pwd)"
 table="${1:-$here/../../core/sdk/sdk.tsv}"
-hash="$(cksum < "$table" | awk '{ print $1 % 2147483648 }')"
-awk -F '\t' -v hash="$hash" '
+awk -F '\t' '
 function close_block() {
   if (block == "enum") print "};\n"
   if (block == "struct") print "} " group ";\n"
@@ -32,8 +31,8 @@ function open_block(kind, name) {
 NF == 0 { next }
 $1 == "abi" {
   guard = "JUI_CORE_SDK_SDK_H"
-  print "#ifndef " guard "\n#define " guard "\n\n#include <stdint.h>\n"
-  print "enum {\n    " $2 "_abi_version = " $3 ",\n    " $2 "_abi_hash = " hash "\n};\n"
+  print "#ifndef " guard "\n#define " guard "\n\n#include <stdint.h>\n\n#include \"core/sdk/sdk_abi.h\"\n"
+  print "enum {\n    " $2 "_abi_version = " $3 "\n};\n"
   next
 }
 $1 == "type" { close_block(); print "typedef " $3 " " $2 ";"; next }

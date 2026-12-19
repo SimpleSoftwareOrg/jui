@@ -8,7 +8,11 @@ from the core instead of carrying its own tree, data, layout, text, drawing, the
 
 - **Source:** [`core/sdk/sdk.tsv`](../core/sdk/sdk.tsv), one table. [`tools/sdk/gen.sh`](../tools/sdk/gen.sh) makes
   [`core/sdk/sdk.h`](../core/sdk/sdk.h) from it; `tools/sdk/check.sh` (CI, job `gate`) fails when the committed header differs.
-- **ABI hash:** `sdk_abi_hash` is the POSIX `cksum` (CRC-32) of the table, cut to 31 bits so that it is an enumerator. Any change of any row changes it: a signature, an
+- **ABI hash:** `sdk_abi_hash`, in [`core/sdk/sdk_abi.h`](../core/sdk/sdk_abi.h), which [`tools/sdk/abi.sh`](../tools/sdk/abi.sh) makes from the
+  same table and `sdk.h` includes: one enumerator per row, the row's own hash chained onto the row before it, so the compiler computes the
+  hash and a change touches only its own line and the next. Two pull requests that add rows in different places of the table therefore
+  merge (the merge queue composes them) and the header stays what the table makes. Add a row next to its family (an `sdk_a11y_*`
+  function after the others), not at the end of the table. Any change of any row changes the hash: a signature, an
   enumerator, a field of the package descriptor. A package carries the hash it was built against (`SdkPackage.abi_hash`) and the core
   refuses one whose hash differs, so a stale package never runs against a newer core. Packages and core ship from one release.
 

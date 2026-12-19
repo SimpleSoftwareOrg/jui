@@ -3,9 +3,10 @@
 
 #include <stdint.h>
 
+#include "core/sdk/sdk_abi.h"
+
 enum {
-    sdk_abi_version = 1,
-    sdk_abi_hash = 638922582
+    sdk_abi_version = 1
 };
 
 typedef uint32_t SdkNode;

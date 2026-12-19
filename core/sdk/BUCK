@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "sdk",
-    headers = ["sdk.h"],
+    headers = ["sdk.h", "sdk_abi.h"],
     visibility = ["PUBLIC"],
 )
 
