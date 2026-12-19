@@ -50,27 +50,55 @@ entry, each window after the one before. Its modes give the link flags of one wi
 (`jui_web_package_register(slot, descriptor)`) is its row's place among the packages.
 
 The windows together must fit the render binary's linear memory budget (`budgets.json`, `wasm32`, `linear_memory_bytes`, 1 MiB by J19);
-`tools/packages/check.sh` (CI, job `gate`) fails past it and when a generated file is stale. Adding a package therefore takes its window
-from the core's.
+`tools/packages/check.sh` (CI, job `gate`) fails past it and when a generated file is stale. The shared memory is as many 64 KiB pages
+as the windows need; what is left below 1 MiB is the **free pool**.
 
 | window | slot | memory | bytes | table | stack |
 |---|---|---|---|---|---|
-| core | - | 1024..1030144 | 1029120 | 1..257 | 32768 |
-| nav | 0 | 1030144..1032192 | 2048 | 257..289 | 1024 |
-| overlay | 1 | 1032192..1034240 | 2048 | 289..321 | 1024 |
-| table | 2 | 1034240..1036288 | 2048 | 321..353 | 1024 |
-| form | 3 | 1036288..1038336 | 2048 | 353..385 | 1024 |
-| display | 4 | 1038336..1042432 | 4096 | 385..417 | 1024 |
-| pos | 5 | 1042432..1044480 | 2048 | 417..449 | 1024 |
-| chart | 6 | 1044480..1046528 | 2048 | 449..481 | 1024 |
-| edit | 7 | 1046528..1048576 | 2048 | 481..513 | 1024 |
-| total | | 0..1048576 | 1048576 of 1048576 (0 free) | 513 slots | |
+| core | - | 1024..948224 | 947200 | 1..257 | 32768 |
+| nav | 0 | 948224..949248 | 1024 | 257..289 | 256 |
+| overlay | 1 | 949248..950272 | 1024 | 289..321 | 256 |
+| table | 2 | 950272..952320 | 2048 | 321..353 | 256 |
+| form | 3 | 952320..953344 | 1024 | 353..385 | 256 |
+| display | 4 | 953344..956416 | 3072 | 385..417 | 256 |
+| pos | 5 | 956416..957440 | 1024 | 417..449 | 256 |
+| chart | 6 | 957440..958464 | 1024 | 449..481 | 256 |
+| edit | 7 | 958464..959488 | 1024 | 481..513 | 256 |
+| total | | 0..959488 | 959488 of 1048576 (89088 free) | 513 slots | |
 
-The plan's window estimates (nav 16 KiB, overlay 32, table 64, form 32, display 32, pos 16: 192 KiB) do not fit beside the core in
-1 MiB. Measured, a package is code plus about 150 bytes of constants: nav, overlay, table, form, pos, chart and edit each use 1.1 to 1.2
-KiB of their window (a 1 KiB stack and the data), so their windows are 2 KiB; display uses 3.3 KiB (the QR encoder's codeword buffers and
-symbol), so its window is 4 KiB. The eight take 18 KiB and leave the core 1,029,120 bytes: 996,352 after its 32 KiB stack, against
-899,913 bytes it owns on wasm32 today (96,439 to spare). A package that grows past its window fails its link; widening a window takes the bytes from the core's row.
+### Sizing: measured use, headroom and the free pool
+
+A window holds the module's data and then its stack (wasm-ld places the stack after the data). The stack a package reserves is sized
+from the deepest stack its own code can reach: `tools/packages/stack.awk` reads the module's disassembly, takes each function's frame
+(its `__stack_pointer` prologue) and follows the direct calls; an SDK call runs on the core's stack. Packages keep almost everything in
+wasm locals: the deepest is 128 bytes (form's money field, chart's line), so a package reserves 256. The link checks it
+(`tools/packages/link.sh` with the pinned `llvm-objdump` and `llvm-nm`): a package whose deepest stack passes its `stack_bytes`, or
+that calls through the table (its depth would be unknown), fails to link. Measured on 2026-12-19 (`tools/packages/headroom.sh`):
+
+| window | bytes | data | stack reserved | stack deepest | used | headroom |
+|---|---:|---:|---:|---:|---:|---:|
+| core | 947,200 | 847,728 | 32,768 | 2,128+ | 880,496 | 66,704 |
+| nav | 1,024 | 240 | 256 | 0 | 496 | 528 |
+| overlay | 1,024 | 176 | 256 | 0 | 432 | 592 |
+| table | 2,048 | 128 | 256 | 64 | 384 | 1,664 |
+| form | 1,024 | 208 | 256 | 128 | 464 | 560 |
+| display | 3,072 | 2,304 | 256 | 32 | 2,560 | 512 |
+| pos | 1,024 | 112 | 256 | 0 | 368 | 656 |
+| chart | 1,024 | 176 | 256 | 128 | 432 | 592 |
+| edit | 1,024 | 96 | 256 | 0 | 352 | 672 |
+| free pool | 89,088 | | | | | |
+
+The core's deepest stack counts its direct calls only (`+`: it calls the components through the table), so it keeps its 32 KiB. Rules:
+
+- A package window is its data and its 256-byte stack rounded up to whole KiB with at least 512 bytes to spare; table has 2 KiB for
+  the column, editing and export work of #49–#53. The core window keeps 64 KiB above its data and stack (the RAM review's headroom).
+- A new package, or a window that must grow, takes its bytes from the free pool: add or change its row, keep the order (a package's
+  slot is its row's place), and the windows after it move. The core grows the same way. The pool is not memory: the shared memory is
+  15 pages (983,040 bytes) today and grows a page when the windows pass it.
+- The core has 8 package slots (`jui_core_package_slots`) and all 8 are taken: a ninth package needs the core to raise that number
+  (and `MAX_SLOTS` here) first.
+- CI prints `tools/packages/headroom.sh` for every window module (job `build wasm32`, step summary) and fails when a module does not
+  fit its window or its stack its reserve; `budgets.json` holds each package's window (`window_bytes`, `window_used_bytes`).
 
 ## Build
 
@@ -82,8 +110,9 @@ archive of that library only, with the gate's string functions, through `tools/p
 - the package library depends on `//core/frame` natively (where the SDK is defined); the window module leaves the SDK undefined, so it
   becomes the module's imports. Every function import must be an SDK function (`env.sdk_*`);
 - `tools/packages/window.awk` then reads the module: imported memory of the right size, data and stack inside the window, functions
-  inside the table window. Anything outside fails the build, naming the overflow in bytes. `tools/packages/tests/link_test.sh` links a
-  package whose pool is larger than its window and checks that it fails.
+  inside the table window. Anything outside fails the build, naming the overflow in bytes. The stack check above follows.
+  `tools/packages/tests/link_test.sh` links a package whose pool is larger than its window and one whose stack frame is deeper than its
+  stack, and checks that both fail.
 
 The same rule can link the core itself (`window = "core"`), once the core imports the shared memory (see "Not done yet").
 
@@ -113,13 +142,14 @@ stays the 0.1 exit number; packages are budgeted apart.
 
 | package | gz | budget gz | window used | window |
 |---|---:|---:|---:|---:|
-| nav | 1,630 | 12,288 | 1,168 | 2,048 |
-| overlay | 2,184 | 14,336 | 1,200 | 2,048 |
-| table | 2,701 | 49,152 | 1,168 | 2,048 |
-| form | 3,624 | 24,576 | 1,232 | 2,048 |
-| display | 5,514 | 22,528 | 3,328 | 4,096 |
-| pos | 2,154 | 14,336 | 1,136 | 2,048 |
-| edit | 799 | 6,144 | 1,120 | 2,048 |
+| nav | 2,088 | 12,288 | 496 | 1,024 |
+| overlay | 3,229 | 14,336 | 432 | 1,024 |
+| table | 3,202 | 49,152 | 384 | 2,048 |
+| form | 3,677 | 24,576 | 464 | 1,024 |
+| display | 5,579 | 22,528 | 2,560 | 3,072 |
+| pos | 2,127 | 14,336 | 368 | 1,024 |
+| chart | 4,723 | 40,960 | 432 | 1,024 |
+| edit | 798 | 6,144 | 352 | 1,024 |
 
 ## Not done yet
 

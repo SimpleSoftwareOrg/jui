@@ -74,10 +74,10 @@
       "ram_from": ["//packages/nav:nav"],
       "window": "nav",
       "budgets": {
-        "owned_ram_bytes": 2048,
+        "owned_ram_bytes": 1024,
         "gz_bytes": 12288,
-        "window_bytes": 2048,
-        "window_used_bytes": 2048
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
       }
     },
     "package_overlay": {
@@ -86,10 +86,10 @@
       "ram_from": ["//packages/overlay:overlay"],
       "window": "overlay",
       "budgets": {
-        "owned_ram_bytes": 2048,
+        "owned_ram_bytes": 1024,
         "gz_bytes": 14336,
-        "window_bytes": 2048,
-        "window_used_bytes": 2048
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
       }
     },
     "package_chart": {
@@ -98,10 +98,10 @@
       "ram_from": ["//packages/chart:chart"],
       "window": "chart",
       "budgets": {
-        "owned_ram_bytes": 2048,
+        "owned_ram_bytes": 1024,
         "gz_bytes": 40960,
-        "window_bytes": 2048,
-        "window_used_bytes": 2048
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
       }
     },
     "package_table": {
@@ -130,10 +130,10 @@
       "ram_from": ["//packages/form:form"],
       "window": "form",
       "budgets": {
-        "owned_ram_bytes": 2048,
+        "owned_ram_bytes": 1024,
         "gz_bytes": 24576,
-        "window_bytes": 2048,
-        "window_used_bytes": 2048
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
       }
     },
     "package_display": {
@@ -142,10 +142,10 @@
       "ram_from": ["//packages/display:display"],
       "window": "display",
       "budgets": {
-        "owned_ram_bytes": 4096,
+        "owned_ram_bytes": 3072,
         "gz_bytes": 22528,
-        "window_bytes": 4096,
-        "window_used_bytes": 4096
+        "window_bytes": 3072,
+        "window_used_bytes": 3072
       }
     },
     "package_pos": {
@@ -154,10 +154,10 @@
       "ram_from": ["//packages/pos:pos"],
       "window": "pos",
       "budgets": {
-        "owned_ram_bytes": 2048,
+        "owned_ram_bytes": 1024,
         "gz_bytes": 14336,
-        "window_bytes": 2048,
-        "window_used_bytes": 2048
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
       }
     },
     "package_edit": {
@@ -168,8 +168,8 @@
       "budgets": {
         "owned_ram_bytes": 1024,
         "gz_bytes": 6144,
-        "window_bytes": 2048,
-        "window_used_bytes": 2048
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
       }
     },
     "catalog_nav_wasm32": {
