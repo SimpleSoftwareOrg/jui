@@ -60,7 +60,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
 | | `sdk_place(child, point, size)` | pass 3, top-down: the child's place and final size |
-| | `sdk_stack_measure(node, max, layout)`, `sdk_stack_place(node, point, size, layout)` | the core's row/column algorithm (justify, align, gap, weights), so packages need no flex code of their own |
+| | `sdk_stack_measure(node, max, layout)`, `sdk_stack_place(node, point, size, layout)` | the core's row/column algorithm (justify, align, gap, weights), so packages need no flex code of their own. A child that measures 0×0 without a weight (hidden, a closed Dialog or modal Drawer, an empty List) takes no gap and no share of the free space, like `display: none` |
 | text | `sdk_text_size(node, slot, style, max_width)` | the size of the slot's text, wrapped at `max_width` |
 | | `sdk_text_draw(node, slot, point, style)` | draw it; `style \| sdk_text_masked` draws a bullet per code point (obscured fields), and the offset and index calls measure the bullets; `style \| sdk_text_one_line` never wraps: the text is cut at the node's width (less the inset on both sides), and in the focused editor it scrolls by whole code points so the caret stays inside, with `sdk_text_offset` and `sdk_text_index` (and the core's pointer picks and IME underline) measured in the scrolled view |
 | | `sdk_ink(node, style)` | body text in the subtree of `node` is drawn in `style` (a primary Button inks its label inverse) |
