@@ -8,7 +8,7 @@ enum {
 };
 
 uint32_t basic_tab_title(uint32_t slot, uint32_t index) {
-    return sdk_option(slot, index, sdk_option_label);
+    return sdk_option(slot, index, sdk_option_title);
 }
 
 static uint32_t tab_count(SdkNode node) {
