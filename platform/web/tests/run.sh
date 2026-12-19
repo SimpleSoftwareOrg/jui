@@ -8,7 +8,7 @@
 # (docs/web-driver.md, Scenarios and the gallery, says why). Every package scenario plays live but those in native_only, which differ
 # live today (overlay keys and menus, NavHost history, a held table header press in Material, MoneyInput typing: the frame keeps the old
 # amount live, #259), nor those with a burst step, which
-# the live driver does not play.
+# the live driver does not play. They run twice: by mouse, then by touch on a mobile viewport (LIVE_TOUCH=1).
 # The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build). Exit 0: every check holds.
@@ -68,7 +68,7 @@ node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-pr
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 live=()
 for name in button card checkbox choicepicker datetime icon image keyboard_reach layout list modal nested_focus preferences scrollbar slider tabs \
-  text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline theme_family ../demo/gallery ../demo/rows ../demo/till; do
+  text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline theme_family touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done
 native_only=" form_reach nav_host nav_reach overlay_context overlay_context_keys overlay_context_reach overlay_dialog overlay_menu overlay_menu_keys overlay_reach table_states_material "
@@ -76,7 +76,10 @@ for path in "$root"/scenarios/packages/*.jsonl; do
   [[ "$native_only" == *" $(basename "$path" .jsonl) "* ]] || grep -q '"burst"' "$path" || live+=("$path")
 done
 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
+LIVE_TOUCH=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
 JUI_WEBGL=1 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/gallery.jsonl"
 JUI_WEBGL=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
+JUI_WEBGL=1 LIVE_TOUCH=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
+  "$root"/scenarios/basic/{button,list,textfield,textedit,touch_keyboard}.jsonl
 if [ -n "${CLANG:-}" ]; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi

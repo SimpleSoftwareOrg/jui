@@ -83,7 +83,18 @@ async function live() {
     focus: () => {
       const ime = messages.filter((message) => message.type === 'ime').at(-1);
       const textarea = document.querySelector('textarea');
-      return { editing: Boolean(ime && ime.edit), textarea: document.activeElement === textarea };
+      const active = document.activeElement;
+      const typing = active && (active.matches('textarea, input') || active.isContentEditable) && active.inputMode !== 'none' && !active.readOnly;
+      const box = (rect) => [rect.left, rect.top, rect.width, rect.height];
+      const canvas = document.getElementById('screen').getBoundingClientRect();
+      const scale = self.devicePixelRatio || 1;
+      const { offsetLeft, offsetTop, width, height } = window.visualViewport;
+      return {
+        editing: Boolean(ime && ime.edit), textarea: active === textarea, keyboard: Boolean(typing), flags: ime?.edit?.flags ?? 0,
+        field: box(textarea.getBoundingClientRect()), caret: ime ? [canvas.left + ime.x / scale, canvas.top + ime.y / scale, ime.width / scale, ime.height / scale] : null,
+        visible: [offsetLeft, offsetTop, width, height], scroll: [window.scrollX, window.scrollY],
+        inputMode: textarea.inputMode, autocomplete: textarea.getAttribute('autocomplete'),
+      };
     },
   };
 }

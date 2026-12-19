@@ -1,0 +1,25 @@
+{"scenario": {"title": "Taps on a Button, a CheckBox, a ChoicePicker, a List item, Tabs and a Slider never raise a phone's keyboard; a tap on a TextField does, and a tap on a Button again lowers it", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"agree": false, "size": ["m"], "volume": 5, "name": "", "items": [{"name": "Espresso"}, {"name": "Cortado"}, {"name": "Latte"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pay", "agree", "size", "drinks", "tabs", "volume", "name"]}, {"id": "pay", "component": "Button", "variant": "primary", "child": "pay_label", "action": {"event": {"name": "pay", "context": {"name": {"@path": "/name"}}}}}, {"id": "pay_label", "component": "Text", "text": "Pay"}, {"id": "agree", "component": "CheckBox", "label": "Receipt", "value": {"@path": "/agree"}}, {"id": "size", "component": "ChoicePicker", "label": "Size", "variant": "mutuallyExclusive", "value": {"@path": "/size"}, "options": [{"label": "Small", "value": "s"}, {"label": "Medium", "value": "m"}, {"label": "Large", "value": "l"}]}, {"id": "drinks", "component": "List", "children": {"path": "/items", "componentId": "drink"}}, {"id": "drink", "component": "Button", "variant": "borderless", "child": "drink_label", "action": {"event": {"name": "pick", "context": {"name": {"@path": "name"}}}}}, {"id": "drink_label", "component": "Text", "text": {"@path": "name"}}, {"id": "tabs", "component": "Tabs", "tabs": [{"title": "Bar", "child": "bar"}, {"title": "Kitchen", "child": "kitchen"}]}, {"id": "bar", "component": "Text", "text": "Two on shift"}, {"id": "kitchen", "component": "Text", "text": "One on shift"}, {"id": "volume", "component": "Slider", "label": "Tip", "min": 0, "max": 10, "value": {"@path": "/volume"}}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}]}}
+{"expect": {}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay", "sourceComponentId": "pay", "context": {"name": ""}}]}}
+{"tap": "agree"}
+{"expect": {"data": {"/agree": true}}}
+{"pointer": ["down", 40, 194]}
+{"pointer": ["up", 40, 194]}
+{"expect": {"data": {"/size/0": "l"}}}
+{"tap": ["main", "drink", 1]}
+{"expect": {"actions": [{"name": "pick", "sourceComponentId": "drink", "context": {"name": "Cortado"}}]}}
+{"pointer": ["down", 270, 355]}
+{"pointer": ["up", 270, 355]}
+{"expect": {}}
+{"tap": "volume"}
+{"expect": {"data": {"/volume": 5}}}
+{"tap": "name"}
+{"type": "Ann"}
+{"expect": {"data": {"/name": "Ann"}}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay", "sourceComponentId": "pay", "context": {"name": "Ann"}}]}}

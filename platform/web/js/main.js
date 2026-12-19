@@ -27,6 +27,8 @@ const longestText = 16000;
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const encoder = new TextEncoder();
+const still = { preventScroll: true };
+const numberEdit = 8;
 const decoder = new TextDecoder();
 const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
 const committed = (batch, time, text) => {
@@ -70,9 +72,9 @@ export function createInput(canvas, send) {
   listenText(textarea, input);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
-    if (document.activeElement !== textarea) canvas.focus();
+    if (document.activeElement !== textarea) canvas.focus(still);
   });
-  canvas.addEventListener('focus', () => textarea.editing && textarea.focus());
+  canvas.addEventListener('focus', () => textarea.editing && textarea.focus(still));
   return {
     textarea,
     inject: (write) => add(() => write(batch)),
@@ -100,7 +102,8 @@ function follow(canvas, textarea, edit) {
   const [from, to] = edit ? [canvas, textarea] : [textarea, canvas];
   textarea.editing = !!edit;
   textarea.readOnly = !edit;
-  if (document.activeElement === from) to.focus();
+  textarea.inputMode = edit && edit.flags & numberEdit ? 'decimal' : 'text';
+  if (document.activeElement === from) to.focus(still);
 }
 
 function createTextarea(canvas) {
@@ -359,7 +362,7 @@ export function createA11y(canvas, send, textarea, setValue) {
     for (const { node: { role, flags, rect: [x, y, width, height] } } of entries.values()) {
       if (roles[role] === 'textbox' && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y) {
         textarea.readOnly = false;
-        textarea.focus();
+        textarea.focus(still);
       }
     }
   });

@@ -8,6 +8,10 @@
 // gesture, so a tap on a Button, a list item or any other control must leave it unfocused. A `tap` presses where the native runner pressed. Lines a browser cannot produce from DOM events go in as
 // platform records through the driver's inject: `ime` phases other than preedit (delete_surrounding, selection, compose_region),
 // `leave` (a pointer cancel), `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the scenario's clipboard is the native one).
+// LIVE_TOUCH=1 is the touch pass (#268): a mobile viewport with touch emulation, `tap` and `pointer` lines as CDP touch events (moves
+// with no button, wheels and presses with modifiers stay mouse events). In both passes the driver invariants hold after every input step
+// and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
+// caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
@@ -47,6 +51,10 @@ const named = {
 const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
 const pointerPhase = { cancel: 4 };
 const keyDown = 1;
+const touch = process.env.LIVE_TOUCH === '1';
+const slack = 1;
+const numberEdit = 8;
+const maskedEdit = 1;
 
 function liveTheme(path) {
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
@@ -145,10 +153,22 @@ class Live {
     return this.session.send('Input.dispatchMouseEvent', { type, x, y, modifiers: bits, button: 'left', buttons: this.buttons, clickCount: 1, pointerType: 'mouse', ...extra });
   }
 
+  async finger(type, x, y) {
+    const lifted = type === 'touchEnd' || type === 'touchCancel';
+    if (lifted && (x !== this.at?.[0] || y !== this.at?.[1])) await this.finger('touchMove', x, y);
+    this.at = lifted ? null : [x, y];
+    return this.session.send('Input.dispatchTouchEvent', { type, touchPoints: lifted ? [] : [{ x, y, id: 1 }] });
+  }
+
   async pointer([phase, x, y, ...names]) {
-    if (phase === 'cancel') return this.cancel();
     const right = names.includes('right');
     const modifiers = names.filter((name) => name !== 'right');
+    if (phase === 'cancel' && touch && this.buttons) { this.buttons = 0; return this.finger('touchCancel', ...(this.at ?? [x, y])); }
+    if (phase === 'cancel') return this.cancel();
+    if (touch && !names.length && (phase !== 'move' || this.buttons)) {
+      this.buttons = phase === 'up' ? 0 : 1;
+      return this.finger({ down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[phase], x, y);
+    }
     if (phase === 'down') this.buttons = right ? 2 : 1;
     if (phase === 'up') this.buttons = 0;
     const type = { down: 'mousePressed', up: 'mouseReleased', move: 'mouseMoved' }[phase];
@@ -163,6 +183,11 @@ class Live {
     const [x, y] = this.native.taps[this.taps++] ?? [];
     if (x === undefined) throw new Error('tap: the native runner made no such press');
     const [cssX, cssY] = [x / pointerUnit / this.scale, y / pointerUnit / this.scale];
+    if (touch) {
+      await this.finger('touchStart', cssX, cssY);
+      await sleep(stepMicroseconds / 1000);
+      return this.finger('touchEnd', cssX, cssY);
+    }
     this.buttons = 1;
     await this.mouse('mousePressed', cssX, cssY);
     await sleep(stepMicroseconds / 1000);
@@ -193,7 +218,8 @@ class Live {
 
   async viewport([width, height, scale = 1]) {
     this.scale = scale;
-    await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
+    await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: touch });
+    if (touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await sleep(200);
   }
 
@@ -257,13 +283,21 @@ class Live {
   async keyboardFollows(line, counted = true) {
     if (!counted) await this.settle();
     const deadline = Date.now() + digestWait;
+    const agrees = (focus) => focus.editing === focus.keyboard && focus.editing === focus.textarea;
     let focus = await this.page('focus()');
-    while (focus.editing !== focus.textarea && Date.now() < deadline) {
+    while (!agrees(focus) && Date.now() < deadline) {
       await sleep(25);
       focus = await this.page('focus()');
     }
+    this.scroll ??= focus.scroll;
     this.edited += counted && focus.textarea ? 1 : 0;
-    if (focus.editing !== focus.textarea) this.failures.push(`line ${line}: the hidden textarea ${focus.textarea ? 'has' : 'lacks'} focus while a text field ${focus.editing ? 'edits' : 'does not edit'}`);
+    const problems = [
+      focus.keyboard !== focus.editing && `the keyboard is ${focus.keyboard ? 'up' : 'down'} while a text field ${focus.editing ? 'edits' : 'does not edit'}`,
+      focus.textarea !== focus.editing && `the hidden textarea ${focus.textarea ? 'has' : 'lacks'} focus`,
+      String(focus.scroll) !== String(this.scroll) && `the page scrolled to ${focus.scroll}`,
+      ...(focus.editing ? editProblems(focus) : []),
+    ].filter(Boolean);
+    if (problems.length) this.failures.push(`line ${line}: ${problems.join('; ')}`);
   }
 
   async messages(file) {
@@ -306,8 +340,21 @@ class Live {
   }
 }
 
+function editProblems({ field, caret, visible, flags, inputMode, autocomplete }) {
+  const [left, top, width, height] = visible;
+  const inside = field[0] >= left - slack && field[1] >= top - slack && field[0] + field[2] <= left + width + slack && field[1] + field[3] <= top + height + slack;
+  const mode = flags & numberEdit ? 'decimal' : 'text';
+  return [
+    (!caret || Math.abs(field[1] - caret[1]) > slack || Math.abs(field[3] - Math.max(1, caret[3])) > slack || field[0] > caret[0] + slack
+      || field[0] + field[2] < caret[0] + Math.max(1, caret[2]) - slack) && `the textarea at ${field} is not on the caret at ${caret}`,
+    !inside && `the textarea at ${field} lies outside the visual viewport ${visible}`,
+    inputMode !== mode && `inputMode ${inputMode}, not ${mode}`,
+    flags & maskedEdit && autocomplete !== 'off' && `an obscured field with autocomplete ${autocomplete}`,
+  ];
+}
+
 const traceEvents = `for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) document.getElementById('screen')
-  .addEventListener(type, (event) => console.log('trace', type, event.offsetX, event.offsetY, event.buttons, event.timeStamp.toFixed(1)))`;
+  .addEventListener(type, (event) => console.log('trace', type, event.pointerType, event.offsetX, event.offsetY, event.buttons, event.timeStamp.toFixed(1)))`;
 
 async function trace(live, step, name) {
   const { session } = live;
@@ -399,7 +446,7 @@ async function main() {
         outcome = { name: basename(path), checks: 0, failures: [String(error.stack || error)] };
       }
       failed += outcome.failures.length ? 1 : 0;
-      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in Chrome (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
+      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in Chrome${touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
     }
   } finally {
