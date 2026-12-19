@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.pos.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI POS Catalog",
+  "description": "Touch-first till components: a numeric Keypad, a grid of ProductTiles and CartLines with quantity steppers.",
+  "catalogId": "io.github.simplesoftwareorg.jui.pos.v1",
+  "instructions": "Build a till from a ProductGrid of ProductTiles (each tile's action adds the product), a Column of CartLines bound to the cart in the data model, Basic Text for totals (formatCurrency), and a Keypad for amounts tendered or quantities. Keep business rules (prices, totals, stock) in the agent: tiles and lines show the strings it sends.",
+  "components": {
+    "Keypad": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Keypad"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The number typed so far, bound in the data model: a digit key appends, `00` appends two zeros, the last key removes the last digit."
+        },
+        "keys": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The labels of the twelve keys in calculator order: 7 8 9, 4 5 6, 1 2 3, 00 0 and delete. Send the digits of the user's locale."
+        },
+        "max": {
+          "type": "integer",
+          "description": "The largest value the keys may reach; a key that would pass it does nothing.",
+          "minimum": 0,
+          "default": 999999
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent by the OK key under the grid (and Enter); put the bound value in its context."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The accessible name, for example what the number is."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "value",
+        "keys"
+      ]
+    },
+    "ProductGrid": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ProductGrid"
+        },
+        "columns": {
+          "type": "integer",
+          "description": "Tiles per row.",
+          "minimum": 1,
+          "default": 3
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "ProductTile components, in reading order."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "ProductTile": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ProductTile"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The product name."
+        },
+        "price": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The price as shown, for example a formatCurrency call."
+        },
+        "icon": {
+          "type": "string",
+          "description": "An icon above the name.",
+          "enum": [
+            "accountCircle",
+            "add",
+            "arrowBack",
+            "arrowForward",
+            "attachFile",
+            "calendarToday",
+            "call",
+            "camera",
+            "check",
+            "close",
+            "delete",
+            "download",
+            "edit",
+            "event",
+            "error",
+            "fastForward",
+            "favorite",
+            "favoriteOff",
+            "folder",
+            "help",
+            "home",
+            "info",
+            "locationOn",
+            "lock",
+            "lockOpen",
+            "mail",
+            "menu",
+            "moreVert",
+            "moreHoriz",
+            "notificationsOff",
+            "notifications",
+            "pause",
+            "payment",
+            "person",
+            "phone",
+            "photo",
+            "play",
+            "print",
+            "refresh",
+            "rewind",
+            "search",
+            "send",
+            "settings",
+            "share",
+            "shoppingCart",
+            "skipNext",
+            "skipPrevious",
+            "star",
+            "starHalf",
+            "starOff",
+            "stop",
+            "upload",
+            "visibility",
+            "visibilityOff",
+            "volumeDown",
+            "volumeMute",
+            "volumeOff",
+            "volumeUp",
+            "warning"
+          ],
+          "default": "add"
+        },
+        "badge": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A short count or tag in the corner, for example how many are in the cart; nothing when empty."
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Sold out or unavailable: drawn dimmed and takes no taps."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent on a tap, Enter or Space, for example to add one to the cart."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "action"
+      ]
+    },
+    "CartLine": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CartLine"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The product name."
+        },
+        "quantity": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "How many, bound in the data model: the minus and plus buttons (and ArrowDown, ArrowUp) write it."
+        },
+        "price": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The line total as shown."
+        },
+        "note": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A second line under the name, for example options or a discount."
+        },
+        "min": {
+          "type": "integer",
+          "description": "The smallest quantity the minus button reaches.",
+          "minimum": 0,
+          "default": 0
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after the quantity changes; put the bound quantity in its context."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "quantity"
+      ]
+    }
+  },
+  "functions": {},
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Keypad"
+        },
+        {
+          "$ref": "#/components/ProductGrid"
+        },
+        {
+          "$ref": "#/components/ProductTile"
+        },
+        {
+          "$ref": "#/components/CartLine"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
+    }
+  }
+}

@@ -55,10 +55,10 @@
       "ram_from": ["//packages/nav:nav"],
       "window": "nav",
       "budgets": {
-        "owned_ram_bytes": 4096,
+        "owned_ram_bytes": 2048,
         "gz_bytes": 12288,
-        "window_bytes": 4096,
-        "window_used_bytes": 4096
+        "window_bytes": 2048,
+        "window_used_bytes": 2048
       }
     },
     "package_overlay": {
@@ -67,10 +67,10 @@
       "ram_from": ["//packages/overlay:overlay"],
       "window": "overlay",
       "budgets": {
-        "owned_ram_bytes": 4096,
+        "owned_ram_bytes": 2048,
         "gz_bytes": 14336,
-        "window_bytes": 4096,
-        "window_used_bytes": 4096
+        "window_bytes": 2048,
+        "window_used_bytes": 2048
       }
     },
     "package_table": {
@@ -79,10 +79,10 @@
       "ram_from": ["//packages/table:table"],
       "window": "table",
       "budgets": {
-        "owned_ram_bytes": 4096,
+        "owned_ram_bytes": 2048,
         "gz_bytes": 49152,
-        "window_bytes": 4096,
-        "window_used_bytes": 4096
+        "window_bytes": 2048,
+        "window_used_bytes": 2048
       }
     },
     "catalog_basic_wasm32": {
@@ -99,10 +99,10 @@
       "ram_from": ["//packages/form:form"],
       "window": "form",
       "budgets": {
-        "owned_ram_bytes": 4096,
+        "owned_ram_bytes": 2048,
         "gz_bytes": 24576,
-        "window_bytes": 4096,
-        "window_used_bytes": 4096
+        "window_bytes": 2048,
+        "window_used_bytes": 2048
       }
     },
     "package_display": {
@@ -115,6 +115,18 @@
         "gz_bytes": 22528,
         "window_bytes": 4096,
         "window_used_bytes": 4096
+      }
+    },
+    "package_pos": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/pos:wasm",
+      "ram_from": ["//packages/pos:pos"],
+      "window": "pos",
+      "budgets": {
+        "owned_ram_bytes": 2048,
+        "gz_bytes": 14336,
+        "window_bytes": 2048,
+        "window_used_bytes": 2048
       }
     },
     "arm64_android": {

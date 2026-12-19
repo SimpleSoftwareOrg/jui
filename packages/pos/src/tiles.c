@@ -1,0 +1,109 @@
+#include "parts.h"
+
+enum {
+    default_columns = 3
+};
+
+static uint32_t grid_columns(SdkNode node) {
+    int32_t columns = sdk_number(node, pos_product_grid_columns);
+    return columns > 0 ? (uint32_t)columns : default_columns;
+}
+
+static uint32_t tile_height(void) {
+    uint32_t inner = sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap) + sdk_token(sdk_token_line_height_body);
+    return inner + sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_card_padding) * pos_halves;
+}
+
+SdkSize pos_tile_measure(SdkNode node, SdkSize max) {
+    (void)node;
+    return sdk_size(pos_fill(max, pos_tile_width), tile_height());
+}
+
+static bool disabled(SdkNode node) {
+    return sdk_number(node, pos_product_tile_disabled) != 0;
+}
+
+static uint32_t centered_text(SdkNode node, uint32_t slot, SdkPoint point, uint32_t width) {
+    uint32_t style = slot == pos_product_tile_price ? sdk_style_caption : (disabled(node) ? sdk_style_placeholder : sdk_style_body);
+    SdkSize measured = sdk_text_size(node, slot, style, width);
+    sdk_text_draw(node, slot, sdk_point(sdk_left(point) + pos_centered(width, sdk_width(measured)), sdk_top(point)), style);
+    return sdk_height(measured);
+}
+
+static void paint_badge(SdkNode node, SdkPoint point, uint32_t width) {
+    if (sdk_text_length(node, pos_product_tile_badge) == 0) {
+        return;
+    }
+    uint32_t inset = sdk_token(sdk_token_gap) / pos_halves;
+    SdkSize text = sdk_text_size(node, pos_product_tile_badge, sdk_style_caption, width);
+    uint32_t pill = pos_more(sdk_width(text) + inset * pos_halves, sdk_height(text));
+    SdkPoint corner = sdk_point(sdk_left(point) + width - pos_less(width, pill + inset), sdk_top(point) + inset);
+    sdk_rect(corner, sdk_size(pill, sdk_height(text)), sdk_box_button_primary);
+    SdkPoint spot = sdk_point(sdk_left(corner) + pos_centered(pill, sdk_width(text)), sdk_top(corner));
+    sdk_text_draw(node, pos_product_tile_badge, spot, sdk_style_inverse);
+}
+
+void pos_tile_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t padding = sdk_token(sdk_token_card_padding);
+    uint32_t icon = sdk_token(sdk_token_icon_size);
+    uint32_t states = disabled(node) ? sdk_variant_disabled : pos_states(node);
+    sdk_rect(point, size, sdk_box_button | states << sdk_variant_shift);
+    uint32_t top = sdk_top(point) + padding;
+    int32_t name = sdk_number(node, pos_product_tile_icon);
+    if (name > 0) {
+        sdk_icon(sdk_point(sdk_left(point) + pos_centered(sdk_width(size), icon), top), sdk_size(icon, icon), (uint32_t)name - 1, sdk_style_body);
+    }
+    top += icon + sdk_token(sdk_token_gap);
+    top += centered_text(node, pos_product_tile_label, sdk_point(sdk_left(point), top), sdk_width(size));
+    centered_text(node, pos_product_tile_price, sdk_point(sdk_left(point), top), sdk_width(size));
+    paint_badge(node, point, sdk_width(size));
+    if (!disabled(node)) {
+        sdk_focus(node, point, size);
+    }
+    sdk_a11y(node, sdk_role_button, pos_product_tile_label);
+    sdk_a11y_state(node, disabled(node) ? sdk_a11y_disabled : 0, sdk_slot_count);
+}
+
+uint32_t pos_tile_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (disabled(node)) {
+        return 0;
+    }
+    if (pos_activates(kind, argument)) {
+        sdk_action(node, pos_product_tile_action);
+        return 1;
+    }
+    return kind == sdk_event_press ? 1 : 0;
+}
+
+void pos_grid_constrain(SdkNode node, SdkSize max) {
+    uint32_t cell = pos_grid_cell(pos_fill(max, pos_tile_width), grid_columns(node), sdk_token(sdk_token_gap));
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        sdk_constrain(sdk_child(node, i), sdk_size(cell, sdk_height(max)));
+    }
+}
+
+static uint32_t row_height(SdkNode node) {
+    uint32_t height = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        height = pos_more(height, sdk_height(sdk_child_size(sdk_child(node, i))));
+    }
+    return height;
+}
+
+SdkSize pos_grid_measure(SdkNode node, SdkSize max) {
+    uint32_t rows = pos_grid_rows(sdk_child_count(node), grid_columns(node));
+    uint32_t gaps = rows > 0 ? (rows - 1) * sdk_token(sdk_token_gap) : 0;
+    return sdk_size(pos_fill(max, pos_tile_width), rows * row_height(node) + gaps);
+}
+
+void pos_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t columns = grid_columns(node);
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t cell = pos_grid_cell(sdk_width(size), columns, gap);
+    uint32_t height = row_height(node);
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkPoint spot = sdk_point(sdk_left(point) + i % columns * (cell + gap), sdk_top(point) + i / columns * (height + gap));
+        sdk_place(sdk_child(node, i), spot, sdk_size(cell, height));
+    }
+    sdk_a11y(node, sdk_role_list, sdk_slot_count);
+}

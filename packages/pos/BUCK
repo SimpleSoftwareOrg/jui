@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "pos",
+    srcs = [
+        "src/cart.c",
+        "src/keypad.c",
+        "src/keys.c",
+        "src/package.c",
+        "src/tiles.c",
+    ],
+    headers = ["pos.h"],
+    deps = [
+        "//core/frame:frame",
+    ],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "pos_test",
+    srcs = ["tests/pos_test.c"],
+    deps = [
+        ":pos",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

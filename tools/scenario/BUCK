@@ -49,6 +49,7 @@ c_binary(
         "//packages/form:form",
         "//packages/nav:nav",
         "//packages/overlay:overlay",
+        "//packages/pos:pos",
         "//packages/table:table",
         "//render/raster:raster",
         "gate//rt:require",
