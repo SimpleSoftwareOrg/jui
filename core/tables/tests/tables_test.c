@@ -29,7 +29,7 @@ static JuiBytes string_program(const char *value) {
 }
 
 static uint32_t define(uint32_t surface, uint32_t slot, uint32_t kind) {
-    JuiDefinition definition = {surface, slot, jui_catalog_basic, kind, slot == 0};
+    JuiDefinition definition = {surface, slot, jui_catalog_basic, kind, slot == 0, slot};
     uint32_t row = jui_row_none;
     return jui_component_define(&tables, &definition, &row) == jui_tables_ok ? row : jui_row_none;
 }
@@ -204,8 +204,19 @@ static void every_slot_and_the_extra_fields(ctest_t *test) {
     CHECK(test, jui_component_field(&tables, row, sdk_slot_weight).length > 0);
 }
 
+static void rows_found_by_id(ctest_t *test) {
+    fresh();
+    uint32_t row = define(0, 9, 1);
+    define(0, 4, 1);
+    CHECK_EQ_U64(test, jui_component_named(&tables, 0, 9), row);
+    CHECK_EQ_U64(test, jui_component_named(&tables, 1, 9), jui_row_none);
+    CHECK_EQ_U64(test, jui_component_named(&tables, 0, 77), jui_row_none);
+    CHECK(test, jui_tables_hash((JuiBytes){(const uint8_t *)"grid", 4}) != jui_tables_hash((JuiBytes){(const uint8_t *)"grie", 4}));
+}
+
 CTEST_SUITE("tables",
             { "every_slot_and_the_extra_fields", every_slot_and_the_extra_fields },
+            { "rows_found_by_id", rows_found_by_id },
             { "surface_rules", surface_rules },
             { "fields_set_and_redefine", fields_set_and_redefine },
             { "cap_and_cap_plus_one", cap_and_cap_plus_one },

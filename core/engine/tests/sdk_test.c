@@ -278,7 +278,27 @@ static void local_texts_belong_to_their_node(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_text_length(hidden, sdk_ref_local), 2);
 }
 
+static void a_node_found_by_its_id(ctest_t *test) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    uint32_t children[] = {slot_slider, slot_hidden};
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, 2);
+    kit_component(&engine, slot_slider, "asking", "Text");
+    kit_text(&engine, slot_slider, "text", "target");
+    kit_component(&engine, slot_hidden, "target", "Text");
+    kit_text(&engine, slot_hidden, "text", "nobody");
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    uint32_t asking = kit_node_of(&engine, slot_slider);
+    uint32_t target = kit_node_of(&engine, slot_hidden);
+    CHECK_EQ_U64(test, sdk_node_named(asking, jui_basic_text_text), target);
+    CHECK_EQ_U64(test, sdk_node_named(target, jui_basic_text_text), sdk_node_none);
+}
+
 CTEST_SUITE("sdk",
+           { "a_node_found_by_its_id", a_node_found_by_its_id },
            { "packages_read_bytes_and_row_fields", packages_read_bytes_and_row_fields },
            { "packages_build_text_to_draw_and_write", packages_build_text_to_draw_and_write },
            { "packages_write_a_row_field", packages_write_a_row_field },
