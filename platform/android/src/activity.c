@@ -145,6 +145,7 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved_state, size
         android_note("no text input, keys only", 0, 0);
     }
     android_fonts_start(activity);
+    android_icons_open(activity);
     if (!android_agent_start(true)) {
         android_note("agent link failed to start", 0, 0);
     }

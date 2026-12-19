@@ -8,3 +8,5 @@ const struct android_chunk android_chunks[android_chunk_count] = {
     {"roboto-medium-cyrillic-1c1715d8a0f9.ttf", "1c1715d8a0f9c4f37fc0238d4024e044f77aa46e4c8592b9cadd59012fb2fd27"},
     {"roboto-medium-greek-07bb7f986068.ttf", "07bb7f986068b6dc48ff8a022db8740e580f484fed7ebc648d0c82ea91940865"},
 };
+
+const struct android_chunk android_icons = {"icons-material-6e926fee7258.ttf", "6e926fee7258d46936458f0a3d24919d766a3551bce11050dbd31616f5721f47"};
