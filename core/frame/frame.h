@@ -61,14 +61,7 @@ enum {
     jui_selection_keys = 256,
     jui_shortcut_cap = 32,
     jui_shortcut_primary = 256,
-    jui_clip_layer = 1073741824,
-    jui_scroll_bar_inset = 2,
-    jui_scroll_bar_least = 24,
-    jui_scroll_bar_opaque = 255,
-    jui_scroll_bar_hold_us = 250000,
-    jui_scroll_bar_appear_us = 100000,
-    jui_scroll_bar_still_us = 500000,
-    jui_scroll_bar_fade_us = 300000
+    jui_clip_layer = 1073741824
 };
 
 typedef enum {
@@ -99,7 +92,8 @@ typedef enum {
     jui_draw_area = 6,
     jui_draw_arc = 7,
     jui_draw_image = 8,
-    jui_draw_scrim = 9
+    jui_draw_scrim = 9,
+    jui_draw_feedback = 10
 } JuiDrawKind;
 
 typedef struct {
@@ -149,14 +143,6 @@ typedef struct {
     int32_t across;
     int32_t down;
 } JuiShift;
-
-typedef struct {
-    uint32_t track_start;
-    uint32_t track;
-    uint32_t start;
-    uint32_t length;
-    uint32_t edge;
-} JuiThumb;
 
 typedef struct {
     uint32_t node;
@@ -263,11 +249,23 @@ typedef struct {
 } JuiFrame;
 
 typedef struct {
+    bool live;
+    bool held;
+    bool clicked;
+    uint32_t row;
+    uint32_t item;
+    SdkPoint point;
+    uint64_t down_at;
+    uint64_t up_at;
+} JuiPress;
+
+typedef struct {
     uint32_t row;
     uint32_t item;
     uint32_t caret;
     uint32_t anchor;
     uint32_t pressed_row;
+    JuiPress press;
     uint32_t hover_row;
     uint32_t hover_item;
     bool keyboard;

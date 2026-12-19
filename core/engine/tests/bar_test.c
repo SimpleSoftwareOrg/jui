@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "kit.h"
+#include "core/frame/motion.h"
 
 enum {
     slot_root,

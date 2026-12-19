@@ -5,7 +5,8 @@
 static const char *const rule_labels[] = {"pressed_exclusive", "focused_exclusive", "single_select", "one_line",
                                          "paint_semantics", "focus_visible_after_move", "hover_exclusive", "accessible_name",
                                           "target_size", "thumb_under_pointer", "target_reachable", "gesture_monotone",
-                                          "no_ghost_frame", "input_reflected", "settles", "focus_return", "text_contrast"};
+                                          "no_ghost_frame", "input_reflected", "settles", "focus_return", "text_contrast",
+                                          "press_feedback"};
 
 const char *invariants_rule(uint32_t rule) {
     return rule < invariant_rule_count ? rule_labels[rule] : "unknown";
@@ -87,6 +88,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_thumb(&pass);
     rule_reachable(&pass);
     rule_timeline(&pass);
+    rule_press(&pass);
     checks->focus_moved = false;
     checks->focus_row = engine->focus.row;
     checks->focus_item = engine->focus.item;

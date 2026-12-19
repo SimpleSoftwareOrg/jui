@@ -95,6 +95,8 @@ static void button_access(SdkNode node, SdkPoint point, SdkSize size) {
 
 void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, button_box(node));
+    bool primary = sdk_number(node, jui_basic_button_variant) == jui_basic_variant_primary;
+    sdk_feedback(node, point, size, primary ? sdk_token_color_text_inverse : sdk_token_color_text);
     button_ink(node);
     if (sdk_child_count(node) > 0) {
         SdkNode child = sdk_child(node, 0);

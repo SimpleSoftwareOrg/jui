@@ -93,7 +93,9 @@ enum	sdk_token	scrollbar_size	50
 enum	sdk_token	scrollbar_hover_size	51
 enum	sdk_token	color_scrollbar_track	52
 enum	sdk_token	color_link	53
-enum	sdk_token	count	54
+enum	sdk_token	press_effect	54
+enum	sdk_token	press_opacity	55
+enum	sdk_token	count	56
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2
@@ -309,6 +311,7 @@ fn	SdkNode	sdk_parent	SdkNode node
 fn	SdkNode	sdk_node_named	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_now_ms	void
 fn	void	sdk_wake_after	SdkNode node, uint32_t delay
+fn	void	sdk_feedback	SdkNode node, SdkPoint point, SdkSize size, uint32_t ink
 fn	void	sdk_a11y_description	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_a11y_row	SdkNode node, uint32_t row, uint32_t column, uint32_t role
 fn	void	sdk_a11y_row_box	uint32_t entry, SdkPoint point, SdkSize size
