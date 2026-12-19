@@ -1,6 +1,7 @@
 import { encode } from './gpu.js';
 
 const rowAlignment = 256;
+const realNow = performance.now.bind(performance);
 const bytesPerPixel = 4;
 
 async function readTexture(state) {
@@ -34,8 +35,14 @@ async function canvasHash(state) {
   return { hash: Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''), width, height };
 }
 
+function setClock({ at, origin }) {
+  const shift = performance.timeOrigin - origin;
+  performance.now = () => at ?? realNow() + shift;
+}
+
 export async function run(state, message) {
   const reply = { type: 'debug', id: message.id };
+  if (message.command === 'clock') setClock(message);
   if (message.command === 'stats') {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }
