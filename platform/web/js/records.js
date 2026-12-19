@@ -58,14 +58,6 @@ export class RecordBatch {
     return this.record('hello', [layoutHash, layoutVersion, selfRole]) >= 0;
   }
 
-  pointer(time, phase, id, x, y, deltaX, deltaY, buttons, modifiers) {
-    return this.record('pointer', [time, phase, id, x, y, deltaX, deltaY, buttons, modifiers]) >= 0;
-  }
-
-  key(time, phase, code, modifiers, flags) {
-    return this.record('key', [time, phase, code, modifiers, flags]) >= 0;
-  }
-
   text(time, phase, cursorStart, cursorEnd, string) {
     const body = encoder.encode(string);
     const start = this.record('text', [time, phase, cursorStart, cursorEnd], body.length);
@@ -77,26 +69,17 @@ export class RecordBatch {
     return true;
   }
 
-  viewport(time, width, height, scale, deviceClass = 0) {
-    return this.record('viewport', [time, width, height, scale, deviceClass]) >= 0;
-  }
-
-  preferences(time, colourScheme, contrastLevel, motionLevel, textScalePercent, scrollProfile = 0) {
-    return this.record('preferences', [time, colourScheme, contrastLevel, motionLevel, textScalePercent, scrollProfile]) >= 0;
-  }
-
-  a11yAction(time, node, action, argument) {
-    return this.record('a11y_action', [time, node, action, argument]) >= 0;
-  }
-
   setValue(time, node, value) {
     const length = encoder.encode(value).length;
     return this.a11yAction(time, node, layout.enum_a11y.set_value, length) && this.text(time, textPhase.commit, length, length, value);
   }
+}
 
-  frame(time, wall, frame) {
-    return this.record('frame', [time, wall, frame]) >= 0;
-  }
+// Plain records take their fields in layout order (records_layout.js); a field left out is zero: pointer(time, phase, id, x, y, deltaX,
+// deltaY, buttons, modifiers), key(time, phase, code, modifiers, flags), viewport(time, width, height, scale, device),
+// preferences(time, scheme, contrast, motion, textScale, scroll), a11yAction(time, node, action, argument), frame(time, wall, frame).
+for (const [method, name = method] of [['pointer'], ['key'], ['viewport'], ['preferences'], ['frame'], ['a11yAction', 'a11y_action']]) {
+  RecordBatch.prototype[method] = function (...values) { return this.record(name, values) >= 0; };
 }
 
 export function recordLength(bytes, offset) {
@@ -114,3 +97,127 @@ export function wholePrefix(bytes, length) {
   }
   return end;
 }
+
+// Channels (docs/web-driver.md): a SharedArrayBuffer ring when the page is cross-origin isolated, else a transfer port; same interface.
+const headSlot = 0;
+const tailSlot = 16;
+const controlBytes = 256;
+const smallestTransfer = 4096;
+
+export function now() {
+  return performance.timeOrigin + performance.now();
+}
+
+export function canShare() {
+  return typeof SharedArrayBuffer === 'function' && self.crossOriginIsolated === true;
+}
+
+export function isRing(end) {
+  return typeof SharedArrayBuffer === 'function' && end instanceof SharedArrayBuffer;
+}
+
+export function link(shared, capacity = 65536) {
+  if (shared) {
+    const ring = new SharedArrayBuffer(controlBytes + capacity);
+    return [ring, ring];
+  }
+  const channel = new MessageChannel();
+  return [channel.port1, channel.port2];
+}
+
+export function transferables(...ends) {
+  return ends.filter((end) => !isRing(end));
+}
+
+class Ring {
+  constructor(buffer) {
+    this.control = new Int32Array(buffer, 0, controlBytes / 4);
+    this.data = new Uint8Array(buffer, controlBytes);
+    this.mask = this.data.length - 1;
+  }
+}
+
+class RingWriter extends Ring {
+  send(bytes) {
+    const head = Atomics.load(this.control, headSlot);
+    const used = (head - Atomics.load(this.control, tailSlot)) >>> 0;
+    if (bytes.length > this.data.length - used) return false;
+    const start = head & this.mask;
+    const first = Math.min(bytes.length, this.data.length - start);
+    this.data.set(bytes.subarray(0, first), start);
+    this.data.set(bytes.subarray(first), 0);
+    Atomics.store(this.control, headSlot, (head + bytes.length) | 0);
+    Atomics.notify(this.control, headSlot);
+    return true;
+  }
+}
+
+class RingReader extends Ring {
+  drain(target) {
+    const head = Atomics.load(this.control, headSlot);
+    const tail = Atomics.load(this.control, tailSlot);
+    const length = Math.min((head - tail) >>> 0, target.length);
+    const start = tail & this.mask;
+    const first = Math.min(length, this.data.length - start);
+    target.set(this.data.subarray(start, start + first), 0);
+    target.set(this.data.subarray(0, length - first), first);
+    Atomics.store(this.control, tailSlot, (tail + length) | 0);
+    return length;
+  }
+
+  arm(callback) {
+    if (this.armed) return;
+    this.armed = true;
+    const wait = Atomics.waitAsync(this.control, headSlot, Atomics.load(this.control, tailSlot));
+    Promise.resolve(wait.async ? wait.value : null).then(() => { this.armed = false; callback(); });
+  }
+}
+
+class PortWriter {
+  constructor(port) {
+    this.port = port;
+    this.pool = [];
+    port.onmessage = ({ data }) => this.pool.push(data.buffer);
+  }
+
+  send(bytes) {
+    const index = this.pool.findIndex((buffer) => buffer.byteLength >= bytes.length);
+    const buffer = index < 0 ? new ArrayBuffer(Math.max(smallestTransfer, bytes.length)) : this.pool.splice(index, 1)[0];
+    new Uint8Array(buffer).set(bytes);
+    this.port.postMessage({ buffer, length: bytes.length }, [buffer]);
+    return true;
+  }
+}
+
+class PortReader {
+  constructor(port) {
+    this.port = port;
+    this.queue = [];
+    port.onmessage = ({ data }) => { this.queue.push(data); this.wake(); };
+  }
+
+  drain(target) {
+    let length = 0;
+    while (this.queue.length && length + this.queue[0].length <= target.length) {
+      const message = this.queue.shift();
+      target.set(new Uint8Array(message.buffer, 0, message.length), length);
+      length += message.length;
+      this.port.postMessage({ buffer: message.buffer }, [message.buffer]);
+    }
+    return length;
+  }
+
+  arm(callback) {
+    this.callback = callback;
+    if (this.queue.length) this.wake();
+  }
+
+  wake() {
+    const callback = this.callback;
+    this.callback = null;
+    if (callback) queueMicrotask(callback);
+  }
+}
+
+export const openWriter = (end) => (isRing(end) ? new RingWriter(end) : new PortWriter(end));
+export const openReader = (end) => (isRing(end) ? new RingReader(end) : new PortReader(end));

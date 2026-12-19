@@ -171,7 +171,7 @@ How it holds the native contract:
   `close()` reconnects never and discards a half-read message.
 
 Shipping: `transport.js` sits next to the protocol wasm's sources. The protocol worker imports it as `./transport.js`, so the page's
-staging puts it in `js/` beside `protocol_worker.js` (`tools/web/minify.sh platform/web/protocol OUT/js`, or a copy). `budgets.json` counts it, minified and gzipped, in `protocol_wasm32` (`js_gz_bytes`):
+staging puts it in `js/` beside `render_host.js`, whose protocol worker imports it (`tools/web/minify.sh platform/web/protocol OUT/js`, or a copy). `budgets.json` counts it, minified and gzipped, in `protocol_wasm32` (`js_gz_bytes`):
 9.5 KB as written, 4.6 KB minified, 2.1 KB with gzip -9.
 
 Tests: `platform/web/protocol/tests/transport_test.mjs PROTOCOL_WASM [TRANSPORT_JS]` (Node 20.10 or later with

@@ -1,12 +1,9 @@
-import { canShare, link, now, openWriter, transferables } from './channel.js';
-import { contrast, device, keyPhase, modifier, motion, pointerPhase, RecordBatch, role, scheme, scroll, textPhase } from './records.js';
+import { canShare, contrast, device, keyPhase, link, modifier, motion, now, openWriter, pointerPhase, RecordBatch, role, scheme, scroll, textPhase, transferables } from './records.js';
 
 // Input and the hidden textarea, the accessibility mirror.
 // Logical keys: a Unicode scalar, or 0x110000 plus the index of a named key (the table of platform/native/keys/keys.h).
 const namedBase = 0x110000;
-const named = ['Enter', 'Backspace', 'Delete', 'Tab', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
-  'PageUp', 'PageDown', 'Insert', 'CapsLock', 'Shift', 'Control', 'Alt', 'Meta', 'ContextMenu',
-  'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'];
+const named = 'Enter Backspace Delete Tab Escape ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown Insert CapsLock Shift Control Alt Meta ContextMenu F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12'.split(' ');
 
 export const unidentified = 0;
 
@@ -246,8 +243,7 @@ function listenClipboard(target, input) {
   });
 }
 
-const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly', 'required',
-  'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline'];
+const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline'.split(' ');
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
 const action = { focus: 1, activate: 2, longPress: 9 };
 const textboxRole = 6;
@@ -258,11 +254,10 @@ const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
 export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]) || keyActions[key] || 0;
 
 const nodeWords = 12;
-const roles = [0, 0, 'button', 'group', 'img', 'checkbox', 'textbox', 'list', 'listitem', 'separator', 'status', 'alert', 'dialog', 'tablist', 'tab',
-  'tabpanel', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar', 'tooltip', 'textbox'];
+const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox'.split(' ');
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'hidden', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
-const attributes = ['disabled', 'readOnly', 'required', 'invalid', 'busy', 'hidden', 'current', 'multiline'].map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
+const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
 const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expanded', flag.expanded, flag.hasExpanded], ['aria-selected', flag.selected, flag.hasSelected]];
 
 export function decodeUpdate(bytes) {
@@ -443,8 +438,8 @@ function replayUrl(config) {
   return config.replay === 'none' ? null : config.replay || derived;
 }
 
-function worker(name) {
-  return new Worker(new URL(name, import.meta.url), { type: 'module' });
+function worker() {
+  return new Worker(new URL('render_host.js', import.meta.url), { type: 'module' });
 }
 
 function once(target, type) {
@@ -491,10 +486,10 @@ function hostMessage(session, data) {
 }
 
 function startProtocol(session) {
-  const protocol = worker('protocol_worker.js');
+  const protocol = worker();
   const { recordsOut, actionsIn } = session.ends;
   protocol.onmessage = ({ data }) => session.listener('protocol', data);
-  protocol.postMessage({ type: 'start', config: session.config, records: recordsOut, actions: actionsIn },
+  protocol.postMessage({ type: 'protocol', config: session.config, records: recordsOut, actions: actionsIn },
     transferables(recordsOut, actionsIn));
   return protocol;
 }
@@ -524,7 +519,7 @@ export async function startJui(canvas, options = {}) {
   const listener = onMessage || (() => {});
   const session = connect(canvas, config, listener);
   const protocol = startProtocol(session);
-  const render = worker('render_host.js');
+  const render = worker();
   const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render));
   const { inputIn, recordsIn, actionsOut } = session.ends;
   let resize = () => {};

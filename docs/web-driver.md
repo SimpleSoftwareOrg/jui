@@ -9,19 +9,20 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 
 | Party | Files | Does |
 |---|---|---|
-| main thread | `main.js` (input, the hidden textarea and the accessibility mirror too), `records.js` | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
-| render worker | `render_host.js` (also the worker entry), `gpu.js` | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
-| protocol worker | `protocol_worker.js` | the only party that touches JSON: streams a source into binary records, turns action records back out |
+| main thread | `main.js` (input, the hidden textarea and the accessibility mirror too), `records.js` (records and the channels) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
+| render worker | `render_host.js` (also the worker entry, WebGPU included) | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
+| protocol worker | `render_host.js` again, started with a `protocol` message | the only party that touches JSON: streams a source into binary records, turns action records back out |
 
 `render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
-request and does not ship.
+request and does not ship. Both workers run the one module `render_host.js` and the main thread imports only `records.js` beside
+`main.js`: every shipped file is gzipped on its own, so fewer files cost fewer bytes (the WebGPU path's JS is held to 16,384 B gz).
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
 (a canvas cannot be handed over once a context exists).
 
-**Without WebGPU the driver falls back to WebGL2 (#73).** `render_host` asks `gpu.js` for an adapter; when there is none (Linux Chrome
+**Without WebGPU the driver falls back to WebGL2 (#73).** `render_host` asks WebGPU for an adapter; when there is none (Linux Chrome
 without WebGPU, older browsers) it imports `gl.js`, which has the same functions over a WebGL2 context: one program of
 `platform/web/gl/quad.glsl` (naga's GLSL ES 3.00 of `render/shaders/quad.wgsl`, made by `platform/web/gl/build.sh`, checked current in
 CI), instanced quads from the same 88-byte instances, the same atlas texture, premultiplied blending. The GLSL is fetched next to the
@@ -88,7 +89,7 @@ The real core keeps no CPU copy of the atlas (text/atlas's GPU form): `atlas` on
 glyph the core generates goes up as an `atlas_tile` from a 16 KiB upload slab in the core's memory (`jui_core_upload_bytes`), valid until the
 next `jui_web_frame`. A frame uploads what fits in the slab (three or four tiles); while glyphs are missing `jui_web_frame` answers bit 1,
 "again". The gallery's first screen is 112 tiles in 32 calls, so a driver that wants the first screen sooner may call `jui_web_frame`
-several times in one animation frame, taking the commands after each call. `js/gpu.js` keeps one `rgba8unorm` texture for MSDF glyphs
+several times in one animation frame, taking the commands after each call. `js/render_host.js` keeps one `rgba8unorm` texture for MSDF glyphs
 and images alike.
 
 ### Fonts (J17)

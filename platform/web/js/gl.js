@@ -1,4 +1,4 @@
-export { decodeImage } from './gpu.js';
+export { decodeImage } from './render_host.js';
 
 export const shader = 'quad.glsl';
 

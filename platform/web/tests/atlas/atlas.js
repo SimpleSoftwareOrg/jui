@@ -1,6 +1,6 @@
 // Draws the probe's components sheet on WebGPU from GPU-form atlas tiles (one writeTexture per glyph) and returns the pixels next to
 // the CPU raster of the same sheet from the CPU-form atlas. platform/web/tests/atlas/atlas_test.mjs compares them.
-import { createAtlasPage, createPipeline, decodeImage, encode, requestDevice, writeAtlasImage, writeAtlasTile, writeViewport } from '../js/gpu.js';
+import { createAtlasPage, createPipeline, decodeImage, encode, requestDevice, writeAtlasImage, writeAtlasTile, writeViewport } from '../js/render_host.js';
 
 const instanceBytes = 88;
 const headerWords = 4;
