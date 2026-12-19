@@ -226,9 +226,8 @@ export function decodeUpdate(bytes) {
     const [id, parent, order, role, flags, ...rect] = words.subarray(at, at + 9);
     const text = (at + nodeWords) * 4;
     const [nameLength, valueLength, describedLength] = words.subarray(at + 9, at + nodeWords);
-    const valueEnd = text + nameLength + valueLength;
     nodes.push({ id, parent, order, role, flags, rect, name: decoder.decode(bytes.subarray(text, text + nameLength)),
-      value: decoder.decode(bytes.subarray(text + nameLength, valueEnd)), description: decoder.decode(bytes.subarray(valueEnd, valueEnd + describedLength)) });
+      value: decoder.decode(bytes.subarray(text + nameLength, text + nameLength + valueLength)) });
     at += nodeWords + Math.ceil((nameLength + valueLength + describedLength) / 4);
   }
   return nodes;
@@ -238,8 +237,7 @@ function toggle(element, name, value) {
   if (value === null) element.removeAttribute(name); else element.setAttribute(name, value);
 }
 
-function applyState(element, { flags, name, value, role, description }) {
-  toggle(element, 'aria-description', description || null);
+function applyState(element, { flags, name, value, role }) {
   attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit ? 'true' : null));
   tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has || (attribute === 'aria-checked' && flags & flag.mixed) ? String(!!(flags & on)) : null));
   if (flags & flag.mixed) element.setAttribute('aria-checked', 'mixed');
