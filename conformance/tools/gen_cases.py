@@ -76,10 +76,13 @@ RPC_FAILURES = {"failingFunction": "An error occurred during function execution.
 RPC_DOUBLES = {"echoArgs", "agentSecret"}
 RPC_TEMPLATES = {"renderTemplate": "renderTemplate parses its string argument as a formatString template only when it runs, so the "
                                      "nested ${...} calls are checked during function evaluation (core lane)"}
+RPC_NOT_APPLICABLE = {
+    "timeoutMs": "not applicable: A2UI v1.0 sets no timeout for callAgentFunction and has no TIMEOUT error code; the protocol keeps a "
+                 "call pending until an answer, a deleteSurface or a close",
+    "outboundListener": "not applicable: A2UI v1.0 has no NO_LISTENER error code, and a missing listener is a transport condition: "
+                        "the protocol always writes callAgentFunction to its JSON outbox",
+}
 RPC_REASONS = {
-    "timeoutMs": "the specification defines no timeout for callAgentFunction; the protocol keeps a call pending until an answer, "
-                 "a deleteSurface or a close",
-    "outboundListener": "NO_LISTENER is a transport condition: the protocol always writes callAgentFunction to its JSON outbox",
     "uiActionFallbackScenario": "the runner's route harness judges an action's calls and errors, not the value its functionCall "
                                 "returns or the effects of the harness's own local functions",
 }
@@ -146,6 +149,13 @@ def case_version(case):
     if version is None and isinstance(case.get("catalog"), dict):
         version = case["catalog"].get("protocolVersion")
     return normalize_version(version)
+
+
+def fixture_version(case, catalogs):
+    if case.get("action") != "resolve_nodes" or not case.get("fixture"):
+        return None
+    fixture = yaml.safe_load((catalogs.a2ui_dir / "conformance" / case["fixture"]).read_text()) or {}
+    return path_version(fixture.get("catalog") or "")
 
 
 def path_version(path):
@@ -622,6 +632,10 @@ def build_rpc_case(case, record, catalogs):
     args = case.get("args") or {}
     if "uiBindingScenario" in args:
         return rpc_binding_case(case, record, catalogs)
+    inapplicable = [RPC_NOT_APPLICABLE[key] for key in RPC_NOT_APPLICABLE if key in args or key in (args.get("outboundCall") or {})]
+    if inapplicable:
+        record.update(status="skip", reason=inapplicable[0])
+        return record
     reasons = [RPC_REASONS[key] for key in RPC_REASONS if key in args or key in (args.get("outboundCall") or {})]
     if reasons:
         record.update(status="notimpl", reason=reasons[0])
@@ -1019,18 +1033,19 @@ ROUTE_REASONS = {
         "JUI refuses a context value with an unknown @ key when the message carrying the action arrives (strict schema), so it never "
         "reaches evaluation",
 }
-ROUTE_EARLY = ("JUI checks a call when the message carrying it arrives: an unknown @ function, a declared function the renderer may "
-               "not call (agentOnly) and arguments that do not fit a declared schema refuse the message with VALIDATION_FAILED, so "
-               "the call never reaches evaluation and no EXPRESSION_ERROR follows")
-for early in ("test_agent_routing_system_function_is_not_routed", "test_agent_routing_schema_only_function_with_invalid_arguments_is_not_sent",
-              "test_agent_routing_failed_schema_only_argument_stops_enclosing_function", "test_agent_routing_agent_only_function_is_refused",
-              "test_agent_routing_refused_call_in_action_is_expression_error"):
-    ROUTE_REASONS[early] = ROUTE_EARLY
+ROUTE_STATIC = ("not applicable: the call is a static reference in the message, which a2ui_protocol.md (Execution boundary "
+                "verification) has refused at message validation with VALIDATION_FAILED; the routing steps' EXPRESSION_ERROR is for "
+                "dynamic references. The specification says both for this call, JUI follows the static rule (lead decision, as for "
+                "functions evaluate_function)")
 ROUTE_NOT_APPLICABLE = {
     "test_agent_routing_non_json_argument_fails_locally":
         "not applicable: JUI receives a FunctionCall only as JSON text and its data model holds JSON values, so no argument can be "
         "NaN or an infinity",
 }
+for static in ("test_agent_routing_system_function_is_not_routed", "test_agent_routing_schema_only_function_with_invalid_arguments_is_not_sent",
+               "test_agent_routing_failed_schema_only_argument_stops_enclosing_function", "test_agent_routing_agent_only_function_is_refused",
+               "test_agent_routing_refused_call_in_action_is_expression_error"):
+    ROUTE_NOT_APPLICABLE[static] = ROUTE_STATIC
 
 
 def route_catalog(catalogs, entry):
@@ -1184,7 +1199,7 @@ def build_dispatch_case(case, record, catalogs):
 
 def build_case(suite, case, catalogs):
     action = case.get("action")
-    version = case_version(case)
+    version = case_version(case) or fixture_version(case, catalogs)
     record = {"suite": suite, "name": case.get("name"), "action": action, "status": "run", "reason": None}
     if version not in (None, "1.0") and action != "data_model":
         record.update(status="skip", reason=f"protocol version {version}")
