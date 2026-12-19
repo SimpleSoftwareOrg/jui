@@ -24,6 +24,7 @@ import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
 import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
 
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
+const dayMilliseconds = 86400000;
 const headerBytes = 224;
 const entryBytes = 8;
 const inputEntry = 1;
@@ -144,12 +145,14 @@ class Live {
     return this.session.send('Input.dispatchMouseEvent', { type, x, y, modifiers: bits, button: 'left', buttons: this.buttons, clickCount: 1, pointerType: 'mouse', ...extra });
   }
 
-  async pointer([phase, x, y, ...modifiers]) {
+  async pointer([phase, x, y, ...names]) {
     if (phase === 'cancel') return this.cancel();
-    if (phase === 'down') this.buttons = 1;
+    const right = names.includes('right');
+    const modifiers = names.filter((name) => name !== 'right');
+    if (phase === 'down') this.buttons = right ? 2 : 1;
     if (phase === 'up') this.buttons = 0;
     const type = { down: 'mousePressed', up: 'mouseReleased', move: 'mouseMoved' }[phase];
-    return this.mouse(type, x, y, modifiers, phase === 'move' && !this.buttons ? { button: 'none' } : {});
+    return this.mouse(type, x, y, modifiers, phase === 'move' && !this.buttons ? { button: 'none' } : right ? { button: 'right' } : {});
   }
 
   cancel() {
@@ -223,6 +226,8 @@ class Live {
     if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
       this.failures.push(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
     }
+    const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - Date.now()) < dayMilliseconds));
+    if (stale) this.failures.push(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
     await this.multilineFollows(value.a11y ?? {}, line);
   }
 
