@@ -8,6 +8,7 @@ c_library(
         "src/number.c",
         "src/node.c",
         "src/path.c",
+        "src/pointer.c",
         "src/tree.c",
         "src/write.c",
     ],
