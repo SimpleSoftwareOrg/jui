@@ -79,7 +79,7 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
         paint_caret(node, text_origin(field));
     }
     sdk_focus(node, field, box);
-    sdk_a11y(node, sdk_role_textbox, label_slot(node));
+    sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
     sdk_a11y_state(node, 0, obscured(node) ? sdk_slot_count : value_slot(node));
 }
 

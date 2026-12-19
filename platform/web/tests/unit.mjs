@@ -76,4 +76,5 @@ const decoded = decodeUpdate(encodeNodes([
 assert.equal(decoded.length, 2);
 assert.deepEqual([decoded[0].id, decoded[0].role, decoded[0].name, decoded[0].value], [1, 3, 'Demo', '']);
 assert.deepEqual([decoded[1].parent, decoded[1].flags, decoded[1].rect, decoded[1].name, decoded[1].value], [1, flag.focusable | flag.required, [5, -6, 7, 8], 'Mail', 'a@b.c']);
+assert.equal(flag.current, 262144);
 console.log('ok   accessibility update decoding');
