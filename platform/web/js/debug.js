@@ -1,4 +1,4 @@
-import { encode } from './gpu.js';
+import { encode } from './render_host.js';
 
 const rowAlignment = 256;
 const realNow = performance.now.bind(performance);

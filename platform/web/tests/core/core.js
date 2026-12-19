@@ -2,9 +2,8 @@
 // in, a frame where the native runner drew one) and returns each frame digest next to the native one, then the last frame's pixels
 // next to the native CPU raster golden. platform/web/tests/core/core_test.mjs writes the log as ops and judges the result.
 // With ?gl the page draws through the WebGL2 fallback backend (js/gl.js, #73) instead.
-import * as webgpu from '../js/gpu.js';
-import { createWindows } from '../js/render_host.js';
-import { handFonts, runCommands } from '../js/render_host.js';
+import * as webgpu from '../js/render_host.js';
+import { createWindows, handFonts, runCommands } from '../js/render_host.js';
 
 const params = new URLSearchParams(location.search);
 const driver = params.has('gl') ? await import('../js/gl.js') : webgpu;

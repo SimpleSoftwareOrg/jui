@@ -1,6 +1,4 @@
-import { now, openReader, openWriter } from './channel.js';
-import * as webgpu from './gpu.js';
-import { RecordBatch, wholePrefix } from './records.js';
+import { now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './records.js';
 
 // Package windows and the package loader (docs/web-driver.md, Packages).
 export const registerStatus = ['ok', 'slot', 'abi', 'catalog', 'bounds', 'shape'];
@@ -74,25 +72,147 @@ const texelBytes = 4;
 const areaShift = 16;
 const areaMask = 0xffff;
 
+// WebGPU (docs/web-driver.md): one instanced quad pipeline over an rgba8unorm atlas page.
+const vectors = 5;
+const instanceAttributes = [0, 16, 32, 48, 64, 80, 84].map((offset, shaderLocation) => ({ shaderLocation, offset, format: shaderLocation < vectors ? 'float32x4' : 'unorm8x4' }));
+const premultiplied = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' };
+
+export async function requestDevice(options) {
+  const adapter = await navigator.gpu?.requestAdapter();
+  if (!adapter) throw new Error('no WebGPU');
+  const info = adapter.info || {};
+  if (options.expectAdapter && info.architecture !== options.expectAdapter) throw new Error(`adapter ${info.vendor}/${info.architecture}`);
+  return { device: await adapter.requestDevice(), info: { vendor: info.vendor, architecture: info.architecture } };
+}
+
+export function configure(canvas, device, options) {
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  const context = canvas.getContext('webgpu');
+  const usage = GPUTextureUsage.RENDER_ATTACHMENT | (options.readback ? GPUTextureUsage.COPY_SRC : 0);
+  context.configure({ device, format, alphaMode: 'opaque', usage });
+  const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  const viewport = device.createBuffer({ size: viewportBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  return { device, format, context, sampler, viewport, pipeline: null, bindGroup: null, instances: null, count: 0, clear: 0 };
+}
+
+export function createPipeline(gpu, source) {
+  const module = gpu.device.createShaderModule({ code: source });
+  const blend = { color: premultiplied, alpha: premultiplied };
+  gpu.pipeline = gpu.device.createRenderPipeline({
+    layout: 'auto',
+    vertex: { module, entryPoint: 'quad_vertex', buffers: [{ arrayStride: instanceBytes, stepMode: 'instance', attributes: instanceAttributes }] },
+    fragment: { module, entryPoint: 'quad_fragment', targets: [{ format: gpu.format, blend }] },
+    primitive: { topology: 'triangle-strip' },
+  });
+  if (!gpu.atlas) createAtlasPage(gpu, 1);
+  gpu.bindGroup = null;
+}
+
+export function createAtlasPage(gpu, side) {
+  if (gpu.atlas) gpu.atlas.destroy();
+  gpu.atlas = gpu.device.createTexture({ size: [side, side], format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT });
+  gpu.atlasSide = side;
+  gpu.bindGroup = null;
+}
+
+export function writeAtlas(gpu, texels, width, height) {
+  if (!gpu.atlas || gpu.atlasSide !== width || width !== height) createAtlasPage(gpu, Math.max(width, height));
+  if (!texels) return;
+  gpu.device.queue.writeTexture({ texture: gpu.atlas }, texels, { bytesPerRow: width * texelBytes }, [width, height]);
+}
+
+export function writeAtlasTile(gpu, texels, left, top, width, height, stride) {
+  if (!gpu.atlas || width === 0 || height === 0) return;
+  gpu.device.queue.writeTexture({ texture: gpu.atlas, origin: [left, top] }, texels, { bytesPerRow: stride }, [width, height]);
+}
+
+export function writeAtlasImage(gpu, source, left, top, width, height) {
+  if (!gpu.atlas || width === 0 || height === 0) return;
+  gpu.device.queue.copyExternalImageToTexture({ source }, { texture: gpu.atlas, origin: [left, top], premultipliedAlpha: true }, [width, height]);
+}
+
+export async function decodeImage(url, width, height) {
+  const blob = await (await fetch(url)).blob();
+  return createImageBitmap(blob, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high', premultiplyAlpha: 'premultiply',
+    colorSpaceConversion: 'none' });
+}
+
+function bindGroupOf(gpu) {
+  if (!gpu.bindGroup) {
+    gpu.bindGroup = gpu.device.createBindGroup({ layout: gpu.pipeline.getBindGroupLayout(0), entries: [
+      { binding: 0, resource: { buffer: gpu.viewport } },
+      { binding: 1, resource: gpu.atlas.createView() },
+      { binding: 2, resource: gpu.sampler },
+    ] });
+  }
+  return gpu.bindGroup;
+}
+
+function reserve(gpu, count) {
+  const size = Math.max(count, 1) * instanceBytes;
+  if (!gpu.instances || gpu.instances.size < size) {
+    if (gpu.instances) gpu.instances.destroy();
+    gpu.instances = gpu.device.createBuffer({ size, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+  }
+}
+
+export function writeViewport(gpu, bytes) {
+  gpu.device.queue.writeBuffer(gpu.viewport, 0, bytes);
+}
+
+const placeShift = 16;
+const placeMask = 0xffff;
+
+export function draw(gpu, instances, count, clear, place = 0) {
+  const first = place & placeMask;
+  const total = Math.max(place >>> placeShift, first + count);
+  if (first === 0) reserve(gpu, total);
+  gpu.device.queue.writeBuffer(gpu.instances, first * instanceBytes, instances);
+  gpu.count = first + count;
+  gpu.clear = clear;
+  if (gpu.count >= total) encode(gpu);
+}
+
+export function encode(gpu, afterPass) {
+  if (!gpu.pipeline) return;
+  const texture = gpu.context.getCurrentTexture();
+  const encoder = gpu.device.createCommandEncoder();
+  const unit = (shift) => ((gpu.clear >>> shift) & 255) / 255;
+  const pass = encoder.beginRenderPass({ colorAttachments: [{ view: texture.createView(), loadOp: 'clear', storeOp: 'store',
+    clearValue: { r: unit(0), g: unit(8), b: unit(16), a: unit(24) } }] });
+  pass.setPipeline(gpu.pipeline);
+  pass.setBindGroup(0, bindGroupOf(gpu));
+  pass.setVertexBuffer(0, gpu.instances);
+  pass.draw(4, gpu.count);
+  pass.end();
+  if (afterPass) afterPass(encoder, texture);
+  gpu.device.queue.submit([encoder.finish()]);
+}
+
+const webgpu = { requestDevice, configure, createPipeline, writeAtlas, writeAtlasTile, writeAtlasImage, writeViewport, draw };
+
 function bytesOf(state, pointer, length) {
   return new Uint8Array(state.memory.buffer, pointer, length);
 }
 
+const textOf = (state, pointer, length) => decoder.decode(bytesOf(state, pointer, length));
+
 const commandTable = [
   null,
-  (state, [pointer, length]) => state.driver.createPipeline(state.gpu, decoder.decode(bytesOf(state, pointer, length))),
+  (state, [pointer, length]) => state.driver.createPipeline(state.gpu, textOf(state, pointer, length)),
   (state, [pointer, width, height]) => state.driver.writeAtlas(state.gpu, pointer ? bytesOf(state, pointer, width * height * texelBytes) : null, width, height),
   (state, [pointer]) => state.driver.writeViewport(state.gpu, bytesOf(state, pointer, viewportBytes)),
   (state, [pointer, count, clear, place]) => state.driver.draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear, place),
   (state, [left, top, width, height]) => state.post({ type: 'ime', x: left | 0, y: top | 0, width: width | 0, height: height | 0, edit: editOf(state) }),
-  (state, [pointer, length]) => state.post({ type: 'selection', text: decoder.decode(bytesOf(state, pointer, length)) }),
+  (state, [pointer, length]) => state.post({ type: 'selection', text: textOf(state, pointer, length) }),
   (state, [code]) => state.post({ type: 'cursor', code }),
-  (state, [pointer, length]) => state.post({ type: 'log', text: decoder.decode(bytesOf(state, pointer, length)) }),
+  (state, [pointer, length]) => state.post({ type: 'log', text: textOf(state, pointer, length) }),
   (state, [pointer, length]) => state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() }),
-  (state, [pointer, length]) => requestCatalog(state, decoder.decode(bytesOf(state, pointer, length))),
+  (state, [pointer, length]) => requestCatalog(state, textOf(state, pointer, length)),
   (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
-  (state, [pointer, length, origin, size]) => loadImage(state, decoder.decode(bytesOf(state, pointer, length)), origin, size),
-  (state, [requests, pointer, length]) => state.post({ type: 'clipboard', requests, text: decoder.decode(bytesOf(state, pointer, length)) }),
+  (state, [pointer, length, origin, size]) => loadImage(state, textOf(state, pointer, length), origin, size),
+  (state, [requests, pointer, length]) => state.post({ type: 'clipboard', requests, text: textOf(state, pointer, length) }),
 ];
 
 const editWords = 11;
@@ -103,7 +223,7 @@ const editLocked = 6;
 function editOf(state) {
   const read = state.exports.jui_web_edit_state;
   const words = read && new Uint32Array(state.memory.buffer, read(), editWords);
-  return !words || (words[0] | words[editHeight] | words[editFlags]) && !(words[editFlags] & editLocked) && { text: decoder.decode(bytesOf(state, words[0], words[1])), start: words[2], end: words[3], flags: words[editFlags] };
+  return !words || (words[0] | words[editHeight] | words[editFlags]) && !(words[editFlags] & editLocked) && { text: textOf(state, words[0], words[1]), start: words[2], end: words[3], flags: words[editFlags] };
 }
 
 function writeTile(state, pointer, origin, size) {
@@ -113,7 +233,7 @@ function writeTile(state, pointer, origin, size) {
 
 function loadImage(state, url, origin, size) {
   const [left, top, width, height] = [origin & areaMask, origin >>> areaShift, size & areaMask, size >>> areaShift];
-  webgpu.decodeImage(url, width, height).then((bitmap) => {
+  decodeImage(url, width, height).then((bitmap) => {
     state.driver.writeAtlasImage(state.gpu, bitmap, left, top, width, height);
     bitmap.close();
     return true;
@@ -147,7 +267,7 @@ const importsMemory = (module) => WebAssembly.Module.imports(module).some((entry
 async function openWindows(state, config) {
   if (!importsMemory(await state.module)) return null;
   const layout = config.layout || config.packages;
-  if (!layout) throw new Error('the core imports the shared memory: name a release manifest (layout or packages)');
+  if (!layout) throw new Error('jui: no layout');
   const manifest = await (await fetch(layout)).json();
   state.windows = createWindows(manifest.layout);
   return config.packages ? manifest : null;
@@ -163,10 +283,6 @@ async function instantiateCore(state) {
   const instance = await WebAssembly.instantiate(await state.module, state.windows ? state.windows.imports : {});
   state.exports = instance.exports;
   state.memory = state.windows ? state.windows.memory : instance.exports.memory;
-}
-
-function view(state, pointer, length) {
-  return new Uint8Array(state.memory.buffer, pointer, length);
 }
 
 function stage(state, source, length) {
@@ -198,7 +314,7 @@ function deliver(state) {
   const length = state.inboxUsed;
   if (!length) return;
   state.inboxUsed = 0;
-  view(state, state.exports.jui_web_inbox(), state.capacity).set(state.inbox.subarray(0, length));
+  bytesOf(state, state.exports.jui_web_inbox(), state.capacity).set(state.inbox.subarray(0, length));
   const accepted = state.exports.jui_web_accept(length);
   if (accepted & acceptFailed) refusalSeen(state, accepted, length);
   runCommands(state);
@@ -206,7 +322,7 @@ function deliver(state) {
 
 function sendActions(state) {
   const length = state.exports.jui_web_outbox_take();
-  if (length) state.actions.send(view(state, state.exports.jui_web_outbox(), length).slice());
+  if (length) state.actions.send(bytesOf(state, state.exports.jui_web_outbox(), length).slice());
 }
 
 function frame(state) {
@@ -288,7 +404,7 @@ function exportReplay(state) {
   const bytes = new Uint8Array(size());
   for (let offset = 0, count = 1; offset < bytes.length && count > 0; offset += count) {
     count = take(offset);
-    bytes.set(view(state, state.exports.jui_web_inbox(), count), offset);
+    bytes.set(bytesOf(state, state.exports.jui_web_inbox(), count), offset);
   }
   return bytes;
 }
@@ -347,6 +463,117 @@ export async function startRender(message, post, raf) {
   return state;
 }
 
+// The protocol worker (docs/web-driver.md): the only party that touches JSON; streams a source into binary records, turns action
+// records back out.
+const wire = { pending: [], carry: new Uint8Array(0) };
+const chunkBytes = 32768;
+
+function view(pointer, length) {
+  return new Uint8Array(wire.exports.memory.buffer, pointer, length);
+}
+
+function publish(bytes) {
+  wire.pending.push(bytes);
+  flush();
+}
+
+function flush() {
+  while (wire.pending.length && wire.records.send(wire.pending[0])) wire.pending.shift();
+  if (wire.pending.length) setTimeout(flush, 1);
+}
+
+function wholeRecords(bytes) {
+  const joined = new Uint8Array(wire.carry.length + bytes.length);
+  joined.set(wire.carry);
+  joined.set(bytes, wire.carry.length);
+  let end = 0;
+  while (end + 4 <= joined.length && end + recordLength(joined, end) <= joined.length) end += recordLength(joined, end);
+  wire.carry = joined.slice(end);
+  return joined.subarray(0, end);
+}
+
+function forward(bytes) {
+  const whole = wholeRecords(bytes);
+  for (let offset = 0; offset < whole.length;) {
+    let end = offset;
+    while (end < whole.length && end - offset + recordLength(whole, end) <= chunkBytes) end += recordLength(whole, end);
+    publish(whole.slice(offset, end));
+    offset = end;
+  }
+}
+
+async function feedStream(reader) {
+  let firstByte = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!firstByte) firstByte = now();
+    forward(value);
+  }
+  return firstByte;
+}
+
+function advertise(url) {
+  if (!wire.capabilities) return url;
+  const target = new URL(url);
+  target.searchParams.set('a2uiRendererCapabilities', wire.capabilities);
+  return target;
+}
+
+async function streamRecords(url, tag) {
+  const firstByte = await feedStream((await fetch(advertise(url))).body.getReader());
+  postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: 0 });
+}
+
+function stream(url, tag) {
+  if (!wire.exports) return streamRecords(url, tag);
+  if (wire.transport) wire.transport.close();
+  let firstByte = 0;
+  wire.transport = wire.openTransport({
+    stream: String(advertise(url)), actions: wire.actionUrl ? String(advertise(wire.actionUrl)) : null, exports: wire.exports,
+    send: (bytes) => { firstByte = firstByte || now(); return wire.records.send(bytes); },
+    onStatus: (status) => {
+      if (status.type === 'actions') postMessage({ type: 'action', json: status.json, at: now() });
+      else postMessage({ ...status, type: status.type === 'error' ? 'protocol-error' : 'transport', tag });
+      if (status.state === 'ended') postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: wire.exports.proto_failures() });
+    },
+  });
+  return wire.transport;
+}
+
+function answerActions() {
+  const length = wire.actions.drain(wire.actionInbox);
+  if (length && wire.transport) {
+    wire.transport.sendActions(wire.actionInbox.subarray(0, length));
+  } else if (length && wire.exports) {
+    view(wire.exports.proto_record_inbox_address(), length).set(wire.actionInbox.subarray(0, length));
+    const json = decoder.decode(view(wire.exports.proto_json_outbox_address(), wire.exports.proto_actions(length)));
+    postMessage({ type: 'action', json, at: now() });
+  } else if (length) {
+    postMessage({ type: 'action', records: wire.actionInbox.slice(0, length), at: now() });
+  }
+  wire.actions.arm(answerActions);
+}
+
+async function startProtocol(message) {
+  wire.records = openWriter(message.records);
+  wire.actions = openReader(message.actions);
+  wire.actionInbox = new Uint8Array(chunkBytes);
+  wire.actionUrl = message.config.actions;
+  if (message.config.packages) wire.catalogs = await fetch(message.config.packages).then((reply) => reply.json()).then((manifest) => manifest.supportedCatalogIds).catch(() => null);
+  if (message.config.protocol) {
+    wire.openTransport = (await import('./transport.js')).openTransport;
+    const { instance } = await WebAssembly.instantiateStreaming(fetch(message.config.protocol));
+    wire.exports = instance.exports;
+    wire.exports.proto_start();
+  }
+  const own = wire.exports && JSON.parse(decoder.decode(view(wire.exports.proto_json_inbox_address(), wire.exports.proto_capabilities())));
+  wire.capabilities = wire.catalogs && JSON.stringify({ ...own, '1.0': { supportedCatalogIds: wire.catalogs } });
+  wire.actions.arm(answerActions);
+  postMessage({ type: 'ready', at: now(), json: wire.exports !== undefined });
+  if (message.config.stream) stream(message.config.stream, 'initial');
+}
+
 // The render worker (main.js starts this module as one): probe, start, resize, debug and replay messages. On the main thread
 // (renderIn 'main') the module is imported for startRender only.
 let worker = null;
@@ -373,4 +600,6 @@ if (!self.document) onmessage = ({ data }) => {
   }
   if (data.type === 'debug') debugCommand(data);
   if (data.type === 'replay' && worker) uploadReplay(worker, data.url, data.keepalive).then((result) => postMessage({ ...result, id: data.id }));
+  if (data.type === 'protocol') startProtocol(data);
+  if (data.type === 'stream') stream(data.url, data.tag);
 };
