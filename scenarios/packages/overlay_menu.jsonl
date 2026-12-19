@@ -1,4 +1,4 @@
-{"scenario": {"title": "Menu: a press on the anchor opens it, a tap on an item sends its action and closes it; from the keyboard Enter opens it with the focus on the first item, Escape closes it and gives the focus back to the anchor; a press outside closes it", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Menu: a press on the anchor opens it, a tap on an item sends its action and closes it; from the keyboard Enter opens it with the focus on the first item, Escape closes it and gives the focus back to the anchor; a press outside closes it", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "variants": {"cadence.every": "#302: overlay focus lands one frame late", "cadence.random": "#302: overlay focus lands one frame late"}}}
 {"viewport": [400, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": false}}}

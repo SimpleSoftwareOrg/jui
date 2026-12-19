@@ -4,7 +4,7 @@ import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits } from './keys.mjs';
 
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5 };
-const option = { touch: 1, phone: 2 };
+const option = { touch: 1, phone: 2, checksOnly: 256, extraFrames: 512, seedShift: 16 };
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const rightButton = 2;
@@ -23,7 +23,7 @@ export function readScenario(path) {
   return entries;
 }
 
-export function compileScenario(table, entries, createAgent = null) {
+export function compileScenario(table, entries, createAgent = null, variant = {}) {
   const steps = [];
   const checks = [];
   let batch = [];
@@ -47,7 +47,7 @@ export function compileScenario(table, entries, createAgent = null) {
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;
   let lastActions = [];
-  const options = checkOptions(header);
+  const options = checkOptions(header) | cadenceOptions(variant);
   if (options) steps.push({ tag: step.options, payload: words([options, 0]) });
   for (const { line, value } of entries) {
     current = line;
@@ -78,6 +78,11 @@ export function compileScenario(table, entries, createAgent = null) {
   }
   flush();
   return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps };
+}
+
+function cadenceOptions({ cadence, seed = 0 }) {
+  if (cadence === 'checks') return option.checksOnly;
+  return cadence === 'extra' ? (option.extraFrames | ((seed & 0xffff) << option.seedShift)) >>> 0 : 0;
 }
 
 function checkOptions(header) {
