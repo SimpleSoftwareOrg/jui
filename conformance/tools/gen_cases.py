@@ -58,7 +58,7 @@ SUITES = [
     "url_security_policy",
 ]
 
-SUPPORTED_ACTIONS = {"validate", "parse_expression_template", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
+SUPPORTED_ACTIONS = {"route_agent_function", "validate", "parse_expression_template", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
                      "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive",
                      "evaluate_function", "accessibility_check"}
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata"}
@@ -85,8 +85,6 @@ NOT_IMPLEMENTED_ACTIONS = {
     "select_catalog": "select_catalog asks an SDK surface model (defaultCatalogId, supportedCatalogIds) which catalog a component "
                       "or call resolves to; JUI resolves the same with @catalogId and catalogId in messages, and the runner does "
                       "not yet read a component's resolved catalog to compare with expectSelected",
-    "route_agent_function": "route_agent_function evaluates FunctionCalls (bindings, check rules, actions, local functions, "
-                            "sharing and caching) in the core, which then sends agent_call records (core lane)",
 }
 URL_POLICY = ("the URL security policy is a proposal (specification/proposals/url_security_policy.md), not part of A2UI v1.0; "
               "the suite's own README says no core harness runs it yet (#4045)")
@@ -942,6 +940,118 @@ def build_accessibility_case(case, record, catalogs):
     return record
 
 
+ROUTE_AS = {None: "route_as_binding", "binding": "route_as_binding", "check": "route_as_check", "action": "route_as_action",
+            "event": "route_as_event"}
+ROUTE_REASONS = {
+    "test_agent_routing_schema_only_function_sends_parsed_arguments":
+        "the catalog tables keep an argument's kind and requiredness, not its schema default, so a schema-only call goes with the "
+        "arguments it was given",
+    "test_agent_routing_malformed_event_context_value":
+        "JUI refuses a context value with an unknown @ key when the message carrying the action arrives (strict schema), so it never "
+        "reaches evaluation",
+}
+ROUTE_EARLY = ("JUI checks a call when the message carrying it arrives: an unknown @ function, a declared function the renderer may "
+               "not call (agentOnly) and arguments that do not fit a declared schema refuse the message with VALIDATION_FAILED, so "
+               "the call never reaches evaluation and no EXPRESSION_ERROR follows")
+for early in ("test_agent_routing_system_function_is_not_routed", "test_agent_routing_schema_only_function_with_invalid_arguments_is_not_sent",
+              "test_agent_routing_failed_schema_only_argument_stops_enclosing_function", "test_agent_routing_agent_only_function_is_refused",
+              "test_agent_routing_refused_call_in_action_is_expression_error"):
+    ROUTE_REASONS[early] = ROUTE_EARLY
+ROUTE_NOT_APPLICABLE = {
+    "test_agent_routing_non_json_argument_fails_locally":
+        "not applicable: JUI receives a FunctionCall only as JSON text and its data model holds JSON values, so no argument can be "
+        "NaN or an infinity",
+}
+
+
+def route_catalog(catalogs, entry):
+    basic = catalogs.basic_document.get("functions") or {}
+    functions = {name: basic[name] for name in entry.get("localFunctions") or [] if name in basic}
+    for name, spec in (entry.get("agentFunctions") or {}).items():
+        declared = {"type": "object", "properties": {"args": spec.get("args") or {"type": "object"}}}
+        declared.update({key: spec[key] for key in ("returnType", "requiresUserActivation", "allowedCallers") if key in spec})
+        functions[name] = declared
+    unions = {key: value for key, value in (catalogs.basic_document.get("$defs") or {}).items() if key not in UNIONS}
+    document = {**catalogs.basic_document, "catalogId": entry["catalogId"], "components": [], "functions": functions, "$defs": unions}
+    return {"id": entry["catalogId"], "version": "1.0", "document": document}
+
+
+def route_probes(values, first):
+    components = [{"id": f"p{first + i}", "component": "Probe", "@catalogId": PROBE_CATALOG, "value": value} for i, value in enumerate(values)]
+    return to_json({"version": "1.0", "updateComponents": {"surfaceId": "main", "components": components}})
+
+
+def route_evaluate(step, first):
+    held = step["evaluate"]
+    if step.get("as") != "event":
+        return {"message": route_probes([held], first), "count": 1, "keys": [], "has_message": False, "name": None}
+    context = held.get("context") or {}
+    values = list(context.values()) + ([held["userMessage"]] if "userMessage" in held else [])
+    return {"message": route_probes(values, first), "count": len(values), "keys": list(context.keys()),
+            "has_message": "userMessage" in held, "name": held.get("name")}
+
+
+def route_answer(step):
+    body = step["respond"]
+    return to_json({"value": body.get("value")}) if "error" not in body else to_json({"error": body["error"]})
+
+
+def route_outbound(step, surface_catalog):
+    if "expectOutbound" not in step:
+        return None
+    return to_json([{"@call": item.get("@call"), "catalogId": item.get("catalogId", surface_catalog), "args": item.get("args") or {}}
+                    for item in step["expectOutbound"]])
+
+
+def route_step(step, first, surface_catalog):
+    built = {"kind": "route_evaluate", "as": ROUTE_AS[step.get("as")], "message": None, "count": 0, "keys": [], "has_message": False,
+             "name": None, "call": 0, "answer": None, "outbound": route_outbound(step, surface_catalog),
+             "any_order": bool(step.get("outboundInAnyOrder")),
+             "errors": to_json([{key: item[key] for key in ("code", "message") if key in item} for item in step["expectErrors"]])
+             if "expectErrors" in step else None,
+             "values": to_json(step["expectValues"]) if "expectValues" in step else None,
+             "actions": to_json(step["expectActions"]) if "expectActions" in step else None}
+    if "evaluate" in step:
+        built.update(route_evaluate(step, first))
+    elif "respond" in step:
+        built.update(kind="route_respond", call=step["respond"].get("call", 0), answer=route_answer(step))
+    elif "updateData" in step:
+        update = step["updateData"]
+        message = {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": update.get("path", "/"), "value": update.get("value")}}
+        built.update(kind="route_update", message=to_json(message))
+    elif step.get("cancelSurfaceCalls"):
+        built.update(kind="route_cancel")
+    else:
+        built.update(kind="route_delete", message=to_json({"version": "1.0", "deleteSurface": {"surfaceId": "main"}}))
+    return built
+
+
+def build_route_case(case, record, catalogs):
+    if case.get("name") in ROUTE_NOT_APPLICABLE:
+        record.update(status="skip", reason=ROUTE_NOT_APPLICABLE[case["name"]])
+        return record
+    if case.get("name") in ROUTE_REASONS:
+        record.update(status="notimpl", reason=ROUTE_REASONS[case["name"]])
+        return record
+    surface = case.get("surface") or {}
+    create = surface_message("main", surface.get("catalogId"))
+    if "catalogId" not in surface:
+        del create["createSurface"]["catalogId"]
+    setup = [to_json(create)]
+    if "dataModel" in case:
+        setup.append(to_json({"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": case["dataModel"]}}))
+    steps, first = [], 0
+    for step in case.get("steps") or []:
+        built = route_step(step, first, surface.get("catalogId"))
+        first += built["count"]
+        steps.append(built)
+    locals_ = [f"{entry['catalogId']} {' '.join(entry.get('localFunctions') or [])}" for entry in case.get("catalogs") or []]
+    found = [route_catalog(catalogs, entry) for entry in case.get("catalogs") or []] + probe_catalog("DynamicValue")[:1]
+    record.update(action="route", catalogs=found, strict=False,
+                  route={"steps": steps, "listener": surface.get("outboundListener", True) is not False, "setup": setup, "locals": locals_})
+    return record
+
+
 def build_case(suite, case, catalogs):
     action = case.get("action")
     version = case_version(case)
@@ -960,6 +1070,8 @@ def build_case(suite, case, catalogs):
         return record
     if action == "evaluate_function":
         return build_evaluate_case(case, record, catalogs)
+    if action == "route_agent_function":
+        return build_route_case(case, record, catalogs)
     if action == "parse_expression_template":
         return build_template_case(case, record, catalogs)
     if action == "accessibility_check":
@@ -1152,6 +1264,25 @@ class Emitter:
         )
         return "&" + name
 
+    def route(self, route):
+        if route is None:
+            return "NULL"
+        steps = []
+        for step in route["steps"]:
+            keys = self.string_array(step["keys"]) if step["keys"] else "NULL"
+            steps.append(
+                f"{{{step['kind']}, {step['as']}, {self.text(step['message'])}, {step['count']}, {keys}, "
+                f"{'true' if step['has_message'] else 'false'}, {self.text(step['name'])}, {step['call']}, {self.text(step['answer'])}, "
+                f"{self.text(step['outbound'])}, {'true' if step['any_order'] else 'false'}, {self.text(step['errors'])}, "
+                f"{self.text(step['values'])}, {self.text(step['actions'])}}}")
+        steps_name = self.name("route_steps")
+        self.lines.append(f"static const ConformanceRouteStep {steps_name}[] = {{{', '.join(steps)}}};")
+        name = self.name("route")
+        self.lines.append(
+            f"static const ConformanceRoute {name} = {{{steps_name}, {len(steps)}, {'true' if route['listener'] else 'false'}, "
+            f"{self.string_array(route['setup'])}, {len(route['setup'])}, {self.string_array(route['locals'])}, {len(route['locals'])}}};")
+        return "&" + name
+
     def scaling(self, scaling):
         if scaling is None:
             return "NULL"
@@ -1187,7 +1318,7 @@ class Emitter:
         status = {"run": "case_run", "skip": "case_skipped", "notimpl": "case_not_implemented"}[record["status"]]
         actions = {"data_model": "action_data", "get_renderer_capabilities": "action_capabilities",
                    "get_renderer_data_model": "action_renderer_data_model", "rpc": "action_rpc", "scaling": "action_scaling",
-                   "catalog": "action_catalog"}
+                   "catalog": "action_catalog", "route": "action_route"}
         action = actions.get(record["action"], "action_messages")
         catalogs, catalog_count, steps, data_steps, step_count, watch, watch_count = "NULL", 0, "NULL", "NULL", 0, "NULL", 0
         initial = "NULL"
@@ -1197,7 +1328,7 @@ class Emitter:
             watch = self.string_array(record["watch"])
             watch_count = len(record["watch"])
             initial = self.text(record["initial"])
-        elif record["status"] == "run" and record["action"] in ("get_renderer_capabilities", "scaling"):
+        elif record["status"] == "run" and record["action"] in ("get_renderer_capabilities", "scaling", "route"):
             catalogs = self.catalogs(record["catalogs"])
             catalog_count = len(record["catalogs"])
         elif record["status"] == "run":
@@ -1208,11 +1339,12 @@ class Emitter:
         rpc = self.rpc(record.get("rpc")) if record["status"] == "run" else "NULL"
         scaling = self.scaling(record.get("scaling")) if record["status"] == "run" else "NULL"
         check = self.catalog_check(record.get("catalog")) if record["status"] == "run" else "NULL"
+        route = self.route(record.get("route")) if record["status"] == "run" else "NULL"
         return (
             f"{{{c_string(record['suite'])}, {c_string(record['name'])}, {action}, {status}, {c_string(record['reason'])}, "
             f"{'true' if record.get('strict', False) else 'false'}, {catalogs}, {catalog_count}, {steps}, {data_steps}, "
             f"{step_count}, {initial}, {watch}, {watch_count}, {self.text(record.get('expected'))}, {c_string(record.get('version'))}, "
-            f"{rpc}, {scaling}, {check}}}"
+            f"{rpc}, {scaling}, {check}, {route}}}"
         )
 
 

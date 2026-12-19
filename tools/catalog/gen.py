@@ -59,6 +59,7 @@ CALLERS = {"rendererOnly": 1, "agentOnly": 2, "rendererOrAgent": 3}
 PROPERTY_REQUIRED = 1
 TYPE_DECLARED, TYPE_CLOSED, TYPE_CHECKABLE = 1, 2, 4
 FUNCTION_CLOSED = 4
+FUNCTION_ACTIVATION = 8
 OPEN_COMPONENTS, OPEN_FUNCTIONS, PACKAGE_LAYOUT = 1, 2, 4
 WRAP = 150
 REFERENCE_KINDS = ("component_id", "component_list", "child_list")
@@ -270,7 +271,8 @@ def function_entry(name, schema, document):
     rows, _, closed = object_table(arguments, document, set()) if isinstance(arguments, dict) else ([], False, False)
     callers = CALLERS.get(schema.get("allowedCallers"), CALLERS["rendererOnly"])
     returns = RETURN_KINDS.get(schema.get("returnType"), "any")
-    return {"name": name, "flags": callers | (FUNCTION_CLOSED if closed else 0), "returns": returns, "arguments": rows,
+    activation = FUNCTION_ACTIVATION if schema.get("requiresUserActivation") is True else 0
+    return {"name": name, "flags": callers | (FUNCTION_CLOSED if closed else 0) | activation, "returns": returns, "arguments": rows,
             "slots": schema_slots(rows)}
 
 

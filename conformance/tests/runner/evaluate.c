@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "conformance/tests/runner/route.h"
 #include "core/eval/eval.h"
 
 enum { entry_cap = 1024, constant_bytes = 65536 };
@@ -26,6 +27,10 @@ static uint8_t program[records_program_header_bytes + records_cap_program_ops * 
 static uint8_t constant[constant_bytes];
 static Walk walk;
 static JuiExprStatus last_status;
+
+const JuiData *runner_shadow_data(void) {
+    return &shadow;
+}
 
 void runner_shadow_open(void) {
     jui_data_init(&shadow);

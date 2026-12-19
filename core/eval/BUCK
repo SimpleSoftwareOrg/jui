@@ -15,6 +15,9 @@ c_library(
         "src/regex_parse.c",
         "src/regex_safety.c",
         "src/regex_tree.c",
+        "src/route.c",
+        "src/route_value.c",
+        "src/rpc.c",
         "src/run.c",
         "src/values.c",
     ],
@@ -22,6 +25,7 @@ c_library(
         "eval.h",
         "src/internal.h",
         "src/regex.h",
+        "src/route.h",
     ],
     exported_deps = ["//core/expr:expr"],
     visibility = ["PUBLIC"],
@@ -30,3 +34,5 @@ c_library(
 c_test(name = "regex_test", srcs = ["tests/regex_test.c"], deps = [":eval"])
 
 c_test(name = "eval_test", srcs = ["tests/eval_test.c"], deps = [":eval"])
+
+c_test(name = "route_test", srcs = ["tests/route_test.c"], deps = [":eval"])

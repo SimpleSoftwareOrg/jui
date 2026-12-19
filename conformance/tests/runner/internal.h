@@ -50,6 +50,7 @@ uint32_t runner_message_case(const ConformanceCase *test_case);
 uint32_t runner_renderer_case(const ConformanceCase *test_case);
 uint32_t runner_scaling_case(const ConformanceCase *test_case);
 uint32_t runner_catalog_case(const ConformanceCase *test_case);
+uint32_t runner_route_case(const ConformanceCase *test_case);
 void runner_shadow_open(void);
 void runner_shadow_fold(const uint8_t *records, uint32_t length);
 uint32_t runner_evaluate(uint32_t surface, uint32_t expression, uint32_t *value);

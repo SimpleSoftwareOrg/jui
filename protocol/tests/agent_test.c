@@ -11,14 +11,15 @@ static uint64_t inbound[512];
 static uint8_t program[512];
 static RecordsProgramWriter writer_program;
 
-static const char agent_strings[] = "Text\000ask\000q\000secret";
+static const char agent_strings[] = "Text\000ask\000q\000secret\000confirm";
 static const CatalogType agent_types[] = {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty agent_properties[] = {{9, catalog_kind_string, catalog_property_required, 0, 0, catalog_slot_none}};
 static const CatalogFunction agent_functions[] = {
     {5, catalog_kind_any, catalog_function_renderer | catalog_function_agent | catalog_function_closed, 0, 1},
     {11, catalog_kind_any, catalog_function_agent, 0, 0},
+    {18, catalog_kind_any, catalog_function_renderer | catalog_function_activation, 0, 0},
 };
-static const ProtocolCatalog agents = {"agents", "1.0", agent_strings, NULL, agent_types, agent_properties, agent_functions, 1, 2, 0, NULL, 0,
+static const ProtocolCatalog agents = {"agents", "1.0", agent_strings, NULL, agent_types, agent_properties, agent_functions, 1, 3, 0, NULL, 0,
                                        "{\"catalogId\":\"agents\"}"};
 static const ProtocolCatalog *const agent_list[] = {&agents};
 
@@ -45,12 +46,15 @@ static uint32_t ask_program(const char *function, const char *value) {
     return records_program_finish(&writer_program, program, sizeof program);
 }
 
+static uint32_t agent_flags;
+
 static uint32_t agent_call(const char *call_id, uint32_t program_length) {
     RecordsWriter writer;
     records_writer_open(&writer, (uint8_t *)inbound, sizeof inbound, 1);
     RecordsAgentCall *call = records_writer_start(&writer, records_kind_agent_call, 0);
     if (call != NULL) {
         call->surface = 0;
+        call->flags = agent_flags;
         call->call_id = records_writer_tail(&writer, call_id, (uint32_t)strlen(call_id));
         call->program = records_writer_tail(&writer, program, program_length);
     }
@@ -99,8 +103,9 @@ static void refusals_answer_the_core(ctest_t *test) {
     CHECK(test, send_call("r3", "@index", NULL) > 0);
     CHECK(test, send_call("r4", "ask", "ok") > 0);
     CHECK(test, send_call("r4", "ask", "again") > 0);
-    CHECK_EQ_STR(test, harness_describe(&capture), "result 7 'r1' 'agentOnly function called by the renderer'\ncommit 1\n"
-                                                   "result 7 'r2' 'Function call is missing a required argument'\ncommit 2\n"
+    CHECK_EQ_STR(test, harness_describe(&capture), "result 7 'r1' 'Function 'secret' is agentOnly and cannot be called by the renderer'\ncommit 1\n"
+                                                   "result 7 'r2' 'Validation failed for function 'ask': Function call is missing a "
+                                                   "required argument'\ncommit 2\n"
                                                    "result 7 'r3' 'System functions are not routed to the agent'\ncommit 3\n"
                                                    "result 7 'r4' 'functionCallId is already pending'\ncommit 4\n");
     CHECK_EQ_U64(test, protocol.calls.used, 1);
@@ -153,6 +158,19 @@ static void malformed_records_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.refused, 2);
 }
 
+static void activation_gates_declared_functions(ctest_t *test) {
+    start(CREATE);
+    agent_flags = 0;
+    CHECK(test, send_call("u1", "confirm", NULL) > 0);
+    CHECK_EQ_STR(test, harness_describe(&capture), "result 7 'u1' 'Function 'confirm' requires user activation'\ncommit 1\n");
+    CHECK_EQ_U64(test, protocol.calls.used, 0);
+    agent_flags = records_agent_activated;
+    CHECK(test, send_call("u2", "confirm", NULL) > 0);
+    agent_flags = 0;
+    CHECK(test, capture_has(&capture, "\"functionCallId\":\"u2\",\"callFunction\":{\"@call\":\"confirm\""));
+    CHECK_EQ_U64(test, protocol.calls.used, 1);
+}
+
 static void synced_surfaces_attach_their_model(ctest_t *test) {
     start(SYNCED "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"s\",\"path\":\"/n\",\"value\":3}}\n");
     CHECK(test, send_call("d1", "ask", "x") > 0);
@@ -169,4 +187,5 @@ CTEST_SUITE("agent",
             {"the_pending_table_is_capped", the_pending_table_is_capped},
             {"bad_responses_are_errors", bad_responses_are_errors},
             {"malformed_records_are_refused", malformed_records_are_refused},
+            {"activation_gates_declared_functions", activation_gates_declared_functions},
             {"synced_surfaces_attach_their_model", synced_surfaces_attach_their_model})

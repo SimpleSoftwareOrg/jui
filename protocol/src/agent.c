@@ -17,6 +17,8 @@ typedef struct {
 typedef struct {
     uint32_t code;
     const char *reason;
+    const char *prefix;
+    const char *middle;
 } AgentRefusal;
 
 uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident) {
@@ -76,7 +78,7 @@ static bool request_read(Protocol *protocol, const uint8_t *record, AgentRequest
 }
 
 static AgentRefusal refusal(uint32_t code, const char *reason) {
-    AgentRefusal made = {code, reason};
+    AgentRefusal made = {code, reason, NULL, NULL};
     return made;
 }
 
@@ -125,6 +127,13 @@ static AgentRefusal check_arguments(const ProtocolCatalog *catalog, const Catalo
     return check_required(&scope);
 }
 
+static AgentRefusal named(AgentRefusal found, const char *prefix, const char *middle) {
+    found.prefix = prefix;
+    found.middle = middle;
+    found.reason = found.reason == NULL ? "" : found.reason;
+    return found;
+}
+
 static AgentRefusal check_function(const Protocol *protocol, const AgentRequest *request) {
     const ProtocolCatalog *catalog = catalog_table(protocol, request->catalog);
     uint32_t index = catalog == NULL ? RECORDS_NONE : catalog_function(catalog, &request->name);
@@ -132,10 +141,15 @@ static AgentRefusal check_function(const Protocol *protocol, const AgentRequest 
         return refusal(0, NULL);
     }
     const CatalogFunction *entry = &catalog->functions[index];
+    AgentRefusal found = refusal(records_code_expression_error, NULL);
     if ((entry->flags & catalog_function_renderer) == 0) {
-        return refusal(records_code_expression_error, "agentOnly function called by the renderer");
+        return named(found, "Function '", "' is agentOnly and cannot be called by the renderer");
     }
-    return check_arguments(catalog, entry, &request->tree);
+    if ((entry->flags & catalog_function_activation) != 0 && (request->call.flags & records_agent_activated) == 0) {
+        return named(found, "Function '", "' requires user activation");
+    }
+    found = check_arguments(catalog, entry, &request->tree);
+    return found.code == 0 ? found : named(found, "Validation failed for function '", "': ");
 }
 
 static AgentRefusal check_catalog(const Protocol *protocol, AgentRequest *request) {
@@ -167,6 +181,19 @@ static AgentRefusal check_request(const Protocol *protocol, AgentRequest *reques
     return refusal(protocol->calls.used >= limit->value ? limit->code : 0, limit->message);
 }
 
+static RecordsSpan refusal_text(ProtocolOutbox *outbox, const AgentRequest *request, const AgentRefusal *found) {
+    if (found->prefix == NULL) {
+        return outbox_tail(outbox, found->reason, text_size(found->reason));
+    }
+    uint32_t offset = outbox_align(outbox);
+    bool written = outbox_append(outbox, found->prefix, text_size(found->prefix)) &&
+                   outbox_append(outbox, request->name.bytes, request->name.length) &&
+                   outbox_append(outbox, found->middle, text_size(found->middle)) &&
+                   outbox_append(outbox, found->reason, text_size(found->reason));
+    RecordsSpan empty = {0, 0};
+    return written ? outbox_span(outbox, offset) : empty;
+}
+
 static bool write_refusal(Protocol *protocol, const AgentRequest *request, const AgentRefusal *found) {
     ProtocolOutbox *outbox = &protocol->outbox;
     RecordsFunctionResult *result = outbox_start(outbox, records_kind_function_result);
@@ -177,7 +204,7 @@ static bool write_refusal(Protocol *protocol, const AgentRequest *request, const
     result->header.cause = request->call.header.sequence;
     result->code = found->code;
     result->call_id = outbox_tail(outbox, request->call_id.bytes, request->call_id.length);
-    result->message = outbox_tail(outbox, found->reason, text_size(found->reason));
+    result->message = refusal_text(outbox, request, found);
     return outbox_finish(outbox);
 }
 

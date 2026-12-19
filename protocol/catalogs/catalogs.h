@@ -33,7 +33,7 @@ enum { catalog_slot_none = 255 };
 
 enum { catalog_type_declared = 1, catalog_type_closed = 2, catalog_type_checkable = 4 };
 
-enum { catalog_function_renderer = 1, catalog_function_agent = 2, catalog_function_closed = 4 };
+enum { catalog_function_renderer = 1, catalog_function_agent = 2, catalog_function_closed = 4, catalog_function_activation = 8 };
 
 enum { catalog_open_components = 1, catalog_open_functions = 2, catalog_package_layout = 4 };
 
