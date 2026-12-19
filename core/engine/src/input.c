@@ -235,10 +235,68 @@ typedef struct {
     uint32_t index;
 } Order;
 
+enum {
+    rank_bits = 11,
+    index_bits = 8
+};
+
+static uint32_t preorder[jui_frame_node_cap];
+static uint32_t layer_rank[jui_overlay_cap + 1];
+
+static uint32_t next_outside(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t depth = 0; node != 0 && node < frame->nodes && depth < jui_frame_level_cap; depth++) {
+        uint32_t parent = frame->parent[node];
+        if (parent >= frame->nodes) {
+            return jui_row_none;
+        }
+        if (node + 1 < frame->first[parent] + frame->count[parent]) {
+            return node + 1;
+        }
+        node = parent;
+    }
+    return jui_row_none;
+}
+
+static void rank_paint_order(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t node = 0;
+    for (uint32_t rank = 0; node < frame->nodes && rank < frame->nodes; rank++) {
+        preorder[node] = rank;
+        node = frame->count[node] > 0 ? frame->first[node] : next_outside(frame, node);
+    }
+    uint32_t order[jui_overlay_cap];
+    uint32_t count = overlays_order(engine, order);
+    layer_rank[jui_overlay_cap] = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        layer_rank[order[i]] = i + 1;
+    }
+}
+
+static bool reads_after(SdkPoint point, SdkPoint place) {
+    return sdk_top(point) > sdk_top(place) || (sdk_top(point) == sdk_top(place) && sdk_left(point) > sdk_left(place));
+}
+
+static uint32_t insert_rank(const JuiFrame *frame, uint32_t node, SdkPoint place) {
+    if (frame->count[node] == 0) {
+        return preorder[node] + 1;
+    }
+    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
+        if (reads_after(frame->point[child], place)) {
+            return preorder[child];
+        }
+    }
+    uint32_t after = next_outside(frame, node);
+    return after == jui_row_none ? frame->nodes : preorder[after];
+}
+
 static uint64_t order_key(const JuiFrame *frame, uint32_t index) {
-    const JuiRect *rect = &frame->targets[index].rect;
-    uint64_t place = (uint64_t)sdk_top(rect->point) << sdk_pack_shift | sdk_left(rect->point);
-    return (place << sdk_pack_shift << sdk_pack_shift | index) + 1;
+    uint32_t node = frame->targets[index].node;
+    uint32_t owner = jui_frame_owner(frame, node);
+    uint64_t layer = layer_rank[owner < jui_overlay_cap ? owner : jui_overlay_cap];
+    SdkPoint point = frame->targets[index].rect.point;
+    uint64_t place = (uint64_t)sdk_top(point) << sdk_pack_shift | sdk_left(point);
+    uint64_t rank = layer << rank_bits | insert_rank(frame, node, point);
+    return ((rank << sdk_pack_shift << sdk_pack_shift | place) << index_bits | index) + 1;
 }
 
 static bool better(Order candidate, Order best, uint64_t current, bool backward) {
@@ -260,6 +318,7 @@ static uint32_t next_target(const JuiEngine *engine, uint64_t current, bool back
 
 static void move_focus(JuiEngine *engine, bool backward) {
     const JuiFrame *frame = &engine->frame;
+    rank_paint_order(engine);
     uint32_t index = target_of(frame, engine->focus.row, engine->focus.item);
     uint64_t current = index != jui_row_none ? order_key(frame, index) : backward ? UINT64_MAX : 0;
     uint32_t next = next_target(engine, current, backward);
@@ -329,6 +388,7 @@ void input_context(JuiEngine *engine) {
 
 uint32_t input_first_within(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
+    rank_paint_order(engine);
     Order best = {0, jui_row_none};
     for (uint32_t i = 0; i < frame->target_count; i++) {
         Order candidate = {order_key(frame, i), i};

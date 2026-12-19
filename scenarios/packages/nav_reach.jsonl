@@ -1,4 +1,4 @@
-{"scenario": {"title": "Keyboard reach, nav: every NavItem (rail, drawer, bar), a Breadcrumb level and a back Button are reached by Tab in reading order (top to bottom, then start to end) and work with Enter and Space; Shift+Tab goes back", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Keyboard reach, nav: every NavItem (rail, drawer, bar), a Breadcrumb level and a back Button are reached by Tab in document order (depth first: the rail, the drawer, then the column with the bar, the breadcrumb and the back button) and work with Enter and Space; Shift+Tab goes back", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [560, 360]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "home", "stack": []}}}}
@@ -9,21 +9,21 @@
 {"expect": {"data": {"/nav/route": "home", "/nav/stack": {"$count": 0}}}}
 {"key": "Tab"}
 {"key": " "}
-{"expect": {"data": {"/nav/route": "staff", "/nav/stack/0": "home"}}}
+{"expect": {"data": {"/nav/route": "orders", "/nav/stack/0": "home"}}}
 {"key": "Tab"}
 {"key": "Enter"}
-{"expect": {"data": {"/nav/route": "help", "/nav/stack": {"$count": 2}}, "actions": [{"name": "help"}]}}
+{"expect": {"data": {"/nav/route": "staff", "/nav/stack": {"$count": 2}}}}
 {"key": "Tab"}
 {"key": "Enter"}
-{"expect": {"data": {"/nav/route": "orders", "/nav/stack": {"$count": 3}}}}
+{"expect": {"data": {"/nav/route": "help", "/nav/stack": {"$count": 3}}, "actions": [{"name": "help"}]}}
 {"key": "Tab"}
 {"key": "Enter"}
 {"expect": {"data": {"/nav/route": "home", "/nav/stack": {"$count": 4}}}}
 {"key": "Tab"}
 {"key": "Enter"}
-{"expect": {"data": {"/nav/route": "orders", "/nav/stack": {"$count": 3}}}}
+{"expect": {"data": {"/nav/route": "help", "/nav/stack": {"$count": 3}}}}
 {"key": ["Tab", "shift"]}
 {"key": ["Tab", "shift"]}
 {"key": ["Tab", "shift"]}
 {"key": "Enter"}
-{"expect": {"golden": "bar-focused", "data": {"/nav/route": "help"}, "actions": [{"name": "help"}]}}
+{"expect": {"golden": "drawer-focused", "data": {"/nav/route": "staff"}}}
