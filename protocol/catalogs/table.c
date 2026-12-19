@@ -82,5 +82,5 @@ static const char protocol_catalog_table_strings[] =
     "exportCsv" "\000"
     "";
 const ProtocolCatalog protocol_catalog_table = {"io.github.simplesoftwareorg.jui.table.v1", "1.0", protocol_catalog_table_strings,
-    protocol_catalog_table_names, protocol_catalog_table_types, protocol_catalog_table_properties, protocol_catalog_table_functions, 6, 1, 0,
+    protocol_catalog_table_names, protocol_catalog_table_types, protocol_catalog_table_properties, protocol_catalog_table_functions, 6, 1, 4,
     protocol_catalog_table_locations, 0x06f812174c9923e0u, NULL};

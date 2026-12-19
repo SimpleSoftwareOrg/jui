@@ -117,6 +117,7 @@ typedef struct {
     uint32_t configured_count;
     uint32_t count;
     uint32_t announced;
+    const ProtocolCatalog *table[records_cap_catalog];
     uint32_t stamp[records_cap_catalog];
     uint32_t name_lengths[records_cap_catalog];
     uint8_t names[records_cap_catalog][protocol_id_room];

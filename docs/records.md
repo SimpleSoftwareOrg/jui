@@ -120,7 +120,9 @@ refuses the channel and sends nothing else. Both binaries must come from the sam
 
 Direction: **P** protocol (or Simple's server) to render, **R** render to protocol, **I** platform to render, **any** either
 way. All indexes are slots that the writer assigns: the protocol interns surface ids and component ids into slots and reuses a
-slot only after its surface is deleted. `type` (a component type) and `key` (a property) are the slots of the catalog's
+slot only after its surface is deleted. A catalog takes a slot when a message first names it (a surface's `catalogId`, a component's or
+a call's `@catalogId`), in order of first use, whatever the platform registered: so a platform may register more catalogs than
+`records_cap_catalog`, and only the catalogs one connection names count against that cap. `type` (a component type) and `key` (a property) are the slots of the catalog's
 validation tables (#111), or `RECORDS_NONE` when the catalog does not declare them (relaxed mode); `type_name` and `key_name`
 always carry the names.
 
@@ -132,7 +134,7 @@ always carry the names.
 | `surface_create` (4) | P | `surface`, `catalog`, `flags` (`records_surface_send_data_model`), spans `surface_id`, `catalog_id` | a new surface with its default catalog |
 | `surface_delete` (5) | P | `surface` | drop the surface, its components and its data model |
 | `component` (6) | P | `surface`, `component`, `catalog`, `type`, `property_count`, `flags`, spans `component_id`, `type_name` | (re)defines a component: clears its old properties and children. `property_count` `property` records and its `children` records follow before the `commit` |
-| `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below). `key` is the property's slot in its catalog's tables: for a catalog with a package layout (the JUI packages, `tools/packages/catalog.sh`) the layout's slot, `weight` 7; otherwise its position in the schema's property list; `RECORDS_NONE` when the catalog does not declare it |
+| `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below). `key` is the property's slot in its catalog's tables: for a catalog with a package layout (the JUI packages, `tools/packages/catalog.sh`) the layout's slot, `weight` 7; otherwise its position in the schema's property list; `RECORDS_NONE` when the catalog does not declare it. In a catalog with a package layout a literal enumeration value goes as a number, its index in the property's enumeration plus one ([packages.md](packages.md#catalogs)); other catalogs (Basic) keep the name |
 | `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | one Child-typed location ([below](#child-locations)); `key` as for `property`, the slot of the location's top-level property, so `RECORDS_NONE` in a catalog with a package layout (which gives Child-typed properties no slot): `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
 | `data_write` (9) | P | `surface`, `value`, `flags`, `number`, spans `path`, `text` | sets the value at a JSON Pointer `path` (empty path: the root) |
 | `data_delete` (10) | P | `surface`, `flags`, span `path` | removes the value at `path` |
@@ -355,8 +357,9 @@ its file (nav `0x765eb70eb1d6c3de`, overlay `0x894573672fc7c500`, table `0x06f81
 links the ones it can render. `//protocol/catalogs:known` (`protocol/catalogs/known.h`) lists every generated table,
 `protocol_catalog_known[]` and `protocol_catalog_known_count` (basic first), and finds one by id, `protocol_catalog_find(catalog_id)`
 (NULL for an id without a table). The web protocol wasm registers every known catalog at `proto_start` ([transport.md](transport.md#web));
-Android registers each catalog the app links (`packages_protocol`), with its table when `protocol_catalog_find` has one and as an
-open catalog (no table: components and functions unchecked) when not. A surface or `@catalogId` naming a catalog that is not
+Native apps register each catalog they link (`packages_protocol`): Basic with its table, every other catalog as an open catalog
+(no table, hash 0), so the core refuses to bind a linked package until `platform/native/packages` takes its table from
+`protocol_catalog_find` (platform lane). A surface or `@catalogId` naming a catalog that is not
 registered is refused with `CATALOG_NOT_FOUND`. Without an a2ui checkout, `tools/catalog/tests/gen_test.sh` checks every
 `catalogs/*/catalog.json` against its table and `known.c` (the CI `gate` job); with one it checks `basic.c` too (the `conformance` job).
 The catalog lane may regenerate these generated tables (the `<name>.c` files and the `known.c` listing) in the same pull request

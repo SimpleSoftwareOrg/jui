@@ -5,27 +5,38 @@
 
 void catalogs_open(Protocol *protocol, const ProtocolConfig *config) {
     ProtocolCatalogs *catalogs = &protocol->catalogs;
-    uint32_t count = config->catalog_count < records_cap_catalog ? config->catalog_count : records_cap_catalog;
     catalogs->configured = config->catalogs;
-    catalogs->configured_count = config->catalogs == NULL ? 0 : count;
-    catalogs->count = catalogs->configured_count;
+    catalogs->configured_count = config->catalogs == NULL ? 0 : config->catalog_count;
+    catalogs->count = 0;
     catalogs->announced = 0;
+    memset(catalogs->table, 0, sizeof catalogs->table);
     memset(catalogs->stamp, 0, sizeof catalogs->stamp);
     memset(catalogs->name_lengths, 0, sizeof catalogs->name_lengths);
 }
 
 ProtocolText catalog_name(const Protocol *protocol, uint32_t slot) {
     const ProtocolCatalogs *catalogs = &protocol->catalogs;
-    ProtocolText text = {catalogs->names[slot], catalogs->name_lengths[slot]};
-    if (slot < catalogs->configured_count) {
-        text.bytes = (const uint8_t *)catalogs->configured[slot]->catalog_id;
-        text.length = text_size(catalogs->configured[slot]->catalog_id);
+    ProtocolText text = {NULL, 0};
+    if (slot < catalogs->count) {
+        text.bytes = catalogs->names[slot];
+        text.length = catalogs->name_lengths[slot];
     }
     return text;
 }
 
 bool catalog_configured(const Protocol *protocol, uint32_t slot) {
-    return slot < protocol->catalogs.configured_count;
+    return catalog_table(protocol, slot) != NULL;
+}
+
+static const ProtocolCatalog *configured_named(const Protocol *protocol, const ProtocolText *text) {
+    const ProtocolCatalogs *catalogs = &protocol->catalogs;
+    for (uint32_t i = 0; i < catalogs->configured_count; i++) {
+        const char *catalog_id = catalogs->configured[i]->catalog_id;
+        if (text_size(catalog_id) == text->length && (text->length == 0 || memcmp(catalog_id, text->bytes, text->length) == 0)) {
+            return catalogs->configured[i];
+        }
+    }
+    return NULL;
 }
 
 static uint32_t catalog_find(const Protocol *protocol, const ProtocolText *text) {
@@ -44,6 +55,7 @@ uint32_t catalog_add(Protocol *protocol, const ProtocolText *text) {
     if (slot == RECORDS_NONE && catalogs->count < records_cap_catalog && text->length <= protocol_id_cap) {
         slot = catalogs->count;
         catalogs->count++;
+        catalogs->table[slot] = configured_named(protocol, text);
         catalogs->stamp[slot] = protocol->message.transaction;
         catalogs->name_lengths[slot] = text->length;
         if (text->length > 0) {
@@ -58,13 +70,13 @@ uint32_t catalog_add(Protocol *protocol, const ProtocolText *text) {
 
 void catalog_rollback(Protocol *protocol) {
     ProtocolCatalogs *catalogs = &protocol->catalogs;
-    while (catalogs->count > catalogs->configured_count && catalogs->stamp[catalogs->count - 1] == protocol->message.transaction) {
+    while (catalogs->count > 0 && catalogs->stamp[catalogs->count - 1] == protocol->message.transaction) {
         catalogs->count--;
     }
 }
 
 const ProtocolCatalog *catalog_table(const Protocol *protocol, uint32_t slot) {
-    return slot < protocol->catalogs.configured_count ? protocol->catalogs.configured[slot] : NULL;
+    return slot < protocol->catalogs.count ? protocol->catalogs.table[slot] : NULL;
 }
 
 ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset) {
@@ -125,14 +137,18 @@ uint32_t catalog_slot(const ProtocolCatalog *catalog, uint32_t first, uint32_t i
     return slot == catalog_slot_none ? RECORDS_NONE : slot;
 }
 
-bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
+uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
     for (uint32_t i = 0; i < count; i++) {
         ProtocolText name = catalog_text(catalog, catalog->names[first + i]);
         if (name.length == text->length && memcmp(name.bytes, text->bytes, text->length) == 0) {
-            return true;
+            return i;
         }
     }
-    return false;
+    return RECORDS_NONE;
+}
+
+bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
+    return catalog_listed_at(catalog, first, count, text) != RECORDS_NONE;
 }
 
 static bool announce_one(Protocol *protocol, uint32_t slot) {
@@ -142,8 +158,9 @@ static bool announce_one(Protocol *protocol, uint32_t slot) {
     }
     ProtocolText name = catalog_name(protocol, slot);
     record->catalog = slot;
-    record->type_count = catalog_configured(protocol, slot) ? protocol->catalogs.configured[slot]->type_count : 0;
-    record->catalog_hash = catalog_configured(protocol, slot) ? protocol->catalogs.configured[slot]->hash : 0;
+    const ProtocolCatalog *catalog = catalog_table(protocol, slot);
+    record->type_count = catalog != NULL ? catalog->type_count : 0;
+    record->catalog_hash = catalog != NULL ? catalog->hash : 0;
     record->catalog_id = outbox_tail(&protocol->outbox, name.bytes, name.length);
     return outbox_finish(&protocol->outbox);
 }

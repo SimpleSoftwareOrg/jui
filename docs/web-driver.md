@@ -195,7 +195,9 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
   chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
   `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 22 of `scenarios/basic` (the text-editing and undo scenarios of
-  #126 and #127 among them) and the demo agent's gallery, rows and till. Not live: `scroll` (fling physics from input times a few
+  #126 and #127 among them), the demo agent's gallery, rows and till, and one scenario per
+  package of `scenarios/packages` (chart, display, edit, form, nav, overlay, pos, table), whose packages the page loads from the release
+  manifest as the core names their catalogs. Not live: `scroll` (fling physics from input times a few
   milliseconds apart); `image_loaded`, whose `pattern:` and `broken:` URLs only the native runner answers (with a test pattern written
   into the CPU atlas, and a failed load).
 - **Record scripts** (`tests/scenario_run.mjs`, `tests/scenarios/*.json`): the stub core with an input script replayed as records (the

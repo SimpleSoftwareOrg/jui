@@ -23,6 +23,8 @@ static bool described(const char *needle) {
 #define NAV "io.github.simplesoftwareorg.jui.nav.v1"
 #define OVERLAY "io.github.simplesoftwareorg.jui.overlay.v1"
 #define TABLE "io.github.simplesoftwareorg.jui.table.v1"
+#define EDIT "io.github.simplesoftwareorg.jui.edit.v1"
+#define CREATE(surface, catalog) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"" surface "\",\"catalogId\":\"" catalog "\"}}\n"
 #define SURFACE(catalog) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" catalog "\",\"components\":["
 #define END "]}}\n"
 #define TEXT(ident) "{\"id\":\"" ident "\",\"component\":\"Text\",\"@catalogId\":\"" BASIC "\",\"text\":\"x\"}"
@@ -129,20 +131,43 @@ static void package_catalogs_are_not_defaults(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
+static void catalogs_take_slots_in_order_of_use(ctest_t *test) {
+    run_known(true, SURFACE(BASIC) "{\"id\":\"root\",\"component\":\"HistoryButton\",\"@catalogId\":\"" EDIT "\",\"direction\":\"redo\","
+                    "\"child\":\"label\"}," TEXT("label") END);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, described("catalog 0 18 '" BASIC "'\ncatalog 1 1 '" EDIT "'\n"));
+    CHECK(test, described("component 0 0 1 0 1 'root' 'HistoryButton'\nproperty 0 0 'direction'#0 2\n"));
+}
+
+static void catalogs_in_use_are_capped(ctest_t *test) {
+    run_known(true, CREATE("a", BASIC) CREATE("b", NAV) CREATE("c", OVERLAY) CREATE("d", TABLE) CREATE("e", "io.github.simplesoftwareorg.jui.form.v1")
+                    CREATE("f", "io.github.simplesoftwareorg.jui.display.v1") CREATE("g", "io.github.simplesoftwareorg.jui.pos.v1")
+                    CREATE("h", "io.github.simplesoftwareorg.jui.chart.v1") CREATE("i", EDIT));
+    CHECK(test, described("catalog 7 7 'io.github.simplesoftwareorg.jui.chart.v1'\n"));
+    CHECK(test, capture_has(&capture, "\"VALIDATION_FAILED\",\"surfaceId\":\"i\",\"path\":\"/catalogId\",\"message\":\"Catalog cap reached\""));
+    CHECK_EQ_U64(test, protocol.errors, 1);
+}
+
+static void basic_enums_stay_names(ctest_t *test) {
+    run_known(true, SURFACE(BASIC) "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"x\",\"variant\":\"caption\"}" END);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, described("'variant'#1 'caption'\n"));
+}
+
 static void nav_surface_passes(ctest_t *test) {
     run_known(true, nav_surface);
     CHECK_EQ_U64(test, capture.json_used, 0);
     CHECK_EQ_U64(test, protocol.errors, 0);
-    CHECK(test, described("catalog 1 7 '" NAV "'\n"));
-    CHECK(test, described("component 0 0 1 0 4 'root' 'NavHost'\nproperty 0 0 'route'#0 [ path:/nav/route ]\n"
+    CHECK(test, described("catalog 0 7 '" NAV "'\n"));
+    CHECK(test, described("component 0 0 0 0 4 'root' 'NavHost'\nproperty 0 0 'route'#0 [ path:/nav/route ]\n"
                           "property 0 0 'routes'#1 [ s:home s:form list:2 ]\nproperty 0 0 'stack'#2 [ path:/nav/stack ]\n"
                           "children 0 0 'children' list 1 2\nproperty 0 0 'weight'#7 1\n"));
-    CHECK(test, described("'home' 'Breadcrumb'\nproperty 0 1 'separator'#0 'chevron'\nchildren 0 1 'children' list 3 4 5\n"));
-    CHECK(test, described("children 0 5 'children' list 8\ncomponent 0 8 0 0 1 'crumb' 'Text'\n"));
-    CHECK(test, described("object:2 call:navigate/2.0 object:1 ] action\n"));
-    CHECK(test, described("call:back/2.1 object:1 ] action\n"));
-    CHECK(test, described("'form' 'Steps'\nproperty 0 2 'current'#0 1\nproperty 0 2 'direction'#1 'vertical'\n"
-                          "property 0 2 'status'#2 'error'\nchildren 0 2 'children' list 9\n"));
+    CHECK(test, described("'home' 'Breadcrumb'\nproperty 0 1 'separator'#0 2\nchildren 0 1 'children' list 3 4 5\n"));
+    CHECK(test, described("children 0 5 'children' list 8\ncomponent 0 8 1 0 1 'crumb' 'Text'\n"));
+    CHECK(test, described("object:2 call:navigate/1.0 object:1 ] action\n"));
+    CHECK(test, described("call:back/1.1 object:1 ] action\n"));
+    CHECK(test, described("'form' 'Steps'\nproperty 0 2 'current'#0 1\nproperty 0 2 'direction'#1 2\n"
+                          "property 0 2 'status'#2 2\nchildren 0 2 'children' list 9\n"));
     CHECK(test, described("property 0 6 'badge'#3 '3'\nproperty 0 6 'action'#4 "));
 }
 
@@ -172,11 +197,11 @@ static void overlay_surface_passes(ctest_t *test) {
     run_known(true, overlay_surface);
     CHECK_EQ_U64(test, capture.json_used, 0);
     CHECK_EQ_U64(test, protocol.errors, 0);
-    CHECK(test, described("catalog 2 8 '" OVERLAY "'\n"));
-    CHECK(test, described("component 0 0 2 0 3 'root' 'Dialog'\nproperty 0 0 'title'#0 'Edit'\nproperty 0 0 'open'#1 [ path:/dialog ]\n"
+    CHECK(test, described("catalog 0 8 '" OVERLAY "'\n"));
+    CHECK(test, described("component 0 0 0 0 3 'root' 'Dialog'\nproperty 0 0 'title'#0 'Edit'\nproperty 0 0 'open'#1 [ path:/dialog ]\n"
                           "property 0 0 'persistent'#2 true\nchildren 0 0 'children' list 1 2 3 4\n"));
-    CHECK(test, described("'tip' 'Tooltip'\nproperty 0 5 'text'#0 'Hint'\nproperty 0 5 'placement'#1 'above'\nchildren 0 5 'child' list 6\n"));
-    CHECK(test, described("'menu' 'Menu'\nproperty 0 7 'open'#0 [ path:/menu ]\nproperty 0 7 'placement'#1 'end'\nchildren 0 7 'children' list 8\n"));
+    CHECK(test, described("'tip' 'Tooltip'\nproperty 0 5 'text'#0 'Hint'\nproperty 0 5 'placement'#1 2\nchildren 0 5 'child' list 6\n"));
+    CHECK(test, described("'menu' 'Menu'\nproperty 0 7 'open'#0 [ path:/menu ]\nproperty 0 7 'placement'#1 4\nchildren 0 7 'children' list 8\n"));
     CHECK(test, described("property 0 3 'duration'#3 2000\n"));
     CHECK(test, described("'ctx' 'ContextMenu'\nchildren 0 4 'children' list 9\n"));
 }
@@ -195,13 +220,13 @@ static void table_surface_passes(ctest_t *test) {
     run_known(true, table_surface);
     CHECK_EQ_U64(test, capture.json_used, 0);
     CHECK_EQ_U64(test, protocol.errors, 0);
-    CHECK(test, described("catalog 3 6 '" TABLE "'\n"));
+    CHECK(test, described("catalog 0 6 '" TABLE "'\n"));
     CHECK(test, described("'root' 'Descriptions'\n"));
     CHECK(test, described("children 0 0 'children' list 1 2 3\n"));
     CHECK(test, described("'item' 'DescriptionItem'\nproperty 0 1 'label'#0 'Rows'\nproperty 0 1 'span'#1 2\nchildren 0 1 'child' list 4\n"));
     CHECK(test, described("children 0 4 'children' list 5\nproperty 0 4 'weight'#7 1\n"));
     CHECK(test, described("property 0 5 'width'#3 120\n"));
-    CHECK(test, described("s:fileName s:sales object:2 call:exportCsv/4.0 object:1 ] action\n"));
+    CHECK(test, described("s:fileName s:sales object:2 call:exportCsv/1.0 object:1 ] action\n"));
 }
 
 static void table_refusals(ctest_t *test) {
@@ -220,6 +245,8 @@ static void table_refusals(ctest_t *test) {
 CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known},
             {"package_catalogs_are_not_defaults", package_catalogs_are_not_defaults},
             {"basic_text_field_extensions", basic_text_field_extensions}, {"nav_surface_passes", nav_surface_passes},
+            {"catalogs_take_slots_in_order_of_use", catalogs_take_slots_in_order_of_use},
+            {"catalogs_in_use_are_capped", catalogs_in_use_are_capped}, {"basic_enums_stay_names", basic_enums_stay_names},
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},
             {"overlay_surface_passes", overlay_surface_passes}, {"overlay_refusals", overlay_refusals},
             {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals})

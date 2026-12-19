@@ -34,7 +34,7 @@ enum { catalog_type_declared = 1, catalog_type_closed = 2, catalog_type_checkabl
 
 enum { catalog_function_renderer = 1, catalog_function_agent = 2, catalog_function_closed = 4 };
 
-enum { catalog_open_components = 1, catalog_open_functions = 2 };
+enum { catalog_open_components = 1, catalog_open_functions = 2, catalog_package_layout = 4 };
 
 typedef struct {
     uint16_t name;
