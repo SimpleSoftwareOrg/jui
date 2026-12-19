@@ -6,6 +6,8 @@
 // const stepper = new Stepper(context); const { result, findings } = await stepper.advance(lines); ... await stepper.close();
 // advance() takes the scenario so far, ending in an `expect` line; it compiles it, sends the steps after the last check already sent and
 // waits for the facts of the new last check. Steps before a check never change when lines are added after it, so only the tail is sent.
+// When the new lines hold more than one check, the findings are those of all their frames and the result is the last check's.
+// `messages` holds the agent's messages of the last compile, for the component types of the findings.
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { parseResult } from '../js/check.mjs';
@@ -27,6 +29,7 @@ export class Stepper {
     this.errors = '';
     this.waiting = null;
     this.child = spawn(context.runner, ['-', context.out, ...context.ids.map(String)], { stdio: ['pipe', 'pipe', 'pipe'] });
+    this.child.stdin.on('error', () => {});
     this.child.stdout.setEncoding('utf8');
     this.child.stdout.on('data', (chunk) => {
       this.text += chunk;
@@ -56,17 +59,25 @@ export class Stepper {
     this.waiting = null;
     const lines = facts.split('\n');
     const findings = lines.filter((line) => line.startsWith('found ')).map(parseFinding);
-    resolve({ result: parseResult(lines.filter((line) => !line.startsWith('found ')).join('\n')), findings });
+    const last = lines.findLastIndex((line) => line.startsWith('checked '));
+    resolve({ result: parseResult(lines.slice(last + 1).filter((line) => !line.startsWith('found ')).join('\n')), findings });
   }
 
   compile(lines) {
     const agents = new Map();
+    const messages = lines.filter((line) => line.version !== undefined);
+    const keep = (list) => {
+      messages.push(...list);
+      return list;
+    };
     const recording = (screen) => {
       if (!agents.has(screen)) agents.set(screen, createAgent(screen));
       const agent = agents.get(screen);
-      return { start: () => agent.start(), act: (action) => agent.act(action) };
+      return { start: () => keep(agent.start()), act: (action) => keep(agent.act(action)) };
     };
-    return compileScenario(this.context.table, lines.map((value, index) => ({ line: index + 1, value })), recording);
+    const compiled = compileScenario(this.context.table, lines.map((value, index) => ({ line: index + 1, value })), recording);
+    this.messages = messages;
+    return compiled;
   }
 
   advance(lines) {

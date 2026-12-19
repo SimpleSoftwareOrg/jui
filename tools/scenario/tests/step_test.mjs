@@ -1,7 +1,8 @@
 // RUNNER=... node tools/scenario/tests/step_test.mjs OUT SCENARIO.jsonl...: the runner's stepping mode (stepper.mjs) against batch mode.
 // Each scenario gets an `expect` after every input line once the agent has started. Batch mode plays the whole scenario once; stepping
 // sends it one check at a time to one runner process. Every check's facts and the findings must be the same. Prints the time both took
-// and the time of replaying each prefix in batch mode, which is what the explorer does without stepping.
+// and the time of replaying each prefix in batch mode, which is what the explorer does without stepping. One more runner takes the whole
+// scenario in one advance, as the explorer does when it goes back to a kept prefix: the last check and every finding must be the same.
 import { deepStrictEqual } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -58,12 +59,18 @@ async function main() {
     const ends = lines.map((line, index) => (line.expect !== undefined ? index : -1)).filter((index) => index > 0);
     for (const end of ends) play({ ...context, out: join(out, 'prefix') }, lines.slice(0, end + 1));
     const prefixTime = Date.now() - start;
+    const whole = new Stepper({ ...context, out: join(out, 'whole') });
+    const once = await whole.advance(lines);
+    const closed = await whole.close();
     try {
       deepStrictEqual(batch.status, 0, batch.stderr);
       deepStrictEqual(stepped.status, 0, stepped.stderr);
       deepStrictEqual(stepped.results.length, batch.results.length);
       stepped.results.forEach((result, index) => deepStrictEqual(result, batch.results[index], `check ${index}`));
       deepStrictEqual(stepped.findings.map(findingKey), batch.findings.map(findingKey));
+      deepStrictEqual(closed.status, 0, closed.stderr);
+      deepStrictEqual(once.result, batch.results.at(-1), 'one advance over every check gives the last check');
+      deepStrictEqual(once.findings.map(findingKey), batch.findings.map(findingKey), 'one advance over every check gives every finding');
       console.log(`step_test: ${file}: ${stepped.results.length} checks and ${stepped.findings.length} findings as in batch mode;`
         + ` stepping ${stepTime} ms, batch ${batchTime} ms, every prefix replayed ${prefixTime} ms`);
     } catch (error) {
