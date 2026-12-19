@@ -4,8 +4,8 @@ enum {
     default_page_size = 10,
     pager_width = 320,
     pager_thirds = 3,
-    icon_back = 3,
-    icon_forward = 4
+    icon_back = 2,
+    icon_forward = 3
 };
 
 static uint32_t page_size(SdkNode node) {

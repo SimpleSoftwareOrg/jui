@@ -74,8 +74,9 @@ Also needed: package dispatch of `constrain` and `event`, names for package cata
 share sheet, Linux save dialog), Shift and Ctrl on key and press events (multi-sort, range selection), and the arrow icons
 (`arrowUpward`, `arrowDownward`) for sort marks and trends.
 
-## Scenarios ready to switch on
+## Scenarios
 
-`catalogs/table/scenarios/` holds the grid (windowed rows, sort cycling, keyboard, the visible-range action), the pager and the
-Descriptions/Statistic scenarios. They are not under `scenarios/` because package components are not reachable by name yet; moving them
-there (and writing their goldens with `UPDATE=1`) turns them on.
+`scenarios/packages/table.jsonl` runs now (the runner registers the native package): a DataGrid header with a pinned column and the
+selection column, a pager and an order's Descriptions with a Statistic, as goldens. `catalogs/table/scenarios/` holds the scenarios that
+wait for the stubs: the grid (100,000 windowed rows, sort cycling, keyboard, the visible-range action), the pager's page label and
+actions, and the Statistic's figure; moving them under `scenarios/packages/` (and writing their goldens with `UPDATE=1`) turns them on.

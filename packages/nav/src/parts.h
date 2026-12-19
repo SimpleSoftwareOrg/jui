@@ -10,8 +10,8 @@ enum {
     nav_halves = 2,
     nav_rail_width = 80,
     nav_drawer_width = 256,
-    nav_icon_chevron = 4,
-    nav_icon_check = 9,
+    nav_icon_chevron = 3,
+    nav_icon_check = 8,
     nav_icon_count = 59,
     nav_hidden = 65535
 };

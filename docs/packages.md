@@ -117,6 +117,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 
 ## Package scenarios
 
-A package's scenarios wait in `catalogs/<name>/scenarios/` until the core resolves its component names and calls its `event`; moving
-them under `scenarios/` turns them on (their goldens are written then, with `UPDATE=1`). Each package's stubs for SDK calls that do not
+The scenario runner registers native packages (`tools/scenario/src/packages.c`), so what a package draws without its stubs runs as
+`scenarios/packages/<name>.jsonl`. Scenarios that need a stubbed SDK call wait in `catalogs/<name>/scenarios/`; moving them under
+`scenarios/packages/` turns them on (their goldens are written then, with `UPDATE=1`). Each package's stubs for SDK calls that do not
 exist yet are in one file, `packages/<name>/src/sdk_next.c`, each named after the call it stands for (see the catalog's spec).

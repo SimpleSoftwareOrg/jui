@@ -3,12 +3,25 @@
 #include <string.h>
 
 #include "packages/nav/nav.h"
+#include "packages/table/table.h"
 
-static const char nav_id[] = "io.github.simplesoftwareorg.jui.nav.v1";
+typedef struct {
+    const char *name;
+    const SdkPackage *(*package)(void);
+} NativePackage;
+
+static const NativePackage natives[] = {
+    {"io.github.simplesoftwareorg.jui.nav.v1", nav_package},
+    {"io.github.simplesoftwareorg.jui.table.v1", table_package},
+};
 
 static const SdkPackage *native_package(JuiBytes name) {
-    bool nav = name.length == sizeof nav_id - 1 && memcmp(name.bytes, nav_id, name.length) == 0;
-    return nav ? nav_package() : 0;
+    for (uint32_t i = 0; i < sizeof natives / sizeof natives[0]; i++) {
+        if (name.length == strlen(natives[i].name) && memcmp(name.bytes, natives[i].name, name.length) == 0) {
+            return natives[i].package();
+        }
+    }
+    return 0;
 }
 
 void packages_load(JuiEngine *engine) {
