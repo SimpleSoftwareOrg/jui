@@ -44,17 +44,27 @@ static void write_image(const char *directory, const char *title, const uint8_t 
     fclose(file);
 }
 
+#ifdef JUI_VULKAN_SC
+static const bool renderer_grows = false;
+#else
+static const bool renderer_grows = true;
+#endif
+
+static bool start_resized(struct render_surface surface, uint32_t shrink) {
+    uint32_t start = renderer_grows ? shrink : 1;
+    struct vulkan_renderer_config config = {surface.width / start, surface.height / start, scenes_instance_capacity, scenes_atlas_size,
+                                            getenv("JUI_NO_VALIDATION") == NULL, false};
+    struct render_area whole = {0, 0, scenes_atlas_size, scenes_atlas_size};
+    return vulkan_renderer_start(&config) && vulkan_renderer_atlas(scenes_atlas(), &whole) &&
+           vulkan_renderer_resize(surface.width / shrink, surface.height / shrink) && vulkan_renderer_resize(surface.width, surface.height);
+}
+
 static bool draw_scene(uint32_t name, const char *directory, struct vulkan_renderer_report *total) {
     struct render_surface surface = scenes_surface(name);
     struct render_list list;
     render_list_reset(&list, storage, scenes_instance_capacity, &surface);
-    uint32_t shrink = name % 2 + 1;
-    struct vulkan_renderer_config config = {surface.width / shrink, surface.height / shrink, scenes_instance_capacity, scenes_atlas_size,
-                                            getenv("JUI_NO_VALIDATION") == NULL, false};
-    struct render_area whole = {0, 0, scenes_atlas_size, scenes_atlas_size};
     struct raster_rows rows = {expected, surface.width, 0, surface.height};
-    bool drawn = scenes_build(name, &list) && vulkan_renderer_start(&config) && vulkan_renderer_atlas(scenes_atlas(), &whole) &&
-                 vulkan_renderer_resize(surface.width, surface.height) && vulkan_renderer_draw(&list);
+    bool drawn = scenes_build(name, &list) && start_resized(surface, name % 2 + 1) && vulkan_renderer_draw(&list);
     raster_rows(&list, scenes_atlas(), &rows);
     struct golden_difference difference = drawn ? compare(vulkan_renderer_pixels(), (size_t)surface.width * surface.height) : (struct golden_difference){0, 255};
     if (drawn && directory != NULL) {

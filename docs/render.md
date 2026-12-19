@@ -30,8 +30,10 @@ atlas. `vulkan_renderer_atlas(atlas, area)` does the same from a CPU atlas. Tile
 (`vulkan_staging_bytes`); a tile larger than the ring goes in bands of rows, and when the ring or the 64-copy list is full the
 pending copies are submitted at once. The next `vulkan_renderer_draw` records the rest. The first upload clears the atlas on the GPU.
 
-`vulkan_renderer_resize(width, height)` changes the target size in place: it waits for the device, then rebuilds only the colour
-target, its framebuffer, the readback buffer and the viewport; the instance, device, pipeline, atlas and staging ring stay, and so do
-the uploaded tiles. `report.device_bytes` counts every allocation since start, so it grows with each resize. `config.hardware` lets
+`vulkan_renderer_resize(width, height)` changes the drawn size in place. The target, framebuffer and readback buffer keep the
+largest size so far: a size that fits only rewrites the viewport (render area, scissor and readback follow `config`), and a larger
+one waits for the device and rebuilds those three at the larger size; the instance, device, pipeline, atlas (with its tiles) and
+staging ring stay. Vulkan SC has no `vkFreeMemory`, so there it refuses to grow past the start size: start at the largest size the
+window can take. `report.device_bytes` counts every allocation since start, so it grows with each rebuild. `config.hardware` lets
 `vulkan_renderer_start` pick a non-CPU device (a phone's GPU); left false, which every Linux caller and every test does, only a CPU
 device (lavapipe) is picked. The renderer draws to an offscreen target and reads it back; it has no swapchain yet.

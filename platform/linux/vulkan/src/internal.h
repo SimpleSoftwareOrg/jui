@@ -66,6 +66,8 @@ struct vulkan_state {
     VkBufferImageCopy uploads[vulkan_upload_limit];
     uint32_t upload_count;
     VkDeviceSize staging_used;
+    uint32_t target_width;
+    uint32_t target_height;
     bool atlas_ready;
     bool failed;
     struct vulkan_renderer_report report;
