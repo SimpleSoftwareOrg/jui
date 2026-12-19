@@ -20,6 +20,7 @@ enum {
 static _Alignas(8) uint8_t steps[steps_capacity];
 static Applied applied;
 static uint32_t run_options;
+static bool stepping;
 
 static uint32_t read_word(const uint8_t *bytes) {
     uint32_t word = 0;
@@ -82,9 +83,13 @@ static bool run_check(const Check *check) {
     session_frame();
     JuiEngine *engine = session_engine();
     int written = snprintf(path, sizeof path, "%s/check-%u.txt", check->directory, check->index);
-    FILE *file = written > 0 && (size_t)written < sizeof path ? fopen(path, "w") : 0;
+    FILE *file = stepping ? stdout : written > 0 && (size_t)written < sizeof path ? fopen(path, "w") : 0;
     bool done = file != 0 && runner_dump(file, engine, &applied, check->paths);
-    done = file != 0 && fclose(file) == 0 && done;
+    if (stepping) {
+        done = fprintf(stdout, "checked %u\n", check->index) > 0 && fflush(stdout) == 0 && done;
+    } else {
+        done = file != 0 && fclose(file) == 0 && done;
+    }
     jui_engine_outbox_clear(engine);
     memset(&applied, 0, sizeof applied);
     if (!done || (check->flags & check_raster) == 0) {
@@ -138,15 +143,45 @@ static bool run_steps(const char *directory, uint32_t length) {
     return done;
 }
 
+static bool read_exactly(uint8_t *into, uint32_t length) {
+    return length == 0 || fread(into, 1, length, stdin) == length;
+}
+
+static uint32_t step_stdin(const char *directory) {
+    uint32_t length = 0;
+    bool done = true;
+    while (done && length + step_header_bytes <= sizeof steps && read_exactly(steps + length, step_header_bytes)) {
+        uint32_t tag = read_word(steps + length);
+        uint32_t size = read_word(steps + length + sizeof(uint32_t));
+        uint32_t padded = (size + step_align - 1) / step_align * step_align;
+        uint32_t start = length + step_header_bytes;
+        done = padded <= sizeof steps - start && read_exactly(steps + start, padded);
+        JuiBytes payload = {steps + start, done ? size : 0};
+        done = done && run_step(directory, tag, payload);
+        length = done ? start + padded : 0;
+    }
+    return done && feof(stdin) ? length : 0;
+}
+
+static uint32_t load_steps(const char *path, const char *directory) {
+    stepping = strcmp(path, "-") == 0;
+    if (!stepping) {
+        return runner_load(path, steps, sizeof steps);
+    }
+    runner_found_echo(stdout);
+    return step_stdin(directory);
+}
+
 int main(int count, char **arguments) {
     if (count != argument_count) {
-        return fputs("usage: runner STEPS OUT THEME MODE DENSITY\n", stderr) >= 0 ? EXIT_FAILURE : EXIT_FAILURE;
+        return fputs("usage: runner STEPS|- OUT THEME MODE DENSITY\n", stderr) >= 0 ? EXIT_FAILURE : EXIT_FAILURE;
     }
-    uint32_t length = runner_load(arguments[argument_steps], steps, sizeof steps);
     Theme theme = {runner_number(arguments[argument_theme]), runner_number(arguments[argument_mode]), runner_number(arguments[argument_density])};
     bool themed = runner_fonts() && session_theme(&theme);
     session_start(&theme);
-    bool done = length > 0 && themed && runner_found_open(arguments[argument_out]) && run_steps(arguments[argument_out], length);
+    bool opened = themed && runner_found_open(arguments[argument_out]);
+    uint32_t length = opened ? load_steps(arguments[argument_steps], arguments[argument_out]) : 0;
+    bool done = length > 0 && (stepping || run_steps(arguments[argument_out], length));
     JuiBytes recorded = {steps, length};
     done = runner_found_close() && done && session_verify(recorded, arguments[argument_out]);
     return done ? EXIT_SUCCESS : EXIT_FAILURE;

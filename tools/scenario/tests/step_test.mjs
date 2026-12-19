@@ -1,0 +1,80 @@
+// RUNNER=... node tools/scenario/tests/step_test.mjs OUT SCENARIO.jsonl...: the runner's stepping mode (stepper.mjs) against batch mode.
+// Each scenario gets an `expect` after every input line once the agent has started. Batch mode plays the whole scenario once; stepping
+// sends it one check at a time to one runner process. Every check's facts and the findings must be the same. Prints the time both took
+// and the time of replaying each prefix in batch mode, which is what the explorer does without stepping.
+import { deepStrictEqual } from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadTable } from '../js/records.mjs';
+import { loadCatalogs } from '../js/catalogs.mjs';
+import { matrixIds, play } from '../explore/play.mjs';
+import { Stepper } from '../explore/stepper.mjs';
+
+const root = join(import.meta.dirname, '../../..');
+
+function expanded(file) {
+  const lines = readFileSync(file, 'utf8').split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line));
+  const started = lines.findIndex((line) => line.agent !== undefined);
+  const result = [];
+  lines.forEach((line, index) => {
+    if (line.expect !== undefined && result.at(-1)?.expect !== undefined) return;
+    result.push(line);
+    if (index >= started && line.expect === undefined && line.scenario === undefined) result.push({ expect: {} });
+  });
+  return result;
+}
+
+const findingKey = (finding) => `${finding.rule} ${finding.slot} ${finding.item} ${finding.frame} ${finding.detail}`;
+
+async function stepThrough(context, lines) {
+  const stepper = new Stepper(context);
+  const results = [];
+  const findings = [];
+  for (let index = 1; index < lines.length; index += 1) {
+    if (lines[index].expect === undefined) continue;
+    const facts = await stepper.advance(lines.slice(0, index + 1));
+    results.push(facts.result);
+    findings.push(...facts.findings);
+  }
+  const { status, stderr } = await stepper.close();
+  return { status, stderr, results, findings };
+}
+
+async function main() {
+  const [out, ...files] = process.argv.slice(2);
+  const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
+  let failed = 0;
+  for (const file of files) {
+    const lines = expanded(file);
+    const header = lines[0].scenario;
+    const context = { table, runner: process.env.RUNNER, ids: matrixIds(root, header.matrix?.[0] ?? 'ant-light-comfortable') };
+    let start = Date.now();
+    const batch = play({ ...context, out: join(out, 'batch') }, lines);
+    const batchTime = Date.now() - start;
+    start = Date.now();
+    const stepped = await stepThrough({ ...context, out: join(out, 'step') }, lines);
+    const stepTime = Date.now() - start;
+    start = Date.now();
+    const ends = lines.map((line, index) => (line.expect !== undefined ? index : -1)).filter((index) => index > 0);
+    for (const end of ends) play({ ...context, out: join(out, 'prefix') }, lines.slice(0, end + 1));
+    const prefixTime = Date.now() - start;
+    try {
+      deepStrictEqual(batch.status, 0, batch.stderr);
+      deepStrictEqual(stepped.status, 0, stepped.stderr);
+      deepStrictEqual(stepped.results.length, batch.results.length);
+      stepped.results.forEach((result, index) => deepStrictEqual(result, batch.results[index], `check ${index}`));
+      deepStrictEqual(stepped.findings.map(findingKey), batch.findings.map(findingKey));
+      console.log(`step_test: ${file}: ${stepped.results.length} checks and ${stepped.findings.length} findings as in batch mode;`
+        + ` stepping ${stepTime} ms, batch ${batchTime} ms, every prefix replayed ${prefixTime} ms`);
+    } catch (error) {
+      failed += 1;
+      console.log(`step_test: ${file}: FAIL ${error.message.split('\n')[0]}`);
+    }
+  }
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

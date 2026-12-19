@@ -362,6 +362,18 @@ RUNNER=... node tools/scenario/explore/explore.mjs --start gallery --seed 7 --se
 down to 5) and that two runs with one seed take the same steps. The `explore` workflow (`.github/workflows/explore.yml`) runs the
 explorer by hand only (`workflow_dispatch`: seconds, seed, screens, pointer) and uploads the findings and reports as an artifact.
 
+**Stepping mode.** With `-` for the steps file (`runner - OUT THEME MODE DENSITY`), the runner reads steps on stdin. At each check step
+it writes the facts on stdout, then `checked N`:
+
+- the `found` lines of the frames since the last check, as in `invariants.txt`;
+- the check dump, as in `check-N.txt`.
+
+Images and `replay.log` still go to OUT, and the replay is verified when stdin ends. `tools/scenario/explore/stepper.mjs` drives it:
+`advance(lines)` takes the scenario so far, ending in an `expect` line, sends only the steps after the last check it sent, and returns
+that check's facts. One process can then play a whole exploration, and a choice can read the state the last input left (#279, shared
+with the LLM agent of #280); the batch explorer instead replays each prefix. `tests/step_test.mjs` checks that stepping gives every
+check and finding of batch mode.
+
 ## The demo agent
 
 [`demo/agent`](../demo/agent) is a small A2UI agent with these screens: `till` (product tiles, cart lines, total, Clear and Pay, modelled

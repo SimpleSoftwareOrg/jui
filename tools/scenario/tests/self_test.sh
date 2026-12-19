@@ -6,7 +6,8 @@
 # cuts at 200 % text breaks the text scale relation; a saved session (a scenario's replay ring plus its JSON header) converts to a scenario
 # with the same frame digests, and one wrong digest is reported as a replay gap at that frame; the explorer's shrinker cuts a planted
 # failure with noise around it to the lines that still fail, and the same seed gives the same steps; ring_check (#276) replays the saved session
-# with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has.
+# with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has;
+# the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -115,5 +116,7 @@ for run in one two; do
 done
 cmp -s "$explore/one.trace" "$explore/two.trace" || broken "the same seed and generator version give other steps"
 [ "$(wc -l < "$explore/one.trace")" = 25 ] || broken "the explorer did not take 25 steps"
+node "$root/tools/scenario/tests/step_test.mjs" "$explore/step" "$root/scenarios/found/one_line-textfield-2.jsonl" \
+  "$root/scenarios/demo/till.jsonl" > "$explore/step.report" 2>&1 || { cat "$explore/step.report" >&2; broken "the runner's stepping mode differs from batch mode"; }
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
 echo "self_test: ok"

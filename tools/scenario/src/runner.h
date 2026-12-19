@@ -65,6 +65,7 @@ void session_packages(void);
 void session_settle(void);
 bool runner_found_open(const char *directory);
 void runner_found(const Invariants *checks, const JuiEngine *engine);
+void runner_found_echo(FILE *stream);
 bool runner_found_close(void);
 bool session_verify(JuiBytes steps, const char *directory);
 bool runner_hex(FILE *file, const uint8_t *bytes, uint32_t length);
