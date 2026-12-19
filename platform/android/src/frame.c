@@ -58,6 +58,7 @@ static void give_fonts(void) {
     }
     frame.fonts_given = true;
     android_note("font chunks handed to the core, of", android_fonts_to_core(), android_chunk_count);
+    android_note("icon font handed to the core", android_icons_to_core() ? 1u : 0u, 0);
 }
 
 static bool text_changed(JuiBytes text) {

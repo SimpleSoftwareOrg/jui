@@ -106,6 +106,7 @@ void android_vulkan_stop(void);
 
 
 extern const struct android_chunk android_chunks[android_chunk_count];
+extern const struct android_chunk android_icons;
 bool android_cache_start(ANativeActivity *activity);
 bool android_chunk_load(const struct android_chunk *chunk, struct android_mapped *mapped);
 bool android_map_file(const char *path, struct android_mapped *mapped);
@@ -127,6 +128,8 @@ bool android_fonts_attach(struct text_atlas *atlas);
 const struct text_font *android_font_regular(void);
 const struct text_font *android_font_medium(void);
 uint32_t android_fonts_to_core(void);
+void android_icons_open(ANativeActivity *activity);
+bool android_icons_to_core(void);
 bool android_fonts_fallback_found(struct text_span text);
 bool android_fonts_fallback_to_core(void);
 uint32_t android_fonts_cover(struct text_atlas *atlas, struct text_span text, uint8_t *shown, uint32_t capacity);

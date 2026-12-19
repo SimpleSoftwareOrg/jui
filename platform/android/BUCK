@@ -11,6 +11,7 @@ c_android_so(
         "src/events.c",
         "src/fonts.c",
         "src/frame.c",
+        "src/icons.c",
         "src/ime.c",
         "src/insets.c",
         "src/matcher.c",
@@ -64,5 +65,6 @@ c_apk(
     ],
     java_packages = ["dev.jui.platform"],
     soft_input_mode = "adjustResize",
+    assets = ["icons-material-6e926fee7258.ttf"],
     permissions = ["INTERNET"],
 )
