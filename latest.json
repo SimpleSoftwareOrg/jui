@@ -1,14 +1,14 @@
 {
-  "commit": "34f8f02c19c94b5444fef9aad11f530a64caa6d0",
+  "commit": "ae54d9102e088497e8e2de893f92d406800c2636",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
       "owned_ram_bytes": 663494,
-      "file_bytes": 611400,
-      "stripped_bytes": 508960,
-      "gz_bytes": 256469,
-      "br_bytes": 213935,
+      "file_bytes": 611576,
+      "stripped_bytes": 509136,
+      "gz_bytes": 256630,
+      "br_bytes": 213787,
       "apk_bytes": 651625,
       "cpu_fallback_owned_ram_bytes": 987078
     },
@@ -224,20 +224,20 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:wasm",
       "owned_ram_bytes": 894666,
-      "file_bytes": 1200240,
-      "stripped_bytes": 1186486,
-      "gz_bytes": 123775,
-      "br_bytes": 102608,
+      "file_bytes": 1200495,
+      "stripped_bytes": 1186741,
+      "gz_bytes": 124001,
+      "br_bytes": 102905,
       "linear_memory_bytes": 983040,
       "js_bytes": 37262,
       "js_gz_bytes": 15309,
-      "total_gz_bytes": 139084
+      "total_gz_bytes": 139310
     },
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 5700,
-      "frame_us_max": 5800
+      "frame_us_median": 2500,
+      "frame_us_max": 8000
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
