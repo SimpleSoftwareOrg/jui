@@ -283,16 +283,19 @@ static void catalogs_are_added_later(ctest_t *test) {
     static const ProtocolCatalog *const other[] = {&protocol_catalog_nav, &protocol_catalog_basic};
     harness_open(&protocol, true, first, 1);
     harness_reset(&capture);
-    harness_run(&protocol, SURFACE(NAV) END, 0, &capture);
+    harness_run(&protocol, CREATE("b", BASIC) SURFACE(NAV) END, 0, &capture);
     CHECK(test, capture_has(&capture, "CATALOG_NOT_FOUND"));
+    CHECK(test, described("create 0 0 0 'b' '" BASIC "'"));
     CHECK_EQ_U64(test, protocol_add_catalogs(&protocol, other, 2), records_code_catalog_error);
     CHECK_EQ_U64(test, protocol_add_catalogs(&protocol, twice, 3), records_code_catalog_error);
     CHECK_EQ_U64(test, protocol_add_catalogs(&protocol, later, 2), 0);
     CHECK_EQ_U64(test, protocol_add_catalogs(&protocol, later, 1), records_code_catalog_error);
+    CHECK_EQ_U64(test, protocol_add_catalogs(&protocol, protocol_catalog_known, protocol_catalog_known_count), 0);
     harness_reset(&capture);
-    harness_run(&protocol, SURFACE(NAV) END, 0, &capture);
+    harness_run(&protocol, SURFACE(NAV) END CREATE("e", EDIT), 0, &capture);
     CHECK_EQ_U64(test, capture.json_used, 0);
-    CHECK(test, described("create 0 1 0 's' '" NAV "'"));
+    CHECK(test, described("create 1 1 0 's' '" NAV "'"));
+    CHECK(test, described("create 2 2 0 'e' '" EDIT "'"));
 }
 
 CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known},

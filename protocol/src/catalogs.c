@@ -189,7 +189,7 @@ static bool named_earlier(const ProtocolCatalog *const *catalogs, uint32_t index
 }
 
 static bool extends_held(const ProtocolCatalogs *held, const ProtocolCatalog *const *catalogs, uint32_t count) {
-    bool fits = catalogs != NULL && count >= held->configured_count && count <= records_cap_catalog;
+    bool fits = catalogs != NULL && count >= held->configured_count;
     for (uint32_t i = 0; fits && i < held->configured_count; i++) {
         fits = catalogs[i] == held->configured[i];
     }
@@ -201,12 +201,11 @@ static bool extends_held(const ProtocolCatalogs *held, const ProtocolCatalog *co
 
 uint32_t protocol_add_catalogs(Protocol *protocol, const ProtocolCatalog *const *catalogs, uint32_t count) {
     ProtocolCatalogs *held = &protocol->catalogs;
-    bool settled = held->count == held->configured_count && protocol_idle(protocol);
+    bool settled = held->configured_count > 0 && protocol_idle(protocol);
     if (!settled || !extends_held(held, catalogs, count)) {
         return records_code_catalog_error;
     }
     held->configured = catalogs;
     held->configured_count = count;
-    held->count = count;
     return 0;
 }

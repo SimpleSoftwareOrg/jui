@@ -432,8 +432,10 @@ identifier character (no Unicode tables). The protocol registers the basic catal
 host adds catalogs after `protocol_open` with `protocol_add_catalogs(protocol, catalogs, count)` (A2UI's `addCatalog`): `catalogs`
 is the whole new list in caller storage, the held list first and unchanged, the added tables after it. It returns 0, or
 `records_code_catalog_error` and changes nothing when the list does not extend the held one, an added id is already held or
-repeats, the list passes `records_cap_catalog`, a message is half read, or no catalog was configured (a protocol without
-catalogs checks none). An added catalog is usable from the next message on, by every surface whose protocol version it has.
+repeats, a message is half read, or no catalog was configured (a protocol without catalogs checks none). Registering is not taking
+a slot: the slots the connection already assigned stay as they are, an added catalog takes the next slot when a message first
+names it, and the list may be longer than `records_cap_catalog`, which caps the catalogs one connection names. An added catalog
+is usable from the next message on, by every surface whose protocol version it has.
 
 The JUI package catalogs have tables too, generated the same way from `catalogs/<name>/catalog.json`: `protocol/catalogs/nav.c`,
 `overlay.c` and `table.c`, with the package layout, each its own library (`//protocol/catalogs:nav`, `:overlay`, `:table`), each with the SHA-256 hash of
