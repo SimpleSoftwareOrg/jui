@@ -121,4 +121,6 @@ void app_input(struct app_state *app, const struct wayland_input *input) {
 void app_viewport(struct app_state *app) {
     uint32_t length = linux_input_viewport(&app->input, &app->size, app_title_height * app_subpixel, app->now);
     client_input(linux_input_records(&app->input), length);
+    length = linux_input_preferences(&app->input, app->options.mode, app->now);
+    client_input(linux_input_records(&app->input), length);
 }

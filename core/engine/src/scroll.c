@@ -40,6 +40,10 @@ static bool ios_profile(const JuiEngine *engine) {
     return engine->preferences_record.scroll == records_scroll_ios;
 }
 
+static bool desktop_profile(const JuiEngine *engine) {
+    return engine->preferences_record.scroll == records_scroll_desktop;
+}
+
 static bool reduced(const JuiEngine *engine) {
     return engine->preferences_record.motion == records_motion_reduced;
 }
@@ -204,7 +208,7 @@ static void fling_ios(JuiEngine *engine, bool dragged) {
 bool scroll_release(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
     bool dragged = drag->dragging;
-    drag->gliding = dragged && !reduced(engine) && drag->velocity >= glide_min_speed;
+    drag->gliding = dragged && !reduced(engine) && !desktop_profile(engine) && drag->velocity >= glide_min_speed;
     if (ios_profile(engine)) {
         fling_ios(engine, dragged);
     }

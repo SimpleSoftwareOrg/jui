@@ -1,0 +1,32 @@
+{"scenario": {"title": "Desktop scroll profile (preferences scroll desktop; web hosts with a fine primary pointer, Linux): a drag past the top is clamped with no rubber band, a fast drag stops where it is released (no fling), and the wheel moves at once with no glide; fixed time steps", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [240, 160]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"name": "Item 0"}, {"name": "Item 1"}, {"name": "Item 2"}, {"name": "Item 3"}, {"name": "Item 4"}, {"name": "Item 5"}, {"name": "Item 6"}, {"name": "Item 7"}, {"name": "Item 8"}, {"name": "Item 9"}, {"name": "Item 10"}, {"name": "Item 11"}, {"name": "Item 12"}, {"name": "Item 13"}, {"name": "Item 14"}, {"name": "Item 15"}, {"name": "Item 16"}, {"name": "Item 17"}, {"name": "Item 18"}, {"name": "Item 19"}, {"name": "Item 20"}, {"name": "Item 21"}, {"name": "Item 22"}, {"name": "Item 23"}, {"name": "Item 24"}, {"name": "Item 25"}, {"name": "Item 26"}, {"name": "Item 27"}, {"name": "Item 28"}, {"name": "Item 29"}, {"name": "Item 30"}, {"name": "Item 31"}, {"name": "Item 32"}, {"name": "Item 33"}, {"name": "Item 34"}, {"name": "Item 35"}, {"name": "Item 36"}, {"name": "Item 37"}, {"name": "Item 38"}, {"name": "Item 39"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/items", "componentId": "row"}}, {"id": "row", "component": "Button", "variant": "borderless", "child": "label", "action": {"event": {"name": "pick", "context": {"index": {"@call": "@index"}}}}}, {"id": "label", "component": "Text", "text": {"@path": "name"}}]}}
+{"preferences": {"scroll": "desktop"}}
+{"expect": {"golden": "top"}}
+{"pointer": ["down", 100, 40], "time": 2000000}
+{"pointer": ["move", 100, 52], "time": 2008000}
+{"pointer": ["move", 100, 140], "time": 2016000}
+{"pointer": ["move", 100, 140], "time": 2032000}
+{"expect": {"golden": "pulled", "actions": []}}
+{"pointer": ["up", 100, 140], "time": 2040000}
+{"frame": 1766000001056, "time": 2056000}
+{"frame": 1766000001120, "time": 2120000}
+{"expect": {"golden": "top", "actions": []}}
+{"pointer": ["down", 100, 140], "time": 3000000}
+{"pointer": ["move", 100, 120], "time": 3008000}
+{"pointer": ["move", 100, 60], "time": 3016000}
+{"pointer": ["up", 100, 60], "time": 3024000}
+{"frame": 1766000002040, "time": 3040000}
+{"expect": {"golden": "released", "actions": []}}
+{"frame": 1766000002100, "time": 3100000}
+{"frame": 1766000002300, "time": 3300000}
+{"frame": 1766000002800, "time": 3800000}
+{"expect": {"golden": "released", "actions": []}}
+{"scroll": [100, 80, 40]}
+{"expect": {"golden": "wheeled"}}
+{"frame": 1766000003000, "time": 4000000}
+{"frame": 1766000003500, "time": 4500000}
+{"expect": {"golden": "wheeled"}}
