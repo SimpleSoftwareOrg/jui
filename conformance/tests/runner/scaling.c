@@ -22,6 +22,7 @@ typedef struct {
 static Payload payload;
 static uint64_t samples[timed_runs];
 static const char marker[] = "{i}";
+static const char digit_chars[] = "0123456789";
 static const uint8_t newline[] = "\n";
 
 static void put(const char *text, uint32_t length) {
@@ -38,7 +39,7 @@ static void put_number(uint32_t value) {
     uint32_t start = digit_room;
     do {
         start--;
-        digits[start] = (char)('0' + value % decimal_base);
+        digits[start] = digit_chars[value % decimal_base];
         value /= decimal_base;
     } while (value > 0 && start > 0);
     put(digits + start, digit_room - start);
@@ -47,7 +48,7 @@ static void put_number(uint32_t value) {
 static void put_copy(const char *text, uint32_t index) {
     const char *found = strstr(text, marker);
     while (found != NULL) {
-        put(text, (uint32_t)(found - text));
+        put(text, (strlen(text) - strlen(found)) & UINT32_MAX);
         put_number(index);
         text = found + sizeof marker - 1;
         found = strstr(text, marker);
