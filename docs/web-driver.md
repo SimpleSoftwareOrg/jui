@@ -212,7 +212,10 @@ The gallery (#125) opens through `index.html?core=...&protocol=protocol.wasm&str
 agent's A2UI JSONL, and each action the render core sends is turned into A2UI `action` JSON by the protocol wasm and POSTed to `actions`;
 the response body is fed back as more messages. When the page has a package release (`packages`, by default `catalogs/manifest.json`
 beside the page), both requests carry the renderer's capabilities: the query parameter `a2uiRendererCapabilities` holds the A2UI v1.0
-object `{"1.0": {"supportedCatalogIds": [...]}}` with the release's `supportedCatalogIds` (Basic and each package's catalog). A query
+object `{"1.0": {"supportedCatalogIds": [...]}}` with the release's `supportedCatalogIds` (Basic and each package's catalog). With the
+protocol wasm loaded, the rest of the object is the wasm's own `proto_capabilities()` line ([limits.md](limits.md#advertising-the-caps)):
+the caps (`org_simplesoftware_jui_limits`), `org_simplesoftware_jui_window` and the Basic extension properties
+(`org_simplesoftware_jui_basic`), so an agent sees the extensions the web page takes. A query
 parameter rather than a header keeps the stream a simple cross-origin request (no preflight). The demo site ([`site/`](../site/build.sh)) runs the demo agent in the page and
 hands each of its answers to the protocol worker as a `blob:` URL (`{type: 'stream', url, tag}`, one at a time, the next after `streamed`);
 a query would break a `blob:` URL, so the site passes `packages` a copy of the manifest without `supportedCatalogIds` (nothing is
