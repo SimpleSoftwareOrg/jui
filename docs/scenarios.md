@@ -162,7 +162,9 @@ Material, light and dark, normal and high contrast:
 - **States look distinct.** For button, primary button, borderless button, field, checkbox off and on, and the selection box, every pair of
   base, hover, pressed, focused and disabled must differ: a focus outline, or a fill or border at least 8 of 255 apart in some channel
   after compositing over the page. Pressed counts only for controls that are pressed (not the field, which takes focus). Selected is the
-  selection box against a borderless item, and checked is checkbox on against off.
+  selection box against a borderless item, and checked is checkbox on against off. Where the theme's press effect is the ripple
+  (Material, #335), a Button's pressed look is its pressed box with the fully grown ripple over it: the label colour at the theme's
+  `press_opacity`, as `sdk_feedback` draws it while the press is held. The checkbox and the selection box draw no ripple yet (#382).
 - **Focus is visible.** The focus outline is at least 3:1 against the page background it sits on (WCAG 2.4.13).
 - **Text meets AA.** Each text style on each box it is drawn on, in each of that box's states: 4.5:1, or 3:1 for large text (24 px, or
   19 px strong). Disabled text is exempt. Placeholder text is judged as text: WCAG has no exemption for it, and in an empty field it is

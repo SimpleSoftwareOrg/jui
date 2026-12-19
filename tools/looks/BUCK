@@ -4,6 +4,7 @@ c_test(
     name = "looks_test",
     srcs = ["looks_test.c"],
     deps = [
+        "//core/frame:frame",
         "//core/host:host",
         "//core/host:text",
         "//core/host:tokens",

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/frame/motion.h"
 #include "core/host/host.h"
 #include "ctest/ctest.h"
 #include "render/paint/src/internal.h"
@@ -51,6 +52,7 @@ typedef struct {
     uint32_t box;
     bool presses;
     uint32_t label;
+    bool ripples;
 } Control;
 
 typedef struct {
@@ -73,13 +75,13 @@ static const char *const state_names[state_count] = {"base", "hover", "pressed",
 static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error"};
 
 static const Control controls[] = {
-    {"button", sdk_box_button, true, sdk_style_body},
-    {"button_primary", sdk_box_button_primary, true, sdk_style_inverse},
-    {"button_borderless", sdk_box_button_borderless, true, sdk_style_body},
-    {"field", sdk_box_field, false, sdk_style_body},
-    {"check_off", sdk_box_check_off, true, sdk_style_body},
-    {"check_on", sdk_box_check_on, true, sdk_style_body},
-    {"selection", sdk_box_selection, true, sdk_style_body},
+    {"button", sdk_box_button, true, sdk_style_body, true},
+    {"button_primary", sdk_box_button_primary, true, sdk_style_inverse, true},
+    {"button_borderless", sdk_box_button_borderless, true, sdk_style_body, true},
+    {"field", sdk_box_field, false, sdk_style_body, false},
+    {"check_off", sdk_box_check_off, true, sdk_style_body, false},
+    {"check_on", sdk_box_check_on, true, sdk_style_body, false},
+    {"selection", sdk_box_selection, true, sdk_style_body, false},
 };
 
 static const Ground grounds[] = {
@@ -94,7 +96,8 @@ static const Ground grounds[] = {
 
 static Known known[known_cap] = {
     {"material dark high selection: hover looks like base", 381, false},
-    {"material *: pressed looks like hover", 382, false},
+    {"material * check_on: pressed looks like hover", 382, false},
+    {"material * selection: pressed looks like hover", 382, false},
     {"ant * high button_primary: * looks like base", 384, false},
     {"ant * high check_on: * looks like base", 384, false},
     {"ant * focus ring: *", 385, false},
@@ -182,6 +185,18 @@ static Look look_of(uint32_t box, uint32_t variants, uint32_t label) {
     return look;
 }
 
+static Look rippled(Look look, uint32_t label) {
+    if (jui_host_token(sdk_token_press_effect) != jui_effect_ripple) {
+        return look;
+    }
+    struct render_colour ink = paint_colour(label == sdk_style_inverse ? sdk_token_color_text_inverse : sdk_token_color_text);
+    ink.alpha = paint_rgba(ink.alpha * jui_host_token(sdk_token_press_opacity) / jui_feedback_byte).alpha;
+    bool borderless = memcmp(&look.border, &look.fill, sizeof look.fill) == 0;
+    look.fill = over(ink, look.fill);
+    look.border = borderless ? look.fill : look.border;
+    return look;
+}
+
 static double step_between(Shade one, Shade other) {
     double red = one.red > other.red ? one.red - other.red : other.red - one.red;
     double green = one.green > other.green ? one.green - other.green : other.green - one.green;
@@ -248,6 +263,7 @@ static void states_differ(ctest_t *test, const char *where, const Control *contr
     static Look looks[state_count];
     for (uint32_t state = 0; state < state_count; state++) {
         looks[state] = look_of(control->box, variants_of(state), control->label);
+        looks[state] = state == state_pressed && control->ripples ? rippled(looks[state], control->label) : looks[state];
     }
     for (uint32_t one = 0; one < state_count; one++) {
         for (uint32_t other = one + 1; other < state_count; other++) {
