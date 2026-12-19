@@ -408,6 +408,13 @@ def initial_message(initial):
     return to_json({"version": "1.0", "createSurface": body})
 
 
+DATA_NOT_APPLICABLE = {
+    "test_data_model_rejects_excessive_list_index":
+        "not applicable: 10,000 is the reference SDKs' own list index bound, not specification text (A2UI v1.0 states no bound); "
+        "JUI declares listIndex (docs/limits.md) and refuses past it with DATA_ERROR, the refusal the case's other steps expect",
+}
+
+
 def build_data_case(case):
     steps = []
     for step in case.get("steps", []):
@@ -879,8 +886,6 @@ def build_catalog_case(case, record, catalogs):
 
 VALUE_MODES = {"exact": "value_exact", "validity": "value_validity", "parts": "value_parts"}
 CHECK_FUNCTIONS = {"required", "regex", "length", "numeric", "email"}
-AGENT_ROUTING_REASON = ("the call names a function whose allowedCallers is agentOnly: JUI refuses the message carrying it with "
-                        "VALIDATION_FAILED when it arrives, where the specification accepts it and fails the call at evaluation")
 
 
 def value_error(error):
@@ -903,9 +908,6 @@ def evaluation_surface(case, catalogs):
 
 
 def build_evaluate_case(case, record, catalogs):
-    if "allowed_callers" in "".join(case.get("catalogPaths") or []):
-        record.update(status="notimpl", reason=AGENT_ROUTING_REASON)
-        return record
     call = {"@call": case["function"], "args": case.get("args") or {}}
     if "catalogId" in case:
         call["catalogId"] = case["catalogId"]
@@ -1158,6 +1160,9 @@ def build_case(suite, case, catalogs):
         record = build_common_type_case(case, record)
         if record["status"] == "run":
             record["catalogs"][0] = catalogs.basic("basic")
+        return record
+    if case.get("name") in DATA_NOT_APPLICABLE:
+        record.update(status="skip", reason=DATA_NOT_APPLICABLE[case["name"]])
         return record
     if action == "data_model":
         steps, reason = build_data_case(case)

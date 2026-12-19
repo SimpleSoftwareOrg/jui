@@ -219,6 +219,12 @@ list of them (`ChildList`, an array of component ids): Card's and Button's `chil
   A `children` array is streamed: each id is interned and appended to the open `children` record as it is read, so a static
   child list is not bound by the 256 ops of a compiled value. If the array turns out to hold anything but strings, the protocol
   rebuilds the ids read so far into a program and the array is sent as a `property`, as before.
+  The protocol bounds one location's ids only by `components`, `childReferences` and `messageRecordBytes`
+  ([limits.md](limits.md)); the scaling suite streams 4,000. The render core keeps all of a component's
+  locations in one field it merges in a buffer of `jui_payload_bytes` (8,192): a 9-byte head plus 4 bytes per id, so about
+  2,045 ids for a component with one location, fewer when it has several. Past that the core refuses the whole `children`
+  record (`jui_apply_full`) and keeps the location's previous list; it never truncates. The gap is known: the protocol does not
+  apply the core's smaller cap, so a list between the two caps passes the protocol and is refused by the core.
 
 **Topology comes from the `children` records.** The core, like the protocol's own topology, orphan and composition checks, takes
 a component's edges from its `children` records only, never by reading ids out of a property value: a property value is for
