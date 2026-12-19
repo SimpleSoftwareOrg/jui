@@ -86,8 +86,8 @@ static bool create_render_pass(void) {
 }
 
 static bool create_target(void) {
-    VkExtent3D extent = {vulkan.config.width, vulkan.config.height, 1};
-    if (!create_image(&vulkan.target, target_format, extent, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT) || !create_render_pass()) {
+    VkExtent3D extent = {vulkan.target_width, vulkan.target_height, 1};
+    if (!create_image(&vulkan.target, target_format, extent, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT)) {
         return false;
     }
     VkFramebufferCreateInfo info = {
@@ -95,8 +95,8 @@ static bool create_target(void) {
         .renderPass = vulkan.render_pass,
         .attachmentCount = 1,
         .pAttachments = &vulkan.target.view,
-        .width = vulkan.config.width,
-        .height = vulkan.config.height,
+        .width = vulkan.target_width,
+        .height = vulkan.target_height,
         .layers = 1,
     };
     return vulkan_check(vkCreateFramebuffer(vulkan.device, &info, NULL, &vulkan.framebuffer), "vkCreateFramebuffer");
@@ -180,33 +180,48 @@ static bool create_commands(void) {
            vulkan_check(vkCreateFence(vulkan.device, &fence, NULL, &vulkan.fence), "vkCreateFence");
 }
 
-static bool create_buffers(void) {
-    VkDeviceSize pixels = (VkDeviceSize)vulkan.config.width * vulkan.config.height * vulkan_texel_bytes;
-    VkDeviceSize atlas = (VkDeviceSize)vulkan.config.atlas_size * vulkan.config.atlas_size * vulkan_texel_bytes;
-    VkDeviceSize instances = (VkDeviceSize)vulkan.config.instance_capacity * sizeof(struct render_instance);
-    bool created = create_buffer(&vulkan.viewport, (VkDeviceSize)(sizeof(float) * viewport_floats), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT) &&
-                   create_buffer(&vulkan.instances, instances, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) &&
-                   create_buffer(&vulkan.staging, atlas, VK_BUFFER_USAGE_TRANSFER_SRC_BIT) &&
-                   create_buffer(&vulkan.readback, pixels, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+static void write_viewport(void) {
+    float viewport[] = {(float)vulkan.config.width, (float)vulkan.config.height, 1.0f / (float)vulkan.config.width, 1.0f / (float)vulkan.config.height};
+    memcpy(vulkan.viewport.mapped, viewport, sizeof viewport);
+}
+
+static bool create_sized(void) {
+    VkDeviceSize pixels = (VkDeviceSize)vulkan.target_width * vulkan.target_height * vulkan_texel_bytes;
+    bool created = create_target() && create_buffer(&vulkan.readback, pixels, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     if (created) {
-        float viewport[] = {(float)vulkan.config.width, (float)vulkan.config.height, 1.0f / (float)vulkan.config.width, 1.0f / (float)vulkan.config.height};
-        memcpy(vulkan.viewport.mapped, viewport, sizeof viewport);
-        memset(vulkan.staging.mapped, 0, (size_t)atlas);
+        write_viewport();
     }
     return created;
 }
 
+static bool create_buffers(void) {
+    VkDeviceSize instances = (VkDeviceSize)vulkan.config.instance_capacity * sizeof(struct render_instance);
+    return create_buffer(&vulkan.viewport, (VkDeviceSize)(sizeof(float) * viewport_floats), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT) &&
+           create_buffer(&vulkan.instances, instances, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) &&
+           create_buffer(&vulkan.staging, vulkan_staging_bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+}
+
 bool vulkan_start_resources(void) {
+    vulkan.target_width = vulkan.config.width;
+    vulkan.target_height = vulkan.config.height;
     VkExtent3D atlas = {vulkan.config.atlas_size, vulkan.config.atlas_size, 1};
-    return create_target() && create_buffers() &&
+    return create_render_pass() && create_buffers() && create_sized() &&
            create_image(&vulkan.atlas, atlas_format, atlas, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT) && create_sampler() &&
            create_set_layout() && create_descriptor_set() && (write_descriptor_set(), true) && create_commands();
 }
 
+#ifdef JUI_VULKAN_SC
+static const bool renderer_frees_memory = false;
+#else
+static const bool renderer_frees_memory = true;
+#endif
+
 static void destroy_buffer(struct vulkan_buffer *host) {
     vkDestroyBuffer(vulkan.device, host->buffer, NULL);
+    if (renderer_frees_memory && host->mapped != NULL) {
+        vkUnmapMemory(vulkan.device, host->memory);
+    }
 #ifndef JUI_VULKAN_SC
-    vkUnmapMemory(vulkan.device, host->memory);
     vkFreeMemory(vulkan.device, host->memory, NULL);
 #endif
 }
@@ -219,18 +234,54 @@ static void destroy_image(struct vulkan_image *image) {
 #endif
 }
 
+static void destroy_sized(void) {
+    destroy_buffer(&vulkan.readback);
+    vkDestroyFramebuffer(vulkan.device, vulkan.framebuffer, NULL);
+    destroy_image(&vulkan.target);
+    vulkan.readback = (struct vulkan_buffer){0};
+    vulkan.target = (struct vulkan_image){0};
+    vulkan.framebuffer = VK_NULL_HANDLE;
+}
+
+static uint32_t wider(uint32_t first, uint32_t second) {
+    return first > second ? first : second;
+}
+
+static bool regrow(uint32_t width, uint32_t height) {
+    if (!renderer_frees_memory || !vulkan_check(vkDeviceWaitIdle(vulkan.device), "vkDeviceWaitIdle")) {
+        return false;
+    }
+    destroy_sized();
+    vulkan.target_width = wider(vulkan.target_width, width);
+    vulkan.target_height = wider(vulkan.target_height, height);
+    vulkan.failed = !create_sized();
+    return !vulkan.failed;
+}
+
+bool vulkan_renderer_resize(uint32_t width, uint32_t height) {
+    if (vulkan.failed || vulkan.device == VK_NULL_HANDLE || width == 0 || height == 0) {
+        return false;
+    }
+    bool fits = width <= vulkan.target_width && height <= vulkan.target_height;
+    if (!fits && !regrow(width, height)) {
+        return false;
+    }
+    vulkan.config.width = width;
+    vulkan.config.height = height;
+    write_viewport();
+    return true;
+}
+
 void vulkan_stop_resources(void) {
     vkDestroyFence(vulkan.device, vulkan.fence, NULL);
     vkDestroySampler(vulkan.device, vulkan.sampler, NULL);
     destroy_image(&vulkan.atlas);
-    destroy_buffer(&vulkan.readback);
+    destroy_sized();
     destroy_buffer(&vulkan.staging);
     destroy_buffer(&vulkan.instances);
     destroy_buffer(&vulkan.viewport);
     vkDestroyPipeline(vulkan.device, vulkan.pipeline, NULL);
     vkDestroyPipelineLayout(vulkan.device, vulkan.pipeline_layout, NULL);
     vkDestroyDescriptorSetLayout(vulkan.device, vulkan.set_layout, NULL);
-    vkDestroyFramebuffer(vulkan.device, vulkan.framebuffer, NULL);
     vkDestroyRenderPass(vulkan.device, vulkan.render_pass, NULL);
-    destroy_image(&vulkan.target);
 }

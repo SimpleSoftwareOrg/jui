@@ -108,14 +108,15 @@ static bool select_physical(void) {
     for (uint32_t index = 0; index < count; index++) {
         VkPhysicalDeviceProperties properties;
         vkGetPhysicalDeviceProperties(devices[index], &properties);
-        if (properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU && graphics_family(devices[index], &vulkan.queue_family)) {
+        bool allowed = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU || vulkan.config.hardware;
+        if (allowed && graphics_family(devices[index], &vulkan.queue_family)) {
             vulkan.physical = devices[index];
             snprintf(vulkan.report.device_name, sizeof vulkan.report.device_name, "%s", properties.deviceName);
             vkGetPhysicalDeviceMemoryProperties(vulkan.physical, &vulkan.memory_properties);
             return true;
         }
     }
-    fprintf(stderr, "vulkan: no CPU device (lavapipe); a hardware GPU is never selected\n");
+    fprintf(stderr, "vulkan: no CPU device (lavapipe); a hardware GPU is selected only with config.hardware\n");
     return false;
 }
 

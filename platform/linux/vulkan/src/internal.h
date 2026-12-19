@@ -18,7 +18,8 @@ enum vulkan_limits {
     vulkan_buffer_count = 4,
     vulkan_image_count = 2,
     vulkan_strip_vertices = 4,
-    vulkan_texel_bytes = 4
+    vulkan_texel_bytes = 4,
+    vulkan_staging_bytes = 32768
 };
 
 struct vulkan_buffer {
@@ -64,6 +65,9 @@ struct vulkan_state {
     VkFence fence;
     VkBufferImageCopy uploads[vulkan_upload_limit];
     uint32_t upload_count;
+    VkDeviceSize staging_used;
+    uint32_t target_width;
+    uint32_t target_height;
     bool atlas_ready;
     bool failed;
     struct vulkan_renderer_report report;
@@ -83,5 +87,8 @@ bool vulkan_variant_pipeline(VkGraphicsPipelineCreateInfo *info, VkPipelineShade
 void vulkan_variant_stop(void);
 void vulkan_stop_resources(void);
 VkDeviceMemory vulkan_allocate(VkMemoryRequirements requirements, VkMemoryPropertyFlags wanted);
+
+bool vulkan_flush_uploads(void);
+bool vulkan_area_fits(const struct render_area *area);
 
 #endif

@@ -25,48 +25,61 @@ static void atlas_barrier(VkImageLayout before, VkImageLayout after, VkAccessFla
     vkCmdPipelineBarrier(vulkan.commands, source_stage, target_stage, 0, 0, NULL, 0, NULL, 1, &barrier);
 }
 
+static void clear_atlas(void) {
+    VkClearColorValue clear = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}};
+    VkImageSubresourceRange range = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    atlas_barrier(VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT);
+    vkCmdClearColorImage(vulkan.commands, vulkan.atlas.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clear, 1, &range);
+    atlas_barrier(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
+}
+
 static void record_uploads(void) {
-    if (!vulkan.atlas_ready) {
-        VkBufferImageCopy whole = {.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .imageExtent = {vulkan.config.atlas_size, vulkan.config.atlas_size, 1}};
-        atlas_barrier(VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT);
-        vkCmdCopyBufferToImage(vulkan.commands, vulkan.staging.buffer, vulkan.atlas.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &whole);
-    } else if (vulkan.upload_count > 0) {
-        atlas_barrier(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
-        vkCmdCopyBufferToImage(vulkan.commands, vulkan.staging.buffer, vulkan.atlas.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, vulkan.upload_count, vulkan.uploads);
-    } else {
+    if (vulkan.atlas_ready && vulkan.upload_count == 0) {
         return;
+    }
+    if (vulkan.atlas_ready) {
+        atlas_barrier(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
+    } else {
+        clear_atlas();
+    }
+    if (vulkan.upload_count > 0) {
+        vkCmdCopyBufferToImage(vulkan.commands, vulkan.staging.buffer, vulkan.atlas.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, vulkan.upload_count, vulkan.uploads);
     }
     atlas_barrier(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
     vulkan.atlas_ready = true;
     vulkan.upload_count = 0;
 }
 
-static bool texels_fit(const struct render_atlas *atlas, const struct render_area *texels) {
-    uint32_t size = vulkan.config.atlas_size;
-    bool inside = texels->left >= 0 && texels->top >= 0 && texels->width > 0 && texels->height > 0;
-    return inside && atlas->width == size && atlas->height == size && (uint32_t)(texels->left + texels->width) <= size &&
-           (uint32_t)(texels->top + texels->height) <= size;
+static bool submit_and_wait(void) {
+    VkSubmitInfo submit = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1, .pCommandBuffers = &vulkan.commands};
+    bool done = vulkan_check(vkQueueSubmit(vulkan.queue, 1, &submit, vulkan.fence), "vkQueueSubmit") &&
+                vulkan_check(vkWaitForFences(vulkan.device, 1, &vulkan.fence, VK_TRUE, UINT64_MAX), "vkWaitForFences") &&
+                vulkan_check(vkResetFences(vulkan.device, 1, &vulkan.fence), "vkResetFences");
+    vulkan.staging_used = 0;
+    return done;
+}
+
+static bool begin_commands(void) {
+    VkCommandBufferBeginInfo begin = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+    return vulkan_check(vkResetCommandBuffer(vulkan.commands, 0), "vkResetCommandBuffer") &&
+           vulkan_check(vkBeginCommandBuffer(vulkan.commands, &begin), "vkBeginCommandBuffer");
+}
+
+bool vulkan_flush_uploads(void) {
+    if (!begin_commands()) {
+        return false;
+    }
+    record_uploads();
+    return vulkan_check(vkEndCommandBuffer(vulkan.commands), "vkEndCommandBuffer") && submit_and_wait();
 }
 
 bool vulkan_renderer_atlas(const struct render_atlas *atlas, const struct render_area *texels) {
-    if (!texels_fit(atlas, texels) || vulkan.upload_count >= vulkan_upload_limit) {
+    uint32_t size = vulkan.config.atlas_size;
+    if (atlas->width != size || atlas->height != size || !vulkan_area_fits(texels)) {
         return false;
     }
-    size_t row_bytes = (size_t)texels->width * vulkan_texel_bytes;
-    for (int32_t row = texels->top; row < texels->top + texels->height; row++) {
-        size_t offset = ((size_t)row * atlas->width + (size_t)texels->left) * vulkan_texel_bytes;
-        memcpy((uint8_t *)vulkan.staging.mapped + offset, atlas->texels + offset, row_bytes);
-    }
-    VkBufferImageCopy copy = {
-        .bufferOffset = ((VkDeviceSize)texels->top * atlas->width + (VkDeviceSize)texels->left) * vulkan_texel_bytes,
-        .bufferRowLength = atlas->width,
-        .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
-        .imageOffset = {texels->left, texels->top, 0},
-        .imageExtent = {(uint32_t)texels->width, (uint32_t)texels->height, 1},
-    };
-    vulkan.uploads[vulkan.upload_count] = copy;
-    vulkan.upload_count++;
-    return true;
+    size_t stride = (size_t)atlas->width * vulkan_texel_bytes;
+    return vulkan_renderer_tile(atlas->texels + (size_t)texels->top * stride + (size_t)texels->left * vulkan_texel_bytes, (int32_t)stride, texels);
 }
 
 static void record_pass(uint32_t count) {
@@ -101,22 +114,13 @@ static void record_readback(void) {
     vkCmdPipelineBarrier(vulkan.commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &to_host, 0, NULL, 0, NULL);
 }
 
-static bool submit_and_wait(void) {
-    VkSubmitInfo submit = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1, .pCommandBuffers = &vulkan.commands};
-    return vulkan_check(vkQueueSubmit(vulkan.queue, 1, &submit, vulkan.fence), "vkQueueSubmit") &&
-           vulkan_check(vkWaitForFences(vulkan.device, 1, &vulkan.fence, VK_TRUE, UINT64_MAX), "vkWaitForFences") &&
-           vulkan_check(vkResetFences(vulkan.device, 1, &vulkan.fence), "vkResetFences");
-}
-
 bool vulkan_renderer_draw(const struct render_list *list) {
     if (vulkan.failed || list->count > vulkan.config.instance_capacity || list->surface.width != vulkan.config.width ||
         list->surface.height != vulkan.config.height) {
         return false;
     }
     memcpy(vulkan.instances.mapped, list->items, (size_t)list->count * sizeof(struct render_instance));
-    VkCommandBufferBeginInfo begin = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
-    if (!vulkan_check(vkResetCommandBuffer(vulkan.commands, 0), "vkResetCommandBuffer") ||
-        !vulkan_check(vkBeginCommandBuffer(vulkan.commands, &begin), "vkBeginCommandBuffer")) {
+    if (!begin_commands()) {
         return false;
     }
     record_uploads();

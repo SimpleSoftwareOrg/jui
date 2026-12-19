@@ -60,7 +60,7 @@ static bool start_with(const struct vulkan_renderer_config *config, const struct
 }
 
 bool juivk_start(uint32_t width, uint32_t height, uint32_t capacity, const struct render_atlas *atlas) {
-    struct vulkan_renderer_config config = {width, height, capacity, atlas->width, property_on("debug.jui.validate")};
+    struct vulkan_renderer_config config = {width, height, capacity, atlas->width, property_on("debug.jui.validate"), false};
     forward_errors();
     if (start_with(&config, atlas)) {
         return true;
