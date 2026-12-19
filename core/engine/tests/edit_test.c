@@ -177,6 +177,20 @@ static void erasing_and_pasting_undo_as_one_step(ctest_t *test) {
     CHECK(test, text_is("apasted text"));
 }
 
+static void a_paste_after_typing_is_its_own_step(ctest_t *test) {
+    screen(0, "");
+    type_each("ab");
+    kit_type(&engine, "cd");
+    type_each("e");
+    CHECK(test, text_is("abcde"));
+    undo();
+    CHECK(test, text_is("abcd"));
+    undo();
+    CHECK(test, text_is("ab"));
+    undo();
+    CHECK(test, text_is(""));
+}
+
 static void an_agent_update_clears_the_history(ctest_t *test) {
     screen(0, "");
     type_each("ab");
@@ -237,6 +251,7 @@ CTEST_SUITE("edit",
             { "the_edit_state_counts_bytes_and_carries_the_caret", the_edit_state_counts_bytes_and_carries_the_caret },
             { "typing_undoes_by_word_and_redoes_exactly", typing_undoes_by_word_and_redoes_exactly },
             { "erasing_and_pasting_undo_as_one_step", erasing_and_pasting_undo_as_one_step },
+            { "a_paste_after_typing_is_its_own_step", a_paste_after_typing_is_its_own_step },
             { "an_agent_update_clears_the_history", an_agent_update_clears_the_history },
             { "every_record_that_changes_the_text_sends_one_notice", every_record_that_changes_the_text_sends_one_notice },
             { "a_full_history_forgets_the_oldest_changes", a_full_history_forgets_the_oldest_changes })

@@ -167,6 +167,11 @@ static JuiApplyStatus protocol_record(JuiEngine *engine, const void *view, uint3
     }
 }
 
+static bool key_release(const void *view, uint32_t kind) {
+    const RecordsKey *record = view;
+    return kind == records_kind_key && record->phase != records_key_down;
+}
+
 static bool user_input(uint32_t kind) {
     return kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text;
 }
@@ -178,6 +183,9 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     }
     const void *view = record.bytes;
     const RecordsHeader *header = view;
+    if (key_release(view, header->kind)) {
+        return jui_apply_ok;
+    }
     bool user = user_input(header->kind);
     if (user && engine->input_unsettled) {
         jui_engine_frame(engine);
