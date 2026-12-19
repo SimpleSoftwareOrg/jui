@@ -227,6 +227,16 @@ static void package_functions_write_the_data_model(ctest_t *test) {
     CHECK(test, data_is("/nav/route", "/home"));
 }
 
+static void wrapped_calls_read_their_own_arguments(ctest_t *test) {
+    static const KitCall forward = {chart_catalog, "navigate", "route", "/staff"};
+    call_screen();
+    kit_wrapped_call(&engine, slot_one, &forward);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &chart), jui_package_ok);
+    press_button(slot_one);
+    CHECK(test, data_is("/nav/route", "/staff"));
+    CHECK(test, data_is("/nav/stack/0", "/home"));
+}
+
 static void a_package_may_bring_only_functions(ctest_t *test) {
     call_screen();
     CHECK_EQ_U64(test, jui_engine_register(&engine, &functions_only), jui_package_ok);
@@ -280,6 +290,7 @@ CTEST_SUITE("packages",
             { "a_node_writes_into_its_owners_binding", a_node_writes_into_its_owners_binding },
             { "a_package_may_bring_only_functions", a_package_may_bring_only_functions },
             { "package_functions_write_the_data_model", package_functions_write_the_data_model },
+            { "wrapped_calls_read_their_own_arguments", wrapped_calls_read_their_own_arguments },
             { "calls_without_a_package_send_nothing", calls_without_a_package_send_nothing },
             { "packages_constrain_hide_and_take_events", packages_constrain_hide_and_take_events },
             { "a_named_catalog_is_requested_once", a_named_catalog_is_requested_once },
