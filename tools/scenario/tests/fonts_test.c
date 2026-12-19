@@ -1,6 +1,7 @@
 #include "core/host/fonts.h"
 #include "ctest/ctest.h"
 #include "tools/fonts/chunks/noto_regular_cyrillic.h"
+#include "tools/fonts/chunks/noto_regular_greek.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
 
 static void fallback_joins_the_family(ctest_t *test) {
@@ -27,6 +28,18 @@ static void more_fallback_families_follow_the_first(ctest_t *test) {
     CHECK(test, !jui_fonts_add(jui_font_roboto_fallback_more + jui_font_fallback_more_count, noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len));
 }
 
+static void every_fallback_joins_after_all_scripts(ctest_t *test) {
+    jui_fonts_reset(0);
+    CHECK(test, jui_fonts_add(jui_font_noto_regular, noto_regular_latin, (uint32_t)noto_regular_latin_len));
+    CHECK(test, jui_fonts_add(jui_font_noto_regular + 1, noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len));
+    CHECK(test, jui_fonts_add(jui_font_noto_regular + 2, noto_regular_greek, (uint32_t)noto_regular_greek_len));
+    CHECK(test, jui_fonts_add(jui_font_noto_fallback, noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len));
+    for (uint32_t more = 0; more < jui_font_fallback_more_count; more++) {
+        CHECK(test, jui_fonts_add(jui_font_noto_fallback_more + more, noto_regular_greek, (uint32_t)noto_regular_greek_len));
+    }
+    CHECK_EQ_U64(test, jui_fonts_current().regular->count, 3 + 1 + jui_font_fallback_more_count);
+}
+
 static void the_other_family_keeps_its_own(ctest_t *test) {
     jui_fonts_reset(0);
     CHECK(test, jui_fonts_add(jui_font_roboto_fallback, noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len));
@@ -36,4 +49,5 @@ static void the_other_family_keeps_its_own(ctest_t *test) {
 CTEST_SUITE("fonts",
             { "fallback_joins_the_family", fallback_joins_the_family },
             { "more_fallback_families_follow_the_first", more_fallback_families_follow_the_first },
+            { "every_fallback_joins_after_all_scripts", every_fallback_joins_after_all_scripts },
             { "the_other_family_keeps_its_own", the_other_family_keeps_its_own })

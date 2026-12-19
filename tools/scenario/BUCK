@@ -98,6 +98,7 @@ c_test(
     deps = [
         "//core/host:text",
         "//tools/fonts/chunks:noto_regular_cyrillic",
+        "//tools/fonts/chunks:noto_regular_greek",
         "//tools/fonts/chunks:noto_regular_latin",
     ],
 )

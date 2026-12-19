@@ -8,7 +8,7 @@
 #include "text/atlas/atlas.h"
 #include "text/font/font.h"
 
-enum text_limits { text_face_capacity = 4, text_size_limit = 16383, text_replacement = 0xFFFD };
+enum text_limits { text_face_capacity = 6, text_size_limit = 16383, text_replacement = 0xFFFD };
 
 struct text_font {
     const struct font_face *faces[text_face_capacity];
