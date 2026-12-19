@@ -1416,7 +1416,6 @@ VIEW_REASONS = {
     "expectDisposedNodes": "binding subscriptions are an SDK's reactive bookkeeping; the core re-reads bindings each frame",
     "expectSurfaceRemoved": "the runner does not yet judge a removed view",
     "expectThemeAbsent": "a theme is the host's (theme/), not a rendered node's",
-    "pending": "the core mounts no placeholder node for a child that is not defined yet; it draws nothing in its place",
     "checks": "a node's validation state (isValid, validationErrors) is the component's, read through @checks, which the "
               "runner does not yet expose per node",
 }
@@ -1442,6 +1441,7 @@ def view_entry(node, parent):
     entry = {"parent": parent, "props": [{"name": key, "value": value} for key, value in node.items() if key not in VIEW_KEYS],
              "actions": []}
     entry.update({name: node[key] for key, name in (("id", "id"), ("type", "type")) if key in node})
+    entry.update({"pending": node["state"] == "pending"} if "state" in node else {})
     return entry
 
 
@@ -1462,8 +1462,6 @@ def view_reason(case):
             if key in VIEW_REASONS:
                 return VIEW_REASONS[key]
         flat, _ = view_flat(step.get("expectViewTree") or {})
-        if any(node.get("state") == "pending" for node, _, _ in flat):
-            return VIEW_REASONS["pending"]
         if any(VIEW_CHECKS & set(node) for node, _, _ in flat):
             return VIEW_REASONS["checks"]
         if step.get("expectOutbound"):
@@ -1498,6 +1496,8 @@ def build_view_case(case, record, catalogs):
         return record
     catalog_list = catalogs.for_case(case)
     steps = [node_step(node_messages(step), view_expect(step)) for step in case.get("steps") or []]
+    for step, _ in steps:
+        step["allowed"] = ALLOWANCES["allowDanglingReferences"]
     booleans = {}
     for catalog in catalog_list:
         booleans.update(node_booleans(catalog))

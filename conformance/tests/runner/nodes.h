@@ -32,6 +32,8 @@ const NodeFrame *nodes_frame(void);
 uint32_t nodes_value(uint32_t node, VText name, uint32_t *value);
 bool nodes_binding(uint32_t node, VText name, VText *path);
 uint32_t nodes_model(uint32_t node);
+bool nodes_pending(uint32_t node);
+VText nodes_pending_ident(uint32_t node);
 VText nodes_pointer(uint32_t node);
 
 #endif
