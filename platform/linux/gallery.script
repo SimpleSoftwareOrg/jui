@@ -1,0 +1,11 @@
+# The demo agent's gallery in the Linux window (platform/linux/smoke.sh). Commands: wait NAME-PREFIX, tap NAME (the centre of the
+# accessibility node of that name), answered (the agent took the tap's action and its answer was applied and drawn), type TEXT,
+# key NAME, value NAME = TEXT, shot [FILE.ppm] (default --shot), quit.
+wait Body text
+tap Primary
+answered
+tap Empty, with a placeholder
+type Здравей, JUI
+value Empty, with a placeholder = Здравей, JUI
+key Tab
+shot

@@ -2,7 +2,6 @@
 
 #include "platform/android/lifecycle/lifecycle.h"
 #include "render/scenes/scenes.h"
-#include "tiles.h"
 #include "vulkan_renderer.h"
 
 enum host_constants { cycle_count = 1000, phone_width = 540, phone_height = 960, host_capacity = 256, tile_side = 16, texel_bytes = 4 };
@@ -56,7 +55,7 @@ static bool send_tile(const struct render_atlas *atlas) {
     struct render_area area = {(int32_t)across, (int32_t)down, tile_side, tile_side};
     const uint8_t *texels = atlas->texels + ((size_t)down * atlas->width + across) * texel_bytes;
     run.tiles++;
-    return vulkan_tile(texels, (int32_t)(atlas->width * texel_bytes), &area);
+    return vulkan_renderer_tile(texels, (int32_t)(atlas->width * texel_bytes), &area);
 }
 
 static void draw(void) {

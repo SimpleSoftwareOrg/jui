@@ -1,0 +1,114 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "platform/linux/input/input.h"
+
+enum { keysym_return = 0xff0d, keysym_tab = 0xff09, keysym_left = 0xff51, keysym_space = 0x20, keysym_lower_a = 0x61, keysym_digit_zero = 0x30 };
+
+static LinuxInput input;
+static const LinuxInputPlace double_scale = {1000, 240, 36 * linux_input_subpixels};
+
+static const RecordsHeader *first(uint32_t length) {
+    return length >= sizeof(RecordsHeader) ? (const RecordsHeader *)(const void *)linux_input_records(&input) : NULL;
+}
+
+static const RecordsHeader *second(uint32_t length) {
+    const RecordsHeader *head = first(length);
+    if (head == NULL || head->length >= length) {
+        return NULL;
+    }
+    return (const RecordsHeader *)(const void *)(linux_input_records(&input) + head->length);
+}
+
+static void named_keys_become_usages(ctest_t *test) {
+    CHECK_EQ_U64(test, linux_input_usage(keysym_return), 0x28);
+    CHECK_EQ_U64(test, linux_input_usage(keysym_tab), 0x2b);
+    CHECK_EQ_U64(test, linux_input_usage(keysym_left), 0x50);
+    CHECK_EQ_U64(test, linux_input_usage(keysym_lower_a), 0x04);
+    CHECK_EQ_U64(test, linux_input_usage(keysym_digit_zero), 0x27);
+    CHECK_EQ_U64(test, linux_input_usage(0x10000), 0);
+}
+
+static void pointer_lands_below_the_title_in_device_pixels(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_input press = {.kind = wayland_input_button, .across = 100 * linux_input_subpixels, .down = 50 * linux_input_subpixels,
+                                  .button = linux_input_left_button, .pressed = true};
+    uint32_t length = linux_input_event(&input, &press, &double_scale);
+    const RecordsPointer *record = (const RecordsPointer *)(const void *)first(length);
+    CHECK(test, record != NULL && record->header.kind == records_kind_pointer);
+    CHECK_EQ_U64(test, record->phase, records_pointer_down);
+    CHECK_EQ_I64(test, record->pos_x, 200 * linux_input_subpixels);
+    CHECK_EQ_I64(test, record->pos_y, 28 * linux_input_subpixels);
+    CHECK_EQ_U64(test, record->buttons, 1);
+    CHECK_EQ_U64(test, record->time, 1000);
+}
+
+static void other_buttons_are_ignored(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_input press = {.kind = wayland_input_button, .button = linux_input_left_button + 1, .pressed = true};
+    CHECK_EQ_U64(test, linux_input_event(&input, &press, &double_scale), 0);
+}
+
+static void typed_letters_are_text(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_input letter = {.kind = wayland_input_key, .pressed = true, .keysym = 0x6c3, .text = "\xD0\xB6", .length = 2};
+    uint32_t length = linux_input_event(&input, &letter, &double_scale);
+    const RecordsText *record = (const RecordsText *)(const void *)first(length);
+    CHECK(test, record != NULL && record->header.kind == records_kind_text && second(length) == NULL);
+    CHECK_EQ_U64(test, record->phase, records_text_commit);
+    CHECK_EQ_MEM(test, records_span_bytes(&record->header, record->text), record->text.length, "\xD0\xB6", 2);
+}
+
+static void space_is_a_key_and_text(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_input space = {.kind = wayland_input_key, .pressed = true, .keysym = keysym_space, .text = " ", .length = 1};
+    uint32_t length = linux_input_event(&input, &space, &double_scale);
+    const RecordsKey *key = (const RecordsKey *)(const void *)first(length);
+    const RecordsHeader *after = second(length);
+    CHECK(test, key != NULL && key->header.kind == records_kind_key && key->code == 0x2c);
+    CHECK(test, after != NULL && after->kind == records_kind_text);
+}
+
+static void control_a_is_a_key_with_its_modifier(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_input chord = {.kind = wayland_input_key, .pressed = true, .keysym = keysym_lower_a, .modifiers = wayland_control, .text = "\x01", .length = 1};
+    uint32_t length = linux_input_event(&input, &chord, &double_scale);
+    const RecordsKey *key = (const RecordsKey *)(const void *)first(length);
+    CHECK(test, key != NULL && key->header.kind == records_kind_key && second(length) == NULL);
+    CHECK_EQ_U64(test, key->code, 0x04);
+    CHECK_EQ_U64(test, key->modifiers, records_modifier_control);
+}
+
+static void preedit_keeps_its_caret(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_input preedit = {.kind = wayland_input_preedit, .text = "abc", .length = 3, .caret = 2};
+    const RecordsText *record = (const RecordsText *)(const void *)first(linux_input_event(&input, &preedit, &double_scale));
+    CHECK(test, record != NULL && record->phase == records_text_preedit);
+    CHECK_EQ_U64(test, record->cursor_start, 2);
+}
+
+static void viewport_leaves_out_the_title(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_size size = {400, 300, 800, 600, 240};
+    const RecordsViewport *record = (const RecordsViewport *)(const void *)first(linux_input_viewport(&input, &size, 36 * linux_input_subpixels, 5));
+    CHECK(test, record != NULL && record->header.kind == records_kind_viewport);
+    CHECK_EQ_U64(test, record->width, 800);
+    CHECK_EQ_U64(test, record->height, 528);
+    CHECK_EQ_U64(test, record->scale, 2048);
+}
+
+static void sequences_continue(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_input move = {.kind = wayland_input_move};
+    const RecordsHeader *head = first(linux_input_event(&input, &move, &double_scale));
+    uint32_t before = head != NULL ? head->sequence : 0;
+    head = first(linux_input_event(&input, &move, &double_scale));
+    CHECK(test, head != NULL && head->sequence == before + 1);
+}
+
+CTEST_SUITE("linux_input", {"named_keys_become_usages", named_keys_become_usages},
+            {"pointer_lands_below_the_title_in_device_pixels", pointer_lands_below_the_title_in_device_pixels},
+            {"other_buttons_are_ignored", other_buttons_are_ignored}, {"typed_letters_are_text", typed_letters_are_text},
+            {"space_is_a_key_and_text", space_is_a_key_and_text}, {"control_a_is_a_key_with_its_modifier", control_a_is_a_key_with_its_modifier},
+            {"preedit_keeps_its_caret", preedit_keeps_its_caret}, {"viewport_leaves_out_the_title", viewport_leaves_out_the_title},
+            {"sequences_continue", sequences_continue})

@@ -23,6 +23,7 @@ struct vulkan_renderer_report {
 
 bool vulkan_renderer_start(const struct vulkan_renderer_config *config);
 bool vulkan_renderer_atlas(const struct render_atlas *atlas, const struct render_area *texels);
+bool vulkan_renderer_tile(const uint8_t *texels, int32_t stride, const struct render_area *area);
 bool vulkan_renderer_draw(const struct render_list *list);
 const uint8_t *vulkan_renderer_pixels(void);
 struct vulkan_renderer_report vulkan_renderer_report(void);

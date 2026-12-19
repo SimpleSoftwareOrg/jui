@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "driver",
+    srcs = ["src/driver.c"],
+    headers = ["driver.h"],
+    deps = [
+        "//core/a11y:a11y",
+        "//core/components/basic:basic",
+        "//core/draw:draw",
+        "//core/engine:engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//records:records",
+        "//theme:theme",
+    ],
+    exported_deps = [
+        "//core/frame:frame",
+        "//platform/native/packages:packages",
+        "//render:render",
+        "//text/atlas:atlas",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "driver_test",
+    srcs = ["tests/driver_test.c"],
+    deps = [
+        ":driver",
+        "//core/components/basic:basic",
+        "//core/host:text",
+        "//platform/native/packages:packages",
+        "//protocol:protocol",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)

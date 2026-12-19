@@ -1,0 +1,31 @@
+#ifndef JUI_PLATFORM_LINUX_INPUT_INPUT_H
+#define JUI_PLATFORM_LINUX_INPUT_INPUT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "platform/linux/wayland/wayland.h"
+#include "records/records.h"
+
+enum linux_input_limits { linux_input_bytes = 1024, linux_input_scale_unit = 120, linux_input_subpixels = 64, linux_input_left_button = 0x110 };
+
+typedef struct {
+    uint64_t time;
+    uint32_t scale;
+    int32_t top;
+} LinuxInputPlace;
+
+typedef struct {
+    RecordsWriter writer;
+    uint32_t sequence;
+    uint32_t buttons;
+    _Alignas(records_align) uint8_t bytes[linux_input_bytes];
+} LinuxInput;
+
+void linux_input_open(LinuxInput *input);
+uint32_t linux_input_event(LinuxInput *input, const struct wayland_input *event, const LinuxInputPlace *place);
+uint32_t linux_input_viewport(LinuxInput *input, const struct wayland_size *size, int32_t top, uint64_t time);
+uint32_t linux_input_usage(uint32_t keysym);
+const uint8_t *linux_input_records(const LinuxInput *input);
+
+#endif

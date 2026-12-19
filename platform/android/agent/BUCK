@@ -12,11 +12,11 @@ c_library(
     ],
     deps = [
         "//platform/android/fetch:fetch",
-        "//platform/android/link:link",
+        "//platform/native/link:link",
         "//protocol:protocol",
         "//records:records",
     ],
-    exported_deps = ["//platform/android/packages:packages"],
+    exported_deps = ["//platform/native/packages:packages"],
     system_libs = ["pthread"],
     visibility = ["PUBLIC"],
 )
@@ -29,7 +29,7 @@ c_test(
         "//core/components/basic:basic",
         "//core/engine:engine",
         "//core/host:text",
-        "//platform/android/packages:packages",
+        "//platform/native/packages:packages",
         "//records:records",
     ],
     threads = True,

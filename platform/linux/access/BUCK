@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "access",
+    srcs = ["src/access.c"],
+    headers = ["access.h"],
+    deps = ["//core/sdk:sdk"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "access_test",
+    srcs = ["tests/access_test.c"],
+    deps = [
+        ":access",
+        "//core/a11y:a11y",
+    ],
+)

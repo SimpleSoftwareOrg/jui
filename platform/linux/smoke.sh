@@ -1,22 +1,41 @@
 #!/usr/bin/env bash
-# platform/linux/smoke.sh: runs jui-linux (build.sh) for a few frames against a headless Weston, once through Vulkan on lavapipe under
-# the validation layer and once through the CPU rasteriser, and checks that both frames agree: no channel more than eight 8-bit steps
-# apart and fewer than 0.1% more than two apart (bilinear filtering of MSDF tiles on the device has less subtexel precision).
-# Needs weston on PATH and JUI_RENDER_CACHE. Exit 0: both runs drew every frame, zero validation messages, frames agree.
+# platform/linux/smoke.sh: the demo agent's gallery (#125) in jui-linux (build.sh) on a headless Weston, once through Vulkan on lavapipe
+# under the validation layer and once through the CPU rasteriser. Each run follows platform/linux/gallery.script: it waits for the
+# gallery, taps the Primary button (the action goes to the agent through platform/linux/transport and the protocol, and the agent's
+# answer is applied and drawn), types Cyrillic into a text field and checks its value, moves the focus and saves the frame.
+# Exit 0: both runs finished the script, zero validation messages, the agent received both actions, the two frames agree (no channel
+# more than eight 8-bit steps apart and fewer than 0.1% more than two apart) and both runs ended on the same display-list digest.
+# Needs weston (WESTON overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
 set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
 cache="${JUI_RENDER_CACHE:?set JUI_RENDER_CACHE to a cache directory}"
 out="$cache/linux"
 runtime="$out/runtime"
+port="${JUI_AGENT_PORT:-8147}"
 mkdir -p "$runtime" && chmod 700 "$runtime"
 export XDG_RUNTIME_DIR="$runtime"
-weston --backend=headless --socket=jui-smoke --width=1280 --height=800 --idle-time=0 > "$out/weston.log" 2>&1 &
+node "$root/demo/agent/server.mjs" --port "$port" > "$out/agent.log" 2>&1 &
+agent=$!
+"${WESTON:-weston}" --backend=headless --socket=jui-smoke --width=1024 --height=768 --idle-time=0 > "$out/weston.log" 2>&1 &
 compositor=$!
-trap 'kill "$compositor" 2> /dev/null || true' EXIT
-for _ in $(seq 50); do [ -S "$runtime/jui-smoke" ] && break; sleep 0.1; done
+trap 'kill "$compositor" "$agent" 2> /dev/null || true' EXIT
+for _ in $(seq 50); do [ -S "$runtime/jui-smoke" ] && grep -q "demo agent on" "$out/agent.log" && break; sleep 0.1; done
 [ -S "$runtime/jui-smoke" ] || { echo "smoke: weston did not start" >&2; cat "$out/weston.log" >&2; exit 1; }
+grep -q "demo agent on" "$out/agent.log" || { echo "smoke: the demo agent did not start" >&2; cat "$out/agent.log" >&2; exit 1; }
 export WAYLAND_DISPLAY=jui-smoke
-JUI_VALIDATE=1 timeout 120 "$out/jui-linux" 6 "$out/vulkan.ppm"
-JUI_RASTER=cpu timeout 120 "$out/jui-linux" 6 "$out/cpu.ppm"
+gallery() { # gallery MODE: one scripted run, its stderr in MODE.log
+  timeout 180 "$out/jui-linux" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" \
+    --script "$here/gallery.script" --shot "$out/$1.ppm" 2> "$out/$1.log" || { cat "$out/$1.log" >&2; echo "smoke: the $1 run failed" >&2; exit 1; }
+  grep -E "^jui: (Vulkan|agent|[0-9]+ frames)" "$out/$1.log"
+}
+JUI_VALIDATE=1 gallery vulkan
+JUI_RASTER=cpu gallery cpu
+grep -q "Vulkan on" "$out/vulkan.log" || { echo "smoke: the Vulkan run fell back to the CPU rasteriser" >&2; exit 1; }
+digest() { sed -n 's/.*digest \([0-9a-f]*\).*/\1/p' "$out/$1.log"; }
+[ "$(digest vulkan)" = "$(digest cpu)" ] || { echo "smoke: the runs ended on different digests: $(digest vulkan) $(digest cpu)" >&2; exit 1; }
+actions="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"
+[ "$actions" = 2 ] || { echo "smoke: the agent received $actions Primary actions, not 2" >&2; cat "$out/agent.log" >&2; exit 1; }
 python3 -I - "$out/vulkan.ppm" "$out/cpu.ppm" <<'PY'
 import sys
 def read(path):

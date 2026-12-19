@@ -1,21 +1,22 @@
 #define _GNU_SOURCE 1
 
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #include "app.h"
+#include "theme/theme_axes.h"
 
-enum { milliseconds = 1000, nanoseconds_per_ms = 1000000, pixel_bytes = 4, red = 0, blue = 2 };
+enum { micros = 1000000, nanos_per_micro = 1000, millis = 1000, pixel_bytes = 4, red = 0, blue = 2, script_wait_ms = 20, poll_extra = 1 };
 
 static struct app_state app;
-static uint8_t atlas_texels[app_atlas_side * app_atlas_side * text_atlas_texel_bytes];
 
-static int64_t now_ms(void) {
+static uint64_t clock_micros(clockid_t clock) {
     struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (int64_t)now.tv_sec * milliseconds + now.tv_nsec / nanoseconds_per_ms;
+    clock_gettime(clock, &now);
+    return (uint64_t)now.tv_sec * micros + (uint64_t)now.tv_nsec / nanos_per_micro;
 }
 
 static void swap_channels(uint8_t *pixels, size_t count) {
@@ -27,7 +28,7 @@ static void swap_channels(uint8_t *pixels, size_t count) {
     }
 }
 
-static void save(const char *path, const uint8_t *pixels, struct wayland_size size) {
+void app_save(const char *path, const uint8_t *pixels, struct wayland_size size) {
     FILE *file = fopen(path, "wb");
     if (file == NULL) {
         return;
@@ -35,80 +36,187 @@ static void save(const char *path, const uint8_t *pixels, struct wayland_size si
     fprintf(file, "P6 %d %d 255\n", size.buffer_width, size.buffer_height);
     for (size_t index = 0; index < (size_t)size.buffer_width * (size_t)size.buffer_height; index++) {
         const uint8_t *texel = pixels + index * pixel_bytes;
-        uint8_t colour[3] = {texel[blue], texel[1], texel[red]};
+        uint8_t colour[3] = {texel[red], texel[1], texel[blue]};
         fwrite(colour, 1, sizeof colour, file);
     }
     fclose(file);
 }
 
-static void draw_frame(const char *screenshot) {
-    struct wayland_size size = wayland_size(app.window);
+static void follow_access(void) {
+    uint32_t length = 0;
+    const uint8_t *update = client_access(&length);
+    if (length > 0) {
+        (void)access_apply(&app.access, update, length);
+    }
+    app.again = app.again || client_access_pending();
+    const AccessNode *focused = access_focused(&app.access);
+    if (focused != NULL && focused->role == sdk_role_textbox && app.size.scale > 0) {
+        int32_t across = focused->left * app_scale_unit / (int32_t)app.size.scale;
+        int32_t down = focused->top * app_scale_unit / (int32_t)app.size.scale + app_title_height;
+        wayland_text_area(app.window, across, down, focused->height * app_scale_unit / (int32_t)app.size.scale);
+    }
+}
+
+static void draw_frame(void) {
     uint8_t *pixels = wayland_pixels(app.window);
     if (pixels == NULL) {
         return;
     }
-    app.size = size;
-    app_paint(&app);
-    if (app.missing > 0) {
-        text_atlas_step(&app.atlas, app_glyphs_per_frame);
-        app_paint(&app);
+    app.size = wayland_size(app.window);
+    app_present(&app, pixels);
+    follow_access();
+    app_script_capture(&app, pixels);
+    bool last = app.options.frame_limit > 0 && app.frames + 1 >= app.options.frame_limit;
+    if (last && app.options.shot != NULL) {
+        app_save(app.options.shot, pixels, app.size);
     }
-    if (app.cpu || !app_render_vulkan(&app, pixels)) {
-        app.cpu = true;
-        app_render_cpu(&app, pixels);
-    }
-    swap_channels(pixels, (size_t)size.buffer_width * (size_t)size.buffer_height);
-    if (screenshot != NULL && app.missing == 0) {
-        save(screenshot, pixels, size);
-    }
+    swap_channels(pixels, (size_t)app.size.buffer_width * (size_t)app.size.buffer_height);
     wayland_present(app.window);
     app.dirty = false;
     app.frames++;
 }
 
-static void run(uint32_t frame_limit, const char *screenshot) {
+static int32_t wait_ms(bool scripted) {
+    int32_t wait = wayland_wait_ms(app.window);
+    uint64_t wake = client_wake_at();
+    if (wake != UINT64_MAX) {
+        uint64_t left = wake > app.now ? (wake - app.now) / millis + 1 : 0;
+        wait = wait < 0 || (uint64_t)wait > left ? (int32_t)(left < INT32_MAX ? left : INT32_MAX) : wait;
+    }
+    bool wanted = (app.dirty || app.again) && wayland_ready(app.window);
+    wait = wanted ? 0 : wait;
+    return scripted && (wait < 0 || wait > script_wait_ms) ? script_wait_ms : wait;
+}
+
+static void take_input(void) {
     struct wayland_input input;
-    while (app.running && !wayland_closed(app.window)) {
-        bool wants = app.dirty || app.missing > 0;
-        int32_t wait = wants && wayland_ready(app.window) ? 0 : wayland_wait_ms(app.window);
-        if (!wayland_dispatch(app.window, wait)) {
-            break;
-        }
-        app.now = now_ms();
-        while (wayland_next_input(app.window, &input)) {
-            app_input(&app, &input);
-        }
-        struct wayland_size size = wayland_size(app.window);
-        app.dirty = app.dirty || size.buffer_width != app.size.buffer_width || size.buffer_height != app.size.buffer_height;
-        if ((app.dirty || app.missing > 0) && wayland_ready(app.window)) {
-            draw_frame(app.frames + 1 >= frame_limit ? screenshot : NULL);
-        }
-        app.running = app.running && app.frames < frame_limit;
-        app.dirty = app.dirty || frame_limit != UINT32_MAX;
+    while (wayland_next_input(app.window, &input)) {
+        app_input(&app, &input);
+    }
+    struct wayland_size size = wayland_size(app.window);
+    if (size.buffer_width != app.size.buffer_width || size.buffer_height != app.size.buffer_height || size.scale != app.size.scale) {
+        app.size = size;
+        app_viewport(&app);
+        app.dirty = true;
     }
 }
 
-int main(int argc, char **argv) {
-    uint32_t frame_limit = argc > 1 ? (uint32_t)strtoul(argv[1], NULL, 10) : 0;
-    const char *screenshot = argc > 2 ? argv[2] : NULL;
+static void step(bool scripted) {
+    struct pollfd watched[poll_extra + client_poll_count] = {{wayland_fd(app.window), POLLIN, 0}};
+    uint32_t count = poll_extra + client_descriptors(watched + poll_extra, client_poll_count);
+    (void)poll(watched, count, wait_ms(scripted));
+    app.running = wayland_dispatch(app.window, 0) && app.running;
+    app.now = clock_micros(CLOCK_MONOTONIC);
+    app.wall = clock_micros(CLOCK_REALTIME) / millis;
+    app.dirty = client_step(app.now) || app.dirty;
+    take_input();
+    if ((app.dirty || app.again) && wayland_ready(app.window)) {
+        draw_frame();
+    }
+    app.dirty = app_script_step(&app) || app.dirty;
+}
+
+static void run(void) {
+    while (app.running && !wayland_closed(app.window)) {
+        bool scripted = !app_script_done();
+        step(scripted);
+        bool counted = app.options.frame_limit > 0 && app.frames >= app.options.frame_limit;
+        app.running = app.running && !counted && !(app.options.script != NULL && app_script_done());
+        app.dirty = app.dirty || (app.options.frame_limit > 0 && !scripted);
+    }
+}
+
+static const char usage[] = "usage: jui-linux [--agent URL] [--actions URL] [--fonts DIR] [--theme ant|material] [--dark] [--frames N] [--shot FILE.ppm] "
+                            "[--script FILE]\n";
+
+static bool option(int argc, char **argv, int *index) {
+    const char *name = argv[*index];
+    const char *value = *index + 1 < argc ? argv[*index + 1] : NULL;
+    struct app_options *options = &app.options;
+    if (strcmp(name, "--dark") == 0) {
+        options->mode = JUI_THEME_MODE_DARK;
+        return true;
+    }
+    *index += 1;
+    if (value == NULL) {
+        return false;
+    }
+    if (strcmp(name, "--agent") == 0) {
+        options->stream_url = value;
+    } else if (strcmp(name, "--actions") == 0) {
+        options->action_url = value;
+    } else if (strcmp(name, "--fonts") == 0) {
+        options->fonts = value;
+    } else if (strcmp(name, "--script") == 0) {
+        options->script = value;
+    } else if (strcmp(name, "--shot") == 0) {
+        options->shot = value;
+    } else if (strcmp(name, "--frames") == 0) {
+        options->frame_limit = (uint32_t)strtoul(value, NULL, 10);
+    } else if (strcmp(name, "--theme") == 0) {
+        options->theme = strcmp(value, "material") == 0 ? JUI_THEME_ID_MATERIAL : JUI_THEME_ID_ANT;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+static bool parse(int argc, char **argv) {
+    app.options = (struct app_options){"http://127.0.0.1:8040/gallery.jsonl", "http://127.0.0.1:8040/gallery/actions", NULL, NULL, NULL, 0,
+                                       JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT};
+    for (int index = 1; index < argc; index++) {
+        if (!option(argc, argv, &index)) {
+            return false;
+        }
+    }
+    return app.options.script == NULL || app_script_open(app.options.script);
+}
+
+static bool start(void) {
+    ClientConfig config = {app.options.stream_url, app.options.action_url, {app.options.theme, app.options.mode, JUI_THEME_DENSITY_COMFORTABLE}};
+    if (!client_open(&config)) {
+        fprintf(stderr, "jui: the agent URL or the theme was refused\n");
+        return false;
+    }
+    if (!app_fonts_load(&app) || !app_chrome_open(&app)) {
+        return false;
+    }
+    linux_input_open(&app.input);
+    access_reset(&app.access);
     app.window = wayland_open("JUI");
     if (app.window == NULL) {
         fprintf(stderr, "jui: no Wayland compositor answered (WAYLAND_DISPLAY, XDG_RUNTIME_DIR)\n");
-        return 1;
+        return false;
     }
-    if (!text_atlas_reset(&app.atlas, atlas_texels, app_atlas_side) || !app_fonts_open(&app)) {
-        fprintf(stderr, "jui: fonts did not open\n");
+    return true;
+}
+
+static void report(uint32_t messages) {
+    ClientReport seen = client_report();
+    fprintf(stderr, "jui: %u frames, last %dx%d at %u/120, %s\n", app.frames, app.size.buffer_width, app.size.buffer_height, app.size.scale,
+            app.cpu ? "CPU rasteriser" : "Vulkan");
+    fprintf(stderr, "jui: agent sessions %u, records applied %u, refused %u, actions sent %u, failed %u, digest %016llx, validation %u\n",
+            seen.transport.sessions, seen.driver.applied, seen.driver.refused, seen.transport.actions_sent, seen.transport.actions_failed,
+            (unsigned long long)seen.digest, messages);
+}
+
+int main(int argc, char **argv) {
+    if (!parse(argc, argv)) {
+        fputs(usage, stderr);
+        return 2;
+    }
+    app_pin_lavapipe();
+    if (!start()) {
         return 1;
     }
     app.running = true;
     app.dirty = true;
     app.cpu = getenv("JUI_RASTER") != NULL && strcmp(getenv("JUI_RASTER"), "cpu") == 0;
-    app_pin_lavapipe();
-    run(frame_limit == 0 ? UINT32_MAX : frame_limit, screenshot);
+    run();
     uint32_t messages = app_render_stop();
-    fprintf(stderr, "jui: %u frames, last %dx%d at %u/120, %s\n", app.frames, app.size.buffer_width, app.size.buffer_height, app.size.scale,
-            app.cpu ? "CPU rasteriser" : "Vulkan");
+    report(messages);
+    client_close();
     wayland_close(app.window);
-    bool short_run = frame_limit != 0 && app.frames < frame_limit;
-    return messages > 0 || short_run ? 1 : 0;
+    bool short_run = app.options.frame_limit > 0 && app.frames < app.options.frame_limit;
+    return messages > 0 || short_run || app_script_failed() || !app_script_done() ? 1 : 0;
 }

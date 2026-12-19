@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # platform/linux/build.sh: builds jui-linux, the Linux driver (#23): its own Wayland wire client (no libwayland), xdg-shell with
 # JUI-drawn decorations, fractional scale through wp_viewporter, pointer, keyboard through xkbcommon (keymap, compose for dead
-# keys), IME through text-input-v3, and frames drawn by the CPU rasteriser into wl_shm buffers. The Buck2 toolchain has no
-# xkbcommon, so this builds outside Buck2 with clang (CC; text/msdf uses clang builtins) against libxkbcommon.so.0; its headers
-# come from the pinned upstream tag, fetched into JUI_RENDER_CACHE (XKBCOMMON_INCLUDE overrides). The protocol XML that
-# wayland/src/opcodes.h is generated from is fetched there too, and checked. Output: JUI_RENDER_CACHE/linux/jui-linux.
+# keys), IME through text-input-v3. The window opens an A2UI session with an agent through platform/linux/transport and the protocol,
+# runs the render core (platform/native/driver) and draws its frames through the Vulkan renderer (lavapipe) or the CPU rasteriser into
+# wl_shm buffers. The Buck2 toolchain has no xkbcommon and no Vulkan, so this builds outside Buck2 with clang (CC; text/msdf uses clang
+# builtins) against libxkbcommon.so.0 and libvulkan.so.1, from the sources of the libraries the Buck2 targets //platform/linux/client,
+# //platform/linux/input and //platform/linux/access build and test. The xkbcommon headers and the protocol XML that
+# wayland/src/opcodes.h is generated from come from pinned upstream tags into JUI_RENDER_CACHE (XKBCOMMON_INCLUDE overrides), checked
+# by SHA-256. Needs the gate submodule (gate/rt). Output: JUI_RENDER_CACHE/linux/jui-linux and the font chunks beside it in fonts/.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -41,25 +44,20 @@ protocols() {
   python3 -I "$here/wayland/tools/opcodes.py" "$out/xml" "$here/wayland/src/opcodes.h" --check
 }
 
-font_header() {
-  : > "$out/gen/fonts.h"
-  for chunk in noto-sans-regular-latin noto-sans-regular-cyrillic noto-sans-regular-greek noto-sans-semibold-latin noto-sans-semibold-cyrillic noto-sans-semibold-greek; do
-    local file symbol
-    file="$(ls "$root/tools/fonts/chunks/$chunk"-*.ttf)"
-    symbol="$(echo "$chunk" | sed 's/noto-sans/noto/; s/-/_/g')"
-    od -An -v -tx1 "$file" | awk -v name="$symbol" 'BEGIN { print "static const unsigned char " name "[] = {" }
-      { line = "   "; for (i = 1; i <= NF; i++) line = line " 0x" $i ","; print line } END { print "};" }' >> "$out/gen/fonts.h"
-  done
-}
-
 headers
 protocols
-font_header
+mkdir -p "$out/fonts" && cp "$root/tools/fonts/chunks/"*.ttf "$out/fonts/"
 vulkan_include="${VULKAN_INCLUDE:-$(JUI_RENDER_CACHE="$cache" "$here/vulkan/build.sh" headers)}"
 "$here/vulkan/build.sh" spirv "$out/gen"
-sources=("$root/render/src/"*.c "$root/render/shade/src/"*.c "$root/render/raster/src/raster.c" "$root/text/"*/src/*.c
-  "$here/wayland/src/"*.c "$here/app/src/"*.c "$here/vulkan/src/device.c" "$here/vulkan/src/resources.c" "$here/vulkan/src/pipeline.c"
-  "$here/vulkan/src/frame.c" "$here/vulkan/src/variant_plain.c")
-"${CC:-clang}" -std=c17 -O2 -ffp-contract=off -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings -I "$root" -I "$here/wayland" -I "$here/wayland/src" \
-  -I "$here/vulkan" -I "$here/vulkan/src" -I "$out/gen" -I "$vulkan_include" "${sources[@]}" -o "$out/jui-linux" -l:libxkbcommon.so.0 -l:libvulkan.so.1 -lm
+libraries=(records protocol protocol/json core/a11y core/arena core/components/basic core/data core/draw core/engine core/expr core/frame
+  core/host core/replay core/snapshot core/tables icons render render/paint render/shade render/raster render/images theme text/atlas
+  text/breaks text/edit text/font text/glyph text/layout text/msdf platform/native/driver platform/native/packages platform/native/link
+  platform/linux/transport platform/linux/input platform/linux/access platform/linux/client)
+sources=("$root/platform/native/apps/gallery.c" "$root/protocol/catalogs/"*.c "$here/wayland/src/"*.c "$here/app/src/"*.c "$here/vulkan/src/device.c"
+  "$here/vulkan/src/resources.c" "$here/vulkan/src/pipeline.c" "$here/vulkan/src/frame.c" "$here/vulkan/src/tiles.c"
+  "$here/vulkan/src/variant_plain.c")
+for library in "${libraries[@]}"; do sources+=("$root/$library/src/"*.c); done
+"${CC:-clang}" -std=c17 -O2 -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings \
+  -I "$root" -I "$root/gate" -I "$here/wayland" -I "$here/wayland/src" -I "$here/vulkan" -I "$here/vulkan/src" -I "$out/gen" \
+  -I "$vulkan_include" "${sources[@]}" -o "$out/jui-linux" -Wl,--gc-sections -l:libxkbcommon.so.0 -l:libvulkan.so.1 -lm
 echo "build: $out/jui-linux"

@@ -4,6 +4,6 @@ c_library(
     name = "cpu",
     srcs = ["src/cpu.c"],
     headers = ["cpu.h"],
-    deps = ["//platform/android/driver:driver"],
+    deps = ["//platform/native/driver:driver"],
     visibility = ["PUBLIC"],
 )

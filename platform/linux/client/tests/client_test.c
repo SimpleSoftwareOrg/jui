@@ -1,0 +1,179 @@
+#define _GNU_SOURCE 1
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include "core/host/fonts.h"
+#include "ctest/ctest.h"
+#include "platform/linux/access/access.h"
+#include "platform/linux/client/client.h"
+#include "theme/theme_axes.h"
+#include "tools/fonts/chunks/noto_regular_latin.h"
+
+enum { request_bytes = 8192, url_bytes = 96, rounds = 400, wait_ms = 20, step_micros = 20000, texel_bytes = 4, scratch_bytes = 256 };
+
+static const char stream_body[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"value\":{\"said\":\"nothing yet\"}}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"go\",\"said\"]},"
+    "{\"id\":\"go\",\"component\":\"Button\",\"child\":\"label\",\"action\":{\"event\":{\"name\":\"press\",\"context\":{\"which\":\"go\"}}}},"
+    "{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Go now\"},{\"id\":\"said\",\"component\":\"Text\",\"text\":{\"@path\":\"/said\"}}]}}\n";
+static const char answer_body[] = "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"path\":\"/said\",\"value\":\"pressed\"}}\n";
+
+struct server {
+    int listener;
+    int peer;
+    uint16_t port;
+    uint32_t used;
+    uint32_t served;
+    char request[request_bytes];
+    char last[request_bytes];
+};
+
+static struct server server;
+static AccessTree tree;
+static uint64_t clock_now;
+static uint8_t texels[(size_t)client_atlas_side * client_atlas_side * texel_bytes];
+static _Alignas(8) uint8_t scratch[scratch_bytes];
+
+static bool server_open(void) {
+    server.listener = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    server.peer = -1;
+    struct sockaddr_in address = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+    socklen_t size = sizeof address;
+    void *place = &address;
+    bool bound = server.listener >= 0 && bind(server.listener, place, sizeof address) == 0 && listen(server.listener, 4) == 0;
+    bool named = bound && getsockname(server.listener, place, &size) == 0;
+    server.port = ntohs(address.sin_port);
+    return named;
+}
+
+static uint32_t wanted_bytes(void) {
+    const char *end = memmem(server.request, server.used, "\r\n\r\n", 4);
+    if (end == NULL) {
+        return 0;
+    }
+    const char *field = memmem(server.request, server.used, "Content-Length: ", 16);
+    unsigned long body = 0;
+    if (field != NULL && sscanf(field + 16, "%lu", &body) != 1) {
+        return 0;
+    }
+    return (uint32_t)(end + 4 - server.request) + (uint32_t)body;
+}
+
+static void answer(void) {
+    const char *body = strncmp(server.request, "GET ", 4) == 0 ? stream_body : answer_body;
+    char head[128];
+    int written = snprintf(head, sizeof head, "HTTP/1.1 200 OK\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n", strlen(body));
+    bool sent = written > 0 && send(server.peer, head, (size_t)written, MSG_NOSIGNAL) == written;
+    sent = sent && send(server.peer, body, strlen(body), MSG_NOSIGNAL) == (ssize_t)strlen(body);
+    memcpy(server.last, server.request, server.used);
+    server.last[server.used] = 0;
+    server.served += sent ? 1u : 0u;
+    close(server.peer);
+    server.peer = -1;
+    server.used = 0;
+}
+
+static void server_poll(void) {
+    if (server.peer < 0) {
+        server.peer = accept4(server.listener, NULL, NULL, SOCK_CLOEXEC);
+        server.used = 0;
+    }
+    ssize_t got = server.peer >= 0 ? recv(server.peer, server.request + server.used, request_bytes - 1 - server.used, MSG_DONTWAIT) : 0;
+    server.used += got > 0 ? (uint32_t)got : 0u;
+    uint32_t wanted = wanted_bytes();
+    if (server.peer >= 0 && wanted > 0 && server.used >= wanted) {
+        answer();
+    }
+}
+
+static void wait_a_little(void) {
+    struct pollfd watched[1 + client_poll_count] = {{server.peer >= 0 ? server.peer : server.listener, POLLIN, 0}};
+    uint32_t count = 1 + client_descriptors(watched + 1, client_poll_count);
+    (void)poll(watched, count, wait_ms);
+}
+
+static bool viewport(void) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsViewport *record = records_writer_start(&writer, records_kind_viewport, RECORDS_NONE);
+    if (record == NULL) {
+        return false;
+    }
+    *record = (RecordsViewport){record->header, 0, 480, 320, 1024, 0};
+    client_input(scratch, records_writer_finish(&writer));
+    return true;
+}
+
+static void pointer(uint32_t phase, const AccessNode *node) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, RECORDS_NONE);
+    if (record != NULL) {
+        record->phase = phase;
+        record->pos_x = (node->left + node->width / 2) * 64;
+        record->pos_y = (node->top + node->height / 2) * 64;
+        record->buttons = phase == records_pointer_down ? 1u : 0u;
+        client_input(scratch, records_writer_finish(&writer));
+    }
+}
+
+static void round_trip(void) {
+    wait_a_little();
+    server_poll();
+    clock_now += step_micros;
+    (void)client_step(clock_now);
+    (void)client_frame(clock_now, 1700000000000u + clock_now / 1000, true);
+    uint32_t length = 0;
+    const uint8_t *update = client_access(&length);
+    if (length > 0) {
+        (void)access_apply(&tree, update, length);
+    }
+}
+
+static const AccessNode *wait_for(const char *name) {
+    for (uint32_t i = 0; i < rounds && access_named(&tree, name, false) == NULL; i++) {
+        round_trip();
+    }
+    return access_named(&tree, name, false);
+}
+
+static bool open_session(void) {
+    static char stream[url_bytes];
+    static char actions[url_bytes];
+    (void)snprintf(stream, sizeof stream, "http://127.0.0.1:%u/g.jsonl", server.port);
+    (void)snprintf(actions, sizeof actions, "http://127.0.0.1:%u/g/actions", server.port);
+    ClientConfig config = {stream, actions, {JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE}};
+    access_reset(&tree);
+    return client_open(&config) && client_atlas(texels) && client_font(jui_font_noto_regular, noto_regular_latin, (uint32_t)noto_regular_latin_len) &&
+           viewport();
+}
+
+static void agent_session_draws_and_answers_a_press(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session());
+    const AccessNode *button = wait_for("Go now");
+    CHECK(test, button != NULL);
+    CHECK(test, access_named(&tree, "nothing yet", false) != NULL);
+    if (button == NULL) {
+        return;
+    }
+    AccessNode pressed = *button;
+    pointer(records_pointer_down, &pressed);
+    pointer(records_pointer_up, &pressed);
+    CHECK(test, wait_for("pressed") != NULL);
+    CHECK(test, strstr(server.last, "POST /g/actions") != NULL && strstr(server.last, "\"name\":\"press\"") != NULL);
+    ClientReport report = client_report();
+    CHECK_EQ_U64(test, report.transport.actions_sent, 1);
+    CHECK_EQ_U64(test, report.driver.refused, 0);
+    CHECK(test, report.digest != 0 && report.fonts == 1);
+    client_close();
+    close(server.listener);
+}
+
+CTEST_SUITE("linux_client", {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press})

@@ -1,0 +1,42 @@
+#ifndef JUI_PLATFORM_LINUX_CLIENT_CLIENT_H
+#define JUI_PLATFORM_LINUX_CLIENT_CLIENT_H
+
+#include <poll.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "platform/linux/transport/transport.h"
+#include "platform/native/driver/driver.h"
+
+enum client_limits { client_poll_count = transport_poll_count, client_atlas_side = 512 };
+
+typedef struct {
+    const char *stream_url;
+    const char *action_url;
+    DriverTheme theme;
+} ClientConfig;
+
+typedef struct {
+    TransportStatus transport;
+    DriverReport driver;
+    uint64_t digest;
+    uint32_t frames;
+    uint32_t fonts;
+} ClientReport;
+
+bool client_open(const ClientConfig *config);
+void client_close(void);
+bool client_font(uint32_t file, const uint8_t *bytes, uint32_t size);
+bool client_atlas(uint8_t *texels);
+uint32_t client_descriptors(struct pollfd *descriptors, uint32_t capacity);
+uint64_t client_wake_at(void);
+bool client_step(uint64_t now);
+void client_input(const uint8_t *records, uint32_t length);
+const struct render_list *client_frame(uint64_t now, uint64_t wall, bool settle);
+bool client_tile(struct text_atlas_upload *tile);
+bool client_tiles_done(void);
+const uint8_t *client_access(uint32_t *length);
+bool client_access_pending(void);
+ClientReport client_report(void);
+
+#endif

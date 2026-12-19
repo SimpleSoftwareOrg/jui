@@ -4,29 +4,28 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "platform/linux/access/access.h"
+#include "platform/linux/client/client.h"
+#include "platform/linux/input/input.h"
 #include "platform/linux/wayland/wayland.h"
 #include "render/render.h"
 #include "text/layout/layout.h"
 
 enum app_limits {
-    app_instance_capacity = 8192,
-    app_field_bytes = 512,
-    app_atlas_side = 512,
     app_title_height = 36,
     app_border = 6,
     app_button_width = 46,
-    app_glyphs_per_frame = 24,
-    app_face_count = 6,
-    app_hit_capacity = 16
+    app_hit_capacity = 8,
+    app_chrome_side = 256,
+    app_chrome_instances = 256,
+    app_font_files = 13,
+    app_chrome_faces = 2,
+    app_line_bytes = 512,
+    app_scale_unit = 120,
+    app_subpixel = 64
 };
 
-struct app_fonts {
-    struct font_face faces[app_face_count];
-    struct text_font regular;
-    struct text_font strong;
-};
-
-enum app_hit_kind { hit_none = 0, hit_minimize, hit_maximize, hit_close, hit_title, hit_field, hit_button };
+enum app_hit_kind { hit_none = 0, hit_minimize, hit_maximize, hit_close, hit_title };
 
 struct app_hit {
     uint32_t kind;
@@ -36,48 +35,76 @@ struct app_hit {
     int32_t height;
 };
 
+struct app_mapped {
+    const uint8_t *bytes;
+    uint32_t size;
+};
+
+struct app_chrome {
+    struct text_atlas atlas;
+    struct font_face faces[app_chrome_faces];
+    struct text_font regular;
+    struct text_font strong;
+    struct render_list list;
+    struct app_hit hits[app_hit_capacity];
+    uint32_t hit_count;
+    uint32_t hovered;
+    uint32_t missing;
+};
+
 struct app_pointer {
     int32_t across;
     int32_t down;
-    bool inside;
-    bool pressed;
-    int64_t last_click;
+    int64_t last_click_ms;
+    bool in_content;
+};
+
+struct app_options {
+    const char *stream_url;
+    const char *action_url;
+    const char *fonts;
+    const char *script;
+    const char *shot;
+    uint32_t frame_limit;
+    uint32_t theme;
+    uint32_t mode;
 };
 
 struct app_state {
     struct wayland_window *window;
     struct wayland_size size;
-    struct text_atlas atlas;
-    struct app_fonts fonts;
-    struct render_list list;
+    struct app_options options;
+    struct app_mapped files[app_font_files];
+    struct app_chrome chrome;
     struct app_pointer pointer;
-    struct app_hit hits[app_hit_capacity];
-    uint32_t hit_count;
-    uint32_t hovered;
-    char field[app_field_bytes];
-    uint32_t field_length;
-    uint32_t caret;
-    char preedit[wayland_text_bytes];
-    uint32_t preedit_length;
-    uint32_t clicks;
+    LinuxInput input;
+    AccessTree access;
+    uint64_t now;
+    uint64_t wall;
     uint32_t frames;
-    int64_t now;
-    uint32_t missing;
-    bool field_focused;
+    uint32_t failures;
     bool dirty;
+    bool again;
     bool running;
     bool cpu;
 };
 
-int32_t app_pixels(const struct app_state *app, int32_t logical);
-bool app_fonts_open(struct app_state *app);
-void app_paint(struct app_state *app);
-void app_input(struct app_state *app, const struct wayland_input *input);
-void app_edit(struct app_state *app, const struct wayland_input *input);
+int32_t app_device(const struct app_state *app, int32_t logical);
+int32_t app_title_pixels(const struct app_state *app);
+bool app_fonts_load(struct app_state *app);
+bool app_chrome_open(struct app_state *app);
+void app_chrome_paint(struct app_state *app);
 uint32_t app_hit_at(const struct app_state *app, int32_t across, int32_t down);
+void app_input(struct app_state *app, const struct wayland_input *input);
+void app_viewport(struct app_state *app);
 void app_pin_lavapipe(void);
-bool app_render_vulkan(struct app_state *app, uint8_t *pixels);
-void app_render_cpu(struct app_state *app, uint8_t *pixels);
+bool app_present(struct app_state *app, uint8_t *pixels);
 uint32_t app_render_stop(void);
+bool app_script_open(const char *path);
+bool app_script_step(struct app_state *app);
+void app_script_capture(const struct app_state *app, const uint8_t *pixels);
+bool app_script_done(void);
+bool app_script_failed(void);
+void app_save(const char *path, const uint8_t *pixels, struct wayland_size size);
 
 #endif

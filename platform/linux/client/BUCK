@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "client",
+    srcs = ["src/client.c"],
+    headers = ["client.h"],
+    deps = [
+        "//core/host:text",
+        "//platform/native/apps:gallery",
+        "//platform/native/link:link",
+    ],
+    exported_deps = [
+        "//platform/linux/transport:transport",
+        "//platform/native/driver:driver",
+    ],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "client_test",
+    srcs = ["tests/client_test.c"],
+    deps = [
+        ":client",
+        "//core/host:text",
+        "//platform/linux/access:access",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:noto_regular_latin",
+    ],
+)

@@ -1,0 +1,137 @@
+#include "platform/linux/client/client.h"
+
+#include <string.h>
+
+#include "core/host/fonts.h"
+#include "platform/native/link/link.h"
+
+struct client_font_file {
+    const uint8_t *bytes;
+    uint32_t size;
+};
+
+enum { client_outgoing_bytes = 16384 };
+
+struct client_state {
+    Transport transport;
+    PackagesProtocol linked;
+    struct client_font_file files[jui_font_file_count];
+    uint32_t frames;
+    uint32_t fonts;
+    uint32_t unwrapped;
+    _Alignas(records_align) uint8_t outgoing[client_outgoing_bytes];
+};
+
+static struct client_state client;
+
+bool client_open(const ClientConfig *config) {
+    memset(client.files, 0, sizeof client.files);
+    client.frames = 0;
+    client.fonts = 0;
+    client.unwrapped = 0;
+    if (!packages_protocol(&packages_of_app, &client.linked) || !driver_start(&packages_of_app, config->theme)) {
+        return false;
+    }
+    TransportConfig wire = {config->stream_url, config->action_url, client.linked.config, 0, 0, 0};
+    return transport_open(&client.transport, &wire);
+}
+
+void client_close(void) {
+    transport_close(&client.transport);
+}
+
+bool client_font(uint32_t file, const uint8_t *bytes, uint32_t size) {
+    if (file >= jui_font_file_count || !jui_fonts_add(file, bytes, size)) {
+        return false;
+    }
+    client.files[file] = (struct client_font_file){bytes, size};
+    client.fonts++;
+    return true;
+}
+
+bool client_atlas(uint8_t *texels) {
+    bool reset = driver_atlas(texels, client_atlas_side);
+    client.fonts = 0;
+    for (uint32_t file = 0; file < jui_font_file_count; file++) {
+        struct client_font_file kept = client.files[file];
+        client.fonts += kept.bytes != NULL && jui_fonts_add(file, kept.bytes, kept.size) ? 1u : 0u;
+    }
+    return reset;
+}
+
+uint32_t client_descriptors(struct pollfd *descriptors, uint32_t capacity) {
+    return transport_descriptors(&client.transport, descriptors, capacity);
+}
+
+uint64_t client_wake_at(void) {
+    return transport_wake_at(&client.transport);
+}
+
+bool client_step(uint64_t now) {
+    transport_step(&client.transport, now);
+    uint32_t length = 0;
+    const uint8_t *records = transport_records(&client.transport, &length);
+    uint32_t used = driver_records(records, length);
+    transport_records_drained(&client.transport, used);
+    return used > 0;
+}
+
+void client_input(const uint8_t *records, uint32_t length) {
+    uint32_t offset = 0;
+    for (uint32_t size = records_check(records, length); size > 0; size = records_check(records + offset, length - offset)) {
+        driver_input(records + offset, size);
+        offset += size;
+    }
+}
+
+static uint32_t fitting(JuiBytes bytes) {
+    uint32_t place = 0;
+    uint32_t size = records_check(bytes.bytes, bytes.length);
+    while (size > 0 && place + size <= client_outgoing_bytes) {
+        place += size;
+        size = records_check(bytes.bytes + place, bytes.length - place);
+    }
+    return place;
+}
+
+static void hand_on(void) {
+    for (JuiBytes bytes = driver_outgoing(); bytes.length > 0; bytes = driver_outgoing()) {
+        uint32_t length = fitting(bytes);
+        memcpy(client.outgoing, bytes.bytes, length);
+        client.unwrapped += link_unwrap_all(client.outgoing, length);
+        uint32_t taken = transport_send(&client.transport, client.outgoing, length);
+        driver_sent(taken);
+        if (taken < bytes.length || length == 0) {
+            return;
+        }
+    }
+}
+
+const struct render_list *client_frame(uint64_t now, uint64_t wall, bool settle) {
+    driver_begin(now, wall);
+    driver_frame();
+    hand_on();
+    client.frames++;
+    return driver_paint(settle);
+}
+
+bool client_tile(struct text_atlas_upload *tile) {
+    return driver_tile(tile);
+}
+
+bool client_tiles_done(void) {
+    return driver_tiles_done();
+}
+
+const uint8_t *client_access(uint32_t *length) {
+    return driver_access(length);
+}
+
+bool client_access_pending(void) {
+    return driver_access_pending();
+}
+
+ClientReport client_report(void) {
+    ClientReport report = {*transport_status(&client.transport), driver_report(), driver_digest(), client.frames, client.fonts};
+    return report;
+}

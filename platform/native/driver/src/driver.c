@@ -1,0 +1,271 @@
+#include <string.h>
+
+#include "core/a11y/a11y.h"
+#include "core/components/basic/basic.h"
+#include "core/draw/draw.h"
+#include "core/engine/engine.h"
+#include "core/host/host.h"
+#include "platform/native/driver/driver.h"
+#include "records/records.h"
+#include "theme/theme_axes.h"
+
+enum driver_constants {
+    driver_error_bytes = 2048,
+    driver_key_bytes = 128,
+    driver_key_limit = 64,
+    driver_usage_backspace = 0x2a,
+    driver_usage_delete = 0x4c
+};
+
+struct driver_state {
+    JuiEngine engine;
+    JuiDrawing drawing;
+    JuiA11yMirror mirror;
+    struct text_atlas atlas;
+    struct render_list list;
+    RecordsWriter errors;
+    DriverReport report;
+    const PackagesList *packages;
+    uint32_t outbox_sent;
+    uint32_t frames;
+    uint32_t tiles;
+    bool errors_out;
+    bool editing;
+    bool tapped;
+    _Alignas(records_align) uint8_t error_bytes[driver_error_bytes];
+    _Alignas(records_align) uint8_t key_bytes[driver_key_bytes];
+    struct render_instance storage[driver_instance_capacity];
+};
+
+static struct driver_state driver;
+
+bool driver_start(const PackagesList *list, DriverTheme theme) {
+    jui_engine_init(&driver.engine);
+    jui_a11y_reset(&driver.mirror);
+    records_writer_open(&driver.errors, driver.error_bytes, sizeof driver.error_bytes, 0);
+    driver.packages = list;
+    driver.report = (DriverReport){0};
+    driver.outbox_sent = 0;
+    driver.frames = 0;
+    driver.errors_out = false;
+    driver.editing = false;
+    driver.tapped = false;
+    return jui_host_theme(theme.theme, theme.mode, theme.density);
+}
+
+bool driver_atlas(uint8_t *texels, int32_t side) {
+    bool reset = text_atlas_reset(&driver.atlas, texels, side);
+    jui_draw_open(&driver.drawing, &driver.atlas);
+    driver.tiles = 0;
+    return reset;
+}
+
+struct text_atlas *driver_text_atlas(void) {
+    return &driver.atlas;
+}
+
+struct render_list *driver_list(const struct render_surface *surface) {
+    render_list_reset(&driver.list, driver.storage, driver_instance_capacity, surface);
+    return &driver.list;
+}
+
+static void apply_record(const uint8_t *bytes, uint32_t length) {
+    JuiBytes record = {bytes, length};
+    JuiApplyStatus status = jui_engine_apply(&driver.engine, record);
+    if (status != jui_apply_ok) {
+        RecordsHeader header;
+        memcpy(&header, bytes, sizeof header);
+        driver.report.refused++;
+        driver.report.refused_kind = header.kind;
+        driver.report.refused_status = status;
+    }
+}
+
+static void apply_written(RecordsWriter *writer) {
+    uint32_t length = records_writer_finish(writer);
+    if (length > 0) {
+        apply_record(driver.key_bytes, length);
+    }
+}
+
+void driver_begin(uint64_t micros, uint64_t wall) {
+    RecordsWriter writer;
+    records_writer_open(&writer, driver.key_bytes, sizeof driver.key_bytes, 0);
+    RecordsFrame *record = records_writer_start(&writer, records_kind_frame, RECORDS_NONE);
+    if (record != NULL) {
+        record->time = micros;
+        record->wall = wall;
+        record->frame = driver.frames;
+        apply_written(&writer);
+    }
+}
+
+static void press_keys(uint32_t usage, uint32_t count) {
+    for (uint32_t i = 0; i < count && i < driver_key_limit; i++) {
+        RecordsWriter writer;
+        records_writer_open(&writer, driver.key_bytes, sizeof driver.key_bytes, 0);
+        RecordsKey *record = records_writer_start(&writer, records_kind_key, RECORDS_NONE);
+        if (record == NULL) {
+            return;
+        }
+        record->phase = records_key_down;
+        record->code = usage;
+        apply_written(&writer);
+    }
+}
+
+void driver_input(const uint8_t *bytes, uint32_t length) {
+    RecordsHeader header;
+    memcpy(&header, bytes, sizeof header);
+    if (header.kind == records_kind_text && length >= sizeof(RecordsText)) {
+        RecordsText text;
+        memcpy(&text, bytes, sizeof text);
+        if (text.phase == records_text_delete_surrounding) {
+            press_keys(driver_usage_backspace, text.cursor_start);
+            press_keys(driver_usage_delete, text.cursor_end);
+            return;
+        }
+    } else if (header.kind == records_kind_pointer && length >= sizeof(RecordsPointer)) {
+        RecordsPointer pointer;
+        memcpy(&pointer, bytes, sizeof pointer);
+        driver.tapped = driver.tapped || pointer.phase == records_pointer_up;
+    }
+    apply_record(bytes, length);
+}
+
+uint32_t driver_records(const uint8_t *bytes, uint32_t length) {
+    uint32_t offset = 0;
+    for (uint32_t size = records_check(bytes, length); size > 0; size = records_check(bytes + offset, length - offset)) {
+        apply_record(bytes + offset, size);
+        offset += size;
+        driver.report.applied++;
+    }
+    return offset;
+}
+
+static void settle(void) {
+    JuiBytes name = {0, 0};
+    for (PackagesVerdict verdict = packages_settle(&driver.engine, driver.packages, &driver.errors, &name); verdict != packages_idle;
+         verdict = packages_settle(&driver.engine, driver.packages, &driver.errors, &name)) {
+        uint32_t kept = name.length < driver_name_bytes ? name.length : driver_name_bytes - 1u;
+        memcpy(driver.report.catalog, name.bytes, kept);
+        driver.report.catalog[kept] = 0;
+        driver.report.registered += verdict == packages_registered ? 1u : 0u;
+        driver.report.unlinked += verdict == packages_registered ? 0u : 1u;
+    }
+}
+
+void driver_frame(void) {
+    settle();
+    jui_engine_frame(&driver.engine);
+    driver.frames++;
+}
+
+JuiBytes driver_outgoing(void) {
+    driver.errors_out = driver.errors.used > 0;
+    if (driver.errors_out) {
+        JuiBytes errors = {driver.error_bytes, driver.errors.used};
+        return errors;
+    }
+    JuiBytes outbox = jui_engine_outbox(&driver.engine);
+    JuiBytes rest = {outbox.bytes + driver.outbox_sent, outbox.length - driver.outbox_sent};
+    return rest;
+}
+
+static void errors_sent(uint32_t used) {
+    memmove(driver.error_bytes, driver.error_bytes + used, driver.errors.used - used);
+    driver.errors.used -= used;
+}
+
+void driver_sent(uint32_t used) {
+    driver.report.sent += used;
+    if (driver.errors_out) {
+        errors_sent(used);
+        return;
+    }
+    driver.outbox_sent += used;
+    JuiBytes outbox = jui_engine_outbox(&driver.engine);
+    if (driver.outbox_sent == outbox.length && outbox.length > 0) {
+        jui_engine_outbox_clear(&driver.engine);
+        driver.outbox_sent = 0;
+    }
+}
+
+const struct render_list *driver_paint(bool settle_glyphs) {
+    if (settle_glyphs) {
+        (void)jui_draw_settle(&driver.drawing, &driver.engine, driver.storage, driver_instance_capacity);
+    } else {
+        (void)jui_draw_frame(&driver.drawing, &driver.engine, driver.storage, driver_instance_capacity);
+    }
+    driver.report.missing = driver.drawing.missing;
+    driver.report.dropped = driver.drawing.list.refused;
+    driver.list = driver.drawing.list;
+    return &driver.list;
+}
+
+bool driver_tile(struct text_atlas_upload *tile) {
+    while (driver.tiles < driver_tiles_per_frame && driver.drawing.missing > 0) {
+        if (text_atlas_step(&driver.atlas, 1) == 0) {
+            return false;
+        }
+        driver.tiles++;
+        if (text_atlas_take_upload(&driver.atlas, tile)) {
+            driver.report.tiles++;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool driver_tiles_done(void) {
+    bool made = driver.tiles > 0;
+    text_atlas_next_frame(&driver.atlas);
+    driver.tiles = 0;
+    return made && driver.drawing.missing > 0;
+}
+
+const uint8_t *driver_access(uint32_t *length) {
+    *length = jui_a11y_update(&driver.mirror, &driver.engine);
+    if (*length > 0) {
+        memcpy(&driver.report.nodes, driver.mirror.bytes, sizeof driver.report.nodes);
+    }
+    return driver.mirror.bytes;
+}
+
+bool driver_access_pending(void) {
+    return driver.mirror.pending;
+}
+
+static bool field_focused(void) {
+    const JuiEngine *engine = &driver.engine;
+    uint32_t row = engine->focus.row;
+    if (row == jui_row_none) {
+        return false;
+    }
+    bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic;
+    return basic && jui_component_kind(&engine->tables, row) == jui_basic_text_field;
+}
+
+uint32_t driver_keyboard(void) {
+    bool editing = field_focused();
+    bool changed = editing != driver.editing || (editing && driver.tapped);
+    driver.editing = editing;
+    driver.tapped = false;
+    if (!changed) {
+        return driver_keyboard_keep;
+    }
+    return editing ? driver_keyboard_show : driver_keyboard_hide;
+}
+
+uint64_t driver_digest(void) {
+    return driver.engine.frame.digest;
+}
+
+DriverReport driver_report(void) {
+    return driver.report;
+}
+
+JuiBytes driver_text(void) {
+    JuiBytes text = {driver.engine.frame.text, driver.engine.frame.text_used};
+    return text;
+}
