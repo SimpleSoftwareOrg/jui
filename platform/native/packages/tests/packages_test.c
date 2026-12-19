@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "platform/native/packages/packages.h"
 
-enum { error_bytes = 1024, oversized_types = 300 };
+enum { error_bytes = 1024, oversized_types = 300, table_hash = 0x5eed1e55u };
 
 static const char other_id[] = "https://example.org/other";
 static const char extra_id[] = "https://example.org/extra";
@@ -38,20 +38,27 @@ static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_date_time] = "DateTimeInput",
 };
 static const char *const extra_names[] = {"Extra"};
+static const SdkPackage hashed_package = {.abi_hash = sdk_abi_hash, .catalog_hash = table_hash, .component_count = 1, .components = extra_components};
+static const ProtocolCatalog extra_table = {.catalog_id = extra_id, .version = "1.0", .flags = catalog_open_components | catalog_open_functions,
+                                            .hash = 0x0123456700000000u | table_hash};
 
 static const PackagesEntry app_entries[] = {
-    {jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count},
-    {extra_id, &extra_package, extra_names, 1},
+    {jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count, NULL},
+    {extra_id, &extra_package, extra_names, 1, NULL},
 };
 
 const PackagesList packages_of_app = {app_entries, 1};
 static const PackagesList with_extra = {app_entries, 2};
 static const char *const other_names[] = {"Text"};
-static const PackagesEntry known_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count}, {other_id, NULL, other_names, 1}};
+static const PackagesEntry known_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count, NULL}, {other_id, NULL, other_names, 1, NULL}};
 static const PackagesList with_other = {known_entries, 2};
-static const PackagesEntry oversized_entries[] = {{extra_id, &extra_package, extra_names, oversized_types}};
+static const PackagesEntry table_entries[] = {{extra_id, &hashed_package, extra_names, 1, &extra_table}};
+static const PackagesList with_table = {table_entries, 1};
+static const PackagesEntry tableless_entries[] = {{extra_id, &hashed_package, extra_names, 1, NULL}};
+static const PackagesList without_table = {tableless_entries, 1};
+static const PackagesEntry oversized_entries[] = {{extra_id, &extra_package, extra_names, oversized_types, NULL}};
 static const PackagesList oversized = {oversized_entries, 1};
-static const PackagesEntry nameless_entries[] = {{extra_id, &extra_package, NULL, 1}};
+static const PackagesEntry nameless_entries[] = {{extra_id, &extra_package, NULL, 1, NULL}};
 static const PackagesList nameless = {nameless_entries, 1};
 
 static Protocol protocol;
@@ -158,6 +165,23 @@ static void linked_package_is_registered(ctest_t *test) {
     CHECK_EQ_U64(test, errors.used, 0);
 }
 
+static PackagesVerdict settle_hashed(const PackagesList *list) {
+    open_with(list, extra_surface);
+    uint32_t length = 0;
+    (void)protocol_json(&protocol, &length);
+    (void)apply_all();
+    JuiBytes name = {0, 0};
+    return packages_settle(&engine, list, &errors, &name);
+}
+
+static void package_binds_through_its_catalog_table(ctest_t *test) {
+    CHECK(test, packages_protocol(&with_table, &linked));
+    CHECK(test, linked.linked[0] == &extra_table);
+    CHECK_EQ_U64(test, settle_hashed(&with_table), packages_registered);
+    CHECK_EQ_U64(test, errors.used, 0);
+    CHECK(test, settle_hashed(&without_table) != packages_registered);
+}
+
 static void basic_surface_wants_nothing(ctest_t *test) {
     open_with(&packages_of_app, basic_surface);
     uint32_t length = 0;
@@ -180,4 +204,5 @@ CTEST_SUITE("packages", {"catalogs_are_found_by_name", catalogs_are_found_by_nam
             {"protocol_lists_the_linked_catalogs", protocol_lists_the_linked_catalogs},
             {"protocol_refuses_unknown_catalogs", protocol_refuses_unknown_catalogs},
             {"unlinked_catalog_is_refused", unlinked_catalog_is_refused}, {"linked_package_is_registered", linked_package_is_registered},
+            {"package_binds_through_its_catalog_table", package_binds_through_its_catalog_table},
             {"basic_surface_wants_nothing", basic_surface_wants_nothing}, {"full_error_writer_is_reported", full_error_writer_is_reported})

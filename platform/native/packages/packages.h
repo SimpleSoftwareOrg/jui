@@ -22,6 +22,7 @@ typedef struct {
     const SdkPackage *package;
     const char *const *type_names;
     uint32_t type_count;
+    const ProtocolCatalog *catalog;
 } PackagesEntry;
 
 typedef struct {

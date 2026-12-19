@@ -27,7 +27,7 @@ static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_check_box] = "CheckBox", [jui_basic_icon] = "Icon",     [jui_basic_image] = "Image",     [jui_basic_slider] = "Slider",
     [jui_basic_date_time] = "DateTimeInput",
 };
-static const PackagesEntry app_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count}};
+static const PackagesEntry app_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count, NULL}};
 static const PackagesList app_list = {app_entries, 1};
 static const PackagesList empty_list = {NULL, 0};
 

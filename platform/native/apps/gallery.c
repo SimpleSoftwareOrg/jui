@@ -25,7 +25,7 @@ static const char *const basic_names[jui_basic_kind_count] = {
 };
 
 static const PackagesEntry gallery_entries[] = {
-    {jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count},
+    {jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count, NULL},
 };
 
 const PackagesList packages_of_app = {gallery_entries, sizeof gallery_entries / sizeof gallery_entries[0]};
