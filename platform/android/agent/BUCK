@@ -12,7 +12,6 @@ c_library(
     ],
     deps = [
         "//platform/android/fetch:fetch",
-        "//platform/native/link:link",
         "//protocol:protocol",
         "//records:records",
     ],

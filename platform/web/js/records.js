@@ -9,6 +9,7 @@ export const scheme = layout.enum_scheme;
 export const contrast = layout.enum_contrast;
 export const motion = layout.enum_motion;
 export const modifier = layout.enum_modifier;
+export const a11yKind = layout.enum_a11y;
 
 const { headerBytes, alignment, sizes, fields } = layout;
 const encoder = new TextEncoder();
@@ -84,6 +85,11 @@ export class RecordBatch {
 
   a11yAction(time, node, action, argument) {
     return this.record('a11y_action', [time, node, action, argument]) >= 0;
+  }
+
+  setValue(time, node, value) {
+    const length = encoder.encode(value).length;
+    return this.a11yAction(time, node, layout.enum_a11y.set_value, length) && this.text(time, textPhase.commit, length, length, value);
   }
 
   frame(time, wall, frame) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { keyCode, keyName } from '../js/keys.js';
-import { kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/records.js';
-import { decodeUpdate, flag } from '../js/a11y.js';
+import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/records.js';
+import { actionForKey, decodeUpdate, flag } from '../js/a11y.js';
 
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);
@@ -77,3 +77,22 @@ assert.equal(decoded.length, 2);
 assert.deepEqual([decoded[0].id, decoded[0].role, decoded[0].name, decoded[0].value], [1, 3, 'Demo', '']);
 assert.deepEqual([decoded[1].parent, decoded[1].flags, decoded[1].rect, decoded[1].name, decoded[1].value], [1, flag.focusable | flag.required, [5, -6, 7, 8], 'Mail', 'a@b.c']);
 console.log('ok   accessibility update decoding');
+
+const valued = new RecordBatch(256);
+assert.ok(valued.setValue(12, 7, 'Жо'));
+const valueBytes = valued.take();
+const valueView = new DataView(valueBytes.buffer);
+const actionLength = recordLength(valueBytes, 0);
+assert.equal(valueView.getUint16(4, true), kind.a11y_action);
+assert.deepEqual([valueView.getUint32(24, true), valueView.getUint32(28, true), valueView.getUint32(32, true)], [7, a11yKind.set_value, 4]);
+assert.equal(valueView.getUint16(actionLength + 4, true), kind.text);
+assert.equal(new TextDecoder().decode(valueBytes.subarray(valueBytes.length - 8, valueBytes.length - 4)), 'Жо');
+console.log('ok   set_value: the a11y action carries the byte length, the text commit follows');
+
+assert.equal(actionForKey(23, 'ArrowUp'), a11yKind.increment);
+assert.equal(actionForKey(23, 'ArrowLeft'), a11yKind.decrement);
+assert.equal(actionForKey(2, 'ArrowUp'), 0);
+assert.equal(actionForKey(12, 'Escape'), a11yKind.dismiss);
+assert.equal(actionForKey(7, 'PageDown'), a11yKind.scroll_forward);
+assert.equal(actionForKey(7, 'PageUp'), a11yKind.scroll_backward);
+console.log('ok   mirror keys to accessibility actions');

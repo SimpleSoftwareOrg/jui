@@ -7,7 +7,6 @@ c_library(
     deps = [
         "//core/host:text",
         "//platform/native/apps:gallery",
-        "//platform/native/link:link",
     ],
     exported_deps = [
         "//platform/linux/transport:transport",

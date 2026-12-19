@@ -171,8 +171,18 @@ menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, and `current` (`sdk_a11y_current`, aria-current: the
 selected NavItem or step).
 
-A click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action 1 focus
-2 activate 3 set value, argument), so the core handles it as it handles a pointer or key.
+A click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action,
+argument; the actions are `records_a11y_*`, [docs/records.md](records.md#accessibility-actions)), so the core handles it as it handles a pointer
+or key. The mirror also sends: `increment`/`decrement` for the arrow keys on a slider, `dismiss` for Escape on any node, `scroll_forward`/
+`scroll_backward` for Page Down/Page Up, `long_press` for a context click; the argument of these is 0 (one step, one page).
+
+**`set_value`** (3): `argument` is the length in UTF-8 bytes of the new value, and the very next record is a `text` record, phase `commit`,
+whose text is exactly those bytes (cursor start and end at its end). The core moves the focus to `node`, replaces the node's whole value
+with that text and leaves the caret at its end, as if the user had selected all and typed it. A `set_value` not followed by such a record
+(another kind, another phase or another length) is ignored, and so is the text record it would have taken. The mirror's text boxes are
+`contenteditable="plaintext-only"`: what a screen reader types or pastes there goes to the core as `set_value` with the box's whole text
+(`RecordBatch.setValue` writes the pair). Native drivers use the same pair for their platforms' set-value actions (Android
+`ACTION_SET_TEXT`, AT-SPI `EditableText.SetTextContents`).
 
 What is stubbed: the real core records only `(node, role, name)` per `sdk_a11y` call, with no state flags, rect, parent or value. Until #45 adds them
 the stub core builds a four-node update (group, button, textbox, polite status) and answers the activate action with a counted status; the Chrome tests

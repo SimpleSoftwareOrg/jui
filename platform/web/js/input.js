@@ -44,6 +44,7 @@ export function createInput(canvas, send) {
     viewport: (width, height) => add(() => batch.viewport(Math.round(performance.now() * 1000), width, height, scaleOf())),
     preferences: (prefs) => add(() => batch.preferences(Math.round(performance.now() * 1000), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale)),
     a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(Math.round(performance.now() * 1000), node, kindOfAction, argument)),
+    setValue: (node, value) => add(() => batch.setValue(Math.round(performance.now() * 1000), node, value)),
     selection: (text) => { state.selection = text; },
     imeArea: (x, y, width, height) => placeTextarea(textarea, canvas, dpr(), x, y, width, height),
     cursor: (name) => { canvas.style.cursor = name; },

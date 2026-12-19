@@ -1,5 +1,6 @@
 import { now, openReader, openWriter } from './channel.js';
 import { recordLength } from './records.js';
+import { openTransport } from './transport.js';
 
 const decoder = new TextDecoder();
 const state = { pending: [], carry: new Uint8Array(0) };
@@ -39,24 +40,13 @@ function forward(bytes) {
   }
 }
 
-function feedJson(chunk) {
-  const capacity = state.exports.proto_json_inbox_capacity();
-  for (let offset = 0; offset < chunk.length; offset += capacity) {
-    const piece = chunk.subarray(offset, offset + capacity);
-    view(state.exports.proto_json_inbox_address(), piece.length).set(piece);
-    const length = state.exports.proto_feed(piece.length);
-    if (length) publish(view(state.exports.proto_outbox_address(), length).slice());
-  }
-}
-
 async function feedStream(reader) {
-  const feed = state.exports ? feedJson : forward;
   let firstByte = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     if (!firstByte) firstByte = now();
-    feed(value);
+    forward(value);
   }
   return firstByte;
 }
@@ -68,24 +58,35 @@ function advertise(url) {
   return target;
 }
 
-async function stream(url, tag) {
+async function streamRecords(url, tag) {
   const firstByte = await feedStream((await fetch(advertise(url))).body.getReader());
-  postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: state.exports ? state.exports.proto_failures() : 0 });
+  postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: 0 });
 }
 
-async function postAction(url, body) {
-  const reply = await fetch(advertise(url), { method: 'POST', headers: { 'content-type': 'application/json' }, body });
-  if (reply.ok && reply.body) await feedStream(reply.body.getReader());
+function stream(url, tag) {
+  if (!state.exports) return streamRecords(url, tag);
+  if (state.transport) state.transport.close();
+  let firstByte = 0;
+  state.transport = openTransport({
+    stream: String(advertise(url)), actions: state.actionUrl ? String(advertise(state.actionUrl)) : null, exports: state.exports,
+    send: (bytes) => { firstByte = firstByte || now(); return state.records.send(bytes); },
+    onStatus: (status) => {
+      if (status.type === 'actions') postMessage({ type: 'action', json: status.json, at: now() });
+      else postMessage({ ...status, type: status.type === 'error' ? 'protocol-error' : 'transport', tag });
+      if (status.state === 'ended') postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: state.exports.proto_failures() });
+    },
+  });
+  return state.transport;
 }
 
 function answerActions() {
   const length = state.actions.drain(state.actionInbox);
-  if (length && state.exports) {
+  if (length && state.transport) {
+    state.transport.sendActions(state.actionInbox.subarray(0, length));
+  } else if (length && state.exports) {
     view(state.exports.proto_record_inbox_address(), length).set(state.actionInbox.subarray(0, length));
-    const jsonLength = state.exports.proto_actions(length);
-    const json = decoder.decode(view(state.exports.proto_json_outbox_address(), jsonLength));
+    const json = decoder.decode(view(state.exports.proto_json_outbox_address(), state.exports.proto_actions(length)));
     postMessage({ type: 'action', json, at: now() });
-    if (state.actionUrl) postAction(state.actionUrl, json);
   } else if (length) {
     postMessage({ type: 'action', records: state.actionInbox.slice(0, length), at: now() });
   }

@@ -35,7 +35,8 @@ cp platform/web/tests/core/core.html platform/web/tests/core/core.js "$stage/cor
 tools/fonts/web_fonts.sh "$stage/fonts"
 cp platform/web/index.html platform/web/demo.js platform/web/scenario.html platform/web/scenario.js "$stage/"
 cp platform/web/tests/scenarios/*.json "$stage/"
-if [ "${JUI_WEB_MINIFY:-0}" = 1 ]; then tools/web/minify.sh platform/web/js "$stage/js"; else cp platform/web/js/*.js "$stage/js/"; fi
+if [ "${JUI_WEB_MINIFY:-0}" = 1 ]; then tools/web/minify.sh platform/web/js "$stage/js"; tools/web/minify.sh platform/web/protocol "$stage/js"
+else cp platform/web/js/*.js platform/web/protocol/transport.js "$stage/js/"; fi
 if [ -z "${CLANG:-}" ]; then
   tree="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --target-platforms prelude//platforms:default --show-full-output toolchains//:llvm | awk '{ print $2 }')"
   CLANG="$tree/bin/clang-19"
