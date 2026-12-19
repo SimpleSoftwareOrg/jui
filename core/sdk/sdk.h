@@ -439,9 +439,10 @@ enum {
 void sdk_disable(SdkNode node);
 uint32_t sdk_disabled(SdkNode node);
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot);
-uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role, SdkPoint point, SdkSize size);
+uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role);
+void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size);
 void sdk_a11y_row_text(uint32_t entry, uint32_t slot);
-void sdk_a11y_row_position(uint32_t entry, uint32_t row_index, uint32_t row_count, uint32_t column_index, uint32_t column_count);
+void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count);
 void sdk_a11y_row_state(uint32_t entry, uint32_t flags);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {

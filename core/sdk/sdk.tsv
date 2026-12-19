@@ -409,6 +409,8 @@ fn	uint32_t	sdk_save_write	SdkNode node, uint32_t slot
 fn	void	sdk_save_end	void
 fn	void	sdk_route_changed	SdkNode node, uint32_t slot, uint32_t how
 fn	uint32_t	sdk_a11y_row	SdkNode node, uint32_t row, uint32_t column, uint32_t role, SdkPoint point, SdkSize size
+fn	uint32_t	sdk_a11y_row	SdkNode node, uint32_t row, uint32_t column, uint32_t role
+fn	void	sdk_a11y_row_box	uint32_t entry, SdkPoint point, SdkSize size
 fn	void	sdk_a11y_row_text	uint32_t entry, uint32_t slot
-fn	void	sdk_a11y_row_position	uint32_t entry, uint32_t row_index, uint32_t row_count, uint32_t column_index, uint32_t column_count
+fn	void	sdk_a11y_row_position	uint32_t entry, uint32_t axis, uint32_t index, uint32_t count
 fn	void	sdk_a11y_row_state	uint32_t entry, uint32_t flags

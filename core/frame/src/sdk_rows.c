@@ -10,7 +10,7 @@ static JuiA11yRow *row_entry(uint32_t entry) {
     return &engine->frame.a11y_rows.rows[entry];
 }
 
-uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role, SdkPoint point, SdkSize size) {
+uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role) {
     if (!context_node(node)) {
         return sdk_node_none;
     }
@@ -25,10 +25,16 @@ uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role
     entry->row = row;
     entry->column = column;
     entry->role = role;
-    entry->point = point;
-    entry->size = size;
     entry->text_offset = frame->text_used;
     return frame->a11y_rows.count++;
+}
+
+void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size) {
+    JuiA11yRow *kept = row_entry(entry);
+    if (kept != 0) {
+        kept->point = point;
+        kept->size = size;
+    }
 }
 
 void sdk_a11y_row_text(uint32_t entry, uint32_t slot) {
@@ -39,11 +45,12 @@ void sdk_a11y_row_text(uint32_t entry, uint32_t slot) {
     }
 }
 
-void sdk_a11y_row_position(uint32_t entry, uint32_t row_index, uint32_t row_count, uint32_t column_index, uint32_t column_count) {
+void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count) {
     JuiA11yRow *kept = row_entry(entry);
+    uint32_t first = axis == sdk_axis_horizontal ? jui_a11y_row_positions / 2 : 0;
     if (kept != 0) {
-        uint32_t position[jui_a11y_row_positions] = {row_index, row_count, column_index, column_count};
-        memcpy(kept->position, position, sizeof position);
+        kept->position[first] = index;
+        kept->position[first + 1] = count;
     }
 }
 

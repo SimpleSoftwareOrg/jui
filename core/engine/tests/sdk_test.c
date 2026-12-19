@@ -311,17 +311,21 @@ static void composing_only_on_the_focused_editor(ctest_t *test) {
 static void package_rows_enter_the_a11y_table(ctest_t *test) {
     slider_screen();
     uint32_t node = kit_node_of(&engine, slot_hidden);
-    uint32_t entry = sdk_a11y_row(node, 3, 0, sdk_role_row, sdk_point(0, 40), sdk_size(200, 32));
+    uint32_t entry = sdk_a11y_row(node, 3, 0, sdk_role_row);
+    sdk_a11y_row_box(entry, sdk_point(0, 40), sdk_size(200, 32));
     CHECK_EQ_U64(test, entry, engine.frame.a11y_rows.count - 1);
     sdk_a11y_row_text(entry, jui_basic_text_text);
-    sdk_a11y_row_position(entry, 4, 100000, 0, 3);
+    sdk_a11y_row_position(entry, sdk_axis_vertical, 4, 100000);
+    sdk_a11y_row_position(entry, sdk_axis_horizontal, 0, 3);
     sdk_a11y_row_state(entry, sdk_a11y_active);
     const JuiA11yRow *kept = &engine.frame.a11y_rows.rows[entry];
     CHECK_EQ_U64(test, kept->text_length, 4);
     CHECK_EQ_U64(test, kept->position[1], 100000);
+    CHECK_EQ_U64(test, kept->position[3], 3);
+    CHECK_EQ_U64(test, kept->point, sdk_point(0, 40));
     CHECK_EQ_U64(test, kept->flags, sdk_a11y_active);
     uint32_t refused = engine.frame.refused;
-    while (sdk_a11y_row(node, 4, 1, sdk_role_cell, 0, 0) != sdk_node_none) {
+    while (sdk_a11y_row(node, 4, 1, sdk_role_cell) != sdk_node_none) {
     }
     CHECK_EQ_U64(test, engine.frame.a11y_rows.count, jui_a11y_row_cap);
     CHECK_EQ_U64(test, engine.frame.refused, refused + 1);
