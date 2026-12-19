@@ -1,0 +1,352 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.chart.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Chart Catalog",
+  "description": "Charts for dashboards: line and area, bar (grouped or stacked), pie and donut, scatter, heat map, and a KPI tile with a sparkline. Values come from the data model, drawn with integer scales and themed palettes.",
+  "catalogId": "io.github.simplesoftwareorg.jui.chart.v1",
+  "instructions": "Bind chart data to the data model with {\"path\": ...}, so updates are a data write. Values are integers: send the smallest unit (cents) and set `decimals`. Give LineChart, BarChart and ScatterChart one Series child per line, bar colour or point group, each with `values` (and `x` for scatter) and a `label` for the legend; give the chart `labels` for its categories. PieChart and HeatMap take their values directly. Use Kpi for a headline figure, with `delta` for the change and `trend` for a sparkline. Pressing a chart, or moving through it with the arrow keys once it has focus, shows the values of a category in a tooltip.",
+  "components": {
+    "Series": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Series"
+        },
+        "values": {
+          "$ref": "#/$defs/NumberList",
+          "description": "The series' values, one per category (Line, Bar) or per point (Scatter)."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The series' name, shown in the legend and the tooltip."
+        },
+        "x": {
+          "$ref": "#/$defs/NumberList",
+          "description": "Scatter only: the horizontal value of each point, in the units of `decimals` of the chart."
+        },
+        "color": {
+          "type": "string",
+          "description": "The series' colour from the theme's categorical chart palette; `auto` takes the next one in order.",
+          "enum": [
+            "auto",
+            "blue",
+            "green",
+            "gold",
+            "red",
+            "cyan",
+            "purple",
+            "magenta",
+            "orange"
+          ],
+          "default": "auto"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "values"
+      ]
+    },
+    "LineChart": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "LineChart"
+        },
+        "labels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The category of each value, along the horizontal axis."
+        },
+        "area": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Fill the area under each line, fading toward the axis."
+        },
+        "decimals": {
+          "type": "number",
+          "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "default": 0
+        },
+        "min": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The lowest value of the vertical axis; by default 0, or the lowest value when it is negative."
+        },
+        "max": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The highest value of the vertical axis; by default the highest value, rounded up to a tick."
+        },
+        "height": {
+          "type": "number",
+          "description": "The height of the chart in pixels.",
+          "default": 200
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "One Series per line, in the order of the legend."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "BarChart": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "BarChart"
+        },
+        "labels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The category of each bar group, along the horizontal axis."
+        },
+        "stacked": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Stack the series of a category instead of grouping them side by side."
+        },
+        "decimals": {
+          "type": "number",
+          "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "default": 0
+        },
+        "max": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The highest value of the vertical axis; by default the highest value (or stack), rounded up to a tick."
+        },
+        "height": {
+          "type": "number",
+          "description": "The height of the chart in pixels.",
+          "default": 200
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "One Series per bar colour."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "PieChart": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "PieChart"
+        },
+        "values": {
+          "$ref": "#/$defs/NumberList",
+          "description": "One value per slice; slices start at 12 o'clock and go clockwise."
+        },
+        "labels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The name of each slice, in the legend."
+        },
+        "donut": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Leave a hole in the middle and show the total there."
+        },
+        "decimals": {
+          "type": "number",
+          "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "default": 0
+        },
+        "height": {
+          "type": "number",
+          "description": "The height of the chart in pixels.",
+          "default": 200
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "values"
+      ]
+    },
+    "ScatterChart": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ScatterChart"
+        },
+        "decimals": {
+          "type": "number",
+          "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "default": 0
+        },
+        "height": {
+          "type": "number",
+          "description": "The height of the chart in pixels.",
+          "default": 200
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "One Series per point colour, with `x` and `values`."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "HeatMap": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "HeatMap"
+        },
+        "values": {
+          "$ref": "#/$defs/NumberList",
+          "description": "The cells row by row: row 0 first, `columns` values per row (for example 7 weekdays by 24 hours)."
+        },
+        "columns": {
+          "type": "number",
+          "description": "The number of columns of `values`.",
+          "default": 1
+        },
+        "rowLabels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The name of each row, on the left."
+        },
+        "columnLabels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The name of each column, along the bottom; long lists show every few."
+        },
+        "decimals": {
+          "type": "number",
+          "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "default": 0
+        },
+        "height": {
+          "type": "number",
+          "description": "The height of the chart in pixels.",
+          "default": 200
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "values",
+        "columns"
+      ]
+    },
+    "Kpi": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Kpi"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The figure, in units of `decimals`."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the figure is, above it."
+        },
+        "decimals": {
+          "type": "number",
+          "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "default": 0
+        },
+        "delta": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The change against the previous period in percent times 10 (125 is +12.5%); positive shows green and up, negative red and down."
+        },
+        "trend": {
+          "$ref": "#/$defs/NumberList",
+          "description": "Recent values, oldest first, drawn as a sparkline under the figure."
+        },
+        "format": {
+          "type": "string",
+          "description": "How the figure is written.",
+          "enum": [
+            "plain",
+            "compact",
+            "percent"
+          ],
+          "default": "plain"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "value"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "NumberList": {
+      "description": "A list of numbers, or a binding to one in the data model.",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "@path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "@path"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Series"
+        },
+        {
+          "$ref": "#/components/LineChart"
+        },
+        {
+          "$ref": "#/components/BarChart"
+        },
+        {
+          "$ref": "#/components/PieChart"
+        },
+        {
+          "$ref": "#/components/ScatterChart"
+        },
+        {
+          "$ref": "#/components/HeatMap"
+        },
+        {
+          "$ref": "#/components/Kpi"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    }
+  }
+}

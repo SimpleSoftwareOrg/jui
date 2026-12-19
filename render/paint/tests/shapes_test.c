@@ -87,9 +87,19 @@ static void layered_draws_come_last_and_unclipped(ctest_t *test) {
     CHECK(test, storage[1].params[0] == (float)render_kind_trapezoid && storage[1].clip[2] == (float)side);
 }
 
+static void two_fill_points_paint_the_rectangle_they_span(ctest_t *test) {
+    a_line();
+    add_shape(jui_draw_fill, (JuiRect){0, 0}, orange, sdk_point(1, 2));
+    paint_at(unit);
+    CHECK_EQ_U64(test, list.count, 1);
+    CHECK(test, storage[0].params[0] == (float)render_kind_box && storage[0].fill[0] == 0xfa);
+    CHECK(test, storage[0].rect[0] == 50.0f && storage[0].rect[1] == 10.5f && storage[0].rect[2] == 40.0f && storage[0].rect[3] == 19.5f);
+}
+
 CTEST_SUITE("paint_shapes",
             {"a_stroke_reads_quarter_pixels_and_its_pen", a_stroke_reads_quarter_pixels_and_its_pen},
             {"spans_outside_the_pool_draw_nothing", spans_outside_the_pool_draw_nothing},
             {"an_area_fades_toward_its_baseline", an_area_fades_toward_its_baseline},
             {"an_arc_turns_in_sdk_units", an_arc_turns_in_sdk_units},
-            {"layered_draws_come_last_and_unclipped", layered_draws_come_last_and_unclipped})
+            {"layered_draws_come_last_and_unclipped", layered_draws_come_last_and_unclipped},
+            {"two_fill_points_paint_the_rectangle_they_span", two_fill_points_paint_the_rectangle_they_span})

@@ -80,6 +80,18 @@
         "window_used_bytes": 2048
       }
     },
+    "package_chart": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/chart:wasm",
+      "ram_from": ["//packages/chart:chart"],
+      "window": "chart",
+      "budgets": {
+        "owned_ram_bytes": 2048,
+        "gz_bytes": 40960,
+        "window_bytes": 2048,
+        "window_used_bytes": 2048
+      }
+    },
     "package_table": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/table:wasm",

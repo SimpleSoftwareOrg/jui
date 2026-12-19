@@ -1,5 +1,6 @@
 # contrast_probe.awk -v text=RATIO -v weak=RATIO -v border=RATIO: resolver output on stdin; every text and accent colour, composited over colorBgContainer,
 # must reach `text` (the placeholder text colorTextPlaceholder `weak`, the border colorBorder `border`) as a WCAG contrast ratio.
+# With -v chart=RATIO, the eight categorical chart colours chartCategory1..8 must reach `chart` (graphics, WCAG 1.4.11).
 BEGIN { FS = "\t"; digits = "0123456789abcdef" }
 function hexvalue(text,    result, position) {
   result = 0
@@ -30,5 +31,6 @@ END {
   for (i = 1; i <= n; i++) check(names[i], text)
   check("colorTextPlaceholder", weak)
   check("colorBorder", border)
+  for (i = 1; chart > 0 && i <= 8; i++) check("chartCategory" i, chart)
   exit bad
 }

@@ -5,7 +5,8 @@ enum shape_constants {
     turn_ratio = render_turn / sdk_turn_whole,
     alpha_mask = 255,
     colour_shift = 8,
-    style_largest = 2
+    style_largest = 2,
+    block_points = 2
 };
 
 static struct render_packing packing_of(int32_t scale) {
@@ -63,6 +64,32 @@ static void paint_area_shape(struct paint_target *target, const JuiFrame *frame,
     render_list_area(target->canvas.list, &path, baseline, &paint);
 }
 
+static int32_t smaller(int32_t first, int32_t second) {
+    return first < second ? first : second;
+}
+
+static int32_t distance(int32_t first, int32_t second) {
+    return first < second ? second - first : first - second;
+}
+
+static void paint_block(struct paint_target *target, const struct render_path *path, struct render_colour colour) {
+    struct render_point corner = render_path_point(path, 0);
+    struct render_point far = render_path_point(path, 1);
+    struct render_area area = {smaller(corner.left, far.left), smaller(corner.top, far.top), distance(corner.left, far.left), distance(corner.top, far.top)};
+    struct render_box_style style = {{0, 0, 0, 0}, 0, colour, colour};
+    render_list_box(target->canvas.list, &area, &style);
+}
+
+static void paint_fill_shape(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
+    struct render_path path = path_of(target, frame, draw, true);
+    if (path.count == block_points) {
+        paint_block(target, &path, paint_rgba(draw->style));
+        return;
+    }
+    struct render_paint paint = render_paint_solid(paint_rgba(draw->style));
+    render_list_fill(target->canvas.list, &path, &paint);
+}
+
 static void paint_arc(struct paint_target *target, const JuiDraw *draw) {
     struct render_point centre = {quarters(draw->point >> sdk_pack_shift, target->scale), quarters(draw->point, target->scale)};
     uint32_t turns = draw->text_offset;
@@ -80,9 +107,7 @@ void paint_shape(struct paint_target *target, const JuiFrame *frame, const JuiDr
         paint_stroke(target, frame, draw);
     }
     if (draw->kind == jui_draw_fill) {
-        struct render_path path = path_of(target, frame, draw, true);
-        struct render_paint paint = render_paint_solid(paint_rgba(draw->style));
-        render_list_fill(target->canvas.list, &path, &paint);
+        paint_fill_shape(target, frame, draw);
     }
     if (draw->kind == jui_draw_area) {
         paint_area_shape(target, frame, draw);

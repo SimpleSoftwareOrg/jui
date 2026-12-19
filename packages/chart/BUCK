@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "chart",
+    srcs = [
+        "src/axes.c",
+        "src/bars.c",
+        "src/heat.c",
+        "src/kpi.c",
+        "src/lines.c",
+        "src/package.c",
+        "src/palette.c",
+        "src/pie.c",
+        "src/range.c",
+        "src/scale.c",
+        "src/scatter.c",
+        "src/tooltip.c",
+    ],
+    headers = ["chart.h", "src/catalog.h", "src/parts.h"],
+    deps = ["//core/frame:frame"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "chart_test",
+    srcs = ["tests/chart_test.c", "tests/kit.c"],
+    deps = [
+        ":chart",
+        "//core/draw:cpu",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//core/host:host",
+        "//theme:theme",
+        "//render/raster:raster",
+    ],
+)
+
+c_test(
+    name = "scale_test",
+    srcs = ["tests/scale_test.c"],
+    deps = [
+        ":chart",
+        "//core/engine:engine",
+        "//core/host:text",
+    ],
+)

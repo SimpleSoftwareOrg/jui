@@ -1,0 +1,102 @@
+#ifndef JUI_PACKAGES_CHART_SRC_PARTS_H
+#define JUI_PACKAGES_CHART_SRC_PARTS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "core/sdk/sdk.h"
+#include "packages/chart/src/catalog.h"
+
+enum chart_layout {
+    chart_halves = 2,
+    chart_quarter = sdk_path_unit,
+    chart_ticks = 5,
+    chart_base = 10,
+    chart_default_width = 400,
+    chart_default_height = 200,
+    chart_value_limit = 1073741823,
+    chart_pen = 8,
+    chart_dot = 3,
+    chart_swatch = 4,
+    chart_band_share = 70,
+    chart_percent = 100,
+    chart_palette_size = 8,
+    chart_alpha_bits = 8,
+    chart_alpha_mask = 255,
+    chart_area_alpha = 89,
+    chart_area_fade = 8,
+    chart_dot_alpha = 191,
+    chart_shift_limit = 16
+};
+
+typedef struct {
+    int32_t low;
+    int32_t high;
+    int32_t step;
+} ChartScale;
+
+typedef struct {
+    uint32_t left;
+    uint32_t top;
+    uint32_t width;
+    uint32_t height;
+    uint32_t count;
+    uint32_t format;
+    ChartScale scale;
+} ChartPlot;
+
+typedef struct {
+    SdkNode node;
+    SdkPoint point;
+    SdkSize size;
+    uint32_t labels;
+    uint32_t decimals;
+} ChartFrame;
+
+uint32_t chart_less(uint32_t first, uint32_t second);
+uint32_t chart_more(uint32_t first, uint32_t second);
+uint32_t chart_format(SdkNode node, uint32_t slot);
+SdkSize chart_measure(SdkNode node, SdkSize max);
+ChartFrame chart_frame_of(SdkNode node, SdkPoint point, SdkSize size);
+void chart_nothing(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize chart_none(SdkNode node, SdkSize max);
+
+ChartScale chart_scale_of(int32_t lowest, int32_t highest);
+int32_t chart_bounded(int32_t value);
+uint32_t chart_tick_count(const ChartScale *scale, uint32_t limit);
+int32_t chart_tick(const ChartScale *scale, uint32_t index);
+uint32_t chart_offset(const ChartScale *scale, int32_t value, uint32_t extent);
+
+uint32_t chart_categories(SdkNode node);
+uint32_t chart_caption_line(void);
+ChartScale chart_series_scale(SdkNode node, bool stacked);
+ChartScale chart_kind_scale(SdkNode node);
+int32_t chart_stack(SdkNode node, uint32_t index, uint32_t series);
+
+uint32_t chart_legend(SdkNode node, SdkPoint point, uint32_t width);
+ChartPlot chart_plot_of(const ChartFrame *frame, ChartScale scale);
+void chart_value_axis(const ChartPlot *plot);
+void chart_category_axis(SdkNode node, uint32_t slot, const ChartPlot *plot);
+uint32_t chart_band_centre(const ChartPlot *plot, uint32_t index);
+uint32_t chart_value_top(const ChartPlot *plot, int32_t value);
+
+uint32_t chart_colour(uint32_t order);
+uint32_t chart_series_colour(SdkNode node, uint32_t order);
+uint32_t chart_faded(uint32_t colour, uint32_t alpha);
+void chart_disc(uint32_t left, uint32_t top, uint32_t radius, uint32_t colour);
+void chart_block(SdkPoint corner, SdkPoint far, uint32_t colour);
+
+uint32_t chart_event(SdkNode node, uint32_t kind, uint32_t argument);
+uint32_t chart_selected(SdkNode node, uint32_t count);
+void chart_tooltip(SdkNode node, const ChartPlot *plot);
+
+SdkSize chart_line_measure(SdkNode node, SdkSize max);
+void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size);
+void chart_bar_paint(SdkNode node, SdkPoint point, SdkSize size);
+void chart_pie_paint(SdkNode node, SdkPoint point, SdkSize size);
+void chart_scatter_paint(SdkNode node, SdkPoint point, SdkSize size);
+void chart_heat_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize chart_kpi_measure(SdkNode node, SdkSize max);
+void chart_kpi_paint(SdkNode node, SdkPoint point, SdkSize size);
+
+#endif
