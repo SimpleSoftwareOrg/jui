@@ -17,7 +17,7 @@ export function createRows(surfaceId = 'rows') {
     { id: 'root', component: 'Column', children: ['title', 'list'] },
     { id: 'title', component: 'Text', text: `${rowCount.toLocaleString('en')} rows, sent a window at a time` },
     { id: 'list', component: 'List', weight: 1, children: { path: '/rows', componentId: 'row' } },
-    { id: 'row', component: 'Row', justify: 'spaceBetween', children: ['row_name', 'row_amount'] },
+    { id: 'row', component: 'Row', children: ['row_name', 'row_amount'] },
     { id: 'row_name', component: 'Text', text: { '@path': 'name' } },
     { id: 'row_amount', component: 'Text', text: { '@path': 'amount' }, variant: 'caption' },
   ];
