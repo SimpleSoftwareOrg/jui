@@ -120,8 +120,8 @@ scenario runner writes each golden frame (its batches of `jui_draw_cpu_instance_
 pixels) beside the golden, with the CPU raster's time (paint and raster, median of five). `platform/linux/vulkan/build.sh frames`
 then draws every frame on lavapipe in parts, as the native driver does, times it (median of five) and fails when a pixel is more than
 three 8-bit steps from the CPU raster. Per scenario the budget line holds the largest of its frames over every theme:
-`<scenario>_batches` (exact: one more batch is a regression to look at), `<scenario>_cpu_us` and `<scenario>_lavapipe_us` (about
-three and four times the measured time, guards against regressions on the free runner rather than targets; no real GPU is measured).
+`<scenario>_batches` (exact: one more batch is a regression to look at), `<scenario>_cpu_us` and `<scenario>_lavapipe_us` (twice
+the CPU raster's and three times lavapipe's time on the free runner: guards against regressions rather than targets; no real GPU is measured).
 
 ## Not yet bounded by a cap here
 
