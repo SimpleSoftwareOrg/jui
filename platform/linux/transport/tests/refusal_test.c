@@ -75,8 +75,8 @@ static bool agent_got(const char *text) {
     uint32_t length = 0;
     const uint8_t *json = protocol_json(&protocol, &length);
     uint32_t needle = (uint32_t)strlen(text);
-    for (uint32_t at = 0; at + needle <= length; at++) {
-        if (memcmp(json + at, text, needle) == 0) {
+    for (uint32_t place = 0; place + needle <= length; place++) {
+        if (memcmp(json + place, text, needle) == 0) {
             return true;
         }
     }
