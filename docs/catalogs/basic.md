@@ -36,10 +36,17 @@ advertise them as `org_simplesoftware_jui_basic`.
 JUI 1.0 plays no media (#30); both components hold their place in the layout and say what they are:
 
 - `Video` is 16:9 at the width it gets (320 px when unbounded). It draws `posterUrl` through the image pool when it has one (the
-  placeholder box until the pixels arrive), else the placeholder box, with a play mark in the middle. It is announced as an image.
+  placeholder box until the pixels arrive), else the placeholder box, with a play mark in the middle. It is announced as a group, named
+  by its `@accessibility` `label` when the agent sends one (#293), so it is never an unnamed image.
 - `AudioPlayer` is one control high: a field box with a play mark and `description`, which is also its accessible name.
 
 `scenarios/basic/media.jsonl` shows both in Ant light and Material dark.
+
+## Icon
+
+An `Icon` is decorative (#292): it adds no accessibility node, so a screen reader skips it. With an `@accessibility` `label` the core
+gives it a node named by the label. An icon-only `Button` has no name from its content, so it needs its own `@accessibility` `label`;
+the scenarios' `accessible_name` check flags it until it has one. `scenarios/basic/icon_names.jsonl` shows both cases, and a Video.
 
 ## Interaction states (#128)
 

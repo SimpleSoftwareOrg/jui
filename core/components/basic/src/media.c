@@ -59,7 +59,7 @@ void basic_video_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_rect(point, size, sdk_box_placeholder);
     }
     draw_play(point, size, sdk_token(sdk_token_icon_size) * play_scale);
-    sdk_a11y(node, sdk_role_image, sdk_slot_count);
+    sdk_a11y(node, sdk_role_group, sdk_slot_count);
 }
 
 SdkSize basic_audio_measure(SdkNode node, SdkSize max) {

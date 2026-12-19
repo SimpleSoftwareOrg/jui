@@ -160,5 +160,4 @@ void basic_icon_paint(SdkNode node, SdkPoint point, SdkSize size) {
     int32_t name = sdk_number(node, jui_basic_icon_name);
     uint32_t icon = name > 0 ? (uint32_t)name - 1 : basic_icon_unknown;
     sdk_icon(point, size, icon, sdk_style_body);
-    sdk_a11y(node, sdk_role_image, sdk_slot_count);
 }
