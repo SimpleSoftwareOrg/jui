@@ -7,7 +7,17 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "refusal",
+    srcs = ["src/refusal.c"],
+    headers = ["refusal.h"],
+    exported_deps = [":records"],
+    visibility = ["PUBLIC"],
+)
+
 c_test(name = "records_test", srcs = ["tests/records_test.c", "tests/sample.c", "tests/walk.c"], deps = [":records"])
+
+c_test(name = "refusal_test", srcs = ["tests/refusal_test.c"], deps = [":refusal"])
 
 c_test(name = "program_test", srcs = ["tests/program_test.c", "tests/sample.c", "tests/walk.c"], deps = [":records"])
 

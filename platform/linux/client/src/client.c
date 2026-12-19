@@ -1,5 +1,6 @@
 #include "platform/linux/client/client.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "core/host/fonts.h"
@@ -17,6 +18,7 @@ struct client_state {
     struct client_font_file files[jui_font_file_count];
     uint32_t frames;
     uint32_t fonts;
+    bool refusal_told;
     _Alignas(records_align) uint8_t outgoing[client_outgoing_bytes];
 };
 
@@ -26,6 +28,7 @@ bool client_open(const ClientConfig *config) {
     memset(client.files, 0, sizeof client.files);
     client.frames = 0;
     client.fonts = 0;
+    client.refusal_told = false;
     if (!packages_protocol(&packages_of_app, &client.linked) || !driver_start(&packages_of_app, config->theme)) {
         return false;
     }
@@ -65,12 +68,22 @@ uint64_t client_wake_at(void) {
     return transport_wake_at(&client.transport);
 }
 
+static void tell_refusal(void) {
+    DriverReport report = driver_report();
+    if (report.refused == 0 || client.refusal_told) {
+        return;
+    }
+    client.refusal_told = true;
+    fprintf(stderr, "jui: core refused a record (kind %u, status %u), the agent gets an error\n", report.refused_kind, report.refused_status);
+}
+
 bool client_step(uint64_t now) {
     transport_step(&client.transport, now);
     uint32_t length = 0;
     const uint8_t *records = transport_records(&client.transport, &length);
     uint32_t used = driver_records(records, length);
     transport_records_drained(&client.transport, used);
+    tell_refusal();
     return used > 0;
 }
 
