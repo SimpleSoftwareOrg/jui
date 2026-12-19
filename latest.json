@@ -1,15 +1,15 @@
 {
-  "commit": "813cb96d9087c8e60b8ae7e0f0e60d4ace91df55",
+  "commit": "81c43b43765de47462e5196c2a8924ca95886f8b",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
       "owned_ram_bytes": 660321,
-      "file_bytes": 574880,
-      "stripped_bytes": 479032,
-      "gz_bytes": 242741,
-      "br_bytes": 202884,
-      "apk_bytes": 614677,
+      "file_bytes": 585264,
+      "stripped_bytes": 487424,
+      "gz_bytes": 247679,
+      "br_bytes": 208978,
+      "apk_bytes": 622869,
       "cpu_fallback_owned_ram_bytes": 983905
     },
     "arm64_android_protocol": {
@@ -111,9 +111,9 @@
     },
     "jui_linux": {
       "artefact": "platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 898043,
-      "cpu_fallback_owned_ram_bytes": 1946619,
-      "file_bytes": 615216
+      "owned_ram_bytes": 919824,
+      "cpu_fallback_owned_ram_bytes": 1968400,
+      "file_bytes": 628920
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
@@ -224,14 +224,14 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:wasm",
       "owned_ram_bytes": 889441,
-      "file_bytes": 1153738,
-      "stripped_bytes": 1140706,
-      "gz_bytes": 115626,
-      "br_bytes": 96350,
+      "file_bytes": 1188045,
+      "stripped_bytes": 1174607,
+      "gz_bytes": 120691,
+      "br_bytes": 100157,
       "linear_memory_bytes": 983040,
       "js_bytes": 37968,
       "js_gz_bytes": 15842,
-      "total_gz_bytes": 131468
+      "total_gz_bytes": 136533
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
