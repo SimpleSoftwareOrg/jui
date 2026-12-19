@@ -44,6 +44,8 @@ typedef struct {
 
 bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes paths);
 bool runner_raster(const JuiEngine *engine, const char *path);
+uint32_t runner_contrast(Invariants *checks, JuiEngine *engine);
+bool runner_contrast_open(void);
 bool runner_fonts(void);
 bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine);
 bool runner_tap(uint32_t slot, uint32_t item);

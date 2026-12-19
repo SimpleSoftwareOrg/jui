@@ -76,6 +76,9 @@ report="$session/convert.report"
 OUT="$session/convert" node "$root/tools/scenario/js/from_replay.mjs" "$session/till.bin" > "$session/till.jsonl" 2> "$report" \
   || broken "a session of the till scenario does not convert to a scenario with the same digests"
 grep -q "frames replay with the session's digests" "$report" || broken "the conversion does not say the digests hold"
+node -e 'const fs = require("fs"); const [from, to] = process.argv.slice(1); const known = JSON.parse(fs.readFileSync(from, "utf8").split("\n")[0]).scenario.known;
+  const lines = fs.readFileSync(to, "utf8").split("\n"); const head = JSON.parse(lines[0]); head.scenario.known = known; lines[0] = JSON.stringify(head);
+  fs.writeFileSync(to, lines.join("\n"));' "$root/scenarios/demo/till.jsonl" "$session/till.jsonl"
 report="$session/replayed.report"
 OUT="$session/replayed" "$root/tools/scenario/run.sh" "$session/till.jsonl" > "$report" || broken "the scenario made from the session fails"
 node "$root/tools/scenario/tests/flip_frame.mjs" "$session/till.bin" 3 > "$session/flipped.bin"

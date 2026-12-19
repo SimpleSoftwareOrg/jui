@@ -5,16 +5,10 @@
 #include "ctest/ctest.h"
 #include "render/paint/src/internal.h"
 #include "theme/theme_axes.h"
+#include "tools/looks/contrast.h"
 
 enum {
     look_scale = paint_scale_unit,
-    channel_levels = 256,
-    root_steps = 60,
-    focus_tenths = 30,
-    text_tenths = 45,
-    large_tenths = 30,
-    large_size = 24,
-    large_strong_size = 19,
     name_capacity = 160,
     known_cap = 64,
     theme_count = 2,
@@ -24,7 +18,6 @@ enum {
     state_pressed = 2,
     state_focused = 3,
     state_disabled = 4,
-    tenths = 10,
     text_on_page = 1 << sdk_style_body | 1 << sdk_style_caption | 1 << sdk_style_strong | 1 << sdk_style_link | 1 << sdk_style_error,
     text_on_button = 1 << sdk_style_body | 1 << sdk_style_strong,
     text_on_item = text_on_button | 1 << sdk_style_caption | 1 << sdk_style_error,
@@ -34,14 +27,8 @@ enum {
 };
 
 typedef struct {
-    double red;
-    double green;
-    double blue;
-} Shade;
-
-typedef struct {
-    Shade fill;
-    Shade border;
+    LooksShade fill;
+    LooksShade border;
     bool outline;
 } Look;
 
@@ -97,60 +84,13 @@ static Known known[known_cap] = {
     {0, 0, false},
 };
 
-static const double full_level = 255.0;
-static const double root_power = 5.0;
-static const double tenth_scale = 10.0;
 static const double distinct_level = 8.0;
-static double linear[channel_levels];
 static char name[name_capacity];
 static uint32_t findings;
 
-static double fifth_root(double value) {
-    double root = 1.0;
-    for (uint32_t step = 0; step < root_steps && value > 0.0; step++) {
-        double fourth = root * root * root * root;
-        root -= (fourth * root - value) / (root_power * fourth);
-    }
-    return value > 0.0 ? root : 0.0;
-}
-
-static void fill_linear(void) {
-    for (uint32_t level = 0; level < channel_levels; level++) {
-        double channel = level / full_level;
-        double lifted = (channel + 0.055) / 1.055;
-        linear[level] = channel <= 0.04045 ? channel / 12.92 : lifted * lifted * fifth_root(lifted * lifted);
-    }
-}
-
-static double luminance_part(double channel) {
-    double clamped = channel < 0.0 ? 0.0 : (channel > full_level ? full_level : channel);
-    uint32_t low = (uint32_t)clamped;
-    uint32_t high = low + 1 < channel_levels ? low + 1 : low;
-    double share = clamped - low;
-    return linear[low] * (1.0 - share) + linear[high] * share;
-}
-
-static double luminance(Shade shade) {
-    return 0.2126 * luminance_part(shade.red) + 0.7152 * luminance_part(shade.green) + 0.0722 * luminance_part(shade.blue);
-}
-
-static uint32_t ratio_tenths(Shade one, Shade other) {
-    double first = luminance(one) + 0.05;
-    double second = luminance(other) + 0.05;
-    double ratio = first > second ? first / second : second / first;
-    return (uint32_t)(ratio * tenth_scale);
-}
-
-static Shade over(struct render_colour colour, Shade under) {
-    double alpha = colour.alpha / full_level;
-    Shade shade = {colour.red * alpha + under.red * (1.0 - alpha), colour.green * alpha + under.green * (1.0 - alpha),
-                   colour.blue * alpha + under.blue * (1.0 - alpha)};
-    return shade;
-}
-
-static Shade background(void) {
-    Shade black = {0.0, 0.0, 0.0};
-    return over(paint_colour(sdk_token_color_background), black);
+static LooksShade background(void) {
+    LooksShade black = {0.0, 0.0, 0.0};
+    return looks_over(paint_colour(sdk_token_color_background), black);
 }
 
 static uint32_t variants_of(uint32_t state) {
@@ -163,15 +103,15 @@ static Look look_of(uint32_t box, uint32_t variants) {
     struct render_box_style style = paint_box_style(shown, look_scale);
     struct render_area area = {0, 0, 1, 1};
     struct render_box_style ring = style;
-    Shade under = background();
-    Look look = {over(style.fill, under), over(style.border, over(style.fill, under)), paint_outline(shown, look_scale, &area, &ring)};
+    LooksShade under = background();
+    Look look = {looks_over(style.fill, under), looks_over(style.border, looks_over(style.fill, under)), paint_outline(shown, look_scale, &area, &ring)};
     if (style.border_width == 0) {
         look.border = look.fill;
     }
     return look;
 }
 
-static double step_between(Shade one, Shade other) {
+static double step_between(LooksShade one, LooksShade other) {
     double red = one.red > other.red ? one.red - other.red : other.red - one.red;
     double green = one.green > other.green ? one.green - other.green : other.green - one.green;
     double blue = one.blue > other.blue ? one.blue - other.blue : other.blue - one.blue;
@@ -263,27 +203,22 @@ static void selection_differs(ctest_t *test, const char *where) {
 }
 
 static void focus_visible(ctest_t *test, const char *where) {
-    Shade ring = over(paint_colour(sdk_token_color_focus), background());
-    uint32_t ratio = ratio_tenths(ring, background());
-    if (ratio < focus_tenths) {
-        int written = snprintf(name, sizeof name, "%s focus ring: %u.%u:1 against the background, under 3:1", where, ratio / tenths,
-                               ratio % tenths);
+    LooksShade ring = looks_over(paint_colour(sdk_token_color_focus), background());
+    uint32_t ratio = looks_ratio_tenths(ring, background());
+    if (ratio < looks_focus_tenths) {
+        int written = snprintf(name, sizeof name, "%s focus ring: %u.%u:1 against the background, under 3:1", where, ratio / looks_tenths,
+                               ratio % looks_tenths);
         report(test, written > 0 ? name : "?");
     }
 }
 
-static bool large(uint32_t style) {
-    uint32_t size = jui_host_token(paint_styles[style].size) & UINT16_MAX;
-    return size >= large_size || (paint_styles[style].strong && size >= large_strong_size);
-}
-
-static void text_on(ctest_t *test, const char *where, uint32_t style, const char *ground, Shade under) {
-    Shade ink = over(paint_colour(paint_styles[style].colour), under);
-    uint32_t ratio = ratio_tenths(ink, under);
-    uint32_t wanted = large(style) ? large_tenths : text_tenths;
+static void text_on(ctest_t *test, const char *where, uint32_t style, const char *ground, LooksShade under) {
+    LooksShade ink = looks_over(looks_ink(style), under);
+    uint32_t ratio = looks_ratio_tenths(ink, under);
+    uint32_t wanted = looks_wanted_tenths(style);
     if (ratio < wanted) {
         int written = snprintf(name, sizeof name, "%s text %s on %s: %u.%u:1, under %u.%u:1", where, style_names[style], ground,
-                               ratio / tenths, ratio % tenths, wanted / tenths, wanted % tenths);
+                               ratio / looks_tenths, ratio % looks_tenths, wanted / looks_tenths, wanted % looks_tenths);
         report(test, written > 0 ? name : "?");
     }
 }
@@ -323,7 +258,7 @@ static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast
 }
 
 static void every_theme_keeps_its_looks(ctest_t *test) {
-    fill_linear();
+    looks_open();
     findings = 0;
     for (uint32_t theme = 0; theme < theme_count; theme++) {
         for (uint32_t mode = 0; mode < JUI_THEME_MODE_COUNT; mode++) {
@@ -342,12 +277,12 @@ static void every_theme_keeps_its_looks(ctest_t *test) {
 }
 
 static void contrast_ratios_follow_wcag(ctest_t *test) {
-    fill_linear();
-    Shade white = {255.0, 255.0, 255.0};
-    Shade black = {0.0, 0.0, 0.0};
-    Shade grey = {118.0, 118.0, 118.0};
-    CHECK_EQ_U64(test, ratio_tenths(white, black), 210);
-    CHECK_EQ_U64(test, ratio_tenths(grey, white), 45);
+    looks_open();
+    LooksShade white = {255.0, 255.0, 255.0};
+    LooksShade black = {0.0, 0.0, 0.0};
+    LooksShade grey = {118.0, 118.0, 118.0};
+    CHECK_EQ_U64(test, looks_ratio_tenths(white, black), 210);
+    CHECK_EQ_U64(test, looks_ratio_tenths(grey, white), 45);
 }
 
 CTEST_SUITE("looks", {"contrast_ratios_follow_wcag", contrast_ratios_follow_wcag},

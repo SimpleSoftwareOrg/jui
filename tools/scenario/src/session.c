@@ -72,7 +72,8 @@ void session_frame(void) {
     load_packages();
     jui_snapshot_frame(&engine, &replay);
     unsettled = false;
-    if (invariants_frame(&checks, &engine) > 0) {
+    invariants_frame(&checks, &engine);
+    if (runner_contrast(&checks, &engine) > 0) {
         runner_found(&checks, &engine);
     }
 }

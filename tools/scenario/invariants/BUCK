@@ -4,6 +4,7 @@ c_library(
     name = "invariants",
     srcs = [
         "src/choice.c",
+        "src/contrast.c",
         "src/editor.c",
         "src/facts.c",
         "src/gesture.c",
@@ -23,6 +24,7 @@ c_library(
         "//core/host:host",
         "//core/host:text",
         "//records:records",
+        "//tools/looks:contrast",
     ],
     visibility = ["PUBLIC"],
 )
@@ -30,7 +32,10 @@ c_library(
 c_test(
     name = "invariants_test",
     srcs = ["tests/invariants_test.c"],
-    deps = [":invariants"],
+    deps = [
+        ":invariants",
+        "//tools/looks:contrast",
+    ],
 )
 
 c_test(

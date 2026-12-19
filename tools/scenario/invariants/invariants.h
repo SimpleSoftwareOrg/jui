@@ -23,7 +23,8 @@ enum {
     invariant_input_reflected = 13,
     invariant_settles = 14,
     invariant_focus_return = 15,
-    invariant_rule_count = 16,
+    invariant_text_contrast = 16,
+    invariant_rule_count = 17,
     invariant_instance_cap = 1024,
     invariant_state_count = 4,
     invariant_scope_cap = 8,
@@ -32,7 +33,9 @@ enum {
     invariant_touch = 1,
     invariant_phone = 2,
     invariant_reach = 4,
-    invariant_sparse = 8
+    invariant_sparse = 8,
+    invariant_look_cap = 1024,
+    invariant_plan_cap = 256
 };
 
 typedef struct {
@@ -62,6 +65,21 @@ typedef struct {
     uint32_t opener_item;
     bool focus_inside;
 } InvariantScope;
+
+typedef struct {
+    uint64_t key;
+    uint32_t detail;
+} InvariantLook;
+
+typedef struct {
+    InvariantLook looks[invariant_look_cap];
+    uint32_t look_count;
+    uint32_t draws[invariant_plan_cap];
+    uint64_t keys[invariant_plan_cap];
+    uint32_t planned;
+    uint32_t top;
+    uint32_t bottom;
+} InvariantLooks;
 
 typedef struct {
     InvariantInstance instances[invariant_instance_cap];
@@ -99,11 +117,22 @@ typedef struct {
     uint32_t seen_count;
     uint32_t broken;
     InvariantTimeline timeline;
+    InvariantLooks looks;
 } Invariants;
+
+typedef struct {
+    const uint8_t *pixels;
+    uint32_t width;
+    uint32_t height;
+    uint32_t pixel_bytes;
+    uint32_t scale;
+} InvariantRaster;
 
 void invariants_start(Invariants *checks, uint32_t options);
 void invariants_note(Invariants *checks, JuiBytes record);
 uint32_t invariants_frame(Invariants *checks, JuiEngine *engine);
+uint32_t invariants_contrast_plan(Invariants *checks, JuiEngine *engine);
+uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const InvariantRaster *raster);
 const char *invariants_rule(uint32_t rule);
 
 #endif

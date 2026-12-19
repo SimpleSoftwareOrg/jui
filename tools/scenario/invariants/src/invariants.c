@@ -5,7 +5,7 @@
 static const char *const rule_labels[] = {"pressed_exclusive", "focused_exclusive", "single_select", "one_line",
                                          "paint_semantics", "focus_visible_after_move", "hover_exclusive", "accessible_name",
                                           "target_size", "thumb_under_pointer", "target_reachable", "gesture_monotone",
-                                          "no_ghost_frame", "input_reflected", "settles", "focus_return"};
+                                          "no_ghost_frame", "input_reflected", "settles", "focus_return", "text_contrast"};
 
 const char *invariants_rule(uint32_t rule) {
     return rule < invariant_rule_count ? rule_labels[rule] : "unknown";

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "tools/looks/contrast.h"
 #include "tools/scenario/invariants/invariants.h"
 
 enum {
@@ -15,8 +16,18 @@ enum {
     focus_row = 7,
     icon_side = 20,
     button_side = 32,
-    phone_side = 44
+    phone_side = 44,
+    raster_side = 100,
+    raster_bytes = 4,
+    ink_row = 60,
+    ink_columns = 4,
+    channel_top = 255
 };
+
+static const double top_level = 255.0;
+static const double near_step = 20.0;
+
+static uint8_t pixels[raster_side * raster_side * raster_bytes];
 
 static JuiEngine engine;
 static Invariants checks;
@@ -54,6 +65,44 @@ static void rect(uint32_t node, uint32_t style) {
     draw->point = engine.frame.point[node];
     draw->size = engine.frame.size[node];
     draw->style = style;
+}
+
+static void text(uint32_t node, uint32_t style) {
+    JuiDraw *draw = &engine.frame.draws[engine.frame.draw_count++];
+    memset(draw, 0, sizeof *draw);
+    draw->kind = jui_draw_text;
+    draw->node = node;
+    draw->point = engine.frame.point[node];
+    draw->size = engine.frame.size[node];
+    draw->style = style;
+    draw->text_length = 1;
+}
+
+static uint8_t level_of(double channel) {
+    return (uint8_t)(channel < 0.0 ? 0.0 : (channel > top_level ? top_level : channel + 0.5));
+}
+
+static void put(uint32_t index, LooksShade shade) {
+    pixels[index * raster_bytes] = level_of(shade.red);
+    pixels[index * raster_bytes + 1] = level_of(shade.green);
+    pixels[index * raster_bytes + 2] = level_of(shade.blue);
+    pixels[index * raster_bytes + 3] = channel_top;
+}
+
+static void paint_ground(LooksShade ground) {
+    LooksShade ink = looks_over(looks_ink(sdk_style_body), ground);
+    for (uint32_t index = 0; index < raster_side * raster_side; index++) {
+        put(index, ground);
+    }
+    for (uint32_t column = 0; column < ink_columns; column++) {
+        put(ink_row * raster_side + column, ink);
+    }
+}
+
+static uint32_t contrast_findings(void) {
+    InvariantRaster raster = {pixels, raster_side, raster_side, raster_bytes, jui_scale_unit};
+    invariants_frame(&checks, &engine);
+    return invariants_contrast_plan(&checks, &engine) == 0 ? checks.found_count : invariants_contrast(&checks, &engine, &raster);
 }
 
 static bool broke(uint32_t rule) {
@@ -188,6 +237,36 @@ static void phone_targets(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void text_under_contrast(ctest_t *test) {
+    LooksShade white = {top_level, top_level, top_level};
+    LooksShade black = {0.0, 0.0, 0.0};
+    LooksShade ink = looks_over(looks_ink(sdk_style_body), white);
+    bool on_white = looks_ratio_tenths(ink, white) >= looks_text_tenths;
+    LooksShade clear = on_white ? white : black;
+    LooksShade faint = looks_over(looks_ink(sdk_style_body), clear);
+    faint.red += on_white ? near_step : -near_step;
+    faint.green += on_white ? near_step : -near_step;
+    faint.blue += on_white ? near_step : -near_step;
+    fresh(0);
+    text(first_node, sdk_style_body);
+    paint_ground(clear);
+    CHECK_EQ_U64(test, contrast_findings(), 0);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    paint_ground(faint);
+    CHECK_EQ_U64(test, contrast_findings(), 1);
+    CHECK_EQ_U64(test, checks.found[0].rule, invariant_text_contrast);
+    engine.frame.draws[0].node = second_node;
+    engine.frame.draws[0].point = engine.frame.point[second_node];
+    CHECK_EQ_U64(test, invariants_contrast_plan(&checks, &engine), 0);
+    CHECK_EQ_U64(test, checks.found_count, 1);
+    fresh(0);
+    rect(first_node, sdk_box_button | sdk_variant_disabled << sdk_variant_shift);
+    text(first_node, sdk_style_body);
+    paint_ground(faint);
+    CHECK_EQ_U64(test, contrast_findings(), 0);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -196,4 +275,5 @@ CTEST_SUITE("invariants",
             { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
             { "unnamed_controls", unnamed_controls },
             { "small_targets", small_targets },
-            { "phone_targets", phone_targets })
+            { "phone_targets", phone_targets },
+            { "text_under_contrast", text_under_contrast })
