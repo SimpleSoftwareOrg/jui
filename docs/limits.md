@@ -51,7 +51,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key and one item path (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B, 160 B | 524 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
-| Drag and inertia state (one pointer) and the frame clock | `JuiDrag` | 1 | 56 | 1 |
+| Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 104 | 1 |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
 
 ## Web path (`//core:core`)

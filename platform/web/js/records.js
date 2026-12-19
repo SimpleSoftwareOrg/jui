@@ -8,6 +8,7 @@ export const textPhase = layout.enum_text;
 export const scheme = layout.enum_scheme;
 export const contrast = layout.enum_contrast;
 export const motion = layout.enum_motion;
+export const scroll = layout.enum_scroll;
 export const modifier = layout.enum_modifier;
 export const a11yKind = layout.enum_a11y;
 
@@ -79,8 +80,8 @@ export class RecordBatch {
     return this.record('viewport', [time, width, height, scale]) >= 0;
   }
 
-  preferences(time, colourScheme, contrastLevel, motionLevel, textScalePercent) {
-    return this.record('preferences', [time, colourScheme, contrastLevel, motionLevel, textScalePercent]) >= 0;
+  preferences(time, colourScheme, contrastLevel, motionLevel, textScalePercent, scrollProfile = 0) {
+    return this.record('preferences', [time, colourScheme, contrastLevel, motionLevel, textScalePercent, scrollProfile]) >= 0;
   }
 
   a11yAction(time, node, action, argument) {

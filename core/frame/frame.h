@@ -125,11 +125,12 @@ typedef struct {
     uint32_t offset;
     uint32_t axis;
     uint32_t remainder;
+    int32_t over;
 } JuiScroll;
 
 typedef struct {
-    uint32_t across;
-    uint32_t down;
+    int32_t across;
+    int32_t down;
 } JuiShift;
 
 typedef struct {
@@ -282,6 +283,17 @@ typedef struct {
     bool pressed;
     bool dragging;
     bool gliding;
+    uint32_t extent;
+    int64_t start_pull;
+    int32_t over;
+    uint32_t speed;
+    uint64_t travel;
+    uint32_t carried;
+    bool carried_forward;
+    bool springing;
+    uint32_t spring_age;
+    int64_t spring_place;
+    int64_t spring_speed;
 } JuiDrag;
 
 typedef struct {

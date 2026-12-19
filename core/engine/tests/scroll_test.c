@@ -115,6 +115,138 @@ static void inertia_glides_and_stops(ctest_t *test) {
     CHECK(test, offset_now() > glided);
 }
 
+static uint64_t clock_now;
+
+static void flick(uint32_t from, uint32_t until) {
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, from, clock_now});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, (from + until) / 2, clock_now + move_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, until, clock_now + 2 * move_time});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, until, clock_now + 2 * move_time});
+    clock_now += 2 * move_time;
+}
+
+static uint32_t run_for(uint32_t steps) {
+    for (uint32_t i = 0; i < steps; i++) {
+        clock_now += move_time;
+        kit_tick(&engine, clock_now);
+    }
+    return offset_now();
+}
+
+static void ios_screen(uint32_t motion) {
+    items_screen();
+    clock_now = start_time;
+    kit_preferences(&engine, motion, records_scroll_ios);
+    kit_tick(&engine, clock_now);
+    jui_engine_frame(&engine);
+}
+
+static void ios_fling_slows_down_and_stops(ctest_t *test) {
+    ios_screen(records_motion_full);
+    flick(150, 110);
+    uint32_t before = offset_now();
+    uint32_t first = run_for(4) - before;
+    uint32_t after = offset_now();
+    uint32_t second = run_for(4) - after;
+    CHECK(test, first > second && second > 0);
+    run_for(400);
+    CHECK(test, !jui_engine_animating(&engine));
+}
+
+static uint32_t glide_speed_after(uint32_t flicks) {
+    ios_screen(records_motion_full);
+    for (uint32_t i = 0; i + 1 < flicks; i++) {
+        flick(150, 120);
+        run_for(2);
+    }
+    flick(150, 120);
+    return engine.drag.gliding ? engine.drag.speed : 0;
+}
+
+static void two_flicks_go_further(ctest_t *test) {
+    ios_screen(records_motion_full);
+    flick(140, 100);
+    uint32_t once = run_for(31);
+    ios_screen(records_motion_full);
+    flick(140, 100);
+    run_for(4);
+    flick(140, 100);
+    uint32_t twice = run_for(25);
+    CHECK(test, twice > once + once / 2);
+}
+
+static void repeated_flicks_speed_up(ctest_t *test) {
+    uint32_t once = glide_speed_after(1);
+    uint32_t twice = glide_speed_after(2);
+    uint32_t thrice = glide_speed_after(3);
+    CHECK_EQ_U64(test, once, 1875000);
+    CHECK(test, twice > once && thrice > twice);
+    CHECK(test, thrice <= 24000u * 1000u);
+}
+
+static void pull_past_the_top_is_bounded_and_springs_back(ctest_t *test) {
+    ios_screen(records_motion_full);
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 20, clock_now});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + move_time});
+    jui_engine_frame(&engine);
+    int32_t pulled = engine.drag.over;
+    CHECK(test, pulled < 0 && pulled >= -60);
+    CHECK_EQ_U64(test, (uint64_t)only_scroll()->over, (uint64_t)pulled);
+    CHECK(test, jui_frame_content_shift(&engine.frame, engine.frame.first[only_scroll()->node]).down == pulled);
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + 2 * move_time});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + 2 * move_time});
+    clock_now += 2 * move_time;
+    CHECK(test, jui_engine_animating(&engine));
+    run_for(4);
+    CHECK(test, engine.drag.over > pulled && engine.drag.over <= 0);
+    run_for(200);
+    CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+    CHECK_EQ_U64(test, offset_now(), 0);
+}
+
+static void a_fling_into_the_end_bounces(ctest_t *test) {
+    ios_screen(records_motion_full);
+    uint32_t limit = jui_scroll_limit(only_scroll());
+    kit_key(&engine, key_end, 0);
+    kit_scroll(&engine, 50, 50, -200);
+    CHECK_EQ_U64(test, offset_now(), limit - 200);
+    flick(150, 110);
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+    int32_t most = 0;
+    for (uint32_t i = 0; i < 100; i++) {
+        run_for(1);
+        most = engine.drag.over > most ? engine.drag.over : most;
+    }
+    CHECK(test, most > 0 && most <= 60);
+    CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+    CHECK_EQ_U64(test, offset_now(), limit);
+}
+
+static void reduced_motion_never_overscrolls(ctest_t *test) {
+    ios_screen(records_motion_reduced);
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 20, clock_now});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + move_time});
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + move_time});
+    CHECK(test, !jui_engine_animating(&engine));
+    flick(150, 100);
+    uint32_t released = offset_now();
+    CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, run_for(10), released);
+}
+
+static void android_has_no_rubber_band(ctest_t *test) {
+    items_screen();
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 20, start_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, start_time + move_time});
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+    CHECK_EQ_U64(test, offset_now(), 0);
+}
+
 static void keys_page_and_jump(ctest_t *test) {
     items_screen();
     uint32_t limit = jui_scroll_limit(only_scroll());
@@ -131,4 +263,11 @@ CTEST_SUITE("scroll",
            { "part_of_a_row_shifts_the_content", part_of_a_row_shifts_the_content },
            { "drag_follows_the_pointer_after_the_slop", drag_follows_the_pointer_after_the_slop },
            { "inertia_glides_and_stops", inertia_glides_and_stops },
-           { "keys_page_and_jump", keys_page_and_jump })
+           { "keys_page_and_jump", keys_page_and_jump },
+           { "ios_fling_slows_down_and_stops", ios_fling_slows_down_and_stops },
+           { "repeated_flicks_speed_up", repeated_flicks_speed_up },
+           { "two_flicks_go_further", two_flicks_go_further },
+           { "pull_past_the_top_is_bounded_and_springs_back", pull_past_the_top_is_bounded_and_springs_back },
+           { "a_fling_into_the_end_bounces", a_fling_into_the_end_bounces },
+           { "reduced_motion_never_overscrolls", reduced_motion_never_overscrolls },
+           { "android_has_no_rubber_band", android_has_no_rubber_band })

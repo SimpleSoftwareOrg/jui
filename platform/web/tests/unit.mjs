@@ -52,12 +52,12 @@ assert.equal(small.length, 56);
 console.log('ok   records, keys and whole-record prefix');
 
 const preferences = new RecordBatch(64);
-assert.equal(preferences.preferences(12, 1, 1, 1, 200), true);
+assert.equal(preferences.preferences(12, 1, 1, 1, 200, 1), true);
 const prefBytes = preferences.take();
 const prefView = new DataView(prefBytes.buffer);
-assert.equal(prefBytes.length, 40);
+assert.equal(prefBytes.length, 48);
 assert.equal(prefView.getUint16(4, true), kind.preferences);
-assert.deepEqual([24, 28, 32, 36].map((at) => prefView.getUint32(at, true)), [1, 1, 1, 200]);
+assert.deepEqual([24, 28, 32, 36, 40].map((at) => prefView.getUint32(at, true)), [1, 1, 1, 200, 1]);
 
 function encodeNodes(nodes) {
   const text = new TextEncoder();

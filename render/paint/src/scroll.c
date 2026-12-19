@@ -27,18 +27,24 @@ static bool owns_clip(const JuiFrame *frame, uint32_t node) {
     return own != frame->clip[node] && own != 0 && own <= frame->clip_count && own <= jui_clip_cap;
 }
 
+static int32_t scaled_shift(int32_t shift, int32_t scale) {
+    int32_t size = paint_scaled(shift < 0 ? (uint32_t)-(int64_t)shift : (uint32_t)shift, scale);
+    return shift < 0 ? -size : size;
+}
+
 struct render_area paint_moved(struct render_area area, JuiShift shift, int32_t scale) {
-    area.left -= paint_scaled(shift.across, scale);
-    area.top -= paint_scaled(shift.down, scale);
+    area.left -= scaled_shift(shift.across, scale);
+    area.top -= scaled_shift(shift.down, scale);
     return area;
 }
 
 static JuiShift outside_of(const JuiFrame *frame, uint32_t node, JuiShift shift) {
     const JuiScroll *scroll = jui_frame_scroll_of(frame, node);
-    uint32_t remainder = scroll != 0 ? scroll->remainder : 0;
+    int64_t own = scroll != 0 ? (int64_t)scroll->remainder + scroll->over : 0;
     bool across = scroll != 0 && scroll->axis == sdk_axis_horizontal;
-    uint32_t *part = across ? &shift.across : &shift.down;
-    *part = *part > remainder ? *part - remainder : 0;
+    int32_t *part = across ? &shift.across : &shift.down;
+    int64_t rest = (int64_t)*part - own;
+    *part = rest > INT32_MAX ? INT32_MAX : (rest < -INT32_MAX ? -INT32_MAX : (int32_t)rest);
     return shift;
 }
 
