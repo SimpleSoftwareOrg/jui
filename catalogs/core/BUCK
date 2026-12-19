@@ -35,6 +35,8 @@ window_module(
         "sdk_data_value",
         "sdk_state",
         "sdk_set_state",
+        "sdk_anchor",
+        "sdk_set_anchor",
         "sdk_write_number",
         "sdk_write_flag",
         "sdk_constrain",
