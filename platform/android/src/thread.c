@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "internal.h"
-#include "platform/android/cpu/cpu.h"
 #include "platform/native/driver/driver.h"
 
 struct shared_state {
@@ -29,13 +28,11 @@ struct worker_state {
     struct lifecycle_state state;
     ANativeWindow *held;
     const struct render_list *drawn;
-    struct android_touch touch;
     struct android_origin origin;
     uint32_t epoch;
     uint32_t frames;
     uint32_t edits;
     bool again;
-    bool demo;
 };
 
 static struct shared_state shared = {.lock = PTHREAD_MUTEX_INITIALIZER, .wake = PTHREAD_COND_INITIALIZER, .handled_signal = PTHREAD_COND_INITIALIZER};
@@ -213,14 +210,11 @@ static void open_atlas(void) {
         return;
     }
     worker.epoch = epoch;
-    if (!worker.demo) {
-        frame_atlas(present_vulkan());
-    }
+    frame_atlas(present_vulkan());
 }
 
 static void attach(void) {
-    struct render_atlas view = text_atlas_view(driver_text_atlas());
-    struct render_atlas texels = {worker.demo ? view.texels : NULL, driver_atlas_side, driver_atlas_side};
+    struct render_atlas texels = {NULL, driver_atlas_side, driver_atlas_side};
     if (worker.held == NULL || !present_attach(worker.held, worker.state.width, worker.state.height, &texels)) {
         android_note("surface attach failed", worker.state.width, worker.state.height);
         return;
@@ -247,21 +241,6 @@ static uint32_t perform(const struct lifecycle_event *event) {
     return orders & (lifecycle_order_draw | lifecycle_order_quit);
 }
 
-static void read_pointer(const uint8_t *record, uint32_t length) {
-    RecordsPointer pointer;
-    if (length < sizeof pointer) {
-        return;
-    }
-    memcpy(&pointer, record, sizeof pointer);
-    worker.touch.seen = true;
-    worker.touch.pressed = pointer.phase == records_pointer_down || (pointer.phase == records_pointer_move && pointer.buttons != 0);
-    worker.touch.across = (float)pointer.pos_x / (float)input_subpixels;
-    worker.touch.down = (float)pointer.pos_y / (float)input_subpixels;
-    if (pointer.phase == records_pointer_up) {
-        android_ime_request(true);
-    }
-}
-
 static bool tell_text(const uint8_t *record, uint32_t length, RecordsText *text) {
     RecordsHeader header;
     memcpy(&header, record, sizeof header);
@@ -273,27 +252,6 @@ static bool tell_text(const uint8_t *record, uint32_t length, RecordsText *text)
     android_note_text("text record", record + (inside ? text->text.offset : 0u), inside ? text->text.length : 0u, text->phase);
     android_note("text cursor", text->cursor_start, text->cursor_end);
     return true;
-}
-
-static void read_text(const uint8_t *record, uint32_t length) {
-    RecordsText text;
-    if (!tell_text(record, length, &text)) {
-        return;
-    }
-    bool inside = text.text.offset <= length && text.text.length <= length - text.text.offset;
-    uint32_t shown = inside ? text.text.length : 0u;
-    struct input_text typed = {text.time, text.phase, text.cursor_start, text.cursor_end, record + (inside ? text.text.offset : 0u), shown};
-    demo_type(&typed);
-}
-
-static void read_demo(const uint8_t *record, uint32_t length) {
-    RecordsHeader header;
-    memcpy(&header, record, sizeof header);
-    if (header.kind == records_kind_pointer) {
-        read_pointer(record, length);
-    } else if (header.kind == records_kind_text) {
-        read_text(record, length);
-    }
 }
 
 static void shift_pointer(uint8_t *record, uint32_t length) {
@@ -318,48 +276,15 @@ static void consume_inbox(void) {
             break;
         }
         shift_pointer(shared.inbox.bytes + offset, length);
-        if (worker.demo) {
-            read_demo(shared.inbox.bytes + offset, length);
-        } else {
-            RecordsText text;
-            (void)tell_text(shared.inbox.bytes + offset, length, &text);
-            driver_input(shared.inbox.bytes + offset, length);
-        }
-        worker.touch.records++;
+        RecordsText text;
+        (void)tell_text(shared.inbox.bytes + offset, length, &text);
+        driver_input(shared.inbox.bytes + offset, length);
         offset += length;
     }
     input_inbox_reset(&shared.inbox, shared.inbox.sequence);
     worker.edits = shared.edits;
     shared.input_pending = false;
     unlock();
-}
-
-static uint32_t density(void) {
-    lock();
-    uint32_t value = shared.density;
-    unlock();
-    return value;
-}
-
-static void build_demo(const struct render_atlas *atlas) {
-    struct android_content area = content_area();
-    struct render_surface surface = {area.right - area.left, area.bottom - area.top, atlas->width, atlas->height};
-    struct render_list *list = driver_list(&surface);
-    struct render_area dirty;
-    demo_build(list, &worker.touch, density());
-    worker.again = demo_waiting();
-    worker.drawn = list;
-    if (text_atlas_take_dirty(driver_text_atlas(), &dirty)) {
-        present_atlas(atlas, &dirty);
-    }
-}
-
-static void build(const struct render_atlas *atlas) {
-    if (worker.demo) {
-        build_demo(atlas);
-    } else {
-        worker.drawn = frame_build(&worker.again);
-    }
 }
 
 static bool viewport_due(void) {
@@ -374,11 +299,9 @@ static void draw(void) {
     if (viewport_due()) {
         write_viewport();
     }
-    if (!worker.demo) {
-        frame_begin();
-    }
+    frame_begin();
     consume_inbox();
-    build(&atlas);
+    worker.drawn = frame_build(&worker.again);
     if (!present_frame(worker.drawn, &atlas, &worker.origin)) {
         android_note("frame failed", worker.frames, worker.drawn->count);
         return;
@@ -419,16 +342,10 @@ static void *render_main(void *unused) {
 }
 
 static void start_content(void) {
-    worker.demo = android_property_on("debug.jui.demo");
-    android_note(worker.demo ? "content: the stand-in demo" : "content: the core", 0, 0);
     worker.epoch = UINT32_MAX;
     worker.origin = (struct android_origin){0};
-    if (worker.demo) {
-        (void)driver_atlas(cpu_texels(), driver_atlas_side);
-    } else {
-        frame_start();
-        frame_atlas(false);
-    }
+    frame_start();
+    frame_atlas(false);
 }
 
 bool android_thread_start(void) {
@@ -448,7 +365,6 @@ bool android_thread_start(void) {
     worker.held = NULL;
     worker.frames = 0;
     worker.again = false;
-    worker.touch = (struct android_touch){0};
     start_content();
     return pthread_create(&shared.thread, NULL, render_main, NULL) == 0;
 }

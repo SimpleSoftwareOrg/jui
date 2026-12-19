@@ -47,14 +47,6 @@ struct android_origin {
     uint32_t top;
 };
 
-struct android_touch {
-    bool seen;
-    bool pressed;
-    float across;
-    float down;
-    uint32_t records;
-};
-
 void android_note(const char *what, int64_t first, int64_t second);
 void android_note_text(const char *what, const uint8_t *bytes, uint32_t length, int64_t number);
 void android_note_codepoint(const char *what, uint32_t codepoint);
@@ -110,9 +102,6 @@ bool android_vulkan_draw(const struct render_list *list);
 const uint8_t *android_vulkan_pixels(void);
 void android_vulkan_stop(void);
 
-void demo_build(struct render_list *list, const struct android_touch *touch, uint32_t density);
-void demo_type(const struct input_text *text);
-bool demo_waiting(void);
 
 extern const struct android_chunk android_chunks[android_chunk_count];
 bool android_cache_start(ANativeActivity *activity);
