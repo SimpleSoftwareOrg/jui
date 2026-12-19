@@ -8,6 +8,7 @@
 enum {
     basic_halves = 2,
     basic_field_width = 240,
+    basic_field_limit_cap = 65536,
     basic_icon_unknown = 19
 };
 
