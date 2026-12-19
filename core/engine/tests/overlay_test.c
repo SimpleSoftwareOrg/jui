@@ -15,6 +15,10 @@ enum {
     slot_target,
     slot_spot,
     slot_toast,
+    slot_menu,
+    slot_opener,
+    slot_first,
+    slot_second,
     catalog = 1,
     overlay_hash = 0x51a7e,
     key_tab = records_key_named_base + 3,
@@ -24,7 +28,12 @@ enum {
     panel_height = 100,
     toast_ms = 1000,
     toast_side = 40,
-    microseconds = 1000
+    microseconds = 1000,
+    menu_left = 190,
+    menu_top = 290,
+    menu_inset = 10,
+    menu_side = 100,
+    menu_gap = 380
 };
 
 enum {
@@ -32,10 +41,12 @@ enum {
     kind_popover,
     kind_spot,
     kind_toast,
+    kind_menu,
     text_dialog_open,
     text_popover_open,
     text_toast_open,
-    text_note
+    text_note,
+    text_menu_open
 };
 
 static JuiEngine engine;
@@ -43,7 +54,7 @@ static uint32_t contexts;
 static SdkPoint context_at;
 static uint32_t described;
 
-static const char *const texts[] = {"/dialog", "/popover", "/toast", "/note"};
+static const char *const texts[] = {"/dialog", "/popover", "/toast", "/note", "/menu"};
 
 static uint32_t open_of(SdkNode node, uint32_t text) {
     return sdk_number(node, sdk_model(text - text_dialog_open)) != 0 ? 1 : 0;
@@ -149,15 +160,39 @@ static void toast_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_card);
 }
 
+static void menu_constrain(SdkNode node, SdkSize max) {
+    if (open_of(node, text_menu_open) == 0 || max == 0) {
+        hide_children(node, 1);
+        return;
+    }
+    sdk_overlay_children(node, 1, sdk_overlay_anchored);
+}
+
+static void menu_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_place(sdk_child(node, 0), point, size);
+    uint32_t top = menu_top + menu_inset;
+    for (uint32_t i = 1; i < sdk_child_count(node); i++) {
+        SdkNode item = sdk_child(node, i);
+        sdk_place(item, sdk_point(menu_left + menu_inset, top), sdk_child_size(item));
+        top += sdk_height(sdk_child_size(item));
+    }
+    sdk_overlay_box(node, sdk_point(menu_left, menu_top), sdk_size(menu_side * 2, menu_side), sdk_box_card);
+}
+
+static uint32_t menu_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    return close_on(node, kind, argument, text_menu_open);
+}
+
 static const SdkComponent components[] = {
     [kind_dialog] = {dialog_constrain, dialog_measure, dialog_paint, dialog_event},
     [kind_popover] = {popover_constrain, popover_measure, popover_paint, popover_event},
     [kind_spot] = {0, spot_measure, spot_paint, spot_event},
     [kind_toast] = {0, toast_measure, toast_paint, 0},
+    [kind_menu] = {menu_constrain, popover_measure, menu_paint, menu_event},
 };
 
-static const SdkPackage overlays = {.abi_hash = sdk_abi_hash, .catalog_hash = overlay_hash, .component_count = 4, .components = components,
-                                    .text_count = 4, .texts = texts};
+static const SdkPackage overlays = {.abi_hash = sdk_abi_hash, .catalog_hash = overlay_hash, .component_count = 5, .components = components,
+                                    .text_count = 5, .texts = texts};
 
 static void button(uint32_t slot, const char *identifier, const char *label) {
     kit_component(&engine, slot, identifier, "Button");
@@ -165,8 +200,17 @@ static void button(uint32_t slot, const char *identifier, const char *label) {
     (void)label;
 }
 
+static void menu_children(void) {
+    static const uint32_t menu[] = {slot_opener, slot_first, slot_second};
+    kit_typed(&engine, slot_menu, catalog, kind_menu);
+    kit_children(&engine, slot_menu, menu, 3);
+    button(slot_opener, "opener", "Opener");
+    button(slot_first, "first", "First");
+    button(slot_second, "second", "Second");
+}
+
 static void screen(void) {
-    static const uint32_t root[] = {slot_under, slot_other, slot_dialog, slot_popover, slot_spot, slot_toast};
+    static const uint32_t root[] = {slot_under, slot_other, slot_dialog, slot_popover, slot_spot, slot_toast, slot_menu};
     static const uint32_t dialog[] = {slot_ok};
     static const uint32_t popover[] = {slot_anchor, slot_content};
     static const uint32_t spot[] = {slot_target};
@@ -175,7 +219,7 @@ static void screen(void) {
     kit_viewport(&engine, 400, 400);
     kit_catalog(&engine, catalog, "https://example.org/overlays.json", overlay_hash);
     kit_component(&engine, slot_root, "root", "Column");
-    kit_children(&engine, slot_root, root, 6);
+    kit_children(&engine, slot_root, root, 7);
     button(slot_under, "under", "Under");
     button(slot_other, "other", "Other");
     kit_typed(&engine, slot_dialog, catalog, kind_dialog);
@@ -189,6 +233,7 @@ static void screen(void) {
     kit_children(&engine, slot_spot, spot, 1);
     button(slot_target, "target", "Target");
     kit_typed(&engine, slot_toast, catalog, kind_toast);
+    menu_children();
     kit_data_text(&engine, "/note", "a note");
     jui_engine_register(&engine, &overlays);
     contexts = 0;
@@ -289,6 +334,50 @@ static void an_anchored_overlay_closes_on_a_press_outside(ctest_t *test) {
     CHECK_EQ_U64(test, engine.open_count, 0);
 }
 
+static uint32_t panel_draw(void) {
+    uint32_t menu = kit_node_of(&engine, slot_menu);
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->node == menu && draw->style == sdk_box_card && draw->clip == 0) {
+            return i;
+        }
+    }
+    return jui_row_none;
+}
+
+static bool drawn_after(uint32_t slot, uint32_t index) {
+    uint32_t node = kit_node_of(&engine, slot);
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        if (engine.frame.draws[i].node == node && i < index) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void lifted_children_share_one_overlay_over_a_panel(ctest_t *test) {
+    screen();
+    set_flag("/menu", 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 1);
+    uint32_t panel = panel_draw();
+    CHECK(test, panel != jui_row_none);
+    CHECK(test, drawn_after(slot_first, panel + 1) && drawn_after(slot_second, panel + 1));
+    CHECK(test, !drawn_after(slot_target, panel));
+    uint32_t first = kit_node_of(&engine, slot_first);
+    CHECK_EQ_U64(test, engine.frame.point[first], sdk_point(menu_left + menu_inset, menu_top + menu_inset));
+    kit_click(&engine, menu_gap, menu_gap);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, flag("/menu"), 1);
+    click(slot_first);
+    CHECK(test, jui_engine_outbox(&engine).length > 0);
+    CHECK_EQ_U64(test, flag("/menu"), 1);
+    click(slot_other);
+    CHECK_EQ_U64(test, flag("/menu"), 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 0);
+}
+
 static void right_click_long_press_and_the_menu_key_send_context(ctest_t *test) {
     screen();
     jui_engine_frame(&engine);
@@ -328,5 +417,6 @@ CTEST_SUITE("overlay",
             { "a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page", a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page },
             { "a_trapping_scope_takes_the_focus_and_gives_it_back", a_trapping_scope_takes_the_focus_and_gives_it_back },
             { "an_anchored_overlay_closes_on_a_press_outside", an_anchored_overlay_closes_on_a_press_outside },
+            { "lifted_children_share_one_overlay_over_a_panel", lifted_children_share_one_overlay_over_a_panel },
             { "right_click_long_press_and_the_menu_key_send_context", right_click_long_press_and_the_menu_key_send_context },
             { "a_wake_asks_for_a_frame_at_its_time", a_wake_asks_for_a_frame_at_its_time })

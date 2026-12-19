@@ -1,8 +1,16 @@
 #include "context.h"
 
+static bool lifts(const JuiFrame *frame, const JuiOverlay *lifted, uint32_t node) {
+    if (lifted->children == 0) {
+        return lifted->node == node;
+    }
+    uint32_t parent = frame->parent[node];
+    return parent < frame->nodes && parent == lifted->node && node >= frame->first[parent] + lifted->from;
+}
+
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
-        if (frame->overlays[i].node == node) {
+        if (lifts(frame, &frame->overlays[i], node)) {
             return i;
         }
     }
@@ -38,23 +46,83 @@ static void viewport_constraints(JuiEngine *engine, uint32_t node) {
     }
 }
 
-void sdk_overlay(SdkNode node, uint32_t layer) {
-    JuiEngine *engine = context_engine();
-    if (!context_node(node) || layer < sdk_overlay_modal || layer > sdk_overlay_toast) {
-        return;
-    }
-    JuiFrame *frame = &engine->frame;
-    if (jui_frame_overlay_of(frame, node) < jui_overlay_cap) {
-        return;
-    }
+static bool layer_known(SdkNode node, uint32_t layer) {
+    return context_node(node) && layer >= sdk_overlay_modal && layer <= sdk_overlay_toast;
+}
+
+static bool lift(JuiFrame *frame, const JuiOverlay *overlay) {
     if (frame->overlay_count >= jui_overlay_cap) {
         frame->refused++;
+        return false;
+    }
+    frame->overlays[frame->overlay_count] = *overlay;
+    frame->overlay_count++;
+    return true;
+}
+
+void sdk_overlay(SdkNode node, uint32_t layer) {
+    if (!layer_known(node, layer)) {
         return;
     }
-    JuiOverlay overlay = {node, frame->current < frame->nodes ? frame->current : node, layer, 0};
-    frame->overlays[frame->overlay_count] = overlay;
-    frame->overlay_count++;
-    viewport_constraints(engine, node);
+    JuiEngine *engine = context_engine();
+    JuiFrame *frame = &engine->frame;
+    JuiOverlay overlay = {.node = node, .caller = frame->current < frame->nodes ? frame->current : node, .layer = layer};
+    if (jui_frame_overlay_of(frame, node) == jui_overlay_cap && lift(frame, &overlay)) {
+        viewport_constraints(engine, node);
+    }
+}
+
+static bool children_lifted(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t i = 0; i < frame->overlay_count; i++) {
+        if (frame->overlays[i].children != 0 && frame->overlays[i].node == node) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void sdk_overlay_children(SdkNode node, uint32_t first, uint32_t layer) {
+    if (!layer_known(node, layer)) {
+        return;
+    }
+    JuiEngine *engine = context_engine();
+    JuiFrame *frame = &engine->frame;
+    JuiOverlay overlay = {.node = node, .caller = node, .layer = layer, .children = 1, .from = first};
+    if (first >= frame->count[node] || children_lifted(frame, node) || !lift(frame, &overlay)) {
+        return;
+    }
+    for (uint32_t i = first; i < frame->count[node]; i++) {
+        frame->max[frame->first[node] + i] = engine->viewport;
+    }
+}
+
+void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
+    JuiFrame *frame = context_node(node) ? &context_engine()->frame : 0;
+    for (uint32_t i = 0; frame != 0 && i < frame->overlay_count; i++) {
+        JuiOverlay *lifted = &frame->overlays[i];
+        if (lifted->caller == node) {
+            JuiRect rect = {point, size};
+            lifted->box = rect;
+            lifted->box_style = box;
+            lifted->boxed = 1;
+            return;
+        }
+    }
+}
+
+void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
+    JuiFrame *frame = &engine->frame;
+    JuiOverlay *lifted = &frame->overlays[overlay];
+    lifted->first_target = frame->target_count;
+    if (lifted->boxed == 0) {
+        return;
+    }
+    JuiBytes none = {0, 0};
+    uint32_t clip = frame->clip[lifted->caller];
+    frame->current = lifted->caller;
+    frame->clip[lifted->caller] = 0;
+    context_draw(jui_draw_rect, lifted->box, lifted->box_style, none);
+    frame->clip[lifted->caller] = clip;
 }
 
 void sdk_focus_scope(SdkNode node, uint32_t trap) {

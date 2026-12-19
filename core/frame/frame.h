@@ -139,6 +139,12 @@ typedef struct {
     uint32_t caller;
     uint32_t layer;
     uint32_t placed;
+    uint32_t children;
+    uint32_t from;
+    uint32_t boxed;
+    uint32_t box_style;
+    JuiRect box;
+    uint32_t first_target;
 } JuiOverlay;
 
 typedef struct {
@@ -422,6 +428,7 @@ bool jui_frame_content_point(const JuiFrame *frame, uint32_t node, SdkPoint poin
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);
 void jui_frame_scrim(JuiEngine *engine, uint32_t node);
+void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay);
 uint32_t jui_frame_owner(const JuiFrame *frame, uint32_t node);
 bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
