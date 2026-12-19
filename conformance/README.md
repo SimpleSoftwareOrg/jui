@@ -19,6 +19,10 @@ are held to the baseline like the others. Two differences: the basic catalog (it
 member that must be absent. `jui/basic_extensions.yaml`: the Basic extension properties (TextField `readOnly`, `maxLength`;
 Button `juiShortcut`; List `juiSelection`, `juiSelectionMode`) accepted in strict mode with the properties they fold to,
 wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the capabilities key `org_simplesoftware_jui_basic`.
+A JUI case may also list `catalogPaths` `catalogs/<name>/catalog.json` of this repository: that is the protocol's generated table of
+the package, `protocol_catalog_<name>`, with its package layout. `jui/package_catalogs.yaml`: a package enumeration value goes as
+its index plus one while a Basic one keeps its name; one connection names all nine known catalogs (Basic and the eight packages);
+the 17th distinct catalog of a connection is refused with `VALIDATION_FAILED` (`records_cap_catalog` is 16).
 
 ## What each suite needs
 
@@ -43,6 +47,7 @@ wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the ca
 | url_security_policy | a URL policy for media, navigation and embeds | none yet | other: a proposal (`specification/proposals/url_security_policy.md`), not part of v1.0; no upstream core harness runs it (#4045) |
 | data_context | v0.9 | none | other |
 | jui_basic_extensions | JUI's Basic extension properties and their capabilities key ([above](#juis-own-cases)) | protocol | pass |
+| jui_package_catalogs | package enumeration values as numbers, the nine known catalogs and the catalog cap in one connection ([above](#juis-own-cases)) | protocol | pass |
 
 The one baseline entry of the protocol, `data_model/test_data_model_rejects_excessive_list_index`, stays: the case writes index
 10,000 of a list, which pads 9,997 null nodes into a node pool of 4,096 ([limits.md](../docs/limits.md#how-the-caps-meet)).

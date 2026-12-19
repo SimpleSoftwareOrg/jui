@@ -55,5 +55,5 @@ c_fuzz(
 c_binary(
     name = "conformance",
     srcs = [],
-    deps = [":runner", "gate//rt:require"],
+    deps = [":runner", "//protocol/catalogs:known", "gate//rt:require"],
 )

@@ -173,13 +173,13 @@ static void catalogs_take_slots_in_order_of_use(ctest_t *test) {
     CHECK(test, described("component 0 0 1 0 1 'root' 'HistoryButton'\nproperty 0 0 'direction'#0 2\n"));
 }
 
-static void catalogs_in_use_are_capped(ctest_t *test) {
+static void known_catalogs_fit_one_connection(ctest_t *test) {
     run_known(true, CREATE("a", BASIC) CREATE("b", NAV) CREATE("c", OVERLAY) CREATE("d", TABLE) CREATE("e", "io.github.simplesoftwareorg.jui.form.v1")
                     CREATE("f", "io.github.simplesoftwareorg.jui.display.v1") CREATE("g", "io.github.simplesoftwareorg.jui.pos.v1")
                     CREATE("h", "io.github.simplesoftwareorg.jui.chart.v1") CREATE("i", EDIT));
     CHECK(test, described("catalog 7 7 'io.github.simplesoftwareorg.jui.chart.v1'\n"));
-    CHECK(test, capture_has(&capture, "\"VALIDATION_FAILED\",\"surfaceId\":\"i\",\"path\":\"/catalogId\",\"message\":\"Catalog cap reached\""));
-    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK(test, described("catalog 8 1 '" EDIT "'\n"));
+    CHECK_EQ_U64(test, protocol.errors, 0);
 }
 
 static void basic_enums_stay_names(ctest_t *test) {
@@ -305,7 +305,7 @@ CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known
             {"basic_shortcut_and_selection_extensions", basic_shortcut_and_selection_extensions},
             {"basic_extension_shapes_are_checked", basic_extension_shapes_are_checked}, {"nav_surface_passes", nav_surface_passes},
             {"catalogs_take_slots_in_order_of_use", catalogs_take_slots_in_order_of_use},
-            {"catalogs_in_use_are_capped", catalogs_in_use_are_capped}, {"basic_enums_stay_names", basic_enums_stay_names},
+            {"known_catalogs_fit_one_connection", known_catalogs_fit_one_connection}, {"basic_enums_stay_names", basic_enums_stay_names},
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},
             {"overlay_surface_passes", overlay_surface_passes}, {"overlay_refusals", overlay_refusals},
             {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals})

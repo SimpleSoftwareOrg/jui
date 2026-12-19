@@ -139,9 +139,10 @@ static uint32_t run_step(const ConformanceCase *test_case, const ConformanceData
 }
 
 uint32_t runner_data_case(const ConformanceCase *test_case) {
-    if (test_case->watch_count > runner_watch_cap || !runner_open(test_case)) {
+    if (test_case->watch_count > runner_watch_cap) {
         return outcome_not_implemented;
     }
+    runner_open(test_case);
     runner.disposed = false;
     if (runner_feed(test_case->initial)) {
         return runner_fail_node("initial data model refused: ", runner.error.code);

@@ -37,7 +37,7 @@ enum {
     records_header_bytes = 16,
     records_align = 8,
     records_cap_surface = 16,
-    records_cap_catalog = 8,
+    records_cap_catalog = 16,
     records_cap_component = 4096,
     records_cap_type = 256,
     records_cap_key = 256,

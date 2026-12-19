@@ -5,8 +5,9 @@ git-ignored): one ConformanceCase per case (conformance/tests/runner/runner.h) a
 protocol with. YAML is read here only, never at run time; nothing of the checkout is committed.
 Then JUI's own suites, conformance/jui/<name>.yaml, as suite jui_<name>: the same case format, but the basic catalog (its catalogId,
 v1.0, or catalogPaths catalogs/basic/v1/catalog.json) is the protocol's own table, &protocol_catalog_basic, with JUI's Basic
-extensions (tools/catalog/basic_extensions.json). A get_renderer_capabilities case expects each root member it lists, null for
-a member that must be absent.
+extensions (tools/catalog/basic_extensions.json), and catalogPaths catalogs/<name>/catalog.json of this repository is the protocol's
+generated table of that JUI package, &protocol_catalog_<name>, with its package layout. A get_renderer_capabilities case expects each
+root member it lists, null for a member that must be absent.
 """
 
 import copy
@@ -20,6 +21,7 @@ import yaml
 sys.dont_write_bytecode = True
 GENERATOR = pathlib.Path(__file__).resolve().parents[2] / "tools" / "catalog" / "gen.py"
 JUI_SUITES = pathlib.Path(__file__).resolve().parents[1] / "jui"
+REPOSITORY = pathlib.Path(__file__).resolve().parents[2]
 JUI_PREFIX = "jui_"
 BUILTIN_BASIC = "protocol_catalog_basic"
 spec = importlib.util.spec_from_file_location("catalog_gen", GENERATOR)
@@ -161,9 +163,23 @@ class CatalogSet:
             return {"id": catalog_id, "version": version, "document": None, "builtin": BUILTIN_BASIC}
         return {"id": catalog_id, "version": version, "document": self.basic_document}
 
+    def package(self, path):
+        parts = pathlib.PurePosixPath(path).parts
+        if not self.own_basic or len(parts) != 3 or parts[0] != "catalogs" or parts[2] != "catalog.json":
+            return None
+        source = REPOSITORY / path
+        if not source.is_file():
+            return None
+        document = json.loads(source.read_text())
+        version = normalize_version(document.get("protocolVersion")) or "1.0"
+        return {"id": document["catalogId"], "version": version, "document": None, "builtin": f"protocol_catalog_{parts[1]}"}
+
     def from_path(self, path, version):
         if self.own_basic and path == BASIC_PATH:
             return [self.basic(self.basic_id)]
+        package = self.package(path)
+        if package:
+            return [package]
         data = (self.a2ui_dir / path).read_bytes()
         document = json.loads(data)
         catalog_id = document.get("catalogId") or document.get("id") or "test-catalog"

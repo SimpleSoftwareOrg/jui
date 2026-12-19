@@ -150,7 +150,8 @@ Direction: **P** protocol (or Simple's server) to render, **R** render to protoc
 way. All indexes are slots that the writer assigns: the protocol interns surface ids and component ids into slots and reuses a
 slot only after its surface is deleted. A catalog takes a slot when a message first names it (a surface's `catalogId`, a component's or
 a call's `@catalogId`), in order of first use, whatever the platform registered: so a platform may register more catalogs than
-`records_cap_catalog`, and only the catalogs one connection names count against that cap. `type` (a component type) and `key` (a property) are the slots of the catalog's
+`records_cap_catalog` (16), and only the catalogs one connection names count against that cap; the 17th distinct id is refused
+with `VALIDATION_FAILED` ([limits.md](limits.md#the-caps)). `type` (a component type) and `key` (a property) are the slots of the catalog's
 validation tables (#111), or `RECORDS_NONE` when the catalog does not declare them (relaxed mode); `type_name` and `key_name`
 always carry the names.
 
@@ -285,8 +286,11 @@ lanes may need others, and changing them adds a kind rather than reinterpreting 
 | `object`, `array` | `data_write` only: an empty object or array replaces the value at `path`; its members follow as more writes to deeper paths, in the same message. An `array` with `number` N > 0 has the declared length N ([windowing.md](windowing.md)) |
 | `program` | `text` is a program (below): anything bound to data, computed, or structured |
 
-The protocol sends a property as a plain value when it is a literal string, number or boolean. A property becomes a program
-when it is any of these:
+The protocol sends a property as a plain value when it is a literal string, number or boolean. One literal string changes kind:
+in a catalog with a package layout (the JUI packages, [packages.md](packages.md#catalogs)) a literal value of an enumeration
+property goes as `number`, its index in the property's enumeration plus one (the first value is 1; 0 is left for absent), with no
+`text`. Basic, and every catalog without a package layout, keeps the name as `string`. A bound or computed enumeration value stays a
+program. A property becomes a program when it is any of these:
 
 - a `{"@path": ...}` binding;
 - a `{"@call": ...}` call;
@@ -420,6 +424,8 @@ For a catalog with a package layout (`tools/packages/catalog.sh json`, [packages
 the place among the properties without `component`, `weight` and the Child-typed ones, `weight` 7, the Child-typed ones none
 (`catalog_slot_none`, sent as `RECORDS_NONE`). Otherwise (Basic, which the core resolves by name, and the conformance suites' catalogs)
 it is the position in the type's list. A function's slot is its position in the catalog's list, an argument's its position.
+The enumeration values of a property are listed in schema order; in a catalog with a package layout that order numbers them
+(index plus one, [above](#values)).
 Slots are below 248, the first [reserved key](#accessibility-attributes). `tools/catalog/gen.py` writes
 the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
 the committed file is stale. `gen.py` loads a v1.0 catalog only if it keeps the

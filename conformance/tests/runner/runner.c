@@ -96,18 +96,13 @@ bool runner_feed(const char *message) {
     return runner.error.present;
 }
 
-bool runner_open(const ConformanceCase *test_case) {
-    if (test_case->catalog_count > records_cap_catalog) {
-        runner_say("more catalogs than the protocol's catalog cap");
-        return false;
-    }
+void runner_open(const ConformanceCase *test_case) {
     ProtocolConfig config = {test_case->strict, test_case->catalogs, test_case->catalog_count};
     model_open(&runner.model);
     protocol_open(&runner.protocol, &config);
     runner.allowed = runner.protocol.allowed;
     runner.error.present = false;
     runner_drain();
-    return true;
 }
 
 static uint32_t model_health(void) {
@@ -170,9 +165,7 @@ static uint32_t run_message_step(const ConformanceStep *step) {
 }
 
 uint32_t runner_message_case(const ConformanceCase *test_case) {
-    if (!runner_open(test_case)) {
-        return outcome_not_implemented;
-    }
+    runner_open(test_case);
     uint32_t outcome = outcome_pass;
     for (uint32_t i = 0; outcome == outcome_pass && i < test_case->step_count; i++) {
         outcome = run_message_step(&test_case->steps[i]);
