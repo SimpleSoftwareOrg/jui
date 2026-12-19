@@ -92,6 +92,20 @@ each frame against `tools/scenario/invariants` (a small library other harnesses 
 | `thumb_under_pointer` | while a scrollbar thumb is dragged (#298), it sits where the pointer holds it: the grab offset kept, clamped at the ends, within a pixel plus one offset step (the detail is the drift in pixels) |
 | `target_reachable` | only with the runner option `invariant_reach` (the `textScale` variants): every target that is not hidden lies wholly inside the viewport, or inside a scroll container that can bring it into view |
 
+**Temporal rules** (#273) look across frames. They keep a history per instance (component, item), with gesture boundaries taken from the
+input records: pointer down to up or cancel is one gesture, and an action sent to the next agent message is one round trip.
+
+| Rule | Assertion over the frame stream |
+|---|---|
+| `gesture_monotone` | within one gesture or round trip, an instance's selected, pressed, checked and expanded state each turns on at most once and off at most once. A key, text or a11y input, or a new pointer down, starts the count again; pressed changes after pointer moves alone (sliding off a button and back) do not count |
+| `no_ghost_frame` | a frame with no record at all since the last one has the last one's digest, unless `jui_engine_animating` holds at either frame |
+| `input_reflected` | when only input records arrived since the last frame and they changed the data model (the values under the surface roots) or sent an action from a pointer press, the new frame's digest differs. Not checked at `cadence: checks`, where frames are sparse (the runner sets `invariant_sparse`) |
+| `settles` | 4 s (of record time) after the last input, `jui_engine_animating` is false: long-press timers, springs and glides end (an iOS momentum glide takes about 2.6 s) |
+| `focus_return` | when an overlay's focus scope closes with focus inside it, and no pointer press moved focus elsewhere, focus is on the scope's opener in the same frame (if the opener is still a target) |
+
+The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The rules that no component
+breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.
+
 The runner writes each first occurrence of a (rule, component, item) to `invariants.txt` beside the checks, with the frame, the input
 record before it and a rule detail, and the CPU raster of that frame as `invariant-<frame>.png` (at most 16 per run). A failure names
 the scenario, the theme, the frame, the scenario line of the input before it, the rule and the instance:

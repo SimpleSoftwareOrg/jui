@@ -56,6 +56,10 @@ static uint32_t narrow(size_t value) {
     return value <= UINT32_MAX ? result : 0;
 }
 
+bool runner_input_frames(void) {
+    return (run_options & option_checks_only) == 0;
+}
+
 static uint32_t extra_state;
 
 static bool extra_frame(void) {
@@ -129,7 +133,8 @@ static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
     }
     if (tag == step_options) {
         run_options = read_word(payload.bytes);
-        session_options(run_options & option_check_mask);
+        bool sparse = (run_options & option_checks_only) != 0;
+        session_options((run_options & option_check_mask) | (sparse ? invariant_sparse : 0));
         return true;
     }
     if (tag == step_tap) {
