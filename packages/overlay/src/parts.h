@@ -16,7 +16,6 @@ enum {
     overlay_icon_check = 8,
     overlay_icon_error = 14,
     overlay_icon_info = 21,
-    overlay_hidden = 65535,
     overlay_layer_modal = 1,
     overlay_layer_anchored = 2,
     overlay_layer_toast = 3
@@ -32,6 +31,7 @@ void overlay_hide_from(SdkNode node, uint32_t first);
 bool overlay_shown(SdkNode node, uint32_t slot);
 uint32_t overlay_heading(SdkNode node, uint32_t slot);
 bool overlay_activates(SdkNode node, uint32_t kind, uint32_t argument);
+uint32_t overlay_states(SdkNode node);
 
 void overlay_layer(SdkNode node, uint32_t layer);
 void overlay_trap(SdkNode node);

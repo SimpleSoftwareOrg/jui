@@ -85,7 +85,7 @@ uint32_t overlay_popover_event(SdkNode node, uint32_t kind, uint32_t argument) {
 void overlay_menu_paint(SdkNode node, SdkPoint point, SdkSize size) {
     (void)size;
     anchored_paint(node, overlay_menu_placement, overlay_shown(node, overlay_menu_open), point);
-    sdk_a11y(node, sdk_role_list, sdk_slot_count);
+    sdk_a11y(node, sdk_role_menu, sdk_slot_count);
 }
 
 uint32_t overlay_menu_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -95,7 +95,7 @@ uint32_t overlay_menu_event(SdkNode node, uint32_t kind, uint32_t argument) {
 void overlay_context_paint(SdkNode node, SdkPoint point, SdkSize size) {
     (void)size;
     anchored_paint(node, overlay_menu_placement, sdk_state(node) != 0, point);
-    sdk_a11y(node, sdk_role_group, sdk_slot_count);
+    sdk_a11y(node, sdk_role_menu, sdk_slot_count);
 }
 
 uint32_t overlay_context_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -129,8 +129,8 @@ void overlay_tooltip_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     SdkNode anchor = sdk_child(node, 0);
     sdk_place(anchor, point, sdk_child_size(anchor));
-    if (sdk_focused(anchor) != 0) {
+    if (sdk_hovered(anchor) != 0 || sdk_focus_visible(anchor) != 0) {
         paint_tip(node, point, sdk_child_size(anchor));
     }
-    sdk_a11y(node, sdk_role_group, overlay_tooltip_text);
+    sdk_a11y(node, sdk_role_tooltip, overlay_tooltip_text);
 }

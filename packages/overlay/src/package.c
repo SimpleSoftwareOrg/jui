@@ -52,7 +52,7 @@ uint32_t overlay_column(void) {
 
 void overlay_hide_from(SdkNode node, uint32_t first) {
     for (uint32_t i = first; i < sdk_child_count(node); i++) {
-        sdk_place(sdk_child(node, i), sdk_point(overlay_hidden, overlay_hidden), 0);
+        sdk_hide(sdk_child(node, i));
     }
 }
 
@@ -69,12 +69,12 @@ uint32_t overlay_heading(SdkNode node, uint32_t slot) {
 
 bool overlay_activates(SdkNode node, uint32_t kind, uint32_t argument) {
     bool activate = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
-    if (kind == sdk_event_press) {
-        sdk_set_state(node, 1);
-    }
-    if (kind == sdk_event_release) {
-        activate = sdk_state(node) != 0 && argument != 0;
-        sdk_set_state(node, 0);
-    }
-    return activate;
+    (void)node;
+    return activate || (kind == sdk_event_release && argument != 0);
+}
+
+uint32_t overlay_states(SdkNode node) {
+    uint32_t states = sdk_hovered(node) != 0 ? sdk_variant_hover : 0;
+    states |= sdk_pressed(node) != 0 ? sdk_variant_pressed : 0;
+    return states | (sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0);
 }

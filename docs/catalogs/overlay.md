@@ -53,9 +53,10 @@ named after the call it becomes:
 | `overlay_context(kind, argument)` | an `sdk_event_context` event at a point: right button, context-menu key, Shift+F10, long press (the core's gesture timing) | ContextMenu |
 | `overlay_elapsed(node)` | a frame clock and a wake-up: `sdk_now_ms()` and `sdk_wake_after(node, ms)` | Toast `duration`, Tooltip delay |
 
-Also needed, without a stub: the package dispatch of `constrain` and `event` (#161 calls `measure` and `paint` only), names for package
-catalogs (as for nav), events of a child reaching its parent when the child does not take them (a press on a Popover's or Menu's anchor),
-`sdk_hovered(node)` (Tooltip, Toast pause), `sdk_parent(node)` or a close request from a MenuItem to its menu, the roles `dialog`,
-`menu`, `menuitem` and `status` with a live-region flag (the web driver's a11y format already has them), an accessible description
-(`sdk_a11y_description(node, slot)`, Tooltip), and an error colour (`sdk_style_error` or a token) for destructive items and error toasts.
-Until then a destructive item is drawn in the strong style and warning and error toasts share the error icon.
+Since #183 the package uses `sdk_hide` for closed overlays, `sdk_hovered`/`sdk_pressed`/`sdk_focus_visible` for MenuItem states and
+the Tooltip (shown while its anchor is hovered or has keyboard focus), and the roles dialog (Dialog, Sheet), menu, menuitem, tooltip,
+status and alert (an error Toast). `scenarios/packages/overlay.jsonl` runs in the scenario runner. Also needed, without a stub: events
+of a child reaching its parent when the child does not take them (a press on a Popover's or Menu's anchor), `sdk_parent(node)` or a close
+request from a MenuItem to its menu, an accessible description (`sdk_a11y_description(node, slot)`, Tooltip), and an error colour
+(`sdk_style_error` or a token) for destructive items and error toasts. Until then a destructive item is drawn in the strong style and
+warning and error toasts share the error icon.

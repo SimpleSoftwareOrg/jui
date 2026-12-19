@@ -47,6 +47,7 @@ c_binary(
         "//core/snapshot:snapshot",
         "//packages/form:form",
         "//packages/nav:nav",
+        "//packages/overlay:overlay",
         "//packages/table:table",
         "//render/raster:raster",
         "gate//rt:require",

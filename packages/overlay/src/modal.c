@@ -57,7 +57,7 @@ void overlay_dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_place(sdk_child(node, 0), body, sdk_size(inner, body_height(node)));
     }
     place_actions(node, point, size);
-    sdk_a11y(node, sdk_role_group, overlay_dialog_title);
+    sdk_a11y(node, sdk_role_dialog, overlay_dialog_title);
 }
 
 uint32_t overlay_dialog_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -106,7 +106,7 @@ void overlay_sheet_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t width = sdk_width(size) > inset ? sdk_width(size) - inset : 0;
     SdkSize inner = sdk_size(width, sdk_height(size) > inset + heading ? sdk_height(size) - inset - heading : 0);
     sdk_stack_place(node, content, inner, overlay_column());
-    sdk_a11y(node, sdk_role_group, overlay_sheet_title);
+    sdk_a11y(node, sdk_role_dialog, overlay_sheet_title);
 }
 
 uint32_t overlay_sheet_event(SdkNode node, uint32_t kind, uint32_t argument) {

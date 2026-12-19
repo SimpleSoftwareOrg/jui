@@ -1,9 +1,7 @@
 #include "parts.h"
 
 static uint32_t item_box(SdkNode node) {
-    uint32_t state = sdk_state(node) != 0 ? sdk_variant_pressed : 0;
-    state |= sdk_focused(node) != 0 ? sdk_variant_focused : 0;
-    return sdk_box_button_borderless | state << sdk_variant_shift;
+    return sdk_box_button_borderless | overlay_states(node) << sdk_variant_shift;
 }
 
 static uint32_t lead_width(SdkNode node) {
@@ -41,7 +39,7 @@ void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t tail = padding + sdk_width(shortcut);
     sdk_text_draw(node, overlay_menu_item_shortcut, sdk_point(right > tail ? right - tail : sdk_left(point), top), sdk_style_caption);
     sdk_focus(node, point, size);
-    sdk_a11y(node, sdk_role_button, overlay_menu_item_label);
+    sdk_a11y(node, sdk_role_menuitem, overlay_menu_item_label);
 }
 
 uint32_t overlay_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -95,7 +93,8 @@ void overlay_toast_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_draw(node, overlay_toast_message, text, sdk_style_body);
     paint_toast_action(node, point, size);
     sdk_focus(node, point, size);
-    sdk_a11y(node, sdk_role_text, overlay_toast_message);
+    bool urgent = sdk_number(node, overlay_toast_variant) == overlay_toast_variant_error;
+    sdk_a11y(node, urgent ? sdk_role_alert : sdk_role_status, overlay_toast_message);
 }
 
 uint32_t overlay_toast_event(SdkNode node, uint32_t kind, uint32_t argument) {
