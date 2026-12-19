@@ -21,7 +21,8 @@ enum {
     jui_field_count = sdk_slot_count + 2,
     jui_arena_handles = jui_row_cap + jui_surface_cap,
     jui_children_tag_list = 'l',
-    jui_children_tag_template = 't'
+    jui_children_tag_template = 't',
+    jui_kind_pending = 65535
 };
 
 static const uint32_t jui_row_none = UINT32_MAX;

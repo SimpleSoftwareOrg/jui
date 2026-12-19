@@ -282,7 +282,7 @@ core asks the driver for the package once (`jui_engine_wanted_catalog`; on the w
 that catalog arrive by type index (`type`) and set properties by key index (`key`, the property slot); until a package is
 registered they lay out and draw as placeholders (#116): one control height across the parent's width, the placeholder box, an a11y
 `group` with `sdk_a11y_busy`, no focus stop, their children hidden. The frame after the package binds lays out the real component.
-A catalog size hint (`juiSizeHint`, so the box does not jump) is the next step. `jui_engine_register(engine, package)` checks the ABI hash, that every
+A catalog size hint (`juiSizeHint`, so the box does not jump) is the next step. A child a component lists before its own definition arrives (A2UI progressive arrival) is mounted the same way: the core gives its id a pending row of the parent's catalog, drawn as that placeholder, and the definition, when it comes, fills that row in place, so the row, its state and its node stay the same. `jui_engine_register(engine, package)` checks the ABI hash, that every
 component has `measure` and `paint`, and binds the package to every announced catalog whose hash (low 32 bits of the record's
 `catalog_hash`) equals the package's; status `jui_package_*` (0 ok, 1 slot, 2 ABI, 3 catalog, 4 bounds, 5 shape). On the web,
 `jui_web_package_register(slot, descriptor)` first checks that the descriptor and its component array lie inside the slot's
