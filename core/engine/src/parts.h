@@ -69,6 +69,7 @@ bool scroll_release(JuiEngine *engine);
 void scroll_tick(JuiEngine *engine, uint64_t time);
 bool scroll_key(JuiEngine *engine, uint32_t key);
 void scroll_reveal(JuiEngine *engine, uint32_t index);
+bool scroll_target_shown(const JuiEngine *engine, uint32_t index);
 bool scroll_reveal_caret(JuiEngine *engine);
 void input_key(JuiEngine *engine, uint32_t key);
 void input_text(JuiEngine *engine, uint32_t code_point);
