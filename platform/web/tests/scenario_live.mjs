@@ -7,6 +7,8 @@
 // platform records through the driver's inject: `ime` phases other than preedit (delete_surrounding, selection, compose_region),
 // `leave` (a pointer cancel), `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the scenario's clipboard is the native one).
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
+// A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
+// blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
 // Usage: node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,6 +29,7 @@ const recordHeader = 16;
 const pointerUnit = 64;
 const tapSequence = 0x7fffffff;
 const stepMicroseconds = 16000;
+const offsite = /https?:\/\/(?!127\.0\.0\.1[:/])/;
 const settleWait = 2000;
 const settleReads = 3;
 const digestWait = 5000;
@@ -286,7 +289,7 @@ async function runOne(session, server, path) {
   }
   const errors = await live.page('errors()');
   if (errors.length) live.failures.push(`the driver reported ${JSON.stringify(errors)}`);
-  const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
+  const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
   if (lines.length) live.failures.push(`console: ${lines.join(' | ')}`);
   session.events.length = 0;
   return { name, checks: live.checks, failures: live.failures };
