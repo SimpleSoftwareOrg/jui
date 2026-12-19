@@ -10,7 +10,7 @@ static const CatalogType types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0,
                                     {5, 0, 0, 0, 0, 0, 0, 0, 0, 0},
                                     {17, catalog_type_declared | catalog_type_checkable, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty properties[] = {{12, catalog_kind_dynamic_string, catalog_property_required, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", strings, NULL, types, properties, NULL, 3, 0, catalog_open_functions, NULL, 0, NULL};
+static const ProtocolCatalog basic = {"basic", "1.0", strings, NULL, types, properties, NULL, 3, 0, catalog_open_functions, NULL, 0, NULL, NULL};
 static const ProtocolCatalog *const catalogs[] = {&basic};
 
 static const char *const create[] = {

@@ -406,7 +406,15 @@ def catalog_tables(document, catalog_id=None, version=None, digest=0, layout=Non
     calls = [function_entry(name, schema, document) for name, schema in (functions or {}).items()] if isinstance(functions, dict) else []
     flags = (OPEN_COMPONENTS if components is None else 0) | (OPEN_FUNCTIONS if functions is None else 0) | (PACKAGE_LAYOUT if layout else 0)
     return {"id": catalog_id or document.get("catalogId"), "version": normalize_version(version or document.get("protocolVersion") or "1.0"),
-            "types": types, "functions": calls, "flags": flags, "hash": digest}
+            "types": types, "functions": calls, "flags": flags, "hash": digest, "hints": size_hints(layout)}
+
+
+def size_hints(layout):
+    hints = [item.get("sizeHint") or {} for item in (layout or {}).get("components") or []]
+    pairs = [(hint.get("width", 0), hint.get("height", 0)) for hint in hints]
+    if any(not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 0xFFFF for pair in pairs for value in pair):
+        raise ValueError("a juiSizeHint width or height is not a whole number of dp from 0 to 65535")
+    return [value for pair in pairs for value in pair] if any(any(pair) for pair in pairs) else []
 
 
 def c_string(text):
@@ -502,13 +510,14 @@ def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"
     property_table = array(lines, storage, "CatalogProperty", f"{symbol}_properties", properties)
     function_table = array(lines, storage, "CatalogFunction", f"{symbol}_functions", functions)
     location_table = array(lines, storage, "CatalogLocation", f"{symbol}_locations", locations)
+    hint_table = array(lines, storage, "uint16_t", f"{symbol}_size_hints", [str(value) for value in tables.get("hints") or []])
     strings = f"{symbol}_strings"
     lines.append(f"{storage}const char {strings}[] =")
     lines.extend(f"    {c_string(text)} \"\\000\"" for text in pool.texts)
     lines.append('    "";')
     fields = [c_string(tables["id"] or ""), c_string(tables["version"]), strings, names, type_table, property_table, function_table,
               str(len(tables["types"])), str(len(tables["functions"])), str(tables["flags"]), location_table,
-              "0x%016xu" % tables.get("hash", 0), definition]
+              "0x%016xu" % tables.get("hash", 0), definition, hint_table]
     lines.extend(wrapped(f"{public}const ProtocolCatalog {symbol} = {{", fields, "};"))
     return lines, pool
 

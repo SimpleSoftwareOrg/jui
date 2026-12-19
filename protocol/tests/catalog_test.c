@@ -159,7 +159,7 @@ static void templates_need_a_path(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
-static uint64_t announced_hash(uint32_t slot) {
+static const RecordsCatalog *announced(uint32_t slot) {
     const uint8_t *bytes = harness_records(&capture);
     for (uint32_t offset = 0; offset < capture.records_used;) {
         uint32_t length = records_check(bytes + offset, capture.records_used - offset);
@@ -169,11 +169,39 @@ static uint64_t announced_hash(uint32_t slot) {
             break;
         }
         if (record->header.kind == records_kind_catalog && record->catalog == slot) {
-            return record->catalog_hash;
+            return record;
         }
         offset += length;
     }
-    return UINT64_MAX;
+    return NULL;
+}
+
+static uint64_t announced_hash(uint32_t slot) {
+    const RecordsCatalog *record = announced(slot);
+    return record != NULL ? record->catalog_hash : UINT64_MAX;
+}
+
+static uint16_t hints[2 * records_cap_type];
+static ProtocolCatalog hinted;
+
+static void catalog_records_carry_size_hints(ctest_t *test) {
+    const ProtocolCatalog *const list[] = {&hinted};
+    hinted = protocol_catalog_basic;
+    hints[2] = 120;
+    hints[3] = 48;
+    hinted.size_hints = hints;
+    harness_open(&protocol, false, list, 1);
+    harness_reset(&capture);
+    harness_run(&protocol, SURFACE "]}}\n", 0, &capture);
+    const RecordsCatalog *record = announced(0);
+    uint16_t second[2] = {0, 0};
+    CHECK(test, record != NULL && record->size_hints.length == hinted.type_count * sizeof second);
+    memcpy(second, record != NULL ? records_span_bytes(&record->header, record->size_hints) + sizeof second : (const uint8_t *)second,
+           sizeof second);
+    CHECK_EQ_U64(test, second[0], 120);
+    CHECK_EQ_U64(test, second[1], 48);
+    run_default(false, SURFACE "]}}\n");
+    CHECK_EQ_U64(test, announced(0)->size_hints.length, 0);
 }
 
 static void catalog_records_carry_the_hash(ctest_t *test) {
@@ -222,6 +250,7 @@ static void tab_children_are_edges(ctest_t *test) {
 }
 
 CTEST_SUITE("catalog",
+            {"catalog_records_carry_size_hints", catalog_records_carry_size_hints},
             {"basic_is_registered_by_default", basic_is_registered_by_default},
             {"properties_get_their_slots", properties_get_their_slots},
             {"schemas_are_checked", schemas_are_checked},

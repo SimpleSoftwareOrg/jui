@@ -212,6 +212,7 @@ typedef struct {
     uint32_t type_count;
     uint64_t catalog_hash;
     RecordsSpan catalog_id;
+    RecordsSpan size_hints;
 } RecordsCatalog;
 
 typedef struct {

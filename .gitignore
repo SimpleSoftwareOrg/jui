@@ -13,3 +13,5 @@ buck-out/
 /prototypes/shaders/out/
 /prototypes/shaders/.cache/
 /prototypes/vksc/work/
+__pycache__/
+*.pyc
