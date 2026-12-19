@@ -114,6 +114,13 @@ static void press(JuiEngine *engine, const PointerInput *pointer) {
     press_target(engine, &engine->frame.targets[index], pointer);
 }
 
+static void reveal_tapped_field(JuiEngine *engine, uint32_t index) {
+    bool tapped = engine->focus.caret == engine->focus.anchor;
+    if (tapped && jui_frame_editor_at(engine, engine->frame.targets[index].node)) {
+        scroll_reveal(engine, index);
+    }
+}
+
 static void release(JuiEngine *engine, const PointerInput *pointer) {
     engine->focus.selecting = false;
     uint32_t index = target_of(&engine->frame, engine->focus.pressed_row, engine->focus.item);
@@ -125,6 +132,7 @@ static void release(JuiEngine *engine, const PointerInput *pointer) {
         (void)handled;
         if (inside) {
             collection_release(engine, target, pointer->modifiers);
+            reveal_tapped_field(engine, index);
         }
     }
 }

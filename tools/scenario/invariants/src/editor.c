@@ -57,7 +57,7 @@ static uint32_t caret_detail(JuiEngine *engine) {
     if (!pass_holds(pass_node_rect(frame, node), caret)) {
         return detail_outside_field;
     }
-    if (pass_clip(frame, node, &clip) && pass_meets(clip, pass_node_rect(frame, node)) && !pass_holds(clip, caret)) {
+    if (pass_clip(frame, node, &clip) && pass_meets(clip, pass_node_rect(frame, node)) && !pass_holds(clip, pass_shown(frame, node, caret))) {
         return detail_outside_clip;
     }
     JuiRect shown = pass_shown(frame, node, caret);
