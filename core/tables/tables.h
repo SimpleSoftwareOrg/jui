@@ -17,7 +17,8 @@ enum {
     jui_catalog_basic = 0,
     jui_catalog_count = 1 + records_cap_catalog,
     jui_field_children = sdk_slot_count,
-    jui_field_count = sdk_slot_count + 1,
+    jui_field_accessibility = sdk_slot_count + 1,
+    jui_field_count = sdk_slot_count + 2,
     jui_children_tag_list = 'l',
     jui_children_tag_template = 't'
 };

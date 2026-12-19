@@ -148,6 +148,18 @@ JuiApplyStatus kit_action(JuiEngine *engine, uint32_t slot, const char *name, co
     return with_program(engine, slot, "action");
 }
 
+JuiApplyStatus kit_accessibility(JuiEngine *engine, uint32_t slot, const char *label, const char *description) {
+    records_program_reset(&program_writer);
+    op_text(records_op_string, "label");
+    op_text(records_op_string, label);
+    op_text(records_op_string, "description");
+    op_text(records_op_path, description);
+    op_text(records_op_string, "live");
+    op_text(records_op_string, "polite");
+    records_program_emit(&program_writer, records_op_object, 3, 0);
+    return with_program(engine, slot, "@accessibility");
+}
+
 JuiApplyStatus kit_call(JuiEngine *engine, uint32_t slot, const KitCall *call) {
     records_program_reset(&program_writer);
     if (call->key != 0) {

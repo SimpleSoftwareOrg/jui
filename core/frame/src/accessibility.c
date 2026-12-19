@@ -1,0 +1,87 @@
+#include "context.h"
+
+#include <string.h>
+
+static const uint8_t key_label[] = {'l', 'a', 'b', 'e', 'l'};
+static const uint8_t key_description[] = {'d', 'e', 's', 'c', 'r', 'i', 'p', 't', 'i', 'o', 'n'};
+static const uint8_t key_hidden[] = {'h', 'i', 'd', 'd', 'e', 'n'};
+static const uint8_t key_live[] = {'l', 'i', 'v', 'e'};
+static const uint8_t live_polite[] = {'p', 'o', 'l', 'i', 't', 'e'};
+static const uint8_t live_assertive[] = {'a', 's', 's', 'e', 'r', 't', 'i', 'v', 'e'};
+
+static JuiBytes bytes_of(const uint8_t *bytes, uint32_t length) {
+    JuiBytes view = {bytes, length};
+    return view;
+}
+
+static JuiValue member(JuiEngine *engine, JuiValue object, JuiBytes key) {
+    return jui_expr_key(&engine->expr, &engine->data, object, key);
+}
+
+static JuiBytes member_text(JuiEngine *engine, JuiValue object, JuiBytes key) {
+    JuiBytes text = {0, 0};
+    JuiValue value = member(engine, object, key);
+    if (value.type == jui_type_absent || jui_expr_text(&engine->expr, value, &text) != jui_expr_ok) {
+        text.length = 0;
+    }
+    return text;
+}
+
+static bool same(JuiBytes text, const uint8_t *bytes, uint32_t length) {
+    return text.length == length && memcmp(text.bytes, bytes, length) == 0;
+}
+
+static uint32_t live_flags(JuiEngine *engine, JuiValue object) {
+    JuiBytes live = member_text(engine, object, bytes_of(key_live, sizeof key_live));
+    if (same(live, live_assertive, sizeof live_assertive)) {
+        return sdk_a11y_live_assertive;
+    }
+    return same(live, live_polite, sizeof live_polite) ? sdk_a11y_live_polite : 0;
+}
+
+static JuiA11y *entry_for(JuiFrame *frame, uint32_t node, bool labelled) {
+    for (uint32_t i = frame->a11y_count; i > 0; i--) {
+        if (frame->a11y[i - 1].node == node) {
+            return &frame->a11y[i - 1];
+        }
+    }
+    if (labelled) {
+        sdk_a11y(node, sdk_role_group, sdk_slot_count);
+    }
+    bool added = labelled && frame->a11y_count > 0 && frame->a11y[frame->a11y_count - 1].node == node;
+    return added ? &frame->a11y[frame->a11y_count - 1] : 0;
+}
+
+static void describe(JuiFrame *frame, uint32_t node, JuiBytes text) {
+    if (text.length == 0) {
+        return;
+    }
+    if (frame->description_count >= jui_description_cap) {
+        frame->refused++;
+        return;
+    }
+    JuiDescription *description = &frame->descriptions[frame->description_count];
+    description->node = node;
+    description->offset = context_keep_text(text);
+    description->length = frame->text_used - description->offset;
+    frame->description_count++;
+}
+
+void jui_frame_accessibility(JuiEngine *engine, uint32_t node) {
+    JuiValue object = context_slot_value(node, jui_field_accessibility);
+    if (object.type != jui_type_object) {
+        return;
+    }
+    JuiFrame *frame = &engine->frame;
+    JuiBytes label = member_text(engine, object, bytes_of(key_label, sizeof key_label));
+    JuiA11y *entry = entry_for(frame, node, label.length > 0);
+    if (entry != 0 && label.length > 0) {
+        entry->text_offset = context_keep_text(label);
+        entry->text_length = frame->text_used - entry->text_offset;
+    }
+    bool hidden = jui_expr_truthy(member(engine, object, bytes_of(key_hidden, sizeof key_hidden)));
+    if (entry != 0) {
+        entry->flags |= live_flags(engine, object) | (hidden ? sdk_a11y_hidden : 0);
+    }
+    describe(frame, node, member_text(engine, object, bytes_of(key_description, sizeof key_description)));
+}

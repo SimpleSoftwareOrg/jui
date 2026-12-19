@@ -83,6 +83,7 @@ bool collection_hold(JuiEngine *engine, const JuiTarget *target);
 bool collection_key(JuiEngine *engine, const RecordsKey *key);
 bool collection_tab_stop(const JuiEngine *engine, uint32_t index);
 void shortcut_register(JuiEngine *engine, uint32_t node);
+bool parts_accessibility_key(JuiBytes key);
 bool shortcut_key(JuiEngine *engine, const RecordsKey *key, uint32_t mapped);
 
 #endif

@@ -183,6 +183,12 @@ End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generat
   | "multiple"` (default single); the engine registers such a List until Basic calls `sdk_selection` itself
   ([`scenarios/basic/selection.jsonl`](../scenarios/basic/selection.jsonl)).
 
+**A2UI `@accessibility` (#45).** A component's `@accessibility` object (A2UI v1.0 common types) applies after the component's own
+`paint`, in any catalog: `label` replaces the accessible name the component gave (a component that announced nothing gets a `group` node
+with that name), `description` adds an accessible description, `hidden: true` sets `sdk_a11y_hidden` and `live` (`"polite"`,
+`"assertive"`) the live-region flag. Each member may be bound (`{"@path": ...}`). The object is kept in its own component field, not in a
+part's slots, so no package has to read it.
+
 **Shortcuts (#131).** A frame keeps the shortcuts its nodes declared (`sdk_shortcut`, at most `jui_shortcut_cap`, 32); the text is
 modifiers and one key joined by `+`, case-insensitive: `Ctrl`/`Control`, `Shift`, `Alt`/`Option`, `Meta`/`Cmd`/`Command`/`Super`, and
 `Mod`/`Primary`, the platform's command key (`engine.primary_modifier`: Control on Linux, the web and Android; a macOS driver sets it to

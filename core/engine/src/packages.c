@@ -137,6 +137,12 @@ static const JuiBasicProperty *parts_property(uint32_t kind, JuiBytes key) {
     return 0;
 }
 
+static const char accessibility_name[] = "@accessibility";
+
+bool parts_accessibility_key(JuiBytes key) {
+    return named(key, accessibility_name);
+}
+
 uint32_t parts_slot_named(uint32_t kind, JuiBytes key) {
     const JuiBasicProperty *property = parts_property(kind, key);
     if (property != 0) {
