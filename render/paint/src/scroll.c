@@ -22,20 +22,37 @@ struct bar_line {
     int32_t thickness;
 };
 
-static struct render_area meet_owner(const struct paint_target *target, const JuiFrame *frame, uint32_t node, struct render_area area) {
+static bool owns_clip(const JuiFrame *frame, uint32_t node) {
     uint32_t own = frame->inner[node];
-    if (own == frame->clip[node] || own == 0 || own > frame->clip_count || own > jui_clip_cap) {
-        return area;
-    }
-    struct render_area outer = paint_area(&frame->clips[own - 1], target->scale);
-    return render_area_meet(&area, &outer);
+    return own != frame->clip[node] && own != 0 && own <= frame->clip_count && own <= jui_clip_cap;
+}
+
+struct render_area paint_moved(struct render_area area, JuiShift shift, int32_t scale) {
+    area.left -= paint_scaled(shift.across, scale);
+    area.top -= paint_scaled(shift.down, scale);
+    return area;
+}
+
+static JuiShift outside_of(const JuiFrame *frame, uint32_t node, JuiShift shift) {
+    const JuiScroll *scroll = jui_frame_scroll_of(frame, node);
+    uint32_t remainder = scroll != 0 ? scroll->remainder : 0;
+    bool across = scroll != 0 && scroll->axis == sdk_axis_horizontal;
+    uint32_t *part = across ? &shift.across : &shift.down;
+    *part = *part > remainder ? *part - remainder : 0;
+    return shift;
 }
 
 struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
     struct render_area area = paint_area(&frame->clips[draw->clip - 1], target->scale);
-    uint32_t node = draw->node < frame->nodes && draw->node < jui_frame_node_cap ? frame->parent[draw->node] : jui_frame_node_cap;
+    bool known = draw->node < frame->nodes && draw->node < jui_frame_node_cap;
+    uint32_t node = known ? frame->parent[draw->node] : jui_frame_node_cap;
+    JuiShift shift = known ? jui_frame_content_shift(frame, draw->node) : (JuiShift){0, 0};
     for (uint32_t level = 0; node < frame->nodes && node < jui_frame_node_cap && level < jui_frame_level_cap; level++) {
-        area = meet_owner(target, frame, node, area);
+        shift = outside_of(frame, node, shift);
+        if (owns_clip(frame, node)) {
+            struct render_area own = paint_moved(paint_area(&frame->clips[frame->inner[node] - 1], target->scale), shift, target->scale);
+            area = frame->inner[node] == draw->clip ? own : render_area_meet(&area, &own);
+        }
         node = frame->parent[node];
     }
     return area;

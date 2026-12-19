@@ -61,6 +61,27 @@ static void wheel_clamps_to_the_content(ctest_t *test) {
     CHECK_EQ_U64(test, offset_now(), 0);
 }
 
+static void part_of_a_row_shifts_the_content(ctest_t *test) {
+    items_screen();
+    kit_scroll(&engine, 50, 50, 37);
+    jui_engine_frame(&engine);
+    const JuiScroll *scroll = only_scroll();
+    CHECK(test, scroll != 0);
+    if (scroll == 0) {
+        return;
+    }
+    uint32_t item = engine.frame.first[scroll->node];
+    CHECK(test, scroll->remainder > 0 && scroll->remainder < sdk_height(engine.frame.size[item]));
+    CHECK_EQ_U64(test, scroll->remainder + engine.frame.shift[scroll->node], 37);
+    JuiShift shift = jui_frame_content_shift(&engine.frame, item);
+    CHECK_EQ_U64(test, shift.down, scroll->remainder);
+    CHECK_EQ_U64(test, shift.across, 0);
+    CHECK_EQ_U64(test, jui_frame_content_shift(&engine.frame, scroll->node).down, 0);
+    SdkPoint inner = 0;
+    CHECK(test, jui_frame_content_point(&engine.frame, item, sdk_point(50, 5), &inner));
+    CHECK_EQ_U64(test, sdk_top(inner), 5 + scroll->remainder);
+}
+
 static void drag_follows_the_pointer_after_the_slop(ctest_t *test) {
     items_screen();
     kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 150, start_time});
@@ -107,6 +128,7 @@ static void keys_page_and_jump(ctest_t *test) {
 
 CTEST_SUITE("scroll",
            { "wheel_clamps_to_the_content", wheel_clamps_to_the_content },
+           { "part_of_a_row_shifts_the_content", part_of_a_row_shifts_the_content },
            { "drag_follows_the_pointer_after_the_slop", drag_follows_the_pointer_after_the_slop },
            { "inertia_glides_and_stops", inertia_glides_and_stops },
            { "keys_page_and_jump", keys_page_and_jump })

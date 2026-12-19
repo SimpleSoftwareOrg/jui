@@ -113,6 +113,44 @@ static void nested_clips_meet(ctest_t *test) {
     frame.clip_count = 0;
 }
 
+static void scrolled_tree(void) {
+    frame.draw_count = 0;
+    frame.clip_count = 2;
+    frame.clips[0] = (JuiRect){sdk_point(0, 0), sdk_size(100, 100)};
+    frame.clips[1] = (JuiRect){sdk_point(0, 0), sdk_size(100, 40)};
+    frame.nodes = 3;
+    frame.parent[0] = jui_frame_node_cap;
+    frame.parent[1] = 0;
+    frame.parent[2] = 1;
+    frame.clip[0] = 0;
+    frame.inner[0] = 1;
+    frame.clip[1] = 1;
+    frame.inner[1] = 2;
+    frame.clip[2] = 2;
+    frame.inner[2] = 2;
+    frame.scroll_count = 1;
+    frame.scrolls[0] = (JuiScroll){0, frame.clips[0], 400, 10, sdk_axis_vertical, 10};
+}
+
+static void scrolled_content_moves_with_its_own_clips(ctest_t *test) {
+    scrolled_tree();
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 20), sdk_size(50, 50)}, sdk_box_card, 2);
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 20), sdk_size(50, 50)}, sdk_box_card, 1);
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 20), sdk_size(50, 50)}, sdk_box_card, 0);
+    frame.draws[0].node = 2;
+    frame.draws[1].node = 1;
+    frame.draws[2].node = 0;
+    CHECK_EQ_U64(test, paint_boxes(unit), 0);
+    CHECK(test, storage[0].rect[1] == 10.0f && storage[0].clip[1] == 0.0f && storage[0].clip[3] == 30.0f);
+    CHECK(test, storage[1].rect[1] == 10.0f && storage[1].clip[1] == 0.0f && storage[1].clip[3] == 100.0f);
+    CHECK(test, storage[2].rect[1] == 20.0f);
+    CHECK_EQ_U64(test, paint_boxes(double_scale), 0);
+    CHECK(test, storage[0].rect[1] == 20.0f && storage[0].clip[3] == 60.0f);
+    frame.nodes = 0;
+    frame.clip_count = 0;
+    frame.scroll_count = 0;
+}
+
 static bool placed(const struct render_instance *instance, const float *expected) {
     return instance != NULL && instance->rect[0] == expected[0] && instance->rect[1] == expected[1] && instance->rect[2] == expected[2] &&
            instance->rect[3] == expected[3];
@@ -159,5 +197,6 @@ CTEST_SUITE("paint",
             {"clips_follow_the_draw", clips_follow_the_draw},
             {"text_and_icons_need_fonts", text_and_icons_need_fonts},
             {"nested_clips_meet", nested_clips_meet},
+            {"scrolled_content_moves_with_its_own_clips", scrolled_content_moves_with_its_own_clips},
             {"scrollbar_thumb_follows_the_offset", scrollbar_thumb_follows_the_offset},
             {"scrollbar_widens_on_hover_and_scales", scrollbar_widens_on_hover_and_scales})
