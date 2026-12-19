@@ -240,5 +240,5 @@ uint32_t runner_match_surface(const ConformanceSurface *expected) {
     if (outcome == outcome_pass && expected->component_count >= 0) {
         outcome = match_components(surface, expected);
     }
-    return outcome;
+    return outcome == outcome_pass && expected->checks != NULL ? runner_match_checks(surface, expected->checks) : outcome;
 }

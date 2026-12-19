@@ -54,6 +54,7 @@ uint32_t runner_route_case(const ConformanceCase *test_case);
 void runner_shadow_open(void);
 void runner_shadow_fold(const uint8_t *records, uint32_t length);
 uint32_t runner_evaluate(uint32_t surface, uint32_t expression, uint32_t *value);
+uint32_t runner_match_checks(uint32_t surface, const char *expected);
 bool runner_expression(uint32_t node);
 bool runner_evaluation_error(VText *reason);
 bool runner_message_holds(const char *expected, VText actual);

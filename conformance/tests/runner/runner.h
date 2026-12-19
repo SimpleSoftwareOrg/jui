@@ -108,6 +108,7 @@ typedef struct {
     const char *metadata;
     bool accessibility;
     bool subset;
+    const char *checks;
 } ConformanceSurface;
 
 typedef struct {

@@ -5,10 +5,12 @@
 
 static ConformanceVerdict verdict;
 
-static const char strings[] = "Text\000Column\000text";
-static const CatalogType types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+static const char strings[] = "Text\000Column\000text\000Field";
+static const CatalogType types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0},
+                                    {5, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+                                    {17, catalog_type_declared | catalog_type_checkable, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty properties[] = {{12, catalog_kind_dynamic_string, catalog_property_required, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", strings, NULL, types, properties, NULL, 2, 0, catalog_open_functions, NULL, 0, NULL};
+static const ProtocolCatalog basic = {"basic", "1.0", strings, NULL, types, properties, NULL, 3, 0, catalog_open_functions, NULL, 0, NULL};
 static const ProtocolCatalog *const catalogs[] = {&basic};
 
 static const char *const create[] = {
@@ -24,9 +26,9 @@ static const ConformanceComponent right_components[] = {
     {"root", "{\"component\":\"Column\",\"children\":[\"t\"]}"}, {"t", "{\"component\":\"Text\",\"text\":\"hi\",\"extra\":null}"}};
 static const ConformanceComponent wrong_components[] = {
     {"root", "{\"component\":\"Column\",\"children\":[\"t\"]}"}, {"t", "{\"component\":\"Text\",\"text\":\"bye\"}"}};
-static const ConformanceSurface right_surface[] = {{"s", 1, 0, right_components, 2, "{\"n\":1}", NULL, false, false}};
-static const ConformanceSurface wrong_surface[] = {{"s", 1, -1, wrong_components, 2, NULL, NULL, false, false}};
-static const ConformanceSurface gone_surface[] = {{"other", 0, -1, NULL, -1, NULL, NULL, false, false}};
+static const ConformanceSurface right_surface[] = {{"s", 1, 0, right_components, 2, "{\"n\":1}", NULL, false, false, NULL}};
+static const ConformanceSurface wrong_surface[] = {{"s", 1, -1, wrong_components, 2, NULL, NULL, false, false, NULL}};
+static const ConformanceSurface gone_surface[] = {{"other", 0, -1, NULL, -1, NULL, NULL, false, false, NULL}};
 static const ConformanceError validation = {"ValidationError", "VALIDATION_FAILED", "s", NULL, NULL, NULL};
 static const ConformanceError catalog = {"CatalogError", NULL, NULL, NULL, NULL, NULL};
 
@@ -43,15 +45,39 @@ static const char *const labelled[] = {
     NULL};
 static const ConformanceComponent bound_attributes[] = {{"t", "{\"@accessibility\":{\"label\":\"Ann\",\"live\":\"polite\"}}"}};
 static const ConformanceComponent other_attributes[] = {{"t", "{\"@accessibility\":{\"label\":\"Bob\"}}"}};
-static const ConformanceSurface bound_surface[] = {{"s", 1, -1, bound_attributes, 1, NULL, NULL, true, false}};
-static const ConformanceSurface other_surface[] = {{"s", 1, -1, other_attributes, 1, NULL, NULL, true, false}};
+static const ConformanceSurface bound_surface[] = {{"s", 1, -1, bound_attributes, 1, NULL, NULL, true, false, NULL}};
+static const ConformanceSurface other_surface[] = {{"s", 1, -1, other_attributes, 1, NULL, NULL, true, false, NULL}};
 static const ConformanceStep bound_steps[] = {{labelled, 1, NULL, bound_surface, 1, -1, NULL, 0, NULL, 0}};
 static const ConformanceStep other_steps[] = {{labelled, 1, NULL, other_surface, 1, -1, NULL, 0, NULL, 0}};
+
+static const char *const checked[] = {
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"dataModel\":{\"soft\":"
+    "{\"valid\":false,\"message\":\"Soft.\",\"severity\":\"warning\"}},\"components\":[{\"id\":\"root\",\"component\":\"Field\","
+    "\"@checks\":[{\"condition\":false,\"message\":\"No.\"},{\"condition\":{\"@path\":\"/soft\"},\"message\":\"Late.\"}]}]}}",
+    NULL};
+static const ConformanceSurface checks_right[] = {
+    {"s", 1, -1, NULL, -1, NULL, NULL, false, false,
+     "{\"isValid\":{\"root\":false},\"validationErrors\":{\"root\":[\"No.\"]},\"validationResults\":{\"root\":["
+     "{\"valid\":false,\"message\":\"No.\",\"severity\":\"error\"},{\"valid\":false,\"message\":\"Soft.\",\"severity\":\"warning\"}]},"
+     "\"validationResult\":{\"root\":{\"valid\":false}}}"}};
+static const ConformanceSurface checks_wrong[] = {{"s", 1, -1, NULL, -1, NULL, NULL, false, false, "{\"isValid\":{\"root\":true}}"}};
+static const ConformanceStep checks_right_steps[] = {{checked, 1, NULL, checks_right, 1, -1, NULL, 0, NULL, 0}};
+static const ConformanceStep checks_wrong_steps[] = {{checked, 1, NULL, checks_wrong, 1, -1, NULL, 0, NULL, 0}};
 
 static ConformanceCase message_case(const ConformanceStep *steps, uint32_t count) {
     ConformanceCase test_case = {"suite", "case", action_messages, case_run, NULL, true, catalogs, 1, steps, NULL, count, NULL, NULL, 0,
                                  NULL, NULL, NULL, NULL, NULL, NULL};
     return test_case;
+}
+
+static void checks_are_judged(ctest_t *test) {
+    ConformanceCase test_case = message_case(checks_right_steps, 1);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    test_case = message_case(checks_wrong_steps, 1);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_fail);
 }
 
 static void accessibility_attributes_are_judged(ctest_t *test) {
@@ -221,5 +247,6 @@ CTEST_SUITE("conformance_runner",
             {"renderer_data_model_is_judged", renderer_data_model_is_judged},
             {"states_and_errors_are_judged", states_and_errors_are_judged},
             {"accessibility_attributes_are_judged", accessibility_attributes_are_judged},
+            {"checks_are_judged", checks_are_judged},
             {"data_cases_watch_values", data_cases_watch_values},
             {"skipped_cases_keep_their_reason", skipped_cases_keep_their_reason})

@@ -37,7 +37,7 @@ its own (`runner_refused_values`). `parse_expression_template` compiles the inpu
 
 ## Count
 
-At a2ui `1dec625a` (`a2ui.version`): 634 pass, 1 fail (baseline), 116 not implemented, 131 other, of 882 cases.
+At a2ui `1dec625a` (`a2ui.version`): 641 pass, 1 fail (baseline), 109 not implemented, 131 other, of 882 cases.
 
 ## What each suite needs
 
@@ -51,9 +51,9 @@ At a2ui `1dec625a` (`a2ui.version`): 634 pass, 1 fail (baseline), 116 not implem
 | common_types `common_types_schema`, agent_to_renderer `agent_to_renderer_schema` | a schema generated from an SDK's own models | none | other: JUI generates no schema |
 | functions `validate`, index_function, expressions `validate` with an expected error | refusal at message validation | protocol | pass; a static `formatString` template's parse error is `VALIDATION_FAILED` with the reference parser's message (lead decision) |
 | functions `evaluate_function` with a CatalogError | catalog resolution of a call | protocol | pass |
-| functions `evaluate_function` (150) and `validate` with values, expressions `parse_expression_template` (105) and `validate` with values, index_function outside a list | evaluating basic functions and `formatString` templates: the protocol's program, then `core/eval` | protocol, core (`core/eval`) | pass, but 1 not implemented: a call to an `agentOnly` function (agent_function_routing) |
+| functions `evaluate_function` (150) and `validate` with values, expressions `parse_expression_template` (105) and `validate` with values, index_function outside a list | evaluating basic functions and `formatString` templates: the protocol's program, then `core/eval` | protocol, core (`core/eval`) | pass, but 1 not implemented: a call to an `agentOnly` function, which JUI refuses when the message arrives (VALIDATION_FAILED) instead of failing it at evaluation |
 | index_function in a list (3), multi_catalog `validate` with a `${@index()}` row (1) | the components a collection template makes per list item | core (`core/engine`) | not implemented: the runner's model holds the protocol's records, not the core's expanded rows |
-| validation_result | evaluating `@checks` rules: `ValidationResult` objects, severities, order, reactive recovery | core (`core/expr`, `core/engine`) | not implemented |
+| validation_result | evaluating `@checks` rules: `ValidationResult` objects, severities, order, reactive recovery | core (`core/eval`), runner | 7 pass: the runner evaluates each `@checks` condition with `core/eval` against the surface's data model, coerces it as the specification's CheckRule rules say (`tests/runner/checks.c`) and compares `isValid`, `validationErrors`, `validationResults` and `validationResult` |
 | multi_catalog `select_catalog` | which catalog a component or call resolves to (an SDK surface model's `supportedCatalogIds`) | protocol | not implemented: maps onto `@catalogId` in messages once the runner reads a component's resolved catalog |
 | message_processor_scaling | time per message as a surface grows | protocol | not implemented: the root of each payload names 800 or 4000 children, one property value past the declared `valueOps` cap of 256 ops ([limits.md](../docs/limits.md)); the runner judges such cases by counted work, not wall time (`tests/runner/scaling.c`: bytes fed, feed calls, and record and JSON bytes out, so the result is the same on every machine) |
 | rpc_functions | `callRendererFunction` answers and `callAgentFunction` from bindings | protocol, core (`core/eval`) | 28 pass. A call to the harness's `echoArgs` and `agentSecret` is evaluated by the runner against the surface's data model (`tests/runner/rpc.c`). A `uiBindingScenario` runs through the route harness (agent_function_routing). 10 not implemented: `renderTemplate` parses its argument as a template only when it runs (4), timeouts and a missing listener are a transport's (3), a check's ValidationResult (1), the value an action's functionCall returns (2) |

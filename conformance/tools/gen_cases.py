@@ -61,7 +61,8 @@ SUITES = [
 SUPPORTED_ACTIONS = {"route_agent_function", "validate", "parse_expression_template", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
                      "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive",
                      "evaluate_function", "accessibility_check"}
-SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata"}
+CHECK_EXPECT_KEYS = ("isValid", "validationErrors", "validationResults", "validationResult")
+SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata", *CHECK_EXPECT_KEYS}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
 BASIC_PATH = "catalogs/basic/v1/catalog.json"
 BASIC_ALIASES = ["basic", "standard", "v1.0:basic"]
@@ -297,6 +298,7 @@ def expected_surfaces(expect):
                 "data_model": state.get("dataModel"),
                 "metadata": state.get("metadata"),
                 "subset": subset,
+                "checks": {key: state[key] for key in CHECK_EXPECT_KEYS if key in state} or None,
             }
         )
     return surfaces, None
@@ -860,8 +862,8 @@ def build_catalog_case(case, record, catalogs):
 
 VALUE_MODES = {"exact": "value_exact", "validity": "value_validity", "parts": "value_parts"}
 CHECK_FUNCTIONS = {"required", "regex", "length", "numeric", "email"}
-AGENT_ROUTING_REASON = ("the call names a function whose allowedCallers is agentOnly: refusing it at evaluation needs the core's "
-                        "allowedCallers table, which the function_call routing work brings (#31 follow-up)")
+AGENT_ROUTING_REASON = ("the call names a function whose allowedCallers is agentOnly: JUI refuses the message carrying it with "
+                        "VALIDATION_FAILED when it arrives, where the specification accepts it and fails the call at evaluation")
 
 
 def value_error(error):
@@ -1238,8 +1240,9 @@ class Emitter:
             metadata = self.text(to_json(surface["metadata"])) if surface["metadata"] is not None else "NULL"
             attributes = "true" if surface.get("accessibility") else "false"
             subset = "true" if surface.get("subset") else "false"
+            checks = self.text(to_json(surface["checks"])) if surface.get("checks") else "NULL"
             entries.append(f"{{{c_string(surface['id'])}, {exists}, {send}, {components}, {count}, {data}, {metadata}, {attributes}, "
-                           f"{subset}}}")
+                           f"{subset}, {checks}}}")
         name = self.name("surfaces")
         self.lines.append(f"static const ConformanceSurface {name}[] = {{{', '.join(entries)}}};")
         return name
