@@ -67,6 +67,12 @@ static void paint_caret(SdkNode node, SdkPoint origin) {
     sdk_rect(sdk_point(sdk_left(origin) + caret_x, sdk_top(origin)), sdk_size(sdk_token(sdk_token_caret_width), line), sdk_box_caret);
 }
 
+static void field_semantics(SdkNode node) {
+    sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
+    uint32_t lines = sdk_number(node, jui_basic_field_variant) == jui_basic_field_long ? sdk_a11y_multiline : 0;
+    sdk_a11y_state(node, lines, obscured(node) ? sdk_slot_count : value_slot(node));
+}
+
 static void paint_value(SdkNode node, SdkPoint origin) {
     if (sdk_text_length(node, value_slot(node)) > 0) {
         sdk_text_draw(node, value_slot(node), origin, value_style(node));
@@ -92,8 +98,7 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     sdk_text_editor(node, value_slot(node), editor_flags(node));
     sdk_focus(node, field, box);
-    sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
-    sdk_a11y_state(node, 0, obscured(node) ? sdk_slot_count : value_slot(node));
+    field_semantics(node);
 }
 
 static bool listed(const uint8_t *characters, uint32_t count, uint32_t code_point) {

@@ -223,7 +223,20 @@ class Live {
     if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
       this.failures.push(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
     }
+    await this.multilineFollows(value.a11y ?? {}, line);
   }
+
+  async multilineFollows(nodes, line) {
+    const flags = Object.values(nodes).map((node) => node.flags?.multiline).filter((flag) => flag !== undefined);
+    if (!flags.length) return;
+    const many = flags.filter(Boolean).length;
+    const one = flags.length - many;
+    const count = (multiline) => `[...document.querySelectorAll('[role="textbox"]')].filter((box) => (box.getAttribute('aria-multiline') === 'true') === ${multiline}).length`;
+    const query = `[${count(true)}, ${count(false)}]`;
+    const holds = await until(this.session, `(([m, o]) => m >= ${many} && o >= ${one})(${query})`, digestWait, 'aria-multiline').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: [multi-line, one-line] textboxes ${JSON.stringify(await evaluate(this.session, query))}, expected at least [${many}, ${one}]`);
+  }
+
 
   async settle() {
     const deadline = Date.now() + digestWait;

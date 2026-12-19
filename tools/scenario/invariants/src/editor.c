@@ -13,17 +13,22 @@ enum {
 
 static const uint8_t tall_letter[] = {'M'};
 
-static bool one_line_editor(const JuiFrame *frame) {
-    return pass_node(frame, frame->editor_node) && (frame->editor_style & sdk_text_one_line) != 0;
+static bool one_line_box(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        const JuiA11y *entry = &frame->a11y[i];
+        if (entry->node == node && entry->role == sdk_role_textbox) {
+            return (entry->flags & sdk_a11y_multiline) == 0;
+        }
+    }
+    return false;
 }
 
-static bool lines_hold(const JuiFrame *frame) {
-    uint32_t node = frame->editor_node;
+static bool lines_hold(const JuiFrame *frame, uint32_t node) {
     JuiBytes letter = {tall_letter, sizeof tall_letter};
-    uint32_t line = sdk_height(jui_host_text_size(letter, frame->editor_style & (sdk_text_masked - 1), 0));
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
         JuiRect rect = {draw->point, draw->size};
+        uint32_t line = sdk_height(jui_host_text_size(letter, draw->style & (sdk_text_masked - 1), 0));
         bool text = draw->kind == jui_draw_text && draw->node == node;
         if (text && (sdk_height(draw->size) > line || !pass_holds(pass_node_rect(frame, node), rect))) {
             return false;
@@ -62,13 +67,22 @@ static uint32_t caret_detail(JuiEngine *engine) {
     return ime_detail(engine, shown);
 }
 
+static void boxes_hold(const Pass *pass) {
+    const JuiFrame *frame = pass->frame;
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        uint32_t node = frame->a11y[i].node;
+        bool box = frame->a11y[i].role == sdk_role_textbox && pass_node(frame, node) && !jui_frame_hidden(frame, node);
+        if (box && one_line_box(frame, node) && !lines_hold(frame, node)) {
+            pass_found(pass, invariant_one_line, node, detail_wrapped);
+        }
+    }
+}
+
 void rule_editor(const Pass *pass) {
     const JuiFrame *frame = pass->frame;
-    if (!one_line_editor(frame)) {
+    boxes_hold(pass);
+    if (!pass_node(frame, frame->editor_node) || !one_line_box(frame, frame->editor_node)) {
         return;
-    }
-    if (!lines_hold(frame)) {
-        pass_found(pass, invariant_one_line, frame->editor_node, detail_wrapped);
     }
     uint32_t detail = sdk_width(frame->caret_rect.size) > 0 ? caret_detail(pass->engine) : 0;
     if (detail != 0) {

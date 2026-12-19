@@ -65,6 +65,7 @@ All keys are optional; `{"expect": {}}` still checks the defaults.
 | `digest` | the display-list digest, 16 hex digits (`jui_web_digest` in the browser) |
 | `caret` | `[x, y, width, height]`: the caret rectangle the host gives the IME (`jui_frame_edit_state`), where the caret is drawn, a scroll's sub-row rest taken off; `null` when no field is being edited |
 | `edit` | `{"selection": [anchor, caret], "compose": [start, end]}` (UTF-8 byte offsets, either key optional): the edit state an IME reads (`jui_frame_edit_state`); `compose` is `[0, 0]` when nothing is composing; `null` when no field is being edited |
+| `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}}}`: the component's first a11y node has that role and each named flag (`sdk_a11y_*` in camel case) set or clear; live, a `multiline` flag is also checked on the mirror (`aria-multiline`) |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 
 A frame that hits a cap (`frame.refused`) always fails the check.
@@ -82,7 +83,7 @@ each frame against `tools/scenario/invariants` (a small library other harnesses 
 | `pressed_exclusive` | at most one instance (component, item) draws a rect with the pressed variant |
 | `focused_exclusive` | at most one instance draws the focused variant, and at most one a11y node is focused (focus derived as `core/a11y` does: the node is a target and its row and item are the focus) |
 | `single_select` | a single-selection list has at most one item with `sdk_a11y_selected`; at most one selected `tab` per `tablist`; at most one checked `radio` per parent |
-| `one_line` | the text of a one-line editor (`sdk_text_one_line`) takes one line inside its field; its caret lies inside the field, inside the field's clip, and (while the field is on screen) inside the viewport; the IME caret of `jui_frame_edit_state` equals the drawn caret with the scroll's sub-row rest taken off |
+| `one_line` | every `textbox` without `sdk_a11y_multiline` (#270) draws its text on one line inside its node; while it is edited, its caret lies inside the field, inside the field's clip, and (while the field is on screen) inside the viewport, and the IME caret of `jui_frame_edit_state` equals the drawn caret with the scroll's sub-row rest taken off |
 | `paint_semantics` | a `listitem` with `sdk_a11y_has_selected` is `selected` exactly when a `sdk_box_selection` rect of its own covers it |
 | `focus_visible_after_move` | after a focus-moving input (Tab, Shift+Tab, arrows, Home, End, PageUp, PageDown, an a11y `focus` action) that changed the focus, the focused node is not hidden and meets the viewport and every enclosing scroll container. Not checked after wheel or drag scrolls, which may leave focus off screen |
 | `hover_exclusive` | per component, at most one template item draws the hover variant; in a touch run (`"device": "phone"` or `"pointer": "touch"`) nothing draws hover |

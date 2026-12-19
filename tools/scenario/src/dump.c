@@ -110,6 +110,19 @@ static bool dump_draws(FILE *file, const JuiEngine *engine) {
     return done;
 }
 
+static bool dump_a11y(FILE *file, const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    bool done = true;
+    for (uint32_t i = 0; i < frame->a11y_count && done; i++) {
+        const JuiA11y *entry = &frame->a11y[i];
+        uint32_t row = entry->node < frame->nodes ? frame->row[entry->node] : RECORDS_NONE;
+        uint32_t slot = row != RECORDS_NONE ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
+        uint32_t item = entry->node < frame->nodes ? frame->item[entry->node] : RECORDS_NONE;
+        done = fprintf(file, "a11y %u %u %u %u\n", slot, item, entry->role, entry->flags) > 0;
+    }
+    return done;
+}
+
 bool runner_save(const char *directory, const char *name, JuiBytes bytes) {
     static char path[path_capacity];
     int written = snprintf(path, sizeof path, "%s/%s", directory, name);
@@ -134,5 +147,6 @@ bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes
                            applied->first_status) > 0;
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
     done = done && dump_caret(file, engine);
-    return done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_draws(file, engine);
+    done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine);
+    return done && dump_draws(file, engine);
 }
