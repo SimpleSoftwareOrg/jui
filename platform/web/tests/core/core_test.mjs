@@ -9,7 +9,7 @@ import { basename, dirname, join } from 'node:path';
 import { createAgent } from '../../../../demo/agent/agent.mjs';
 import { compileScenario, readScenario, step } from '../../../../tools/scenario/js/compile.mjs';
 import { loadTable } from '../../../../tools/scenario/js/records.mjs';
-import { consoleLines, evaluate, launch, serve, until } from '../browser.mjs';
+import { consoleLines, evaluate, launch, serve, until, webgl } from '../browser.mjs';
 
 const [root, stage, profile, icd, runner, scenarioPath, pictures] = process.argv.slice(2);
 const headerBytes = 160;
@@ -102,19 +102,20 @@ async function main() {
     failures += ok ? 0 : 1;
   };
   try {
-    await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/core/core.html?ops=ops.json` });
+    await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/core/core.html?ops=ops.json${webgl ? '&gl' : ''}` });
     await until(session, 'window.coreResult ? "x" : null', 20000, 'core page');
     const result = JSON.parse(await evaluate(session, 'window.coreResult.then((r) => JSON.stringify(r))'));
     if (result.error) throw new Error(result.error);
     const [width, height] = ops.size;
-    if (pictures) picture(join(pictures, 'core-webgpu.ppm'), width, height, Buffer.from(result.pixels, 'base64'));
+    const backend = webgl ? 'WebGL2' : 'WebGPU';
+    if (pictures) picture(join(pictures, `core-${backend.toLowerCase()}.ppm`), width, height, Buffer.from(result.pixels, 'base64'));
     const wrong = result.frames.filter((frame) => frame.expected !== frame.actual);
-    check('the adapter is SwiftShader', result.adapter.architecture === 'swiftshader', JSON.stringify(result.adapter));
+    check(`the ${backend} adapter is SwiftShader`, /swiftshader/i.test(result.adapter.architecture), JSON.stringify(result.adapter));
     check('the Ant fonts are handed into the font window', result.fonts.length === 7 && result.fonts.every((font) => font.status === 0), JSON.stringify(result.fonts));
     check('the core takes every record', result.refused === 0 && result.errors.length === 0, `${result.refused} refused ${JSON.stringify(result.errors)}`);
     check(`all ${result.frames.length} frame digests equal the native runner's`, result.frames.length > 0 && wrong.length === 0, JSON.stringify(wrong.slice(0, 3)));
-    check(`the last frame on WebGPU matches the CPU golden within ${imageLimit}`, result.image.largest <= imageLimit, JSON.stringify(result.image));
-    console.log(`core: ${result.frames.length} frames, ${result.rounds} glyph rounds, image ${JSON.stringify(result.image)}`);
+    check(`the last frame on ${backend} matches the CPU golden within ${imageLimit}`, result.image.largest <= imageLimit, JSON.stringify(result.image));
+    console.log(`core (${backend}): ${result.frames.length} frames, ${result.rounds} glyph rounds, image ${JSON.stringify(result.image)}`);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     check('no console warning or error', lines.length === 0, lines.join(' | '));
   } finally {

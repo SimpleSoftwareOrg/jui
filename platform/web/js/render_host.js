@@ -1,5 +1,5 @@
 import { now, openReader, openWriter } from './channel.js';
-import { configure, createPipeline, decodeImage, draw, requestDevice, writeAtlas, writeAtlasImage, writeAtlasTile, writeViewport } from './gpu.js';
+import * as webgpu from './gpu.js';
 import { createPackageLoader, createWindows } from './packages.js';
 import { RecordBatch, wholePrefix } from './records.js';
 
@@ -24,10 +24,10 @@ function bytesOf(state, pointer, length) {
 
 const commandTable = [
   null,
-  (state, [pointer, length]) => createPipeline(state.gpu, decoder.decode(bytesOf(state, pointer, length))),
-  (state, [pointer, width, height]) => writeAtlas(state.gpu, pointer ? bytesOf(state, pointer, width * height * texelBytes) : null, width, height),
-  (state, [pointer]) => writeViewport(state.gpu, bytesOf(state, pointer, viewportBytes)),
-  (state, [pointer, count, clear, place]) => draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear, place),
+  (state, [pointer, length]) => state.driver.createPipeline(state.gpu, decoder.decode(bytesOf(state, pointer, length))),
+  (state, [pointer, width, height]) => state.driver.writeAtlas(state.gpu, pointer ? bytesOf(state, pointer, width * height * texelBytes) : null, width, height),
+  (state, [pointer]) => state.driver.writeViewport(state.gpu, bytesOf(state, pointer, viewportBytes)),
+  (state, [pointer, count, clear, place]) => state.driver.draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear, place),
   (state, [left, top, width, height]) => state.post({ type: 'ime', x: left | 0, y: top | 0, width: width | 0, height: height | 0, edit: editOf(state) }),
   (state, [pointer, length]) => state.post({ type: 'selection', text: decoder.decode(bytesOf(state, pointer, length)) }),
   (state, [code]) => state.post({ type: 'cursor', code }),
@@ -46,13 +46,13 @@ function editOf(state) {
 
 function writeTile(state, pointer, origin, size) {
   const [width, height] = [size & areaMask, size >>> areaShift];
-  writeAtlasTile(state.gpu, bytesOf(state, pointer, width * height * texelBytes), origin & areaMask, origin >>> areaShift, width, height, width * texelBytes);
+  state.driver.writeAtlasTile(state.gpu, bytesOf(state, pointer, width * height * texelBytes), origin & areaMask, origin >>> areaShift, width, height, width * texelBytes);
 }
 
 function loadImage(state, url, origin, size) {
   const [left, top, width, height] = [origin & areaMask, origin >>> areaShift, size & areaMask, size >>> areaShift];
-  decodeImage(url, width, height).then((bitmap) => {
-    writeAtlasImage(state.gpu, bitmap, left, top, width, height);
+  webgpu.decodeImage(url, width, height).then((bitmap) => {
+    state.driver.writeAtlasImage(state.gpu, bitmap, left, top, width, height);
     bitmap.close();
     return true;
   }, () => false).then((loaded) => {
@@ -232,17 +232,28 @@ export async function uploadReplay(state, url, keepalive = false) {
   }
 }
 
+async function openDriver(config) {
+  try {
+    return { driver: webgpu, ...(await webgpu.requestDevice(config)) };
+  } catch (error) {
+    if (config.webgl === false) throw error;
+    const driver = await import('./gl.js');
+    return { driver, ...(await driver.requestDevice(config)) };
+  }
+}
+
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
   const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false,
     frames: new RecordBatch(frameRecordBytes) };
   state.module = WebAssembly.compileStreaming(fetch(config.core));
-  const { device, info } = await requestDevice(config);
-  state.gpu = configure(message.canvas, device, config);
+  const { driver, device, info } = await openDriver(config);
+  state.driver = driver;
+  state.gpu = driver.configure(message.canvas, device, config);
   const manifest = await openWindows(state, config);
   state.packagesBase = config.packages;
-  if (config.shader) createPipeline(state.gpu, await (await fetch(config.shader)).text());
+  if (config.shader) driver.createPipeline(state.gpu, await (await fetch(new URL(driver.shader || config.shader, config.shader))).text());
   await instantiateCore(state);
   startPackages(state, manifest);
   state.capacity = state.exports.jui_web_inbox_capacity();

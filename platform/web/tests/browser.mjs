@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
+import { dirname, extname, join, normalize } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
@@ -9,10 +10,22 @@ const isolation = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-e
 
 const chromeFlags = [
   '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-background-networking',
-  '--disable-component-update', '--disable-default-apps', '--mute-audio', '--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader',
-  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan',
+  '--disable-component-update', '--disable-default-apps', '--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--window-size=800,600', '--remote-debugging-port=0', '--disable-gpu-shader-disk-cache',
 ];
+const webgpuFlags = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'];
+const withoutWebgpu = ['--disable-features=WebGPU,WebGPUService,Vulkan'];
+
+export const webgl = process.env.JUI_WEBGL === '1';
+
+function bundledSwiftshader() {
+  const name = process.env.CHROME || 'google-chrome';
+  const places = name.includes('/') ? [name] : (process.env.PATH || '').split(':').map((directory) => join(directory, name));
+  const found = places.find((place) => existsSync(place));
+  const icd = found && join(dirname(realpathSync(found)), 'vk_swiftshader_icd.json');
+  if (!icd || !existsSync(icd)) throw new Error('JUI_WEBGL=1 needs the SwiftShader Vulkan driver bundled with Chrome (vk_swiftshader_icd.json)');
+  return icd;
+}
 
 export function serve(root) {
   const requests = [];
@@ -73,9 +86,11 @@ function connect(url) {
 export async function launch(profile, icd) {
   await rm(profile, { recursive: true, force: true });
   await mkdir(profile, { recursive: true });
-  const pinned = icd ? { VK_DRIVER_FILES: icd, VK_ICD_FILENAMES: icd } : {};
+  const driver = webgl ? bundledSwiftshader() : icd;
+  const pinned = driver ? { VK_DRIVER_FILES: driver, VK_ICD_FILENAMES: driver } : {};
   const env = { ...process.env, ...pinned, LIBGL_ALWAYS_SOFTWARE: '1' };
-  const chrome = spawn(process.env.CHROME || 'google-chrome', [...chromeFlags, `--user-data-dir=${profile}`, 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  const flags = [...chromeFlags, ...(webgl ? withoutWebgpu : webgpuFlags)];
+  const chrome = spawn(process.env.CHROME || 'google-chrome', [...flags, `--user-data-dir=${profile}`, 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   const port = await devtoolsPort(profile);
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const session = await connect(targets.find((target) => target.type === 'page').webSocketDebuggerUrl);
@@ -102,7 +117,13 @@ export async function until(session, expression, milliseconds, what) {
   throw new Error(`timeout waiting for ${what}`);
 }
 
+const noWebgpu = /Failed to create WebGPU Context Provider/;
+
 export function consoleLines(session) {
+  return consoleEvents(session).filter((line) => !(webgl && noWebgpu.test(line)));
+}
+
+function consoleEvents(session) {
   return session.events.filter((event) => event.method === 'Runtime.consoleAPICalled' || event.method === 'Log.entryAdded' || event.method === 'Runtime.exceptionThrown')
     .map((event) => (event.method === 'Log.entryAdded' ? `${event.params.entry.level}: ${event.params.entry.text}`
       : event.method === 'Runtime.exceptionThrown' ? `exception: ${JSON.stringify(event.params.exceptionDetails.exception)}`

@@ -16,7 +16,7 @@
       "artefact": "//catalogs/core:wasm",
       "ram_from": ["//core:core", "//render:render", "//render/shade:shade", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/arena:arena", "//core/a11y:a11y", "//core/replay:replay", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//records:records", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme", "//platform/web/host:host"],
       "ships_dir": "platform/web/js",
-      "ships_except": ["debug.js"],
+      "ships_except": ["debug.js", "gl.js"],
       "ships_minified": true,
       "budgets": {
         "owned_ram_bytes": 1048576,
@@ -24,6 +24,12 @@
         "gz_bytes": 153600,
         "js_gz_bytes": 16384,
         "total_gz_bytes": 153600
+      }
+    },
+    "webgl2": {
+      "measured_by": "platform/web/gl/budget.sh in the gate job: platform/web/js/gl.js, the WebGL2 backend loaded only when WebGPU is missing",
+      "budgets": {
+        "js_gz_bytes": 6144
       }
     },
     "jui_linux": {

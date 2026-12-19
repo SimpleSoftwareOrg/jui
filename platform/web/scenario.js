@@ -77,6 +77,7 @@ async function live() {
     upload: () => jui.uploadReplay(),
     actions: () => messages.filter((message) => message.type === 'action').map((message) => message.json),
     errors: () => messages.filter((message) => ['error', 'rejected', 'protocol-error'].includes(message.type)),
+    adapter: () => messages.find((message) => message.source === 'render' && message.type === 'ready').adapter,
   };
 }
 

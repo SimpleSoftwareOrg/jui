@@ -19,7 +19,7 @@ import { compileScenario, readScenario } from '../../../tools/scenario/js/compil
 import { parseResult } from '../../../tools/scenario/js/check.mjs';
 import { loadTable } from '../../../tools/scenario/js/records.mjs';
 import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
-import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
 
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 const headerBytes = 160;
@@ -315,6 +315,8 @@ async function runOne(session, server, path) {
   await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
   const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
   if (opened) throw new Error(opened);
+  const adapter = await live.page('adapter()');
+  if (webgl !== (adapter.vendor === 'webgl2') || !/swiftshader/i.test(adapter.architecture)) live.failures.push(`backend ${JSON.stringify(adapter)}`);
   await evaluate(session, 'document.getElementById("screen").focus()');
   if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
   const first = steps.find((step) => step.viewport);
