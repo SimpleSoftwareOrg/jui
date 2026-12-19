@@ -1,8 +1,10 @@
-import { encode } from './render_host.js';
+import { encode, wake } from './render_host.js';
 
 const rowAlignment = 256;
 const realNow = performance.now.bind(performance);
 const bytesPerPixel = 4;
+const frameTries = 400;
+const frameWait = 5;
 
 async function readTexture(state) {
   const { width, height } = state.gpu.context.canvas;
@@ -40,9 +42,19 @@ function setClock({ at, origin }) {
   performance.now = () => at ?? realNow() + shift;
 }
 
+// A frame tick of the scenario ({"frame": wall}): the core draws one frame now, at the clock the runner holds, as the native runner
+// does, even when nothing else would wake the loop (a press held still until the core's long press).
+async function nextFrame(state) {
+  const seen = state.frameCount;
+  wake(state);
+  for (let tries = 0; tries < frameTries && state.frameCount === seen; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
+  return state.frameCount > seen;
+}
+
 export async function run(state, message) {
   const reply = { type: 'debug', id: message.id };
   if (message.command === 'clock') setClock(message);
+  if (message.command === 'frame') reply.framed = await nextFrame(state);
   if (message.command === 'stats') {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }

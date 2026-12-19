@@ -354,7 +354,7 @@ function present(state, tick) {
   state.gpu.device.queue.onSubmittedWorkDone().then(() => state.post({ type: 'frame', tick, submitted, done: now(), drawn: state.drawn }));
 }
 
-function wake(state) {
+export function wake(state) {
   if (state.scheduled) return;
   state.scheduled = true;
   state.raf(() => frame(state));

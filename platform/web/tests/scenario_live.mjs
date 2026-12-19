@@ -15,7 +15,8 @@
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included).
 // Time runs for real but for a held press: from a press until its release the page's input stamps and frame times read the runner's
 // clock (the scenario time since the press, as the native runner counts it), so a late frame on a slow runner never turns a press the
-// scenario holds into the core's 500 ms long press, and one the scenario times (a `frame` line 600 ms on) becomes one at that step.
+// scenario holds into the core's 500 ms long press, and one the scenario times (a `frame` line 600 ms on) becomes one at that step: a
+// `frame` line makes the page draw one frame then, as the native runner does, even when nothing else would wake the render loop.
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
@@ -165,6 +166,10 @@ class Live {
   async press() {
     this.pressedAt = this.clock;
     await this.page('hold(0)');
+  }
+
+  async frame(line) {
+    if (!(await this.page('frame()'))) this.failures.push(`line ${line}: the page drew no frame for the frame tick`);
   }
 
   async release() {
@@ -376,7 +381,7 @@ class Live {
     if (step.type !== undefined) return this.type(step.type);
     if (step.ime) return this.ime(step.ime);
     if (step.preferences) return this.preferences(step.preferences);
-    if (step.frame !== undefined) return undefined;
+    if (step.frame !== undefined) return this.frame(step.line);
     throw new Error(`line ${step.line}: unknown step ${JSON.stringify(step)}`);
   }
 }

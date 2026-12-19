@@ -89,6 +89,7 @@ async function live() {
   let streams = 0;
   return {
     hold: (elapsed) => hold(jui, elapsed),
+    frame: async () => (await jui.debug({ command: 'frame' })).framed,
     messages: async (name) => {
       const tag = `group-${++streams}`;
       jui.protocol.postMessage({ type: 'stream', url: new URL(name, base).href, tag });
