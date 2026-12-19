@@ -242,6 +242,11 @@ async function fillChoices() {
   select.append(...groups.values());
   select.value = view;
   select.onchange = () => { location.search = navigate({ view: select.value }).toString(); };
+  for (const name of ['theme', 'density']) {
+    const choice = element(name);
+    choice.value = params.get(name) || choice.value;
+    choice.onchange = () => { location.search = navigate({ [name]: choice.value }).toString(); };
+  }
   const mode = element('mode');
   mode.value = state.mode;
   mode.onchange = () => {
@@ -281,7 +286,7 @@ async function start() {
   const stream = URL.createObjectURL(new Blob([jsonLines(messages)], { type: 'application/jsonl' }));
   state.jui = await startJui(canvas, {
     core: 'jui.wasm', protocol: 'protocol.wasm', stream, packages: 'catalogs/site.json', layout: 'catalogs/site.json',
-    shader: 'quad.wgsl', fonts: 'fonts/fonts.json', replay: 'none', renderIn: params.get('render') || 'auto', onMessage,
+    shader: 'quad.wgsl', fonts: 'fonts/fonts.json', replay: 'none', theme: element('theme').value, density: element('density').value, renderIn: params.get('render') || 'auto', onMessage,
   });
   state.feed.attach(state.jui);
   window.jui = state.jui;
