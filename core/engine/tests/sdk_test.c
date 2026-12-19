@@ -109,6 +109,22 @@ static void item_state_overflow_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.refused, 1);
 }
 
+static void anchors_are_their_own_word(ctest_t *test) {
+    listed_screen();
+    uint32_t item = kit_node_of(&engine, slot_item);
+    uint32_t root = kit_node_of(&engine, slot_root);
+    sdk_set_state(item, 3);
+    sdk_set_anchor(item, 7);
+    sdk_set_anchor(root, 9);
+    CHECK_EQ_U64(test, sdk_state(item), 3);
+    CHECK_EQ_U64(test, sdk_anchor(item), 7);
+    CHECK_EQ_U64(test, sdk_anchor(root), 9);
+    CHECK_EQ_U64(test, sdk_state(root), 0);
+    sdk_set_anchor(item, 0);
+    CHECK_EQ_U64(test, sdk_anchor(item), 0);
+    CHECK_EQ_U64(test, sdk_anchor(sdk_node_none), 0);
+}
+
 static void scaled_numbers_round_trip(ctest_t *test) {
     slider_screen();
     uint32_t node = kit_node_of(&engine, slot_slider);
@@ -227,5 +243,6 @@ CTEST_SUITE("sdk",
            { "options_read_as_text", options_read_as_text },
            { "bound_list_toggles", bound_list_toggles },
            { "item_state_overflow_is_refused", item_state_overflow_is_refused },
+           { "anchors_are_their_own_word", anchors_are_their_own_word },
            { "scaled_numbers_round_trip", scaled_numbers_round_trip },
            { "focus_is_visible_after_keys_only", focus_is_visible_after_keys_only })

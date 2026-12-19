@@ -85,18 +85,21 @@ static void set_item_state(JuiEngine *engine, uint32_t row, uint32_t item, uint3
     }
 }
 
+static const uint32_t anchor_bit = 2147483648u;
+
+static uint32_t keyed_state(SdkNode node, uint32_t item) {
+    const JuiEngine *engine = context_engine();
+    uint32_t index = item_state_of(&engine->item_states, engine->frame.row[node], item);
+    return index < jui_item_state_cap ? engine->item_states.items[index].value : 0;
+}
+
 uint32_t sdk_state(SdkNode node) {
     if (!context_node(node)) {
         return 0;
     }
     const JuiEngine *engine = context_engine();
-    uint32_t row = engine->frame.row[node];
     uint32_t item = engine->frame.item[node];
-    if (item == jui_row_none) {
-        return jui_component_state(&engine->tables, row);
-    }
-    uint32_t index = item_state_of(&engine->item_states, row, item);
-    return index < jui_item_state_cap ? engine->item_states.items[index].value : 0;
+    return item == jui_row_none ? jui_component_state(&engine->tables, engine->frame.row[node]) : keyed_state(node, item);
 }
 
 void sdk_set_state(SdkNode node, uint32_t value) {
@@ -109,6 +112,17 @@ void sdk_set_state(SdkNode node, uint32_t value) {
         jui_component_set_state(&engine->tables, row, value);
     } else {
         set_item_state(engine, row, engine->frame.item[node], value);
+    }
+}
+
+uint32_t sdk_anchor(SdkNode node) {
+    return context_node(node) ? keyed_state(node, context_engine()->frame.item[node] ^ anchor_bit) : 0;
+}
+
+void sdk_set_anchor(SdkNode node, uint32_t value) {
+    if (context_node(node)) {
+        JuiEngine *engine = context_engine();
+        set_item_state(engine, engine->frame.row[node], engine->frame.item[node] ^ anchor_bit, value);
     }
 }
 
