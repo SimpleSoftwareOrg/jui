@@ -1,0 +1,22 @@
+{"scenario": {"title": "DataGrid columns scroll sideways between pinned ones: Left and Right in the rows move the unpinned columns a column at a time, never past the last, with a divider on each pinned edge that has columns under it; the DataPager's size changer (over 50 rows) steps the page size with Down and Up (or a tap), keeps the first row in view and sends the action", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [400, 260]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso", "q1": 100, "q2": 200, "q3": 300, "q4": 400, "total": 1000}, {"id": "r1", "name": "Latte", "q1": 101, "q2": 201, "q3": 301, "q4": 401, "total": 1001}, {"id": "r2", "name": "Mocha", "q1": 102, "q2": 202, "q3": 302, "q4": 402, "total": 1002}], "page": 3, "size": 10}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["grid", "pager"]}, {"id": "grid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "children": ["name", "q1", "q2", "q3", "q4", "total"]}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product", "pinned": "start", "width": 100, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "q1", "component": "DataColumn", "field": "q1", "title": "Q1", "type": "number", "width": 90, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "q2", "component": "DataColumn", "field": "q2", "title": "Q2", "type": "number", "width": 90, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "q3", "component": "DataColumn", "field": "q3", "title": "Q3", "type": "number", "width": 90, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "q4", "component": "DataColumn", "field": "q4", "title": "Q4", "type": "number", "width": 90, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "total", "component": "DataColumn", "field": "total", "title": "Total", "type": "number", "pinned": "end", "width": 80, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "pager", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": {"@path": "/size"}, "total": 85, "action": {"event": {"name": "page", "context": {"page": {"@path": "/page"}, "size": {"@path": "/size"}}}}}]}}
+{"expect": {"golden": "start"}}
+{"pointer": ["down", 200, 56]}
+{"pointer": ["up", 200, 56]}
+{"key": "ArrowRight"}
+{"expect": {"golden": "middle"}}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"expect": {"golden": "end"}}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"expect": {"golden": "start_again"}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "ArrowDown"}
+{"expect": {"golden": "twenty", "data": {"/size": 20, "/page": 1}, "actions": [{"name": "page", "context": {"page": 1, "size": 20}}]}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/size": 10, "/page": 2}, "actions": [{"name": "page", "context": {"page": 2, "size": 10}}]}}
