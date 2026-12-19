@@ -72,11 +72,15 @@ SdkSize nav_steps_measure(SdkNode node, SdkSize max) {
 
 static void step_mark(SdkNode node, uint32_t index, SdkPoint point) {
     int32_t current = sdk_number(node, nav_steps_current);
+    int32_t status = sdk_number(node, nav_steps_status);
     uint32_t mark = mark_size();
     bool done = (int32_t)index < current;
-    bool reached = done || (int32_t)index == current;
-    sdk_rect(point, sdk_size(mark, mark), reached ? sdk_box_check_on : sdk_box_check_off);
-    if (done || ((int32_t)index == current && sdk_number(node, nav_steps_status) == nav_steps_status_finish)) {
+    bool here = (int32_t)index == current;
+    bool failed = here && status == nav_steps_status_error;
+    sdk_rect(point, sdk_size(mark, mark), (done || here) && !failed ? sdk_box_check_on : sdk_box_check_off);
+    if (failed) {
+        sdk_icon(point, sdk_size(mark, mark), nav_icon_close, sdk_style_error);
+    } else if (done || (here && status == nav_steps_status_finish)) {
         sdk_icon(point, sdk_size(mark, mark), nav_icon_check, sdk_style_inverse);
     }
 }

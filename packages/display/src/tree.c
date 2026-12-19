@@ -89,6 +89,28 @@ static void paint_label(SdkNode node, SdkPoint point, uint32_t line) {
     sdk_text_draw(node, display_tree_item_label, text, sdk_style_body);
 }
 
+static bool guided(SdkNode item) {
+    SdkNode tree = sdk_parent(item);
+    while (tree != sdk_node_none && sdk_kind(tree) == display_tree_item) {
+        tree = sdk_parent(tree);
+    }
+    return tree != sdk_node_none && sdk_kind(tree) == display_tree && sdk_number(tree, display_tree_lines) != 0;
+}
+
+static void paint_guides(SdkNode node, SdkPoint point, uint32_t line) {
+    uint32_t thin = sdk_token(sdk_token_divider_thickness);
+    uint32_t rail = sdk_left(point) + display_centered(display_indent, thin);
+    uint32_t top = sdk_top(point) + line;
+    uint32_t last = top;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        last = top + line / display_halves;
+        sdk_rect(sdk_point(rail, last), sdk_size(display_indent / display_halves, thin), sdk_box_divider);
+        top += sdk_height(sdk_child_size(sdk_child(node, i)));
+    }
+    uint32_t start = sdk_top(point) + line;
+    sdk_rect(sdk_point(rail, start), sdk_size(thin, last - display_less(last, start) + thin), sdk_box_divider);
+}
+
 void display_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = sdk_token(sdk_token_control_height);
     sdk_rect(point, sdk_size(sdk_width(size), line), item_box(node));
@@ -96,6 +118,9 @@ void display_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
         paint_toggle(node, point, line);
     }
     paint_label(node, point, line);
+    if (open_now(node) && guided(node)) {
+        paint_guides(node, point, line);
+    }
     if (open_now(node)) {
         uint32_t inner = sdk_width(size) - display_less(sdk_width(size), display_indent);
         stack_children(node, sdk_point(sdk_left(point) + display_indent, sdk_top(point) + line), inner, sdk_state(node));

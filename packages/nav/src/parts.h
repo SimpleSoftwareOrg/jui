@@ -12,6 +12,7 @@ enum {
     nav_drawer_width = 256,
     nav_icon_chevron = 3,
     nav_icon_check = 8,
+    nav_icon_close = 9,
     nav_icon_count = 59,
     nav_item_current = 2,
     nav_call_total = 2,
@@ -43,6 +44,7 @@ SdkSize nav_rail_measure(SdkNode node, SdkSize max);
 void nav_rail_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize nav_drawer_measure(SdkNode node, SdkSize max);
 void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t nav_drawer_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize nav_crumbs_measure(SdkNode node, SdkSize max);
 void nav_crumbs_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize nav_steps_measure(SdkNode node, SdkSize max);

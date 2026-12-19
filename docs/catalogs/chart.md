@@ -23,7 +23,7 @@ clamped to ±(2^30 − 1); axis labels past 10,000 units switch to the compact f
 | `PieChart` | `values`, `labels`, `donut`, `decimals`, `height` | — | slices from 12 o'clock clockwise, a legend on the right; a donut shows the total in the hole |
 | `ScatterChart` | `decimals`, `height` | Series with `x` | a dot per (`x`, value) pair on two value axes |
 | `HeatMap` | `values`, `columns`, `rowLabels`, `columnLabels`, `decimals`, `height` | — | a grid of cells, row by row, shaded from the palette's light to dark end |
-| `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label, the figure, a rising or falling mark with the change, a sparkline of `trend` |
+| `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label, the figure, a rising or falling mark with the change (on its own line under the figure when it does not fit beside it), a sparkline of `trend` |
 
 Lists (`values`, `labels`, `x`, `trend`, …) are arrays or `{"@path": "/…"}` bindings to arrays in the data model. `height` defaults to 200 px;
 the width is what the parent gives. `delta` is in percent times 10 (125 is +12.5 %). `format` is `plain`, `compact` or `percent`.

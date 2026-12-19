@@ -16,12 +16,28 @@ static uint32_t kpi_format(SdkNode node) {
     return decimals | extra;
 }
 
+static uint32_t delta_width(SdkNode node) {
+    int32_t delta = sdk_number(node, chart_kpi_delta);
+    if (delta == 0) {
+        return 0;
+    }
+    SdkSize text = sdk_value_size(delta > 0 ? delta : -delta, delta_decimals | sdk_format_percent, sdk_style_caption);
+    return delta_gap + arrow_size * chart_halves + delta_gap / chart_halves + sdk_width(text);
+}
+
+static bool delta_below(SdkNode node, uint32_t width) {
+    uint32_t inner = width - chart_less(sdk_token(sdk_token_card_padding) * chart_halves, width);
+    uint32_t figure = sdk_width(sdk_value_size(sdk_number(node, chart_kpi_value), kpi_format(node), sdk_style_strong));
+    return figure + delta_width(node) > inner;
+}
+
 SdkSize chart_kpi_measure(SdkNode node, SdkSize max) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t figure = sdk_height(sdk_value_size(0, 0, sdk_style_strong));
     uint32_t spark = sdk_list_count(node, chart_kpi_trend) > 1 ? spark_height + padding / chart_halves : 0;
     uint32_t width = sdk_width(max) > 0 && sdk_width(max) < sdk_pack_mask ? sdk_width(max) : kpi_width;
-    return sdk_size(width, padding * chart_halves + chart_caption_line() + figure + spark);
+    uint32_t below = delta_below(node, width) ? chart_caption_line() : 0;
+    return sdk_size(width, padding * chart_halves + chart_caption_line() + figure + below + spark);
 }
 
 static void delta_mark(SdkNode node, SdkPoint point, uint32_t line) {
@@ -69,6 +85,15 @@ static void sparkline(SdkNode node, SdkPoint point, uint32_t width) {
     sdk_stroke(first, count, colour, chart_pen / chart_halves | sdk_join_round << sdk_pen_join_shift | sdk_cap_round << sdk_pen_cap_shift);
 }
 
+static uint32_t place_delta(SdkNode node, SdkPoint point, SdkSize figure, uint32_t width) {
+    if (!delta_below(node, width)) {
+        delta_mark(node, sdk_point(sdk_left(point) + sdk_width(figure) + delta_gap, sdk_top(point)), sdk_height(figure));
+        return 0;
+    }
+    delta_mark(node, sdk_point(sdk_left(point), sdk_top(point) + sdk_height(figure)), chart_caption_line());
+    return chart_caption_line();
+}
+
 void chart_kpi_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t left = sdk_left(point) + padding;
@@ -80,7 +105,7 @@ void chart_kpi_paint(SdkNode node, SdkPoint point, SdkSize size) {
     int32_t value = sdk_number(node, chart_kpi_value);
     SdkSize figure = sdk_value_size(value, format, sdk_style_strong);
     sdk_value_draw(value, format, sdk_point(left, top), sdk_style_strong);
-    delta_mark(node, sdk_point(left + sdk_width(figure) + delta_gap, top), sdk_height(figure));
+    top += place_delta(node, sdk_point(left, top), figure, sdk_width(size));
     uint32_t inner = sdk_width(size) - chart_less(padding * chart_halves, sdk_width(size));
     if (sdk_list_count(node, chart_kpi_trend) > 1) {
         sparkline(node, sdk_point(left, top + sdk_height(figure) + padding / chart_halves), inner);
