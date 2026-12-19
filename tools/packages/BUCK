@@ -4,6 +4,8 @@ export_file(name = "link.sh", visibility = ["PUBLIC"])
 
 export_file(name = "release.sh", visibility = ["PUBLIC"])
 
+export_file(name = "stack.awk", visibility = ["PUBLIC"])
+
 export_file(name = "window.awk", visibility = ["PUBLIC"])
 
 export_file(name = "windows.sh", visibility = ["PUBLIC"])

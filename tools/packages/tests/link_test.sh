@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# tools/packages/tests/link_test.sh LLVM: link.sh with the pinned LLVM (LLVM is its tree, toolchains//:llvm) on three small packages:
-# one that fits its window, one whose static pool is larger than its window, one that calls a function the SDK does not export.
-# Only the first may link. Exit 0: every case holds.
+# tools/packages/tests/link_test.sh LLVM: link.sh with the pinned LLVM (LLVM is its tree, toolchains//:llvm) on four small packages:
+# one that fits its window, one whose static pool is larger than its window, one that calls a function the SDK does not export, one
+# whose stack frame is deeper than its window's stack_bytes. Only the first may link; then headroom.sh reports it. Exit 0: every case holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 tools="$here/.."
@@ -17,7 +17,8 @@ check() { # check NAME CONDITION...
 printf 'name\tmemory_bytes\ttable_slots\tstack_bytes\ncore\t61440\t8\t1024\npackage\t4096\t4\t1024\n' > "$work/windows.tsv"
 link() { # link NAME
   "$llvm/clang-19" --target=wasm32 -std=c17 -O2 -ffreestanding -nostdlib -c "$here/fixtures/$1.c" -o "$work/$1.o"
-  bash "$tools/link.sh" "$tools/windows.sh" "$tools/window.awk" "$work/windows.tsv" package "$work/$1.wasm" \
+  OBJDUMP="$llvm/llvm-objdump" NM="$llvm/llvm-nm" STACK="$tools/stack.awk" bash "$tools/link.sh" "$tools/windows.sh" "$tools/window.awk" \
+    "$work/windows.tsv" package "$work/$1.wasm" \
     "$1_package" "$llvm/lld" -flavor wasm -- "$work/$1.o" 2> "$work/$1.err"
 }
 check "a package inside its window links" link fits
@@ -28,4 +29,10 @@ check "a package larger than its window fails the link" fails link oversized
 check "the failure names the overflow" grep -q 'past the window' "$work/oversized.err"
 check "no module is left behind by a failed link" test ! -e "$work/oversized.wasm"
 check "a call outside the SDK fails the link" fails link foreign
+check "a stack frame deeper than the window's stack fails the link" fails link deep
+check "the failure names the deepest function" grep -q 'deep_package' "$work/deep.err"
+cp "$work/fits.wasm" "$work/package.wasm"
+check "the headroom report shows the package's window and the free pool" \
+  bash -c '"$0" "$1" "$2" "$3" > "$4" && grep -qx "| package | 4096 | 0 | 1024 | 0 | 1024 | 3072 |" "$4" && grep -q "^| free pool | 982016 |" "$4"' \
+  "$tools/headroom.sh" "$1" "$work/windows.tsv" "$work/package.wasm" "$work/headroom.md"
 exit "$failed"

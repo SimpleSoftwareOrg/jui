@@ -7,7 +7,10 @@
 #   LINKER...                the wasm linker command (lld -flavor wasm); INPUT... the objects and archives
 # The module imports the memory and the table, puts its data at the window's first byte and its stack right after the data
 # (wasm-ld 19 places the stack after the data unless --stack-first). A package's undefined symbols become imports, and every one must
-# be an SDK function (env.sdk_*; the native link of the same library against the core checks they exist). Exit 1 when the link fails or anything lies outside the window.
+# be an SDK function (env.sdk_*; the native link of the same library against the core checks they exist). With OBJDUMP, NM (the
+# pinned llvm-objdump and llvm-nm) and STACK (tools/packages/stack.awk) in the environment it also checks the stack: the deepest chain
+# of the module's own frames must fit the window's stack_bytes, and a package may not call through the table (its stack would be
+# unknown; the core may: it calls the components). Exit 1 when the link fails, anything lies outside the window or the stack does not fit.
 set -euo pipefail
 windows="$1" checker="$2" table="$3" window="$4" out="$5" exports="$6"
 shift 6
@@ -27,6 +30,18 @@ pages="$(bash "$windows" layout "$table" | awk -F '\t' '$1 == "total" { print $3
 if ! od -An -v -tu1 "$out" | awk -f "$checker" -v first="$first" -v end="$end" -v table_first="$table_first" -v table_end="$table_end" \
   -v pages="$pages" > /dev/null; then
   echo "link: $window does not fit its window $first..$end (table $table_first..$table_end) of $table" >&2
+  rm -f "$out"
+  exit 1
+fi
+[ -n "${OBJDUMP:-}" ] && [ -n "${NM:-}" ] && [ -n "${STACK:-}" ] || exit 0
+imports="$("$NM" "$out" | awk '$1 == "U" { count++ } END { print count + 0 }')"
+read -r peak deepest indirect <<< "$("$OBJDUMP" -d "$out" | awk -v imports="$imports" -f "$STACK")"
+IFS=$'\t' read -r _ _ _ _ _ _ stack <<< "$(bash "$windows" layout "$table" | awk -F '\t' -v name="$window" '$1 == name')"
+problem=""
+[ "$peak" -le "$stack" ] || problem="its deepest stack, $peak bytes through $deepest, passes its stack_bytes $stack"
+[ "$window" = core ] || [ "$indirect" = 0 ] || problem="it makes $indirect calls through the table, so its stack depth is unknown"
+if [ -n "$problem" ]; then
+  echo "link: $window: $problem" >&2
   rm -f "$out"
   exit 1
 fi
