@@ -58,6 +58,18 @@
         "window_used_bytes": 8192
       }
     },
+    "package_overlay": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/overlay:wasm",
+      "ram_from": ["//packages/overlay:overlay"],
+      "window": "overlay",
+      "budgets": {
+        "owned_ram_bytes": 8192,
+        "gz_bytes": 14336,
+        "window_bytes": 8192,
+        "window_used_bytes": 8192
+      }
+    },
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",

@@ -1,0 +1,65 @@
+#ifndef JUI_PACKAGES_OVERLAY_SRC_PARTS_H
+#define JUI_PACKAGES_OVERLAY_SRC_PARTS_H
+
+#include <stdbool.h>
+
+#include "catalog.h"
+#include "packages/overlay/overlay.h"
+
+enum {
+    overlay_halves = 2,
+    overlay_dialog_width = 480,
+    overlay_sheet_width = 360,
+    overlay_menu_width = 200,
+    overlay_toast_width = 344,
+    overlay_icon_count = 59,
+    overlay_icon_check = 9,
+    overlay_icon_error = 15,
+    overlay_icon_info = 22,
+    overlay_hidden = 65535,
+    overlay_layer_modal = 1,
+    overlay_layer_anchored = 2,
+    overlay_layer_toast = 3
+};
+
+uint32_t overlay_choice(SdkNode node, uint32_t slot, uint32_t count);
+uint32_t overlay_less(uint32_t first, uint32_t second);
+uint32_t overlay_more(uint32_t first, uint32_t second);
+uint32_t overlay_centered(uint32_t outer, uint32_t inner);
+uint32_t overlay_bounded(SdkSize max, uint32_t preferred);
+uint32_t overlay_column(void);
+void overlay_hide_from(SdkNode node, uint32_t first);
+bool overlay_shown(SdkNode node, uint32_t slot);
+uint32_t overlay_heading(SdkNode node, uint32_t slot);
+bool overlay_activates(SdkNode node, uint32_t kind, uint32_t argument);
+
+void overlay_layer(SdkNode node, uint32_t layer);
+void overlay_trap(SdkNode node);
+bool overlay_escape(uint32_t kind, uint32_t argument);
+bool overlay_context(uint32_t kind, uint32_t argument);
+uint32_t overlay_elapsed(SdkNode node);
+
+SdkSize overlay_dialog_measure(SdkNode node, SdkSize max);
+void overlay_dialog_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t overlay_dialog_event(SdkNode node, uint32_t kind, uint32_t argument);
+SdkSize overlay_sheet_measure(SdkNode node, SdkSize max);
+void overlay_sheet_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t overlay_sheet_event(SdkNode node, uint32_t kind, uint32_t argument);
+SdkSize overlay_anchor_measure(SdkNode node, SdkSize max);
+void overlay_popover_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t overlay_popover_event(SdkNode node, uint32_t kind, uint32_t argument);
+void overlay_menu_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t overlay_menu_event(SdkNode node, uint32_t kind, uint32_t argument);
+void overlay_context_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t overlay_context_event(SdkNode node, uint32_t kind, uint32_t argument);
+void overlay_tooltip_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize overlay_item_measure(SdkNode node, SdkSize max);
+void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t overlay_item_event(SdkNode node, uint32_t kind, uint32_t argument);
+SdkSize overlay_toast_measure(SdkNode node, SdkSize max);
+void overlay_toast_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t overlay_toast_event(SdkNode node, uint32_t kind, uint32_t argument);
+void overlay_panel(SdkNode node, uint32_t first, SdkPoint point, uint32_t width);
+SdkSize overlay_panel_size(SdkNode node, uint32_t first);
+
+#endif

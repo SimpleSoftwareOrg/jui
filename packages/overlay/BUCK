@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "overlay",
+    srcs = [
+        "src/anchored.c",
+        "src/items.c",
+        "src/modal.c",
+        "src/package.c",
+        "src/sdk_next.c",
+    ],
+    headers = ["overlay.h"],
+    deps = ["//core/frame:frame"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "overlay_test",
+    srcs = ["tests/overlay_test.c"],
+    deps = [
+        ":overlay",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
