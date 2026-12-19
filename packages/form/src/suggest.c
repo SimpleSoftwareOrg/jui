@@ -1,0 +1,92 @@
+#include "parts.h"
+
+static bool showing(SdkNode node) {
+    bool within = sdk_focused(node) != 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        within = within || sdk_focused(sdk_child(node, i)) != 0;
+    }
+    return within && sdk_text_length(node, form_auto_complete_value) > 0 && sdk_child_count(node) > 0;
+}
+
+void form_suggest_constrain(SdkNode node, SdkSize max) {
+    if (max != 0 && showing(node)) {
+        sdk_overlay_children(node, 0, sdk_overlay_anchored);
+    }
+}
+
+SdkSize form_suggest_measure(SdkNode node, SdkSize max) {
+    return form_field_measure(node, form_auto_complete_label, max);
+}
+
+static void place_suggestions(SdkNode node, SdkPoint point, uint32_t width) {
+    uint32_t top = sdk_top(point);
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode option = sdk_child(node, i);
+        uint32_t height = sdk_height(sdk_child_size(option));
+        sdk_place(option, sdk_point(sdk_left(point), top), sdk_size(width, height));
+        top += height;
+    }
+    sdk_overlay_box(node, point, sdk_size(width, top - sdk_top(point)), sdk_box_card);
+}
+
+static void paint_caret(SdkNode node, SdkPoint text) {
+    uint32_t slot = form_auto_complete_value;
+    uint32_t caret = sdk_text_offset(node, slot, sdk_style_body, sdk_text_edit(node, slot, sdk_edit_caret, 0));
+    SdkSize bar = sdk_size(sdk_token(sdk_token_caret_width), sdk_token(sdk_token_line_height_body));
+    sdk_rect(sdk_point(sdk_left(text) + caret, sdk_top(text)), bar, sdk_box_caret);
+}
+
+void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t field = form_field_line(node, form_auto_complete_label) + sdk_token(sdk_token_control_height);
+    SdkPoint text = form_field_box(node, form_auto_complete_label, point, sdk_size(sdk_width(size), field));
+    uint32_t length = sdk_text_length(node, form_auto_complete_value);
+    uint32_t slot = length > 0 ? form_auto_complete_value : form_auto_complete_placeholder;
+    sdk_text_draw(node, slot, text, (length > 0 ? sdk_style_body : sdk_style_placeholder) | sdk_text_one_line);
+    if (sdk_focused(node) != 0) {
+        paint_caret(node, text);
+    }
+    sdk_text_editor(node, form_auto_complete_value, 0);
+    if (showing(node)) {
+        place_suggestions(node, sdk_point(sdk_left(point), sdk_top(point) + field), sdk_width(size));
+    } else {
+        form_hide_from(node, 0);
+    }
+    sdk_a11y(node, sdk_role_textbox, form_auto_complete_label);
+    sdk_a11y_state(node, sdk_a11y_has_expanded | (showing(node) ? sdk_a11y_expanded : 0), sdk_slot_count);
+}
+
+void form_suggest_take(SdkNode option) {
+    SdkNode field = sdk_parent(option);
+    sdk_write_to(option, field, form_auto_complete_value, form_select_option_value);
+    sdk_set_state(field, sdk_text_hash(option, form_select_option_value));
+    sdk_action(field, form_auto_complete_action);
+    sdk_focus_move(field);
+}
+
+static uint32_t keyed(SdkNode node, uint32_t key) {
+    uint32_t count = sdk_child_count(node);
+    if ((key != sdk_key_down && key != sdk_key_up) || !showing(node)) {
+        return 0;
+    }
+    sdk_focus_move(sdk_child(node, key == sdk_key_up ? count - 1 : 0));
+    return 1;
+}
+
+static uint32_t changed(SdkNode node) {
+    uint32_t hash = sdk_text_hash(node, form_auto_complete_value);
+    if (hash != sdk_state(node) && sdk_text_length(node, form_auto_complete_value) > 0) {
+        sdk_set_state(node, hash);
+        sdk_action(node, form_auto_complete_action);
+    }
+    return 1;
+}
+
+uint32_t form_suggest_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    switch (kind) {
+    case sdk_event_change: return changed(node);
+    case sdk_event_text: return sdk_text_edit(node, form_auto_complete_value, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
+    case sdk_event_key: return keyed(node, argument);
+    case sdk_event_press: return 1;
+    default: return 0;
+    }
+}

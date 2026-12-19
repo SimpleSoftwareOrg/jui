@@ -1,4 +1,4 @@
-{"scenario": {"title": "Keyboard reach, form: Select opens with Enter and its options join the Tab order while it is open, Escape closes it; AutoComplete takes typing; the DateRangePicker opens with Enter, its arrow keys move the day and two Enters choose the first and last day (it closes on the second); the Calendar moves a ringed cursor with the arrow keys while the chosen day stays filled, and Enter moves the fill to it; the MoneyInput takes digits and Backspace; all by Tab in reading order", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Keyboard reach, form: Select opens with Enter, Down enters its option list (floating over the later fields), Escape closes it and returns focus; AutoComplete takes typing; the DateRangePicker opens with Enter, its arrow keys move the day and two Enters choose the first and last day (it closes on the second); the Calendar moves a ringed cursor with the arrow keys while the chosen day stays filled, and Enter moves the fill to it; the MoneyInput takes digits and Backspace; all by Tab in reading order", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [400, 1000]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drink": [], "open": false, "guest": "", "range": false, "start": "2026-12-24", "end": "2026-12-27", "day": "2026-12-19", "amount": 0}}}
@@ -7,9 +7,8 @@
 {"key": "Tab"}
 {"key": "Enter"}
 {"expect": {"data": {"/open": true}}}
-{"key": "Tab"}
+{"key": "ArrowDown"}
 {"expect": {"golden": "option-focused"}}
-{"key": ["Tab", "shift"]}
 {"key": "Escape"}
 {"expect": {"data": {"/open": false}}}
 {"key": "Tab"}
