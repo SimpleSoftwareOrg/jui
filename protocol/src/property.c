@@ -99,52 +99,78 @@ static uint32_t child_record(Protocol *protocol, const JsonEvent *event) {
     return children_single(protocol, &text);
 }
 
-uint32_t children_single(Protocol *protocol, const ProtocolText *text) {
+static uint32_t list_open(Protocol *protocol) {
+    if (children_start(protocol, 0) == NULL) {
+        return outbox_full(protocol);
+    }
+    protocol->message.component.list_start = outbox_align(&protocol->outbox);
+    return 0;
+}
+
+static uint32_t list_add(Protocol *protocol, const ProtocolText *text) {
     uint32_t slot = RECORDS_NONE;
     uint32_t code = reference_slot(protocol, text, &slot);
     if (code != 0) {
         return code;
     }
-    RecordsChildren *record = children_start(protocol, 1);
-    if (record == NULL) {
-        return outbox_full(protocol);
-    }
-    record->list = outbox_tail(&protocol->outbox, &slot, sizeof slot);
+    return outbox_append(&protocol->outbox, &slot, sizeof slot) ? 0 : outbox_full(protocol);
+}
+
+static uint32_t list_end(Protocol *protocol, uint32_t count) {
+    ProtocolOutbox *outbox = &protocol->outbox;
+    RecordsChildren *record = outbox_record(outbox);
+    record->count = count;
+    record->list = outbox_span(outbox, protocol->message.component.list_start);
     return children_done(protocol);
 }
 
-static uint32_t intern_list(Protocol *protocol, uint32_t count) {
-    for (uint32_t i = 0; i < count; i++) {
-        ProtocolText text = op_text(protocol, i);
-        uint32_t slot = RECORDS_NONE;
-        uint32_t code = reference_slot(protocol, &text, &slot);
-        if (code != 0) {
-            return code;
-        }
-        protocol->program.ops[i].index = slot;
-    }
-    return 0;
+uint32_t children_single(Protocol *protocol, const ProtocolText *text) {
+    uint32_t code = list_open(protocol);
+    code = code != 0 ? code : list_add(protocol, text);
+    return code != 0 ? code : list_end(protocol, 1);
 }
 
 static uint32_t list_record(Protocol *protocol, uint32_t count) {
-    uint32_t code = intern_list(protocol, count);
-    if (code != 0) {
-        return code;
+    uint32_t code = list_open(protocol);
+    for (uint32_t i = 0; i < count && code == 0; i++) {
+        ProtocolText text = op_text(protocol, i);
+        code = list_add(protocol, &text);
+    }
+    return code != 0 ? code : list_end(protocol, count);
+}
+
+uint32_t list_begin(Protocol *protocol, const JsonEvent *event) {
+    program_begin(protocol, event);
+    protocol->message.component.listing = true;
+    return list_open(protocol);
+}
+
+bool list_keeps(Protocol *protocol, const JsonEvent *event) {
+    if (event->kind == json_event_string) {
+        return true;
     }
     ProtocolOutbox *outbox = &protocol->outbox;
-    RecordsChildren *record = children_start(protocol, count);
-    if (record == NULL) {
-        return outbox_full(protocol);
+    for (uint32_t place = outbox->record + protocol->message.component.list_start; place < outbox->used; place += sizeof(uint32_t)) {
+        uint32_t slot = RECORDS_NONE;
+        memcpy(&slot, outbox_view(outbox) + place, sizeof slot);
+        ProtocolText text = slot_text(protocol, slot);
+        records_program_text(&protocol->program, records_op_string, text.bytes, text.length);
     }
-    uint32_t offset = outbox_align(outbox);
-    for (uint32_t i = 0; i < count; i++) {
-        uint32_t slot = protocol->program.ops[i].index;
-        if (!outbox_append(outbox, &slot, sizeof slot)) {
-            return outbox_full(protocol);
-        }
-    }
-    record->list = outbox_span(outbox, offset);
-    return children_done(protocol);
+    outbox_abandon(outbox);
+    protocol->message.component.listing = false;
+    return false;
+}
+
+uint32_t list_item(Protocol *protocol, const JsonEvent *event) {
+    ProtocolText text = {event->text, event->length};
+    return list_add(protocol, &text);
+}
+
+uint32_t list_close(Protocol *protocol, const ProtocolFrame *frame) {
+    uint32_t count = frame->elements;
+    protocol->message.component.listing = false;
+    frame_pop(protocol);
+    return list_end(protocol, count);
 }
 
 static bool is_list(const Protocol *protocol) {

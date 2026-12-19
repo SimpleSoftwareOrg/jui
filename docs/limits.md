@@ -152,7 +152,7 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `componentProperties` | 256 | `protocol_property_cap` | `VALIDATION_FAILED` | Component property cap reached | properties of one component |
 | `childReferences` | 8,192 | `protocol_edge_cap` | `VALIDATION_FAILED` | Component edge cap reached | child references (`child`, `children`, ComponentId properties) alive at once |
 | `componentDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded | the component tree below the root, checked before a message is applied |
-| `valueOps` | 256 ops | `records_cap_program_ops` | `VALIDATION_FAILED` | Property value exceeds the program caps | one compiled property value |
+| `valueOps` | 256 ops | `records_cap_program_ops` | `VALIDATION_FAILED` | Property value exceeds the program caps | one compiled property value; a `children` array of ids is not compiled (each id goes straight into the `children` record), so `childReferences`, `components` and `componentIdBytes` bound it instead |
 | `valueStack` | 32 values | `records_cap_program_stack` | `VALIDATION_FAILED` | Property value exceeds the program caps | values pending at once while one property value is evaluated |
 | `valueBytes` | 16,384 bytes | `records_program_pool_bytes` | `VALIDATION_FAILED` | Property value exceeds the program caps | strings and numbers of one property value |
 | `messageRecordBytes` | 114,688 bytes | `protocol_record_outbox_bytes` − `protocol_record_reserve_bytes` | `VALIDATION_FAILED` | Message exceeds the record outbox | the binary records one message turns into |

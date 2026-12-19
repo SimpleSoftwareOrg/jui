@@ -56,6 +56,7 @@ static bool start_message(Protocol *protocol) {
     uint32_t transaction = message->transaction + 1;
     memset(message, 0, offsetof(ProtocolMessage, surface_id));
     message->transaction = transaction;
+    message->component.listing = false;
     message->surface = RECORDS_NONE;
     message->catalog_slot = RECORDS_NONE;
     message->version = RECORDS_NONE;
