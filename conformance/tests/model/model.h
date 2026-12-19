@@ -26,6 +26,7 @@ typedef struct {
     uint32_t component[records_cap_component];
     uint32_t stack[records_cap_program_stack];
     uint32_t calls;
+    uint32_t results;
     uint32_t depth;
     uint32_t messages;
     uint32_t refused;

@@ -40,7 +40,9 @@ enum {
     slot_length = 19,
     slot_call_id = 20,
     slot_call_function = 21,
-    slot_messages = 22
+    slot_messages = 22,
+    slot_response_value = 23,
+    slot_response_error = 24
 };
 
 enum { batch_none = 0, batch_open = 1, batch_closed = 2 };
@@ -298,6 +300,9 @@ uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *mess
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 bool json_room(Protocol *protocol, uint32_t needed);
 bool json_error_text(Protocol *protocol, const ProtocolError *error);
+bool json_error_synced(Protocol *protocol, const ProtocolError *error);
+void line_open(ProtocolWriter *writer, const Protocol *protocol);
+void line_close(ProtocolWriter *writer, const Protocol *protocol);
 
 ProtocolFrame *frame_top(Protocol *protocol);
 ProtocolFrame *frame_push(Protocol *protocol, uint32_t context, bool is_array);
@@ -376,6 +381,7 @@ uint32_t commit_data(Protocol *protocol);
 void message_rollback(Protocol *protocol);
 
 bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, ConstantTree *tree);
+bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call);
 ProtocolText constant_text(const ConstantTree *tree, uint32_t node);
 void constant_write(ProtocolWriter *writer, const ConstantTree *tree, uint32_t root);
 
@@ -401,6 +407,17 @@ void call_answer(Protocol *protocol);
 void response_open(ProtocolWriter *writer, const ProtocolText *call_id);
 void response_error(ProtocolWriter *writer, uint32_t code, const ProtocolText *message);
 bool result_json(Protocol *protocol, const uint8_t *record, bool *valid);
+
+enum { receive_ok = 0, receive_blocked = 1, receive_bad = 2, receive_wait = 3 };
+
+uint32_t agent_receive(Protocol *protocol, const uint8_t *record);
+uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident);
+void calls_release(Protocol *protocol, uint32_t entry);
+void calls_drop_surface(Protocol *protocol, uint32_t surface);
+uint32_t response_value(Protocol *protocol, const JsonEvent *event);
+uint32_t response_program(Protocol *protocol, uint32_t slot);
+uint32_t commit_response(Protocol *protocol);
+void response_settle(Protocol *protocol);
 
 bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
 bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);

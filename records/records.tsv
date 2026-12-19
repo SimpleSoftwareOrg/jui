@@ -282,7 +282,7 @@ field	function_call	u32	reserved
 field	function_call	span	call_id
 field	function_call	span	program
 
-kind	function_result	21	render
+kind	function_result	21	any
 field	function_result	u32	code
 field	function_result	u32	reserved
 field	function_result	span	call_id
@@ -293,3 +293,9 @@ kind	surface_metadata	22	protocol
 field	surface_metadata	index:surface	surface
 field	surface_metadata	u32	reserved
 field	surface_metadata	span	metadata
+
+kind	agent_call	23	render
+field	agent_call	index:surface	surface
+field	agent_call	u32	reserved
+field	agent_call	span	call_id
+field	agent_call	span	program

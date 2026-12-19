@@ -62,6 +62,12 @@ c_test(
     deps = [":protocol", "//records:records"],
 )
 
+c_test(
+    name = "agent_test",
+    srcs = ["tests/agent_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
+    deps = [":protocol", "//records:records"],
+)
+
 c_fuzz(
     name = "protocol_fuzz",
     srcs = ["tests/protocol_fuzz.c", "tests/harness.c", "tests/describe.c", "tests/walk.c"],

@@ -38,6 +38,8 @@ uint32_t runner_fail_node(const char *text, uint32_t node);
 
 bool runner_open(const ConformanceCase *test_case);
 bool runner_feed(const char *message);
+void runner_drain(void);
+uint32_t runner_rpc_case(const ConformanceCase *test_case);
 uint32_t runner_match_error(const ConformanceError *expected);
 uint32_t runner_match_data_error(const ConformanceError *expected, const char *pointer);
 uint32_t runner_match_surface(const ConformanceSurface *surface);

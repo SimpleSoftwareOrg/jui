@@ -34,8 +34,8 @@ static void sample_stream_walks_clean(ctest_t *test) {
     WalkCounts counts = {0, 0, 0, 0};
     CHECK(test, used > 0);
     CHECK(test, walk_records(stream_bytes(), used, &counts));
-    CHECK_EQ_U64(test, counts.records, 16);
-    CHECK_EQ_U64(test, counts.programs, 5);
+    CHECK_EQ_U64(test, counts.records, 17);
+    CHECK_EQ_U64(test, counts.programs, 6);
     CHECK_EQ_U64(test, counts.children, 3);
 }
 

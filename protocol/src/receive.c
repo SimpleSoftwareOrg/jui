@@ -3,8 +3,6 @@
 
 #include "protocol/src/internal.h"
 
-enum { receive_ok = 0, receive_blocked = 1, receive_bad = 2 };
-
 static uint32_t receive_status(bool written, bool valid) {
     if (!valid) {
         return receive_bad;
@@ -27,6 +25,9 @@ static bool answer(Protocol *protocol, const uint8_t *record, uint32_t kind, boo
 }
 
 static uint32_t receive_one(Protocol *protocol, const uint8_t *record, uint32_t kind) {
+    if (kind == records_kind_agent_call) {
+        return agent_receive(protocol, record);
+    }
     if (kind == records_kind_hello) {
         RecordsHello hello;
         memcpy(&hello, record, sizeof hello);
@@ -49,7 +50,7 @@ uint32_t protocol_receive(Protocol *protocol, const uint8_t *records, uint32_t l
         uint32_t size = records_check(records + place, length - place);
         uint32_t status = size == 0 ? receive_bad : receive_one(protocol, records + place, receive_kind(records + place));
         bool empty = protocol->json.used == protocol->json.drained;
-        if (status == receive_blocked && !empty) {
+        if (status == receive_wait || (status == receive_blocked && !empty)) {
             return place;
         }
         if (status == receive_bad) {

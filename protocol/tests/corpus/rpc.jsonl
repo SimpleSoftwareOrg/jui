@@ -4,3 +4,6 @@
 {"version":"1.0","callRendererFunction":{"functionCallId":"c3","surfaceId":"gone","callFunction":{"@call":"not","args":{"value":true},"catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}}
 [{"version":"1.0","deleteSurface":{"surfaceId":"s"}},7,{"version":"1.0","callRendererFunction":{"functionCallId":"c4","callFunction":5}}]
 {"messages":[{"version":"1.0","createSurface":{"surfaceId":"t","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}},[1,{}]]}
+{"version":"1.0","agentFunctionResponse":{"functionCallId":"a1","value":{"@call":"x","list":[1,{"@path":"/p"}]}}}
+{"version":"1.0","agentFunctionResponse":{"functionCallId":"a2","error":{"code":"UNKNOWN_FUNCTION","message":"no such function"}}}
+{"version":"1.0","agentFunctionResponse":{"functionCallId":"a3","value":1,"error":{"code":"EXECUTION_ERROR","message":"both"}}}

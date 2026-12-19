@@ -111,12 +111,26 @@ void json_commit(Protocol *protocol, const ProtocolWriter *writer) {
     protocol->json.used += writer->failed ? 0 : writer->used;
 }
 
+static void write_error_line(ProtocolWriter *writer, const ProtocolError *error) {
+    write_error_fields(writer, error);
+    writer_member(writer, "message", false);
+    writer_string(writer, error->message.bytes, error->message.length);
+    writer_text(writer, "}}");
+}
+
 bool json_error_text(Protocol *protocol, const ProtocolError *error) {
     ProtocolWriter writer = json_writer(protocol);
-    write_error_fields(&writer, error);
-    writer_member(&writer, "message", false);
-    writer_string(&writer, error->message.bytes, error->message.length);
-    writer_text(&writer, "}}\n");
+    write_error_line(&writer, error);
+    writer_text(&writer, "\n");
+    json_commit(protocol, &writer);
+    return !writer.failed;
+}
+
+bool json_error_synced(Protocol *protocol, const ProtocolError *error) {
+    ProtocolWriter writer = json_writer(protocol);
+    line_open(&writer, protocol);
+    write_error_line(&writer, error);
+    line_close(&writer, protocol);
     json_commit(protocol, &writer);
     return !writer.failed;
 }

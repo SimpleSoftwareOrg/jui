@@ -166,6 +166,16 @@ static void call_records(RecordsWriter *writer) {
     records_writer_finish(writer);
 }
 
+static void agent_record(RecordsWriter *writer) {
+    RecordsAgentCall *call = records_writer_start(writer, records_kind_agent_call, 0);
+    if (call != NULL) {
+        call->surface = 3;
+        call->call_id = tail_text(writer, "agent-1");
+        call->program = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, false));
+    }
+    records_writer_finish(writer);
+}
+
 uint32_t sample_stream(uint8_t *buffer, uint32_t capacity) {
     RecordsWriter writer;
     records_writer_open(&writer, buffer, capacity, 1);
@@ -175,6 +185,7 @@ uint32_t sample_stream(uint8_t *buffer, uint32_t capacity) {
     data_records(&writer);
     action_records(&writer);
     call_records(&writer);
+    agent_record(&writer);
     input_records(&writer);
     return writer.failed ? 0 : writer.used;
 }

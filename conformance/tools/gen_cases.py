@@ -47,7 +47,7 @@ SUITES = [
     "url_security_policy",
 ]
 
-SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model"}
+SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc"}
 EVALUATION_SUITES = {"expressions", "functions", "index_function"}
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata"}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
@@ -57,6 +57,25 @@ DATA_OPS = {"get": "data_op_get", "set": "data_op_set", "delete": "data_op_delet
             "mutate_input": "data_op_mutate_input"}
 EXPECT_TYPES = {None: "data_type_any", "list": "data_type_list", "object": "data_type_object", "map": "data_type_object"}
 DATA_SURFACE = "data-model"
+RPC_VALUES = {"playMedia": {"playing": True, "timestamp": 0}, "openExternalUrl": {"opened": True}, "syncState": None,
+              "agentSecret": "AGENT_OK", "secretRendererOnly": "SECRET"}
+RPC_FAILURES = {"failingFunction": "An error occurred during function execution."}
+RPC_TEMPLATES = {"renderTemplate": "renderTemplate parses its string argument as a formatString template only when it runs, so the "
+                                     "nested ${...} calls are checked during function evaluation (core lane)"}
+RPC_REASONS = {
+    "timeoutMs": "the specification defines no timeout for callAgentFunction; the protocol keeps a call pending until an answer, "
+                 "a deleteSurface or a close",
+    "outboundListener": "NO_LISTENER is a transport condition: the protocol always writes callAgentFunction to its JSON outbox",
+    "uiBindingScenario": "a bound FunctionCall is evaluated by the core, which then sends agent_call records (core lane)",
+    "uiActionFallbackScenario": "an action pipeline is evaluated by the core, which then sends agent_call records (core lane)",
+}
+NOT_IMPLEMENTED_ACTIONS = {
+    "route_agent_function": "route_agent_function evaluates FunctionCalls (bindings, check rules, actions, local functions, "
+                            "sharing and caching) in the core, which then sends agent_call records (core lane)",
+    "agent_to_renderer_schema": "agent_to_renderer_schema compares schemas generated from an SDK's models; JUI has no such models",
+}
+OPS = {"null": "records_op_null", "true": "records_op_true", "false": "records_op_false", "number": "records_op_number",
+       "string": "records_op_string", "list": "records_op_list", "object": "records_op_object"}
 LITERAL_CAP = 4000
 
 
@@ -340,12 +359,132 @@ def build_data_model_case(case, record, catalogs):
     return record
 
 
+def value_ops(value, ops):
+    if value is None or isinstance(value, bool):
+        ops.append((OPS["null" if value is None else ("true" if value else "false")], None, 0, 0))
+    elif isinstance(value, (int, float)):
+        ops.append((OPS["number"], None, value, 0))
+    elif isinstance(value, str):
+        ops.append((OPS["string"], value, 0, 0))
+    elif isinstance(value, list):
+        for item in value:
+            value_ops(item, ops)
+        ops.append((OPS["list"], None, 0, len(value)))
+    else:
+        for key, item in value.items():
+            ops.append((OPS["string"], key, 0, 0))
+            value_ops(item, ops)
+        ops.append((OPS["object"], None, 0, len(value)))
+    return ops
+
+
+def computed(value):
+    text = to_json(value)
+    return "@path" in text or "@call" in text or "${" in text
+
+
+def rpc_primary(case, message, outbound):
+    args = case["args"]
+    call = ((message or {}).get("callRendererFunction") or {}).get("callFunction") or {}
+    response = ((case.get("expect") or {}).get("response") or {}).get("rendererFunctionResponse") or {}
+    named = call.get("catalogId") if "Catalog not found" not in ((response.get("error") or {}).get("message") or "") else None
+    version = normalize_version(args.get("catalogVersion") or (case.get("catalog") or {}).get("protocolVersion")) or "1.0"
+    return args.get("catalogId") or named or ((outbound or {}).get("callFunction") or {}).get("catalogId") or "basic", version
+
+
+def rpc_catalogs(case, catalogs, primary, version):
+    groups = {primary: {}}
+    for name, meta in (case["args"].get("functionMetadata") or {}).items():
+        schema = meta.get("schema") or meta.get("parameters") or {"type": "object"}
+        entry = {"allowedCallers": meta.get("allowedCallers", "rendererOrAgent"), "properties": {"args": schema}}
+        groups.setdefault(meta.get("catalogId") or primary, {})[name] = entry
+    groups.setdefault("basic", {})
+    found = []
+    for catalog_id, functions in groups.items():
+        basic = catalogs.basic_document.get("functions") or {} if catalog_id == "basic" else {}
+        document = {**catalogs.basic_document, "catalogId": catalog_id, "components": [], "functions": {**basic, **functions}}
+        found.append({"id": catalog_id, "version": version, "document": document})
+    return found
+
+
+def rpc_setup(case, primary, outbound):
+    args = case["args"]
+    surface = args.get("surfaceId") or (outbound or {}).get("surfaceId")
+    if not isinstance(surface, str):
+        return []
+    body = {"surfaceId": surface, "catalogId": primary}
+    if isinstance(args.get("dataModel"), dict):
+        body["dataModel"] = args["dataModel"]
+    return [to_json({"version": "1.0", "createSurface": body})]
+
+
+def rpc_inbound(case, message):
+    expect = case.get("expect") or {}
+    response = expect.get("response")
+    body = (response or {}).get("rendererFunctionResponse") or {}
+    call = (message.get("callRendererFunction") or {}).get("callFunction") or {}
+    name = call.get("@call")
+    if name in RPC_TEMPLATES:
+        return None, RPC_TEMPLATES[name]
+    if case.get("expectError") or "error" in expect:
+        return {"error": expected_error(case.get("expectError") or expect["error"])}, None
+    if "error" in body and name not in RPC_FAILURES:
+        return {"error": {"category": None, "code": body["error"].get("code"), "surface_id": None, "path": None,
+                          "function_call_id": body.get("functionCallId")}}, None
+    if response is None:
+        return {"error": None}, None
+    if computed(call.get("args")) or name not in RPC_VALUES and name not in RPC_FAILURES:
+        return None, "the answer needs function evaluation of the call's arguments (core lane)"
+    return {"rpc": {"message": to_json(message), "mock": value_ops(RPC_VALUES.get(name), []) if name in RPC_VALUES else [],
+                    "mock_error": RPC_FAILURES.get(name), "response": to_json(response)}}, None
+
+
+def rpc_outbound(case, outbound, primary):
+    args = case["args"]
+    call = outbound.get("callFunction") or {}
+    expected = {"surfaceId": outbound["surfaceId"], "functionCallId": outbound["functionCallId"],
+                "callFunction": {"@call": call.get("@call"), "catalogId": primary, "args": call.get("args") or {}}}
+    after = args.get("afterCall")
+    late = args.get("lateInboundResponse")
+    return {"rpc": {"call_id": outbound["functionCallId"], "call": value_ops(call.get("args") or {}, []), "function": call.get("@call"),
+                    "outbound": to_json({"version": "1.0", "callAgentFunction": expected}), "second": "secondOutboundCall" in args,
+                    "after": {None: "rpc_after_none", "cancel": "rpc_after_cancel", "dispose": "rpc_after_dispose"}[after],
+                    "cancel": to_json({"version": "1.0", "deleteSurface": {"surfaceId": outbound["surfaceId"]}}),
+                    "inbound": to_json(late or args["inboundResponse"]) if late or "inboundResponse" in args else None,
+                    "result": to_json((case.get("expect") or {}).get("result")), "late": late is not None}}
+
+
+def build_rpc_case(case, record, catalogs):
+    args = case.get("args") or {}
+    reasons = [RPC_REASONS[key] for key in RPC_REASONS if key in args or key in (args.get("outboundCall") or {})]
+    if reasons:
+        record.update(status="notimpl", reason=reasons[0])
+        return record
+    message, outbound = args.get("message"), args.get("outboundCall")
+    primary, version = rpc_primary(case, message, outbound)
+    built, reason = (rpc_outbound(case, outbound, primary), None) if outbound else rpc_inbound(case, message)
+    if reason:
+        record.update(status="notimpl", reason=reason)
+        return record
+    setup = rpc_setup(case, primary, outbound)
+    record.update(catalogs=rpc_catalogs(case, catalogs, primary, version), strict=True)
+    if "rpc" in built:
+        record.update(action="rpc", rpc=built["rpc"], steps=[{"messages": setup, "error": None, "surfaces": [], "allowed": -1}])
+        return record
+    step = {"messages": setup + [to_json(message)], "error": built["error"], "surfaces": [], "allowed": -1}
+    record.update(steps=[step])
+    return record
+
+
 def build_case(suite, case, catalogs):
     action = case.get("action")
     version = case_version(case)
     record = {"suite": suite, "name": case.get("name"), "action": action, "status": "run", "reason": None}
     if version not in (None, "1.0") and action != "data_model":
         record.update(status="skip", reason=f"protocol version {version}")
+        return record
+    if action in NOT_IMPLEMENTED_ACTIONS:
+        record.update(status="notimpl", reason=NOT_IMPLEMENTED_ACTIONS[action])
         return record
     if action not in SUPPORTED_ACTIONS:
         record.update(status="notimpl", reason=f"action {action}")
@@ -357,6 +496,8 @@ def build_case(suite, case, catalogs):
         return build_capabilities_case(case, record, catalogs)
     if action == "get_renderer_data_model":
         return build_data_model_case(case, record, catalogs)
+    if action == "handle_rpc":
+        return build_rpc_case(case, record, catalogs)
     if action == "data_model":
         steps, reason = build_data_case(case)
         record.update(initial=initial_message(case.get("initial")), watch=case.get("watch") or [])
@@ -486,10 +627,32 @@ class Emitter:
         self.lines.append(f"static const ConformanceDataStep {name}[] = {{{', '.join(entries)}}};")
         return name
 
+    def ops(self, ops):
+        if not ops:
+            return "NULL"
+        name = self.name("ops")
+        body = ", ".join(f"{{{code}, {self.text(text)}, {float(number)!r}, {count}}}" for code, text, number, count in ops)
+        self.lines.append(f"static const ConformanceOp {name}[] = {{{body}}};")
+        return name
+
+    def rpc(self, rpc):
+        if rpc is None:
+            return "NULL"
+        name = self.name("rpc")
+        mock = f"{{{self.ops(rpc.get('mock'))}, {len(rpc.get('mock') or [])}, NULL}}"
+        call = f"{{{self.ops(rpc.get('call'))}, {len(rpc.get('call') or [])}, {self.text(rpc.get('function'))}}}"
+        self.lines.append(
+            f"static const ConformanceRpc {name} = {{{self.text(rpc.get('message'))}, {mock}, {self.text(rpc.get('mock_error'))}, "
+            f"{self.text(rpc.get('response'))}, {self.text(rpc.get('call_id'))}, {call}, {self.text(rpc.get('outbound'))}, "
+            f"{'true' if rpc.get('second') else 'false'}, {rpc.get('after', 'rpc_after_none')}, {self.text(rpc.get('cancel'))}, "
+            f"{self.text(rpc.get('inbound'))}, {self.text(rpc.get('result'))}, {'true' if rpc.get('late') else 'false'}}};"
+        )
+        return "&" + name
+
     def case(self, record):
         status = {"run": "case_run", "skip": "case_skipped", "notimpl": "case_not_implemented"}[record["status"]]
         actions = {"data_model": "action_data", "get_renderer_capabilities": "action_capabilities",
-                   "get_renderer_data_model": "action_renderer_data_model"}
+                   "get_renderer_data_model": "action_renderer_data_model", "rpc": "action_rpc"}
         action = actions.get(record["action"], "action_messages")
         catalogs, catalog_count, steps, data_steps, step_count, watch, watch_count = "NULL", 0, "NULL", "NULL", 0, "NULL", 0
         initial = "NULL"
@@ -507,10 +670,12 @@ class Emitter:
             catalog_count = len(record["catalogs"])
             steps = self.message_steps(record["steps"])
             step_count = len(record["steps"])
+        rpc = self.rpc(record.get("rpc")) if record["status"] == "run" else "NULL"
         return (
             f"{{{c_string(record['suite'])}, {c_string(record['name'])}, {action}, {status}, {c_string(record['reason'])}, "
             f"{'true' if record.get('strict', False) else 'false'}, {catalogs}, {catalog_count}, {steps}, {data_steps}, "
-            f"{step_count}, {initial}, {watch}, {watch_count}, {self.text(record.get('expected'))}, {c_string(record.get('version'))}}}"
+            f"{step_count}, {initial}, {watch}, {watch_count}, {self.text(record.get('expected'))}, {c_string(record.get('version'))}, "
+            f"{rpc}}}"
         )
 
 
