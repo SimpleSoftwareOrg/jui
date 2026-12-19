@@ -1,4 +1,4 @@
-{"scenario": {"title": "Keyboard reach, table: each sortable DataColumn header takes Tab and cycles its sort with Enter and Space; the DataPager takes Tab and turns pages with the arrow keys; Shift+Tab goes back", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Keyboard reach, table: each sortable DataColumn header takes Tab and cycles its sort with Enter and Space; the grid's rows take Tab and the arrow keys move the row cursor (drawn with the focus ring); the DataPager takes Tab and turns pages with the arrow keys; Shift+Tab goes back", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [480, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"name": "Cola", "price": 300}, {"name": "Beer", "price": 450}], "page": 0}}}
@@ -11,8 +11,12 @@
 {"key": " "}
 {"expect": {}}
 {"key": "Tab"}
+{"key": "ArrowDown"}
+{"expect": {"golden": "row"}}
+{"key": "Tab"}
 {"key": "ArrowRight"}
 {"expect": {"data": {"/page": 1}, "actions": [{"name": "page", "context": {"page": 1}}]}}
+{"key": ["Tab", "shift"]}
 {"key": ["Tab", "shift"]}
 {"key": ["Tab", "shift"]}
 {"key": "Enter"}

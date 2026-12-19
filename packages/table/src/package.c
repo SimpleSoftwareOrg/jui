@@ -1,7 +1,7 @@
 #include "parts.h"
 
 static const SdkComponent table_components[table_kind_count] = {
-    [table_data_grid] = {0, table_grid_measure, table_grid_paint, 0},
+    [table_data_grid] = {0, table_grid_measure, table_grid_paint, table_grid_event},
     [table_data_column] = {0, table_column_measure, table_column_paint, table_column_event},
     [table_data_pager] = {0, table_pager_measure, table_pager_paint, table_pager_event},
     [table_descriptions] = {0, table_details_measure, table_details_paint, 0},
@@ -40,4 +40,27 @@ void table_hide_from(SdkNode node, uint32_t first) {
 
 uint32_t table_row_height(void) {
     return sdk_token(sdk_token_control_height);
+}
+
+uint32_t table_states(SdkNode node) {
+    uint32_t states = sdk_hovered(node) != 0 ? sdk_variant_hover : 0;
+    states |= sdk_pressed(node) != 0 ? sdk_variant_pressed : 0;
+    return states | (sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0);
+}
+
+static uint32_t corner(uint32_t left, uint32_t top) {
+    return sdk_path_point(sdk_point(left * sdk_path_unit, top * sdk_path_unit));
+}
+
+void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour) {
+    uint32_t left = sdk_left(centre) > half ? sdk_left(centre) - half : 0;
+    uint32_t right = sdk_left(centre) + half;
+    uint32_t high = sdk_top(centre) > half / table_halves ? sdk_top(centre) - half / table_halves : 0;
+    uint32_t low = sdk_top(centre) + half / table_halves;
+    uint32_t first = corner(left, upward ? low : high);
+    (void)corner(right, upward ? low : high);
+    (void)corner(sdk_left(centre), upward ? high : low);
+    if (first != sdk_path_none) {
+        sdk_fill(first, table_triangle_corners, colour);
+    }
 }

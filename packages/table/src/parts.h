@@ -9,8 +9,6 @@ enum {
     table_hidden = 65535,
     table_check_column = 40,
     table_label_width = 120,
-    table_figure_scale = 2,
-    table_mark_parts = 8,
     table_sort_none = 0,
     table_sort_up = 1,
     table_sort_down = 2,
@@ -18,7 +16,8 @@ enum {
     table_filter_contains = 0,
     table_filter_equal = 1,
     table_filter_at_least = 2,
-    table_filter_at_most = 3
+    table_filter_at_most = 3,
+    table_triangle_corners = 3
 };
 
 uint32_t table_less(uint32_t first, uint32_t second);
@@ -29,9 +28,13 @@ void table_hide_from(SdkNode node, uint32_t first);
 uint32_t table_row_height(void);
 
 uint32_t table_row_count(SdkNode grid);
+uint32_t table_first_row(SdkNode grid);
+uint32_t table_cursor_row(SdkNode grid);
+uint32_t table_states(SdkNode node);
+void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour);
+uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument);
 void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point);
 void table_report_view(SdkNode grid, uint32_t first, uint32_t count);
-void table_draw_digits(SdkNode node, const uint8_t *digits, uint32_t length, SdkPoint point);
 void table_write_sort(SdkNode column, uint32_t state);
 
 SdkSize table_grid_measure(SdkNode node, SdkSize max);
