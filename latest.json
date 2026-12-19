@@ -1,14 +1,14 @@
 {
-  "commit": "65bfb920c86db11d7b889afd141f3d324bab94a7",
+  "commit": "db77bbd3c22a723a5d5f4bdc6df60615e433d757",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
       "owned_ram_bytes": 660401,
-      "file_bytes": 589896,
-      "stripped_bytes": 491440,
-      "gz_bytes": 249589,
-      "br_bytes": 208589,
+      "file_bytes": 592416,
+      "stripped_bytes": 493888,
+      "gz_bytes": 249976,
+      "br_bytes": 208578,
       "apk_bytes": 631061,
       "cpu_fallback_owned_ram_bytes": 983985
     },
@@ -113,7 +113,7 @@
       "artefact": "platform/linux/build.sh jui-linux, render side",
       "owned_ram_bytes": 919904,
       "cpu_fallback_owned_ram_bytes": 1968480,
-      "file_bytes": 629296
+      "file_bytes": 633392
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
@@ -178,10 +178,10 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/overlay:wasm",
       "owned_ram_bytes": 172,
-      "file_bytes": 9684,
-      "stripped_bytes": 8036,
-      "gz_bytes": 3293,
-      "br_bytes": 2961,
+      "file_bytes": 9956,
+      "stripped_bytes": 8286,
+      "gz_bytes": 3368,
+      "br_bytes": 3033,
       "window_bytes": 1024,
       "window_used_bytes": 432
     },
@@ -223,15 +223,15 @@
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:wasm",
-      "owned_ram_bytes": 889529,
-      "file_bytes": 1191286,
-      "stripped_bytes": 1177656,
-      "gz_bytes": 121874,
-      "br_bytes": 101194,
+      "owned_ram_bytes": 891969,
+      "file_bytes": 1193718,
+      "stripped_bytes": 1180088,
+      "gz_bytes": 122353,
+      "br_bytes": 101563,
       "linear_memory_bytes": 983040,
       "js_bytes": 37968,
       "js_gz_bytes": 15842,
-      "total_gz_bytes": 137716
+      "total_gz_bytes": 138195
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
