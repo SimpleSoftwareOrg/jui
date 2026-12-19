@@ -209,6 +209,15 @@ class Live {
     return this.session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
   }
 
+  async type(text) {
+    if ((await this.page('focus()')).textarea) return this.session.send('Input.insertText', { text });
+    for (const key of text) {
+      await this.session.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
+      await this.session.send('Input.dispatchKeyEvent', { type: 'keyUp', key });
+    }
+    return undefined;
+  }
+
   async ime({ phase, text = '', start = 0, end = 0 }) {
     if (phase !== 'preedit') return this.page(`inject(${JSON.stringify({ text: [textPhase[phase], start, end, text] })})`);
     const units = (bytes) => new TextDecoder().decode(new TextEncoder().encode(text).subarray(0, bytes)).length;
@@ -332,7 +341,7 @@ class Live {
     if (step.scroll) return this.mouse('mouseWheel', step.scroll[0], step.scroll[1], [], { button: 'none', deltaX: 0, deltaY: step.scroll[2] });
     if (step.tap !== undefined) return this.tap();
     if (step.key !== undefined) return this.key(step.key);
-    if (step.type !== undefined) return this.session.send('Input.insertText', { text: step.type });
+    if (step.type !== undefined) return this.type(step.type);
     if (step.ime) return this.ime(step.ime);
     if (step.preferences) return this.preferences(step.preferences);
     if (step.frame !== undefined) return undefined;
