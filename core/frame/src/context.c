@@ -36,12 +36,14 @@ static const uint8_t field_label[] = {'l', 'a', 'b', 'e', 'l'};
 static const uint8_t field_value[] = {'v', 'a', 'l', 'u', 'e'};
 static const uint8_t field_message[] = {'m', 'e', 's', 's', 'a', 'g', 'e'};
 static const uint8_t field_condition[] = {'c', 'o', 'n', 'd', 'i', 't', 'i', 'o', 'n'};
+static const uint8_t field_title[] = {'t', 'i', 't', 'l', 'e'};
 
 static JuiBytes field_key(uint32_t field) {
     switch (field) {
     case sdk_option_label: return (JuiBytes){field_label, sizeof field_label};
     case sdk_option_message: return (JuiBytes){field_message, sizeof field_message};
     case sdk_option_condition: return (JuiBytes){field_condition, sizeof field_condition};
+    case sdk_option_title: return (JuiBytes){field_title, sizeof field_title};
     default: return (JuiBytes){field_value, sizeof field_value};
     }
 }

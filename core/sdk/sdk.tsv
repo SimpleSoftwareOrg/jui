@@ -138,6 +138,7 @@ enum	sdk_option	label	0
 enum	sdk_option	value	1
 enum	sdk_option	message	2
 enum	sdk_option	condition	3
+enum	sdk_option	title	4
 enum	sdk_option	slot_mask	255
 enum	sdk_option	field_shift	8
 enum	sdk_option	field_mask	15

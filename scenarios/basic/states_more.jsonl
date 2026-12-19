@@ -1,0 +1,33 @@
+{"scenario": {"title": "Interaction states of Tabs, DateTimeInput and the Modal trigger (#124): at rest, hovered, pressed (held) and focused from the keyboard, in Ant and Material", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs", "day", "modal"]}, {"id": "tabs", "component": "Tabs", "tabs": [{"title": "Menu", "child": "menu"}, {"title": "Orders", "child": "orders"}]}, {"id": "menu", "component": "Text", "text": "Espresso, Americano"}, {"id": "orders", "component": "Text", "text": "No open orders"}, {"id": "day", "component": "DateTimeInput", "label": "Day", "enableDate": true, "value": {"@path": "/day"}}, {"id": "modal", "component": "Modal", "trigger": "more", "content": "details"}, {"id": "more", "component": "Text", "text": "Details"}, {"id": "details", "component": "Card", "child": "details_text"}, {"id": "details_text", "component": "Text", "text": "Open until 02:00"}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 270, 16]}
+{"expect": {"golden": "tabs-hover"}}
+{"pointer": ["down", 270, 16]}
+{"expect": {"golden": "tabs-pressed"}}
+{"pointer": ["cancel", 270, 16]}
+{"pointer": ["move", 1, 319]}
+{"pointer": ["move", 180, 106]}
+{"expect": {"golden": "day-hover"}}
+{"pointer": ["down", 180, 106]}
+{"expect": {"golden": "day-pressed"}}
+{"pointer": ["cancel", 180, 106]}
+{"pointer": ["move", 1, 319]}
+{"pointer": ["move", 20, 141]}
+{"expect": {"golden": "trigger-hover"}}
+{"pointer": ["down", 180, 300]}
+{"pointer": ["up", 180, 300]}
+{"pointer": ["move", 1, 319]}
+{"key": "Tab"}
+{"expect": {"golden": "tabs-focus"}}
+{"key": "ArrowLeft"}
+{"expect": {"golden": "tabs-focus-first"}}
+{"key": "Tab"}
+{"expect": {"golden": "day-focus"}}
+{"key": "Tab"}
+{"expect": {"golden": "trigger-focus"}}
+{"key": "Enter"}
+{"expect": {"golden": "open"}}
