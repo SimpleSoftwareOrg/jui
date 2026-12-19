@@ -74,7 +74,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_fill(first, count, colour)` | a closed polygon, even-odd, up to 32 points; two points fill the axis-aligned rectangle they span (a bar, a heat-map cell) |
 | | `sdk_area(first, count, baseline, colour)` | the area between a left-to-right line and the horizontal `baseline` (quarter pixels), in `colour` at the line's top fading to the alpha at `sdk_area_fade_shift` at the baseline (the colour's own alpha there: solid) |
 | | `sdk_arc(centre, radii, turns, colour)` | a sector or ring: `centre` in quarter pixels; `radii` = `sdk_point(outer, inner)` in quarter pixels (inner 0: a sector); `turns` = `sdk_point(start, sweep)` in `sdk_turn_whole` (4,096) per turn, clockwise from 3 o'clock; a sweep of a whole turn is a disc or ring |
-| | `sdk_layer(node)` | the rest of the node's paint and all of its subtree go on the overlay layer: drawn after every other draw of the frame and unclipped (tooltips, popovers) |
+| | `sdk_layer(node)` | the rest of the node's paint and all of its subtree go on the overlay layer: drawn after every other draw of the frame and unclipped. No package uses it today: Tooltip and Popover are `sdk_overlay` layers, and the chart tooltip draws with its chart so a modal's scrim covers it |
 | theme | `sdk_token(token)` | a theme token (`sdk_token_*`): sizes in pixels, colours as 0xRRGGBBAA |
 | focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
