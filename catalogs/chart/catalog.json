@@ -292,6 +292,7 @@
       ]
     }
   },
+  "functions": {},
   "$defs": {
     "Weight": {
       "type": "number",
@@ -347,6 +348,10 @@
       "discriminator": {
         "propertyName": "component"
       }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
     }
   }
 }
