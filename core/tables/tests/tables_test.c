@@ -192,7 +192,20 @@ static void surface_metadata_kept(ctest_t *test) {
     CHECK_EQ_U64(test, jui_surface_metadata(&tables, 2).length, 0);
 }
 
+static void every_slot_and_the_extra_fields(ctest_t *test) {
+    fresh();
+    uint32_t row = define(0, 3, 1);
+    CHECK(test, jui_field_count <= 32);
+    for (uint32_t field = 0; field < jui_field_count; field++) {
+        CHECK_EQ_U64(test, jui_component_set(&tables, row, field, string_program("value")), jui_tables_ok);
+    }
+    CHECK(test, jui_component_field(&tables, row, sdk_slot_count - 1).length > 0);
+    CHECK(test, jui_component_field(&tables, row, jui_field_accessibility).length > 0);
+    CHECK(test, jui_component_field(&tables, row, sdk_slot_weight).length > 0);
+}
+
 CTEST_SUITE("tables",
+            { "every_slot_and_the_extra_fields", every_slot_and_the_extra_fields },
             { "surface_rules", surface_rules },
             { "fields_set_and_redefine", fields_set_and_redefine },
             { "cap_and_cap_plus_one", cap_and_cap_plus_one },

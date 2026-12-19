@@ -31,7 +31,7 @@ from the core instead of carrying its own tree, data, layout, text, drawing, the
 ## Node handles and property slots
 
 A node (`SdkNode`) is a node of the current frame's layout tree: a component, or one instance of a List template. `sdk_node_none`
-means no node. A component's properties sit in up to `sdk_slot_count` (8) slots whose meaning the component's catalog fixes (Basic's
+means no node. A component's properties sit in up to `sdk_slot_count` (16) slots, 0 to 6 and 8 to 15, whose meaning the component's catalog fixes (Basic's
 in `core/components/basic`); `sdk_slot_weight` (7) is the A2UI `weight` of every component. A slot holds an expression (a literal, a
 data binding or a function call); the core evaluates it against the node's data context when a package reads it.
 
