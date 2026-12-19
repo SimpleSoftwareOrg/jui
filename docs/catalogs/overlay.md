@@ -46,25 +46,18 @@ The package uses the overlay SDK of core #196; nothing is stubbed (`sdk_next.c` 
 |---|---|
 | `Dialog`, `Sheet` | in `constrain` an open one lifts itself to the modal layer (`sdk_overlay(node, sdk_overlay_modal)`) and makes itself a trapping focus scope (`sdk_focus_scope(node, 1)`); a closed one hides its children. It is out of the page flow, gets the viewport, centres its card (Dialog, at most 480 px and a card padding from each edge) or docks its panel to the bottom or end edge (Sheet). Escape (`sdk_key_escape`, also the back button) and `sdk_event_dismiss` (a press on the scrim) write `open` false; a `persistent` Dialog takes both and stays. When it closes the core gives the focus back to the target that had it |
 | `Popover` | its own target over the anchor's box: a press, Enter or Space on it (or on an anchor that does not use them: they bubble) toggles `open`; open, it lifts its content (child 1) to the anchored layer (`sdk_overlay(sdk_child(node, 1), sdk_overlay_anchored)`), places it next to the anchor and makes it a focus scope. Escape and `dismiss` (a press outside) close it. The content brings its own surface (a Basic `Card`) |
-| `Menu`, `ContextMenu` | items stay in the page (below); the trigger is the node's own target over the anchor: a press, Enter, Space or ArrowDown opens a Menu, `sdk_event_context` (right press, long press, the menu key, Shift+F10) opens a ContextMenu at the point; the first item becomes a focus scope (the focus moves to it and back to the opener when the menu closes); ArrowDown and ArrowUp move the focus between the MenuItems with `sdk_focus_move` (Dividers skipped, wrapping at both ends), Home and End to the first and last; a MenuItem's `shortcut` text is its `sdk_shortcut` while its menu is open; Escape bubbles from an item to its menu and closes it; a MenuItem that is chosen sends its action and closes its menu through `sdk_parent`; the menu closes when the focus leaves it (a press outside, Tab away) |
+| `Menu`, `ContextMenu` | open, the items (children 1…) are lifted to the anchored layer as one overlay (`sdk_overlay_children`) over their panel (`sdk_overlay_box`), so they float above later siblings and outside the page's clips; the trigger is the node's own target over the anchor: a press, Enter, Space or ArrowDown opens a Menu, `sdk_event_context` (right press, long press, the menu key, Shift+F10) opens a ContextMenu at the point; the first item becomes a focus scope (the focus moves to it and back to the opener when the menu closes); ArrowDown and ArrowUp move the focus between the MenuItems with `sdk_focus_move` (Dividers skipped, wrapping at both ends), Home and End to the first and last; a MenuItem's `shortcut` text is its `sdk_shortcut` while its menu is open; Escape bubbles from an item to its menu and closes it; a MenuItem that is chosen sends its action and closes its menu through `sdk_parent`; a press outside closes it (`sdk_event_dismiss`) |
 | `Tooltip` | the tip shows while the anchor is hovered or has keyboard focus, above, below, at the start or the end; `sdk_a11y_description(node, text)` |
 | `Toast` | lifts itself to the toast layer at the bottom centre of the viewport; `duration` runs on the frame clock (`sdk_now_ms`, a wake-up with `sdk_wake_after`) and restarts while the toast is hovered or focused; then it writes `open` false. `dismiss` (the stack is full) closes it; Escape is left to the overlays below. An error toast draws its icon in `sdk_style_error` and is an assertive live region, the others polite |
 | `MenuItem` | a destructive item draws its label and icon in `sdk_style_error` |
 
-**Menus and the overlay stack.** One `sdk_overlay` call lifts one node's subtree, and Menu and ContextMenu have no single node that
-holds their items: the anchor is child 0 and the items are children 1 to n. Lifting the menu node would take the anchor out of the page
-flow; lifting each item would spend one of the frame's 8 overlay slots per item (a ninth item is refused). So the items stay in the
-page: their panel is drawn next to the anchor outside the node's box, under page content painted later and inside the page's clips,
-and a press outside is noticed as the focus leaving the menu rather than as `sdk_event_dismiss`. The SDK addition that fixes this
-(core lane):
+**Menus and the overlay stack.** A menu's anchor is child 0 and its items are children 1 to n. An open Menu or ContextMenu lifts the
+items as one overlay with `sdk_overlay_children(node, 1, sdk_overlay_anchored)` in `constrain` (one stack entry and one slot of the
+cap, however many items), places them next to the anchor (at the pointer for a ContextMenu) and draws their panel with
+`sdk_overlay_box`, so the panel and items paint above the page, unclipped, and a press on the panel between items reaches nothing
+beneath. A press outside sends `sdk_event_dismiss` to the menu, which closes it.
 
-| Addition | What |
-|---|---|
-| `sdk_overlay_children(node, first, layer)` | lift children `first`… of `node` as one overlay: one stack entry and one slot of the cap, ordered, hit-tested, dismissed (`sdk_event_dismiss` to `node`) and announced as one; `node` places them with `sdk_place` as today |
-| a draw of the caller in that layer | the panel box behind the lifted children (Menu, ContextMenu, and a Popover whose content has no surface of its own) and a Tooltip's tip, e.g. `sdk_overlay_box(node, point, size, box)` drawn under the node's lifted overlay |
-
-Also missing, without a workaround in the package: moving the focus from a package (`sdk_focus_move(node)`: ArrowUp/Down, Home and
-End between items), flipping a panel that has no room (the viewport size in `constrain`/`paint` of a node that is not lifted), and the
+Also missing, without a workaround in the package: flipping a panel that has no room (the viewport size in `constrain`/`paint` of a node that is not lifted), and the
 anchor's own description (`sdk_a11y_description` describes the Tooltip node, not its anchor). A Basic `Button` anchor uses its presses
 and Enter, so they do not reach a Popover or Menu around it: an anchor is a Text, an Icon or a Row; a Button anchor sends its own action.
 `duration` reads 0 when absent (the schema's default is 4000), so an absent duration keeps the toast.
@@ -93,4 +86,3 @@ Gaps it shows:
 
 - When a ContextMenu closes, the focus does not go back to its target.
 - The Popover and Menu anchors draw no focus ring.
-- Menus stay in the page (no `sdk_overlay_children`), so their items can sit under later siblings.
