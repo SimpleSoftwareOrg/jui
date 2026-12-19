@@ -15,20 +15,25 @@ static uint32_t label_slot(SdkNode node) {
     return is_date(node) ? jui_basic_date_label : jui_basic_field_label;
 }
 
+static uint32_t disabled_slot(SdkNode node) {
+    return is_date(node) ? jui_basic_date_disabled : jui_basic_field_disabled;
+}
+
 static bool obscured(SdkNode node) {
     return !is_date(node) && sdk_number(node, jui_basic_field_variant) == jui_basic_field_obscured;
 }
 
 static uint32_t editor_flags(SdkNode node) {
+    uint32_t off = sdk_disabled(node) != 0 ? sdk_editor_disabled : 0;
     if (is_date(node)) {
-        return 0;
+        return off;
     }
     uint32_t masked = obscured(node) ? sdk_editor_masked : 0;
     uint32_t number = sdk_number(node, jui_basic_field_variant) == jui_basic_field_number ? sdk_editor_number : 0;
     uint32_t locked = sdk_number(node, jui_basic_field_read_only) != 0 ? sdk_editor_read_only : 0;
     int32_t limit = sdk_number(node, jui_basic_field_max_length);
     uint32_t most = limit > 0 && limit < basic_field_limit_cap ? (uint32_t)limit : 0;
-    return masked | number | locked | most << sdk_editor_limit_shift;
+    return off | masked | number | locked | most << sdk_editor_limit_shift;
 }
 
 static uint32_t label_height(SdkNode node) {
@@ -87,6 +92,7 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint field = sdk_point(sdk_left(point), sdk_top(point) + above);
     SdkSize box = sdk_size(sdk_width(size), sdk_token(sdk_token_control_height));
     bool focused = sdk_focused(node) != 0;
+    basic_disable(node, disabled_slot(node));
     if (above > 0) {
         sdk_text_draw(node, label_slot(node), point, sdk_style_caption | sdk_text_one_line);
     }
