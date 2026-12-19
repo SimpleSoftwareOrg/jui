@@ -146,7 +146,8 @@ whole snapshot always (and only that way when the ring has dropped its oldest en
 
 - A2UI to records is the JavaScript compiler above until the protocol binary (#94) exists; then the runner feeds the JSON lines to it.
   It knows only `${/path}` templates in `formatString`.
-- Only the comfortable density is in the matrix of goldens; compact and touch are measured by the host but have no goldens yet.
+- A scenario without `matrix` runs in the comfortable density of every theme and mode; one that names an entry of another density
+  (`material-light-compact`) runs there too, with goldens of that density (`scenarios/basic/theme_family.jsonl`).
 
 ## The demo agent
 
