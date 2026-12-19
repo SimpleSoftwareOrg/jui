@@ -1,5 +1,5 @@
 {
-  "commit": "1eabfbae94451fd7030aa3d1872220291f4f9735",
+  "commit": "69b1343731d143046bb831d885fa8ae43a99d8be",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -37,16 +37,27 @@
       "roboto_medium_latin_cyrillic_br_bytes": 34695,
       "roboto_regular_latin_cyrillic_br_bytes": 33686
     },
+    "package_form": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/form:wasm",
+      "owned_ram_bytes": 221,
+      "file_bytes": 9405,
+      "stripped_bytes": 8113,
+      "gz_bytes": 3623,
+      "br_bytes": 3280,
+      "window_bytes": 4096,
+      "window_used_bytes": 1232
+    },
     "package_nav": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/nav:wasm",
-      "owned_ram_bytes": 144,
-      "file_bytes": 4389,
-      "stripped_bytes": 3617,
-      "gz_bytes": 1634,
-      "br_bytes": 1489,
+      "owned_ram_bytes": 234,
+      "file_bytes": 5690,
+      "stripped_bytes": 4614,
+      "gz_bytes": 2075,
+      "br_bytes": 1861,
       "window_bytes": 4096,
-      "window_used_bytes": 1168
+      "window_used_bytes": 1264
     },
     "package_overlay": {
       "platform": "toolchains//:wasm32_release",
@@ -54,7 +65,7 @@
       "owned_ram_bytes": 172,
       "file_bytes": 6303,
       "stripped_bytes": 5090,
-      "gz_bytes": 2186,
+      "gz_bytes": 2185,
       "br_bytes": 1979,
       "window_bytes": 4096,
       "window_used_bytes": 1200
@@ -66,7 +77,7 @@
       "file_bytes": 7013,
       "stripped_bytes": 6045,
       "gz_bytes": 2699,
-      "br_bytes": 2430,
+      "br_bytes": 2429,
       "window_bytes": 4096,
       "window_used_bytes": 1168
     },
@@ -89,12 +100,12 @@
       "owned_ram_bytes": 897356,
       "file_bytes": 1083283,
       "stripped_bytes": 1074024,
-      "gz_bytes": 77212,
-      "br_bytes": 65178,
+      "gz_bytes": 77215,
+      "br_bytes": 65054,
       "linear_memory_bytes": 1048576,
       "js_bytes": 34150,
       "js_gz_bytes": 15402,
-      "total_gz_bytes": 92614
+      "total_gz_bytes": 92617
     },
     "x86_64": {
       "platform": "toolchains//:linux_release",
@@ -102,7 +113,7 @@
       "owned_ram_bytes": 881543,
       "file_bytes": 20644,
       "stripped_bytes": 19740,
-      "gz_bytes": 5275,
+      "gz_bytes": 5277,
       "br_bytes": 4777,
       "cpu_fallback_owned_ram_bytes": 1276928
     }
