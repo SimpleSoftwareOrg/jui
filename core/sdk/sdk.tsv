@@ -329,3 +329,12 @@ enum	sdk_history	can_redo	2
 fn	uint32_t	sdk_undo	SdkNode node
 fn	uint32_t	sdk_redo	SdkNode node
 fn	uint32_t	sdk_history	SdkNode node
+enum	sdk_selection	multiple	1
+enum	sdk_select	only	1
+enum	sdk_select	toggle	2
+enum	sdk_select	range	3
+enum	sdk_select	all	4
+enum	sdk_select	none	5
+fn	void	sdk_selection	SdkNode node, uint32_t slot, uint32_t flags
+fn	uint32_t	sdk_selected	SdkNode node, uint32_t item
+fn	uint32_t	sdk_select	SdkNode node, uint32_t item, uint32_t how

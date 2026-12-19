@@ -6,6 +6,7 @@ c_library(
         "src/apply.c",
         "src/build.c",
         "src/catalogs.c",
+        "src/collection.c",
         "src/convert.c",
         "src/input.c",
         "src/overlay.c",
@@ -31,6 +32,19 @@ c_test(
     srcs = [
         "tests/engine_test.c",
         "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "selection_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/selection_test.c",
     ],
     deps = [
         ":engine",

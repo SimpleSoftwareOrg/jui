@@ -98,6 +98,9 @@ window_module(
         "sdk_undo",
         "sdk_redo",
         "sdk_history",
+        "sdk_selection",
+        "sdk_selected",
+        "sdk_select",
     ],
     visibility = ["PUBLIC"],
 )

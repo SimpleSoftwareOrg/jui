@@ -101,7 +101,27 @@ uint32_t parts_kind_named(JuiBytes name) {
     return jui_basic_kind_count;
 }
 
+static const char *const selection_modes[] = {"single", "multiple"};
+
+static const JuiBasicProperty list_extensions[] = {
+    {"juiSelection", parts_list_selection, 0, 0},
+    {"juiSelectionMode", parts_list_selection_mode, selection_modes, sizeof selection_modes / sizeof selection_modes[0]},
+};
+
+static const JuiBasicProperty *extension_property(uint32_t kind, JuiBytes key) {
+    for (uint32_t i = 0; kind == jui_basic_list && i < sizeof list_extensions / sizeof list_extensions[0]; i++) {
+        if (named(key, list_extensions[i].name)) {
+            return &list_extensions[i];
+        }
+    }
+    return 0;
+}
+
 static const JuiBasicProperty *parts_property(uint32_t kind, JuiBytes key) {
+    const JuiBasicProperty *extension = extension_property(kind, key);
+    if (extension != 0) {
+        return extension;
+    }
     const JuiBasicType *type = kind < jui_basic_kind_count ? &jui_basic_types[kind] : 0;
     for (uint32_t i = 0; type != 0 && i < type->property_count; i++) {
         if (named(key, type->properties[i].name)) {
