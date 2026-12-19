@@ -116,8 +116,9 @@ async function main() {
     check(`all ${result.frames.length} frame digests equal the native runner's`, result.frames.length > 0 && wrong.length === 0, JSON.stringify(wrong.slice(0, 3)));
     check(`the last frame on ${backend} matches the CPU golden within ${imageLimit}`, result.image.largest <= imageLimit, JSON.stringify(result.image));
     console.log(`core (${backend}): ${result.frames.length} frames, ${result.rounds} glyph rounds, image ${JSON.stringify(result.image)}`);
-    const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
-    check('no console warning or error', lines.length === 0, lines.join(' | '));
+    const readback = (line) => line.includes('GL Driver Message (OpenGL, Performance') && line.includes('ReadPixels');
+    const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !readback(line));
+    check('no console warning or error (the driver\'s hint on the test\'s own pixel read aside)', lines.length === 0, lines.join(' | '));
   } finally {
     chrome.kill('SIGTERM');
     server.close();
