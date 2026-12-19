@@ -49,7 +49,8 @@ SUITES = [
 ]
 
 SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
-                     "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive"}
+                     "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive",
+                     "evaluate_function"}
 EVALUATION_SUITES = {"expressions", "functions", "index_function"}
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata"}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
@@ -72,9 +73,24 @@ RPC_REASONS = {
     "uiActionFallbackScenario": "an action pipeline is evaluated by the core, which then sends agent_call records (core lane)",
 }
 NOT_IMPLEMENTED_ACTIONS = {
+    "select_catalog": "select_catalog asks an SDK surface model (defaultCatalogId, supportedCatalogIds) which catalog a component "
+                      "or call resolves to; JUI resolves the same with @catalogId and catalogId in messages, and the runner does "
+                      "not yet read a component's resolved catalog to compare with expectSelected",
     "route_agent_function": "route_agent_function evaluates FunctionCalls (bindings, check rules, actions, local functions, "
                             "sharing and caching) in the core, which then sends agent_call records (core lane)",
-    "agent_to_renderer_schema": "agent_to_renderer_schema compares schemas generated from an SDK's models; JUI has no such models",
+}
+URL_POLICY = ("the URL security policy is a proposal (specification/proposals/url_security_policy.md), not part of A2UI v1.0; "
+              "the suite's own README says no core harness runs it yet (#4045)")
+NOT_APPLICABLE_ACTIONS = {
+    "url_policy_check": URL_POLICY,
+    "url_policy_resolution": URL_POLICY,
+    "url_policy_entries": URL_POLICY,
+    "url_policy_catalog": URL_POLICY,
+    "url_redact": URL_POLICY,
+    "agent_to_renderer_schema": "the case compares the schema an SDK generates from its own message models with the published one; "
+                                "JUI generates no schema, it parses the wire format directly",
+    "common_types_schema": "the case compares the schema an SDK generates from its own models with common_types.json; JUI generates "
+                           "no schema (validate_common_type checks the same rules on JUI's own parser)",
 }
 OPS = {"null": "records_op_null", "true": "records_op_true", "false": "records_op_false", "number": "records_op_number",
        "string": "records_op_string", "list": "records_op_list", "object": "records_op_object"}
@@ -721,6 +737,47 @@ def build_catalog_case(case, record, catalogs):
     return record
 
 
+EVALUATION_REASONS = {
+    "ExpressionError": "an ExpressionError is the evaluator's report of a call as it runs (core lane); the protocol refuses a static "
+                       "call that breaks its schema earlier, at message validation, with VALIDATION_FAILED",
+}
+VALIDATION_REASONS = {
+    "test_expression_parser_syntax_error_unclosed_brace": "the protocol compiles a static formatString template at message time and "
+        "reports its parse error as EXPRESSION_ERROR (the code the specification gives expression parsing errors); the case "
+        "expects a ValidationError",
+    "test_expression_parser_max_depth_exceeded_error": "the protocol reports a static formatString template past templateDepth as "
+        "EXPRESSION_ERROR (docs/limits.md); the case expects a ValidationError",
+}
+
+
+def build_evaluate_case(case, record, catalogs):
+    category = (case.get("expectError") or {}).get("category")
+    if category != "CatalogError":
+        reason = EVALUATION_REASONS.get(category, "the case expects the function's value: function evaluation is the core's")
+        record.update(status="notimpl", reason=reason)
+        return record
+    call = {"@call": case["function"], "args": case.get("args") or {}}
+    if "catalogId" in case:
+        call["catalogId"] = case["catalogId"]
+    surface = {key: value for key, value in (case.get("surface") or {}).items() if key == "catalogId"}
+    component = {"id": "root", "component": "Probe", "@catalogId": PROBE_CATALOG, "value": call}
+    message = surface_message("main", surface.get("catalogId"), **({"dataModel": case["dataModel"]} if "dataModel" in case else {}))
+    if "catalogId" not in surface:
+        del message["createSurface"]["catalogId"]
+    update = {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [component]}}
+    found = [entry for path in case.get("catalogPaths") or [] for entry in catalogs.from_path(path, "1.0")[:1]]
+    step = {"messages": [to_json(message), to_json(update)], "error": expected_error(case["expectError"]), "surfaces": [], "allowed": 7,
+            "catalogs": None}
+    record.update(action="validate", catalogs=found + probe_catalog("DynamicValue")[:1], steps=[step], strict=True)
+    return record
+
+
+def decided_by_validation(case):
+    steps = case.get("steps") or [case]
+    expected_errors = case.get("expectError") or (steps[-1].get("expectError") if isinstance(steps[-1], dict) else None)
+    return case.get("action") == "validate" and expected_errors is not None and not case.get("expect")
+
+
 def build_case(suite, case, catalogs):
     action = case.get("action")
     version = case_version(case)
@@ -728,14 +785,22 @@ def build_case(suite, case, catalogs):
     if version not in (None, "1.0") and action != "data_model":
         record.update(status="skip", reason=f"protocol version {version}")
         return record
+    if action in NOT_APPLICABLE_ACTIONS:
+        record.update(status="skip", reason="not applicable: " + NOT_APPLICABLE_ACTIONS[action])
+        return record
     if action in NOT_IMPLEMENTED_ACTIONS:
         record.update(status="notimpl", reason=NOT_IMPLEMENTED_ACTIONS[action])
         return record
     if action not in SUPPORTED_ACTIONS:
         record.update(status="notimpl", reason=f"action {action}")
         return record
-    if suite in EVALUATION_SUITES:
-        record.update(status="notimpl", reason="expression and function evaluation is outside the protocol layer")
+    if action == "evaluate_function":
+        return build_evaluate_case(case, record, catalogs)
+    if case.get("name") in VALIDATION_REASONS:
+        record.update(status="notimpl", reason=VALIDATION_REASONS[case["name"]])
+        return record
+    if suite in EVALUATION_SUITES and not decided_by_validation(case):
+        record.update(status="notimpl", reason="the case expects evaluated values: expression and function evaluation is the core's")
         return record
     if action == "get_renderer_capabilities":
         return build_capabilities_case(case, record, catalogs)
