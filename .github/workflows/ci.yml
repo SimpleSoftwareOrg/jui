@@ -31,7 +31,7 @@ jobs:
           - target: linux
             measure: x86_64
           - target: wasm32
-            measure: wasm32 protocol_wasm32
+            measure: wasm32 protocol_wasm32 package_nav
           - target: android
             measure: arm64_android
     name: build ${{ matrix.target }}
@@ -74,6 +74,12 @@ jobs:
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
         run: platform/web/tests/run.sh
+      - name: Package windows, a package past its window fails the link (tools/packages/tests/link_test.sh)
+        if: matrix.target == 'wasm32'
+        run: |
+          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms prelude//platforms:default \
+            --show-full-output toolchains//:llvm > "$RUNNER_TEMP/llvm.listing"
+          tools/packages/tests/link_test.sh "$(awk '$1 == "toolchains//:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")"
       - name: Text tiles and samples in wasm equal native (tools/fonts/probe)
         if: matrix.target == 'wasm32'
         run: node tools/fonts/probe/check.mjs "$(awk '$1 == "jui//tools/fonts:probe_wasm" {print $2}' "$RUNNER_TEMP/out/wasm32.wasm32_release.listing")"
@@ -133,6 +139,8 @@ jobs:
         run: tools/web/tests/minify_test.sh
       - name: The generated record header is current (tools/records/tests)
         run: tools/records/tests/gen_test.sh
+      - name: Package windows and catalogs, generated files current, no C under catalogs/ (tools/packages/tests)
+        run: tools/packages/tests/windows_test.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
       - name: The gate's structure check, no baseline (.github/ci/gate.sh)

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# tools/packages/tests/windows_test.sh: the window table generator and the catalog tool on small inputs. Exit 0: every case holds.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+windows="$here/../windows.sh"
+catalog="$here/../catalog.sh"
+work="$(mktemp -d)"
+trap 'rm -rf "$work" "${probe:-}"' EXIT
+failed=0
+check() { # check NAME CONDITION...
+  local name="$1"
+  shift
+  if "$@"; then echo "ok   $name"; else echo "FAIL $name"; failed=1; fi
+}
+fails() { ! "$@" > /dev/null 2>&1; }
+header=$'name\tmemory_bytes\ttable_slots\tstack_bytes'
+printf '%s\ncore\t4096\t8\t1024\nnav\t2048\t4\t512\nchart\t1024\t2\t256\n' "$header" > "$work/good.tsv"
+"$windows" layout "$work/good.tsv" > "$work/layout"
+check "windows follow the null guard in table order" grep -qx $'nav\t0\t5120\t7168\t9\t13\t512' "$work/layout"
+check "the second package gets slot 1" grep -qx $'chart\t1\t7168\t8192\t13\t15\t256' "$work/layout"
+check "the total is the end of the last window, in whole pages" grep -qx $'total\t8192\t1\t15' "$work/layout"
+check "link flags place the window and size the shared memory" \
+  test "$("$windows" flags "$work/good.tsv" chart)" = "--import-memory --import-table --initial-memory=65536 --max-memory=65536 --global-base=7168 --table-base=13 -z stack-size=256"
+check "the C table lists the package windows only" test "$("$windows" c "$work/good.tsv" | grep -c '^    {')" = 2
+check "the JSON names every window" test "$("$windows" json "$work/good.tsv" | jq '.windows | length')" = 3
+check "windows past the limit fail" fails env LIMIT=8000 "$windows" layout "$work/good.tsv"
+printf '%s\nnav\t2048\t4\t512\n' "$header" > "$work/no_core.tsv"
+check "a table without core first fails" fails "$windows" layout "$work/no_core.tsv"
+printf '%s\ncore\t4096\t8\t1024\nnav\t2050\t4\t512\n' "$header" > "$work/odd.tsv"
+check "a size not a multiple of 16 fails" fails "$windows" layout "$work/odd.tsv"
+printf '%s\ncore\t4096\t8\t1024\nnav\t512\t4\t512\n' "$header" > "$work/stack.tsv"
+check "a stack as large as its window fails" fails "$windows" layout "$work/stack.tsv"
+printf '%s\ncore\t4096\t8\t1024\nnav\t512\t4\t16\nnav\t512\t4\t16\n' "$header" > "$work/twice.tsv"
+check "a window named twice fails" fails "$windows" layout "$work/twice.tsv"
+check "too many packages fail" fails env MAX_SLOTS=1 "$windows" layout "$work/good.tsv"
+check "an unknown window has no flags" fails "$windows" flags "$work/good.tsv" table
+
+cat > "$work/catalog.json" <<'JSON'
+{"catalogId": "org.example.test.v1", "components": {
+  "Pane": {"type": "object", "properties": {"component": {"const": "Pane"}, "title": {}, "side": {"enum": ["left", "right"]},
+    "children": {}, "body": {"$ref": "common_types.json#/$defs/Child"}, "weight": {}}},
+  "Mark": {"allOf": [{"$ref": "x"}, {"properties": {"component": {"const": "Mark"}, "size": {}}}]}}}
+JSON
+check "the layout lists slots, not children, weight or component" \
+  test "$("$catalog" layout "$work/catalog.json")" = "$(printf 'org.example.test.v1\nPane\ttitle,side\nMark\tsize')"
+"$catalog" header "$work/catalog.json" test > "$work/catalog.h"
+check "kinds follow the components" grep -qx '    test_mark = 1,' "$work/catalog.h"
+check "slots follow the properties" grep -qx '    test_pane_side = 1,' "$work/catalog.h"
+check "enumeration values count from 1" grep -qx '    test_pane_side_right = 2,' "$work/catalog.h"
+check "the header carries the hash" grep -qx "    test_catalog_hash = $("$catalog" hash "$work/catalog.json")" "$work/catalog.h"
+sed 's/"size"/"extent"/' "$work/catalog.json" > "$work/renamed.json"
+check "renaming a property changes the hash" test "$("$catalog" hash "$work/catalog.json")" != "$("$catalog" hash "$work/renamed.json")"
+jq '.components.Pane.properties += {a: {}, b: {}, c: {}, d: {}, e: {}, f: {}}' "$work/catalog.json" > "$work/wide.json"
+check "more than 7 slots fail" fails "$catalog" hash "$work/wide.json"
+check "the committed generated files are current" "$here/../check.sh"
+probe="$here/../../../catalogs/nav/probe_$$.c"
+: > "$probe"
+check "C under catalogs/ fails the check" fails "$here/../check.sh"
+rm -f "$probe"
+exit "$failed"

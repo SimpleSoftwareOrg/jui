@@ -10,6 +10,9 @@
 #   stripped_bytes       the artefact after llvm-strip (--strip-all; --strip-unneeded for a static archive, which must still link)
 #   gz_bytes, br_bytes   the stripped artefact after gzip -9 and brotli -q 11 (null without a brotli on PATH)
 #   linear_memory_bytes  wasm32 only: the module's fixed linear memory (stack included), from its memory section
+#   window_bytes, window_used_bytes   only for a target with `window` in budgets.json (a package of the web, linked into one window of
+#                        the shared memory by tools/packages): the window's size in catalogs/windows.tsv, and how much of it the module's
+#                        data and stack use (tools/packages/window.awk)
 #   apk_bytes            only for a target with `package` in budgets.json: that target's output (the signed APK) as built
 #   js_bytes, js_gz_bytes, total_gz_bytes   only for a target with `ships_dir` (and `ships_except`) in budgets.json: the JS files of that
 #                        directory that ship with the artefact (every .js file but the ones named in `ships_except`), as they are and each
@@ -60,7 +63,18 @@ gz="$(gzip -9 -n -c "$work/artefact" | wc -c)"
 br=null
 if command -v brotli > /dev/null; then br="$(brotli -q 11 -c "$work/artefact" | wc -c)"; fi
 memory=null
-case "$built" in *.wasm) memory="$(od -An -v -tu1 "$built" | awk -f "$here/wasm_memory.awk")" ;; esac
+window="$(jq -r '.window // empty' <<< "$spec")"
+case "$built" in *.wasm) [ -n "$window" ] || memory="$(od -An -v -tu1 "$built" | awk -f "$here/wasm_memory.awk")" ;; esac
+window_bytes=null window_used=null
+if [ -n "$window" ]; then
+  packages="$here/../packages"
+  IFS=$'\t' read -r _ _ first end table_first table_end _ <<< "$("$packages/windows.sh" layout | awk -F '\t' -v name="$window" '$1 == name')"
+  pages="$("$packages/windows.sh" layout | awk -F '\t' '$1 == "total" { print $3 }')"
+  read -r _ data_end stack_top _ _ < <(od -An -v -tu1 "$built" | awk -f "$packages/window.awk" -v first="$first" -v end="$end" \
+    -v table_first="$table_first" -v table_end="$table_end" -v pages="$pages")
+  window_bytes=$((end - first))
+  window_used=$(( (stack_top > data_end ? stack_top : data_end) - first ))
+fi
 
 ram="$(owned_ram "${ram_from[@]}")"
 cpu=null
@@ -87,9 +101,11 @@ fi
 jq -n --arg target "$target" --arg platform "$platform" --arg artefact "$artefact" \
   --argjson ram "$ram" --argjson file "$(wc -c < "$built")" --argjson stripped "$(wc -c < "$work/artefact")" \
   --argjson gz "$gz" --argjson br "$br" --argjson memory "$memory" --argjson js "$js_bytes" --argjson jsgz "$js_gz" --argjson apk "$apk" --argjson cpu "$cpu" \
+  --argjson window "$window_bytes" --argjson used "$window_used" \
   '{target: $target, platform: $platform, artefact: $artefact, owned_ram_bytes: $ram, file_bytes: $file, stripped_bytes: $stripped,
     gz_bytes: $gz, br_bytes: $br} + (if $memory == null then {} else {linear_memory_bytes: $memory} end)
     + (if $js == null then {} else {js_bytes: $js, js_gz_bytes: $jsgz, total_gz_bytes: ($gz + $jsgz)} end)
     + (if $apk == null then {} else {apk_bytes: $apk} end)
-    + (if $cpu == null then {} else {cpu_fallback_owned_ram_bytes: $cpu} end)' > "$out"
+    + (if $cpu == null then {} else {cpu_fallback_owned_ram_bytes: $cpu} end)
+    + (if $window == null then {} else {window_bytes: $window, window_used_bytes: $used} end)' > "$out"
 cat "$out"

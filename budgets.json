@@ -46,6 +46,18 @@
         "gz_bytes": 61440
       }
     },
+    "package_nav": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/nav:wasm",
+      "ram_from": ["//packages/nav:nav"],
+      "window": "nav",
+      "budgets": {
+        "owned_ram_bytes": 8192,
+        "gz_bytes": 12288,
+        "window_bytes": 8192,
+        "window_used_bytes": 8192
+      }
+    },
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",

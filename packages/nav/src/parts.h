@@ -1,0 +1,42 @@
+#ifndef JUI_PACKAGES_NAV_SRC_PARTS_H
+#define JUI_PACKAGES_NAV_SRC_PARTS_H
+
+#include <stdbool.h>
+
+#include "catalog.h"
+#include "packages/nav/nav.h"
+
+enum {
+    nav_halves = 2,
+    nav_rail_width = 80,
+    nav_drawer_width = 256,
+    nav_icon_chevron = 4,
+    nav_icon_check = 9,
+    nav_icon_count = 59,
+    nav_hidden = 65535
+};
+
+uint32_t nav_choice(SdkNode node, uint32_t slot, uint32_t count);
+uint32_t nav_less(uint32_t first, uint32_t second);
+uint32_t nav_more(uint32_t first, uint32_t second);
+uint32_t nav_centered(uint32_t outer, uint32_t inner);
+uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align);
+void nav_hide(SdkNode child);
+
+SdkSize nav_host_measure(SdkNode node, SdkSize max);
+void nav_host_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize nav_item_measure(SdkNode node, SdkSize max);
+void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument);
+SdkSize nav_bar_measure(SdkNode node, SdkSize max);
+void nav_bar_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize nav_rail_measure(SdkNode node, SdkSize max);
+void nav_rail_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize nav_drawer_measure(SdkNode node, SdkSize max);
+void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize nav_crumbs_measure(SdkNode node, SdkSize max);
+void nav_crumbs_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize nav_steps_measure(SdkNode node, SdkSize max);
+void nav_steps_paint(SdkNode node, SdkPoint point, SdkSize size);
+
+#endif
