@@ -8,14 +8,44 @@ static uint32_t saturated_product(uint32_t count, uint32_t extent) {
     return extent > 0 && count > UINT32_MAX / extent ? UINT32_MAX : count * extent;
 }
 
+enum { signed_bits = 31, unsigned_bits = 32 };
+
+static int64_t limited(int64_t value, int64_t low, int64_t high) {
+    return value < low ? low : (value > high ? high : value);
+}
+
+int32_t jui_signed_part(int64_t value) {
+    int64_t rest = limited(value < 0 ? -value : value, 0, INT32_MAX);
+    int32_t result = 0;
+    for (uint32_t bit = signed_bits; bit > 0; bit--) {
+        int64_t weight = (int64_t)1 << (bit - 1);
+        if (rest >= weight) {
+            result |= (int32_t)1 << (bit - 1);
+            rest -= weight;
+        }
+    }
+    return value < 0 ? -result : result;
+}
+
+uint32_t jui_unsigned_part(int64_t value) {
+    int64_t rest = limited(value, 0, UINT32_MAX);
+    uint32_t result = 0;
+    for (uint32_t bit = unsigned_bits; bit > 0; bit--) {
+        int64_t weight = (int64_t)1 << (bit - 1);
+        if (rest >= weight) {
+            result |= (uint32_t)1 << (bit - 1);
+            rest -= weight;
+        }
+    }
+    return result;
+}
+
 static int32_t shifted(int32_t total, int64_t value) {
-    int64_t sum = (int64_t)total + value;
-    return sum > INT32_MAX ? INT32_MAX : (sum < -INT32_MAX ? -INT32_MAX : (int32_t)sum);
+    return jui_signed_part((int64_t)total + value);
 }
 
 static uint32_t moved_by(uint32_t place, int32_t shift) {
-    int64_t sum = (int64_t)place + shift;
-    return sum < 0 ? 0 : (sum > sdk_pack_mask ? sdk_pack_mask : (uint32_t)sum);
+    return jui_unsigned_part(limited((int64_t)place + shift, 0, sdk_pack_mask));
 }
 
 static uint32_t along(SdkSize size, uint32_t axis) {
