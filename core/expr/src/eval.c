@@ -148,7 +148,7 @@ static JuiExprStatus call_step(const Step *step) {
 
 static JuiExprStatus concat_step(const Step *step) {
     JuiValue result = value_blank(jui_type_null);
-    JuiExprStatus status = functions_concat(step->expr, step->instruction.count, &result);
+    JuiExprStatus status = functions_concat(step->expr, step->input->data, step->instruction.count, &result);
     return status == jui_expr_ok ? push(step->expr, result) : status;
 }
 

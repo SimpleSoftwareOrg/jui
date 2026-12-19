@@ -51,8 +51,11 @@ static JuiValue text_value(JuiBytes text) {
     return value;
 }
 
-static JuiExprStatus append(JuiExpr *expr, JuiValue part) {
+static JuiExprStatus append(JuiExpr *expr, const JuiData *data, JuiValue part) {
     JuiBytes text = {0, 0};
+    if (jui_expr_composite(data, part)) {
+        return jui_expr_stringify(expr, data, part, &text);
+    }
     JuiExprStatus status = jui_expr_text(expr, part, &text);
     if (status != jui_expr_ok || part.type == jui_type_number || text.length == 0) {
         return status;
@@ -60,7 +63,7 @@ static JuiExprStatus append(JuiExpr *expr, JuiValue part) {
     return scratch_put(expr, text.bytes, text.length) ? jui_expr_ok : jui_expr_full;
 }
 
-JuiExprStatus functions_concat(JuiExpr *expr, uint32_t count, JuiValue *result) {
+JuiExprStatus functions_concat(JuiExpr *expr, const JuiData *data, uint32_t count, JuiValue *result) {
     if (count > expr->stack_used) {
         return jui_expr_invalid;
     }
@@ -68,7 +71,7 @@ JuiExprStatus functions_concat(JuiExpr *expr, uint32_t count, JuiValue *result) 
     uint32_t base = expr->stack_used - count;
     JuiExprStatus status = jui_expr_ok;
     for (uint32_t i = 0; i < count && status == jui_expr_ok; i++) {
-        status = append(expr, expr->stack[base + i]);
+        status = append(expr, data, expr->stack[base + i]);
     }
     expr->stack_used = base;
     JuiBytes joined = {expr->scratch + start, expr->scratch_used - start};
@@ -122,7 +125,7 @@ static JuiExprStatus number_text(JuiExpr *expr, JuiValue arguments, JuiValue *re
 static JuiExprStatus string_text(JuiExpr *expr, JuiValue arguments, JuiValue *result) {
     JuiBytes text = {0, 0};
     uint32_t start = expr->scratch_used;
-    JuiExprStatus status = append(expr, argument(expr, arguments, key_value, sizeof key_value));
+    JuiExprStatus status = append(expr, NULL, argument(expr, arguments, key_value, sizeof key_value));
     text.bytes = expr->scratch + start;
     text.length = expr->scratch_used - start;
     *result = text_value(text);

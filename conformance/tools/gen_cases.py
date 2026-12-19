@@ -1377,11 +1377,7 @@ VIEW_REASONS = {
               "runner does not yet expose per node",
 }
 VIEW_CHECKS = {"isValid", "validationErrors", "validationResults"}
-VIEW_CORE = {
-    "two_way_binding_inputs_checkbox_choice_slider_datetime": "formatString interpolates a list as JSON (a2ui_protocol.md, type "
-                                                              "conversion); core/expr does not stringify lists and objects yet "
-                                                              "(core lane)",
-}
+VIEW_CORE = {}
 VIEW_LOCAL = ("the input changes the component's own state (a selected tab), not a bound value; the runner writes inputs through "
               "a value binding only")
 

@@ -8,6 +8,7 @@ c_library(
         "src/format.c",
         "src/functions.c",
         "src/integer.c",
+        "src/stringify.c",
         "src/members.c",
     ],
     headers = ["expr.h"],
