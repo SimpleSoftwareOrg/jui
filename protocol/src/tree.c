@@ -40,8 +40,7 @@ static bool tree_build(ConstantTree *tree, RecordsOp *ops) {
     return depth == 1;
 }
 
-bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, ConstantTree *tree) {
-    RecordsProgram head = {0, 0};
+static void tree_bind(Protocol *protocol, const uint8_t *program, uint32_t length, ConstantTree *tree) {
     tree->program = program;
     tree->length = length;
     tree->ops = protocol->scratch;
@@ -51,12 +50,44 @@ bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, 
     tree->stack = protocol->tree.stack;
     tree->key = protocol->tree.key;
     tree->limbs = protocol->limbs;
+    tree->count = 0;
+}
+
+bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, ConstantTree *tree) {
+    RecordsProgram head = {0, 0};
+    tree_bind(protocol, program, length, tree);
     if (length < sizeof head || !records_program_check(program, length, true)) {
         return false;
     }
     memcpy(&head, program, sizeof head);
     tree->count = head.op_count;
     return tree_build(tree, protocol->scratch);
+}
+
+static bool constants_only(const ConstantTree *tree) {
+    for (uint32_t node = 0; node < tree->count; node++) {
+        uint32_t code = tree->ops[node].code;
+        bool computed = code == records_op_path || code == records_op_call || code == records_op_index;
+        if (computed || code == records_op_component || code == records_op_concat) {
+            return false;
+        }
+    }
+    return tree->ops[tree->count - 1].code == records_op_object;
+}
+
+bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call) {
+    RecordsProgram head = {0, 0};
+    tree_bind(protocol, program.bytes, program.length, tree);
+    if (program.length < sizeof head || !records_program_check(program.bytes, program.length, false)) {
+        return false;
+    }
+    memcpy(&head, program.bytes, sizeof head);
+    bool called = head.op_count > 1 && records_program_op(program.bytes, program.length, head.op_count - 1, call);
+    if (!called || call->code != records_op_call) {
+        return false;
+    }
+    tree->count = head.op_count - 1;
+    return tree_build(tree, protocol->scratch) && constants_only(tree);
 }
 
 ProtocolText constant_text(const ConstantTree *tree, uint32_t node) {

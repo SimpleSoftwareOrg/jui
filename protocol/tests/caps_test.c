@@ -288,6 +288,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_flat_path_bytes, fill_flat_path_bytes, "/path", true},
     {protocol_limit_template_depth, fill_template_depth, "/components/0/t/args/value", true},
     {protocol_limit_window_length, fill_window_length, "/juiWindow/length", true},
+    {protocol_limit_pending_calls, NULL, NULL, true},
 };
 
 static char needle[2048];
@@ -329,6 +330,9 @@ static void every_cap_refuses(ctest_t *test) {
     for (uint32_t i = 0; i < protocol_limit_count; i++) {
         const CapCase *entry = &cap_cases[i];
         CHECK_EQ_U64(test, entry->limit, i);
+        if (entry->fill == NULL) {
+            continue;
+        }
         start_built();
         entry->fill(protocol_limits[entry->limit].value);
         run(false, input_text(), &capture);

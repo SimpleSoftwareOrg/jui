@@ -159,6 +159,7 @@ void call_answer(Protocol *protocol) {
     if (answer) {
         response_open(&writer, &call_id);
         response_error(&writer, answer_code(code), &text);
+        writer_text(&writer, "\n");
     } else {
         write_envelope_error(&writer, message, answer_code(code), &text);
     }

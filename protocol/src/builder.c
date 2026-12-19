@@ -16,13 +16,15 @@ enum {
     field_window = 512,
     field_call_id = 1024,
     field_call_function = 2048,
+    field_error = 4096,
     kind_create = 2,
     kind_components = 4,
     kind_data = 8,
     kind_delete = 16,
     kind_call = 32,
+    kind_response = 64,
     kind_surface = kind_create | kind_components | kind_data | kind_delete,
-    payload_slot_count = 11
+    payload_slot_count = 13
 };
 
 typedef struct {
@@ -42,8 +44,10 @@ static const NamedSlot payload_slots[payload_slot_count] = {
     {"path", slot_path, field_path, kind_data},
     {"value", slot_value, field_value, kind_data},
     {"juiWindow", slot_window, field_window, kind_data},
-    {"functionCallId", slot_call_id, field_call_id, kind_call},
+    {"functionCallId", slot_call_id, field_call_id, kind_call | kind_response},
     {"callFunction", slot_call_function, field_call_function, kind_call},
+    {"value", slot_response_value, field_value, kind_response},
+    {"error", slot_response_error, field_error, kind_response},
 };
 
 static const char *const kind_names[message_kind_count] = {
@@ -143,10 +147,6 @@ uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEven
 
 uint32_t payload_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
     uint32_t kind = protocol->message.kind;
-    if (kind == message_agent_function_response) {
-        frame->current = slot_skip;
-        return 0;
-    }
     for (uint32_t i = 0; i < payload_slot_count; i++) {
         const NamedSlot *named = &payload_slots[i];
         if (((named->kinds >> kind) & 1) != 0 && text_is(key, named->name)) {

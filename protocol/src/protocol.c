@@ -37,6 +37,7 @@ void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     memset(&protocol->message, 0, sizeof protocol->message);
     catalogs_open(protocol, config);
     surfaces_open(protocol);
+    memset(&protocol->calls, 0, sizeof protocol->calls);
     slots_open(&protocol->slots);
     edges_open(protocol);
     nodes_open(protocol);

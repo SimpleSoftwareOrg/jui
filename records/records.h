@@ -176,7 +176,8 @@ enum {
     records_kind_function_call = 20,
     records_kind_function_result = 21,
     records_kind_surface_metadata = 22,
-    records_kind_count = 23
+    records_kind_agent_call = 23,
+    records_kind_count = 24
 };
 
 typedef struct {
@@ -383,6 +384,14 @@ typedef struct {
     uint32_t reserved;
     RecordsSpan metadata;
 } RecordsSurfaceMetadata;
+
+typedef struct {
+    RecordsHeader header;
+    uint32_t surface;
+    uint32_t reserved;
+    RecordsSpan call_id;
+    RecordsSpan program;
+} RecordsAgentCall;
 
 enum {
     records_pops_fixed = 0,

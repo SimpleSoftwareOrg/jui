@@ -82,6 +82,14 @@ its JSON outbox has no room for an error line. The transport then keeps the unre
 `transport_descriptors`), and TCP stops the agent. After the caller drains, the next step goes on where it stopped; nothing is lost.
 The window should drain every frame; each step takes at most 8 reads of 16 KiB per connection.
 
+## Messages to the agent
+
+Every line the render core's records turn into goes to the agent as it is: `action`, `error`, `rendererFunctionResponse` and
+`callAgentFunction` ([records.md](records.md#agent-function-calls)). While a surface has `sendDataModel`, the protocol wraps that line
+as `{"message": M, "metadata": {"a2uiRendererDataModel": ...}}` ([records.md](records.md#renderer-data-model-on-renderer-to-agent-messages)):
+the A2A binding puts `metadata` in the A2A message's `metadata`, and a JSONL agent reads the wrapper as is. The transport does
+not look inside the lines. An `agentFunctionResponse` comes back on the stream or in an action response like any other message.
+
 ## Wire details and limits
 
 - **HTTP/1.1**: the response head must fit in 4 KiB; `Transfer-Encoding` other than `chunked` is refused; chunk-size lines (with

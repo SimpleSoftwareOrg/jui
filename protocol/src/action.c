@@ -78,7 +78,7 @@ static void write_action_tail(ProtocolWriter *writer, const ConstantTree *tree, 
         constant_write(writer, tree, parts->members[member_message]);
     }
     write_metadata(writer, parts->digest);
-    writer_text(writer, "}}\n");
+    writer_text(writer, "}}");
 }
 
 static bool action_tree(Protocol *protocol, const uint8_t *record, const RecordsAction *action, ConstantTree *tree) {
@@ -94,6 +94,16 @@ static bool action_named(const ConstantTree *tree, ActionParts *parts) {
     return name != tree_none && tree->ops[name].code == records_op_string;
 }
 
+static bool action_line(Protocol *protocol, const ConstantTree *tree, const ActionParts *parts) {
+    ProtocolWriter writer = json_writer(protocol);
+    line_open(&writer, protocol);
+    write_action(&writer, tree, parts);
+    write_action_tail(&writer, tree, parts);
+    line_close(&writer, protocol);
+    json_commit(protocol, &writer);
+    return !writer.failed;
+}
+
 bool action_json(Protocol *protocol, const uint8_t *record, bool *valid) {
     ConstantTree tree;
     RecordsAction action;
@@ -107,11 +117,7 @@ bool action_json(Protocol *protocol, const uint8_t *record, bool *valid) {
     if (!*valid) {
         return false;
     }
-    ProtocolWriter writer = json_writer(protocol);
-    write_action(&writer, &tree, &parts);
-    write_action_tail(&writer, &tree, &parts);
-    json_commit(protocol, &writer);
-    return !writer.failed;
+    return action_line(protocol, &tree, &parts);
 }
 
 bool error_json(Protocol *protocol, const uint8_t *record, bool *valid) {
@@ -127,5 +133,5 @@ bool error_json(Protocol *protocol, const uint8_t *record, bool *valid) {
     }
     surface = known ? surface_id(protocol, error.surface) : surface;
     ProtocolError line = {error.code, known ? &surface : NULL, path, message};
-    return json_error_text(protocol, &line);
+    return json_error_synced(protocol, &line);
 }

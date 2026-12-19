@@ -2,7 +2,7 @@
 
 #include "records/records.h"
 
-const uint64_t records_layout_hash = 0xa5f1e176bca826b9ULL;
+const uint64_t records_layout_hash = 0xe7c8dcf9e0aa7763ULL;
 
 _Static_assert(sizeof(RecordsHello) == 32, "records.tsv: hello");
 _Static_assert(sizeof(RecordsCommit) == 24, "records.tsv: commit");
@@ -26,6 +26,7 @@ _Static_assert(sizeof(RecordsA11yAction) == 40, "records.tsv: a11y_action");
 _Static_assert(sizeof(RecordsFunctionCall) == 40, "records.tsv: function_call");
 _Static_assert(sizeof(RecordsFunctionResult) == 48, "records.tsv: function_result");
 _Static_assert(sizeof(RecordsSurfaceMetadata) == 32, "records.tsv: surface_metadata");
+_Static_assert(sizeof(RecordsAgentCall) == 40, "records.tsv: agent_call");
 
 const RecordsLayout records_layouts[records_kind_count] = {
     [records_kind_hello] = {
@@ -214,7 +215,7 @@ const RecordsLayout records_layouts[records_kind_count] = {
         {records_cap_surface},
     },
     [records_kind_function_result] = {
-        sizeof(RecordsFunctionResult), 2, 3, 0, 0,
+        sizeof(RecordsFunctionResult), 0, 3, 0, 0,
         {
             offsetof(RecordsFunctionResult, call_id),
             offsetof(RecordsFunctionResult, value),
@@ -230,6 +231,17 @@ const RecordsLayout records_layouts[records_kind_count] = {
         },
         {
             offsetof(RecordsSurfaceMetadata, surface)
+        },
+        {records_cap_surface},
+    },
+    [records_kind_agent_call] = {
+        sizeof(RecordsAgentCall), 2, 2, 1, 0,
+        {
+            offsetof(RecordsAgentCall, call_id),
+            offsetof(RecordsAgentCall, program)
+        },
+        {
+            offsetof(RecordsAgentCall, surface)
         },
         {records_cap_surface},
     },

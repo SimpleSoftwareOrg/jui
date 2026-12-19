@@ -13,7 +13,7 @@ void response_error(ProtocolWriter *writer, uint32_t code, const ProtocolText *m
     writer_string(writer, (const uint8_t *)records_code_names[code], text_size(records_code_names[code]));
     writer_member(writer, "message", false);
     writer_string(writer, message->bytes, message->length);
-    writer_text(writer, "}}}\n");
+    writer_text(writer, "}}}");
 }
 
 static bool result_valid(Protocol *protocol, const uint8_t *record, const RecordsFunctionResult *result, ConstantTree *tree) {
@@ -36,7 +36,7 @@ static void write_result(ProtocolWriter *writer, const uint8_t *record, const Re
     }
     writer_member(writer, "value", false);
     constant_write(writer, tree, tree->count - 1);
-    writer_text(writer, "}}\n");
+    writer_text(writer, "}}");
 }
 
 bool result_json(Protocol *protocol, const uint8_t *record, bool *valid) {
@@ -48,7 +48,9 @@ bool result_json(Protocol *protocol, const uint8_t *record, bool *valid) {
         return false;
     }
     ProtocolWriter writer = json_writer(protocol);
+    line_open(&writer, protocol);
     write_result(&writer, record, &result, &tree);
+    line_close(&writer, protocol);
     json_commit(protocol, &writer);
     return !writer.failed;
 }

@@ -161,8 +161,34 @@ static void metadata_and_calls_fold(ctest_t *test) {
     CHECK_EQ_U64(test, model_surface(&model, vtree_cstring("m")), RECORDS_NONE);
 }
 
+static uint64_t result_words[64];
+
+static void result_folds(const char *call_id, uint32_t code) {
+    RecordsWriter writer;
+    records_writer_open(&writer, (uint8_t *)result_words, sizeof result_words, 1);
+    RecordsFunctionResult *result = records_writer_start(&writer, records_kind_function_result, 0);
+    if (result != NULL) {
+        result->code = code;
+        result->call_id = records_writer_tail(&writer, call_id, (uint32_t)strlen(call_id));
+        result->message = records_writer_tail(&writer, "no", 2);
+    }
+    model_fold(&model, (const uint8_t *)result_words, records_writer_finish(&writer));
+}
+
+static void agent_results_fold(ctest_t *test) {
+    open_both();
+    feed("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"m\",\"catalogId\":\"basic\"}}\n");
+    result_folds("a1", records_code_expression_error);
+    CHECK_EQ_U64(test, model.refused, 0);
+    CHECK(test, node_is(model.results, "[{\"functionCallId\":\"a1\",\"error\":{\"code\":\"EXPRESSION_ERROR\",\"message\":\"no\"}}]"));
+    result_folds("a2", 0);
+    result_folds("a3", records_code_count);
+    CHECK_EQ_U64(test, model.refused, 2);
+}
+
 CTEST_SUITE("conformance_model",
             {"metadata_and_calls_fold", metadata_and_calls_fold},
+            {"agent_results_fold", agent_results_fold},
             {"components_fold_back_to_json", components_fold_back_to_json},
             {"data_writes_and_deletes", data_writes_and_deletes},
             {"deleting_a_surface_drops_everything", deleting_a_surface_drops_everything},

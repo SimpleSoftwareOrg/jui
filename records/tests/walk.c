@@ -52,6 +52,8 @@ static RecordsSpan program_span(const RecordsHeader *header) {
         return ((const RecordsAction *)view)->payload;
     case records_kind_function_call:
         return ((const RecordsFunctionCall *)view)->program;
+    case records_kind_agent_call:
+        return ((const RecordsAgentCall *)view)->program;
     case records_kind_function_result:
         return ((const RecordsFunctionResult *)view)->value;
     case records_kind_surface_metadata:

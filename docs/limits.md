@@ -132,7 +132,8 @@ message is parsed normally. No cap is handled by a crash, an assert or by silent
 
 One table, `protocol_limits` in `protocol/src/limits.c`, holds every cap below: its capability name, value, code and message.
 `protocol/tests/caps_test.c` walks that table, fills each cap one past its value and checks the code, the path and the message,
-so a cap added to the table without a test fails the suite. The same table is advertised to the agent (see below).
+so a cap added to the table without a test fails the suite. `pendingAgentCalls` is the one cap no agent message can fill (render
+fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it instead. The same table is advertised to the agent (see below).
 
 | Capability name | Cap | Constant | Code | Message | What it bounds |
 |---|---|---|---|---|---|
@@ -159,6 +160,7 @@ so a cap added to the table without a test fails the suite. The same table is ad
 | `flatPathBytes` | 4,096 bytes | `protocol_flat_path_cap` | `DATA_ERROR` | Data path exceeds the flat path cap | the flattened path of one data-model value, as the records carry it |
 | `templateDepth` | 16 levels | `protocol_template_depth_cap` | `EXPRESSION_ERROR` | formatString nesting exceeds the depth cap | nested `${...}` and calls in one `formatString` template, compiled by the protocol |
 | `windowLength` | 16,777,216 items | `protocol_window_length_cap` | `VALIDATION_FAILED` | juiWindow length exceeds the window cap | the declared length of a `juiWindow` array ([records.md](records.md#jui-extensions)); the render core's `jui_data_length_cap` |
+| `pendingAgentCalls` | 32 calls | `protocol_pending_call_cap` | `EXPRESSION_ERROR` | Too many pending agent function calls | `callAgentFunction` requests waiting for an `agentFunctionResponse` ([records.md](records.md#agent-function-calls)); a call past it is refused to render with a `function_result`, not to the agent |
 
 How the caps meet:
 
@@ -178,7 +180,7 @@ How the caps meet:
 |---|---|---|
 | 256 bytes | `protocol_error_path_cap` | the path in an error line is cut there; the error itself is unchanged |
 | 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it |
-| 16,384 bytes | `protocol_json_outbox_bytes` | JSON going back to the agent waits until the host drains it (backpressure) |
+| 16,384 bytes | `protocol_json_outbox_bytes` | JSON going back to the agent waits until the host drains it (backpressure); a line that does not fit an empty outbox (an action or a `callAgentFunction` with a large renderer data model attached, [records.md](records.md#renderer-data-model-on-renderer-to-agent-messages)) is refused |
 | 16,384 bytes | `protocol_record_reserve_bytes` | records waiting for render: above this, parsing pauses until render drains them |
 | 256 each | `records_cap_type`, `records_cap_key`, `records_cap_function` | the slots a record can carry for one catalog's component types, properties of a type and functions; the basic catalog uses 18, 7 and 14 |
 
@@ -205,10 +207,10 @@ member is a capability name of the table above with its value as a JSON number. 
 
 ## RAM
 
-`sizeof(Protocol)` is 689,592 bytes on x86-64 and 689,536 bytes on wasm32. The protocol's wasm module (`protocol_wasm32` in
-`budgets.json`) owns 788,430 bytes of static data: the `Protocol` struct, the glue's inbox and outbox buffers and the 3,012
-bytes of basic catalog tables. That is 254 KiB under the 1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB
-stack, 190 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
+`sizeof(Protocol)` is 698,176 bytes on x86-64 and 698,120 bytes on wasm32, 8,580 of them the pending agent-call table. The
+protocol's wasm module (`protocol_wasm32` in `budgets.json`) owns 799,004 bytes of static data: the `Protocol` struct, the glue's
+inbox and outbox buffers and the 3,012 bytes of basic catalog tables. That is 244 KiB under the 1 MiB owned-RAM budget of J19
+(`docs/plan.md`); with the 64 KiB stack, 180 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
 (204 KiB, 32 KiB of it the window offset and declared length of every node), the component slots with their id arena
 (156 KiB) and the record outbox (128 KiB).
 

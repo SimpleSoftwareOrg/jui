@@ -39,3 +39,25 @@ void model_call(Model *model, const RecordsFunctionCall *record) {
     model_member(model, request, "callFunction", call);
     vtree_append(tree, model->calls, request);
 }
+
+static uint32_t result_error(Model *model, const RecordsFunctionResult *record) {
+    VTree *tree = &model->tree;
+    uint32_t error = vtree_add(tree, vtree_object);
+    model_member(model, error, "code", vtree_add_text(tree, vtree_string, vtree_cstring(records_code_names[record->code])));
+    model_member(model, error, "message", vtree_add_text(tree, vtree_string, model_span(&record->header, record->message)));
+    return error;
+}
+
+void model_result(Model *model, const RecordsFunctionResult *record) {
+    VTree *tree = &model->tree;
+    bool known = record->code < records_code_count;
+    uint32_t value = known && record->code == 0 ? model_program(model, &record->header, record->value) : 0;
+    if (!known || (record->code == 0 && value == 0)) {
+        model->refused++;
+        return;
+    }
+    uint32_t answer = vtree_add(tree, vtree_object);
+    model_member(model, answer, "functionCallId", vtree_add_text(tree, vtree_string, model_span(&record->header, record->call_id)));
+    model_member(model, answer, record->code == 0 ? "value" : "error", record->code == 0 ? value : result_error(model, record));
+    vtree_append(tree, model->results, answer);
+}

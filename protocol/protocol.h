@@ -31,7 +31,8 @@ enum {
     protocol_depth_cap = 50,
     protocol_template_depth_cap = 16,
     protocol_window_length_cap = 16777216,
-    protocol_walk_cap = protocol_depth_cap + 2
+    protocol_walk_cap = protocol_depth_cap + 2,
+    protocol_pending_call_cap = 32
 };
 
 enum {
@@ -71,6 +72,7 @@ enum {
     protocol_limit_flat_path_bytes,
     protocol_limit_template_depth,
     protocol_limit_window_length,
+    protocol_limit_pending_calls,
     protocol_limit_count
 };
 
@@ -149,6 +151,14 @@ typedef struct {
     uint8_t arena_bytes[protocol_id_arena_bytes];
     ProtocolArena arena;
 } ProtocolSlots;
+
+typedef struct {
+    uint32_t used;
+    uint32_t surface[protocol_pending_call_cap];
+    uint32_t cause[protocol_pending_call_cap];
+    uint32_t id_lengths[protocol_pending_call_cap];
+    uint8_t ids[protocol_pending_call_cap][protocol_id_room];
+} ProtocolCalls;
 
 typedef struct {
     uint16_t owner[protocol_edge_cap];
@@ -250,6 +260,8 @@ typedef struct {
     bool deferred;
     bool scan_payload;
     bool scan_id;
+    bool has_error;
+    bool ignored;
     ProtocolName call_id;
     ProtocolName surface_id;
     ProtocolName key;
@@ -309,6 +321,7 @@ typedef struct {
     ProtocolMessage message;
     ProtocolCatalogs catalogs;
     ProtocolSurfaces surfaces;
+    ProtocolCalls calls;
     ProtocolSlots slots;
     ProtocolEdges edges;
     ProtocolData data;

@@ -36,7 +36,7 @@ uint32_t runner_fail_node(const char *text, uint32_t node) {
     return outcome_fail;
 }
 
-static void drain(void) {
+void runner_drain(void) {
     uint32_t length = 0;
     const uint8_t *records = protocol_records(&runner.protocol, &length);
     model_fold(&runner.model, records, length);
@@ -81,7 +81,7 @@ static void push_bytes(const uint8_t *bytes, uint32_t length) {
         uint32_t used = protocol_feed(&runner.protocol, bytes + done, length - done);
         stalls = used == 0 ? stalls + 1 : 0;
         done += used;
-        drain();
+        runner_drain();
         read_errors();
     }
 }
@@ -91,7 +91,7 @@ bool runner_feed(const char *message) {
     push_bytes((const uint8_t *)message, strlen(message) & UINT32_MAX);
     push_bytes(newline, 1);
     protocol_feed(&runner.protocol, newline, 0);
-    drain();
+    runner_drain();
     read_errors();
     return runner.error.present;
 }
@@ -106,7 +106,7 @@ bool runner_open(const ConformanceCase *test_case) {
     protocol_open(&runner.protocol, &config);
     runner.allowed = runner.protocol.allowed;
     runner.error.present = false;
-    drain();
+    runner_drain();
     return true;
 }
 
@@ -183,6 +183,8 @@ static uint32_t run_case(const ConformanceCase *test_case) {
         return run_capabilities_case(test_case);
     case action_renderer_data_model:
         return runner_renderer_case(test_case);
+    case action_rpc:
+        return runner_rpc_case(test_case);
     default:
         return runner_message_case(test_case);
     }

@@ -16,5 +16,6 @@ void model_write(Model *model, uint32_t surface, VText path, uint32_t value);
 void model_erase(Model *model, uint32_t surface, VText path);
 void model_metadata(Model *model, const RecordsSurfaceMetadata *record);
 void model_call(Model *model, const RecordsFunctionCall *record);
+void model_result(Model *model, const RecordsFunctionResult *record);
 
 #endif

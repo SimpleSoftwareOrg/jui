@@ -45,6 +45,7 @@ void surface_activate(Protocol *protocol, uint32_t slot, uint32_t data_root) {
 
 void surface_destroy(Protocol *protocol, uint32_t slot) {
     slot_free_surface(protocol, slot);
+    calls_drop_surface(protocol, slot);
     node_free_tree(protocol, protocol->surfaces.data_root[slot]);
     protocol->surfaces.active[slot] = false;
     protocol->surfaces.data_root[slot] = 0;

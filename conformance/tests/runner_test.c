@@ -36,7 +36,7 @@ static const ConformanceStep error_steps[] = {{missing_text, 1, &validation, NUL
 static const ConformanceStep category_steps[] = {{missing_text, 1, &catalog, NULL, 0, -1}};
 
 static ConformanceCase message_case(const ConformanceStep *steps, uint32_t count) {
-    ConformanceCase test_case = {"suite", "case", action_messages, case_run, NULL, true, catalogs, 1, steps, NULL, count, NULL, NULL, 0, NULL, NULL};
+    ConformanceCase test_case = {"suite", "case", action_messages, case_run, NULL, true, catalogs, 1, steps, NULL, count, NULL, NULL, 0, NULL, NULL, NULL};
     return test_case;
 }
 
@@ -78,7 +78,7 @@ static void data_cases_watch_values(ctest_t *test) {
     ConformanceCase test_case = {"data", "case", action_data, case_run, NULL, false, NULL, 0, NULL, data_steps, 5,
                                  "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"data-model\",\"catalogId\":\"data-model\","
                                  "\"dataModel\":{\"a\":1,\"b\":true,\"l\":[]}}}",
-                                 watched, 2, NULL, NULL};
+                                 watched, 2, NULL, NULL, NULL};
     runner_run(&test_case, &verdict);
     CHECK_EQ_STR(test, verdict.text, "");
     CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
@@ -86,7 +86,7 @@ static void data_cases_watch_values(ctest_t *test) {
 
 static void skipped_cases_keep_their_reason(ctest_t *test) {
     ConformanceCase test_case = {"suite", "case", action_messages, case_skipped, "protocol version 0.9", false, NULL, 0, NULL, NULL, 0,
-                                 NULL, NULL, 0, NULL, NULL};
+                                 NULL, NULL, 0, NULL, NULL, NULL};
     runner_run(&test_case, &verdict);
     CHECK_EQ_U64(test, verdict.outcome, outcome_skipped);
     CHECK_EQ_STR(test, verdict.text, "protocol version 0.9");
@@ -113,7 +113,44 @@ static void renderer_data_model_is_judged(ctest_t *test) {
     CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
 }
 
+static const char *const create_main[] = {"{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\",\"catalogId\":\"basic\"}}", NULL};
+static const ConformanceStep main_steps[] = {{create_main, 1, NULL, NULL, 0, -1}};
+static const ConformanceOp sku_ops[] = {{records_op_string, "sku", 0, 0}, {records_op_string, "A-1", 0, 0}, {records_op_object, NULL, 0, 1}};
+
+static ConformanceRpc agent_rpc(void) {
+    ConformanceRpc rpc = {NULL, {NULL, 0, NULL}, NULL, NULL, "q1", {sku_ops, 3, "lookup"},
+                          "{\"version\":\"1.0\",\"callAgentFunction\":{\"surfaceId\":\"main\",\"functionCallId\":\"q1\","
+                          "\"callFunction\":{\"@call\":\"lookup\",\"catalogId\":\"basic\",\"args\":{\"sku\":\"A-1\"}}}}",
+                          false, rpc_after_none, NULL,
+                          "{\"version\":\"1.0\",\"agentFunctionResponse\":{\"functionCallId\":\"q1\",\"value\":{\"n\":2}}}", "{\"n\":2}",
+                          false};
+    return rpc;
+}
+
+static void agent_calls_are_judged(ctest_t *test) {
+    ConformanceCase test_case = message_case(main_steps, 1);
+    ConformanceRpc rpc = agent_rpc();
+    test_case.action = action_rpc;
+    test_case.rpc = &rpc;
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    rpc.result = "{\"n\":3}";
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_fail);
+    rpc.second = true;
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    rpc.second = false;
+    rpc.after = rpc_after_dispose;
+    rpc.late = true;
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+}
+
 CTEST_SUITE("conformance_runner",
+            {"agent_calls_are_judged", agent_calls_are_judged},
             {"renderer_data_model_is_judged", renderer_data_model_is_judged},
             {"states_and_errors_are_judged", states_and_errors_are_judged},
             {"data_cases_watch_values", data_cases_watch_values},

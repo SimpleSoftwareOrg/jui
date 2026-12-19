@@ -16,6 +16,7 @@ void model_open(Model *model) {
         model->owner[slot] = RECORDS_NONE;
     }
     model->calls = vtree_add(&model->tree, vtree_array);
+    model->results = vtree_add(&model->tree, vtree_array);
     model->depth = 0;
     model->messages = 0;
     model->refused = 0;
@@ -252,6 +253,8 @@ static bool request_kind(Model *model, const void *view, uint32_t kind) {
         model_metadata(model, view);
     } else if (kind == records_kind_function_call) {
         model_call(model, view);
+    } else if (kind == records_kind_function_result) {
+        model_result(model, view);
     } else {
         return false;
     }

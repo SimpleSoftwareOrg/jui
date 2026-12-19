@@ -120,6 +120,10 @@ static uint32_t payload_rest(Protocol *protocol, const ProtocolFrame *frame, con
         return call_id_value(protocol, event);
     case slot_call_function:
         return object_program(protocol, event, "callFunction must be an object");
+    case slot_response_value:
+        return response_value(protocol, event);
+    case slot_response_error:
+        return object_program(protocol, event, "error must be an object");
     default:
         return skip_value(protocol, event->kind);
     }
