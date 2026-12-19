@@ -8,6 +8,8 @@ struct replay_state {
     const PackagesList *list;
     DriverTheme theme;
     uint32_t replayed_after;
+    JuiReplayHeader header;
+    JuiSnapshotState state;
 };
 
 static struct replay_state chosen;
@@ -62,12 +64,11 @@ static bool step(const JuiReplayEntry *entry, ReplayVerdict *verdict) {
 }
 
 static bool restore(JuiBytes log, uint32_t *offset) {
-    JuiSnapshotState state;
-    if (!jui_snapshot_find(log, offset, &state)) {
+    if (!jui_snapshot_find(log, offset, &chosen.state)) {
         return false;
     }
-    apply_range(0, state.sequence);
-    chosen.replayed_after = state.sequence;
+    apply_range(0, chosen.state.sequence);
+    chosen.replayed_after = chosen.state.sequence;
     JuiReplayEntry entry;
     bool applied = jui_replay_next(log, offset, &entry);
     while (applied && entry.kind == jui_replay_snapshot) {
@@ -89,8 +90,8 @@ static uint32_t opening(JuiBytes log, const JuiReplayHeader *header, uint32_t *o
 
 ReplayVerdict replay_check(JuiBytes log, JuiBytes session) {
     ReplayVerdict verdict = {replay_unreadable, 0, 0, 0, 0};
-    JuiReplayHeader header;
-    if (!jui_replay_header(log, &header)) {
+    JuiReplayHeader *header = &chosen.header;
+    if (!jui_replay_header(log, header)) {
         return verdict;
     }
     if (!session_produce(chosen.list, session)) {
@@ -98,8 +99,8 @@ ReplayVerdict replay_check(JuiBytes log, JuiBytes session) {
         return verdict;
     }
     uint32_t offset = 0;
-    verdict.status = opening(log, &header, &offset);
-    verdict.from_snapshot = header.dropped > 0 ? 1u : 0u;
+    verdict.status = opening(log, header, &offset);
+    verdict.from_snapshot = header->dropped > 0 ? 1u : 0u;
     JuiReplayEntry entry;
     bool same = verdict.status == replay_same;
     while (same && jui_replay_next(log, &offset, &entry)) {
