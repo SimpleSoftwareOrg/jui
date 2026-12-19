@@ -45,7 +45,7 @@ static void root_scroll(JuiEngine *engine, uint32_t node) {
         return;
     }
     JuiRect rect = {sdk_point(0, 0), engine->viewport};
-    jui_frame_scroll_register_content(engine, 0, rect, sdk_axis_vertical, sdk_height(frame->size[0]));
+    jui_frame_scroll_register(engine, 0, rect, sdk_axis_vertical);
 }
 
 static void default_constraints(JuiFrame *frame, uint32_t node) {
