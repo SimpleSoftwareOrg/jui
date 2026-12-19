@@ -8,7 +8,7 @@ const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, mil
 const microseconds = () => Math.round(performance.now() * 1000);
 const realNow = performance.now.bind(performance);
 const realStamp = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp').get;
-const clock = { at: null, anchor: null };
+const clock = { at: null, anchor: null, drawn: 0 };
 
 const writers = {
   pointer: (batch, time, fields) => batch.pointer(time, ...fields),
@@ -68,6 +68,7 @@ async function run() {
 
 // The live runner's clock (scenario_live.mjs): while it holds a press, input stamps and frame times on the page and in the render worker
 // read the runner's time, the press's start plus the scenario time since, not the wall; the worker keeps the document's time base.
+// heldFrame() tells whether the worker has drawn a frame since the runner last moved that clock.
 function controlClock() {
   performance.now = () => clock.at ?? realNow();
   Object.defineProperty(Event.prototype, 'timeStamp', { get() { return clock.at ?? realStamp.call(this); } });
@@ -76,7 +77,7 @@ function controlClock() {
 async function hold(jui, elapsed) {
   clock.anchor = elapsed === null ? null : clock.anchor ?? realNow();
   clock.at = elapsed === null ? null : clock.anchor + elapsed;
-  await jui.debug({ command: 'clock', at: clock.at, origin: performance.timeOrigin });
+  clock.drawn = (await jui.debug({ command: 'clock', at: clock.at, origin: performance.timeOrigin })).drawn;
   return true;
 }
 
@@ -89,6 +90,7 @@ async function live() {
   let streams = 0;
   return {
     hold: (elapsed) => hold(jui, elapsed),
+    heldFrame: () => clock.at === null || messages.some((message) => message.source === 'render' && message.type === 'frame' && message.drawn > clock.drawn),
     messages: async (name) => {
       const tag = `group-${++streams}`;
       jui.protocol.postMessage({ type: 'stream', url: new URL(name, base).href, tag });

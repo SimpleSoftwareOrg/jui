@@ -15,7 +15,9 @@
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included).
 // Time runs for real but for a held press: from a press until its release the page's input stamps and frame times read the runner's
 // clock (the scenario time since the press, as the native runner counts it), so a late frame on a slow runner never turns a press the
-// scenario holds into the core's 500 ms long press, and one the scenario times (a `frame` line 600 ms on) becomes one at that step.
+// scenario holds into the core's 500 ms long press, and one the scenario times (a `frame` line 600 ms on) becomes one at that step: a
+// `frame` line under a held press waits (up to 2 s) until the browser has drawn a frame at the runner's new time, as the native runner
+// draws one there, so the next input never reaches the core before that frame.
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
@@ -52,6 +54,7 @@ const offsite = /https?:\/\/(?!127\.0\.0\.1[:/])/;
 const ring = { magic: 0x5249554a, headerBytes: 224, fontsAt: 152, fontSlots: 8, droppedAt: 220, frame: 3 };
 const settleWait = 2000;
 const digestWait = 5000;
+const heldFrameWait = 2000;
 const settleReads = 3;
 const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
 const cdpModifier = { alt: 1, control: 2, meta: 4, shift: 8 };
@@ -160,6 +163,11 @@ class Live {
     if (value.time !== undefined || next > this.clock) await sleep(Math.max(1, Math.round((next - this.clock) / 1000)));
     this.clock = next;
     if (this.pressedAt !== undefined) await this.page(`hold(${(this.clock - this.pressedAt) / 1000})`);
+  }
+
+  async heldFrame() {
+    const deadline = Date.now() + heldFrameWait;
+    while (this.pressedAt !== undefined && Date.now() < deadline && !(await this.page('heldFrame()'))) await sleep(5);
   }
 
   async press() {
@@ -376,7 +384,7 @@ class Live {
     if (step.type !== undefined) return this.type(step.type);
     if (step.ime) return this.ime(step.ime);
     if (step.preferences) return this.preferences(step.preferences);
-    if (step.frame !== undefined) return undefined;
+    if (step.frame !== undefined) return this.heldFrame();
     throw new Error(`line ${step.line}: unknown step ${JSON.stringify(step)}`);
   }
 }

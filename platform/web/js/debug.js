@@ -1,4 +1,4 @@
-import { encode } from './render_host.js';
+import { encode } from './gpu.js';
 
 const rowAlignment = 256;
 const realNow = performance.now.bind(performance);
@@ -42,7 +42,10 @@ function setClock({ at, origin }) {
 
 export async function run(state, message) {
   const reply = { type: 'debug', id: message.id };
-  if (message.command === 'clock') setClock(message);
+  if (message.command === 'clock') {
+    setClock(message);
+    reply.drawn = state.drawn;
+  }
   if (message.command === 'stats') {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }
