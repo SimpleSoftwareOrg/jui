@@ -4,7 +4,7 @@ c_library(
     name = "packages",
     srcs = ["src/packages.c"],
     headers = ["packages.h"],
-    deps = ["//core/engine:engine", "//protocol/catalogs:known"],
+    deps = ["//core/engine:engine"],
     exported_deps = [
         "//core/frame:frame",
         "//protocol:protocol",
