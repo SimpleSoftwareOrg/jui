@@ -7,7 +7,6 @@ c_library(
         "src/items.c",
         "src/modal.c",
         "src/package.c",
-        "src/sdk_next.c",
     ],
     headers = ["overlay.h"],
     deps = ["//core/frame:frame"],

@@ -1,0 +1,46 @@
+#include "parts.h"
+
+enum {
+    default_side = 160,
+    quiet_modules = 4,
+    level_count = 4
+};
+
+static DisplayQr symbol;
+static uint8_t payload[display_qr_text_cap];
+
+SdkSize display_qr_measure(SdkNode node, SdkSize max) {
+    int32_t side = sdk_number(node, display_qrcode_size);
+    uint32_t wanted = side > 0 ? (uint32_t)side : default_side;
+    (void)max;
+    return sdk_size(wanted, wanted);
+}
+
+static void paint_row(uint32_t row, SdkPoint origin, uint32_t unit) {
+    uint32_t start = 0;
+    for (uint32_t column = 0; column <= symbol.side; column++) {
+        bool dark = display_qr_module(&symbol, column, row);
+        bool before = column > 0 && display_qr_module(&symbol, column - 1, row);
+        start = dark && !before ? column : start;
+        if (!dark && before) {
+            sdk_rect(sdk_point(sdk_left(origin) + start * unit, sdk_top(origin) + row * unit), sdk_size((column - start) * unit, unit), sdk_box_caret);
+        }
+    }
+}
+
+void display_qr_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t length = display_read_text(node, display_qrcode_value, payload, display_qr_text_cap);
+    uint32_t level = display_choice(node, display_qrcode_level, level_count);
+    uint32_t level_or_m = sdk_number(node, display_qrcode_level) > 0 ? level : display_qr_level_m;
+    sdk_rect(point, size, sdk_box_card);
+    if (display_qr_encode(payload, length, level_or_m, &symbol)) {
+        uint32_t span = symbol.side + quiet_modules * display_halves;
+        uint32_t unit = display_more(display_less(sdk_width(size), sdk_height(size)) / span, 1);
+        uint32_t inset = display_centered(sdk_width(size), symbol.side * unit);
+        SdkPoint origin = sdk_point(sdk_left(point) + inset, sdk_top(point) + display_centered(sdk_height(size), symbol.side * unit));
+        for (uint32_t row = 0; row < symbol.side; row++) {
+            paint_row(row, origin, unit);
+        }
+    }
+    sdk_a11y(node, sdk_role_image, display_qrcode_label);
+}

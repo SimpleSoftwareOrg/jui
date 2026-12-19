@@ -16,15 +16,46 @@ static uint32_t body_height(SdkNode node) {
     return sdk_child_count(node) > 0 ? sdk_height(sdk_child_size(sdk_child(node, 0))) : 0;
 }
 
+static uint32_t inset(uint32_t width) {
+    uint32_t padding = sdk_token(sdk_token_card_padding) * overlay_halves;
+    return width > padding ? width - padding : 0;
+}
+
+static uint32_t dialog_width(SdkSize max) {
+    return inset(overlay_bounded(max, overlay_dialog_width + sdk_token(sdk_token_card_padding) * overlay_halves));
+}
+
+static void constrain_children(SdkNode node, SdkSize max) {
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        sdk_constrain(sdk_child(node, i), max);
+    }
+}
+
+static bool lifted(SdkNode node, uint32_t slot, SdkSize max) {
+    if (!overlay_live(node, slot, max)) {
+        overlay_hide_from(node, 0);
+        return false;
+    }
+    sdk_overlay(node, sdk_overlay_modal);
+    sdk_focus_scope(node, 1);
+    return true;
+}
+
+void overlay_dialog_constrain(SdkNode node, SdkSize max) {
+    if (lifted(node, overlay_dialog_open, max)) {
+        constrain_children(node, sdk_size(inset(dialog_width(max)), sdk_height(max)));
+    }
+}
+
 SdkSize overlay_dialog_measure(SdkNode node, SdkSize max) {
-    if (!overlay_shown(node, overlay_dialog_open)) {
+    if (!overlay_live(node, overlay_dialog_open, max)) {
         return 0;
     }
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t actions = sdk_height(actions_size(node));
     uint32_t footer = actions > 0 ? sdk_token(sdk_token_gap) * overlay_halves + actions : 0;
     uint32_t height = padding * overlay_halves + overlay_heading(node, overlay_dialog_title) + body_height(node) + footer;
-    return sdk_size(overlay_bounded(max, overlay_dialog_width), height);
+    return sdk_size(dialog_width(max), height);
 }
 
 static void place_actions(SdkNode node, SdkPoint point, SdkSize size) {
@@ -40,31 +71,37 @@ static void place_actions(SdkNode node, SdkPoint point, SdkSize size) {
     }
 }
 
-void overlay_dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    if (!overlay_shown(node, overlay_dialog_open)) {
-        overlay_hide_from(node, 0);
-        return;
-    }
+static void dialog_card(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
-    uint32_t inner = sdk_width(size) > padding * overlay_halves ? sdk_width(size) - padding * overlay_halves : 0;
-    overlay_layer(node, overlay_layer_modal);
-    overlay_trap(node);
     sdk_rect(point, size, sdk_box_card);
     SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding);
     sdk_text_draw(node, overlay_dialog_title, content, sdk_style_strong);
     if (sdk_child_count(node) > 0) {
         SdkPoint body = sdk_point(sdk_left(content), sdk_top(content) + overlay_heading(node, overlay_dialog_title));
-        sdk_place(sdk_child(node, 0), body, sdk_size(inner, body_height(node)));
+        sdk_place(sdk_child(node, 0), body, sdk_size(inset(sdk_width(size)), body_height(node)));
     }
     place_actions(node, point, size);
-    sdk_a11y(node, sdk_role_group, overlay_dialog_title);
+}
+
+void overlay_dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    SdkSize card = overlay_dialog_measure(node, size);
+    if (card == 0) {
+        overlay_hide_from(node, 0);
+        return;
+    }
+    card = sdk_size(sdk_width(card), overlay_less(sdk_height(card), sdk_height(size)));
+    uint32_t left = sdk_left(point) + overlay_centered(sdk_width(size), sdk_width(card));
+    dialog_card(node, sdk_point(left, sdk_top(point) + overlay_centered(sdk_height(size), sdk_height(card))), card);
+    sdk_a11y(node, sdk_role_dialog, overlay_dialog_title);
 }
 
 uint32_t overlay_dialog_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (!overlay_escape(kind, argument) || overlay_shown(node, overlay_dialog_persistent)) {
+    if (!overlay_closing(kind, argument)) {
         return 0;
     }
-    sdk_write_flag(node, overlay_dialog_open, 0);
+    if (!overlay_shown(node, overlay_dialog_persistent)) {
+        sdk_write_flag(node, overlay_dialog_open, 0);
+    }
     return 1;
 }
 
@@ -73,13 +110,18 @@ static bool sheet_beside(SdkNode node) {
 }
 
 static SdkSize sheet_inner(SdkNode node, SdkSize max) {
-    uint32_t padding = sdk_token(sdk_token_card_padding) * overlay_halves;
     uint32_t width = sheet_beside(node) ? overlay_bounded(max, overlay_sheet_width) : sdk_width(max);
-    return sdk_size(width > padding ? width - padding : 0, sdk_height(max));
+    return sdk_size(inset(width), sdk_height(max));
+}
+
+void overlay_sheet_constrain(SdkNode node, SdkSize max) {
+    if (lifted(node, overlay_sheet_open, max)) {
+        constrain_children(node, sheet_inner(node, max));
+    }
 }
 
 SdkSize overlay_sheet_measure(SdkNode node, SdkSize max) {
-    if (!overlay_shown(node, overlay_sheet_open)) {
+    if (!overlay_live(node, overlay_sheet_open, max)) {
         return 0;
     }
     uint32_t padding = sdk_token(sdk_token_card_padding) * overlay_halves;
@@ -90,27 +132,32 @@ SdkSize overlay_sheet_measure(SdkNode node, SdkSize max) {
     return sdk_size(width < sdk_pack_mask ? width : sdk_width(stack) + padding, tall ? sdk_height(max) : height);
 }
 
-void overlay_sheet_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    if (!overlay_shown(node, overlay_sheet_open)) {
-        overlay_hide_from(node, 0);
-        return;
-    }
+static void sheet_panel(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t heading = overlay_heading(node, overlay_sheet_title);
-    overlay_layer(node, overlay_layer_modal);
-    overlay_trap(node);
     sdk_rect(point, size, sdk_box_card);
     sdk_text_draw(node, overlay_sheet_title, sdk_point(sdk_left(point) + padding, sdk_top(point) + padding), sdk_style_strong);
     SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding + heading);
-    uint32_t inset = padding * overlay_halves;
-    uint32_t width = sdk_width(size) > inset ? sdk_width(size) - inset : 0;
-    SdkSize inner = sdk_size(width, sdk_height(size) > inset + heading ? sdk_height(size) - inset - heading : 0);
+    uint32_t height = inset(sdk_height(size));
+    SdkSize inner = sdk_size(inset(sdk_width(size)), height > heading ? height - heading : 0);
     sdk_stack_place(node, content, inner, overlay_column());
-    sdk_a11y(node, sdk_role_group, overlay_sheet_title);
+}
+
+void overlay_sheet_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    SdkSize panel = overlay_sheet_measure(node, size);
+    if (panel == 0) {
+        overlay_hide_from(node, 0);
+        return;
+    }
+    panel = sdk_size(overlay_less(sdk_width(panel), sdk_width(size)), overlay_less(sdk_height(panel), sdk_height(size)));
+    uint32_t left = sdk_left(point) + (sheet_beside(node) ? sdk_width(size) - sdk_width(panel) : 0);
+    uint32_t top = sdk_top(point) + (sheet_beside(node) ? 0 : sdk_height(size) - sdk_height(panel));
+    sheet_panel(node, sdk_point(left, top), panel);
+    sdk_a11y(node, sdk_role_dialog, overlay_sheet_title);
 }
 
 uint32_t overlay_sheet_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (!overlay_escape(kind, argument)) {
+    if (!overlay_closing(kind, argument)) {
         return 0;
     }
     sdk_write_flag(node, overlay_sheet_open, 0);

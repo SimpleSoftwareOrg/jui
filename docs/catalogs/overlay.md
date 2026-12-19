@@ -40,22 +40,37 @@ and Space choose, Escape closes and returns focus.
 
 ## Status
 
-The package builds for the web and natively, registers with the core and draws with the SDK of today. Overlays are drawn where their
-node is laid out (in the flow, open overlays take their size, closed ones take none and hide their children); anchored panels are drawn
-next to the anchor outside the node's box. What waits for the SDK is stubbed in one file, `packages/overlay/src/sdk_next.c`, each stub
-named after the call it becomes:
+The package uses the overlay SDK of core #196; nothing is stubbed (`sdk_next.c` is gone).
 
-| Stub | SDK addition (core lane) | For |
-|---|---|---|
-| `overlay_layer(node, layer)` | `sdk_overlay(node, layer)`: lift the node's subtree to an overlay layer, placed against the viewport, drawn and hit-tested above the page, with a scrim for the modal layer; a fixed overlay stack with a cap | every overlay |
-| `overlay_trap(node)` | `sdk_focus_scope(node, trap)` and focus return to the opener when the scope closes | Dialog, Sheet, menus |
-| `overlay_escape(kind, argument)` | `sdk_key_escape` (and the platform's back button as Escape) | dismissal |
-| `overlay_context(kind, argument)` | an `sdk_event_context` event at a point: right button, context-menu key, Shift+F10, long press (the core's gesture timing) | ContextMenu |
-| `overlay_elapsed(node)` | a frame clock and a wake-up: `sdk_now_ms()` and `sdk_wake_after(node, ms)` | Toast `duration`, Tooltip delay |
+| Component | How it runs now |
+|---|---|
+| `Dialog`, `Sheet` | in `constrain` an open one lifts itself to the modal layer (`sdk_overlay(node, sdk_overlay_modal)`) and makes itself a trapping focus scope (`sdk_focus_scope(node, 1)`); a closed one hides its children. It is out of the page flow, gets the viewport, centres its card (Dialog, at most 480 px and a card padding from each edge) or docks its panel to the bottom or end edge (Sheet). Escape (`sdk_key_escape`, also the back button) and `sdk_event_dismiss` (a press on the scrim) write `open` false; a `persistent` Dialog takes both and stays. When it closes the core gives the focus back to the target that had it |
+| `Popover` | its own target over the anchor's box: a press, Enter or Space on it (or on an anchor that does not use them: they bubble) toggles `open`; open, it lifts its content (child 1) to the anchored layer (`sdk_overlay(sdk_child(node, 1), sdk_overlay_anchored)`), places it next to the anchor and makes it a focus scope. Escape and `dismiss` (a press outside) close it. The content brings its own surface (a Basic `Card`) |
+| `Menu`, `ContextMenu` | items stay in the page (below); the trigger is the node's own target over the anchor: a press, Enter, Space or ArrowDown opens a Menu, `sdk_event_context` (right press, long press, the menu key, Shift+F10) opens a ContextMenu at the point; the first item becomes a focus scope (the focus moves to it and back to the opener when the menu closes); Escape bubbles from an item to its menu and closes it; a MenuItem that is chosen sends its action and closes its menu through `sdk_parent`; the menu closes when the focus leaves it (a press outside, Tab away) |
+| `Tooltip` | the tip shows while the anchor is hovered or has keyboard focus, above, below, at the start or the end; `sdk_a11y_description(node, text)` |
+| `Toast` | lifts itself to the toast layer at the bottom centre of the viewport; `duration` runs on the frame clock (`sdk_now_ms`, a wake-up with `sdk_wake_after`) and restarts while the toast is hovered or focused; then it writes `open` false. `dismiss` (the stack is full) closes it; Escape is left to the overlays below. An error toast draws its icon in `sdk_style_error` and is an assertive live region, the others polite |
+| `MenuItem` | a destructive item draws its label and icon in `sdk_style_error` |
 
-Also needed, without a stub: the package dispatch of `constrain` and `event` (#161 calls `measure` and `paint` only), names for package
-catalogs (as for nav), events of a child reaching its parent when the child does not take them (a press on a Popover's or Menu's anchor),
-`sdk_hovered(node)` (Tooltip, Toast pause), `sdk_parent(node)` or a close request from a MenuItem to its menu, the roles `dialog`,
-`menu`, `menuitem` and `status` with a live-region flag (the web driver's a11y format already has them), an accessible description
-(`sdk_a11y_description(node, slot)`, Tooltip), and an error colour (`sdk_style_error` or a token) for destructive items and error toasts.
-Until then a destructive item is drawn in the strong style and warning and error toasts share the error icon.
+**Menus and the overlay stack.** One `sdk_overlay` call lifts one node's subtree, and Menu and ContextMenu have no single node that
+holds their items: the anchor is child 0 and the items are children 1 to n. Lifting the menu node would take the anchor out of the page
+flow; lifting each item would spend one of the frame's 8 overlay slots per item (a ninth item is refused). So the items stay in the
+page: their panel is drawn next to the anchor outside the node's box, under page content painted later and inside the page's clips,
+and a press outside is noticed as the focus leaving the menu rather than as `sdk_event_dismiss`. The SDK addition that fixes this
+(core lane):
+
+| Addition | What |
+|---|---|
+| `sdk_overlay_children(node, first, layer)` | lift children `first`… of `node` as one overlay: one stack entry and one slot of the cap, ordered, hit-tested, dismissed (`sdk_event_dismiss` to `node`) and announced as one; `node` places them with `sdk_place` as today |
+| a draw of the caller in that layer | the panel box behind the lifted children (Menu, ContextMenu, and a Popover whose content has no surface of its own) and a Tooltip's tip, e.g. `sdk_overlay_box(node, point, size, box)` drawn under the node's lifted overlay |
+
+Also missing, without a workaround in the package: moving the focus from a package (`sdk_focus_move(node)`: ArrowUp/Down, Home and
+End between items), flipping a panel that has no room (the viewport size in `constrain`/`paint` of a node that is not lifted), and the
+anchor's own description (`sdk_a11y_description` describes the Tooltip node, not its anchor). A Basic `Button` anchor uses its presses
+and Enter, so they do not reach a Popover or Menu around it: an anchor is a Text, an Icon or a Row; a Button anchor sends its own action.
+`duration` reads 0 when absent (the schema's default is 4000), so an absent duration keeps the toast.
+
+Scenarios (`scenarios/packages/`): `overlay.jsonl` (gallery: an open Menu, an error Toast, a Tooltip on hover, a Popover opened from
+its anchor and closed by Escape and by a press outside), `overlay_dialog.jsonl` (open, Tab trapped, Escape, the focus back on the
+opener, a press on the scrim, a bottom Sheet), `overlay_menu.jsonl` (open from the anchor, choose, Enter, Escape, a press outside),
+`overlay_context.jsonl` (long press, choose, Escape) and `overlay_toast.jsonl` (expires on frame ticks). The scenario format has no
+right button and no F10 or menu key yet, so the right press and Shift+F10 are covered by the core's tests only.

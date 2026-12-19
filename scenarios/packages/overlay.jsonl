@@ -1,0 +1,18 @@
+{"scenario": {"title": "Overlay gallery: a Menu opened by its data draws its items next to its anchor, an error Toast sits on the toast layer at the bottom with the error colour, a Tooltip shows on hover; a tap on an item sends its action and closes the menu; a press on the Popover's anchor opens its content on the anchored layer, Escape and a press outside close it", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [400, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": true, "toast": true, "pop": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tip", "pop", "menu", "toast"]}, {"id": "tip", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Prints the kitchen ticket", "placement": "end", "child": "tip_anchor"}, {"id": "tip_anchor", "component": "Button", "child": "tip_anchor_t", "action": {"event": {"name": "print"}}}, {"id": "tip_anchor_t", "component": "Text", "text": "Print"}, {"id": "pop", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/pop"}, "children": ["pop_anchor", "pop_card"]}, {"id": "pop_anchor", "component": "Text", "text": "Details"}, {"id": "pop_card", "component": "Card", "child": "pop_body"}, {"id": "pop_body", "component": "Text", "text": "Table 7, two guests, since 21:40"}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/menu"}, "children": ["menu_anchor", "m_edit", "m_split", "m_void"]}, {"id": "menu_anchor", "component": "Text", "text": "More"}, {"id": "m_edit", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Edit order", "action": {"event": {"name": "edit"}}, "icon": "edit", "shortcut": "E"}, {"id": "m_split", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Split bill", "action": {"event": {"name": "split"}}, "icon": "payment"}, {"id": "m_void", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Void", "action": {"event": {"name": "void"}}, "icon": "delete", "destructive": true}, {"id": "toast", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Card declined", "variant": "error", "open": {"@path": "/toast"}, "actionLabel": "Retry", "action": {"event": {"name": "retry"}}}]}}
+{"expect": {"golden": "start", "data": {"/menu": true, "/toast": true}}}
+{"hover": [30, 20]}
+{"expect": {"golden": "tip"}}
+{"tap": "m_split"}
+{"expect": {"actions": [{"name": "split"}], "data": {"/menu": false}}}
+{"tap": "pop"}
+{"expect": {"golden": "popover", "data": {"/pop": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/pop": false}}}
+{"tap": "pop"}
+{"expect": {"data": {"/pop": true}}}
+{"tap": "tip_anchor"}
+{"expect": {"actions": [{"name": "print"}], "data": {"/pop": false}}}

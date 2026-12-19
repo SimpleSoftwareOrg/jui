@@ -32,7 +32,7 @@ jobs:
           - target: linux
             measure: x86_64
           - target: wasm32
-            measure: wasm32 protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form
+            measure: wasm32 protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display
           - target: android
             measure: arm64_android arm64_android_protocol
     name: build ${{ matrix.target }}
