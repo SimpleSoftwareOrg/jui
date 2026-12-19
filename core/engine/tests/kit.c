@@ -162,6 +162,18 @@ JuiApplyStatus kit_children(JuiEngine *engine, uint32_t slot, const uint32_t *ch
     return finish(engine);
 }
 
+JuiApplyStatus kit_child_at(JuiEngine *engine, uint32_t slot, const char *location, uint32_t child) {
+    RecordsChildren *record = begin(records_kind_children);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->template = RECORDS_NONE;
+    record->count = 1;
+    record->key_name = tail_text(location);
+    record->list = tail(&child, sizeof child);
+    return finish(engine);
+}
+
 JuiApplyStatus kit_template(JuiEngine *engine, uint32_t slot, uint32_t item, const char *path) {
     RecordsChildren *record = begin(records_kind_children);
     record->surface = kit_surface;

@@ -93,6 +93,25 @@ static void column_places_children(ctest_t *test) {
     CHECK_EQ_U64(test, size_of(slot_note), sdk_size(400, 32));
 }
 
+static void each_child_location_keeps_its_child(ctest_t *test) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 600);
+    kit_component(&engine, slot_title, "title", "Text");
+    kit_text(&engine, slot_title, "text", "Trigger");
+    kit_component(&engine, slot_note, "note", "Text");
+    kit_text(&engine, slot_note, "text", "Content");
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_child_at(&engine, slot_root, "trigger", slot_title);
+    kit_child_at(&engine, slot_root, "content", slot_note);
+    kit_child_at(&engine, slot_root, "trigger", slot_title);
+    jui_engine_frame(&engine);
+    uint32_t root = kit_node_of(&engine, slot_root);
+    CHECK_EQ_U64(test, engine.frame.count[root], 2);
+    CHECK(test, kit_node_of(&engine, slot_title) != jui_row_none);
+    CHECK(test, sdk_top(point_of(slot_note)) > sdk_top(point_of(slot_title)));
+}
+
 static void row_places_children(ctest_t *test) {
     till(&engine, 3);
     CHECK_EQ_U64(test, point_of(slot_pay), sdk_point(0, 30));
@@ -161,6 +180,8 @@ static void button_click_emits_action(ctest_t *test) {
     CHECK_EQ_U64(test, action->surface, kit_surface);
     CHECK_EQ_U64(test, action->time, 1234);
     CHECK_EQ_U64(test, action->header.cause, action->input);
+    CHECK(test, action->digest != 0);
+    CHECK_EQ_U64(test, action->digest, engine.frame.digest);
     const uint8_t *payload = records_span_bytes(&action->header, action->payload);
     CHECK(test, records_program_check(payload, action->payload.length, true));
     CHECK(test, payload_has_text(action, "pay") && payload_has_text(action, "total"));
@@ -313,6 +334,7 @@ static void enums_arrive_as_names(ctest_t *test) {
 CTEST_SUITE("engine",
             { "column_places_children", column_places_children },
             { "row_places_children", row_places_children },
+            { "each_child_location_keeps_its_child", each_child_location_keeps_its_child },
             { "draws_text_and_boxes", draws_text_and_boxes },
             { "button_click_emits_action", button_click_emits_action },
             { "press_outside_does_not_act", press_outside_does_not_act },

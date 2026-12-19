@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "block.h"
 
 #include "core/expr/expr.h"
@@ -33,19 +35,94 @@ JuiBytes jui_component_field(const JuiTables *tables, uint32_t row, uint32_t fie
     return block_field(block_of(tables, row), field);
 }
 
-uint32_t jui_children_count(JuiBytes children) {
-    if (children.length < 1 || children.bytes[0] != jui_children_tag_list) {
-        return 0;
+enum {
+    segment_head = 2 * block_word
+};
+
+static bool segment_at(JuiBytes children, uint32_t offset, uint32_t *key, uint32_t *count) {
+    if (offset + segment_head > children.length) {
+        return false;
     }
-    return (children.length - 1) / block_word;
+    *key = block_word_at(children.bytes + offset);
+    *count = block_word_at(children.bytes + offset + block_word);
+    return *count <= (children.length - offset - segment_head) / block_word;
+}
+
+static uint32_t segment_end(uint32_t offset, uint32_t count) {
+    return offset + segment_head + count * block_word;
+}
+
+static bool listed(JuiBytes children) {
+    return children.length >= 1 && children.bytes[0] == jui_children_tag_list;
+}
+
+uint32_t jui_children_count(JuiBytes children) {
+    uint32_t total = 0;
+    uint32_t key = 0;
+    uint32_t count = 0;
+    for (uint32_t offset = 1; listed(children) && segment_at(children, offset, &key, &count); offset = segment_end(offset, count)) {
+        total += count;
+    }
+    return total;
 }
 
 bool jui_children_at(JuiBytes children, uint32_t position, uint32_t *slot) {
-    if (position >= jui_children_count(children)) {
+    uint32_t key = 0;
+    uint32_t count = 0;
+    for (uint32_t offset = 1; listed(children) && segment_at(children, offset, &key, &count); offset = segment_end(offset, count)) {
+        if (position < count) {
+            *slot = block_word_at(children.bytes + offset + segment_head + position * block_word);
+            return true;
+        }
+        position -= count;
+    }
+    return false;
+}
+
+typedef struct {
+    uint8_t *bytes;
+    uint32_t capacity;
+    uint32_t used;
+} Writer;
+
+static bool put_segment(Writer *out, uint32_t key, JuiBytes slots) {
+    uint32_t count = slots.length / block_word;
+    if (out->used + segment_head + slots.length > out->capacity) {
         return false;
     }
-    *slot = block_word_at(children.bytes + 1 + position * block_word);
+    memcpy(out->bytes + out->used, &key, block_word);
+    memcpy(out->bytes + out->used + block_word, &count, block_word);
+    if (slots.length > 0) {
+        memcpy(out->bytes + out->used + segment_head, slots.bytes, slots.length);
+    }
+    out->used += segment_head + slots.length;
     return true;
+}
+
+static bool copy_segments(Writer *out, JuiBytes kept, JuiChildLocation location, bool *placed) {
+    uint32_t key = 0;
+    uint32_t count = 0;
+    bool fits = true;
+    for (uint32_t offset = 1; fits && listed(kept) && segment_at(kept, offset, &key, &count); offset = segment_end(offset, count)) {
+        JuiBytes old = {kept.bytes + offset + segment_head, count * block_word};
+        fits = put_segment(out, key, key == location.key ? location.slots : old);
+        *placed = *placed || key == location.key;
+    }
+    return fits;
+}
+
+JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer) {
+    JuiBytes kept = jui_component_field(tables, row, jui_field_children);
+    Writer out = {buffer.bytes, buffer.capacity, 1};
+    bool placed = false;
+    bool fits = buffer.capacity > 0 && copy_segments(&out, kept, location, &placed);
+    fits = fits && (placed || put_segment(&out, location.key, location.slots));
+    if (!fits) {
+        return jui_tables_full;
+    }
+    out.bytes[0] = jui_children_tag_list;
+    JuiBytes bytes = {out.bytes, out.used};
+    return jui_component_set(tables, row, jui_field_children, bytes);
 }
 
 bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path) {
