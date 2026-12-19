@@ -16,6 +16,7 @@ bool juivk_start(uint32_t width, uint32_t height, uint32_t capacity, const struc
 bool juivk_atlas(const struct render_atlas *atlas, const struct render_area *dirty);
 bool juivk_tile(const uint8_t *texels, int32_t stride, const struct render_area *area);
 bool juivk_draw(const struct render_list *list);
+bool juivk_part(const struct render_list *list);
 const uint8_t *juivk_pixels(void);
 uint32_t juivk_messages(void);
 void juivk_stop(void);
@@ -83,6 +84,10 @@ bool juivk_tile(const uint8_t *texels, int32_t stride, const struct render_area 
 
 bool juivk_draw(const struct render_list *list) {
     return vulkan_renderer_draw(list);
+}
+
+bool juivk_part(const struct render_list *list) {
+    return vulkan_renderer_part(list);
 }
 
 const uint8_t *juivk_pixels(void) {

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "internal.h"
+#include "platform/native/driver/driver.h"
 #include "render/raster/raster.h"
 
 enum present_constants { window_format_rgba = 1 };
@@ -61,21 +62,47 @@ static uint8_t *pixel_at(const ANativeWindow_Buffer *buffer, uint32_t across, ui
     return bits + ((size_t)down * (size_t)buffer->stride + across) * raster_pixel_bytes;
 }
 
-static void raster_into(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct render_atlas *atlas,
+static void raster_part(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct render_atlas *atlas,
                         const struct android_origin *origin) {
     uint32_t stride = (uint32_t)buffer->stride;
     for (uint32_t first = 0; first < list->surface.height; first += raster_strip_rows) {
         uint32_t count = list->surface.height - first < raster_strip_rows ? list->surface.height - first : raster_strip_rows;
         struct raster_rows rows = {pixel_at(buffer, origin->left, origin->top + first), stride, first, count};
-        raster_rows(list, atlas, &rows);
+        if (list->first == 0) {
+            raster_rows(list, atlas, &rows);
+        } else {
+            raster_over(list, atlas, &rows);
+        }
     }
 }
 
+static void raster_into(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct render_atlas *atlas,
+                        const struct android_origin *origin) {
+    raster_part(buffer, list, atlas, origin);
+    uint32_t parts = driver_parts();
+    for (uint32_t index = 1; index < parts && list != NULL; index++) {
+        list = driver_part(index);
+        if (list != NULL) {
+            raster_part(buffer, list, atlas, origin);
+        }
+    }
+}
+
+static struct render_list framed(const struct render_list *list) {
+    struct render_list sized = *list;
+    sized.surface.width = present.width;
+    sized.surface.height = present.height;
+    return sized;
+}
+
+bool present_part(const struct render_list *list) {
+    struct render_list sized = framed(list);
+    return present.vulkan && android_vulkan_part(&sized);
+}
+
 static bool copy_into(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct android_origin *origin) {
-    struct render_list framed = *list;
-    framed.surface.width = present.width;
-    framed.surface.height = present.height;
-    if (!android_vulkan_draw(&framed)) {
+    struct render_list sized = framed(list);
+    if (!android_vulkan_draw(&sized)) {
         return false;
     }
     const uint8_t *pixels = android_vulkan_pixels();

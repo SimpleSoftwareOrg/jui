@@ -17,6 +17,13 @@ static const char other_surface[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"https://example.org/other\"}}\n"
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"x\"}]}}\n";
 static const char other_id[] = "https://example.org/other";
+static const char long_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"l\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"l\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\""
+    "Pack my box with five dozen liquor jugs. Pack my box with five dozen liquor jugs. Pack my box with five dozen liquor jugs. "
+    "Pack my box with five dozen liquor jugs. Pack my box with five dozen liquor jugs. Pack my box with five dozen liquor jugs. "
+    "Pack my box with five dozen liquor jugs. Pack my box with five dozen liquor jugs. Pack my box with five dozen liquor jugs."
+    "\"}]}}\n";
 
 static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_text] = "Text",       [jui_basic_row] = "Row",         [jui_basic_column] = "Column",       [jui_basic_list] = "List",
@@ -103,6 +110,37 @@ static void cpu_atlas_settles_in_one_frame(ctest_t *test) {
     CHECK(test, list->surface.width == viewport_width && list->surface.height == viewport_height);
 }
 
+static uint32_t parts_drawn(ctest_t *test, uint32_t parts) {
+    uint32_t drawn = 0;
+    for (uint32_t part = 1; part < parts; part++) {
+        const struct render_list *piece = driver_part(part);
+        CHECK(test, piece != NULL);
+        if (piece == NULL) {
+            return drawn;
+        }
+        CHECK_EQ_U64(test, piece->first, part * driver_part_capacity);
+        drawn += piece->count;
+    }
+    return drawn;
+}
+
+static void long_frames_draw_in_parts(ctest_t *test) {
+    CHECK(test, show(long_surface));
+    CHECK(test, with_font(texels));
+    driver_frame();
+    const struct render_list *list = driver_paint(true);
+    uint32_t total = list->total;
+    uint32_t first = list->count;
+    uint32_t parts = driver_parts();
+    CHECK(test, total > driver_part_capacity);
+    CHECK_EQ_U64(test, parts, (total + driver_part_capacity - 1u) / driver_part_capacity);
+    CHECK_EQ_U64(test, first + parts_drawn(test, parts), total);
+    CHECK(test, driver_part(parts) == NULL);
+    CHECK_EQ_U64(test, driver_report().dropped, 0);
+    const struct render_list *again = driver_part(0);
+    CHECK(test, again != NULL && again->first == 0 && again->count == first);
+}
+
 static void refusals_leave_before_the_outbox(ctest_t *test) {
     CHECK(test, show(other_surface));
     CHECK(test, with_font(NULL));
@@ -148,5 +186,6 @@ static void frame_text_holds_the_labels(ctest_t *test) {
 }
 
 CTEST_SUITE("driver", {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"cpu_atlas_settles_in_one_frame", cpu_atlas_settles_in_one_frame},
+            {"long_frames_draw_in_parts", long_frames_draw_in_parts},
             {"refusals_leave_before_the_outbox", refusals_leave_before_the_outbox},
             {"accessibility_mirror_lists_the_nodes", accessibility_mirror_lists_the_nodes}, {"frame_text_holds_the_labels", frame_text_holds_the_labels})

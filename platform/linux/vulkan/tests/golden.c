@@ -59,6 +59,17 @@ static bool start_resized(struct render_surface surface, uint32_t shrink) {
            vulkan_renderer_resize(surface.width / shrink, surface.height / shrink) && vulkan_renderer_resize(surface.width, surface.height);
 }
 
+static bool draw_in_parts(const struct render_list *list) {
+    uint32_t half = list->count / 2u;
+    struct render_list front = *list;
+    struct render_list back = *list;
+    front.count = half;
+    back.items = list->items + half;
+    back.first = half;
+    back.count = list->count - half;
+    return vulkan_renderer_part(&front) && vulkan_renderer_draw(&back);
+}
+
 static bool draw_scene(uint32_t name, const char *directory, struct vulkan_renderer_report *total) {
     struct render_surface surface = scenes_surface(name);
     struct render_list list;
@@ -70,15 +81,17 @@ static bool draw_scene(uint32_t name, const char *directory, struct vulkan_rende
     if (drawn && directory != NULL) {
         write_image(directory, scenes_title(name), vulkan_renderer_pixels(), surface);
     }
+    bool parted = drawn && draw_in_parts(&list);
+    struct golden_difference halves = parted ? compare(vulkan_renderer_pixels(), (size_t)surface.width * surface.height) : (struct golden_difference){0, 255};
     vulkan_renderer_stop();
     struct vulkan_renderer_report report = vulkan_renderer_report();
-    printf("%-16s %4ux%-4u instances %3u list %016llx differing pixels %5u largest %3u validation %u faults %u\n", scenes_title(name), surface.width,
-           surface.height, list.count, (unsigned long long)render_list_digest(&list), difference.pixels, difference.largest, report.validation_messages,
-           report.faults);
+    printf("%-16s %4ux%-4u instances %3u list %016llx differing pixels %5u largest %3u in two parts %3u validation %u faults %u\n", scenes_title(name),
+           surface.width, surface.height, list.count, (unsigned long long)render_list_digest(&list), difference.pixels, difference.largest, halves.largest,
+           report.validation_messages, report.faults);
     total->validation_messages += report.validation_messages;
     total->faults += report.faults;
     snprintf(total->device_name, sizeof total->device_name, "%s", report.device_name);
-    return drawn && difference.largest <= golden_channel_tolerance;
+    return drawn && difference.largest <= golden_channel_tolerance && halves.largest <= golden_channel_tolerance;
 }
 
 int main(int argc, char **argv) {

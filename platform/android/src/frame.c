@@ -101,6 +101,18 @@ static bool upload_tiles(void) {
     return driver_tiles_done();
 }
 
+static const struct render_list *store_parts(const struct render_list *first) {
+    const struct render_list *list = first;
+    uint32_t parts = driver_parts();
+    for (uint32_t index = 1; index < parts && list != NULL; index++) {
+        list = present_part(list) ? driver_part(index) : NULL;
+    }
+    if (list == NULL) {
+        android_note("frame part refused, parts", parts, first->total);
+    }
+    return list != NULL ? list : first;
+}
+
 static void tell_access(void) {
     if (!android_access_ready()) {
         return;
@@ -140,10 +152,10 @@ static void tell_report(const struct render_list *list) {
         android_note("records handed to the agent, bytes", report.sent - frame.seen.sent, report.sent);
     }
     if (report.dropped != frame.seen.dropped) {
-        android_note("instances refused by the list", report.dropped, list->count);
+        android_note("instances refused by the list", report.dropped, list->total);
     }
     if (report.applied != frame.seen.applied) {
-        android_note("core frame, records applied and instances", report.applied - frame.seen.applied, list->count);
+        android_note("core frame, records applied and instances", report.applied - frame.seen.applied, list->total);
     }
     frame.seen = report;
 }
@@ -154,7 +166,8 @@ const struct render_list *frame_build(bool *again) {
     driver_frame();
     bool refreshed = give_fallback();
     hand_on();
-    const struct render_list *list = driver_paint(!frame.gpu);
+    const struct render_list *first = driver_paint(!frame.gpu);
+    const struct render_list *list = frame.gpu ? store_parts(first) : first;
     bool streaming = frame.gpu && upload_tiles();
     tell_access();
     follow_keyboard();

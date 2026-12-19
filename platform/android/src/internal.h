@@ -97,10 +97,12 @@ bool present_frame(const struct render_list *list, const struct render_atlas *at
 void present_stop(void);
 void present_atlas(const struct render_atlas *atlas, const struct render_area *dirty);
 bool present_tile(const struct text_atlas_upload *tile);
+bool present_part(const struct render_list *list);
 
 bool android_vulkan_start(uint32_t width, uint32_t height, const struct render_atlas *atlas);
 bool android_vulkan_atlas(const struct render_atlas *atlas, const struct render_area *dirty);
 bool android_vulkan_tile(const struct text_atlas_upload *tile);
+bool android_vulkan_part(const struct render_list *list);
 bool android_vulkan_draw(const struct render_list *list);
 const uint8_t *android_vulkan_pixels(void);
 void android_vulkan_stop(void);
