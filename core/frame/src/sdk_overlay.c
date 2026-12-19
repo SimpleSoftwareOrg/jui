@@ -52,7 +52,10 @@ static bool layer_known(SdkNode node, uint32_t layer) {
 
 static bool lift(JuiFrame *frame, const JuiOverlay *overlay) {
     if (frame->overlay_count >= jui_overlay_cap) {
-        frame->refused++;
+        frame->overlay_wanted = true;
+        if (overlay->children == 0) {
+            jui_frame_hide(frame, overlay->node);
+        }
         return false;
     }
     frame->overlays[frame->overlay_count] = *overlay;

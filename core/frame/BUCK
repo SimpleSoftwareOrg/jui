@@ -23,6 +23,7 @@ c_library(
         "src/sdk_text.c",
         "src/sdk_tree.c",
         "src/sdk_values.c",
+        "src/sdk_window.c",
         "src/selection.c",
         "src/shortcut.c",
         "src/accessibility.c",

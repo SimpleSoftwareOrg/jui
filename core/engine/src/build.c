@@ -141,6 +141,8 @@ static void reset_editor(JuiFrame *frame) {
     memset(&frame->caret_rect, 0, sizeof frame->caret_rect);
     frame->selection_count = 0;
     frame->shortcut_count = 0;
+    frame->escape_node = jui_row_none;
+    frame->overlay_wanted = false;
 }
 
 static void reset_frame(JuiFrame *frame) {

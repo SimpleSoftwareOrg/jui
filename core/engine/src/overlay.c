@@ -73,6 +73,13 @@ static void evict(JuiEngine *engine) {
     remove_open(engine, oldest);
 }
 
+static void make_room(JuiEngine *engine) {
+    if (engine->frame.overlay_wanted && engine->open_count >= jui_overlay_cap) {
+        evict(engine);
+        engine->overlay_evicted = true;
+    }
+}
+
 void overlays_open(JuiEngine *engine) {
     drop_closed(engine);
     for (uint32_t i = 0; i < engine->frame.overlay_count; i++) {
@@ -91,6 +98,7 @@ void overlays_open(JuiEngine *engine) {
             engine->open_count++;
         }
     }
+    make_room(engine);
 }
 
 static uint32_t stack_key(const JuiEngine *engine, uint32_t overlay) {
@@ -177,6 +185,7 @@ uint32_t parts_bubble(const JuiEngine *engine, uint32_t node, uint32_t kind, uin
 void overlays_reset(JuiEngine *engine) {
     engine->open_count = 0;
     engine->open_sequence = 0;
+    engine->overlay_evicted = false;
     engine->scope_count = 0;
     engine->long_press.armed = false;
     engine->wake_at = 0;
