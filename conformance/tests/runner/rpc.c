@@ -36,23 +36,12 @@ static uint32_t build_program(const ConformanceProgram *program) {
 }
 
 static JuiExpr rpc_machine;
-static const uint8_t agent_secret[] = "AGENT_OK";
 
-static bool called_as(const JuiExpr *expr, const char *name) {
-    uint32_t length = strlen(name) & UINT32_MAX;
-    return expr->called.length == length && memcmp(expr->called.bytes, name, length) == 0;
-}
-
-static JuiExprStatus double_answer(JuiExpr *expr) {
-    JuiValue secret;
-    memset(&secret, 0, sizeof secret);
-    secret.type = jui_type_string;
-    secret.text.bytes = agent_secret;
-    secret.text.length = sizeof agent_secret - 1;
-    if (called_as(expr, "echoArgs")) {
-        return jui_expr_answer(expr, expr->arguments);
+static JuiExprStatus double_answer(JuiExpr *expr, JuiExprInput input) {
+    if (runner_called(expr, "renderTemplate")) {
+        return runner_template_answer(expr, input);
     }
-    return called_as(expr, "agentSecret") ? jui_expr_answer(expr, secret) : jui_expr_unknown_function;
+    return runner_leaf_double(expr, input.data);
 }
 
 static uint32_t evaluate_call(const RecordsFunctionCall *call) {
@@ -65,7 +54,7 @@ static uint32_t evaluate_call(const RecordsFunctionCall *call) {
     for (uint32_t i = 0; calling && i <= records_cap_program_ops; i++) {
         status = jui_expr_resume(&rpc_machine, input, &value);
         calling = status == jui_expr_call;
-        status = calling ? double_answer(&rpc_machine) : status;
+        status = calling ? double_answer(&rpc_machine, input) : status;
         calling = calling && status == jui_expr_ok;
     }
     JuiSpace space = {program_bytes, sizeof program_bytes};
@@ -113,6 +102,14 @@ static uint32_t last_result(void) {
     return count == 0 ? 0 : vtree_item(&runner.model.tree, runner.model.results, count - 1);
 }
 
+static JuiBytes failure_of(const ConformanceRpc *rpc, uint32_t *code) {
+    JuiBytes refusal = runner_template_refusal();
+    JuiBytes failure = {(const uint8_t *)rpc->mock_error, text_length(rpc->mock_error)};
+    *code = rpc->mock_error != NULL ? records_code_execution_error : 0;
+    *code = refusal.length > 0 ? records_code_invalid_function_call : *code;
+    return refusal.length > 0 ? refusal : failure;
+}
+
 static bool answer_call(const ConformanceRpc *rpc) {
     VTree *tree = &runner.model.tree;
     uint32_t request = vtree_item(tree, runner.model.calls, 0);
@@ -124,10 +121,10 @@ static bool answer_call(const ConformanceRpc *rpc) {
     if (result == NULL) {
         return false;
     }
-    result->code = rpc->mock_error != NULL ? records_code_execution_error : 0;
+    JuiBytes failure = failure_of(rpc, &result->code);
     result->call_id = records_writer_tail(&writer, call_id.bytes, call_id.length);
     result->value = records_writer_tail(&writer, program_bytes, value_length);
-    result->message = records_writer_tail(&writer, rpc->mock_error, text_length(rpc->mock_error));
+    result->message = records_writer_tail(&writer, failure.bytes, failure.length);
     return receive(&writer);
 }
 
@@ -217,6 +214,7 @@ static uint32_t outbound_case(const ConformanceRpc *rpc) {
 
 uint32_t runner_rpc_case(const ConformanceCase *test_case) {
     runner_open(test_case);
+    runner_template_open(test_case);
     for (uint32_t i = 0; i < test_case->step_count; i++) {
         for (uint32_t j = 0; j < test_case->steps[i].message_count; j++) {
             if (runner_feed(test_case->steps[i].messages[j])) {

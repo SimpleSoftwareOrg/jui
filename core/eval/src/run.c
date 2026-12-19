@@ -91,7 +91,7 @@ JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction functi
     return status == jui_expr_ok ? jui_expr_answer(expr, value) : status;
 }
 
-JuiExprStatus eval_answer(JuiExpr *expr, const JuiData *data) {
+JuiExprStatus jui_eval_answer(JuiExpr *expr, const JuiData *data) {
     EvalFunction function = eval_function_of(expr->called);
     if (function == eval_function_count) {
         reason.length = 0;
@@ -122,7 +122,7 @@ JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
     for (uint32_t i = 0; calling && i <= records_cap_program_ops; i++) {
         status = jui_expr_resume(expr, input, result);
         calling = status == jui_expr_call;
-        status = calling ? eval_answer(expr, input.data) : status;
+        status = calling ? jui_eval_answer(expr, input.data) : status;
         calling = calling && status == jui_expr_ok;
     }
     return eval_explained(status);

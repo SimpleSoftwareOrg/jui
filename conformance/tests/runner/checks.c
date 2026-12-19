@@ -93,6 +93,10 @@ static uint32_t failed_result(uint32_t check, uint32_t value) {
     return object;
 }
 
+uint32_t runner_failed_check(uint32_t check, uint32_t value) {
+    return failed_result(check, value);
+}
+
 static void add_result(CheckOutcome *outcome, uint32_t object) {
     VTree *tree = tree_of();
     uint32_t severity = member(object, "severity");

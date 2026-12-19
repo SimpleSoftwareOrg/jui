@@ -59,7 +59,9 @@ static uint32_t respond(const ConformanceRouteStep *step) {
 static void evaluate_step(const ConformanceRouteStep *step, uint32_t first) {
     route_feed(step->message);
     if (step->role == route_as_binding || step->role == route_as_check) {
-        route_add_binding(first, step->role == route_as_check);
+        VTree *tree = &runner.model.tree;
+        uint32_t rule = step->rule == NULL ? 0 : vtree_parse(tree, (const uint8_t *)step->rule, strlen(step->rule) & UINT32_MAX);
+        route_add_binding(first, step->role == route_as_check, rule);
     } else {
         route_start_pipeline(step, first, step->role == route_as_event);
     }

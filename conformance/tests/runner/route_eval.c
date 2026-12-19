@@ -69,13 +69,22 @@ static void note_failure(RouteBinding *binding, JuiRouted routed) {
     binding->reported = now;
 }
 
+static uint32_t check_node(const RouteBinding *binding, JuiRouted routed, JuiValue value) {
+    bool passes = check_passes(routed, value);
+    if (binding->rule == 0) {
+        return vtree_add(tree_of(), passes ? vtree_true : vtree_false);
+    }
+    uint32_t held = routed.state == jui_routed_value ? value_node(value) : 0;
+    return passes ? vtree_add(tree_of(), vtree_null) : runner_failed_check(binding->rule, held);
+}
+
 static void evaluate_binding(RouteBinding *binding) {
     JuiValue value;
     JuiRouted routed = evaluate(binding->probe, 0, binding->node == 0, &value);
     note_failure(binding, routed);
     uint32_t node = 0;
     if (binding->check) {
-        node = vtree_add(tree_of(), check_passes(routed, value) ? vtree_true : vtree_false);
+        node = check_node(binding, routed, value);
     } else {
         node = routed.state == jui_routed_value ? value_node(value) : vtree_add(tree_of(), vtree_null);
     }
@@ -85,7 +94,7 @@ static void evaluate_binding(RouteBinding *binding) {
     binding->node = node;
 }
 
-void route_add_binding(uint32_t probe, bool check) {
+void route_add_binding(uint32_t probe, bool check, uint32_t rule) {
     if (route_state.binding_count >= route_binding_cap) {
         route_state.overflow = true;
         return;
@@ -93,6 +102,7 @@ void route_add_binding(uint32_t probe, bool check) {
     RouteBinding *binding = &route_state.bindings[route_state.binding_count];
     binding->probe = probe;
     binding->check = check;
+    binding->rule = rule;
     binding->reported = 0;
     binding->node = 0;
     route_state.binding_count++;

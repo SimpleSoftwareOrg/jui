@@ -218,7 +218,7 @@ static JuiRoutedState state_of(JuiExprStatus status, uint32_t marker) {
 }
 
 static JuiExprStatus called(JuiExpr *expr, const JuiData *data) {
-    return expr->capture ? eval_answer(expr, data) : route_answer(expr, data);
+    return expr->capture ? jui_eval_answer(expr, data) : route_answer(expr, data);
 }
 
 static JuiExprStatus route_run(JuiExpr *expr, JuiExprInput input, JuiValue *result) {

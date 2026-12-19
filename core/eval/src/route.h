@@ -19,7 +19,6 @@ uint32_t route_marker_in(const JuiExpr *expr, JuiValue value);
 bool route_decode(JuiExpr *expr, JuiBytes program, JuiValue *value);
 JuiExprStatus route_remote(JuiExpr *expr, const JuiData *data, const JuiRoute *route);
 JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result);
-JuiExprStatus eval_answer(JuiExpr *expr, const JuiData *data);
 JuiExprStatus eval_explained(JuiExprStatus status);
 JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function);
 EvalFunction eval_function_of(JuiBytes name);

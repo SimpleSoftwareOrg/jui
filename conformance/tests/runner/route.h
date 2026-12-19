@@ -23,6 +23,7 @@ typedef struct {
     bool check;
     uint64_t reported;
     uint32_t node;
+    uint32_t rule;
 } RouteBinding;
 
 typedef struct {
@@ -69,9 +70,14 @@ void route_pump(void);
 void route_report(const char *code, VText message);
 void route_evaluate_all(void);
 void route_start_pipeline(const ConformanceRouteStep *step, uint32_t first, bool event);
-void route_add_binding(uint32_t probe, bool check);
+void route_add_binding(uint32_t probe, bool check, uint32_t rule);
 void route_drop_pipelines(void);
 const JuiData *runner_shadow_data(void);
 const RecordsFunctionCall *runner_shadow_call(void);
+void runner_template_open(const ConformanceCase *test_case);
+JuiBytes runner_template_refusal(void);
+bool runner_called(const JuiExpr *expr, const char *name);
+JuiExprStatus runner_leaf_double(JuiExpr *expr, const JuiData *data);
+JuiExprStatus runner_template_answer(JuiExpr *expr, JuiExprInput input);
 
 #endif

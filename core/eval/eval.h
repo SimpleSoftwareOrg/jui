@@ -48,6 +48,7 @@ typedef struct {
 } JuiRouteError;
 
 JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result);
+JuiExprStatus jui_eval_answer(JuiExpr *expr, const JuiData *data);
 bool jui_eval_boolean(const JuiExpr *expr, const JuiData *data, JuiValue value);
 JuiBytes jui_eval_reason(void);
 
