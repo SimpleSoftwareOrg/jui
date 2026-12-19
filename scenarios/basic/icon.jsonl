@@ -1,4 +1,4 @@
-{"scenario": {"title": "Icon: names from the catalog in a row", "known": ["accessible_name#292"]}}
+{"scenario": {"title": "Icon: names from the catalog in a row"}}
 {"viewport": [240, 48]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "align": "center", "children": ["home", "cart", "pay"]}, {"id": "home", "component": "Icon", "name": "home"}, {"id": "cart", "component": "Icon", "name": "shoppingCart"}, {"id": "pay", "component": "Icon", "name": "payment"}]}}
