@@ -52,7 +52,7 @@ function modelOf(root, path) {
     slots: new Map(component.properties.map((property) => [property.name, property])),
     locations: locations(document.components[component.name] ?? {}, document),
   }]));
-  return { hash: model.hash, types };
+  return { hash: BigInt(model.hash), types };
 }
 
 export function loadCatalogs(root) {

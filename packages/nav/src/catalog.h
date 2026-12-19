@@ -1,9 +1,7 @@
 #ifndef JUI_PACKAGES_NAV_SRC_CATALOG_H
 #define JUI_PACKAGES_NAV_SRC_CATALOG_H
 
-enum {
-    nav_catalog_hash = 62211560
-};
+#define nav_catalog_hash 0xb1d6c3deu
 
 enum {
     nav_nav_host = 0,

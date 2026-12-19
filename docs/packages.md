@@ -26,9 +26,10 @@ package is its own `.wasm`, loaded into a fixed window of the render worker's on
   and the child references (`child`, `children` and every property of type `Child` or `ChildList`), which become children records in
   that order. At most 7 slots per component;
 - an enumeration value reads as its index plus one through `sdk_number` (0: absent);
-- the **catalog hash** is the CRC-32 (`cksum`) of that layout (the id, then each component with its slots), cut to 31 bits. The package
-  descriptor carries it; the protocol puts it in the `catalog` record; the core binds a package only to a catalog with the same hash, so a
-  renamed or reordered property can never reach a package built for the old layout.
+- the **catalog hash** is the one definition of [records.md](records.md#catalog-tables): the first 8 bytes, big-endian, of the SHA-256
+  of the catalog's JSON Schema file as read (`catalog.sh hash`, `0x765eb70eb1d6c3de` for nav). The protocol's generated tables carry it
+  and put it in the `catalog` record; the package descriptor carries its low 32 bits (`<name>_catalog_hash`); the core binds a package
+  only to a catalog whose hash has the same low word, so a package built for another version of the schema is never bound.
 
 `catalog.sh header catalogs/<name>/catalog.json <name>` writes `packages/<name>/src/catalog.h` (kinds, slots, enumeration values,
 the hash); `catalog.sh json` gives the same model as JSON for the protocol's validation tables and the scenario compiler.
@@ -81,7 +82,7 @@ The same rule can link the core itself (`window = "core"`), once the core import
 ```json
 {"layout": {"memoryBytes": 1048576, "memoryPages": 16, "tableSlots": 289, "windows": [...]},
  "supportedCatalogIds": ["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "io.github.simplesoftwareorg.jui.nav.v1"],
- "catalogs": {"io.github.simplesoftwareorg.jui.nav.v1": {"package": "nav", "slot": 0, "hash": 62211560}},
+ "catalogs": {"io.github.simplesoftwareorg.jui.nav.v1": {"package": "nav", "slot": 0, "hash": "0x765eb70eb1d6c3de"}},
  "packages": {"nav": "nav.<hash>.wasm"}, "sha256": {"nav": "<full digest>"}}
 ```
 
@@ -110,9 +111,8 @@ stays the 0.1 exit number; packages are budgeted apart.
   still loads `//platform/web:jui` (the gate's `c_wasm`, its own 16 pages) until the web lane switches it. The window module is
   71,786 B gz against 66,173 for `c_wasm`: with an imported memory wasm-ld writes `.bss` as zero bytes (1.1 MB raw). Dropping that
   segment after the link, with a start function that zero-fills the bss, would remove the difference.
-- The core calls a registered package's `measure` and `paint` (#161), not yet its `constrain` and `event`, and resolves type and
-  property names only for Basic; the protocol puts 0 in `catalog_hash`. Until those land, package components arriving by name draw
-  as placeholders, and package controls take no input.
+- The protocol's generated tables for the package catalogs (#39) send each catalog's SHA-256 hash in its `catalog` record, the
+  same hash `catalog.sh` derives, so the core binds nav, overlay and table to their packages over the real path.
 
 ## Package scenarios
 
