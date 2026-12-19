@@ -1,4 +1,4 @@
-{"scenario": {"title": "Keyboard reach, overlay: Tooltip shows on keyboard focus; Popover and Menu open with Enter and close with Escape; a menu item runs with Enter; the ContextMenu key opens a ContextMenu; Tab stays inside an open Dialog; the Toast takes the focus and Enter runs its action", "matrix": ["ant-light-comfortable"], "variants": {"cadence.every": "#302: overlay focus lands one frame late", "cadence.random": "#302: overlay focus lands one frame late"}}}
+{"scenario": {"title": "Keyboard reach, overlay: Tooltip shows on keyboard focus; Popover and Menu open with Enter and close with Escape; a menu item runs with Enter; the ContextMenu key opens a ContextMenu; Tab stays inside an open Dialog; the Toast takes the focus and Enter runs its action", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [400, 640]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pop": false, "menu": false, "dialog": false, "toast": true}}}
