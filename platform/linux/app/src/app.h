@@ -87,6 +87,8 @@ struct app_state {
     uint64_t wall;
     uint32_t frames;
     uint32_t failures;
+    uint32_t copies;
+    uint32_t pastes;
     bool dirty;
     bool again;
     bool running;
@@ -112,6 +114,7 @@ bool app_chrome_open(struct app_state *app);
 void app_chrome_paint(struct app_state *app);
 uint32_t app_hit_at(const struct app_state *app, int32_t across, int32_t down);
 void app_input(struct app_state *app, const struct wayland_input *input);
+void app_clipboard(struct app_state *app);
 void app_viewport(struct app_state *app);
 void app_pin_lavapipe(void);
 bool app_present(struct app_state *app, uint8_t *pixels);

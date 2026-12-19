@@ -2,7 +2,7 @@
 
 #include "internal.h"
 
-enum { seat_version_used = 9, compositor_version_used = 6, wm_base_version_used = 5 };
+enum { seat_version_used = 9, compositor_version_used = 6, wm_base_version_used = 5, data_manager_version_used = 3 };
 
 struct known_global {
     const char *name;
@@ -20,6 +20,7 @@ static const struct known_global known[] = {
     {"wp_fractional_scale_manager_v1", kind_fraction_manager, wp_fractional_scale_manager_v1_version, offsetof(struct window_ids, fraction_manager)},
     {"zwp_text_input_manager_v3", kind_text_manager, zwp_text_input_manager_v3_version, offsetof(struct window_ids, text_manager)},
     {"wp_cursor_shape_manager_v1", kind_cursor_manager, wp_cursor_shape_manager_v1_version, offsetof(struct window_ids, cursor_manager)},
+    {"wl_data_device_manager", kind_data_manager, data_manager_version_used, offsetof(struct window_ids, data_manager)},
 };
 
 static bool same_name(struct wire_text text, const char *name) {

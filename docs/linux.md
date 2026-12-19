@@ -8,7 +8,7 @@ the Buck2 libraries below build and test.
 
 | Part | Where | Does |
 |---|---|---|
-| window | `platform/linux/wayland` | its own Wayland wire client (no libwayland): xdg-shell, fractional scale, pointer, keyboard through xkbcommon (compose for dead keys), IME through text-input-v3 |
+| window | `platform/linux/wayland` | its own Wayland wire client (no libwayland): xdg-shell, fractional scale, pointer, keyboard through xkbcommon (compose for dead keys), IME through text-input-v3, the clipboard through the data device |
 | input | `platform/linux/input` (Buck2, tested) | Wayland input to platform records: positions in 1/64 device pixel below the title bar, keys as logical codes (the Unicode scalar of a printable key, or `records_key_named_base` plus the index in the named-key table of `platform/native/keys`), presses and releases, typed text and IME preedit as `text` records, the viewport without the title bar |
 | client | `platform/linux/client` (Buck2, tested against a loopback agent) | the session: `platform/linux/transport` and the protocol in, the render core (`platform/native/driver`) in the middle, action records out |
 | access | `platform/linux/access` (Buck2, tested) | the accessibility tree the core's semantic updates describe; the IME cursor follows the focused text box, and the test script finds nodes by name |
@@ -44,12 +44,23 @@ rasteriser keeps them in memory.
 | `tap NAME` | pointer move, press and release at the centre of the node named `NAME` |
 | `answered` | until the agent took the last tap's action, its answer was applied and a frame drew it |
 | `type TEXT` | committed text, as from the keyboard or an IME |
-| `key NAME` | `Tab`, `Return`, `BackSpace`, `Left`, `Right`, `Up`, `Down`, `Home`, `End`, `Delete`, `Escape`, `space` |
-| `value NAME = TEXT` | until the node named `NAME` has the value `TEXT` |
+| `key [Control+]NAME` | `Tab`, `Return`, `BackSpace`, `Left`, `Right`, `Up`, `Down`, `Home`, `End`, `Delete`, `Escape`, `space` or a letter `a`-`z`, with Control held when prefixed |
+| `value NAME = [TEXT]` | until the node named `NAME` has the value `TEXT` (empty when left out) |
+| `pasteable` | until the compositor offers text on the clipboard and no copy of the window's is still on its way |
 | `shot [FILE]` | saves the next settled frame (default `--shot`) |
 | `upload` | uploads the replay ring now (fails the script when the agent does not take it) |
 
-A command that waits gives up after 30 s; the run then prints the tree and exits 1.
+A command that waits gives up after 30 s; the run then prints the tree and exits 1. While a script runs, the compositor's own pointer and
+key events are dropped, so a seat's stray pointer cannot race the script.
+
+## Clipboard
+
+The core asks for the clipboard with `jui_request_copy` (copy or cut: the text is in the engine's clip) and `jui_request_paste`. After each
+frame the window takes those requests (`driver_requests`, `driver_clip`). Copy offers the clip as `text/plain;charset=utf-8` and the
+usual X names through a `wl_data_source` set as the selection; the compositor's `send` is answered by writing the clip into its pipe.
+Paste asks the current selection offer for UTF-8 text through a pipe, read without blocking from the event loop; the text goes to the
+core as committed IME text, in pieces of at most 768 bytes cut between characters. A paste while the window's own copy is still on its
+way to the compositor pastes the clip directly. At most 1 KiB each way (the core's editor holds 1 KiB).
 
 ## Replay (#26)
 
@@ -78,8 +89,10 @@ replayable` or `jui: font fallback tofu for U+XXXX`). The driver notes a fallbac
 
 ## CI
 
-`platform/linux/smoke.sh` runs [`gallery.script`](../platform/linux/gallery.script) against the demo agent on a headless Weston, once on
-Vulkan (lavapipe, validation layer) and once on the CPU rasteriser. Both must finish the script, the agent must log both Primary actions,
+`platform/linux/smoke.sh` runs [`gallery.script`](../platform/linux/gallery.script) against the demo agent on Weston's X11 backend in
+Xvfb (the headless backend has no seat, so no clipboard), once on Vulkan (lavapipe, validation layer) and once on the CPU rasteriser.
+The script cuts a field's text to the clipboard and pastes it back twice. Both runs must finish the script, cut once and paste twice
+through the compositor, the agent must log both Primary actions,
 the runs must end on the same display-list digest and the two frames must agree within 8 steps per channel. Each run uploads its ring
 to the agent, and `jui-replay` must reproduce every recorded digest of it.
 

@@ -19,6 +19,19 @@ enum { wl_shm_format_event = 0 };
 enum { wl_buffer_version = 1 };
 enum { wl_buffer_destroy = 0 };
 enum { wl_buffer_release_event = 0 };
+enum { wl_data_offer_version = 3 };
+enum { wl_data_offer_accept = 0, wl_data_offer_receive = 1, wl_data_offer_destroy = 2, wl_data_offer_finish = 3, wl_data_offer_set_actions = 4 };
+enum { wl_data_offer_offer_event = 0, wl_data_offer_source_actions_event = 1, wl_data_offer_action_event = 2 };
+enum { wl_data_source_version = 3 };
+enum { wl_data_source_offer = 0, wl_data_source_destroy = 1, wl_data_source_set_actions = 2 };
+enum { wl_data_source_target_event = 0, wl_data_source_send_event = 1, wl_data_source_cancelled_event = 2,
+    wl_data_source_dnd_drop_performed_event = 3, wl_data_source_dnd_finished_event = 4, wl_data_source_action_event = 5 };
+enum { wl_data_device_version = 3 };
+enum { wl_data_device_start_drag = 0, wl_data_device_set_selection = 1, wl_data_device_release = 2 };
+enum { wl_data_device_data_offer_event = 0, wl_data_device_enter_event = 1, wl_data_device_leave_event = 2, wl_data_device_motion_event = 3,
+    wl_data_device_drop_event = 4, wl_data_device_selection_event = 5 };
+enum { wl_data_device_manager_version = 3 };
+enum { wl_data_device_manager_create_data_source = 0, wl_data_device_manager_get_data_device = 1 };
 enum { wl_surface_version = 6 };
 enum { wl_surface_destroy = 0, wl_surface_attach = 1, wl_surface_damage = 2, wl_surface_frame = 3, wl_surface_set_opaque_region = 4,
     wl_surface_set_input_region = 5, wl_surface_commit = 6, wl_surface_set_buffer_transform = 7, wl_surface_set_buffer_scale = 8,

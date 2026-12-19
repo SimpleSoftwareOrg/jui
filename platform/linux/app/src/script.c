@@ -131,29 +131,42 @@ static bool type(struct app_state *app) {
     return true;
 }
 
-static bool key(struct app_state *app) {
+static uint32_t keysym_of(const char *name) {
     for (size_t i = 0; i < sizeof key_names / sizeof key_names[0]; i++) {
-        if (strcmp(script.argument, key_names[i].name) == 0) {
-            struct wayland_input press = {.kind = wayland_input_key, .pressed = true, .keysym = key_names[i].keysym};
-            press.length = key_names[i].keysym == keysym_space ? 1u : 0u;
-            press.text[0] = key_names[i].keysym == keysym_space ? ' ' : 0;
-            app_input(app, &press);
-            press.pressed = false;
-            app_input(app, &press);
-            return true;
+        if (strcmp(name, key_names[i].name) == 0) {
+            return key_names[i].keysym;
         }
     }
-    return false;
+    bool letter = name[0] >= 'a' && name[0] <= 'z' && name[1] == 0;
+    return letter ? (uint32_t)name[0] : 0;
+}
+
+static bool key(struct app_state *app) {
+    static const char control[] = "Control+";
+    bool held = strncmp(script.argument, control, sizeof control - 1) == 0;
+    uint32_t keysym = keysym_of(script.argument + (held ? sizeof control - 1 : 0));
+    if (keysym == 0) {
+        return false;
+    }
+    struct wayland_input press = {.kind = wayland_input_key, .pressed = true, .keysym = keysym};
+    press.modifiers = held ? wayland_control : 0;
+    press.length = keysym == keysym_space ? 1u : 0u;
+    press.text[0] = keysym == keysym_space ? ' ' : 0;
+    app_input(app, &press);
+    press.pressed = false;
+    app_input(app, &press);
+    return true;
 }
 
 static bool value_matches(const struct app_state *app) {
-    char *space = strstr(script.argument, " = ");
+    char *space = strstr(script.argument, " =");
     if (space == NULL) {
         return false;
     }
+    const char *wanted = space[2] == ' ' ? space + 3 : space + 2;
     *space = 0;
     const AccessNode *node = access_named(&app->access, script.argument, false);
-    bool same = node != NULL && strcmp(access_value(&app->access, node), space + 3) == 0;
+    bool same = node != NULL && strcmp(access_value(&app->access, node), wanted) == 0;
     *space = ' ';
     return same;
 }
@@ -167,6 +180,9 @@ static bool waiting(const struct app_state *app) {
     }
     if (strcmp(script.command, "value") == 0) {
         return !value_matches(app);
+    }
+    if (strcmp(script.command, "pasteable") == 0) {
+        return !wayland_pasteable(app->window);
     }
     if (strcmp(script.command, "answered") == 0) {
         return !answered(app);
@@ -189,7 +205,8 @@ static bool act(struct app_state *app) {
         return app_upload_replay(app->options.upload);
     }
     script.done = script.done || strcmp(script.command, "quit") == 0;
-    return strcmp(script.command, "wait") == 0 || strcmp(script.command, "value") == 0 || strcmp(script.command, "shot") == 0 ||
+    bool waits = strcmp(script.command, "pasteable") == 0;
+    return waits || strcmp(script.command, "wait") == 0 || strcmp(script.command, "value") == 0 || strcmp(script.command, "shot") == 0 ||
            strcmp(script.command, "answered") == 0 || strcmp(script.command, "quit") == 0;
 }
 

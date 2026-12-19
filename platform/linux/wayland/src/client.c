@@ -7,7 +7,7 @@
 
 #include "internal.h"
 
-enum { milliseconds = 1000, nanoseconds_per_ms = 1000000, open_wait_ms = 5000, no_wait = -1 };
+enum { milliseconds = 1000, nanoseconds_per_ms = 1000000, open_wait_ms = 5000, no_wait = -1, paste_wait_ms = 5 };
 
 static struct wayland_window single;
 
@@ -72,6 +72,9 @@ static void callback_event(struct wayland_window *window, uint32_t kind, uint32_
 
 static void route(struct wayland_window *window, struct wire_message *message) {
     uint32_t kind = message->object < object_capacity ? window->kinds[message->object] : kind_free;
+    if (clipboard_event(window, kind, message)) {
+        return;
+    }
     switch (kind) {
     case kind_display:
         display_event(window, message);
@@ -109,10 +112,14 @@ bool wayland_dispatch(struct wayland_window *window, int32_t waited_ms) {
         route(window, &message);
     }
     keyboard_repeat(window);
+    clipboard_read(window);
     return wire_flush(&window->wire) && !window->closed;
 }
 
 int32_t wayland_wait_ms(const struct wayland_window *window) {
+    if (window->clipboard.reading >= 0) {
+        return paste_wait_ms;
+    }
     if (window->keys.repeat_key == 0) {
         return no_wait;
     }
@@ -144,6 +151,7 @@ struct wayland_window *wayland_open(const char *title) {
     struct wayland_window *window = &single;
     memset(window, 0, sizeof *window);
     window->pool_file = -1;
+    window->clipboard.reading = -1;
     window->scale = scale_unit;
     window->integer_scale = 1;
     if (!wire_connect(&window->wire)) {
