@@ -24,10 +24,10 @@ checks that on every table. So there are two table families, not one per combina
 
 | Family | Index | Content | Size now |
 |---|---|---|---|
-| `jui_theme_palette` | mode x contrast | 113 colours (0xRRGGBBAA), 6 ratios (thousandths), 3 shadows of 3 layers | 572 B, 8 per theme |
-| `jui_theme_metrics` | density x text scale x motion | 125 integers (pixels, milliseconds, thousandths) | 250 B, 18 per theme |
+| `jui_theme_palette` | mode x contrast | 115 colours (0xRRGGBBAA), 6 ratios (thousandths), 3 shadows of 3 layers | 580 B, 8 per theme |
+| `jui_theme_metrics` | density x text scale x motion | 159 integers (pixels, milliseconds, thousandths) | 318 B, 18 per theme |
 
-Both themes together: about 13 KB of read-only data. `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
+Both themes together: about 21 KB of read-only data. `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
 the chosen axes; no allocation); `jui_theme_colour`, `jui_theme_ratio`, `jui_theme_metric` and `jui_theme_shadow_of` read it. The request carries
 theme, mode, density and the user's preferences: `high_contrast`, `reduced_motion` and `text_scale_percent` (the nearest declared step, 100, 150 or
 200, is used).
@@ -57,6 +57,60 @@ until it reaches 7:1.
 Not from the libraries (JUI's own derivations, checked by properties in `tokens_test.sh` and `theme/tests`): the success, warning and info roles of
 Material (custom colours: palettes from the source colour's hue and chroma, tones of the secondary family; no harmonization), the Ant touch
 density, the Ant high-contrast rules, interaction states, shape scale and type scale of Ant.
+
+## Component slots (theme fidelity pass)
+
+Some component sizes differ between Ant and Material 3 by more than a ratio of the shared ladder, so a component cannot derive them
+without branching on the theme. These slots carry them, per density and text scale. Ant derives them from its alias tokens the way the
+antd 6 component styles do. Material 3 uses the component spec values; heights grow with the text scale like `controlHeight`, lose 8 px
+in compact density, and never drop below `controlHeight`. Nothing reads them yet: the render and core lanes wire them into paint and the
+components.
+
+| Slot | Ant (comfortable) | Material 3 (comfortable) |
+|---|---|---|
+| `buttonRadius`, `buttonPaddingInline`, `buttonFontWeight` | `borderRadius` 6, `paddingContentHorizontal - lineWidth` 15, 400 | `shapeFull`, 24, 500 (Label Large) |
+| `fieldHeight`, `fieldRadius`, `fieldPaddingInline` | `controlHeight` 32, `borderRadius` 6, `paddingSM - lineWidth` 11 | 56, `shapeExtraSmall` 4, 16 (outlined text field) |
+| `fieldFontSize`, `fieldLineHeight` | `fontSize` 14, `fontHeight` 22 | Body Large 16, 24 |
+| `controlInteractiveSize` (check box), `checkboxRadius`, `checkboxStroke` | `controlHeight / 2` 16, `borderRadiusSM` 4, `lineWidth` 1 | 18 (`checkbox.size` in the seed), 2, 2 |
+| `switchTrackWidth`, `switchTrackHeight`, `switchHandleSize`, `switchHandleSizeChecked` | 44, `fontHeight` 22, 18, 18 | 52, 32, 16, 24 |
+| `tabBarHeight`, `tabIndicatorHeight` | `paddingSM * 2 + fontHeight` 46, `lineWidthBold` 2 | 48, 3 |
+| `listItemHeight` | `paddingContentVertical * 2 + fontHeight` 46 | 56 (one-line item) |
+| `cardRadius`, `cardPadding` | `borderRadiusLG` 8, `paddingLG` 24 | `shapeMedium` 12, 16 |
+| `dialogRadius`, `dialogPaddingInline`, `dialogPaddingBlock` | `borderRadiusLG` 8, `paddingContentHorizontalLG` 24, `paddingMD` 20 | `shapeExtraLarge` 28, 24, 24 |
+| `dialogTitleSize`, `dialogTitleHeight`, `dialogTitleWeight` | `fontSizeLG` 16, `fontHeightLG` 24, `fontWeightStrong` 600 | Headline Small 24, 32, 400 |
+| `menuRadius`, `menuPadding`, `menuItemHeight`, `menuItemRadius`, `menuItemPaddingInline` | `borderRadiusLG` 8, `paddingXXS` 4, `controlHeight` 32, `borderRadiusSM` 4, `controlPaddingHorizontal` 12 | `shapeExtraSmall` 4, 8, 48, 0, 12 |
+| `tableRowHeight`, `tableHeaderHeight`, `tableCellPaddingInline` | `padding * 2 + fontHeight + lineWidth` 55, 55, `padding` 16 | 52, 56, 16 (Material 2 data table; M3 has none) |
+| `colorBgPopup` | `colorBgElevated` | surfaceContainer (menus) |
+| `colorFillAlterSolid` | `colorFillAlter` over `colorBgContainer`, opaque (`fafafa`): table header and row hover | surfaceContainer |
+
+Ant's `focusRingWidth` is `lineWidthFocus` (3), the width the focus outline is drawn with (#233); before this pass it was the 2 px
+`controlOutlineWidth`.
+
+Gaps found in the pass that are not token gaps go to other lanes:
+
+- **Wiring (`core/host/src/tokens.c`):**
+  - `sdk_token_color_fill_hover` should read `controlItemBgHover`, not `colorFillTertiary`. Material's hover then becomes 8 %.
+  - The selection should read `controlItemBgActive`.
+  - Several slots need `sdk_token_*` entries: the disabled colours, `colorBgElevated`/`colorBgPopup`, `colorBorderSecondary`, `focusRingOffset`, the radius steps, the shadows and the component slots above.
+- **Paint (`render/paint`):**
+  - No box draws a shadow (`render_list_elevation` is never called).
+  - One radius serves every box.
+  - Pressed uses the hover fill.
+  - Disabled uses the hover fill and the placeholder colour.
+  - Card, menu and dialog share one look (container fill and a `colorSplit` border); dialogs and menus should use the elevated or popup fill with a shadow and no border.
+  - Fields draw the focus outline on pointer focus too.
+  - The outline offset is `border_width`, not `focusRingOffset`.
+- **Components:**
+  - Tabs: the inactive label uses the caption style; the active label should be the primary colour; the indicator should span the label.
+  - List has no item rows.
+  - There is no Switch.
+  - The DataGrid's rows use `controlHeight`.
+  - Menu items have no panel inset.
+  - The dialog title uses the strong body style.
+
+Still open as a token question: Material's `colorBgContainer` is surfaceContainerLowest. M3's outlined cards and fields sit on surface, and
+in dark mode the lowest container (`0f0d13`) is darker than the page (`141218`). Moving it to surface changes every Material golden, so
+it waits for the lead to time it.
 
 ## Slots for interaction states (#128)
 

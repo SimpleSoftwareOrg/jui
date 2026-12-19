@@ -225,6 +225,30 @@ function states() {
   T["stateOpacityDisabledContent"] = 0.38; T["stateOpacityDisabledContainer"] = 0.12
   T["controlHitSize"] = T["controlHeight"] < 24 ? 24 : T["controlHeight"]
   T["scrollbarSize"] = 6; T["scrollbarHoverSize"] = 12
+  T["colorBgPopup"] = rolecolour("surfaceContainer"); T["colorFillAlterSolid"] = rolecolour("surfaceContainer")
+  T["controlInteractiveSize"] = S["checkbox.size"]
+}
+
+function grown(spec) {
+  spec += T["typeBodyMediumHeight"] - S["type.bodyMedium.height"] - (compact ? 8 : 0)
+  return spec < T["controlHeight"] ? T["controlHeight"] : spec
+}
+
+function controlparts() {
+  T["buttonRadius"] = T["shapeFull"]; T["buttonPaddingInline"] = 24; T["buttonFontWeight"] = 500
+  T["fieldHeight"] = grown(56); T["fieldRadius"] = T["shapeExtraSmall"]; T["fieldPaddingInline"] = 16
+  T["fieldFontSize"] = T["typeBodyLargeSize"]; T["fieldLineHeight"] = T["typeBodyLargeHeight"]
+  T["checkboxRadius"] = 2; T["checkboxStroke"] = 2
+  T["switchTrackWidth"] = 52; T["switchTrackHeight"] = 32; T["switchHandleSize"] = 16; T["switchHandleSizeChecked"] = 24
+  T["tabBarHeight"] = grown(48); T["tabIndicatorHeight"] = 3; T["listItemHeight"] = grown(56)
+}
+
+function surfaceparts() {
+  T["cardRadius"] = T["shapeMedium"]; T["cardPadding"] = 16
+  T["dialogRadius"] = T["shapeExtraLarge"]; T["dialogPaddingInline"] = 24; T["dialogPaddingBlock"] = 24
+  T["dialogTitleSize"] = T["typeHeadlineSmallSize"]; T["dialogTitleHeight"] = T["typeHeadlineSmallHeight"]; T["dialogTitleWeight"] = 400
+  T["menuRadius"] = T["shapeExtraSmall"]; T["menuPadding"] = 8; T["menuItemHeight"] = grown(48); T["menuItemRadius"] = 0
+  T["menuItemPaddingInline"] = 12; T["tableRowHeight"] = grown(52); T["tableHeaderHeight"] = grown(56); T["tableCellPaddingInline"] = 16
 }
 
 function typeroles(    names, count, position, name) {
@@ -291,4 +315,6 @@ function resolve() {
   charts()
   states()
   shadows()
+  controlparts()
+  surfaceparts()
 }

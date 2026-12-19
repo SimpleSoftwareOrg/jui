@@ -290,12 +290,37 @@ function states() {
   T["colorFocusRing"] = T["colorPrimaryBorder"]; T["colorErrorFocusRing"] = T["colorError"]
   T["colorReadOnlyFill"] = T["colorFillQuaternary"]; T["colorReadOnlyBorder"] = T["colorBorderSecondary"]
   T["colorLoadingOverlay"] = setalpha(T["colorBgContainer"], T["opacityLoading"]); T["colorLoadingSkeleton"] = T["colorFillSecondary"]
-  T["focusRingWidth"] = T["controlOutlineWidth"]; T["focusRingOffset"] = T["lineWidth"]
+  T["focusRingWidth"] = T["lineWidthFocus"]; T["focusRingOffset"] = T["lineWidth"]
   T["stateOpacityHover"] = alpha(T["colorStateHover"]); T["stateOpacityFocus"] = alpha(T["colorStateFocus"])
   T["stateOpacityPressed"] = alpha(T["colorStatePressed"]); T["stateOpacityDragged"] = alpha(T["colorStatePressed"])
   T["stateOpacityDisabledContent"] = alpha(T["colorTextDisabled"]); T["stateOpacityDisabledContainer"] = alpha(T["colorBgContainerDisabled"])
   T["controlHitSize"] = T["controlHeight"] < 24 ? 24 : T["controlHeight"]
   T["scrollbarSize"] = 6; T["scrollbarHoverSize"] = 10
+  T["colorBgPopup"] = T["colorBgElevated"]
+  T["colorFillAlterSolid"] = mix(T["colorBgContainer"], setalpha(T["colorFillAlter"], 1), alpha(T["colorFillAlter"]) * 100)
+}
+
+function atleast(value, floor_value) { return value < floor_value ? floor_value : value }
+
+function controlparts() {
+  T["buttonRadius"] = T["borderRadius"]; T["buttonPaddingInline"] = T["paddingContentHorizontal"] - T["lineWidth"]; T["buttonFontWeight"] = 400
+  T["fieldHeight"] = T["controlHeight"]; T["fieldRadius"] = T["borderRadius"]; T["fieldPaddingInline"] = T["paddingSM"] - T["lineWidth"]
+  T["fieldFontSize"] = T["fontSize"]; T["fieldLineHeight"] = T["fontHeight"]
+  T["checkboxRadius"] = T["borderRadiusSM"]; T["checkboxStroke"] = T["lineWidth"]
+  T["switchTrackHeight"] = T["fontHeight"]; T["switchHandleSize"] = T["fontHeight"] - 4; T["switchHandleSizeChecked"] = T["switchHandleSize"]
+  T["switchTrackWidth"] = T["switchHandleSize"] * 2 + 8
+  T["tabBarHeight"] = atleast(T["paddingSM"] * 2 + T["fontHeight"], T["controlHeight"]); T["tabIndicatorHeight"] = T["lineWidthBold"]
+  T["listItemHeight"] = atleast(T["paddingContentVertical"] * 2 + T["fontHeight"], T["controlHeight"])
+}
+
+function surfaceparts() {
+  T["cardRadius"] = T["borderRadiusLG"]; T["cardPadding"] = T["paddingLG"]
+  T["dialogRadius"] = T["borderRadiusLG"]; T["dialogPaddingInline"] = T["paddingContentHorizontalLG"]; T["dialogPaddingBlock"] = T["paddingMD"]
+  T["dialogTitleSize"] = T["fontSizeLG"]; T["dialogTitleHeight"] = T["fontHeightLG"]; T["dialogTitleWeight"] = T["fontWeightStrong"]
+  T["menuRadius"] = T["borderRadiusLG"]; T["menuPadding"] = T["paddingXXS"]; T["menuItemHeight"] = T["controlHeight"]
+  T["menuItemRadius"] = T["borderRadiusSM"]; T["menuItemPaddingInline"] = T["controlPaddingHorizontal"]
+  T["tableRowHeight"] = atleast(T["padding"] * 2 + T["fontHeight"] + T["lineWidth"], T["controlHeight"]); T["tableHeaderHeight"] = T["tableRowHeight"]
+  T["tableCellPaddingInline"] = T["padding"]
 }
 
 function contrastratio(first, second,    bright, dim) {
@@ -361,4 +386,6 @@ function resolve() {
   typescales()
   shapes()
   shadows()
+  controlparts()
+  surfaceparts()
 }

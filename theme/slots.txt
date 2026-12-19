@@ -125,6 +125,8 @@ colour chartDivergingLow
 colour chartDivergingMiddle
 colour chartDivergingHigh
 colour scrollbarTrack
+colour colorBgPopup
+colour colorFillAlterSolid
 ratio stateOpacityHover
 ratio stateOpacityFocus
 ratio stateOpacityPressed
@@ -261,3 +263,36 @@ metric scrollbarHoverSize 1
 shadow boxShadow
 shadow boxShadowTertiary
 shadow boxShadowCard
+metric buttonRadius 1
+metric buttonPaddingInline 1
+metric buttonFontWeight 1
+metric fieldHeight 1
+metric fieldRadius 1
+metric fieldPaddingInline 1
+metric fieldFontSize 1
+metric fieldLineHeight 1
+metric checkboxRadius 1
+metric checkboxStroke 1
+metric switchTrackWidth 1
+metric switchTrackHeight 1
+metric switchHandleSize 1
+metric switchHandleSizeChecked 1
+metric tabBarHeight 1
+metric tabIndicatorHeight 1
+metric listItemHeight 1
+metric cardRadius 1
+metric cardPadding 1
+metric dialogRadius 1
+metric dialogPaddingInline 1
+metric dialogPaddingBlock 1
+metric dialogTitleSize 1
+metric dialogTitleHeight 1
+metric dialogTitleWeight 1
+metric menuRadius 1
+metric menuPadding 1
+metric menuItemHeight 1
+metric menuItemRadius 1
+metric menuItemPaddingInline 1
+metric tableRowHeight 1
+metric tableHeaderHeight 1
+metric tableCellPaddingInline 1
