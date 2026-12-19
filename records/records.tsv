@@ -24,6 +24,7 @@ cap	record_bytes	65536
 cap	program_ops	256
 cap	program_stack	32
 cap	field	8
+cap	named_key	256
 
 enum	role	protocol	1
 enum	role	render	2
@@ -71,6 +72,38 @@ enum	a11y	dismiss	6
 enum	a11y	scroll_forward	7
 enum	a11y	scroll_backward	8
 enum	a11y	long_press	9
+enum	named	enter	0
+enum	named	backspace	1
+enum	named	delete	2
+enum	named	tab	3
+enum	named	escape	4
+enum	named	arrow_left	5
+enum	named	arrow_right	6
+enum	named	arrow_up	7
+enum	named	arrow_down	8
+enum	named	home	9
+enum	named	end	10
+enum	named	page_up	11
+enum	named	page_down	12
+enum	named	insert	13
+enum	named	caps_lock	14
+enum	named	shift	15
+enum	named	control	16
+enum	named	alt	17
+enum	named	meta	18
+enum	named	context_menu	19
+enum	named	f1	20
+enum	named	f2	21
+enum	named	f3	22
+enum	named	f4	23
+enum	named	f5	24
+enum	named	f6	25
+enum	named	f7	26
+enum	named	f8	27
+enum	named	f9	28
+enum	named	f10	29
+enum	named	f11	30
+enum	named	f12	31
 
 code	validation_failed	1
 code	unallowed_parent	2

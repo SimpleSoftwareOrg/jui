@@ -139,7 +139,7 @@ always carry the names.
 | `action` (11) | R | `surface`, `component`, `input`, `flags`, `time`, span `payload`, `digest` | the user triggered `component`'s action; `payload` is the evaluated action as a constant program; `time` is Unix ms from the `frame` record; `digest` is the 64-bit digest of the display list the user saw, or 0 for none (#16); the header's `cause` names the input record |
 | `error` (12) | any | `code`, `surface` (option), `component` (option), spans `path`, `message` | an A2UI error; `records_code_names[code]` is its wire name |
 | `pointer` (13) | I | `time`, `phase`, `pointer`, `pos_x`, `pos_y`, `delta_x`, `delta_y`, `buttons`, `modifiers` | pointer input; positions and scroll deltas in 1/64 device pixel |
-| `key` (14) | I | `time`, `phase`, `code`, `modifiers`, `flags` | a key; `code` is the logical key: the Unicode scalar of a printable key, or `records_key_named_base` (0x110000) plus the index of a named key (Enter, Backspace, arrows, ...) in the platform's named-key table |
+| `key` (14) | I | `time`, `phase`, `code`, `modifiers`, `flags` | a key; `code` is the logical key: the Unicode scalar of a printable key, or `records_key_named_base` (0x110000) plus a `records_named_*` index ([named keys](#named-keys)) |
 | `text` (15) | I | `time`, `phase` (`records_text_*`, below), `cursor_start`, `cursor_end`, span `text` | IME text |
 | `viewport` (16) | I | `time`, `width`, `height`, `scale` | size in device pixels; `scale` is device pixels per CSS pixel × 1024 |
 | `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
@@ -245,6 +245,27 @@ The protocol adds `surfaceId`, `sourceComponentId` and `timestamp` from the reco
 | `delete_surrounding` (3) | bytes to delete before the selection, bytes to delete after it | empty |
 | `selection` (4) | the new selection's start and end in the field | empty |
 | `compose_region` (5) | start and end of the existing text that becomes the composing region | empty |
+
+## Named keys
+
+A key without a printable character has `code` = `records_key_named_base` (0x110000) + its index in the table below, the
+`records_named_*` constants (C) and `enum_named` (the web glue's generated layout). Indices never change; new keys go at the end,
+below `records_cap_named_key` (256). The web glue maps a DOM `KeyboardEvent.key` to its row by writing the name in snake case
+(`ArrowLeft` → `arrow_left`, `F12` → `f12`).
+
+| Index | Name | | Index | Name | | Index | Name |
+|---|---|---|---|---|---|---|---|
+| 0 | `enter` | | 11 | `page_up` | | 22 | `f3` |
+| 1 | `backspace` | | 12 | `page_down` | | 23 | `f4` |
+| 2 | `delete` | | 13 | `insert` | | 24 | `f5` |
+| 3 | `tab` | | 14 | `caps_lock` | | 25 | `f6` |
+| 4 | `escape` | | 15 | `shift` | | 26 | `f7` |
+| 5 | `arrow_left` | | 16 | `control` | | 27 | `f8` |
+| 6 | `arrow_right` | | 17 | `alt` | | 28 | `f9` |
+| 7 | `arrow_up` | | 18 | `meta` | | 29 | `f10` |
+| 8 | `arrow_down` | | 19 | `context_menu` | | 30 | `f11` |
+| 9 | `home` | | 20 | `f1` | | 31 | `f12` |
+| 10 | `end` | | 21 | `f2` | |  |  |
 
 ## Programs: the bytecode
 
