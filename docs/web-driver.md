@@ -258,3 +258,7 @@ session's messages. The answer is `{type: 'replay', uploaded, reason, bytes}`. T
 `jui_web_replay_size()` and `jui_web_replay_export(offset)` (copies the next slice of the export into the inbox and returns its length);
 until the core exports them the answer is `reason: 'core'`. A `keepalive` POST is limited to 64 KiB by browsers, so a full ring at
 `pagehide` may not leave; `uploadReplay()` while the page lives always can.
+
+CI: after each live scenario (`tests/scenario_live.mjs`) the page uploads its ring to the test server, and the ring must be whole, carry
+the same build and font digests as the native runner's log of the same scenario (so the native replay can take it), end on the frame the
+page shows, and, when nothing was dropped, hold every frame digest the native checks reached.

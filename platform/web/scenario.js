@@ -34,7 +34,7 @@ async function open(scenario, base) {
   const jui = await startJui(document.getElementById('screen'), {
     core: resolve(scenario.core || 'jui.wasm'), protocol: resolve(scenario.protocol), stream: resolve(scenario.stream),
     actions: resolve(scenario.actions), fonts: resolve(scenario.fonts), shader: resolve(scenario.shader),
-    layout: resolve(scenario.layout), packages: resolve(scenario.packages), replay: 'none', debug: true,
+    layout: resolve(scenario.layout), packages: resolve(scenario.packages), replay: resolve(scenario.replay) || 'none', debug: true,
     readback: true, expectAdapter: 'swiftshader', renderIn: 'worker', onMessage: (source, data) => messages.push({ source, ...data }),
   });
   window.jui = jui;
@@ -74,6 +74,7 @@ async function live() {
     },
     inject: (entry) => { replay(jui, entry); return true; },
     digest: async () => (await jui.debug({ command: 'digest' })).digest,
+    upload: () => jui.uploadReplay(),
     actions: () => messages.filter((message) => message.type === 'action').map((message) => message.json),
     errors: () => messages.filter((message) => ['error', 'rejected', 'protocol-error'].includes(message.type)),
   };

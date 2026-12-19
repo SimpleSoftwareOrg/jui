@@ -16,9 +16,18 @@ const chromeFlags = [
 
 export function serve(root) {
   const requests = [];
+  const posts = new Map();
   const server = createServer(async (request, response) => {
     requests.push(request.url);
     const url = new URL(request.url, 'http://x').pathname;
+    if (request.method === 'POST') {
+      const parts = [];
+      for await (const part of request) parts.push(part);
+      posts.set(url, Buffer.concat(parts));
+      response.writeHead(200);
+      response.end();
+      return;
+    }
     const isolated = url.startsWith('/coi/');
     const path = normalize(join(root, decodeURIComponent(url.replace(/^\/(coi|plain)\//, '/'))));
     if (!path.startsWith(normalize(root))) { response.writeHead(403); response.end(); return; }
@@ -33,6 +42,7 @@ export function serve(root) {
     }
   });
   server.requests = requests;
+  server.posts = posts;
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
