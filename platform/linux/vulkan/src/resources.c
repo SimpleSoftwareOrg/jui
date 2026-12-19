@@ -182,16 +182,14 @@ static bool create_commands(void) {
 
 static bool create_buffers(void) {
     VkDeviceSize pixels = (VkDeviceSize)vulkan.config.width * vulkan.config.height * vulkan_texel_bytes;
-    VkDeviceSize atlas = (VkDeviceSize)vulkan.config.atlas_size * vulkan.config.atlas_size * vulkan_texel_bytes;
     VkDeviceSize instances = (VkDeviceSize)vulkan.config.instance_capacity * sizeof(struct render_instance);
     bool created = create_buffer(&vulkan.viewport, (VkDeviceSize)(sizeof(float) * viewport_floats), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT) &&
                    create_buffer(&vulkan.instances, instances, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) &&
-                   create_buffer(&vulkan.staging, atlas, VK_BUFFER_USAGE_TRANSFER_SRC_BIT) &&
+                   create_buffer(&vulkan.staging, vulkan_staging_bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT) &&
                    create_buffer(&vulkan.readback, pixels, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     if (created) {
         float viewport[] = {(float)vulkan.config.width, (float)vulkan.config.height, 1.0f / (float)vulkan.config.width, 1.0f / (float)vulkan.config.height};
         memcpy(vulkan.viewport.mapped, viewport, sizeof viewport);
-        memset(vulkan.staging.mapped, 0, (size_t)atlas);
     }
     return created;
 }

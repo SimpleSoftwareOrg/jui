@@ -34,7 +34,7 @@ spirv_header() { # spirv_header DIRECTORY
 }
 
 sources=("$root/render/src/"*.c "$root/render/shade/src/"*.c "$root/render/raster/src/raster.c" "$root/render/scenes/tests/atlas.c" "$root/render/scenes/tests/scenes.c"
-  "$here/src/device.c" "$here/src/resources.c" "$here/src/pipeline.c" "$here/src/frame.c" "$here/tests/golden.c")
+  "$here/src/device.c" "$here/src/resources.c" "$here/src/pipeline.c" "$here/src/frame.c" "$here/src/tiles.c" "$here/tests/golden.c")
 flags=(-std=c17 -O2 -ffp-contract=off -Wall -Wextra -Werror -Wno-unused-parameter -I "$root" -I "$here" -I "$here/src" -I "$out/gen")
 lavapipe="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2> /dev/null | head -n 1)"
 [ -n "$lavapipe" ] || { echo "build: no lavapipe ICD (install mesa-vulkan-drivers)" >&2; exit 2; }
