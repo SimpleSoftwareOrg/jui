@@ -188,13 +188,19 @@ function collect(state, source) {
   }
 }
 
+function refused(state, accepted, length) {
+  state.post({ type: 'rejected', accepted: accepted & ~acceptFailed, length });
+  if (!state.refusalTold) console.warn('jui: the core refused a record; the agent gets an error');
+  state.refusalTold = true;
+}
+
 function deliver(state) {
   const length = state.inboxUsed;
   if (!length) return;
   state.inboxUsed = 0;
   view(state, state.exports.jui_web_inbox(), state.capacity).set(state.inbox.subarray(0, length));
   const accepted = state.exports.jui_web_accept(length);
-  if (accepted & acceptFailed) state.post({ type: 'rejected', accepted: accepted & ~acceptFailed, length });
+  if (accepted & acceptFailed) refused(state, accepted, length);
   runCommands(state);
 }
 

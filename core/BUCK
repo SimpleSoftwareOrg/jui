@@ -25,6 +25,7 @@ c_library(
         "//core/host:host",
         "//core/snapshot:snapshot",
         "//platform/web/host:host",
+        "//records:refusal",
     ],
     visibility = ["PUBLIC"],
 )

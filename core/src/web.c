@@ -7,6 +7,7 @@
 #include "core/host/host.h"
 #include "core/src/internal.h"
 #include "platform/web/host/host.h"
+#include "records/refusal.h"
 
 enum {
     viewport_width = 0,
@@ -110,7 +111,11 @@ static bool request_catalogs(void) {
 
 static uint32_t apply_one(JuiBytes record) {
     unrecorded += jui_replay_note_record(&replay, record) ? 0 : 1;
-    return jui_engine_apply(&engine, record) != jui_apply_ok ? 1u : 0u;
+    if (jui_engine_apply(&engine, record) == jui_apply_ok) {
+        return 0;
+    }
+    (void)records_refusal(&engine.writer, record.bytes, record.length, records_code_validation_failed);
+    return 1;
 }
 
 uint32_t jui_web_accept(uint32_t length) {

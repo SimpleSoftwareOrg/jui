@@ -34,3 +34,16 @@ c_test(
     srcs = ["tests/transport_test.c"],
     deps = [":transport", ":test_server", ":describe", "//records:records"],
 )
+
+c_test(
+    name = "refusal_test",
+    srcs = ["tests/refusal_test.c"],
+    deps = [
+        "//protocol:protocol",
+        "//core/components/basic:basic",
+        "//platform/native/driver:driver",
+        "//platform/native/packages:packages",
+        "//records:records",
+        "//theme:theme",
+    ],
+)

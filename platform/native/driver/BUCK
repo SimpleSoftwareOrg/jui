@@ -15,6 +15,7 @@ c_library(
         "//core/snapshot:snapshot",
         "//platform/native/keys:keys",
         "//records:records",
+        "//records:refusal",
         "//theme:theme",
     ],
     exported_deps = [

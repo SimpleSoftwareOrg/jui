@@ -10,6 +10,7 @@
 #include "platform/native/driver/driver.h"
 #include "platform/native/keys/keys.h"
 #include "records/records.h"
+#include "records/refusal.h"
 #include "theme/theme_axes.h"
 
 enum driver_constants {
@@ -85,6 +86,7 @@ static void apply_record(const uint8_t *bytes, uint32_t length) {
         driver.report.refused++;
         driver.report.refused_kind = header.kind;
         driver.report.refused_status = status;
+        (void)records_refusal(&driver.errors, bytes, length, records_code_validation_failed);
     }
 }
 

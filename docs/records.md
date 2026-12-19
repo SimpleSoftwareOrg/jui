@@ -603,6 +603,19 @@ strict mode and all of them in relaxed mode; the host may change the field betwe
 A record that does not fit is rolled back. `failed` then stays set until the writer is opened again, so a batch writer can stop and
 retry later (backpressure).
 
+### Core refusals
+
+The protocol validates a message against its own caps; the render core holds smaller ones in places (a component's child
+locations, about 2,045 ids, see [Child locations](#child-locations)), so a record the protocol sent can still be refused by
+the core. The host then writes an `error` record back into `protocol_receive`, and the agent gets an A2UI `error` message:
+`records_refusal(writer, record, length, code)` (`records/refusal.h`, library `//records:refusal`) writes `code`
+(`VALIDATION_FAILED` today), the refused record's `surface` and `component` where its kind has them, `cause` set to its
+`sequence`, and the message "The renderer refused a KIND record" with the kind's name in `records.tsv`. Only records the
+protocol sends get one (a refused input record of the platform stays the host's). The native driver writes it into its error
+queue, which `driver_outgoing` hands on before the actions; the web core (`jui_web_accept`) writes it into the engine outbox the
+render worker sends to the protocol worker. Each host also logs the first refusal: Linux on standard error, the web render
+worker with `console.warn` (it still posts `rejected` to the page), Android with each refusal (`android_note`).
+
 ## JUI extensions
 
 Everything JUI adds to A2UI v1.0 is an extension with one key, `org_simplesoftware_jui_<name>`: the owner's reversed domain
