@@ -1,14 +1,14 @@
 {
-  "commit": "f0a5926c03b2954ad894418cce4923485d698d77",
+  "commit": "0330ae6debe8739b67dd4ab693078e274b47d5ac",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
       "owned_ram_bytes": 705464,
-      "file_bytes": 412792,
-      "stripped_bytes": 341200,
-      "gz_bytes": 170043,
-      "br_bytes": 144392,
+      "file_bytes": 411984,
+      "stripped_bytes": 340432,
+      "gz_bytes": 169541,
+      "br_bytes": 144422,
       "apk_bytes": 450837,
       "cpu_fallback_owned_ram_bytes": 1029048
     },
@@ -16,10 +16,10 @@
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android/agent:agent",
       "owned_ram_bytes": 783784,
-      "file_bytes": 12956,
-      "stripped_bytes": 12828,
-      "gz_bytes": 4619,
-      "br_bytes": 4197
+      "file_bytes": 12852,
+      "stripped_bytes": 12724,
+      "gz_bytes": 4574,
+      "br_bytes": 4096
     },
     "catalog_basic_wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -92,9 +92,9 @@
       "gz_bytes": 69085,
       "br_bytes": 59606,
       "linear_memory_bytes": 1048576,
-      "js_bytes": 33086,
-      "js_gz_bytes": 14928,
-      "total_gz_bytes": 84013
+      "js_bytes": 33960,
+      "js_gz_bytes": 15255,
+      "total_gz_bytes": 84340
     },
     "x86_64": {
       "platform": "toolchains//:linux_release",
