@@ -3,6 +3,12 @@
 
 #include "core/engine/engine.h"
 
+enum {
+    parts_list_selection = 5,
+    parts_list_selection_mode = 6,
+    parts_mode_multiple = 2
+};
+
 void parts_constrain(const JuiEngine *engine, uint32_t node, SdkSize max);
 SdkSize parts_measure(const JuiEngine *engine, uint32_t node, SdkSize max);
 bool parts_paint(const JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
@@ -68,5 +74,12 @@ void scopes_settle(JuiEngine *engine);
 bool scopes_allow(const JuiEngine *engine, uint32_t node);
 uint32_t input_first_within(const JuiEngine *engine, uint32_t node);
 void input_focus_target(JuiEngine *engine, uint32_t index);
+uint32_t parts_item_key(uint32_t outer, uint32_t index);
+void collection_register(JuiEngine *engine, uint32_t node);
+bool collection_press(JuiEngine *engine, const JuiTarget *target, uint32_t anchor);
+void collection_release(JuiEngine *engine, const JuiTarget *target, uint32_t modifiers);
+bool collection_hold(JuiEngine *engine, const JuiTarget *target);
+bool collection_key(JuiEngine *engine, const RecordsKey *key);
+bool collection_tab_stop(const JuiEngine *engine, uint32_t index);
 
 #endif

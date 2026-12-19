@@ -74,10 +74,13 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     if (hidden_now(frame, node)) {
         return;
     }
+    jui_frame_selection_item(engine, node);
     if (!parts_paint(engine, node, frame->point[node], frame->size[node])) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
     }
+    jui_frame_selection_announce(engine, node);
     list_scroll(engine, node);
+    collection_register(engine, node);
 }
 
 static void paint_layer(JuiEngine *engine, uint32_t overlay) {

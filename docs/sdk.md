@@ -87,6 +87,8 @@ data binding or a function call); the core evaluates it against the node's data 
 | a11y | `sdk_a11y(node, role, slot)` | the node's accessibility role (`sdk_role_*`) and the slot of its name |
 | | `sdk_a11y_state(node, flags, value_slot)` | after `sdk_a11y`: state flags (`sdk_a11y_*`: checked, disabled, expanded, live region...) and the slot of its value text (`sdk_slot_count`: none). The core adds `focusable`, `focused`, the rectangle, the parent and the order |
 | | `sdk_a11y_description(node, slot)` | the node's accessible description (a Tooltip's text for its anchor) |
+| selection | `sdk_selection(node, slot, flags)` | in `paint`: the node's template items are selectable; the selection is the string list of item keys bound in `slot`; `flags`: `sdk_selection_multiple` (else one item at most). The core then makes every item a focus target, paints `sdk_box_selection` under a selected item and the focus ring on the focused one, announces items as list items with their selected state, and handles the gestures (below) |
+| | `sdk_selected(node, item)`, `sdk_select(node, item, how)` | whether item `item` (its index in the template's array) of a selection container is selected; apply a gesture to it (`sdk_select_only`, `toggle`, `range` from the anchor, `all`, `none`); 1 when the selection was written. For a package that draws its own rows (DataGrid) |
 | action | `sdk_action(node, slot)` | send the action in the slot (A2UI `event` or `functionCall`) with the digest of the frame the user saw |
 
 ## Package entry
@@ -156,6 +158,28 @@ End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generat
   autocorrect; `jui_frame_selection` the selected text. Copy and cut leave the text in `engine.clip` and the request
   `jui_request_copy`, Ctrl+V `jui_request_paste` (`jui_engine_take_requests`): a native platform answers with the clipboard, a browser
   handles both itself (docs/web-driver.md).
+
+**Selection (#130).** One selection model for collections, in `core/frame/src/selection.c`; gestures in `core/engine/src/collection.c`.
+
+- **Keys, not positions.** The selection is the list of item keys in the data model at the container's binding, so it survives the
+  List window (items out of view stay selected), scrolling and agent updates that move items. An item's key is its `id` field (text of
+  a string or number), an item that is not an object is its own key, and an item without `id` is keyed by its index. Holes of a windowed
+  array have no key and are never selected.
+- **Pointer.** A click selects only the item, Ctrl (Meta) and a click toggles it, Shift and a click selects the range from the anchor;
+  the selection is written on release inside the item, so a drag that scrolls or a long press does not click. A long press toggles the
+  item in a multiple selection (touch), instead of a `context` event; in a single selection it stays the context gesture.
+- **Keys** on a focused item, before any package: Up and Down (Left and Right in a horizontal List) move to the next item and select
+  only it, with Shift extend the range from the anchor, with Ctrl (Meta) move the focus only; Home and End go to the ends, also past the
+  built window (the List scrolls there); Space toggles (single: selects), Shift+Space selects the range; Ctrl+A (Meta+A) selects all
+  (multiple only). Other keys (Enter, Escape, Tab) go on as usual. A text editor or a button inside an item keeps its own keys and
+  presses: only a focus on the item itself selects.
+- **Tab** enters a selection container once: at its focused item, else at its first built item; Tab from an item leaves the container.
+- **Anchor**: the item last clicked, toggled or moved to without Shift; it lives in the focus state (`focus.anchor`), so snapshots keep it.
+- **Writes** are local data-model writes of one input record, applied as quiet batches: selection is view state, so it never enters the
+  undo history (and never clears it). A gesture writes at most `jui_selection_keys` (256) keys.
+- **A2UI.** Basic `List` takes the JUI extension properties `"juiSelection": {"@path": "/selected"}` and `"juiSelectionMode": "single"
+  | "multiple"` (default single); the engine registers such a List until Basic calls `sdk_selection` itself
+  ([`scenarios/basic/selection.jsonl`](../scenarios/basic/selection.jsonl)).
 
 **Undo and redo (#127).** Every local data-model write (a text editor, `sdk_write_*`, `sdk_option` choices) is recorded in one
 bounded history (`JuiHistory`, `jui_history_cap` changes in `jui_history_bytes`). A change is a pair of record runs: the `data_write` /
@@ -263,6 +287,7 @@ it is drawn in that style.
 | `sdk_role_*` | none, text, button, group, image, checkbox, textbox, list, listitem, separator |
 | `sdk_key_*` | enter, space, backspace, delete, left, right, home, end, select_left, select_right, select_all, tab, back_tab, page_up, page_down, up, down, escape, then (#126) word_left, word_right, select_word_left, select_word_right, select_home, select_end, text_start, text_end, select_text_start, select_text_end, erase_word_back, erase_word_forward, copy, cut, paste, undo, redo |
 | `sdk_editor_*` | masked, read_only, disabled, limit_shift |
+| `sdk_selection_*`, `sdk_select_*` | multiple; only, toggle, range, all, none |
 | `sdk_stack_*` | the `layout` word of the stack helpers: axis (bit 0), justify (`sdk_justify_*`, bits 1–3), align (`sdk_align_*`, bits 4–6), gap token (bits 7 and up) |
 
 ## Growth over spike #108

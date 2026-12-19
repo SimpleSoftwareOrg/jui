@@ -184,6 +184,9 @@ static uint32_t key_of(uint32_t code, uint32_t modifiers) {
 
 static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
     uint32_t mapped = key_of(record->code, record->modifiers);
+    if (record->phase == records_key_down && collection_key(engine, record)) {
+        return jui_apply_ok;
+    }
     if (record->phase == records_key_down && context_key(record->code, record->modifiers)) {
         input_context(engine);
     } else if (record->phase == records_key_down && mapped != 0) {

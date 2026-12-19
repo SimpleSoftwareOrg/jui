@@ -17,6 +17,7 @@ typedef struct {
 typedef struct {
     RecordsWriter writer;
     uint32_t surface;
+    bool quiet;
 } LocalBatch;
 
 JuiEngine *context_engine(void);

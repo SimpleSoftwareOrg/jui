@@ -84,7 +84,7 @@ static uint32_t first_visible(const JuiEngine *engine, uint32_t list, uint32_t i
     return count > 0 && first >= count ? count - 1 : first;
 }
 
-static uint32_t item_key(uint32_t outer, uint32_t index) {
+uint32_t parts_item_key(uint32_t outer, uint32_t index) {
     if (outer == jui_row_none) {
         return index;
     }
@@ -102,7 +102,7 @@ static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slo
     for (uint32_t index = first; index < end && row != jui_row_none; index++) {
         uint32_t child = add_node(frame, row, jui_data_item(&engine->data, list, index), node);
         if (child != jui_row_none) {
-            frame->item[child] = item_key(frame->item[node], index);
+            frame->item[child] = parts_item_key(frame->item[node], index);
             frame->index[child] = index;
         }
     }
@@ -149,6 +149,7 @@ static void reset_frame(JuiFrame *frame) {
     frame->description_count = 0;
     frame->refused = 0;
     frame->current = 0;
+    frame->selection_count = 0;
     reset_editor(frame);
 }
 

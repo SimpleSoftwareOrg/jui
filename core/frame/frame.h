@@ -47,6 +47,8 @@ enum {
     jui_us_per_ms = 1000,
     jui_bits_per_byte = 8,
     jui_point_cap = 1024,
+    jui_selection_cap = 8,
+    jui_selection_keys = 256,
     jui_clip_layer = 1073741824
 };
 
@@ -141,6 +143,12 @@ typedef struct {
 } JuiDescription;
 
 typedef struct {
+    uint32_t node;
+    uint32_t slot;
+    uint32_t flags;
+} JuiSelectionMark;
+
+typedef struct {
     uint32_t row[jui_frame_node_cap];
     uint32_t context[jui_frame_node_cap];
     uint32_t parent[jui_frame_node_cap];
@@ -192,6 +200,8 @@ typedef struct {
     SdkPoint editor_point;
     JuiRect caret_rect;
     uint32_t masked[jui_frame_node_cap / jui_frame_hidden_bits];
+    JuiSelectionMark selections[jui_selection_cap];
+    uint32_t selection_count;
 } JuiFrame;
 
 typedef struct {
@@ -390,5 +400,10 @@ uint32_t jui_frame_history_state(const JuiEngine *engine, uint32_t surface);
 void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick);
 bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state);
 JuiBytes jui_frame_selection(JuiEngine *engine);
+uint32_t jui_frame_selection_of(const JuiFrame *frame, uint32_t node);
+uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node);
+uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node);
+void jui_frame_selection_item(JuiEngine *engine, uint32_t node);
+void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
 
 #endif
