@@ -82,7 +82,7 @@ static void anchored_paint(SdkNode node, bool open, SdkPoint point, SdkSize anch
 
 static bool triggers(SdkNode node, uint32_t kind, uint32_t argument) {
     bool key = argument == sdk_key_enter || argument == sdk_key_space || argument == sdk_key_down;
-    bool used = kind == sdk_event_press || (kind == sdk_event_key && key);
+    bool used = (kind == sdk_event_release && argument != 0) || (kind == sdk_event_key && key);
     return used && (sdk_focused(node) != 0 || sdk_focused(sdk_child(node, 0)) != 0);
 }
 
@@ -93,7 +93,7 @@ static uint32_t toggle(SdkNode node, uint32_t slot, uint32_t kind, uint32_t argu
         return 1;
     }
     if (!triggers(node, kind, argument)) {
-        return 0;
+        return kind == sdk_event_press ? 1 : 0;
     }
     bool down = kind == sdk_event_key && argument == sdk_key_down;
     sdk_write_flag(node, slot, open && !down ? 0 : 1);

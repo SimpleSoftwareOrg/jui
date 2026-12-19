@@ -54,7 +54,7 @@ uint32_t form_select_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return 1;
     }
     if (!form_activates(kind, argument)) {
-        return 0;
+        return form_held(kind);
     }
     sdk_write_flag(node, form_select_open, open_now(node, form_select_open) ? 0 : 1);
     return 1;
@@ -78,7 +78,7 @@ void form_option_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 uint32_t form_option_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (!form_activates(kind, argument)) {
-        return 0;
+        return form_held(kind);
     }
     form_choose(node);
     return 1;
