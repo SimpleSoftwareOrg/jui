@@ -73,6 +73,16 @@ Vulkan (lavapipe, validation layer) and once on the CPU rasteriser. Both must fi
 the runs must end on the same display-list digest and the two frames must agree within 8 steps per channel. Each run uploads its ring
 to the agent, and `jui-replay` must reproduce every recorded digest of it.
 
+## Budget
+
+`platform/linux/budget.sh` (CI, job `vulkan`) measures jui-linux for `budgets.json` target `jui_linux`: owned RAM is the data and bss of
+the binary (system libraries are linked dynamically, so everything counted is JUI's). The Vulkan path keeps the text atlas in the GPU
+image (`client_atlas(NULL)`, the GPU atlas form); the CPU rasteriser's 512-texel atlas (`cpu_texels`, 1 MiB) is counted only in the
+CPU-fallback line. Measured 2026-12-19: 2,147,823 B on the Vulkan path, 3,196,399 B with the CPU fallback. Most of it is the render core
+in the driver (728 KB, the engine's tables and the 64 KiB replay ring), the client (782 KB: the protocol and the transport's buffers),
+the app (259 KB: input, the accessibility tree) and the decorations' own CPU atlas (256 KiB). The budgets hold these numbers; bringing
+the window under the 1 MiB of J19 needs the protocol and the core's tables trimmed (the RAM reviews of those lanes) and is not done here.
+
 ## Not covered here
 
 - GNOME (mutter) and KWin: only Weston (CI) and COSMIC were tried. They need a person at those desktops.

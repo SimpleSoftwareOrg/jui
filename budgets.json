@@ -26,6 +26,13 @@
         "total_gz_bytes": 153600
       }
     },
+    "jui_linux": {
+      "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh",
+      "budgets": {
+        "owned_ram_bytes": 2228224,
+        "cpu_fallback_owned_ram_bytes": 3276800
+      }
+    },
     "fonts": {
       "measured_by": "tools/fonts/measure.py, in the fonts job after tools/fonts/cut.sh --check",
       "budgets": {
