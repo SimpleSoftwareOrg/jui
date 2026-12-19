@@ -126,11 +126,12 @@ typedef struct {
     uint32_t offset;
     uint32_t axis;
     uint32_t remainder;
+    int32_t over;
 } JuiScroll;
 
 typedef struct {
-    uint32_t across;
-    uint32_t down;
+    int32_t across;
+    int32_t down;
 } JuiShift;
 
 typedef struct {
@@ -286,6 +287,17 @@ typedef struct {
     bool pressed;
     bool dragging;
     bool gliding;
+    uint32_t extent;
+    int64_t start_pull;
+    int32_t over;
+    uint32_t speed;
+    uint64_t travel;
+    uint32_t carried;
+    bool carried_forward;
+    bool springing;
+    uint32_t spring_age;
+    int64_t spring_place;
+    int64_t spring_speed;
 } JuiDrag;
 
 typedef struct {
@@ -404,6 +416,8 @@ JuiBytes jui_engine_outbox(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
 JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node);
+int32_t jui_signed_part(int64_t value);
+uint32_t jui_unsigned_part(int64_t value);
 bool jui_frame_content_point(const JuiFrame *frame, uint32_t node, SdkPoint point, SdkPoint *inner);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);

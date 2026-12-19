@@ -326,6 +326,14 @@ JuiApplyStatus kit_tick(JuiEngine *engine, uint64_t time) {
     return finish(engine);
 }
 
+JuiApplyStatus kit_preferences(JuiEngine *engine, uint32_t motion, uint32_t scroll) {
+    RecordsPreferences *record = begin(records_kind_preferences);
+    record->motion = motion;
+    record->text_scale = 100;
+    record->scroll = scroll;
+    return finish(engine);
+}
+
 uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot) {
     uint32_t row = jui_component_row(&engine->tables, slot);
     for (uint32_t node = 0; node < engine->frame.nodes; node++) {

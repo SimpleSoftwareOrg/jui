@@ -85,6 +85,8 @@ enum {
     records_contrast_high = 1,
     records_motion_full = 0,
     records_motion_reduced = 1,
+    records_scroll_android = 0,
+    records_scroll_ios = 1,
     records_a11y_focus = 1,
     records_a11y_activate = 2,
     records_a11y_set_value = 3,
@@ -357,6 +359,8 @@ typedef struct {
     uint32_t contrast;
     uint32_t motion;
     uint32_t text_scale;
+    uint32_t scroll;
+    uint32_t padding;
 } RecordsPreferences;
 
 typedef struct {

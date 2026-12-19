@@ -58,7 +58,7 @@ export function createInput(canvas, send) {
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
     viewport: (width, height) => add(() => batch.viewport(now(), width, height, Math.round(dpr() * scaleUnit))),
-    preferences: (prefs) => add(() => batch.preferences(now(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale)),
+    preferences: (prefs) => add(() => batch.preferences(now(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale, prefs.scroll)),
     a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(now(), node, kindOfAction, argument)),
     setValue: (node, value) => add(() => batch.setValue(now(), node, value)),
     selection: (text) => { state.selection = text; },

@@ -1,0 +1,231 @@
+{"scenario": {"title": "Scroll physics, iOS profile (preferences scroll ios): a pull past the top is rubber-banded and springs back to rest, a fling decays, two quick flicks go further, and reduced motion has no overscroll, bounce or glide; fixed time steps", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [240, 160]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"name": "Item 0"}, {"name": "Item 1"}, {"name": "Item 2"}, {"name": "Item 3"}, {"name": "Item 4"}, {"name": "Item 5"}, {"name": "Item 6"}, {"name": "Item 7"}, {"name": "Item 8"}, {"name": "Item 9"}, {"name": "Item 10"}, {"name": "Item 11"}, {"name": "Item 12"}, {"name": "Item 13"}, {"name": "Item 14"}, {"name": "Item 15"}, {"name": "Item 16"}, {"name": "Item 17"}, {"name": "Item 18"}, {"name": "Item 19"}, {"name": "Item 20"}, {"name": "Item 21"}, {"name": "Item 22"}, {"name": "Item 23"}, {"name": "Item 24"}, {"name": "Item 25"}, {"name": "Item 26"}, {"name": "Item 27"}, {"name": "Item 28"}, {"name": "Item 29"}, {"name": "Item 30"}, {"name": "Item 31"}, {"name": "Item 32"}, {"name": "Item 33"}, {"name": "Item 34"}, {"name": "Item 35"}, {"name": "Item 36"}, {"name": "Item 37"}, {"name": "Item 38"}, {"name": "Item 39"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/items", "componentId": "row"}}, {"id": "row", "component": "Button", "variant": "borderless", "child": "label", "action": {"event": {"name": "pick", "context": {"index": {"@call": "@index"}}}}}, {"id": "label", "component": "Text", "text": {"@path": "name"}}]}}
+{"preferences": {"scroll": "ios"}}
+{"expect": {"golden": "top"}}
+{"pointer": ["down", 100, 40], "time": 2000000}
+{"pointer": ["move", 100, 52], "time": 2008000}
+{"pointer": ["move", 100, 140], "time": 2016000}
+{"pointer": ["move", 100, 140], "time": 2032000}
+{"expect": {"golden": "pulled", "actions": []}}
+{"pointer": ["up", 100, 140], "time": 2040000}
+{"frame": 1766000001056, "time": 2056000}
+{"frame": 1766000001072, "time": 2072000}
+{"frame": 1766000001088, "time": 2088000}
+{"frame": 1766000001104, "time": 2104000}
+{"frame": 1766000001120, "time": 2120000}
+{"expect": {"golden": "springing"}}
+{"frame": 1766000001170, "time": 2170000}
+{"frame": 1766000001220, "time": 2220000}
+{"frame": 1766000001270, "time": 2270000}
+{"frame": 1766000001320, "time": 2320000}
+{"frame": 1766000001370, "time": 2370000}
+{"frame": 1766000001420, "time": 2420000}
+{"frame": 1766000001470, "time": 2470000}
+{"frame": 1766000001520, "time": 2520000}
+{"frame": 1766000001570, "time": 2570000}
+{"frame": 1766000001620, "time": 2620000}
+{"frame": 1766000001670, "time": 2670000}
+{"frame": 1766000001720, "time": 2720000}
+{"frame": 1766000001770, "time": 2770000}
+{"frame": 1766000001820, "time": 2820000}
+{"frame": 1766000001870, "time": 2870000}
+{"frame": 1766000001920, "time": 2920000}
+{"frame": 1766000001970, "time": 2970000}
+{"frame": 1766000002020, "time": 3020000}
+{"frame": 1766000002070, "time": 3070000}
+{"frame": 1766000002120, "time": 3120000}
+{"frame": 1766000002170, "time": 3170000}
+{"frame": 1766000002200, "time": 3200000}
+{"expect": {"golden": "top"}}
+{"pointer": ["down", 100, 140], "time": 3000000}
+{"pointer": ["move", 100, 120], "time": 3008000}
+{"pointer": ["move", 100, 100], "time": 3016000}
+{"pointer": ["up", 100, 100], "time": 3016000}
+{"frame": 1766000001032, "time": 3032000}
+{"frame": 1766000001048, "time": 3048000}
+{"frame": 1766000001064, "time": 3064000}
+{"expect": {"golden": "fling-early", "actions": []}}
+{"frame": 1766000001114, "time": 3114000}
+{"frame": 1766000001164, "time": 3164000}
+{"frame": 1766000001214, "time": 3214000}
+{"frame": 1766000001264, "time": 3264000}
+{"expect": {"golden": "fling-late"}}
+{"frame": 1766000001314, "time": 3314000}
+{"frame": 1766000001364, "time": 3364000}
+{"frame": 1766000001414, "time": 3414000}
+{"frame": 1766000001464, "time": 3464000}
+{"frame": 1766000001514, "time": 3514000}
+{"frame": 1766000001564, "time": 3564000}
+{"frame": 1766000001614, "time": 3614000}
+{"frame": 1766000001664, "time": 3664000}
+{"frame": 1766000001714, "time": 3714000}
+{"frame": 1766000001764, "time": 3764000}
+{"frame": 1766000001814, "time": 3814000}
+{"frame": 1766000001864, "time": 3864000}
+{"frame": 1766000001914, "time": 3914000}
+{"frame": 1766000001964, "time": 3964000}
+{"frame": 1766000002014, "time": 4014000}
+{"frame": 1766000002064, "time": 4064000}
+{"frame": 1766000002114, "time": 4114000}
+{"frame": 1766000002164, "time": 4164000}
+{"frame": 1766000002214, "time": 4214000}
+{"frame": 1766000002264, "time": 4264000}
+{"frame": 1766000002314, "time": 4314000}
+{"frame": 1766000002364, "time": 4364000}
+{"frame": 1766000002414, "time": 4414000}
+{"frame": 1766000002464, "time": 4464000}
+{"frame": 1766000002514, "time": 4514000}
+{"frame": 1766000002564, "time": 4564000}
+{"frame": 1766000002614, "time": 4614000}
+{"frame": 1766000002664, "time": 4664000}
+{"frame": 1766000002714, "time": 4714000}
+{"frame": 1766000002764, "time": 4764000}
+{"frame": 1766000002814, "time": 4814000}
+{"frame": 1766000002864, "time": 4864000}
+{"frame": 1766000002914, "time": 4914000}
+{"frame": 1766000002964, "time": 4964000}
+{"frame": 1766000003014, "time": 5014000}
+{"frame": 1766000003064, "time": 5064000}
+{"frame": 1766000003114, "time": 5114000}
+{"frame": 1766000003164, "time": 5164000}
+{"frame": 1766000003214, "time": 5214000}
+{"frame": 1766000003264, "time": 5264000}
+{"frame": 1766000003314, "time": 5314000}
+{"frame": 1766000003364, "time": 5364000}
+{"frame": 1766000003414, "time": 5414000}
+{"frame": 1766000003464, "time": 5464000}
+{"frame": 1766000003514, "time": 5514000}
+{"frame": 1766000003564, "time": 5564000}
+{"frame": 1766000003614, "time": 5614000}
+{"frame": 1766000003664, "time": 5664000}
+{"frame": 1766000003714, "time": 5714000}
+{"frame": 1766000003764, "time": 5764000}
+{"frame": 1766000003814, "time": 5814000}
+{"frame": 1766000003864, "time": 5864000}
+{"frame": 1766000003914, "time": 5914000}
+{"frame": 1766000003964, "time": 5964000}
+{"frame": 1766000004000, "time": 6000000}
+{"expect": {"golden": "fling-rest"}}
+{"key": "Home"}
+{"expect": {"golden": "home"}}
+{"pointer": ["down", 100, 140], "time": 7000000}
+{"pointer": ["move", 100, 120], "time": 7008000}
+{"pointer": ["move", 100, 100], "time": 7016000}
+{"pointer": ["up", 100, 100], "time": 7016000}
+{"frame": 1766000001032, "time": 7032000}
+{"frame": 1766000001048, "time": 7048000}
+{"pointer": ["down", 100, 140], "time": 7048000}
+{"pointer": ["move", 100, 120], "time": 7056000}
+{"pointer": ["move", 100, 100], "time": 7064000}
+{"pointer": ["up", 100, 100], "time": 7064000}
+{"frame": 1766000001080, "time": 7080000}
+{"frame": 1766000001096, "time": 7096000}
+{"frame": 1766000001146, "time": 7146000}
+{"frame": 1766000001196, "time": 7196000}
+{"frame": 1766000001246, "time": 7246000}
+{"frame": 1766000001264, "time": 7264000}
+{"expect": {"golden": "two-flicks", "actions": []}}
+{"frame": 1766000001314, "time": 7314000}
+{"frame": 1766000001364, "time": 7364000}
+{"frame": 1766000001414, "time": 7414000}
+{"frame": 1766000001464, "time": 7464000}
+{"frame": 1766000001514, "time": 7514000}
+{"frame": 1766000001564, "time": 7564000}
+{"frame": 1766000001614, "time": 7614000}
+{"frame": 1766000001664, "time": 7664000}
+{"frame": 1766000001714, "time": 7714000}
+{"frame": 1766000001764, "time": 7764000}
+{"frame": 1766000001814, "time": 7814000}
+{"frame": 1766000001864, "time": 7864000}
+{"frame": 1766000001914, "time": 7914000}
+{"frame": 1766000001964, "time": 7964000}
+{"frame": 1766000002014, "time": 8014000}
+{"frame": 1766000002064, "time": 8064000}
+{"frame": 1766000002114, "time": 8114000}
+{"frame": 1766000002164, "time": 8164000}
+{"frame": 1766000002214, "time": 8214000}
+{"frame": 1766000002264, "time": 8264000}
+{"frame": 1766000002314, "time": 8314000}
+{"frame": 1766000002364, "time": 8364000}
+{"frame": 1766000002414, "time": 8414000}
+{"frame": 1766000002464, "time": 8464000}
+{"frame": 1766000002514, "time": 8514000}
+{"frame": 1766000002564, "time": 8564000}
+{"frame": 1766000002614, "time": 8614000}
+{"frame": 1766000002664, "time": 8664000}
+{"frame": 1766000002714, "time": 8714000}
+{"frame": 1766000002764, "time": 8764000}
+{"frame": 1766000002814, "time": 8814000}
+{"frame": 1766000002864, "time": 8864000}
+{"frame": 1766000002914, "time": 8914000}
+{"frame": 1766000002964, "time": 8964000}
+{"frame": 1766000003014, "time": 9014000}
+{"frame": 1766000003064, "time": 9064000}
+{"frame": 1766000003114, "time": 9114000}
+{"frame": 1766000003164, "time": 9164000}
+{"frame": 1766000003214, "time": 9214000}
+{"frame": 1766000003264, "time": 9264000}
+{"frame": 1766000003314, "time": 9314000}
+{"frame": 1766000003364, "time": 9364000}
+{"frame": 1766000003414, "time": 9414000}
+{"frame": 1766000003464, "time": 9464000}
+{"frame": 1766000003514, "time": 9514000}
+{"frame": 1766000003564, "time": 9564000}
+{"frame": 1766000003614, "time": 9614000}
+{"frame": 1766000003664, "time": 9664000}
+{"frame": 1766000003714, "time": 9714000}
+{"frame": 1766000003764, "time": 9764000}
+{"frame": 1766000003814, "time": 9814000}
+{"frame": 1766000003864, "time": 9864000}
+{"frame": 1766000003914, "time": 9914000}
+{"frame": 1766000003964, "time": 9964000}
+{"frame": 1766000004014, "time": 10014000}
+{"frame": 1766000004064, "time": 10064000}
+{"frame": 1766000004114, "time": 10114000}
+{"frame": 1766000004164, "time": 10164000}
+{"frame": 1766000004214, "time": 10214000}
+{"frame": 1766000004264, "time": 10264000}
+{"frame": 1766000004314, "time": 10314000}
+{"frame": 1766000004364, "time": 10364000}
+{"frame": 1766000004414, "time": 10414000}
+{"frame": 1766000004464, "time": 10464000}
+{"frame": 1766000004514, "time": 10514000}
+{"frame": 1766000004564, "time": 10564000}
+{"frame": 1766000004614, "time": 10614000}
+{"frame": 1766000004664, "time": 10664000}
+{"frame": 1766000004714, "time": 10714000}
+{"frame": 1766000004764, "time": 10764000}
+{"frame": 1766000004814, "time": 10814000}
+{"frame": 1766000004864, "time": 10864000}
+{"frame": 1766000004914, "time": 10914000}
+{"frame": 1766000004964, "time": 10964000}
+{"frame": 1766000005000, "time": 11000000}
+{"key": "Home"}
+{"preferences": {"scroll": "ios", "motion": "reduced"}}
+{"expect": {"golden": "top"}}
+{"pointer": ["down", 100, 40], "time": 12000000}
+{"pointer": ["move", 100, 52], "time": 12008000}
+{"pointer": ["move", 100, 140], "time": 12016000}
+{"expect": {"golden": "reduced-pulled", "actions": []}}
+{"pointer": ["up", 100, 140], "time": 12016000}
+{"frame": 1766000001066, "time": 12066000}
+{"frame": 1766000001116, "time": 12116000}
+{"frame": 1766000001166, "time": 12166000}
+{"frame": 1766000001216, "time": 12216000}
+{"expect": {"golden": "top"}}
+{"pointer": ["down", 100, 140], "time": 12300000}
+{"pointer": ["move", 100, 120], "time": 12308000}
+{"pointer": ["move", 100, 100], "time": 12316000}
+{"pointer": ["up", 100, 100], "time": 12316000}
+{"expect": {"golden": "reduced-flung"}}
+{"frame": 1766000001366, "time": 12366000}
+{"frame": 1766000001416, "time": 12416000}
+{"frame": 1766000001466, "time": 12466000}
+{"frame": 1766000001516, "time": 12516000}
+{"frame": 1766000001566, "time": 12566000}
+{"frame": 1766000001616, "time": 12616000}
+{"expect": {"golden": "reduced-flung"}}

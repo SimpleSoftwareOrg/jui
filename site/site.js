@@ -1,4 +1,4 @@
-import { startJui } from './js/main.js';
+import { scrollProfile, startJui } from './js/main.js';
 import { keyCode } from './js/keys.js';
 import { contrast, keyPhase, modifier, motion, pointerPhase, scheme, textPhase } from './js/records.js';
 import { createAgent, respond } from './agent/agent.js';
@@ -91,7 +91,7 @@ function preferencesFor(mode) {
   const textScale = Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize) * fontSizeToPercent) || 100;
   const high = matchMedia('(prefers-contrast: more)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return [dark ? scheme.dark : scheme.light, high ? contrast.high : contrast.normal, reduced ? motion.reduced : motion.full, textScale];
+  return [dark ? scheme.dark : scheme.light, high ? contrast.high : contrast.normal, reduced ? motion.reduced : motion.full, textScale, scrollProfile()];
 }
 
 function applyMode() {
@@ -188,7 +188,7 @@ async function playInputs(inputs) {
 
 function playPreferences(list) {
   for (const value of list) {
-    const fields = [scheme[value.scheme ?? 'light'], contrast[value.contrast ?? 'normal'], motion[value.motion ?? 'full'], value.textScale ?? 100];
+    const fields = [scheme[value.scheme ?? 'light'], contrast[value.contrast ?? 'normal'], motion[value.motion ?? 'full'], value.textScale ?? 100, scrollProfile()];
     state.jui.inject((batch) => batch.preferences(Math.round(performance.now() * 1000), ...fields));
   }
 }

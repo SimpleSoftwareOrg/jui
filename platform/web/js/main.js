@@ -1,6 +1,6 @@
 import { canShare, link, now, openWriter, transferables } from './channel.js';
 import { createA11y, createInput } from './input.js';
-import { contrast, motion, RecordBatch, role, scheme } from './records.js';
+import { contrast, motion, RecordBatch, role, scheme, scroll } from './records.js';
 
 const defaults = { core: 'jui.wasm', renderIn: 'auto' };
 const queries = {
@@ -9,6 +9,10 @@ const queries = {
   forced: '(forced-colors: active)',
   reduce: '(prefers-reduced-motion: reduce)',
 };
+
+const touchApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+export const scrollProfile = () => (touchApple() ? scroll.ios : scroll.android);
 
 function createProbe() {
   const probe = document.createElement('div');
@@ -24,6 +28,7 @@ function readPreferences(lists, probe) {
     contrast: lists.more.matches || lists.forced.matches ? contrast.high : contrast.normal,
     motion: lists.reduce.matches ? motion.reduced : motion.full,
     textScale: Math.round(probe.getBoundingClientRect().height * 6.25) || 100,
+    scroll: scrollProfile(),
   };
 }
 

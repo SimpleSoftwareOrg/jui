@@ -129,7 +129,7 @@ static void scrolled_tree(void) {
     frame.clip[2] = 2;
     frame.inner[2] = 2;
     frame.scroll_count = 1;
-    frame.scrolls[0] = (JuiScroll){0, frame.clips[0], 400, 10, sdk_axis_vertical, 10};
+    frame.scrolls[0] = (JuiScroll){0, frame.clips[0], 400, 10, sdk_axis_vertical, 10, 0};
 }
 
 static void scrolled_content_moves_with_its_own_clips(ctest_t *test) {

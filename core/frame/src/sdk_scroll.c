@@ -8,6 +8,46 @@ static uint32_t saturated_product(uint32_t count, uint32_t extent) {
     return extent > 0 && count > UINT32_MAX / extent ? UINT32_MAX : count * extent;
 }
 
+enum { signed_bits = 31, unsigned_bits = 32 };
+
+static int64_t limited(int64_t value, int64_t low, int64_t high) {
+    return value < low ? low : (value > high ? high : value);
+}
+
+int32_t jui_signed_part(int64_t value) {
+    int64_t rest = limited(value < 0 ? -value : value, 0, INT32_MAX);
+    int32_t result = 0;
+    for (uint32_t bit = signed_bits; bit > 0; bit--) {
+        int64_t weight = (int64_t)1 << (bit - 1);
+        if (rest >= weight) {
+            result |= (int32_t)1 << (bit - 1);
+            rest -= weight;
+        }
+    }
+    return value < 0 ? -result : result;
+}
+
+uint32_t jui_unsigned_part(int64_t value) {
+    int64_t rest = limited(value, 0, UINT32_MAX);
+    uint32_t result = 0;
+    for (uint32_t bit = unsigned_bits; bit > 0; bit--) {
+        int64_t weight = (int64_t)1 << (bit - 1);
+        if (rest >= weight) {
+            result |= (uint32_t)1 << (bit - 1);
+            rest -= weight;
+        }
+    }
+    return result;
+}
+
+static int32_t shifted(int32_t total, int64_t value) {
+    return jui_signed_part((int64_t)total + value);
+}
+
+static uint32_t moved_by(uint32_t place, int32_t shift) {
+    return jui_unsigned_part(limited((int64_t)place + shift, 0, sdk_pack_mask));
+}
+
 static uint32_t along(SdkSize size, uint32_t axis) {
     return axis == sdk_axis_horizontal ? sdk_width(size) : sdk_height(size);
 }
@@ -52,6 +92,7 @@ void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, u
     uint32_t state = jui_component_state(&engine->tables, frame->row[node]);
     scroll->offset = context_min(state, jui_scroll_limit(scroll));
     scroll->remainder = scroll->offset > frame->shift[node] ? scroll->offset - frame->shift[node] : 0;
+    scroll->over = engine->drag.row == frame->row[node] ? engine->drag.over : 0;
     if (scroll->offset != state) {
         jui_component_set_state(&engine->tables, frame->row[node], scroll->offset);
     }
@@ -89,12 +130,13 @@ JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node) {
     JuiShift shift = {0, 0};
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        if (scroll->remainder == 0 || !encloses(frame, scroll->node, node)) {
+        if ((scroll->remainder == 0 && scroll->over == 0) || !encloses(frame, scroll->node, node)) {
             continue;
         }
         bool across = scroll->axis == sdk_axis_horizontal;
-        shift.across = saturated_add(shift.across, across ? scroll->remainder : 0);
-        shift.down = saturated_add(shift.down, across ? 0 : scroll->remainder);
+        int64_t moved = (int64_t)scroll->remainder + scroll->over;
+        shift.across = shifted(shift.across, across ? moved : 0);
+        shift.down = shifted(shift.down, across ? 0 : moved);
     }
     return shift;
 }
@@ -109,7 +151,7 @@ static bool inside(JuiRect rect, SdkPoint point) {
 static bool seen_through(const JuiFrame *frame, uint32_t node, SdkPoint point) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        if (scroll->remainder != 0 && encloses(frame, scroll->node, node) && !inside(scroll->rect, point)) {
+        if ((scroll->remainder != 0 || scroll->over != 0) && encloses(frame, scroll->node, node) && !inside(scroll->rect, point)) {
             return false;
         }
     }
@@ -118,8 +160,6 @@ static bool seen_through(const JuiFrame *frame, uint32_t node, SdkPoint point) {
 
 bool jui_frame_content_point(const JuiFrame *frame, uint32_t node, SdkPoint point, SdkPoint *inner) {
     JuiShift shift = jui_frame_content_shift(frame, node);
-    uint32_t left = saturated_add(sdk_left(point), shift.across);
-    uint32_t top = saturated_add(sdk_top(point), shift.down);
-    *inner = sdk_point(left < sdk_pack_mask ? left : sdk_pack_mask, top < sdk_pack_mask ? top : sdk_pack_mask);
+    *inner = sdk_point(moved_by(sdk_left(point), shift.across), moved_by(sdk_top(point), shift.down));
     return seen_through(frame, node, point);
 }

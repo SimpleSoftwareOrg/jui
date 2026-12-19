@@ -129,8 +129,9 @@ void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick) {
     compose(0, 0);
 }
 
-static uint32_t lessened(uint32_t value, uint32_t amount) {
-    return value > amount ? value - amount : 0;
+static uint32_t lessened(uint32_t value, int32_t amount) {
+    int64_t rest = (int64_t)value - amount;
+    return jui_unsigned_part(rest < sdk_pack_mask ? rest : sdk_pack_mask);
 }
 
 static JuiRect shown_rect(const JuiFrame *frame, uint32_t node, JuiRect rect) {
