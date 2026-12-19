@@ -5,6 +5,7 @@ enum {
 };
 
 static FILE *found_file;
+static FILE *found_echo;
 static const char *found_directory;
 static uint32_t found_images;
 static bool found_failed;
@@ -29,16 +30,23 @@ static bool image_of(const JuiEngine *engine, uint32_t frame) {
     return written > 0 && (size_t)written < sizeof path && runner_raster(engine, path);
 }
 
+void runner_found_echo(FILE *stream) {
+    found_echo = stream;
+}
+
+static bool found_line(FILE *stream, const Invariants *checks, const InvariantFound *found, bool image) {
+    return fprintf(stream, "found %s %u %u %u %u %u %u\n", invariants_rule(found->rule), found->slot, found->item, checks->frames,
+                   checks->cause, found->detail, image ? 1u : 0u) > 0;
+}
+
 void runner_found(const Invariants *checks, const JuiEngine *engine) {
     if (found_file == 0) {
         return;
     }
     bool image = image_of(engine, checks->frames);
     for (uint32_t i = 0; i < checks->found_count; i++) {
-        const InvariantFound *found = &checks->found[i];
-        int written = fprintf(found_file, "found %s %u %u %u %u %u %u\n", invariants_rule(found->rule), found->slot, found->item,
-                              checks->frames, checks->cause, found->detail, image ? 1u : 0u);
-        found_failed |= written <= 0;
+        found_failed |= !found_line(found_file, checks, &checks->found[i], image);
+        found_failed |= found_echo != 0 && !found_line(found_echo, checks, &checks->found[i], image);
     }
 }
 
