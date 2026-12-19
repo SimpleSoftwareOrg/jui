@@ -103,7 +103,8 @@ bool android_ime_start(ANativeActivity *activity) {
     ime.env = activity->env;
     jclass view_class = find_view_class(ime.env, activity->clazz);
     bool started = view_class != NULL && bind(ime.env, view_class, activity->clazz) && listen();
-    android_note("ime view attached", started ? 1 : 0, 0);
+    bool accessible = started && android_access_start(ime.env, view_class, ime.view);
+    android_note("ime view attached, accessibility", started ? 1 : 0, accessible ? 1 : 0);
     return started;
 }
 
@@ -115,6 +116,7 @@ void android_ime_request(bool shown) {
 }
 
 void android_ime_stop(void) {
+    android_access_stop();
     ALooper *looper = ALooper_forThread();
     if (looper != NULL && ime.ends[0] >= 0) {
         (void)ALooper_removeFd(looper, ime.ends[0]);

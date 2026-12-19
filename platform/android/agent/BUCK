@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "agent",
+    srcs = [
+        "src/agent.c",
+        "src/net.c",
+    ],
+    headers = [
+        "agent.h",
+        "src/internal.h",
+    ],
+    deps = [
+        "//platform/android/fetch:fetch",
+        "//platform/android/link:link",
+        "//protocol:protocol",
+        "//records:records",
+    ],
+    exported_deps = ["//platform/android/packages:packages"],
+    system_libs = ["pthread"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "agent_test",
+    srcs = ["tests/agent_test.c"],
+    deps = [
+        ":agent",
+        "//core/components/basic:basic",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//platform/android/packages:packages",
+        "//records:records",
+    ],
+    threads = True,
+)

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # platform/android/vulkan/host.sh: the Android surface sequence on the host, under the Khronos validation layer.
 # host_cycles.c drives platform/android/lifecycle through 1,000 rounds of leave, come back and rotate, and does what the Android present
-# path does with the render lane's Vulkan renderer: restart it when the window size changes, draw when the lifecycle says so. It runs on
+# path does with the render lane's Vulkan renderer: restart it when the window size changes, draw when the lifecycle says so, and upload
+# one glyph tile per frame through tiles.c (every other start skips the whole-atlas upload, as the GPU-form text atlas does). It runs on
 # lavapipe only, with validation on (synchronisation validation included), and exits 0 only with zero validation messages, no failed
 # start or frame and a balanced lifecycle. The emulator cannot run the layer: the arm64 layer aborts under the x86_64 image's ARM
 # translation, so validation of this path happens here. Builds outside Buck2 like platform/linux/vulkan/build.sh (the toolchain has no
@@ -32,8 +33,8 @@ od -An -v -tx4 -w16 "$root/render/shaders/quad.spv" | awk 'BEGIN { print "static
 vulkan="$root/platform/linux/vulkan"
 sources=("$root/platform/android/lifecycle/src/"*.c "$root/render/src/"*.c "$root/render/shade/src/"*.c "$root/render/scenes/tests/atlas.c"
   "$root/render/scenes/tests/scenes.c" "$vulkan/src/device.c" "$vulkan/src/resources.c" "$vulkan/src/pipeline.c" "$vulkan/src/frame.c"
-  "$vulkan/src/variant_plain.c" "$here/host_cycles.c")
-"${CC:-cc}" -std=c17 -O2 -ffp-contract=off -Wall -Wextra -Werror -Wno-unused-parameter -I "$root" -I "$vulkan" -I "$vulkan/src" -I "$out" \
+  "$vulkan/src/variant_plain.c" "$here/tiles.c" "$here/host_cycles.c")
+"${CC:-cc}" -std=c17 -O2 -ffp-contract=off -Wall -Wextra -Werror -Wno-unused-parameter -I "$root" -I "$vulkan" -I "$vulkan/src" -I "$here" -I "$out" \
   -I "$include" "${sources[@]}" -o "$out/host_cycles" -l:libvulkan.so.1 -lm
 lavapipe="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2> /dev/null | head -n 1)"
 [ -n "$lavapipe" ] || { echo "host: no lavapipe ICD (install mesa-vulkan-drivers)" >&2; exit 2; }

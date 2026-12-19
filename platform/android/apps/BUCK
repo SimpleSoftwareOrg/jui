@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "gallery",
+    srcs = ["gallery.c"],
+    deps = [
+        "//core/components/basic:basic",
+        "//platform/android/packages:packages",
+    ],
+    visibility = ["//platform/android/..."],
+)
+
+c_test(
+    name = "gallery_test",
+    srcs = ["tests/gallery_test.c"],
+    deps = [
+        ":gallery",
+        "//core/components/basic:basic",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//platform/android/packages:packages",
+    ],
+)

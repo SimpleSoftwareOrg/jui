@@ -1,0 +1,109 @@
+#include <pthread.h>
+#include <stdatomic.h>
+#include <string.h>
+#include <time.h>
+
+#include "internal.h"
+#include "platform/android/agent/agent.h"
+
+enum agent_glue_constants { agent_idle_nanoseconds = 4000000 };
+
+static const char *const screen_property = "debug.jui.screen";
+static const char *const screen_default = "gallery";
+static const char *const server_property = "debug.jui.server";
+static const char *const server_default = "10.0.2.2:8040";
+
+struct agent_thread_state {
+    pthread_t thread;
+    atomic_bool stop;
+    bool running;
+    char screen[android_property_bytes];
+    char server[android_property_bytes];
+};
+
+static struct agent_thread_state worker;
+
+static bool plain_name(const char *name) {
+    for (const char *cursor = name; *cursor != 0; cursor++) {
+        bool lower = *cursor >= 'a' && *cursor <= 'z';
+        bool digit = *cursor >= '0' && *cursor <= '9';
+        if (!lower && !digit && *cursor != '_') {
+            return false;
+        }
+    }
+    return name[0] != 0;
+}
+
+static void choose(bool session) {
+    bool named = android_property_text(screen_property, worker.screen, sizeof worker.screen) && plain_name(worker.screen);
+    if (!named) {
+        memcpy(worker.screen, screen_default, strlen(screen_default) + 1);
+    }
+    if (!session) {
+        worker.screen[0] = 0;
+    }
+    if (!android_property_text(server_property, worker.server, sizeof worker.server)) {
+        memcpy(worker.server, server_default, strlen(server_default) + 1);
+    }
+}
+
+static void tell_session(uint32_t happened, const AgentReport *report) {
+    const char *path = agent_path();
+    if ((happened & agent_session_started) != 0) {
+        android_note_text("agent session started", (const uint8_t *)path, (uint32_t)strlen(path), report->sessions);
+    }
+    if ((happened & agent_session_failed) != 0) {
+        android_note_text("agent session failed, retrying", (const uint8_t *)worker.server, (uint32_t)strlen(worker.server), report->failure);
+    }
+}
+
+static void tell(uint32_t happened) {
+    if (happened == agent_quiet) {
+        return;
+    }
+    AgentReport report = agent_report();
+    tell_session(happened, &report);
+    if ((happened & agent_posted) != 0) {
+        android_note((happened & agent_error_posted) != 0 ? "error sent to the agent, answer bytes" : "action sent to the agent, answer bytes",
+                     report.answered, report.posts);
+    }
+    if ((happened & agent_post_failed) != 0) {
+        android_note("agent post failed, reason and status", report.failure, report.status);
+    }
+    if ((happened & agent_fed) != 0) {
+        android_thread_wake();
+    }
+}
+
+static void *agent_main(void *unused) {
+    (void)unused;
+    struct timespec pause = {0, agent_idle_nanoseconds};
+    while (!atomic_load_explicit(&worker.stop, memory_order_acquire)) {
+        uint32_t happened = agent_step();
+        tell(happened);
+        bool loaded = !agent_busy() && android_fonts_step();
+        if (happened == agent_quiet && !loaded && nanosleep(&pause, NULL) != 0) {
+            android_note("agent sleep interrupted", 0, 0);
+        }
+    }
+    AgentReport report = agent_report();
+    android_note("agent thread done, protocol errors and refused", report.errors, report.refused);
+    return NULL;
+}
+
+bool android_agent_start(bool session) {
+    choose(session);
+    bool opened = agent_open(&packages_of_app, worker.screen, worker.server);
+    android_note("catalogs linked into this app", agent_report().catalogs, packages_of_app.count);
+    atomic_store_explicit(&worker.stop, false, memory_order_release);
+    worker.running = pthread_create(&worker.thread, NULL, agent_main, NULL) == 0;
+    return opened && worker.running;
+}
+
+void android_agent_stop(void) {
+    atomic_store_explicit(&worker.stop, true, memory_order_release);
+    if (worker.running && pthread_join(worker.thread, NULL) != 0) {
+        android_note("agent thread join failed", 0, 0);
+    }
+    worker.running = false;
+}

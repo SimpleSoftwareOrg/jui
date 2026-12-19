@@ -3,9 +3,11 @@
 #include <string.h>
 
 #include "internal.h"
+#include "platform/android/driver/driver.h"
 
 typedef bool (*vulkan_start_call)(uint32_t width, uint32_t height, uint32_t capacity, const struct render_atlas *atlas);
 typedef bool (*vulkan_atlas_call)(const struct render_atlas *atlas, const struct render_area *dirty);
+typedef bool (*vulkan_tile_call)(const uint8_t *texels, int32_t stride, const struct render_area *area);
 typedef bool (*vulkan_draw_call)(const struct render_list *list);
 typedef const uint8_t *(*vulkan_pixels_call)(void);
 typedef uint32_t (*vulkan_count_call)(void);
@@ -14,6 +16,7 @@ typedef void (*vulkan_stop_call)(void);
 struct vulkan_table {
     vulkan_start_call start;
     vulkan_atlas_call atlas;
+    vulkan_tile_call tile;
     vulkan_draw_call draw;
     vulkan_pixels_call pixels;
     vulkan_count_call messages;
@@ -52,6 +55,7 @@ static bool load(void) {
     }
     struct vulkan_table *table = &slot.table;
     slot.loaded = find("juivk_start", &table->start, sizeof table->start) && find("juivk_atlas", &table->atlas, sizeof table->atlas) &&
+                  find("juivk_tile", &table->tile, sizeof table->tile) &&
                   find("juivk_draw", &table->draw, sizeof table->draw) && find("juivk_pixels", &table->pixels, sizeof table->pixels) &&
                   find("juivk_messages", &table->messages, sizeof table->messages) && find("juivk_stop", &table->stop, sizeof table->stop);
     return slot.loaded;
@@ -61,12 +65,16 @@ bool android_vulkan_start(uint32_t width, uint32_t height, const struct render_a
     if (!load()) {
         return false;
     }
-    slot.running = slot.table.start(width, height, android_instance_capacity, atlas);
+    slot.running = slot.table.start(width, height, driver_instance_capacity, atlas);
     return slot.running;
 }
 
 bool android_vulkan_atlas(const struct render_atlas *atlas, const struct render_area *dirty) {
     return slot.running && slot.table.atlas(atlas, dirty);
+}
+
+bool android_vulkan_tile(const struct text_atlas_upload *tile) {
+    return slot.running && slot.table.tile(tile->texels, tile->stride, &tile->area);
 }
 
 bool android_vulkan_draw(const struct render_list *list) {

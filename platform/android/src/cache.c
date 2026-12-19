@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "internal.h"
+#include "platform/android/agent/agent.h"
 #include "platform/android/fetch/fetch.h"
 
 enum cache_constants { cache_directory_mode = 0700, cache_file_mode = 0600 };
@@ -107,7 +108,7 @@ static bool write_all(int descriptor, const uint8_t *bytes, uint32_t length) {
     return fsync(descriptor) == 0;
 }
 
-static bool store(const struct android_body *body) {
+static bool store(const AgentBody *body) {
     int descriptor = open(cache.temporary, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, cache_file_mode);
     if (descriptor < 0) {
         return false;
@@ -137,8 +138,8 @@ static bool cached(const struct android_chunk *chunk, struct android_mapped *map
 }
 
 static bool fetched(const struct android_chunk *chunk, struct android_mapped *mapped) {
-    struct android_body body;
-    if (!join(cache.remote, "/fonts", chunk->name) || !android_fetch(cache.remote, &body)) {
+    AgentBody body;
+    if (!join(cache.remote, "/fonts", chunk->name) || !agent_fetch(cache.remote, &body)) {
         return false;
     }
     if (!verified(chunk, body.bytes, body.length)) {

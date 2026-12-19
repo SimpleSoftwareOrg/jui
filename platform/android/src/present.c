@@ -9,66 +9,101 @@ struct present_state {
     ANativeWindow *window;
     uint32_t width;
     uint32_t height;
+    uint32_t epoch;
     bool vulkan;
 };
 
 static struct present_state present;
 
-static bool use_vulkan(uint32_t width, uint32_t height) {
-    if (android_property_on("debug.jui.raster")) {
-        return false;
+static void use_vulkan(uint32_t width, uint32_t height, const struct render_atlas *atlas) {
+    bool wanted = !android_property_on("debug.jui.raster");
+    bool before = present.vulkan;
+    if (before && wanted && present.width == width && present.height == height) {
+        return;
     }
-    if (present.vulkan && present.width == width && present.height == height) {
-        return true;
-    }
-    if (present.vulkan) {
+    if (before) {
         android_vulkan_stop();
     }
-    present.vulkan = android_vulkan_start(width, height, demo_atlas());
+    present.vulkan = wanted && android_vulkan_start(width, height, atlas);
+    present.epoch += present.vulkan || before ? 1u : 0u;
     android_note(present.vulkan ? "frames through vulkan" : "frames through the cpu rasteriser", width, height);
-    return present.vulkan;
 }
 
-bool present_attach(ANativeWindow *window, uint32_t width, uint32_t height) {
+bool present_attach(ANativeWindow *window, uint32_t width, uint32_t height, const struct render_atlas *atlas) {
     if (ANativeWindow_setBuffersGeometry(window, (int32_t)width, (int32_t)height, window_format_rgba) != 0) {
         return false;
     }
-    (void)use_vulkan(width, height);
+    use_vulkan(width, height, atlas);
     present.window = window;
     present.width = width;
     present.height = height;
     return true;
 }
 
+bool present_vulkan(void) {
+    return present.vulkan;
+}
+
+uint32_t present_epoch(void) {
+    return present.epoch;
+}
+
 void present_release(void) {
     present.window = NULL;
 }
 
-static void raster_into(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct render_atlas *atlas) {
+static bool placed(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct android_origin *origin) {
+    return origin->left + list->surface.width <= (uint32_t)buffer->width && origin->top + list->surface.height <= (uint32_t)buffer->height;
+}
+
+static uint8_t *pixel_at(const ANativeWindow_Buffer *buffer, uint32_t across, uint32_t down) {
     uint8_t *bits = buffer->bits;
+    return bits + ((size_t)down * (size_t)buffer->stride + across) * raster_pixel_bytes;
+}
+
+static void raster_into(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct render_atlas *atlas,
+                        const struct android_origin *origin) {
     uint32_t stride = (uint32_t)buffer->stride;
-    uint32_t height = (uint32_t)buffer->height < list->surface.height ? (uint32_t)buffer->height : list->surface.height;
-    for (uint32_t first = 0; first < height; first += raster_strip_rows) {
-        uint32_t count = height - first < raster_strip_rows ? height - first : raster_strip_rows;
-        struct raster_rows rows = {bits + (size_t)first * stride * raster_pixel_bytes, stride, first, count};
+    for (uint32_t first = 0; first < list->surface.height; first += raster_strip_rows) {
+        uint32_t count = list->surface.height - first < raster_strip_rows ? list->surface.height - first : raster_strip_rows;
+        struct raster_rows rows = {pixel_at(buffer, origin->left, origin->top + first), stride, first, count};
         raster_rows(list, atlas, &rows);
     }
 }
 
-static bool copy_into(const ANativeWindow_Buffer *buffer, const struct render_list *list) {
-    if (!android_vulkan_draw(list)) {
+static bool copy_into(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct android_origin *origin) {
+    struct render_list framed = *list;
+    framed.surface.width = present.width;
+    framed.surface.height = present.height;
+    if (!android_vulkan_draw(&framed)) {
         return false;
     }
     const uint8_t *pixels = android_vulkan_pixels();
-    uint8_t *bits = buffer->bits;
-    uint32_t width = (uint32_t)buffer->width < list->surface.width ? (uint32_t)buffer->width : list->surface.width;
-    uint32_t height = (uint32_t)buffer->height < list->surface.height ? (uint32_t)buffer->height : list->surface.height;
-    size_t source_row = (size_t)list->surface.width * raster_pixel_bytes;
-    size_t target_row = (size_t)buffer->stride * raster_pixel_bytes;
-    for (uint32_t row = 0; row < height; row++) {
-        memcpy(bits + row * target_row, pixels + row * source_row, (size_t)width * raster_pixel_bytes);
+    size_t source_row = (size_t)present.width * raster_pixel_bytes;
+    for (uint32_t row = 0; row < list->surface.height; row++) {
+        memcpy(pixel_at(buffer, origin->left, origin->top + row), pixels + row * source_row, (size_t)list->surface.width * raster_pixel_bytes);
     }
     return true;
+}
+
+static void fill_row(const ANativeWindow_Buffer *buffer, uint32_t down, uint32_t first, uint32_t last, const uint8_t *colour) {
+    for (uint32_t across = first; across < last; across++) {
+        memcpy(pixel_at(buffer, across, down), colour, raster_pixel_bytes);
+    }
+}
+
+static void fill_margins(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct android_origin *origin) {
+    uint8_t colour[raster_pixel_bytes];
+    memcpy(colour, pixel_at(buffer, origin->left, origin->top), sizeof colour);
+    uint32_t right = origin->left + list->surface.width;
+    uint32_t bottom = origin->top + list->surface.height;
+    for (uint32_t down = 0; down < (uint32_t)buffer->height; down++) {
+        bool inside = down >= origin->top && down < bottom;
+        fill_row(buffer, down, 0, inside ? origin->left : (uint32_t)buffer->width, colour);
+        if (inside) {
+            fill_row(buffer, down, right, (uint32_t)buffer->width, colour);
+        }
+    }
 }
 
 void present_atlas(const struct render_atlas *atlas, const struct render_area *dirty) {
@@ -77,16 +112,23 @@ void present_atlas(const struct render_atlas *atlas, const struct render_area *d
     }
 }
 
-bool present_frame(const struct render_list *list, const struct render_atlas *atlas) {
+bool present_tile(const struct text_atlas_upload *tile) {
+    return present.vulkan && android_vulkan_tile(tile);
+}
+
+bool present_frame(const struct render_list *list, const struct render_atlas *atlas, const struct android_origin *origin) {
     ANativeWindow_Buffer buffer;
     if (present.window == NULL || ANativeWindow_lock(present.window, &buffer, NULL) != 0) {
         return false;
     }
-    bool drawn = true;
-    if (present.vulkan && !android_property_on("debug.jui.raster")) {
-        drawn = copy_into(&buffer, list);
-    } else {
-        raster_into(&buffer, list, atlas);
+    bool drawn = placed(&buffer, list, origin) && list->surface.width > 0 && list->surface.height > 0;
+    if (drawn && present.vulkan) {
+        drawn = copy_into(&buffer, list, origin);
+    } else if (drawn) {
+        raster_into(&buffer, list, atlas, origin);
+    }
+    if (drawn) {
+        fill_margins(&buffer, list, origin);
     }
     return ANativeWindow_unlockAndPost(present.window) == 0 && drawn;
 }
