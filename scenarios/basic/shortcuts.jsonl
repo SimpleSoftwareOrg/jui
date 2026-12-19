@@ -12,7 +12,8 @@
 {"key": "Delete"}
 {"expect": {"actions": [{"name": "everything", "sourceComponentId": "everything"}, {"name": "remove", "sourceComponentId": "remove"}]}}
 {"key": "Tab"}
-{"key": "Home"}
+{"expect": {}}
+{"key": "ArrowLeft"}
 {"key": "Delete"}
 {"expect": {"data": {"/note": "bc"}}}
 {"key": ["a", "control"]}
