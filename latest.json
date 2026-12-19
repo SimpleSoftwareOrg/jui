@@ -1,5 +1,5 @@
 {
-  "commit": "fd8add8e3a38c94d18be91e3131dee85fbd75c12",
+  "commit": "64e756bc04ed7b67781ffc170c9727824052bdc9",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -223,15 +223,15 @@
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:wasm",
-      "owned_ram_bytes": 867211,
-      "file_bytes": 1146038,
-      "stripped_bytes": 1133360,
-      "gz_bytes": 112763,
-      "br_bytes": 94272,
+      "owned_ram_bytes": 867275,
+      "file_bytes": 1146102,
+      "stripped_bytes": 1133424,
+      "gz_bytes": 112781,
+      "br_bytes": 94294,
       "linear_memory_bytes": 983040,
       "js_bytes": 37585,
       "js_gz_bytes": 15668,
-      "total_gz_bytes": 128431
+      "total_gz_bytes": 128449
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
@@ -242,10 +242,10 @@
       "platform": "toolchains//:linux_release",
       "artefact": "//core:core",
       "owned_ram_bytes": 848109,
-      "file_bytes": 26214,
-      "stripped_bytes": 25078,
-      "gz_bytes": 6516,
-      "br_bytes": 5790,
+      "file_bytes": 26278,
+      "stripped_bytes": 25142,
+      "gz_bytes": 6515,
+      "br_bytes": 5808,
       "cpu_fallback_owned_ram_bytes": 1226632
     }
   }
