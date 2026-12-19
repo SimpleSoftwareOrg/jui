@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "core/components/basic/basic.h"
+#include "core/eval/eval.h"
 
 static const uint8_t root_identifier[] = "root";
 static const uint32_t location_basis = 2166136261u;
@@ -60,6 +61,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     }
     jui_surface_delete(&engine->tables, record->surface);
     jui_data_close(&engine->data, record->surface);
+    jui_eval_route_forget(record->surface);
     jui_frame_history_forget(engine, record->surface);
     engine->item_state_count = 0;
     engine->surface = engine->surface == record->surface ? any_surface(&engine->tables) : engine->surface;
@@ -139,14 +141,27 @@ static JuiApplyStatus children(JuiEngine *engine, const RecordsChildren *record)
     return from_tables(jui_children_merge(&engine->tables, row, location, buffer));
 }
 
+static JuiApplyStatus function_record(JuiEngine *engine, const void *view, uint32_t kind) {
+    if (kind == records_kind_function_call) {
+        return jui_eval_rpc(&engine->expr, &engine->data, view, &engine->writer) > 0 ? jui_apply_ok : jui_apply_full;
+    }
+    jui_eval_route_settle(view);
+    return jui_apply_ok;
+}
+
 static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
+    if (kind == records_kind_function_call || kind == records_kind_function_result) {
+        return function_record(engine, view, kind);
+    }
     if (kind == records_kind_data_write) {
         const RecordsDataWrite *write = view;
+        jui_eval_route_touch(write->surface);
         jui_frame_history_forget(engine, write->surface);
         return jui_frame_data_write(engine, write);
     }
     if (kind == records_kind_data_delete) {
         const RecordsDataDelete *erase = view;
+        jui_eval_route_touch(erase->surface);
         jui_frame_history_forget(engine, erase->surface);
         return jui_frame_data_delete(engine, erase);
     }
@@ -228,11 +243,28 @@ uint32_t jui_engine_take_requests(JuiEngine *engine) {
     return requests;
 }
 
+static void route_flush(JuiEngine *engine) {
+    JuiRouteError error;
+    jui_eval_route_send(&engine->writer, engine->protocol_sequence);
+    while (jui_eval_route_error(&error)) {
+        RecordsError *record = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);
+        if (record == 0) {
+            return;
+        }
+        record->code = error.code;
+        record->surface = error.surface;
+        record->component = RECORDS_NONE;
+        record->message = records_writer_tail(&engine->writer, error.message, error.message_length);
+        records_writer_finish(&engine->writer);
+    }
+}
+
 void jui_engine_frame(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->input_unsettled = false;
     build_frame(engine);
     passes_run(engine);
+    route_flush(engine);
     scopes_settle(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);
     window_report(engine);

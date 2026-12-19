@@ -23,6 +23,7 @@ c_library(
     headers = ["engine.h"],
     deps = [
         "//core/components/basic:basic",
+        "//core/eval:eval",
         "//core/host:host",
     ],
     exported_deps = ["//core/frame:frame"],
