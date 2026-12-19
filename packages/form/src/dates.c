@@ -5,7 +5,8 @@ enum {
     range_bytes = 24,
     months = 12,
     day_mask = 0xFF,
-    day_held = 0x100
+    day_held = 0x100,
+    month_title_bytes = 7
 };
 
 static uint32_t calendar_cell(void) {
@@ -81,13 +82,24 @@ static void paint_day(uint32_t day, SdkPoint cell, bool current) {
     sdk_value_draw((int32_t)day, 0, text, style);
 }
 
+static void paint_title(SdkNode node, FormDate month, SdkPoint point) {
+    uint8_t text[form_date_bytes];
+    (void)form_date_format(month, text);
+    sdk_scratch_clear();
+    for (uint32_t i = 0; i < month_title_bytes; i++) {
+        (void)sdk_scratch_put(text[i]);
+    }
+    uint32_t top = sdk_top(point) + form_centered(calendar_cell(), sdk_token(sdk_token_line_height_body));
+    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), top), sdk_style_strong);
+}
+
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     FormDate month = shown_month(node);
     uint32_t first = form_weekday(month);
     uint32_t days = form_days_in_month(month.year, month.month);
     uint32_t chosen = cursor(node, month);
     sdk_rect(point, size, sdk_box_card);
-    sdk_value_draw((int32_t)month.month, 0, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point)), sdk_style_strong);
+    paint_title(node, month, point);
     for (uint32_t day = 1; day <= days; day++) {
         uint32_t slot = first + day - 1;
         SdkPoint cell = sdk_point(sdk_left(point) + slot % form_week_days * calendar_cell(), sdk_top(point) + (slot / form_week_days + 1) * calendar_cell());
