@@ -47,9 +47,14 @@ from the core's.
 
 | window | slot | memory | bytes | table | stack |
 |---|---|---|---|---|---|
-| core | - | 1024..1040384 | 1039360 | 1..257 | 32768 |
-| nav | 0 | 1040384..1048576 | 8192 | 257..289 | 1024 |
-| total | | 0..1048576 | 1048576 of 1048576 | 289 slots | |
+| core | - | 1024..1032192 | 1031168 | 1..257 | 32768 |
+| nav | 0 | 1032192..1040384 | 8192 | 257..289 | 1024 |
+| overlay | 1 | 1040384..1048576 | 8192 | 289..321 | 1024 |
+| total | | 0..1048576 | 1048576 of 1048576 | 321 slots | |
+
+The plan's estimates (nav 16 KiB, overlay 32 KiB) were for windows with room to grow; both packages use about 1.2 KiB (128 to 160 bytes
+of data and a 1 KiB stack), so they take 8 KiB each and leave the core 998,400 bytes after its stack (its owned RAM is 988,003 bytes
+on wasm32). A package that grows past its window fails its link; widening a window takes the bytes from the core's row.
 
 ## Build
 
@@ -93,13 +98,14 @@ stays the 0.1 exit number; packages are budgeted apart.
 | package | gz | budget gz | window used | window |
 |---|---:|---:|---:|---:|
 | nav | 1,633 | 12,288 | 1,152 | 8,192 |
+| overlay | 2,183 | 14,336 | 1,184 | 8,192 |
 
 ## Not done yet
 
 - The core still links with its own memory (`//platform/web:jui`, the gate's `c_wasm`, 16 pages). For packages to load into it, the
   core must import the shared memory and table and stay inside its window: link it with `window_module(window = "core", exports = [...])`.
   Tried locally with `window_module(window = "core", closure = True, deps = ["//core:core"], exports = [the jui_web_* and sdk_*
-  functions])`: it links, data end at 988,176 and stack top at 1,020,944 of the window's 1,040,384, 26 table slots of 256; stripped
+  functions])`: it links, data end at 988,176 and stack top at 1,020,944 (the window then ended at 1,040,384; now 1,032,192), 26 table slots of 256; stripped
   53,341 B gz against 51,648 for today's `c_wasm` core. The difference is `.bss`, which an imported memory makes wasm-ld write as
   zero bytes (1.1 MB raw); a start function that zero-fills the bss (bulk memory) would remove it.
 - The core calls a registered package's `measure` and `paint` (#161), not yet its `constrain` and `event`, and resolves type and

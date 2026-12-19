@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.overlay.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Overlay Catalog",
+  "description": "Overlays above the page: modal Dialog and Sheet, anchored Popover, Tooltip and Menu, Toast notifications and context menus. Overlays stack in the order they open; the top one traps focus while it is modal, and closing it returns focus to the control that opened it.",
+  "catalogId": "io.github.simplesoftwareorg.jui.overlay.v1",
+  "instructions": "Bind each overlay's `open` to a boolean in the data model and set it true to show the overlay; the renderer writes false when the user dismisses it, so the agent learns with sendDataModel or an action. Put the content of a Dialog or Sheet in `children` (body first, Buttons last). Popover and Menu take their anchor as the first child and open next to it; Menu's other children are MenuItem components. Wrap any component in a ContextMenu (target first, MenuItems after) to give it a right-click, menu-key and long-press menu. Use Tooltip for a short hint on an icon-only control and Toast for a passing confirmation; do not put essential information only in a Tooltip or a Toast.",
+  "components": {
+    "Dialog": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Dialog"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The dialog title, its accessible name."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the dialog is shown. The dialog writes false when it is dismissed."
+        },
+        "persistent": {
+          "type": "boolean",
+          "description": "Escape and a press on the scrim do not close the dialog: for a decision the user must make with one of its Buttons.",
+          "default": false
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The body first, then the action Buttons, right-aligned in reading order; the last is the default action."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children",
+        "open"
+      ]
+    },
+    "Sheet": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Sheet"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The sheet title, its accessible name."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the sheet is shown. The sheet writes false when it is dismissed."
+        },
+        "side": {
+          "type": "string",
+          "description": "The edge the sheet slides from: `bottom` on touch layouts, `end` beside the page.",
+          "enum": [
+            "bottom",
+            "end"
+          ],
+          "default": "bottom"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The sheet content."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children",
+        "open"
+      ]
+    },
+    "Popover": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Popover"
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the popover is shown. A press on the anchor toggles it; Escape and a press outside write false."
+        },
+        "placement": {
+          "type": "string",
+          "description": "Where the overlay opens relative to its anchor; it flips to the other side when there is no room.",
+          "enum": [
+            "below",
+            "above",
+            "start",
+            "end"
+          ],
+          "default": "below"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The anchor first (usually a Button), then the content shown in the popover."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Tooltip": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Tooltip"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The tip, also the anchor's accessible description."
+        },
+        "placement": {
+          "type": "string",
+          "description": "Where the overlay opens relative to its anchor; it flips to the other side when there is no room.",
+          "enum": [
+            "below",
+            "above",
+            "start",
+            "end"
+          ],
+          "default": "below"
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "The anchor: the tip shows on hover after a short delay, on keyboard focus and on long press."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "text",
+        "child"
+      ]
+    },
+    "Toast": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Toast"
+        },
+        "message": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The message, announced politely (assertively for `error`)."
+        },
+        "variant": {
+          "type": "string",
+          "description": "The tone of the message.",
+          "enum": [
+            "info",
+            "success",
+            "warning",
+            "error"
+          ],
+          "default": "info"
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the toast is shown. The toast writes false when it times out or is dismissed."
+        },
+        "duration": {
+          "type": "integer",
+          "description": "Milliseconds before the toast closes by itself; 0 keeps it until dismissed. Paused while hovered or focused.",
+          "minimum": 0,
+          "default": 4000
+        },
+        "actionLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The label of the one action button, if any."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "What the action button does."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "message",
+        "open"
+      ]
+    },
+    "Menu": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Menu"
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the menu is shown. A press on the anchor, Enter, Space or ArrowDown open it; a choice, Escape or a press outside close it."
+        },
+        "placement": {
+          "type": "string",
+          "description": "Where the overlay opens relative to its anchor; it flips to the other side when there is no room.",
+          "enum": [
+            "below",
+            "above",
+            "start",
+            "end"
+          ],
+          "default": "below"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The anchor first (usually a Button), then MenuItem components and Divider components between groups."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "MenuItem": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "MenuItem"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The item text, its accessible name."
+        },
+        "icon": {
+          "type": "string",
+          "description": "An icon before the label, from the Basic catalog icon names.",
+          "enum": [
+            "accountCircle",
+            "add",
+            "arrowBack",
+            "arrowForward",
+            "attachFile",
+            "calendarToday",
+            "call",
+            "camera",
+            "check",
+            "close",
+            "delete",
+            "download",
+            "edit",
+            "event",
+            "error",
+            "fastForward",
+            "favorite",
+            "favoriteOff",
+            "folder",
+            "help",
+            "home",
+            "info",
+            "locationOn",
+            "lock",
+            "lockOpen",
+            "mail",
+            "menu",
+            "moreVert",
+            "moreHoriz",
+            "notificationsOff",
+            "notifications",
+            "pause",
+            "payment",
+            "person",
+            "phone",
+            "photo",
+            "play",
+            "print",
+            "refresh",
+            "rewind",
+            "search",
+            "send",
+            "settings",
+            "share",
+            "shoppingCart",
+            "skipNext",
+            "skipPrevious",
+            "star",
+            "starHalf",
+            "starOff",
+            "stop",
+            "upload",
+            "visibility",
+            "visibilityOff",
+            "volumeDown",
+            "volumeMute",
+            "volumeOff",
+            "volumeUp",
+            "warning"
+          ]
+        },
+        "shortcut": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A keyboard shortcut shown at the end of the item, for example Ctrl+C. Display only."
+        },
+        "destructive": {
+          "type": "boolean",
+          "description": "Draws the item in the error colour, for delete and similar.",
+          "default": false
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "What choosing the item does. The menu closes afterwards."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "action"
+      ]
+    },
+    "ContextMenu": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ContextMenu"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The target first, then MenuItem components and Divider components. A right click, the context menu key, Shift+F10 or a long press on the target opens the menu at the pointer (at the target for the keyboard)."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    }
+  },
+  "functions": {},
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Dialog"
+        },
+        {
+          "$ref": "#/components/Sheet"
+        },
+        {
+          "$ref": "#/components/Popover"
+        },
+        {
+          "$ref": "#/components/Tooltip"
+        },
+        {
+          "$ref": "#/components/Toast"
+        },
+        {
+          "$ref": "#/components/Menu"
+        },
+        {
+          "$ref": "#/components/MenuItem"
+        },
+        {
+          "$ref": "#/components/ContextMenu"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
+    }
+  }
+}

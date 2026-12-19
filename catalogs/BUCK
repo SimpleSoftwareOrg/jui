@@ -5,6 +5,9 @@ export_file(name = "windows.tsv", visibility = ["PUBLIC"])
 package_release(
     name = "release",
     basic_id = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
-    packages = ["//catalogs/nav:wasm"],
+    packages = [
+        "//catalogs/nav:wasm",
+        "//catalogs/overlay:wasm",
+    ],
     visibility = ["PUBLIC"],
 )
