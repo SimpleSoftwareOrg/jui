@@ -109,7 +109,28 @@ static void far_window_keeps_memory_flat(ctest_t *test) {
     CHECK(test, find_text("Row"));
 }
 
+static void nested_children_carry_their_item(ctest_t *test) {
+    static const uint32_t cells[] = {slot_item + 1};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 200);
+    kit_component(&engine, slot_root, "root", "List");
+    kit_template(&engine, slot_root, slot_item, "/rows");
+    kit_component(&engine, slot_item, "item", "Row");
+    kit_children(&engine, slot_item, cells, 1);
+    kit_component(&engine, slot_item + 1, "cell", "Text");
+    kit_bound(&engine, slot_item + 1, "text", "name");
+    send_window(0, 3);
+    jui_engine_frame(&engine);
+    uint32_t list = kit_node_of(&engine, slot_root);
+    for (uint32_t i = 0; i < 3; i++) {
+        uint32_t row = engine.frame.first[list] + i;
+        CHECK_EQ_U64(test, engine.frame.item[engine.frame.first[row]], i);
+    }
+}
+
 CTEST_SUITE("window",
+           { "nested_children_carry_their_item", nested_children_carry_their_item },
            { "declared_array_has_its_length", declared_array_has_its_length },
            { "holes_in_view_ask_for_the_range", holes_in_view_ask_for_the_range },
            { "far_window_keeps_memory_flat", far_window_keeps_memory_flat })

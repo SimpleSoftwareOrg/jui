@@ -61,7 +61,7 @@ static uint32_t low_bits(uint64_t value, uint32_t mask) {
 }
 
 static uint32_t stable_id(const JuiFrame *frame, uint32_t node) {
-    uint64_t hash = mix_word(mix_word(hash_basis, frame->row[node]), frame->item[node]);
+    uint64_t hash = mix_word(mix_word(mix_word(hash_basis, frame->row[node]), frame->item[node]), frame->context[node]);
     uint32_t identity = low_bits(hash, id_mask);
     return identity != 0 ? identity : 1;
 }

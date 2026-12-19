@@ -105,7 +105,23 @@ static void a_full_update_is_finished_later(ctest_t *test) {
     CHECK_EQ_U64(test, jui_a11y_update(&mirror, &engine), 0);
 }
 
+static void same_row_in_other_contexts_gets_other_ids(ctest_t *test) {
+    screen("Pay");
+    add_node(2, 0, 2, sdk_point(10, 50));
+    engine.frame.context[1] = 7;
+    engine.frame.context[2] = 8;
+    engine.frame.a11y[2].role = sdk_role_button;
+    engine.frame.a11y[2].flags = 0;
+    jui_a11y_reset(&mirror);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    uint32_t first = word_at(1 + jui_a11y_node_words);
+    uint32_t second = word_at(1 + 2 * jui_a11y_node_words + 1);
+    CHECK_EQ_U64(test, word_at(0), 3);
+    CHECK(test, first != second);
+}
+
 CTEST_SUITE("a11y",
+            { "same_row_in_other_contexts_gets_other_ids", same_row_in_other_contexts_gets_other_ids },
             { "first_update_sends_every_node", first_update_sends_every_node },
             { "unchanged_nodes_are_not_sent", unchanged_nodes_are_not_sent },
             { "focus_and_removal_are_sent", focus_and_removal_are_sent },

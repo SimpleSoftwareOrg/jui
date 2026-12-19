@@ -63,8 +63,9 @@ static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
     uint32_t count = jui_children_count(children);
     for (uint32_t i = scrolled_past(engine, node, children); i < count; i++) {
         uint32_t row = listed_row(engine, children, i);
-        if (row != jui_row_none) {
-            add_node(&engine->frame, row, engine->frame.context[node], node);
+        uint32_t child = row != jui_row_none ? add_node(&engine->frame, row, engine->frame.context[node], node) : jui_row_none;
+        if (child != jui_row_none) {
+            engine->frame.item[child] = engine->frame.item[node];
         }
     }
 }
