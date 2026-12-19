@@ -81,7 +81,12 @@ enum	sdk_token	color_sequential_high	41
 enum	sdk_token	color_diverging_low	42
 enum	sdk_token	color_diverging_middle	43
 enum	sdk_token	color_diverging_high	44
-enum	sdk_token	count	45
+enum	sdk_token	motion_duration	45
+enum	sdk_token	motion_ease_x1	46
+enum	sdk_token	motion_ease_y1	47
+enum	sdk_token	motion_ease_x2	48
+enum	sdk_token	motion_ease_y2	49
+enum	sdk_token	count	50
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2

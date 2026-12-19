@@ -258,7 +258,7 @@ function shapes() {
 
 function commons(    line) {
   line = S["line.width"]
-  motion(S["motion.fast"], S["motion.mid"], S["motion.slow"])
+  motion(S["motion.fast"], S["motion.mid"], S["motion.slow"], "motion.standard")
   T["lineWidth"] = line; T["lineWidthBold"] = line * 2; T["lineWidthFocus"] = S["focus.width"]; T["controlOutlineWidth"] = S["focus.width"]
   T["zIndexBase"] = S["zIndex.base"]; T["zIndexPopupBase"] = S["zIndex.popupBase"]; T["opacityLoading"] = S["opacity.loading"]
   T["screenXS"] = 360; T["screenSM"] = 600; T["screenMD"] = 840; T["screenLG"] = 1200; T["screenXL"] = 1600; T["screenXXL"] = 1920; T["screenXXXL"] = 2560

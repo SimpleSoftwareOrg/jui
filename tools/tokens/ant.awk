@@ -278,7 +278,7 @@ function sizes() {
 
 function commons(    unit, base, line) {
   unit = S["motion.unit"]; base = S["motion.base"]; line = S["line.width"]
-  motion(base + unit, base + unit * 2, base + unit * 3)
+  motion(base + unit, base + unit * 2, base + unit * 3, "motion.easeInOut")
   T["lineWidth"] = line; T["lineWidthBold"] = line + 1; T["lineWidthFocus"] = line * 3; T["controlOutlineWidth"] = line * 2
   T["zIndexBase"] = S["zIndex.base"]; T["zIndexPopupBase"] = S["zIndex.popupBase"]; T["opacityLoading"] = S["opacity.loading"]
   T["screenXS"] = 480; T["screenSM"] = 576; T["screenMD"] = 768; T["screenLG"] = 992; T["screenXL"] = 1200; T["screenXXL"] = 1600; T["screenXXXL"] = 1920

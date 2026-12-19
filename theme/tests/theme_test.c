@@ -148,6 +148,19 @@ static void text_scale_picks_the_nearest_declared_step(ctest_t *test) {
     CHECK_EQ_U64(test, jui_theme_scale_percent_of(mode), 100);
 }
 
+static void eases_are_each_systems_own(ctest_t *test) {
+    static const int32_t curves[JUI_THEME_ID_COUNT][4] = {
+        [JUI_THEME_ID_ANT] = {645, 45, 355, 1000},
+        [JUI_THEME_ID_MATERIAL] = {200, 0, 0, 1000},
+    };
+    for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
+        const jui_theme_mode *mode = pick_with(theme, JUI_THEME_MODE_LIGHT, (preferences){0, 0, 100});
+        for (uint32_t point = 0; point < 4; point++) {
+            CHECK_EQ_I64(test, jui_theme_metric(mode, JUI_THEME_METRIC_MOTION_EASE_X1 + point), curves[theme][point]);
+        }
+    }
+}
+
 static void reduced_motion_zeroes_every_duration(ctest_t *test) {
     for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
         const jui_theme_mode *mode = pick_with(theme, JUI_THEME_MODE_LIGHT, (preferences){0, 1, 100});
@@ -194,5 +207,6 @@ CTEST_SUITE("theme",
             { "the_theme_switch_changes_a_value_and_no_slot", the_theme_switch_changes_a_value_and_no_slot },
             { "text_scale_picks_the_nearest_declared_step", text_scale_picks_the_nearest_declared_step },
             { "reduced_motion_zeroes_every_duration", reduced_motion_zeroes_every_duration },
+            { "eases_are_each_systems_own", eases_are_each_systems_own },
             { "high_contrast_changes_colours_in_both_modes_of_both_themes", high_contrast_changes_colours_in_both_modes_of_both_themes },
             { "interaction_state_slots_exist_in_every_palette", interaction_state_slots_exist_in_every_palette })

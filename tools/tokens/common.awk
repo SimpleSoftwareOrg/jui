@@ -102,8 +102,9 @@ function spacing() {
   T["marginMD"] = T["sizeMD"]; T["marginLG"] = T["sizeLG"]; T["marginXL"] = T["sizeXL"]; T["marginXXL"] = T["sizeXXL"]
 }
 
-function motion(fast, mid, slow) {
+function motion(fast, mid, slow, ease) {
   T["motionDurationFast"] = REDUCED ? 0 : fast; T["motionDurationMid"] = REDUCED ? 0 : mid; T["motionDurationSlow"] = REDUCED ? 0 : slow
+  T["motionEaseX1"] = part(S[ease], 1); T["motionEaseY1"] = part(S[ease], 2); T["motionEaseX2"] = part(S[ease], 3); T["motionEaseY2"] = part(S[ease], 4)
 }
 
 function typescale(role, size, height) { T["type" role "Size"] = rnd(size * SCALE); T["type" role "Height"] = rnd(height * SCALE) }
@@ -136,6 +137,7 @@ function printout(kind, name, text, token) {
 
 {
   if ($2 == "color") { split($3, channels, " "); S[$1] = mk(channels[1], channels[2], channels[3], channels[4]) }
+  else if ($2 == "bezier") S[$1] = $3
   else S[$1] = $3 + 0
 }
 
