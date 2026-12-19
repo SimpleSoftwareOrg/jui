@@ -2,6 +2,7 @@ package dev.jui.platform;
 
 import android.content.Context;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -30,6 +31,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private static final int HAS_SELECTED = 64;
     private static final int FOCUSED = 128;
     private static final int FOCUSABLE = 256;
+    private static final int BUSY = 4096;
     private static final int HIDDEN = 8192;
     private static final int REMOVED = 16384;
     private static final int HAS_CHECKED = 32768;
@@ -235,6 +237,9 @@ final class JuiAccess extends AccessibilityNodeProvider {
         }
         if (node.has(LIVE_POLITE) || node.has(LIVE_ASSERTIVE)) {
             info.setLiveRegion(node.has(LIVE_ASSERTIVE) ? View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE : View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        }
+        if (node.has(BUSY) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            info.setStateDescription("Loading");
         }
     }
 

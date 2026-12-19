@@ -179,10 +179,14 @@ static void refusals_leave_before_the_outbox(ctest_t *test) {
     CHECK_EQ_U64(test, driver_keyboard(), driver_keyboard_keep);
 }
 
-static DriverReport nav_shown(const ProtocolCatalog *table) {
+static bool nav_opened(const ProtocolCatalog *table) {
     nav_entries[0] = app_entries[0];
     nav_entries[1] = (PackagesEntry){nav_id, nav_package(), nav_names, sizeof nav_names / sizeof nav_names[0], table};
-    bool shown = show_with(&nav_list, &nav_list, nav_surface) && with_font(NULL);
+    return show_with(&nav_list, &nav_list, nav_surface) && with_font(NULL);
+}
+
+static DriverReport nav_shown(const ProtocolCatalog *table) {
+    bool shown = nav_opened(table);
     driver_frame();
     DriverReport report = driver_report();
     report.registered = shown ? report.registered : 0;
@@ -197,6 +201,36 @@ static void linked_package_binds_and_draws(ctest_t *test) {
     CHECK_EQ_U64(test, driver_outgoing().length, 0);
     CHECK(test, driver_paint(false)->count > 0);
     CHECK(test, nav_shown(NULL).registered == 0);
+}
+
+static _Alignas(8) uint8_t ring_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
+
+static uint32_t noted_packages(void) {
+    JuiBytes log = {ring_bytes, jui_replay_export(driver_replay(), ring_bytes, sizeof ring_bytes)};
+    uint32_t offset = 0;
+    JuiReplayEntry entry;
+    JuiReplayPackages packages = {0, 0};
+    while (jui_replay_next(log, &offset, &entry)) {
+        if (entry.kind == jui_replay_package) {
+            memcpy(&packages, entry.bytes.bytes, sizeof packages);
+        }
+    }
+    return packages.bound;
+}
+
+static void a_bound_package_is_noted_in_the_ring(ctest_t *test) {
+    CHECK_EQ_U64(test, nav_shown(&protocol_catalog_nav).registered, 1);
+    CHECK(test, noted_packages() != 0);
+}
+
+static void a_replay_binds_only_the_noted_packages(ctest_t *test) {
+    CHECK(test, nav_opened(&protocol_catalog_nav));
+    driver_bind(0);
+    driver_frame();
+    CHECK_EQ_U64(test, driver_report().registered, 0);
+    CHECK_EQ_U64(test, noted_packages(), 0);
+    driver_bind(UINT32_MAX);
+    CHECK(test, noted_packages() != 0);
 }
 
 static void accessibility_mirror_lists_the_nodes(ctest_t *test) {
@@ -292,5 +326,7 @@ CTEST_SUITE("driver", {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"cp
             {"long_frames_draw_in_parts", long_frames_draw_in_parts},
             {"refusals_leave_before_the_outbox", refusals_leave_before_the_outbox},
             {"linked_package_binds_and_draws", linked_package_binds_and_draws},
+            {"a_bound_package_is_noted_in_the_ring", a_bound_package_is_noted_in_the_ring},
+            {"a_replay_binds_only_the_noted_packages", a_replay_binds_only_the_noted_packages},
             {"accessibility_mirror_lists_the_nodes", accessibility_mirror_lists_the_nodes}, {"frame_text_holds_the_labels", frame_text_holds_the_labels},
             {"edit_state_follows_the_focused_field", edit_state_follows_the_focused_field}, {"copy_and_paste_raise_requests", copy_and_paste_raise_requests})

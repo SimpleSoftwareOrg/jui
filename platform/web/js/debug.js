@@ -51,6 +51,23 @@ async function nextFrame(state) {
   return state.frameCount > seen;
 }
 
+// The live runner's late packages (a scenario's "packages": "late"): while held, a catalog the core asks for waits; release starts
+// the waiting loads and answers how many there were (the runner's next expect waits for the bound frame).
+function holdPackages(state, hold) {
+  const packages = state.packages;
+  if (hold) {
+    const load = packages.load;
+    const waiting = [];
+    packages.load = (catalog) => new Promise((resolve) => waiting.push(() => load(catalog).then(resolve)));
+    state.heldPackages = { load, waiting };
+    return 0;
+  }
+  const { load, waiting } = state.heldPackages;
+  packages.load = load;
+  waiting.forEach((start) => start());
+  return waiting.length;
+}
+
 export async function run(state, message) {
   const reply = { type: 'debug', id: message.id };
   if (message.command === 'clock') setClock(message);
@@ -65,6 +82,7 @@ export async function run(state, message) {
     reply.digest = read ? [read(1), read(0)].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('') : null;
   }
   if (message.command === 'adapter') reply.adapter = state.adapter;
+  if (message.command === 'packages') reply.loaded = await holdPackages(state, message.hold);
   if (message.command === 'memory') {
     Object.assign(reply, { imported: Boolean(state.windows), bytes: state.memory.buffer.byteLength, tableSlots: state.windows ? state.windows.table.length : 0 });
   }

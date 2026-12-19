@@ -70,6 +70,7 @@ JuiBytes driver_clip(void);
 bool driver_edit_state(JuiEditState *state, uint32_t *field);
 void driver_font_noted(uint32_t file, const uint8_t *bytes, uint32_t size);
 const JuiReplay *driver_replay(void);
+void driver_bind(uint32_t mask);
 bool driver_snapshot(const JuiReplayEntry *entry);
 
 #endif

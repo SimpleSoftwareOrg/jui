@@ -17,6 +17,7 @@
 // clock (the scenario time since the press, as the native runner counts it), so a late frame on a slow runner never turns a press the
 // scenario holds into the core's 500 ms long press, and one the scenario times (a `frame` line 600 ms on) becomes one at that step: a
 // `frame` line makes the page draw one frame then, as the native runner does, even when nothing else would wake the render loop.
+// A scenario whose header says "packages": "late" holds the page's package loads until its {"packages": "load"} line, as the native runner does.
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
@@ -136,7 +137,8 @@ function planOf(name, path) {
   }
   flush();
   const { theme, density } = liveTheme(path);
-  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+  const late = header.packages === 'late';
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, late, replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
     layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   return steps;
 }
@@ -301,6 +303,15 @@ class Live {
     const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - Date.now()) < dayMilliseconds));
     if (stale) this.failures.push(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
     await this.multilineFollows(value.a11y ?? {}, line);
+    await this.busyFollows(value.a11y ?? {}, line);
+  }
+
+  async busyFollows(nodes, line) {
+    const busy = Object.values(nodes).filter((node) => node.flags?.busy).length;
+    if (!busy) return;
+    const query = 'document.querySelectorAll(\'[aria-busy="true"]\').length';
+    const holds = await until(this.session, `${query} >= ${busy}`, digestWait, 'aria-busy').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: ${await evaluate(this.session, query)} elements aria-busy, expected at least ${busy}`);
   }
 
   async multilineFollows(nodes, line) {
@@ -367,9 +378,14 @@ class Live {
     return (await this.page('actions()')).flatMap((json) => json.split('\n').filter(Boolean).map((text) => JSON.parse(text).action));
   }
 
+  async loadPackages(line) {
+    if (!(await this.page('packages()'))) this.failures.push(`line ${line}: no catalog waited for the late load`);
+  }
+
   async step(step) {
     if (step.messages) return this.messages(step.messages);
     if (step.expect) return this.expect(step.expect, step.line);
+    if (step.packages) return this.loadPackages(step.line);
     await this.pace(step);
     if (step.viewport) return this.viewport(step.viewport);
     if (step.pointer) return this.pointer(step.pointer);
@@ -452,7 +468,7 @@ async function checkRing(live, server, name) {
 function sessionGap(live) {
   const header = readScenario(live.path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const packaged = readScenario(live.path).some((entry) => /"@?catalogId":"(?!https:\/\/a2ui\.org\/)/.test(JSON.stringify(entry.value)));
-  return header.variants?.['cadence.every'] ?? (packaged ? '#336: package registration is not in the ring' : null);
+  return header.variants?.['cadence.every'] ?? (packaged ? '#449: the native session replay binds packages at the first frame' : null);
 }
 
 function sessionToScenario(live, body, name) {

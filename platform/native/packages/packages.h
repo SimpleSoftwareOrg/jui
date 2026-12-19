@@ -42,5 +42,6 @@ extern const PackagesList packages_of_app;
 const PackagesEntry *packages_find(const PackagesList *list, JuiBytes name);
 bool packages_protocol(const PackagesList *list, PackagesProtocol *out);
 PackagesVerdict packages_settle(JuiEngine *engine, const PackagesList *list, RecordsWriter *errors, JuiBytes *name);
+uint32_t packages_bind(JuiEngine *engine, const PackagesList *list, uint32_t mask);
 
 #endif
