@@ -17,6 +17,7 @@ static JuiReplay replay;
 static uint8_t log_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
 static uint32_t twin_refused;
 static uint32_t unrecorded;
+static bool unsettled;
 
 JuiEngine *session_engine(void) {
     return &engine;
@@ -39,12 +40,20 @@ void session_start(const Theme *theme) {
 
 JuiApplyStatus session_apply(JuiBytes record) {
     unrecorded += jui_replay_note_record(&replay, record) ? 0 : 1;
+    unsettled = true;
     return jui_engine_apply(&engine, record);
 }
 
 void session_frame(void) {
     packages_load(&engine);
     jui_snapshot_frame(&engine, &replay);
+    unsettled = false;
+}
+
+void session_settle(void) {
+    if (unsettled) {
+        session_frame();
+    }
 }
 
 static uint32_t read_word(const uint8_t *bytes) {

@@ -60,6 +60,9 @@ static void apply_batch(JuiBytes batch) {
             break;
         }
         JuiBytes record = {batch.bytes + offset, length};
+        if (read_word(batch.bytes + offset + sizeof(uint32_t)) == records_kind_pointer) {
+            session_settle();
+        }
         JuiApplyStatus status = session_apply(record);
         applied.applied++;
         applied.first_status = applied.refused == 0 ? status : applied.first_status;
