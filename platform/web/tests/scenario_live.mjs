@@ -19,7 +19,11 @@
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
-// Usage: node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
+// Each live scenario's ring, saved as a session, also replays natively through ring_check (RING_CHECK, //tools/scenario:ring_check, #276):
+// a frame at every frame the browser drew, every invariant on each (in the touch pass as a touch run, unless the scenario also sent mouse
+// events), and a violation fails the scenario with the browser frame, the input before it, and whether the native run shows it too or
+// only the browser's cadence does.
+// Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -30,9 +34,12 @@ import { parseResult } from '../../../tools/scenario/js/check.mjs';
 import { loadTable } from '../../../tools/scenario/js/records.mjs';
 import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
 import { convertSession } from '../../../tools/scenario/js/from_replay.mjs';
+import { checkRing as replayRing, ringOptions } from '../../../tools/scenario/js/ring_check.mjs';
+import { readFindings } from '../../../tools/scenario/js/invariants.mjs';
 import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
 
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
+const ringCheck = process.env.RING_CHECK;
 const dayMilliseconds = 86400000;
 const headerBytes = 224;
 const entryBytes = 8;
@@ -166,6 +173,7 @@ class Live {
   }
 
   mouse(type, x, y, modifiers = [], extra = {}) {
+    this.mixed = touch;
     const bits = modifiers.reduce((sum, name) => sum | cdpModifier[name], 0);
     return this.session.send('Input.dispatchMouseEvent', { type, x, y, modifiers: bits, button: 'left', buttons: this.buttons, clickCount: 1, pointerType: 'mouse', ...extra });
   }
@@ -452,6 +460,23 @@ function sessionToScenario(live, body, name) {
   writeFileSync(join(folder, 'session.bin'), bytes);
   const { gaps, frames } = convertSession(table, bytes, { messages, matrix, ids: themeIds(liveTheme(live.path)), runner, out: join(folder, 'from_replay') });
   if (gaps.length) live.failures.push(`session to scenario (#278): replay gap at ${gaps[0]}; ${gaps.length} of ${frames} frames differ`);
+  ringInvariants(live, name);
+}
+
+function ringInvariants(live, name) {
+  if (!ringCheck) {
+    live.failures.push('RING_CHECK: the ring_check binary is not set');
+    return;
+  }
+  const folder = join(stage, 'live', name);
+  const entries = readScenario(live.path);
+  const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  const { failures } = replayRing({
+    table, ringCheck, session: join(folder, 'session.bin'), compiled: compileScenario(table, entries, createAgent), header,
+    out: join(folder, 'ring_check'), ids: themeIds(liveTheme(live.path)), options: touch && !live.mixed ? ringOptions.touch : 0,
+    nativeFindings: readFindings(join(folder, 'native')),
+  });
+  live.failures.push(...failures.map((failure) => `native invariants over the browser ring (#276): ${failure}`));
 }
 
 async function runOne(session, server, path) {

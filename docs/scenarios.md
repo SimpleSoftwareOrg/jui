@@ -13,7 +13,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `variants` (opt-outs, [variants](#variants)), and `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)) |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `variants` (opt-outs, [variants](#variants)), and `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
@@ -286,6 +286,32 @@ Tests: `self_test.sh` converts the till scenario's own ring and runs the result,
 frame. The live web test (`platform/web/tests/scenario_live.mjs`) saves each live scenario's ring from headless Chrome as a session (touch and
 mouse input, real times) and requires the same digests natively. It skips the scenarios whose packages load while the page draws (#336) and
 those whose `cadence.every` variant is opted out, since a session draws a frame after every record and meets the same bug.
+
+## Browser rings under the native invariants
+
+`ring_check` (`//tools/scenario:ring_check`, #276) replays a ring, or a saved session, into a fresh core natively and runs every invariant
+on each frame the browser drew, at the browser's cadence (rAF, worker round trips, the protocol worker's batching):
+
+```
+RING_CHECK=... node tools/scenario/js/ring_check.mjs SESSION.bin SCENARIO.jsonl [--matrix ENTRY] [--touch] [--native OUT]
+ring_check RING STEPS OUT THEME MODE DENSITY OPTIONS     # the binary: STEPS is the scenario compiled by compile.mjs
+```
+
+- It reads the ring header and then exactly the header's entry count of entries, so a session file's JSON after the ring is never read
+  as entries. It refuses (exit 2) a ring of another build (records layout or SDK ABI) and one that dropped its oldest entries.
+- Each input entry is applied as it is. Each protocol message entry takes the next `count` protocol records of the scenario's compiled
+  steps, in order (the browser's protocol worker numbers its records itself, so sequences are not compared); the last one must be the
+  message's commit. Each frame entry draws a frame, compares its digest with the ring's and runs the invariants. `ring.txt` lists the
+  digest gaps, `invariants.txt` the findings as the runner writes them, with the ring entry of the last input as the cause.
+- `ring_check.mjs` compiles the scenario, excuses findings the scenario's `known` or `knownLive` lists (`knownLive`: violations only a
+  browser's cadence shows, kept apart from `known` because a native run never meets them and would call them stale; one class is excused
+  in every scenario, `input_reflected` after a tap whose press and release reach the core before the same frame, #371, since any tap can
+  meet it on a slow runner), and reports each other one with the browser frame,
+  the input before it (as a scenario line, with its time), and whether the native run of the scenario (`--native`, its out directory)
+  shows it too or only the browser's cadence does. It exits 0 when every digest holds and nothing fails, 1 on a finding, 3 on a replay
+  gap and 2 when it cannot read the ring.
+- The live web test runs it on every live scenario's ring in both passes (`--touch` in the touch pass, so a hover drawn under a finger
+  fails), skipping the same scenarios as the session conversion above.
 
 ## Exploring
 

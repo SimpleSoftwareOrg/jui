@@ -114,7 +114,7 @@ function preferencesLine(table, record) {
   return { preferences: { ...named, textScale: record.text_scale } };
 }
 
-function inputLine(table, bytes) {
+export function inputLine(table, bytes) {
   const record = decodeRecord(table, bytes);
   const line = (() => {
     if (record.kind === 'pointer') return pointerLine(table, record);
