@@ -22,6 +22,7 @@ struct script_state {
     uint32_t marked_applied;
     char command[app_line_bytes];
     char argument[app_line_bytes];
+    struct wayland_size before;
 };
 
 static struct script_state script;
@@ -187,6 +188,9 @@ static bool waiting(const struct app_state *app) {
     if (strcmp(script.command, "answered") == 0) {
         return !answered(app);
     }
+    if (strcmp(script.command, "resized") == 0) {
+        return app->size.buffer_width == script.before.buffer_width && app->size.buffer_height == script.before.buffer_height;
+    }
     return strcmp(script.command, "shot") == 0 && !script.shot_taken;
 }
 
@@ -204,8 +208,13 @@ static bool act(struct app_state *app) {
     if (strcmp(script.command, "upload") == 0) {
         return app_upload_replay(app->options.upload);
     }
+    if (strcmp(script.command, "maximize") == 0) {
+        script.before = app->size;
+        wayland_toggle_maximized(app->window);
+        return true;
+    }
     script.done = script.done || strcmp(script.command, "quit") == 0;
-    bool waits = strcmp(script.command, "pasteable") == 0;
+    bool waits = strcmp(script.command, "pasteable") == 0 || strcmp(script.command, "resized") == 0;
     return waits || strcmp(script.command, "wait") == 0 || strcmp(script.command, "value") == 0 || strcmp(script.command, "shot") == 0 ||
            strcmp(script.command, "answered") == 0 || strcmp(script.command, "quit") == 0;
 }

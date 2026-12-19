@@ -19,6 +19,8 @@ struct present_state {
     uint32_t width;
     uint32_t height;
     uint32_t parts_most;
+    uint32_t starts;
+    uint32_t resizes;
 };
 
 static struct present_state present;
@@ -51,11 +53,24 @@ static bool start_vulkan(struct app_state *app) {
     present.started = config.width > 0 && config.height > 0 && vulkan_renderer_start(&config);
     present.width = config.width;
     present.height = config.height;
+    present.starts += present.started ? 1u : 0u;
     if (present.started && client_atlas(NULL)) {
         struct vulkan_renderer_report report = vulkan_renderer_report();
         fprintf(stderr, "jui: Vulkan on %s, %ux%u\n", report.device_name, config.width, config.height);
     }
     return present.started;
+}
+
+static bool resize_vulkan(struct app_state *app) {
+    uint32_t width = (uint32_t)app->size.buffer_width;
+    uint32_t height = content_height(app);
+    if (present.started && width > 0 && height > 0 && vulkan_renderer_resize(width, height)) {
+        present.width = width;
+        present.height = height;
+        present.resizes++;
+        return true;
+    }
+    return start_vulkan(app);
 }
 
 static bool upload_tiles(struct app_state *app) {
@@ -102,7 +117,7 @@ static const struct render_list *store_parts(const struct render_list *first) {
 
 static bool content_vulkan(struct app_state *app, uint8_t *pixels) {
     bool resized = !present.started || present.width != (uint32_t)app->size.buffer_width || present.height != content_height(app);
-    if (resized && !start_vulkan(app)) {
+    if (resized && !resize_vulkan(app)) {
         return false;
     }
     const struct render_list *last = store_parts(client_frame(app->now, app->wall, false));
@@ -163,7 +178,7 @@ uint32_t app_render_stop(void) {
     if (present.started) {
         struct vulkan_renderer_report report = vulkan_renderer_report();
         messages = report.validation_messages + report.faults;
-        fprintf(stderr, "jui: Vulkan validation messages %u\n", messages);
+        fprintf(stderr, "jui: Vulkan validation messages %u, renderer starts %u, resizes %u\n", messages, present.starts, present.resizes);
         vulkan_renderer_stop();
         present.started = false;
     }

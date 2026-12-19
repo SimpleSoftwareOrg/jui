@@ -3,7 +3,8 @@
 # backend has no seat, so no clipboard), once through Vulkan on lavapipe under the validation layer and once through the CPU
 # rasteriser. Each run follows platform/linux/gallery.script: it waits for the gallery, taps the Primary button (the action goes to the
 # agent through platform/linux/transport and the protocol, and the agent's answer is applied and drawn), types Cyrillic into a text
-# field and checks its value, cuts it to the Wayland clipboard and pastes it back twice, moves the focus and saves the frame.
+# field and checks its value, cuts it to the Wayland clipboard and pastes it back twice, moves the focus, maximizes the window (the Vulkan
+# renderer resizes its target and keeps its device and glyph atlas) and saves the frame.
 # At the end of each run the window uploads its replay ring to the agent (#26), which keeps it with the session's messages; jui-linux
 # jui-replay then replays the ring into a fresh core and must reach every recorded frame digest.
 # Exit 0: both runs finished the script, zero validation messages, the agent received both actions, the two frames agree (no channel
@@ -53,6 +54,7 @@ JUI_VALIDATE=1 gallery vulkan
 JUI_RASTER=cpu gallery cpu
 grep -q "Vulkan on" "$out/vulkan.log" || { echo "smoke: the Vulkan run fell back to the CPU rasteriser" >&2; exit 1; }
 grep -qE "frame parts up to ([2-9]|[1-9][0-9])$" "$out/vulkan.log" || { echo "smoke: the gallery did not draw a frame in more than one part" >&2; exit 1; }
+grep -qE "renderer starts 1, resizes [1-9]" "$out/vulkan.log" || { echo "smoke: the maximized window did not keep its Vulkan renderer" >&2; exit 1; }
 digest() { sed -n 's/.*digest \([0-9a-f]*\).*/\1/p' "$out/$1.log"; }
 [ "$(digest vulkan)" = "$(digest cpu)" ] || { echo "smoke: the runs ended on different digests: $(digest vulkan) $(digest cpu)" >&2; exit 1; }
 actions="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"
