@@ -24,6 +24,8 @@ window_module(
         "jui_web_font_commit",
         "jui_web_font_clear",
         "jui_web_edit_state",
+        "jui_web_replay_size",
+        "jui_web_replay_export",
         "sdk_child_count",
         "sdk_child",
         "sdk_kind",

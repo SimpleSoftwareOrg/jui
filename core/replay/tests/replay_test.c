@@ -86,7 +86,28 @@ static void refuses_what_cannot_fit(ctest_t *test) {
     CHECK(test, !jui_replay_header(short_log, &header));
 }
 
+static void slices_join_to_the_export(ctest_t *test) {
+    static uint8_t bytes[1000];
+    static uint8_t joined[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
+    jui_replay_init(&replay, 3);
+    for (uint32_t i = 0; i < 90; i++) {
+        CHECK(test, jui_replay_note_input(&replay, record_of(bytes, 700 + i, (uint8_t)i)));
+    }
+    JuiBytes log = export_log();
+    CHECK_EQ_U64(test, jui_replay_size(&replay), log.length);
+    uint32_t offset = 0;
+    uint32_t count = 1;
+    while (count > 0) {
+        count = jui_replay_slice(&replay, offset, joined + offset, 777);
+        offset += count;
+    }
+    CHECK_EQ_U64(test, offset, log.length);
+    CHECK(test, memcmp(joined, log.bytes, log.length) == 0);
+    CHECK_EQ_U64(test, jui_replay_slice(&replay, log.length + 5, joined, 64), 0);
+}
+
 CTEST_SUITE("replay",
             { "entries_come_back_in_order", entries_come_back_in_order },
             { "a_full_ring_drops_the_oldest", a_full_ring_drops_the_oldest },
-            { "refuses_what_cannot_fit", refuses_what_cannot_fit })
+            { "refuses_what_cannot_fit", refuses_what_cannot_fit },
+            { "slices_join_to_the_export", slices_join_to_the_export })

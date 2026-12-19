@@ -57,5 +57,7 @@ uint32_t jui_web_font_commit(uint32_t file);
 void jui_web_font_clear(void);
 const JuiA11yMirror *jui_core_a11y(void);
 uint32_t jui_web_edit_state(void);
+uint32_t jui_web_replay_size(void);
+uint32_t jui_web_replay_export(uint32_t offset);
 
 #endif

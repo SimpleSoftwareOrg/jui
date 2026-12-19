@@ -47,7 +47,7 @@ type's Child-typed locations:
 Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record (a `"time"` moves the clock, so the records after it follow it). Keys: `Enter`,
 `Escape`, `Backspace`, `Tab`, `Space`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`,
 `ArrowDown`, `ContextMenu`, `F1`–`F12`, and any single character; a named key becomes `records_key_named_base` plus its index in the
-named-key table (the order of the web's `keys.js` and Android's `keys.c`), a character its Unicode scalar, as the records format says
+generated named-key table (`enum named` rows of `records/records.tsv`, the name in snake case: `ArrowLeft` is `arrow_left`), a character its Unicode scalar, as the records format says
 ([records.md](records.md)).
 
 ### Expectations

@@ -119,6 +119,26 @@ uint32_t jui_replay_export(const JuiReplay *replay, uint8_t *out, uint32_t capac
     return total;
 }
 
+uint32_t jui_replay_size(const JuiReplay *replay) {
+    return sizeof replay->header + replay->used;
+}
+
+uint32_t jui_replay_slice(const JuiReplay *replay, uint32_t offset, uint8_t *out, uint32_t capacity) {
+    uint32_t total = jui_replay_size(replay);
+    uint32_t head = sizeof replay->header;
+    uint32_t count = offset < total ? total - offset : 0;
+    count = count < capacity ? count : capacity;
+    uint32_t from_header = offset < head ? head - offset : 0;
+    from_header = from_header < count ? from_header : count;
+    const uint8_t *header = (const void *)&replay->header;
+    if (from_header > 0) {
+        memcpy(out, header + offset, from_header);
+    }
+    uint32_t skip = offset > head ? offset - head : 0;
+    get(replay, replay->start + skip, out + from_header, count - from_header);
+    return count;
+}
+
 bool jui_replay_header(JuiBytes log, JuiReplayHeader *header) {
     if (log.length < sizeof *header) {
         return false;

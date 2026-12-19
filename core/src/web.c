@@ -72,6 +72,14 @@ uint32_t jui_web_inbox_capacity(void) {
     return sizeof inbox;
 }
 
+uint32_t jui_web_replay_size(void) {
+    return jui_replay_size(jui_core_replay());
+}
+
+uint32_t jui_web_replay_export(uint32_t offset) {
+    return jui_replay_slice(jui_core_replay(), offset, inbox, sizeof inbox);
+}
+
 const JuiA11yMirror *jui_core_a11y(void) {
     return &mirror;
 }

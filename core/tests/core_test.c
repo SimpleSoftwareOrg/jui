@@ -88,6 +88,21 @@ static void drives_a_frame_through_the_host(ctest_t *test) {
     CHECK_EQ_U64(test, jui_web_outbox_take(), 0);
 }
 
+static void exports_the_replay_ring_in_slices(ctest_t *test) {
+    jui_web_start();
+    put_screen();
+    CHECK_EQ_U64(test, jui_web_accept(used), 5);
+    CHECK(test, (jui_web_frame() & 1) != 0);
+    take_commands();
+    uint32_t size = jui_web_replay_size();
+    CHECK(test, size > sizeof(JuiReplayHeader) && size < jui_web_inbox_capacity());
+    CHECK_EQ_U64(test, jui_web_replay_export(0), size);
+    JuiReplayHeader header;
+    JuiBytes log = {jui_core_inbox(), size};
+    CHECK(test, jui_replay_header(log, &header) && header.entries > 0);
+    CHECK_EQ_U64(test, jui_web_replay_export(size), 0);
+}
+
 static void asks_for_a_package_and_refuses_outside_windows(ctest_t *test) {
     jui_web_start();
     jui_web_commands_take();
@@ -163,6 +178,7 @@ static void out_of_range_is_zero(ctest_t *test) {
 
 CTEST_SUITE("core",
             { "drives_a_frame_through_the_host", drives_a_frame_through_the_host },
+            { "exports_the_replay_ring_in_slices", exports_the_replay_ring_in_slices },
             { "refuses_a_bad_record", refuses_a_bad_record },
             { "takes_fonts_only_through_the_window", takes_fonts_only_through_the_window },
             { "asks_for_a_package_and_refuses_outside_windows", asks_for_a_package_and_refuses_outside_windows },
