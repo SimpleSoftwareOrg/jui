@@ -11,15 +11,22 @@ check() { # check NAME CONDITION...
   shift
   if "$@"; then echo "ok   $name"; else echo "FAIL $name"; failed=1; fi
 }
-hash_of() { grep -o 'abi_hash = [0-9]*' "$1"; }
+abi="$here/../abi.sh"
+hash_of() { "$abi" "$1"; }
 printf 'abi\tsdk\t1\ntype\tSdkNode\tuint32_t\nenum\tsdk_role\ttext\t1\nfn\tuint32_t\tsdk_count\tSdkNode node\n' > "$work/base.tsv"
 sed 's/uint32_t\tsdk_count\tSdkNode node/uint32_t\tsdk_count\tSdkNode node, uint32_t slot/' "$work/base.tsv" > "$work/param.tsv"
 sed 's/^fn\tuint32_t/fn\tint32_t/' "$work/base.tsv" > "$work/return.tsv"
 for table in base param return; do "$gen" "$work/$table.tsv" > "$work/$table.h"; done
 "$gen" "$work/base.tsv" > "$work/again.h"
 check "the same table gives the same header" cmp -s "$work/base.h" "$work/again.h"
-check "a new parameter changes the hash" test "$(hash_of "$work/base.h")" != "$(hash_of "$work/param.h")"
-check "a new return type changes the hash" test "$(hash_of "$work/base.h")" != "$(hash_of "$work/return.h")"
+check "a new parameter changes the hash" test "$(hash_of "$work/base.tsv")" != "$(hash_of "$work/param.tsv")"
+check "a new return type changes the hash" test "$(hash_of "$work/base.tsv")" != "$(hash_of "$work/return.tsv")"
+printf 'abi\tsdk\t1\ntype\tSdkNode\tuint32_t\nfn\tuint32_t\tsdk_count\tSdkNode node\nenum\tsdk_role\ttext\t1\n' > "$work/order.tsv"
+check "another order changes the hash" test "$(hash_of "$work/base.tsv")" != "$(hash_of "$work/order.tsv")"
+sed 's/^enum\tsdk_role\ttext\t1$/enum\tsdk_role\ttext\t1\nenum\tsdk_role\tbutton\t2/' "$work/base.tsv" > "$work/added.tsv"
+"$abi" "$work/base.tsv" > "$work/base_abi.h"
+"$abi" "$work/added.tsv" > "$work/added_abi.h"
+check "a row added changes its own line and the next only" test "$(diff "$work/base_abi.h" "$work/added_abi.h" | grep -c '^[<>]')" -le 4
 check "a function is declared" grep -q '^uint32_t sdk_count(SdkNode node);$' "$work/base.h"
 check "an enumerator is named group_name" grep -q '^    sdk_role_text = 1,$' "$work/base.h"
 printf 'bogus\trow\n' >> "$work/base.tsv"
