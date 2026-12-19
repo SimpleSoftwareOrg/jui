@@ -117,8 +117,9 @@ SdkSize basic_check_measure(SdkNode node, SdkSize max) {
     uint32_t box = sdk_token(sdk_token_check_size);
     uint32_t gap = sdk_token(sdk_token_gap);
     SdkSize label = sdk_text_size(node, jui_basic_check_label, sdk_style_body, 0);
+    uint32_t target = sdk_token(sdk_token_control_height);
     (void)max;
-    return sdk_size(box + gap + sdk_width(label), larger(sdk_height(label), box));
+    return sdk_size(larger(box + gap + sdk_width(label), target), larger(larger(sdk_height(label), box), target));
 }
 
 void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -128,7 +129,9 @@ void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t style = sdk_number(node, jui_basic_check_value) != 0 ? sdk_box_check_on : sdk_box_check_off;
     style |= basic_states(node) << sdk_variant_shift;
     sdk_rect(sdk_point(sdk_left(point), top), sdk_size(box, box), style);
-    sdk_text_draw(node, jui_basic_check_label, sdk_point(sdk_left(point) + box + gap, sdk_top(point)), sdk_style_body);
+    uint32_t line = sdk_height(sdk_text_size(node, jui_basic_check_label, sdk_style_body, 0));
+    SdkPoint text = sdk_point(sdk_left(point) + box + gap, sdk_top(point) + basic_centered(sdk_height(size), line));
+    sdk_text_draw(node, jui_basic_check_label, text, sdk_style_body);
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_checkbox, jui_basic_check_label);
     uint32_t checked = sdk_number(node, jui_basic_check_value) != 0 ? sdk_a11y_checked : 0;
