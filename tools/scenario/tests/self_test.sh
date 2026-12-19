@@ -5,7 +5,9 @@
 # cadence-dependent scenario (tests/variants) breaks the cadence relation of variants.sh, and an opt-out is listed; a field that the viewport
 # cuts at 200 % text breaks the text scale relation; a saved session (a scenario's replay ring plus its JSON header) converts to a scenario
 # with the same frame digests, and one wrong digest is reported as a replay gap at that frame; the explorer's shrinker cuts a planted
-# failure with noise around it to the lines that still fail, and the same seed gives the same steps. RUNNER as for run.sh.
+# failure with noise around it to the lines that still fail, and the same seed gives the same steps; ring_check (#276) replays the saved session
+# with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has.
+# RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="${OUT:-$root/buck-out/scenarios}/self_test"
@@ -81,6 +83,29 @@ OUT="$session/convert" node "$root/tools/scenario/js/from_replay.mjs" "$session/
 report="$session/flipped.report"
 [ "$code" = 3 ] || broken "a session with a wrong frame digest exited $code, not 3"
 grep -q 'replay gap at frame 4 (line [0-9]*): digest [0-9a-f]*, the session [0-9a-f]*' "$report" || broken "the replay gap does not name the first differing frame"
+ring="$work/ring"
+mkdir -p "$ring"
+if [ -z "${RING_CHECK:-}" ]; then
+  RING_CHECK="$("${BUCK2:-gate/tools/buck2}" build --config-file "$root/.github/ci/local.buckconfig" --show-full-output \
+    --target-platforms toolchains//:linux_release //tools/scenario:ring_check 2> /dev/null | awk '{print $2}')"
+fi
+export RING_CHECK
+OUT="$ring/session" node "$root/tools/scenario/js/ring_check.mjs" "$session/till.bin" "$root/scenarios/demo/till.jsonl" 2> "$ring/session.report" \
+  || broken "ring_check does not replay a saved session (the ring, then its JSON) with the session's digests and no finding"
+grep -q '^ring_check: 16 frames, 0 differ, 0 invariant findings' "$ring/session.report" || broken "ring_check does not stop at the ring's entry count"
+case="$root/tools/scenario/tests/ring/browser_cadence.jsonl"
+OUT="$ring/batched" "$root/tools/scenario/run.sh" "$case" > "$ring/batched.report" || broken "the ring case fails natively at its own cadence"
+sed -e 's/, "cadence": "checks"//' "$case" > "$ring/drawn.jsonl"
+code=0
+OUT="$ring/drawn" "$root/tools/scenario/run.sh" "$ring/drawn.jsonl" > /dev/null || code=$?
+[ "$code" = 1 ] || broken "the ring case drawn between its keys exited $code, not 1"
+code=0
+OUT="$ring/check" node "$root/tools/scenario/js/ring_check.mjs" "$ring/drawn/ring/drawn/ant-light-comfortable/replay.log" "$case" \
+  --native "$ring/batched/ring/browser_cadence/ant-light-comfortable" > "$ring/check.report" 2>&1 || code=$?
+report="$ring/check.report"
+[ "$code" = 1 ] || broken "a ring whose extra frame shows a violation exited $code, not 1"
+grep -q '^browser frame 5 (after {"key":"Tab"} at [0-9]* µs): focus_visible_after_move: four: focused node is off the viewport (only at browser cadence)' \
+  "$report" || broken "ring_check does not name the browser frame, the input before it, the rule and that only the browser's cadence shows it"
 explore="$work/explore"
 mkdir -p "$explore"
 node "$root/tools/scenario/tests/explore_test.mjs" "$explore/shrink" > "$explore/shrink.report" 2>&1 || { cat "$explore/shrink.report" >&2; exit 1; }

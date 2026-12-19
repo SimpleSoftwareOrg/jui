@@ -36,6 +36,10 @@ const details = {
 
 export const invariantRules = Object.keys(details);
 
+export function invariantDetail(finding) {
+  return details[finding.rule](finding.detail);
+}
+
 export function readFindings(out) {
   const path = join(out, 'invariants.txt');
   if (!existsSync(path)) return [];
@@ -91,7 +95,7 @@ export function invariantFailures({ compiled, known, out, label, findings }) {
     if (known.excuse(finding, id)) continue;
     const line = lineOf(compiled, finding.cause);
     const picture = finding.image ? `; see ${join(out, `invariant-${finding.frame}.png`)}` : '';
-    failures.push(`${label} frame ${finding.frame}${line ? ` (after line ${line})` : ''}: ${finding.rule}: ${text}: ${details[finding.rule](finding.detail)}${picture}`);
+    failures.push(`${label} frame ${finding.frame}${line ? ` (after line ${line})` : ''}: ${finding.rule}: ${text}: ${invariantDetail(finding)}${picture}`);
   }
   return failures;
 }

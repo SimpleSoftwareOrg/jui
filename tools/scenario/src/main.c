@@ -12,8 +12,6 @@ enum {
     argument_mode = 4,
     argument_density = 5,
     argument_count = 6,
-    decimal = 10,
-    word_bits = 32,
     lcg_multiplier = 1664525,
     lcg_increment = 1013904223,
     lcg_bit = 16
@@ -27,33 +25,6 @@ static uint32_t read_word(const uint8_t *bytes) {
     uint32_t word = 0;
     memcpy(&word, bytes, sizeof word);
     return word;
-}
-
-static const char digit_characters[] = "0123456789";
-
-static uint32_t digit_of(char character) {
-    for (uint32_t digit = 0; digit < decimal; digit++) {
-        if (digit_characters[digit] == character) {
-            return digit;
-        }
-    }
-    return decimal;
-}
-
-static uint32_t number_of(const char *text) {
-    uint32_t value = 0;
-    for (const char *next = text; digit_of(*next) < decimal && value < UINT16_MAX; next++) {
-        value = value * decimal + digit_of(*next);
-    }
-    return value;
-}
-
-static uint32_t narrow(size_t value) {
-    uint32_t result = 0;
-    for (uint32_t bit = 0; bit < word_bits; bit++) {
-        result |= (value >> bit & 1) != 0 ? 1u << bit : 0;
-    }
-    return value <= UINT32_MAX ? result : 0;
 }
 
 bool runner_input_frames(void) {
@@ -164,22 +135,12 @@ static bool run_steps(const char *directory, uint32_t length) {
     return done;
 }
 
-static uint32_t load(const char *path) {
-    FILE *file = fopen(path, "rb");
-    if (file == 0) {
-        return 0;
-    }
-    size_t length = fread(steps, 1, sizeof steps, file);
-    bool whole = feof(file) != 0;
-    return fclose(file) == 0 && whole ? narrow(length) : 0;
-}
-
 int main(int count, char **arguments) {
     if (count != argument_count) {
         return fputs("usage: runner STEPS OUT THEME MODE DENSITY\n", stderr) >= 0 ? EXIT_FAILURE : EXIT_FAILURE;
     }
-    uint32_t length = load(arguments[argument_steps]);
-    Theme theme = {number_of(arguments[argument_theme]), number_of(arguments[argument_mode]), number_of(arguments[argument_density])};
+    uint32_t length = runner_load(arguments[argument_steps], steps, sizeof steps);
+    Theme theme = {runner_number(arguments[argument_theme]), runner_number(arguments[argument_mode]), runner_number(arguments[argument_density])};
     bool themed = runner_fonts() && session_theme(&theme);
     session_start(&theme);
     bool done = length > 0 && themed && runner_found_open(arguments[argument_out]) && run_steps(arguments[argument_out], length);

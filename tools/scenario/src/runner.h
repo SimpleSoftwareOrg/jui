@@ -65,5 +65,7 @@ void runner_found(const Invariants *checks, const JuiEngine *engine);
 bool runner_found_close(void);
 bool session_verify(JuiBytes steps, const char *directory);
 bool runner_hex(FILE *file, const uint8_t *bytes, uint32_t length);
+uint32_t runner_number(const char *text);
+uint32_t runner_load(const char *path, uint8_t *bytes, uint32_t capacity);
 
 #endif

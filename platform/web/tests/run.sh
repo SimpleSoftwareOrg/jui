@@ -33,6 +33,9 @@ cp platform/web/tests/atlas/atlas.html platform/web/tests/atlas/atlas.js "$stage
 core="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs/core:wasm)"
 runner="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output \
   --target-platforms toolchains//:linux_release //tools/scenario:runner)"
+ring_check="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output \
+  --target-platforms toolchains//:linux_release //tools/scenario:ring_check)"
+export RING_CHECK="$(awk '{ print $2 }' <<< "$ring_check")"
 release="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs:release)"
 protocol="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web/protocol:protocol)"
 mkdir -p "$stage/core" "$stage/catalogs"
