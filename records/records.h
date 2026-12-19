@@ -173,7 +173,10 @@ enum {
     records_kind_frame = 17,
     records_kind_preferences = 18,
     records_kind_a11y_action = 19,
-    records_kind_count = 20
+    records_kind_function_call = 20,
+    records_kind_function_result = 21,
+    records_kind_surface_metadata = 22,
+    records_kind_count = 23
 };
 
 typedef struct {
@@ -356,6 +359,30 @@ typedef struct {
     uint32_t argument;
     uint32_t reserved;
 } RecordsA11yAction;
+
+typedef struct {
+    RecordsHeader header;
+    uint32_t surface;
+    uint32_t reserved;
+    RecordsSpan call_id;
+    RecordsSpan program;
+} RecordsFunctionCall;
+
+typedef struct {
+    RecordsHeader header;
+    uint32_t code;
+    uint32_t reserved;
+    RecordsSpan call_id;
+    RecordsSpan value;
+    RecordsSpan message;
+} RecordsFunctionResult;
+
+typedef struct {
+    RecordsHeader header;
+    uint32_t surface;
+    uint32_t reserved;
+    RecordsSpan metadata;
+} RecordsSurfaceMetadata;
 
 enum {
     records_pops_fixed = 0,

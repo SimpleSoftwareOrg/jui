@@ -90,3 +90,21 @@ uint32_t metadata_check(Protocol *protocol) {
     }
     return code;
 }
+
+uint32_t metadata_finish(Protocol *protocol) {
+    ProtocolOutbox *outbox = &protocol->outbox;
+    uint32_t code = metadata_check(protocol);
+    if (code != 0) {
+        return code;
+    }
+    RecordsSurfaceMetadata *record = outbox_start(outbox, records_kind_surface_metadata);
+    if (record == NULL) {
+        return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+    }
+    record->surface = RECORDS_NONE;
+    code = program_store(protocol, &record->metadata);
+    if (code == 0 && !outbox_finish(outbox)) {
+        return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+    }
+    return code;
+}

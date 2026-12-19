@@ -7,13 +7,14 @@
 #include "conformance/tests/model/model.h"
 #include "conformance/tests/runner/runner.h"
 
-enum { runner_watch_cap = 8, runner_stall_limit = 8 };
+enum { runner_watch_cap = 8, runner_stall_limit = 8, runner_capabilities_bytes = 16384, runner_data_model_bytes = 65536 };
 
 typedef struct {
     bool present;
     uint32_t code;
     uint32_t surface;
     uint32_t path;
+    uint32_t call;
 } RunnerError;
 
 typedef struct {
@@ -22,6 +23,7 @@ typedef struct {
     RunnerError error;
     ConformanceVerdict *verdict;
     uint32_t data_surface;
+    uint32_t allowed;
     bool disposed;
     bool watch_present[runner_watch_cap];
     uint32_t watch_copy[runner_watch_cap];
@@ -41,5 +43,7 @@ uint32_t runner_match_data_error(const ConformanceError *expected, const char *p
 uint32_t runner_match_surface(const ConformanceSurface *surface);
 bool runner_values_match(uint32_t actual, const char *expected);
 uint32_t runner_data_case(const ConformanceCase *test_case);
+uint32_t runner_message_case(const ConformanceCase *test_case);
+uint32_t runner_renderer_case(const ConformanceCase *test_case);
 
 #endif

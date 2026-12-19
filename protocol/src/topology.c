@@ -105,7 +105,7 @@ static uint32_t check_edge(Protocol *protocol, uint32_t owner, uint32_t edge) {
     if (target == owner) {
         return fail_graph(protocol, records_code_recursion_limit_exceeded, "Self-reference detected");
     }
-    if (protocol->strict && !is_member(&protocol->graph, target)) {
+    if ((protocol->allowed & protocol_allow_dangling) == 0 && !is_member(&protocol->graph, target)) {
         ProtocolPlace place = graph_edge_place(protocol, owner, edge);
         return protocol_fail_place(protocol, records_code_integrity_error, "Dangling reference to a component that does not exist", &place);
     }
@@ -170,7 +170,7 @@ static uint32_t walk_all(Protocol *protocol) {
         if (!is_member(graph, slot) || graph->visit[slot] != visit_white) {
             continue;
         }
-        code = protocol->strict ? fail_graph(protocol, records_code_integrity_error, "Component is not reachable from root")
+        code = (protocol->allowed & protocol_allow_orphans) == 0 ? fail_graph(protocol, records_code_integrity_error, "Component is not reachable from root")
                                 : walk_from(protocol, slot);
     }
     return code;
@@ -194,7 +194,7 @@ uint32_t graph_check(Protocol *protocol) {
     add_message(protocol);
     add_committed(protocol, protocol->message.surface);
     uint32_t code = composition_check(protocol);
-    if (code == 0 && protocol->strict && protocol->graph.root == RECORDS_NONE) {
+    if (code == 0 && (protocol->allowed & protocol_allow_missing_root) == 0 && protocol->graph.root == RECORDS_NONE) {
         return fail_graph(protocol, records_code_integrity_error, "Missing root component");
     }
     code = code != 0 ? code : check_references(protocol);

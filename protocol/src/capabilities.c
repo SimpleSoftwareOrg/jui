@@ -2,6 +2,19 @@
 
 #include "protocol/src/internal.h"
 
+static void write_inline(ProtocolWriter *writer, const ProtocolConfig *config) {
+    bool first = true;
+    for (uint32_t i = 0; i < config->catalog_count; i++) {
+        const char *definition = config->catalogs[i]->definition;
+        if (definition != NULL) {
+            writer_text(writer, first ? ",\"inlineCatalogs\":[" : ",");
+            writer_text(writer, definition);
+            first = false;
+        }
+    }
+    writer_text(writer, first ? "" : "]");
+}
+
 static void write_catalogs(ProtocolWriter *writer, const ProtocolConfig *config) {
     writer_text(writer, "{\"1.0\":{\"supportedCatalogIds\":[");
     for (uint32_t i = 0; i < config->catalog_count; i++) {
@@ -9,7 +22,9 @@ static void write_catalogs(ProtocolWriter *writer, const ProtocolConfig *config)
         writer_text(writer, i == 0 ? "" : ",");
         writer_string(writer, (const uint8_t *)name, text_size(name));
     }
-    writer_text(writer, "]}");
+    writer_text(writer, "]");
+    write_inline(writer, config);
+    writer_text(writer, "}");
 }
 
 static void write_limits(ProtocolWriter *writer) {

@@ -371,7 +371,7 @@ def array(lines, storage, ctype, name, rows):
     return name
 
 
-def emit_catalog(tables, symbol, storage="static ", public=""):
+def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"):
     pool = Pool()
     locations = []
     properties, types, functions = table_rows(tables, pool, locations)
@@ -387,7 +387,7 @@ def emit_catalog(tables, symbol, storage="static ", public=""):
     lines.append('    "";')
     fields = [c_string(tables["id"] or ""), c_string(tables["version"]), strings, names, type_table, property_table, function_table,
               str(len(tables["types"])), str(len(tables["functions"])), str(tables["flags"]), location_table,
-              "0x%016xu" % tables.get("hash", 0)]
+              "0x%016xu" % tables.get("hash", 0), definition]
     lines.extend(wrapped(f"{public}const ProtocolCatalog {symbol} = {{", fields, "};"))
     return lines, pool
 

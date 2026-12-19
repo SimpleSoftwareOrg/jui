@@ -6,7 +6,7 @@
 static bool has_surface(uint32_t kind) {
     return kind == records_kind_surface_create || kind == records_kind_surface_delete || kind == records_kind_component ||
            kind == records_kind_property || kind == records_kind_children || kind == records_kind_data_write ||
-           kind == records_kind_data_delete;
+           kind == records_kind_data_delete || kind == records_kind_surface_metadata;
 }
 
 static bool has_component(uint32_t kind) {

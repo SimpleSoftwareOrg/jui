@@ -130,6 +130,18 @@ static uint32_t reduce_object(Protocol *protocol, ProtocolFrame *frame) {
     return has_path ? reduce_path(protocol, frame) : program_reduce_call(protocol, frame);
 }
 
+static uint32_t value_finished(Protocol *protocol) {
+    ProtocolFrame *parent = frame_top(protocol);
+    if (parent->context == context_component) {
+        return property_finish(protocol);
+    }
+    if (parent->context == context_payload) {
+        return parent->current == slot_metadata ? metadata_finish(protocol) : call_finish(protocol);
+    }
+    member_done(protocol, parent);
+    return 0;
+}
+
 uint32_t program_close(Protocol *protocol, ProtocolFrame *frame) {
     uint32_t code = 0;
     if (protocol->program.failed) {
@@ -143,10 +155,5 @@ uint32_t program_close(Protocol *protocol, ProtocolFrame *frame) {
         return code;
     }
     frame_pop(protocol);
-    ProtocolFrame *parent = frame_top(protocol);
-    if (parent->context == context_component) {
-        return property_finish(protocol);
-    }
-    member_done(protocol, parent);
-    return 0;
+    return value_finished(protocol);
 }

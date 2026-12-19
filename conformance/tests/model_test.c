@@ -9,7 +9,7 @@ static Model model;
 
 static const char basic_strings[] = "Text\000Column\000List";
 static const CatalogType basic_types[] = {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, NULL, NULL, 3, 0, catalog_open_functions, NULL, 0};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, NULL, NULL, 3, 0, catalog_open_functions, NULL, 0, NULL};
 static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static void drain(void) {
@@ -142,7 +142,27 @@ static void actions_fold_back_wrapped(ctest_t *test) {
                                              "\"args\":{\"url\":\"x\"},\"catalogId\":\"basic\"}}}"));
 }
 
+static bool node_is(uint32_t node, const char *json) {
+    uint32_t wanted = vtree_parse(&model.tree, (const uint8_t *)json, (uint32_t)strlen(json));
+    return node != 0 && wanted != 0 && vtree_equal(&model.tree, node, wanted);
+}
+
+static void metadata_and_calls_fold(ctest_t *test) {
+    open_both();
+    feed("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"m\",\"catalogId\":\"basic\","
+         "\"metadata\":{\"extensions\":{\"trace\":\"t1\"}}}}\n"
+         "{\"version\":\"1.0\",\"callRendererFunction\":{\"functionCallId\":\"c1\",\"surfaceId\":\"m\","
+         "\"callFunction\":{\"@call\":\"upper\",\"args\":{\"value\":{\"@path\":\"/a\"}},\"catalogId\":\"basic\"}}}\n");
+    CHECK_EQ_U64(test, model.refused, 0);
+    CHECK(test, node_is(model.metadata[model_surface(&model, vtree_cstring("m"))], "{\"extensions\":{\"trace\":\"t1\"}}"));
+    CHECK(test, node_is(model.calls, "[{\"functionCallId\":\"c1\",\"surfaceId\":\"m\",\"callFunction\":{\"@call\":\"upper\","
+                                     "\"args\":{\"value\":{\"@path\":\"/a\"}},\"catalogId\":\"basic\"}}]"));
+    feed("{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"m\"}}\n");
+    CHECK_EQ_U64(test, model_surface(&model, vtree_cstring("m")), RECORDS_NONE);
+}
+
 CTEST_SUITE("conformance_model",
+            {"metadata_and_calls_fold", metadata_and_calls_fold},
             {"components_fold_back_to_json", components_fold_back_to_json},
             {"data_writes_and_deletes", data_writes_and_deletes},
             {"deleting_a_surface_drops_everything", deleting_a_surface_drops_everything},

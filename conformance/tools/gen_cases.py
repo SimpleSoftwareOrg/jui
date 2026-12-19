@@ -47,9 +47,10 @@ SUITES = [
     "url_security_policy",
 ]
 
-SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities"}
+SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model"}
 EVALUATION_SUITES = {"expressions", "functions", "index_function"}
-SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel"}
+SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata"}
+ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
 BASIC_PATH = "catalogs/basic/v1/catalog.json"
 BASIC_ALIASES = ["basic", "standard", "v1.0:basic"]
 DATA_OPS = {"get": "data_op_get", "set": "data_op_set", "delete": "data_op_delete", "dispose": "data_op_dispose",
@@ -133,14 +134,15 @@ class CatalogSet:
             single = {**single["catalogSchema"], "protocolVersion": single.get("protocolVersion")}
         if isinstance(single, dict) and ("components" in single or "catalogId" in single):
             catalog_id = single.get("catalogId") or f"catalog-{case.get('name')}"
-            registry[catalog_id] = self.inline(single, catalog_id, version)
+            registry[catalog_id] = dict(self.inline(single, catalog_id, version), inline=True)
             explicit.add(catalog_id)
         for item in case.get("catalogs") or []:
             if isinstance(item, dict):
                 schema = item.get("catalogSchema", item)
                 catalog_id = schema.get("catalogId") or item.get("catalogId")
                 if catalog_id:
-                    registry[catalog_id] = self.inline(schema, catalog_id, normalize_version(item.get("protocolVersion")) or version)
+                    own = self.inline(schema, catalog_id, normalize_version(item.get("protocolVersion")) or version)
+                    registry[catalog_id] = dict(own, inline=True)
                     explicit.add(catalog_id)
         for path in case.get("catalogPaths") or []:
             for catalog in self.from_path(path, version):
@@ -162,13 +164,18 @@ class CatalogSet:
         return named + [catalog for catalog in mentioned if catalog not in named]
 
 
+def unbatched(raw):
+    if isinstance(raw, dict) and isinstance(raw.get("messages"), list):
+        return unbatched(raw["messages"])
+    if isinstance(raw, list):
+        return [message for item in raw for message in unbatched(item)]
+    return [raw]
+
+
 def all_messages(case):
-    messages = []
-    raw = case.get("messages") or case.get("payload") or []
-    messages.extend(raw if isinstance(raw, list) else [raw])
+    messages = unbatched(case.get("messages") or case.get("payload") or [])
     for step in case.get("steps") or []:
-        raw = step.get("messages") or step.get("payload") or ([step["message"]] if "message" in step else [])
-        messages.extend(raw if isinstance(raw, list) else [raw])
+        messages.extend(unbatched(step.get("messages") or step.get("payload") or ([step["message"]] if "message" in step else [])))
     return messages
 
 
@@ -176,7 +183,7 @@ def expected_error(error):
     if not error:
         return None
     if not isinstance(error, dict):
-        return {"category": None, "code": None, "surface_id": None, "path": None}
+        return {"category": None, "code": None, "surface_id": None, "path": None, "function_call_id": None}
     renderer = error.get("rendererError") or {}
     wire = renderer.get("error") if isinstance(renderer, dict) else None
     wire = wire if isinstance(wire, dict) else {}
@@ -185,6 +192,7 @@ def expected_error(error):
         "code": wire.get("code") or error.get("code"),
         "surface_id": wire.get("surfaceId", error.get("surfaceId")),
         "path": wire.get("path", error.get("path")),
+        "function_call_id": wire.get("functionCallId", error.get("functionCallId")),
     }
 
 
@@ -209,6 +217,7 @@ def expected_surfaces(expect):
                 "send_data_model": state.get("sendDataModel"),
                 "components": components,
                 "data_model": state.get("dataModel"),
+                "metadata": state.get("metadata"),
             }
         )
     return surfaces, None
@@ -233,18 +242,25 @@ def message_steps(case):
     return steps
 
 
+def step_allowed(step):
+    config = step.get("validationConfig")
+    if not isinstance(config, dict):
+        return -1
+    return sum(bit for key, bit in ALLOWANCES.items() if config.get(key))
+
+
 def build_message_case(case):
     steps = []
     for step in message_steps(case):
-        if "addCatalogPaths" in step or "validationConfig" in step:
-            return None, "step adds catalogs or validation config"
+        if "addCatalogPaths" in step:
+            return None, "step adds catalogs"
         raw = step.get("messages") or step.get("payload") or ([step["message"]] if "message" in step else [])
         raw = raw if isinstance(raw, list) else [raw]
         error = expected_error(step.get("expectError") or step.get("expect_error"))
         surfaces, reason = expected_surfaces(step.get("expect"))
         if reason:
             return None, reason
-        steps.append({"messages": [to_json(message) for message in raw], "error": error, "surfaces": surfaces})
+        steps.append({"messages": [to_json(message) for message in raw], "error": error, "surfaces": surfaces, "allowed": step_allowed(step)})
     return steps, None
 
 
@@ -298,11 +314,29 @@ def strict_for(case):
 def build_capabilities_case(case, record, catalogs):
     args = case.get("args") or {}
     expect = case.get("expect") or {}
-    if args.get("includeInlineCatalogs") or args.get("version", "1.0") != "1.0" or set(expect) != {"1.0"}:
-        record.update(status="notimpl", reason="inline catalogs in the renderer capabilities")
+    if normalize_version(args.get("version", "1.0")) != "1.0" or set(expect) != {"1.0"}:
+        record.update(status="skip", reason=f"protocol version {args.get('version')}")
         return record
+    found = catalogs.for_case(case)
+    if args.get("includeInlineCatalogs"):
+        found = [dict(catalog, definition=to_json(catalog["document"])) if catalog.get("inline") else catalog for catalog in found]
     prefix = '{"1.0":' + json.dumps(expect["1.0"], separators=(",", ":"), ensure_ascii=False) + ","
-    record.update(catalogs=catalogs.for_case(case), capabilities=prefix, steps=[], strict=False)
+    record.update(catalogs=found, expected=prefix, steps=[], strict=False)
+    return record
+
+
+def build_data_model_case(case, record, catalogs):
+    args = case.get("args") or {}
+    versions = {normalize_version(message.get("version")) for message in all_messages(case) if isinstance(message, dict)}
+    if versions - {"1.0"}:
+        record.update(status="skip", reason=f"a message of protocol version {sorted(versions - {'1.0'})[0]}")
+        return record
+    steps, reason = build_message_case({key: value for key, value in case.items() if key != "expect"})
+    if reason:
+        record.update(status="notimpl", reason=reason)
+        return record
+    record.update(catalogs=catalogs.for_case(case), steps=steps, strict=strict_for(case), expected=to_json(case.get("expect")),
+                  version=normalize_version(args.get("version", "1.0")))
     return record
 
 
@@ -321,6 +355,8 @@ def build_case(suite, case, catalogs):
         return record
     if action == "get_renderer_capabilities":
         return build_capabilities_case(case, record, catalogs)
+    if action == "get_renderer_data_model":
+        return build_data_model_case(case, record, catalogs)
     if action == "data_model":
         steps, reason = build_data_case(case)
         record.update(initial=initial_message(case.get("initial")), watch=case.get("watch") or [])
@@ -365,7 +401,8 @@ class Emitter:
         if key not in self.catalog_names:
             name = self.name("catalog")
             tables = catalog_gen.catalog_tables(catalog["document"], catalog["id"], catalog["version"])
-            lines, _ = catalog_gen.emit_catalog(tables, name, "static ", "static ")
+            definition = self.text(catalog.get("definition"))
+            lines, _ = catalog_gen.emit_catalog(tables, name, "static ", "static ", definition)
             self.lines.extend(lines)
             self.catalog_names[key] = name
         return "&" + self.catalog_names[key]
@@ -384,7 +421,7 @@ class Emitter:
         name = self.name("error")
         self.lines.append(
             f"static const ConformanceError {name} = {{{c_string(error['category'])}, {c_string(error['code'])}, "
-            f"{c_string(error['surface_id'])}, {c_string(error['path'])}}};"
+            f"{c_string(error['surface_id'])}, {c_string(error['path'])}, {c_string(error['function_call_id'])}}};"
         )
         return "&" + name
 
@@ -412,7 +449,8 @@ class Emitter:
             exists = -1 if surface["exists"] is None else int(bool(surface["exists"]))
             send = -1 if surface["send_data_model"] is None else int(bool(surface["send_data_model"]))
             data = self.text(to_json(surface["data_model"])) if surface["data_model"] is not None else "NULL"
-            entries.append(f"{{{c_string(surface['id'])}, {exists}, {send}, {components}, {count}, {data}}}")
+            metadata = self.text(to_json(surface["metadata"])) if surface["metadata"] is not None else "NULL"
+            entries.append(f"{{{c_string(surface['id'])}, {exists}, {send}, {components}, {count}, {data}, {metadata}}}")
         name = self.name("surfaces")
         self.lines.append(f"static const ConformanceSurface {name}[] = {{{', '.join(entries)}}};")
         return name
@@ -423,7 +461,8 @@ class Emitter:
             messages = self.string_array(step["messages"])
             surfaces = self.surfaces(step["surfaces"])
             entries.append(
-                f"{{{messages}, {len(step['messages'])}, {self.error(step['error'])}, {surfaces}, {len(step['surfaces'])}}}"
+                f"{{{messages}, {len(step['messages'])}, {self.error(step['error'])}, {surfaces}, {len(step['surfaces'])}, "
+                f"{step['allowed']}}}"
             )
         name = self.name("steps")
         self.lines.append(f"static const ConformanceStep {name}[] = {{{', '.join(entries)}}};")
@@ -449,7 +488,9 @@ class Emitter:
 
     def case(self, record):
         status = {"run": "case_run", "skip": "case_skipped", "notimpl": "case_not_implemented"}[record["status"]]
-        action = {"data_model": "action_data", "get_renderer_capabilities": "action_capabilities"}.get(record["action"], "action_messages")
+        actions = {"data_model": "action_data", "get_renderer_capabilities": "action_capabilities",
+                   "get_renderer_data_model": "action_renderer_data_model"}
+        action = actions.get(record["action"], "action_messages")
         catalogs, catalog_count, steps, data_steps, step_count, watch, watch_count = "NULL", 0, "NULL", "NULL", 0, "NULL", 0
         initial = "NULL"
         if record["status"] == "run" and record["action"] == "data_model":
@@ -469,7 +510,7 @@ class Emitter:
         return (
             f"{{{c_string(record['suite'])}, {c_string(record['name'])}, {action}, {status}, {c_string(record['reason'])}, "
             f"{'true' if record.get('strict', False) else 'false'}, {catalogs}, {catalog_count}, {steps}, {data_steps}, "
-            f"{step_count}, {initial}, {watch}, {watch_count}, {self.text(record.get('capabilities'))}}}"
+            f"{step_count}, {initial}, {watch}, {watch_count}, {self.text(record.get('expected'))}, {c_string(record.get('version'))}}}"
         )
 
 

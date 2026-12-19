@@ -205,10 +205,10 @@ member is a capability name of the table above with its value as a JSON number. 
 
 ## RAM
 
-`sizeof(Protocol)` is 689,304 bytes on x86-64 and 689,248 bytes on wasm32. The protocol's wasm module (`protocol_wasm32` in
-`budgets.json`) owns 783,342 bytes of static data: the `Protocol` struct, the glue's inbox and outbox buffers and the 3,008
-bytes of basic catalog tables. That is 259 KiB under the 1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB
-stack, 195 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
+`sizeof(Protocol)` is 689,592 bytes on x86-64 and 689,536 bytes on wasm32. The protocol's wasm module (`protocol_wasm32` in
+`budgets.json`) owns 788,430 bytes of static data: the `Protocol` struct, the glue's inbox and outbox buffers and the 3,012
+bytes of basic catalog tables. That is 254 KiB under the 1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB
+stack, 190 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
 (204 KiB, 32 KiB of it the window offset and declared length of every node), the component slots with their id arena
 (156 KiB) and the record outbox (128 KiB).
 

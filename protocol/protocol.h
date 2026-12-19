@@ -34,6 +34,13 @@ enum {
     protocol_walk_cap = protocol_depth_cap + 2
 };
 
+enum {
+    protocol_allow_orphans = 1,
+    protocol_allow_dangling = 2,
+    protocol_allow_missing_root = 4,
+    protocol_allow_all = protocol_allow_orphans | protocol_allow_dangling | protocol_allow_missing_root
+};
+
 typedef struct {
     bool strict;
     const ProtocolCatalog *const *catalogs;
@@ -238,6 +245,12 @@ typedef struct {
     bool send_data_model;
     bool flat_failed;
     bool has_window;
+    bool has_call;
+    bool answer;
+    bool deferred;
+    bool scan_payload;
+    bool scan_id;
+    ProtocolName call_id;
     ProtocolName surface_id;
     ProtocolName key;
     ProtocolComponent component;
@@ -280,8 +293,16 @@ typedef struct {
 } ProtocolWalk;
 
 typedef struct {
+    uint32_t mode;
+    uint32_t depth;
+    bool idle;
+} ProtocolBatch;
+
+typedef struct {
     bool strict;
     bool start_pending;
+    uint32_t allowed;
+    ProtocolBatch batch;
     uint32_t refused;
     uint32_t errors;
     JsonTokenizer tokenizer;

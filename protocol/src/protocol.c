@@ -29,6 +29,7 @@ ProtocolConfig protocol_config_default(void) {
 
 void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     protocol->strict = config->strict;
+    protocol->allowed = config->strict ? 0 : protocol_allow_all;
     protocol->start_pending = false;
     protocol->refused = 0;
     protocol->errors = 0;
@@ -67,6 +68,9 @@ static bool start_message(Protocol *protocol) {
 }
 
 static uint32_t begin_document(Protocol *protocol, const JsonEvent *event) {
+    if (batch_begin(protocol, event)) {
+        return 0;
+    }
     if (event->kind != json_event_object_begin) {
         return protocol_fail(protocol, records_code_validation_failed, "A message must be a JSON object");
     }
@@ -105,8 +109,6 @@ static uint32_t accept_value(Protocol *protocol, const JsonEvent *event) {
         return envelope_value(protocol, frame, event);
     case context_payload:
         return payload_value(protocol, frame, event);
-    case context_metadata:
-        return metadata_value(protocol, frame, event);
     default:
         return value_inner(protocol, frame, event);
     }
@@ -116,10 +118,6 @@ static uint32_t key_inner(Protocol *protocol, ProtocolFrame *frame, const Protoc
     switch (frame->context) {
     case context_data:
         return data_key(protocol, frame, key);
-    case context_metadata:
-        return metadata_key(protocol, frame, key);
-    case context_extensions:
-        return extensions_key(protocol, frame, key);
     case context_window:
         return window_key(protocol, frame, key);
     default:
@@ -162,18 +160,28 @@ static uint32_t tokenizer_code(uint32_t error) {
     return error == json_error_depth ? records_code_recursion_limit_exceeded : records_code_validation_failed;
 }
 
-static void finish_document(Protocol *protocol, const JsonEvent *event) {
+void finish_message(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     if (message->active && !message->failed) {
-        if (event->kind == json_event_end) {
-            commit_message(protocol);
-        } else {
-            uint32_t code = tokenizer_code(event->error);
-            bool depth = code == records_code_recursion_limit_exceeded;
-            protocol_fail(protocol, code, depth ? "JSON nesting exceeds the depth cap" : "Malformed JSON or a string over the string cap");
-        }
+        commit_message(protocol);
+    }
+    if (message->active && message->deferred) {
+        call_answer(protocol);
     }
     message->active = false;
+}
+
+static void finish_document(Protocol *protocol, const JsonEvent *event) {
+    ProtocolMessage *message = &protocol->message;
+    if (message->active && !message->failed && event->kind != json_event_end) {
+        uint32_t code = tokenizer_code(event->error);
+        bool depth = code == records_code_recursion_limit_exceeded;
+        protocol_fail(protocol, code, depth ? "JSON nesting exceeds the depth cap" : "Malformed JSON or a string over the string cap");
+    } else if (protocol->batch.mode != batch_none) {
+        message->active = message->active && message->deferred;
+    }
+    finish_message(protocol);
+    protocol->batch.mode = batch_none;
 }
 
 static void message_event(Protocol *protocol, const JsonEvent *event) {
@@ -189,14 +197,25 @@ static void message_event(Protocol *protocol, const JsonEvent *event) {
     }
 }
 
-static void handle_event(Protocol *protocol, const JsonEvent *event) {
+static void route_event(Protocol *protocol, const JsonEvent *event) {
     ProtocolMessage *message = &protocol->message;
+    if (message->active && !message->failed) {
+        message_event(protocol, event);
+    } else if (message->active && message->deferred) {
+        call_scan(protocol, event);
+    }
+}
+
+static void handle_event(Protocol *protocol, const JsonEvent *event) {
     if (event->kind == json_event_start) {
         protocol->start_pending = true;
     } else if (event->kind == json_event_end || event->kind == json_event_error) {
         finish_document(protocol, event);
-    } else if (message->active && !message->failed) {
-        message_event(protocol, event);
+    } else {
+        if (!batch_event(protocol, event)) {
+            route_event(protocol, event);
+        }
+        batch_after(protocol, event);
     }
 }
 

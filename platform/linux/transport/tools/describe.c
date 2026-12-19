@@ -9,7 +9,8 @@ enum { number_room = 32 };
 
 static const char *const kind_names[records_kind_count] = {"?",        "hello",   "commit",  "catalog", "create", "delete", "component",
                                                            "property", "children", "write",  "remove",  "action", "error",  "pointer",
-                                                           "key",      "text",    "viewport", "frame",  "preferences"};
+                                                           "key",      "text",    "viewport", "frame",  "preferences", "a11y",
+                                                           "call",     "result",  "metadata"};
 
 static void put_bytes(DescribeLine *line, const void *bytes, uint32_t length) {
     uint32_t room = describe_line_bytes - 1 - line->length;

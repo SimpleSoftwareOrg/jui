@@ -145,6 +145,9 @@ always carry the names.
 | `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
 | `preferences` (18) | I | `time`, `scheme` (`records_scheme_*`), `contrast`, `motion`, `text_scale` (percent) | the user's display preferences, at start and on every change (docs/theme.md) |
 | `a11y_action` (19) | I | `time`, `node`, `action` (`records_a11y_*`, [below](#accessibility-actions)), `argument` | a screen reader's action on an accessibility node (docs/web-driver.md) |
+| `function_call` (20) | P | `surface` (option), spans `call_id`, `program` | the agent's `callRendererFunction`: run the call `program` (a program whose last op is `call`; `@path` reads the data model of `surface`, or an empty model when `surface` is `RECORDS_NONE`) and answer with one `function_result` carrying the same `call_id` ([below](#renderer-function-calls)) |
+| `function_result` (21) | R | `code`, spans `call_id`, `value`, `message` | the answer to a `function_call`: `code` 0 and `value` the result as a constant program, or `code` a `records_code_*` (not 0) and `message` its text |
+| `surface_metadata` (22) | P | `surface`, span `metadata` | the `metadata` object of `createSurface` as a constant program; follows the `surface_create` before the `commit` |
 
 ### Accessibility actions
 
@@ -367,6 +370,38 @@ Table bytes (strings, names, types, properties, functions, locations, as `gen.py
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
 the names, kinds and enum values of that schema as data, not its text. `gen.py` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
 (TextField `readOnly` and `maxLength`, [catalogs/basic.md](catalogs/basic.md)); the hash stays the upstream file's.
+
+### Renderer function calls
+
+`callRendererFunction` is the one agent message that asks for an answer. The protocol checks the call against the catalogs
+(`catalogId` is required at the top level, the function must exist and allow the agent as caller, the arguments must fit its
+schema, nested calls as anywhere else) and against the surfaces (`surfaceId`, when given, must name an active surface). A call
+that passes becomes one `function_call` record and a `commit`; render runs it and sends one `function_result` back, and
+`protocol_receive` turns that into the wire answer:
+
+- `code` 0: `{"version":"1.0","rendererFunctionResponse":{"functionCallId":ID,"value":V}}`;
+- otherwise: `{"version":"1.0","rendererFunctionResponse":{"functionCallId":ID,"error":{"code":C,"message":M}}}`.
+
+A `function_result` with a code past `records_code_count`, a `call_id` over the id cap or a `value` that is not a constant
+program is refused (`refused` counts it, nothing is written). The protocol answers on its own, with no record, when it can
+decide: an unknown function, a function the agent may not call (`rendererOnly`), arguments that do not fit, an `@index` call
+or a `surfaceId` that names no active surface give `rendererFunctionResponse` with an `error`. A message that is malformed
+(no `functionCallId`, no `callFunction`, `callFunction` not an object or not a call, no `catalogId`) gives an `error`
+message correlated by `functionCallId` instead of `surfaceId` (`"surfaceId":""` when even the id is missing). In both forms
+catalog, schema and lookup failures carry `INVALID_FUNCTION_CALL`, a call past a depth cap `EXECUTION_ERROR`.
+
+### Batches and topology allowances
+
+Besides one message per JSON document, `protocol_feed` takes the two batch forms of A2UI v1.0: a JSON array of messages
+(`agent_to_renderer_list.json`) and an object whose only key is `messages` holding that array
+(`agent_to_renderer_list_wrapper.json`). Each element is one message with its own `commit` or its own error: a failed element
+is rolled back alone and the next element still runs. An element that is not an object fails with "A message must be a JSON
+object"; a `messages` value that is not an array fails with "messages must be an array of messages".
+
+`Protocol.allowed` relaxes the topology checks of strict mode, as a renderer's validation config does: the bits
+`protocol_allow_orphans` (a component no path from the root reaches), `protocol_allow_dangling` (a child reference to an id
+that does not exist) and `protocol_allow_missing_root` (a surface with components but no `root`). `protocol_open` sets none in
+strict mode and all of them in relaxed mode; the host may change the field between messages.
 
 ## Writing records
 
