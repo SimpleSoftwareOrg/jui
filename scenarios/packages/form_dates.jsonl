@@ -1,0 +1,52 @@
+{"scenario": {"title": "Calendar and DateRangePicker (#64): month title with paging arrows, weekday row from Monday, marked days, a range band; arrows, Home and End (week), PageUp and PageDown (month, with Shift a year) move the day across months and write `month`; Enter and taps choose; a range Calendar picks two days; a week Calendar shows the cursor's week; the picker refuses days outside min and max", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "variants": {"textScale.200": "#328: the root does not scroll, content past the viewport is unreachable"}}}
+{"viewport": [360, 1280]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-19", "shown": "2026-12", "from": "2026-12-24", "to": "2026-12-27", "open": false, "first": "2026-12-08", "last": "2026-12-11"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["day", "nights", "strip", "stay"]}, {"id": "day", "component": "Calendar", "value": {"@path": "/day"}, "month": {"@path": "/shown"}, "marked": ["2026-12-24", "2026-12-31"], "action": {"event": {"name": "day", "context": {"day": {"@path": "/day"}, "month": {"@path": "/shown"}}}}}, {"id": "nights", "component": "Calendar", "mode": "range", "value": {"@path": "/first"}, "rangeEnd": {"@path": "/last"}, "action": {"event": {"name": "nights", "context": {"first": {"@path": "/first"}, "last": {"@path": "/last"}}}}}, {"id": "strip", "component": "Calendar", "view": "week", "value": "2026-12-31"}, {"id": "stay", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "min": "2026-12-10", "max": "2027-01-20", "open": {"@path": "/open"}}]}}
+{"expect": {"golden": "december"}}
+{"tap": "day"}
+{"expect": {"data": {"/day": "2026-12-17"}, "actions": [{"name": "day", "context": {"day": "2026-12-17", "month": "2026-12"}}]}}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"expect": {"data": {"/day": "2026-12-18"}, "actions": [{"name": "day", "context": {"day": "2026-12-18", "month": "2026-12"}}]}}
+{"key": "End"}
+{"key": "Enter"}
+{"expect": {"data": {"/day": "2026-12-20"}, "actions": [{"name": "day", "context": {"day": "2026-12-20", "month": "2026-12"}}]}}
+{"key": "Home"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/shown": "2026-12"}, "actions": []}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/shown": "2027-01"}, "actions": [{"name": "day", "context": {"day": "2026-12-20", "month": "2027-01"}}]}}
+{"expect": {"golden": "january-cursor"}}
+{"key": "PageUp"}
+{"key": ["PageUp", "shift"]}
+{"key": "Enter"}
+{"expect": {"data": {"/day": "2025-12-04", "/shown": "2025-12"}, "actions": [{"name": "day", "context": {"day": "2026-12-20", "month": "2026-12"}}, {"name": "day", "context": {"day": "2026-12-20", "month": "2025-12"}}, {"name": "day", "context": {"day": "2025-12-04", "month": "2025-12"}}]}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"key": "ArrowDown"}
+{"expect": {"golden": "range-preview", "data": {"/first": "2026-12-08", "/last": "2026-12-08"}, "actions": []}}
+{"key": "Enter"}
+{"expect": {"data": {"/first": "2026-12-08", "/last": "2026-12-17"}, "actions": [{"name": "nights", "context": {"first": "2026-12-08", "last": "2026-12-17"}}]}}
+{"key": "Tab"}
+{"key": "ArrowDown"}
+{"expect": {"golden": "week-moved"}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"key": "PageUp"}
+{"key": "Enter"}
+{"expect": {"golden": "picker-refuses", "data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"key": "PageDown"}
+{"key": "ArrowLeft"}
+{"key": "Enter"}
+{"key": ["PageDown", "shift"]}
+{"key": "Enter"}
+{"expect": {"data": {"/open": true, "/from": "2026-12-23", "/to": "2026-12-23"}}}
+{"key": ["PageUp", "shift"]}
+{"key": "PageDown"}
+{"key": "Home"}
+{"key": "Enter"}
+{"expect": {"data": {"/open": false, "/from": "2026-12-23", "/to": "2027-01-18"}}}

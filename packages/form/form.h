@@ -32,6 +32,9 @@ uint32_t form_date_format(FormDate date, uint8_t *out);
 bool form_date_parse(const uint8_t *text, uint32_t length, FormDate *date);
 uint32_t form_days_in_month(uint32_t year, uint32_t month);
 uint32_t form_weekday(FormDate date);
+uint32_t form_serial(FormDate date);
+FormDate form_date_of(uint32_t serial);
+uint32_t form_months_moved(uint32_t serial, int32_t count);
 bool form_prefix_match(const uint8_t *text, uint32_t length, const uint8_t *query, uint32_t count);
 
 #endif
