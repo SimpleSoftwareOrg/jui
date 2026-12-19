@@ -189,6 +189,16 @@ jobs:
           .github/ci/setup.sh
           platform/linux/build.sh
           platform/linux/smoke.sh
+      - name: Budget numbers of jui-linux (platform/linux/budget.sh)
+        run: |
+          mkdir -p "$RUNNER_TEMP/budget"
+          platform/linux/budget.sh "$RUNNER_TEMP/render/linux/jui-linux" "$RUNNER_TEMP/budget/jui_linux.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: budget-jui-linux
+          path: ${{ runner.temp }}/budget/jui_linux.json
+          retention-days: 90
+          if-no-files-found: error
 
       - name: The Android surface sequence, 1,000 rounds of leave, come back and rotate, under validation (platform/android/vulkan/host.sh)
         env:
@@ -272,7 +282,7 @@ jobs:
           exit "$code"
 
   budget:
-    needs: [build, fonts]
+    needs: [build, fonts, vulkan]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
