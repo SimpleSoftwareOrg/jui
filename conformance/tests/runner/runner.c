@@ -192,27 +192,21 @@ static uint32_t run_capabilities_case(const ConformanceCase *test_case) {
     return outcome_pass;
 }
 
+typedef uint32_t (*CaseRunner)(const ConformanceCase *test_case);
+
+static const CaseRunner case_runners[] = {
+    [action_messages] = runner_message_case,     [action_data] = runner_data_case,       [action_capabilities] = run_capabilities_case,
+    [action_renderer_data_model] = runner_renderer_case, [action_rpc] = runner_rpc_case, [action_scaling] = runner_scaling_case,
+    [action_catalog] = runner_catalog_case,
+};
+
 static uint32_t run_case(const ConformanceCase *test_case) {
     if (test_case->status != case_run) {
         runner_say(test_case->reason != NULL ? test_case->reason : "");
         return test_case->status == case_skipped ? outcome_skipped : outcome_not_implemented;
     }
-    switch (test_case->action) {
-    case action_data:
-        return runner_data_case(test_case);
-    case action_capabilities:
-        return run_capabilities_case(test_case);
-    case action_renderer_data_model:
-        return runner_renderer_case(test_case);
-    case action_rpc:
-        return runner_rpc_case(test_case);
-    case action_scaling:
-        return runner_scaling_case(test_case);
-    case action_catalog:
-        return runner_catalog_case(test_case);
-    default:
-        return runner_message_case(test_case);
-    }
+    bool known = test_case->action < sizeof case_runners / sizeof case_runners[0] && case_runners[test_case->action] != NULL;
+    return known ? case_runners[test_case->action](test_case) : runner_message_case(test_case);
 }
 
 void runner_run(const ConformanceCase *test_case, ConformanceVerdict *verdict) {
