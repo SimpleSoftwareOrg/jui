@@ -104,11 +104,39 @@ byte rings such as JSON).
 `platform/linux/transport` ([transport.md](transport.md)) runs a `Protocol` on the window's own thread instead, fed from the
 agent's socket.
 
-**Fuzzing.** `records/tests/records_fuzz.c` (`c_fuzz`, seeds in `records/tests/corpus/`) walks every record the check accepts. It
-reads every span, every child entry and every program operand, and traps if a reference leaves its record or program. ASan
-catches any read outside the input. 2026-12-18: 40.5 million runs in 150 s (and 50.7 million on the format before);
-2026-12-19, with `action.digest`: 24.2 million runs in 90 s; no finding. In CI, `records_test` mutates every byte of a sample stream of 13 kinds to 7 values (7,672 walks)
-and `program_test` does the same for a program, in release and under ASan + UBSan.
+**Fuzzing.** Three `c_fuzz` targets, each built with ASan + UBSan as the gate builds them (`toolchains//:linux_fuzz`) and seeded
+from the `tests/corpus/` of its package:
+
+- `records/tests/records_fuzz.c` walks every record the check accepts. It reads every span, every child entry and every program
+  operand, and traps if a reference leaves its record or program. ASan catches any read outside the input.
+- `protocol/tests/protocol_fuzz.c` feeds the input to two protocols, whole and in random chunks of 1 to 97 bytes, and traps unless
+  both write the same records and the same JSON, every record checks and walks, and no feed stalls.
+- `conformance/tests/fold_fuzz.c` folds into the conformance model (`conformance/tests/model`), the reference fold of the records.
+  An input that starts with `{` or `[` goes through a protocol first, and the model must take every record the protocol writes,
+  as `conformance/run.sh` requires; any other input is a raw record stream, which the model checks record by record
+  (`records_check`) before it folds, as the core does.
+
+Findings: 2026-12-19 (#77), `[` then NUL gave "A message must be a JSON object" fed byte by byte and "Malformed JSON" fed whole. At
+the end of every chunk the tokenizer returns `json_event_none`, and an open batch took that for its next message; the same event
+cleared a deferred call's scan for `functionCallId`, so a chunk that ended right after that key lost the id of the answer.
+`handle_event` drops the event now (test `rpc/chunks_never_split_a_batch`, seeds `batch-nul.jsonl` and `deferred.jsonl`).
+Earlier runs: 2026-12-18, `records_fuzz` 40.5 million runs in 150 s; 2026-12-19, with `action.digest`, 24.2 million runs in 90 s.
+After the fix, 2026-12-19, 55 minutes each with 2 workers: `records_fuzz` 575 million runs (174,000 per s), `protocol_fuzz` 22.6
+million (6,800 per s), `fold_fuzz` 18.3 million (5,500 per s); no finding.
+
+In CI, `build linux` runs `.github/ci/fuzz.sh`: each target's run as the gate defines it (`gate/docs/fuzz.md`), a replay of every
+corpus file, then 200,000 runs at `-seed=1` (the merge tier) under a hang guard of 600 s. A crash, or a run cut short by the guard,
+fails the job, and the reproducer is the artifact `fuzz-reproducers`. The three take about 30 s on one machine. `records_test`
+also mutates every byte of a sample stream of 13 kinds to 7 values (7,672 walks), and `program_test` does the same for a program,
+in release and under ASan + UBSan.
+
+The long campaign (#77 is done after 24 h without a finding) runs on a workstation: `tools/records/fuzz.sh OUT SECONDS WORKERS`
+(BUCK2 names the Buck2 client) builds the three binaries and fuzzes them at once, each for SECONDS in libFuzzer's fork mode with
+WORKERS processes, inputs up to 16 KB, 2 GB of RSS and 10 s per input. For example `tools/records/fuzz.sh ../fuzz 86400 2`.
+OUT must be on a large disk: each target's grown corpus stays in `OUT/<target>/corpus`, and the next campaign resumes from it.
+Crashes go to `OUT/<target>/crashes`, and the first ten are minimised into `OUT/<target>/minimised`. The script prints runs, exec/s
+and crashes per target and exits 1 on any crash. A finding is fixed at its root; its minimised input joins the corpus of its
+target, where CI replays it, and a test named after the behaviour holds it.
 
 ## The handshake
 
