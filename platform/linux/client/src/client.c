@@ -74,7 +74,7 @@ static void tell_refusal(void) {
         return;
     }
     client.refusal_told = true;
-    fprintf(stderr, "jui: the core refused a record (kind %u, status %u); the agent gets an error\n", report.refused_kind, report.refused_status);
+    fprintf(stderr, "jui: core refused a record (kind %u, status %u), the agent gets an error\n", report.refused_kind, report.refused_status);
 }
 
 bool client_step(uint64_t now) {
