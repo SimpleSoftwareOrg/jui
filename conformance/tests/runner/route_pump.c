@@ -204,11 +204,23 @@ void route_feed(const char *message) {
     drain();
 }
 
+static void report_call(const JuiRouteError *error) {
+    VText message = {error->message, error->message_length};
+    VText ident = {error->ident, error->ident_length};
+    uint32_t before = route_state.error_count;
+    route_report(error->code < records_code_count ? records_code_names[error->code] : "", message);
+    if (route_state.error_count > before && ident.length > 0) {
+        VTree *tree = tree_of();
+        uint32_t node = vtree_add_text(tree, vtree_string, ident);
+        vtree_set_key(tree, node, vtree_cstring("functionCallId"));
+        vtree_put(tree, route_state.errors[before], node);
+    }
+}
+
 static void take_errors(void) {
     JuiRouteError error;
     while (jui_eval_route_error(&error)) {
-        VText message = {error.message, error.message_length};
-        route_report(error.code < records_code_count ? records_code_names[error.code] : "", message);
+        report_call(&error);
     }
 }
 

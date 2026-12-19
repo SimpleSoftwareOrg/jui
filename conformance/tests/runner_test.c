@@ -148,7 +148,7 @@ static ConformanceRpc agent_rpc(void) {
                           "\"callFunction\":{\"@call\":\"lookup\",\"catalogId\":\"basic\",\"args\":{\"sku\":\"A-1\"}}}}",
                           false, rpc_after_none, NULL,
                           "{\"version\":\"1.0\",\"agentFunctionResponse\":{\"functionCallId\":\"q1\",\"value\":{\"n\":2}}}", "{\"n\":2}",
-                          false};
+                          false, false};
     return rpc;
 }
 

@@ -165,6 +165,7 @@ typedef struct {
     const char *inbound;
     const char *result;
     bool late;
+    bool evaluate;
 } ConformanceRpc;
 
 typedef struct {
@@ -203,7 +204,7 @@ typedef struct {
 
 typedef struct {
     uint32_t kind;
-    uint32_t as;
+    uint32_t role;
     const char *message;
     uint32_t probe_count;
     const char *const *keys;

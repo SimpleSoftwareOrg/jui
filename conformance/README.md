@@ -37,7 +37,7 @@ its own (`runner_refused_values`). `parse_expression_template` compiles the inpu
 
 ## Count
 
-At a2ui `1dec625a` (`a2ui.version`): 629 pass, 1 fail (baseline), 121 not implemented, 131 other, of 882 cases.
+At a2ui `1dec625a` (`a2ui.version`): 634 pass, 1 fail (baseline), 116 not implemented, 131 other, of 882 cases.
 
 ## What each suite needs
 
@@ -56,7 +56,7 @@ At a2ui `1dec625a` (`a2ui.version`): 629 pass, 1 fail (baseline), 121 not implem
 | validation_result | evaluating `@checks` rules: `ValidationResult` objects, severities, order, reactive recovery | core (`core/expr`, `core/engine`) | not implemented |
 | multi_catalog `select_catalog` | which catalog a component or call resolves to (an SDK surface model's `supportedCatalogIds`) | protocol | not implemented: maps onto `@catalogId` in messages once the runner reads a component's resolved catalog |
 | message_processor_scaling | time per message as a surface grows | protocol | not implemented: the root of each payload names 800 or 4000 children, one property value past the declared `valueOps` cap of 256 ops ([limits.md](../docs/limits.md)); the runner judges such cases by counted work, not wall time (`tests/runner/scaling.c`: bytes fed, feed calls, and record and JSON bytes out, so the result is the same on every machine) |
-| rpc_functions | `callRendererFunction` answers | protocol, core | 23 pass; 15 need evaluation of arguments, bindings or actions (core) or a transport (timeouts, listener) |
+| rpc_functions | `callRendererFunction` answers and `callAgentFunction` from bindings | protocol, core (`core/eval`) | 28 pass. A call to the harness's `echoArgs` and `agentSecret` is evaluated by the runner against the surface's data model (`tests/runner/rpc.c`). A `uiBindingScenario` runs through the route harness (agent_function_routing). 10 not implemented: `renderTemplate` parses its argument as a template only when it runs (4), timeouts and a missing listener are a transport's (3), a check's ValidationResult (1), the value an action's functionCall returns (2) |
 | agent_function_routing | routing calls to the agent from bindings, checks and actions: the runner (`tests/runner/route*.c`) evaluates each probe with `jui_eval_route` (`core/eval`), sends the `agent_call` records through the protocol, answers from the case's steps and judges the `callAgentFunction` lines, the errors, the values and the dispatched actions | protocol, core (`core/eval`) | 34 pass. 7 not implemented: 5 refused when the message arrives (`VALIDATION_FAILED` for a system function, an `agentOnly` call, or arguments that fail a declared schema), where the specification routes and refuses later; schema defaults the tables do not keep; a malformed event context value. 2 skipped: a non-JSON argument (JSON has no NaN) and one case for another version |
 | accessibility | `@accessibility` in the records ([records.md](../docs/records.md#accessibility-attributes)), folded back into each component's `@accessibility` by the model; the runner compares each attribute of `assertions.accessibilityTree` with it, a binding read from the surface's data model | protocol | 5 pass; 2 not implemented: a label inferred from visible text and the role and state mapping are core/a11y's. The `axeCore` rules need a rendered DOM (render and web lanes): not judged |
 | actions, node_resolution, adapter_conformance | node trees, action dispatch, a UI framework adapter's rendered views | core, render | not implemented |

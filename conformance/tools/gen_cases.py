@@ -72,15 +72,18 @@ DATA_SURFACE = "data-model"
 RPC_VALUES = {"playMedia": {"playing": True, "timestamp": 0}, "openExternalUrl": {"opened": True}, "syncState": None,
               "agentSecret": "AGENT_OK", "secretRendererOnly": "SECRET"}
 RPC_FAILURES = {"failingFunction": "An error occurred during function execution."}
+RPC_DOUBLES = {"echoArgs", "agentSecret"}
 RPC_TEMPLATES = {"renderTemplate": "renderTemplate parses its string argument as a formatString template only when it runs, so the "
                                      "nested ${...} calls are checked during function evaluation (core lane)"}
 RPC_REASONS = {
     "timeoutMs": "the specification defines no timeout for callAgentFunction; the protocol keeps a call pending until an answer, "
                  "a deleteSurface or a close",
     "outboundListener": "NO_LISTENER is a transport condition: the protocol always writes callAgentFunction to its JSON outbox",
-    "uiBindingScenario": "a bound FunctionCall is evaluated by the core, which then sends agent_call records (core lane)",
-    "uiActionFallbackScenario": "an action pipeline is evaluated by the core, which then sends agent_call records (core lane)",
+    "uiActionFallbackScenario": "the runner's route harness judges an action's calls and errors, not the value its functionCall "
+                                "returns or the effects of the harness's own local functions",
 }
+RPC_CHECK = ("a check's ValidationResult (valid, message, severity) after an agent error is validation_result's work, which the "
+             "runner does not judge yet")
 NOT_IMPLEMENTED_ACTIONS = {
     "select_catalog": "select_catalog asks an SDK surface model (defaultCatalogId, supportedCatalogIds) which catalog a component "
                       "or call resolves to; JUI resolves the same with @catalogId and catalogId in messages, and the runner does "
@@ -488,6 +491,20 @@ def computed(value):
     return "@path" in text or "@call" in text or "${" in text
 
 
+def called_names(value):
+    names, stack = set(), [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, dict):
+            names |= {item["@call"]} if isinstance(item.get("@call"), str) else set()
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, str) and "${" in item:
+            names.add("${")
+    return names
+
+
 def rpc_primary(case, message, outbound):
     args = case["args"]
     call = ((message or {}).get("callRendererFunction") or {}).get("callFunction") or {}
@@ -540,10 +557,11 @@ def rpc_inbound(case, message):
                           "function_call_id": body.get("functionCallId")}}, None
     if response is None:
         return {"error": None}, None
-    if computed(call.get("args")) or name not in RPC_VALUES and name not in RPC_FAILURES:
+    evaluate = called_names(call) <= RPC_DOUBLES
+    if not evaluate and (computed(call.get("args")) or name not in RPC_VALUES and name not in RPC_FAILURES):
         return None, "the answer needs function evaluation of the call's arguments (core lane)"
     return {"rpc": {"message": to_json(message), "mock": value_ops(RPC_VALUES.get(name), []) if name in RPC_VALUES else [],
-                    "mock_error": RPC_FAILURES.get(name), "response": to_json(response)}}, None
+                    "mock_error": RPC_FAILURES.get(name), "response": to_json(response), "evaluate": evaluate}}, None
 
 
 def rpc_outbound(case, outbound, primary):
@@ -561,8 +579,38 @@ def rpc_outbound(case, outbound, primary):
                     "result": to_json((case.get("expect") or {}).get("result")), "late": late is not None}}
 
 
+def rpc_binding_value(scenario):
+    component = scenario.get("component")
+    observe = scenario.get("observe") or {"componentId": (component or {}).get("id"), "property": "text"}
+    for item in scenario.get("components") or [component]:
+        if item.get("id") == observe["componentId"]:
+            return item.get(observe["property"])
+    return None
+
+
+def rpc_binding_case(case, record, catalogs):
+    scenario = case["args"]["uiBindingScenario"]
+    expect = case.get("expect") or {}
+    if "validationResult" in expect:
+        record.update(status="notimpl", reason=RPC_CHECK)
+        return record
+    outbound = expect["outboundCall"]["callAgentFunction"]["callFunction"]
+    answer = {"value": scenario["inboundResponseValue"]} if "inboundResponseValue" in scenario else {"error": scenario["inboundResponseError"]}
+    respond = {"respond": {"call": 0, **answer}, "expectValues": [expect.get("resolvedValue")]}
+    if "surfaceError" in expect:
+        respond["expectErrors"] = [expect["surfaceError"]]
+    routed = {"name": case["name"], "catalogs": [{"catalogId": scenario["catalogId"], "localFunctions": []}],
+              "surface": {"catalogId": scenario["catalogId"]},
+              "steps": [{"evaluate": rpc_binding_value(scenario), "expectOutbound": [outbound],
+                         "expectValues": [expect.get("initialValue")]}, respond]}
+    record["action"] = "route_agent_function"
+    return build_route_case(routed, record, catalogs)
+
+
 def build_rpc_case(case, record, catalogs):
     args = case.get("args") or {}
+    if "uiBindingScenario" in args:
+        return rpc_binding_case(case, record, catalogs)
     reasons = [RPC_REASONS[key] for key in RPC_REASONS if key in args or key in (args.get("outboundCall") or {})]
     if reasons:
         record.update(status="notimpl", reason=reasons[0])
@@ -1007,7 +1055,8 @@ def route_step(step, first, surface_catalog):
     built = {"kind": "route_evaluate", "as": ROUTE_AS[step.get("as")], "message": None, "count": 0, "keys": [], "has_message": False,
              "name": None, "call": 0, "answer": None, "outbound": route_outbound(step, surface_catalog),
              "any_order": bool(step.get("outboundInAnyOrder")),
-             "errors": to_json([{key: item[key] for key in ("code", "message") if key in item} for item in step["expectErrors"]])
+             "errors": to_json([{key: item[key] for key in ("code", "message", "functionCallId") if key in item}
+                                for item in step["expectErrors"]])
              if "expectErrors" in step else None,
              "values": to_json(step["expectValues"]) if "expectValues" in step else None,
              "actions": to_json(step["expectActions"]) if "expectActions" in step else None}
@@ -1260,7 +1309,8 @@ class Emitter:
             f"static const ConformanceRpc {name} = {{{self.text(rpc.get('message'))}, {mock}, {self.text(rpc.get('mock_error'))}, "
             f"{self.text(rpc.get('response'))}, {self.text(rpc.get('call_id'))}, {call}, {self.text(rpc.get('outbound'))}, "
             f"{'true' if rpc.get('second') else 'false'}, {rpc.get('after', 'rpc_after_none')}, {self.text(rpc.get('cancel'))}, "
-            f"{self.text(rpc.get('inbound'))}, {self.text(rpc.get('result'))}, {'true' if rpc.get('late') else 'false'}}};"
+            f"{self.text(rpc.get('inbound'))}, {self.text(rpc.get('result'))}, {'true' if rpc.get('late') else 'false'}, "
+            f"{'true' if rpc.get('evaluate') else 'false'}}};"
         )
         return "&" + name
 

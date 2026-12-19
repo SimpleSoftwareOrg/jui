@@ -58,10 +58,10 @@ static uint32_t respond(const ConformanceRouteStep *step) {
 
 static void evaluate_step(const ConformanceRouteStep *step, uint32_t first) {
     route_feed(step->message);
-    if (step->as == route_as_binding || step->as == route_as_check) {
-        route_add_binding(first, step->as == route_as_check);
+    if (step->role == route_as_binding || step->role == route_as_check) {
+        route_add_binding(first, step->role == route_as_check);
     } else {
-        route_start_pipeline(step, first, step->as == route_as_event);
+        route_start_pipeline(step, first, step->role == route_as_event);
     }
 }
 
@@ -117,13 +117,25 @@ static bool same_code(VText actual, VText expected) {
     return vtree_same_text(actual, expected) || catalog;
 }
 
+static bool same_call(uint32_t actual, uint32_t wanted) {
+    VTree *tree = tree_of();
+    uint32_t expected = vtree_member(tree, wanted, vtree_cstring("functionCallId"));
+    if (expected == 0) {
+        return true;
+    }
+    VText ident = vtree_text(tree, vtree_member(tree, actual, vtree_cstring("functionCallId")));
+    bool outbound = vtree_same_text(vtree_text(tree, expected), vtree_cstring("$outboundCallId"));
+    VText first = route_state.id_count > 0 ? vtree_text(tree, route_state.ids[0]) : vtree_cstring("");
+    return vtree_same_text(ident, outbound ? first : vtree_text(tree, expected));
+}
+
 static bool error_matches(uint32_t actual, uint32_t wanted) {
     VTree *tree = tree_of();
     VText code = vtree_text(tree, vtree_member(tree, actual, vtree_cstring("code")));
     VText message = vtree_text(tree, vtree_member(tree, actual, vtree_cstring("message")));
     uint32_t expected_message = vtree_member(tree, wanted, vtree_cstring("message"));
     VText expected_code = vtree_text(tree, vtree_member(tree, wanted, vtree_cstring("code")));
-    if (!same_code(code, expected_code)) {
+    if (!same_code(code, expected_code) || !same_call(actual, wanted)) {
         return false;
     }
     if (expected_message == 0) {

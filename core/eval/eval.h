@@ -41,9 +41,9 @@ typedef struct {
 typedef struct {
     uint32_t code;
     uint32_t surface;
-    uint32_t id_length;
+    uint32_t ident_length;
     uint32_t message_length;
-    uint8_t id[jui_route_id_bytes];
+    uint8_t ident[jui_route_id_bytes];
     uint8_t message[jui_route_message_bytes];
 } JuiRouteError;
 

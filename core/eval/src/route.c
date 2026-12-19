@@ -343,9 +343,9 @@ static void report(uint32_t code, const RouteEntry *entry, JuiBytes ident, JuiBy
     JuiRouteError *error = &errors[error_used];
     error->code = code;
     error->surface = entry->surface;
-    error->id_length = ident.length < jui_route_id_bytes ? ident.length : jui_route_id_bytes;
+    error->ident_length = ident.length < jui_route_id_bytes ? ident.length : jui_route_id_bytes;
     error->message_length = message.length < jui_route_message_bytes ? message.length : jui_route_message_bytes;
-    memcpy(error->id, ident.bytes, error->id_length);
+    memcpy(error->ident, ident.bytes, error->ident_length);
     if (error->message_length > 0) {
         memcpy(error->message, message.bytes, error->message_length);
     }

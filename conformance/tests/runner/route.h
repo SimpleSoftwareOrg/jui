@@ -72,5 +72,6 @@ void route_start_pipeline(const ConformanceRouteStep *step, uint32_t first, bool
 void route_add_binding(uint32_t probe, bool check);
 void route_drop_pipelines(void);
 const JuiData *runner_shadow_data(void);
+const RecordsFunctionCall *runner_shadow_call(void);
 
 #endif
