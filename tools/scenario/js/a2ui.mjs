@@ -79,7 +79,8 @@ export class Compiler {
     let slot = this.ids.catalog(catalogId);
     if (slot === undefined) {
       slot = this.ids.addCatalog(catalogId);
-      this.emit('catalog', { catalog: slot, type_count: 0, catalog_hash: 0, catalog_id: catalogId });
+      const model = this.models().get(catalogId);
+      this.emit('catalog', { catalog: slot, type_count: model ? model.types.size : 0, catalog_hash: model ? model.hash : 0, catalog_id: catalogId });
     }
     return slot;
   }
@@ -109,14 +110,30 @@ export class Compiler {
     const keys = Object.keys(definition).filter((key) => !reserved.has(key));
     const catalogId = definition['@catalogId'];
     const catalog = catalogId ? this.catalogSlot(catalogId) : this.surfaceCatalog.get(surfaceId);
+    const type = this.typeOf(catalog, definition.component);
     this.emit('component', {
-      surface, component: slot, catalog, type: NONE, property_count: keys.length, flags: 0,
+      surface, component: slot, catalog, type: type ? type.kind : NONE, property_count: keys.length, flags: 0,
       component_id: definition.id, type_name: definition.component,
     });
     for (const key of keys) {
-      if (childKeys.has(key)) this.children(surfaceId, surface, slot, key, definition[key]);
-      else this.property(surface, slot, key, definition[key]);
+      if ((type ? type.children : childKeys).has(key)) this.children(surfaceId, surface, slot, key, definition[key]);
+      else this.property(surface, slot, key, this.slotValue(type, key, definition[key]));
     }
+  }
+
+  models() {
+    return this.table.catalogs ?? new Map();
+  }
+
+  typeOf(catalog, name) {
+    const catalogId = [...this.ids.catalogs].find(([, slot]) => slot === catalog)?.[0];
+    return this.models().get(catalogId)?.types.get(name);
+  }
+
+  slotValue(type, key, value) {
+    const property = type?.slots.get(key);
+    const index = property && typeof value === 'string' ? property.values.indexOf(value) : -1;
+    return { key: property ? property.slot : NONE, value: index >= 0 ? index + 1 : value };
   }
 
   children(surfaceId, surface, slot, key, value) {
@@ -131,8 +148,9 @@ export class Compiler {
     this.emit('children', { ...base, template, count: 0, path: value.path });
   }
 
-  property(surface, slot, key, value) {
-    const base = { surface, component: slot, key: NONE, flags: 0, key_name: key };
+  property(surface, slot, key, keyed) {
+    const { value } = keyed;
+    const base = { surface, component: slot, key: keyed.key, flags: 0, key_name: key };
     const values = this.table.enums;
     if (key === 'action') {
       this.emit('property', { ...base, value: values.value_program, flags: values.property_action, text: this.program(actionValue(value)) });

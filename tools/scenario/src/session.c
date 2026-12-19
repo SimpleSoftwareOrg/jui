@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "packages.h"
 #include "core/replay/replay.h"
 #include "core/host/host.h"
 #include "core/snapshot/snapshot.h"
@@ -42,6 +43,7 @@ JuiApplyStatus session_apply(JuiBytes record) {
 }
 
 void session_frame(void) {
+    packages_load(&engine);
     jui_snapshot_frame(&engine, &replay);
 }
 
@@ -121,6 +123,7 @@ static bool replay_entry(JuiBytes steps, const JuiReplayEntry *entry, uint32_t *
     }
     JuiReplayFrame frame;
     memcpy(&frame, entry->bytes.bytes, sizeof frame);
+    packages_load(&twin);
     jui_engine_frame(&twin);
     *frames += 1;
     if (twin.frame.digest != frame.digest) {

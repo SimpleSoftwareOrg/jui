@@ -27,6 +27,12 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"tap": "componentId"}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as laid out now; `item` picks one instance of a template |
 | `{"expect": {...}}` | a check: draws a frame, then compares (below) |
 
+A component may name its catalog with `"@catalogId"`. For a catalog under `catalogs/`, the compiler reads the model
+(`tools/packages/catalog.sh json`): the `catalog` record carries its hash and type count, and the component carries its type index. Each
+property carries its slot, an enumeration string is sent as its index plus one, and `Child`/`ChildList` properties become children
+records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav so far);
+`scenarios/packages/` holds their scenarios.
+
 Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record. Keys: `Enter`,
 `Escape`, `Backspace`, `Tab`, `Space`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`,
 `ArrowDown`, the letters and the digits; they become USB HID usages as the records format says ([records.md](records.md)).
