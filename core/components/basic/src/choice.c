@@ -4,10 +4,7 @@ enum {
     choice_width = 240,
     cursor_none = 0,
     cursor_mask = 0xFF,
-    query_shift = 8,
-    query_cap = 3,
-    byte_bits = 8,
-    byte_mask = 0xFF,
+    query_cap = 32,
     label_scan = 256,
     printable_first = 0x21,
     printable_last = 0x7E
@@ -17,20 +14,19 @@ static uint32_t cursor_of(SdkNode node) {
     return sdk_state(node) & cursor_mask;
 }
 
-static uint32_t query_of(SdkNode node) {
-    return sdk_state(node) >> query_shift;
-}
-
 static void set_cursor(SdkNode node, uint32_t cursor) {
-    sdk_set_state(node, query_of(node) << query_shift | (cursor & cursor_mask));
+    sdk_set_state(node, cursor & cursor_mask);
 }
 
-static uint32_t query_length(uint32_t query) {
-    uint32_t length = 0;
-    while (length < query_cap && (query >> length * byte_bits & byte_mask) != 0) {
-        length++;
+static uint32_t query_length(SdkNode node) {
+    return sdk_text_length(node, sdk_ref_local);
+}
+
+static void copy_query(SdkNode node, uint32_t count) {
+    sdk_scratch_clear();
+    for (uint32_t i = 0; i < count; i++) {
+        (void)sdk_scratch_put(sdk_text_byte(node, sdk_ref_local, i));
     }
-    return length;
 }
 
 static uint32_t folded(uint32_t byte) {
@@ -54,10 +50,10 @@ static uint32_t option_label(uint32_t index) {
     return sdk_option(jui_basic_choice_options, index, sdk_option_label);
 }
 
-static bool starts_at(SdkNode node, uint32_t label, uint32_t start, uint32_t query) {
-    for (uint32_t i = 0; i < query_length(query); i++) {
+static bool starts_at(SdkNode node, uint32_t label, uint32_t start) {
+    for (uint32_t i = 0; i < query_length(node); i++) {
         uint32_t byte = sdk_text_byte(node, label, start + i);
-        if (byte == sdk_byte_end || folded(byte) != (query >> i * byte_bits & byte_mask)) {
+        if (byte == sdk_byte_end || folded(byte) != sdk_text_byte(node, sdk_ref_local, i)) {
             return false;
         }
     }
@@ -65,13 +61,12 @@ static bool starts_at(SdkNode node, uint32_t label, uint32_t start, uint32_t que
 }
 
 static bool shown(SdkNode node, uint32_t index) {
-    uint32_t query = query_of(node);
-    if (!filtering(node) || query == 0) {
+    if (!filtering(node) || query_length(node) == 0) {
         return true;
     }
     uint32_t label = option_label(index);
     for (uint32_t start = 0; start < label_scan && sdk_text_byte(node, label, start) != sdk_byte_end; start++) {
-        if (starts_at(node, label, start, query)) {
+        if (starts_at(node, label, start)) {
             return true;
         }
     }
@@ -177,13 +172,8 @@ static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {
     uint32_t height = sdk_token(sdk_token_control_height);
     SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + label_height(node));
     sdk_rect(corner, sdk_size(width, height), sdk_box_field);
-    uint32_t query = query_of(node);
-    sdk_scratch_clear();
-    for (uint32_t i = 0; i < query_length(query); i++) {
-        (void)sdk_scratch_put(query >> i * byte_bits & byte_mask);
-    }
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
-    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(corner) + sdk_token(sdk_token_control_padding), top), sdk_style_body);
+    sdk_text_draw(node, sdk_ref_local, sdk_point(sdk_left(corner) + sdk_token(sdk_token_control_padding), top), sdk_style_body);
 }
 
 void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -263,23 +253,25 @@ static uint32_t moved(SdkNode node, uint32_t key) {
 }
 
 static uint32_t typed(SdkNode node, uint32_t code) {
-    uint32_t query = query_of(node);
-    uint32_t length = query_length(query);
+    uint32_t length = query_length(node);
     if (!filtering(node) || code < printable_first || code > printable_last || length >= query_cap) {
         return 0;
     }
-    sdk_set_state(node, (query | folded(code) << length * byte_bits) << query_shift);
+    copy_query(node, length);
+    (void)sdk_scratch_put(folded(code));
+    sdk_write_text(node, sdk_ref_local, sdk_ref_scratch);
+    set_cursor(node, cursor_none);
     return 1;
 }
 
 static uint32_t erased(SdkNode node) {
-    uint32_t query = query_of(node);
-    uint32_t length = query_length(query);
+    uint32_t length = query_length(node);
     if (!filtering(node) || length == 0) {
         return 0;
     }
-    uint32_t kept = query & ~((uint32_t)byte_mask << (length - 1) * byte_bits);
-    sdk_set_state(node, kept << query_shift);
+    copy_query(node, length - 1);
+    sdk_write_text(node, sdk_ref_local, sdk_ref_scratch);
+    set_cursor(node, cursor_none);
     return 1;
 }
 
