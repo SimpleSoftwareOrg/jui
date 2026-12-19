@@ -68,9 +68,8 @@ opener, a press on the scrim, a bottom Sheet), `overlay_menu.jsonl` (open from t
 `overlay_context.jsonl` (long press, choose, Escape) and `overlay_toast.jsonl` (expires on frame ticks). The scenario format has no
 right button and no F10 or menu key yet, so the right press and Shift+F10 are covered by the core's tests only.
 
-`catalogs/overlay/scenarios/overlay_cap.jsonl` (the overlay cap, #43) waits for the core: nine toasts open at once should close the
-oldest (`sdk_event_dismiss` 1) and keep eight, but today the ninth `sdk_overlay` call of a frame is refused (`frame.refused`, which
-fails every check) before the engine's eviction (`core/engine/src/overlay.c`) can see it.
+`scenarios/packages/overlay_cap.jsonl` (the overlay cap, #43; turned on by core #310): nine toasts open at once; the oldest gets
+`sdk_event_dismiss` 1 and closes, and eight stay.
 
 ## Keyboard reach (#44)
 
@@ -82,7 +81,5 @@ fails every check) before the engine's eviction (`core/engine/src/overlay.c`) ca
 - Tab stays inside an open Dialog.
 - The Toast is a Tab stop, and Enter runs its action.
 
-Gaps it shows:
-
-- When a ContextMenu closes, the focus does not go back to its target.
-- The Popover and Menu anchors draw no focus ring.
+The ContextMenu gives the focus back to its target when it closes (`overlay_context_keys.jsonl`), and the Popover and Menu anchors
+draw the focus ring under keyboard focus.
