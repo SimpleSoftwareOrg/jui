@@ -10,7 +10,7 @@ struct render_area paint_area(const JuiRect *rect, int32_t scale) {
 }
 
 static void clip_to(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    if (draw->clip == 0 || draw->clip > frame->clip_count || draw->clip > jui_clip_cap) {
+    if (draw->clip == 0 || draw->clip > frame->clip_count || draw->clip > jui_clip_cap || (draw->clip & jui_clip_layer) != 0) {
         render_list_clip(target->canvas.list, NULL);
         return;
     }
@@ -47,13 +47,20 @@ static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, c
     if (draw->kind == jui_draw_icon) {
         return paint_icon(target, draw);
     }
+    if (draw->kind > jui_draw_icon) {
+        paint_shape(target, frame, draw);
+        return 0;
+    }
     return draw->kind == jui_draw_text ? paint_text(target, frame, draw) : 0;
 }
 
 uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame) {
     uint32_t missing = 0;
-    for (uint32_t index = 0; index < frame->draw_count && index < jui_draw_cap; index++) {
-        missing += paint_draw(target, frame, &frame->draws[index]);
+    for (uint32_t layer = 0; layer <= jui_clip_layer; layer += jui_clip_layer) {
+        for (uint32_t index = 0; index < frame->draw_count && index < jui_draw_cap; index++) {
+            const JuiDraw *draw = &frame->draws[index];
+            missing += (draw->clip & jui_clip_layer) == layer ? paint_draw(target, frame, draw) : 0;
+        }
     }
     render_list_clip(target->canvas.list, NULL);
     return missing;

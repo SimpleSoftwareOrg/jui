@@ -1,0 +1,132 @@
+#include "ctest/ctest.h"
+#include "kit.h"
+
+enum {
+    slot_root,
+    slot_plot,
+    plot_catalog = 1,
+    plot_hash = 0x5eed1234,
+    plot_width = 120,
+    plot_height = 40,
+    quarter = sdk_path_unit,
+    blue = 0x1677ffffu,
+    pen = 6 | sdk_cap_round << sdk_pen_cap_shift | sdk_join_round << sdk_pen_join_shift
+};
+
+static JuiEngine engine;
+static uint32_t extra_points;
+static bool layered;
+
+static SdkSize plot_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(plot_width, plot_height) : 0;
+}
+
+static uint32_t line_from(SdkPoint point) {
+    uint32_t left = sdk_left(point) * quarter;
+    uint32_t top = sdk_top(point) * quarter;
+    uint32_t first = sdk_path_point(sdk_point(left, top + plot_height * quarter));
+    sdk_path_point(sdk_point(left + plot_width * quarter / 2, top));
+    sdk_path_point(sdk_point(left + plot_width * quarter, top + plot_height * quarter / 2));
+    return first;
+}
+
+static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_clip(node, point, size);
+    uint32_t first = line_from(point);
+    sdk_stroke(first, 3, blue, pen);
+    sdk_area(first, 3, (sdk_top(point) + plot_height) * quarter | 0u << sdk_area_fade_shift, blue);
+    sdk_fill(first, 3, blue);
+    sdk_arc(sdk_point(sdk_left(point) * quarter, sdk_top(point) * quarter), sdk_point(80, 40), sdk_point(0, sdk_turn_whole / 4), blue);
+    sdk_stroke(first, 4, blue, pen);
+    sdk_stroke(sdk_path_none, 2, blue, pen);
+    for (uint32_t index = 0; index < extra_points; index++) {
+        sdk_path_point(point);
+    }
+    if (layered) {
+        sdk_layer(node);
+        sdk_rect(point, size, sdk_box_card);
+    }
+}
+
+static const SdkComponent plot_components[] = {{0, plot_measure, plot_paint, 0}};
+static const SdkPackage plot = {sdk_abi_hash, plot_hash, 1, plot_components};
+
+static void screen(uint32_t points, bool layer) {
+    static const uint32_t root[] = {slot_plot};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    kit_catalog(&engine, plot_catalog, "https://example.org/plot.json", plot_hash);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, root, 1);
+    kit_typed(&engine, slot_plot, plot_catalog, 0);
+    jui_engine_register(&engine, &plot);
+    extra_points = points;
+    layered = layer;
+    jui_engine_frame(&engine);
+}
+
+static const JuiDraw *draw_of(uint32_t kind, uint32_t nth) {
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        if (engine.frame.draws[index].kind == kind && nth-- == 0) {
+            return &engine.frame.draws[index];
+        }
+    }
+    return 0;
+}
+
+static void shapes_are_drawn_from_the_point_pool(ctest_t *test) {
+    screen(0, false);
+    CHECK_EQ_U64(test, engine.frame.point_count, 3);
+    const JuiDraw *stroke = draw_of(jui_draw_stroke, 0);
+    CHECK(test, stroke != 0);
+    CHECK_EQ_U64(test, stroke->text_offset, 0);
+    CHECK_EQ_U64(test, stroke->text_length, 3);
+    CHECK_EQ_U64(test, stroke->size, pen);
+    CHECK_EQ_U64(test, stroke->style, blue);
+    CHECK(test, draw_of(jui_draw_area, 0) != 0);
+    CHECK(test, draw_of(jui_draw_fill, 0) != 0);
+}
+
+static void an_arc_keeps_its_centre_radii_and_turns(ctest_t *test) {
+    screen(0, false);
+    const JuiDraw *arc = draw_of(jui_draw_arc, 0);
+    CHECK(test, arc != 0);
+    CHECK_EQ_U64(test, arc->size, sdk_point(80, 40));
+    CHECK_EQ_U64(test, arc->text_offset, sdk_point(0, sdk_turn_whole / 4));
+}
+
+static void paths_past_the_pool_are_skipped(ctest_t *test) {
+    screen(0, false);
+    CHECK(test, draw_of(jui_draw_stroke, 1) == 0);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+}
+
+static void a_full_pool_refuses_points(ctest_t *test) {
+    screen(jui_point_cap, false);
+    CHECK_EQ_U64(test, engine.frame.point_count, jui_point_cap);
+    CHECK_EQ_U64(test, engine.frame.refused, 3);
+}
+
+static void points_change_the_digest(ctest_t *test) {
+    screen(0, false);
+    uint64_t plain = jui_frame_digest(&engine.frame);
+    screen(1, false);
+    CHECK(test, jui_frame_digest(&engine.frame) != plain);
+}
+
+static void a_layer_lifts_the_rest_of_the_paint(ctest_t *test) {
+    screen(0, true);
+    const JuiDraw *card = draw_of(jui_draw_rect, 0);
+    CHECK(test, card != 0 && card->style == sdk_box_card && card->clip == jui_clip_layer);
+    const JuiDraw *stroke = draw_of(jui_draw_stroke, 0);
+    CHECK(test, stroke != 0 && (stroke->clip & jui_clip_layer) == 0);
+}
+
+CTEST_SUITE("engine_shapes",
+            { "shapes_are_drawn_from_the_point_pool", shapes_are_drawn_from_the_point_pool },
+            { "an_arc_keeps_its_centre_radii_and_turns", an_arc_keeps_its_centre_radii_and_turns },
+            { "paths_past_the_pool_are_skipped", paths_past_the_pool_are_skipped },
+            { "a_full_pool_refuses_points", a_full_pool_refuses_points },
+            { "points_change_the_digest", points_change_the_digest },
+            { "a_layer_lifts_the_rest_of_the_paint", a_layer_lifts_the_rest_of_the_paint })

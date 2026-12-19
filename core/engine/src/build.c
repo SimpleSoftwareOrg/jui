@@ -113,6 +113,7 @@ static void expand(JuiEngine *engine, uint32_t node) {
 static void reset_frame(JuiFrame *frame) {
     frame->nodes = 0;
     frame->draw_count = 0;
+    frame->point_count = 0;
     frame->text_used = 0;
     frame->clip_count = 0;
     frame->target_count = 0;

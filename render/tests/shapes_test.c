@@ -21,7 +21,7 @@ static struct render_point spot(int32_t left, int32_t top) {
 static void a_polyline_is_one_segment_per_edge_with_joints(ctest_t *test) {
     struct render_list list = fresh_list(64);
     const struct render_point points[] = {spot(10, 10), spot(50, 10), spot(50, 50)};
-    struct render_path path = {points, 3, false};
+    struct render_path path = {points, 3, false, NULL, {0, 0}};
     struct render_stroke_style style = {64 * 4, 0, 0, 0, render_cap_round, render_join_bevel, blue};
     CHECK(test, render_list_stroke(&list, &path, &style));
     CHECK_EQ_U64(test, list.count, 2);
@@ -34,7 +34,7 @@ static void a_polyline_is_one_segment_per_edge_with_joints(ctest_t *test) {
 static void a_closed_path_joins_its_ends_and_skips_repeats(ctest_t *test) {
     struct render_list list = fresh_list(64);
     const struct render_point points[] = {spot(10, 10), spot(50, 10), spot(50, 10), spot(30, 40)};
-    struct render_path path = {points, 4, true};
+    struct render_path path = {points, 4, true, NULL, {0, 0}};
     struct render_stroke_style style = {64 * 2, 64 * 3, 64 * 2, 0, render_cap_butt, render_join_miter, blue};
     CHECK(test, render_list_stroke(&list, &path, &style));
     CHECK_EQ_U64(test, list.count, 3);
@@ -45,7 +45,7 @@ static void a_closed_path_joins_its_ends_and_skips_repeats(ctest_t *test) {
 static void an_even_odd_star_splits_at_crossings(ctest_t *test) {
     struct render_list list = fresh_list(64);
     const struct render_point star[] = {spot(40, 8), spot(52, 48), spot(16, 22), spot(64, 22), spot(28, 48)};
-    struct render_path path = {star, 5, true};
+    struct render_path path = {star, 5, true, NULL, {0, 0}};
     struct render_paint paint = render_paint_solid(blue);
     CHECK(test, render_list_fill(&list, &path, &paint));
     CHECK(test, list.count > 8);
@@ -60,7 +60,7 @@ static void a_fill_refuses_more_points_than_it_holds(ctest_t *test) {
     for (uint32_t index = 0; index <= render_fill_points; index++) {
         points[index] = spot((int32_t)index, (int32_t)(index % 2) * 10);
     }
-    struct render_path path = {points, render_fill_points + 1, true};
+    struct render_path path = {points, render_fill_points + 1, true, NULL, {0, 0}};
     struct render_paint paint = render_paint_solid(blue);
     CHECK(test, !render_list_fill(&list, &path, &paint));
     CHECK_EQ_U64(test, list.refused, 1);
@@ -69,7 +69,7 @@ static void a_fill_refuses_more_points_than_it_holds(ctest_t *test) {
 static void an_area_splits_where_the_line_crosses_the_baseline(ctest_t *test) {
     struct render_list list = fresh_list(64);
     const struct render_point line[] = {spot(0, 20), spot(40, 60), spot(80, 50)};
-    struct render_path path = {line, 3, false};
+    struct render_path path = {line, 3, false, NULL, {0, 0}};
     struct render_paint paint = render_paint_solid(blue);
     CHECK(test, render_list_area(&list, &path, 64 * 40, &paint));
     CHECK_EQ_U64(test, list.count, 3);

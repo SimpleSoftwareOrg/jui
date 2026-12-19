@@ -124,3 +124,15 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "shapes_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/shapes_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)

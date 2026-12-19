@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 1591013746
+    sdk_abi_hash = 1765131201
 };
 
 typedef uint32_t SdkNode;
@@ -333,6 +333,48 @@ SdkNode sdk_parent(SdkNode node);
 uint32_t sdk_now_ms(void);
 void sdk_wake_after(SdkNode node, uint32_t delay);
 void sdk_a11y_description(SdkNode node, uint32_t slot);
+enum {
+    sdk_path_unit = 4,
+    sdk_path_none = 65535,
+};
+
+enum {
+    sdk_pen_width_mask = 255,
+    sdk_pen_cap_shift = 8,
+    sdk_pen_join_shift = 10,
+    sdk_pen_style_mask = 3,
+    sdk_pen_closed = 4096,
+    sdk_pen_dash_shift = 16,
+    sdk_pen_gap_shift = 24,
+    sdk_pen_length_mask = 255,
+};
+
+enum {
+    sdk_cap_butt = 0,
+    sdk_cap_round = 1,
+    sdk_cap_square = 2,
+};
+
+enum {
+    sdk_join_miter = 0,
+    sdk_join_round = 1,
+    sdk_join_bevel = 2,
+};
+
+enum {
+    sdk_area_fade_shift = 16,
+};
+
+enum {
+    sdk_turn_whole = 4096,
+};
+
+uint32_t sdk_path_point(SdkPoint point);
+void sdk_stroke(uint32_t first, uint32_t count, uint32_t colour, uint32_t pen);
+void sdk_fill(uint32_t first, uint32_t count, uint32_t colour);
+void sdk_area(uint32_t first, uint32_t count, uint32_t baseline, uint32_t colour);
+void sdk_arc(SdkPoint centre, uint32_t radii, uint32_t turns, uint32_t colour);
+void sdk_layer(SdkNode node);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
