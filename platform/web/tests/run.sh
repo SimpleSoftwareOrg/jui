@@ -12,7 +12,8 @@
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
-# JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build). Exit 0: every check holds.
+# JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
+# JUI_WEB_STAGE_ONLY=FILE stops after staging and writes the ring_check and scenario runner paths to FILE (webkit.sh). Exit 0: every check holds.
 set -euo pipefail
 timing="${JUI_WEB_TIMING:-}"
 unset JUI_WEB_TIMING
@@ -62,6 +63,10 @@ if [ -n "${CLANG:-}" ]; then
   "$here/packages/build.sh" "$cache/packages"
   mkdir -p "$stage/packages"
   cp "$cache/packages/site"/* "$here"/packages/worker.js "$here"/packages/probe.html "$stage/packages/"
+fi
+if [ -n "${JUI_WEB_STAGE_ONLY:-}" ]; then
+  printf '%s\n' "$RING_CHECK" "$(awk '{ print $2 }' <<< "$runner")" > "$JUI_WEB_STAGE_ONLY"
+  exit 0
 fi
 node "$here/unit.mjs"
 node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"

@@ -40,7 +40,7 @@ async function open(scenario, base) {
     actions: resolve(scenario.actions), fonts: resolve(scenario.fonts), shader: resolve(scenario.shader),
     layout: resolve(scenario.layout), packages: resolve(scenario.packages), replay: resolve(scenario.replay) || 'none', debug: true,
     theme: scenario.theme, density: scenario.density,
-    readback: true, expectAdapter: 'swiftshader', renderIn: 'worker', onMessage: (source, data) => messages.push({ source, ...data }),
+    readback: true, expectAdapter: scenario.expectAdapter ?? 'swiftshader', renderIn: scenario.renderIn ?? 'worker', onMessage: (source, data) => messages.push({ source, ...data }),
   });
   window.jui = jui;
   window.renderReady = () => messages.some((message) => message.source === 'render' && message.type === 'ready');
@@ -140,5 +140,5 @@ async function live() {
   };
 }
 
-if (params.has('plan')) window.runner = live().catch((error) => ({ error: String(error.stack || error) }));
+if (params.has('plan')) window.runner = live().catch((error) => ({ error: `${error}\n${error.stack}` }));
 else window.scenarioResult = run().catch((error) => ({ error: String(error.stack || error) }));

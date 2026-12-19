@@ -2,6 +2,7 @@
 # target_reachable invariant), device scale (dpr 1/2/3), theme (light, dark, high contrast) and input coalescing (split moves, typed
 # characters, IME commits), over every scenario on the ant-light entry. Cadence and density run on every PR in ci.yml. Not part of
 # `ci green`: a broken relation is a finding to ticket (an issue plus an opt-out), not a broken build. Runs every night and by hand.
+# The webkit job plays the live scenarios by touch in Playwright's WebKit in its official Docker image (platform/web/tests/webkit.sh, #282).
 name: nightly
 on:
   schedule:
@@ -59,3 +60,29 @@ jobs:
             ${{ runner.temp }}/variants/**/invariant-*.png
           retention-days: 14
           if-no-files-found: ignore
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Live scenarios by touch in Playwright's WebKit, the iOS Safari stand-in (platform/web/tests/webkit.sh, #282)
+        env:
+          JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
+        run: |
+          code=0
+          platform/web/tests/webkit.sh > "$RUNNER_TEMP/webkit.txt" 2>&1 || code=$?
+          grep -E '^(ok|FAIL|skip|  )|webkit.sh:' "$RUNNER_TEMP/webkit.txt" | head -n 200 || tail -n 60 "$RUNNER_TEMP/webkit.txt"
+          {
+            echo "### WebKit live pass (platform/web/tests/webkit.sh)"
+            echo
+            grep -E '^(FAIL|skip|  )|webkit.sh:' "$RUNNER_TEMP/webkit.txt" | head -n 100 | sed 's/^/    /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
