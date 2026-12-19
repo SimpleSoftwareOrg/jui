@@ -112,6 +112,9 @@ static JuiValue pop(JuiExpr *expr) {
 }
 
 static JuiExprStatus index_step(const Step *step) {
+    if (step->input->index == jui_expr_no_item) {
+        return jui_expr_no_template;
+    }
     JuiValue offset = pop(step->expr);
     JuiValue value = value_blank(jui_type_number);
     int64_t position = step->input->index;
@@ -119,8 +122,20 @@ static JuiExprStatus index_step(const Step *step) {
     return push(step->expr, value);
 }
 
+static JuiExprStatus pend(const Step *step, JuiValue arguments) {
+    JuiExpr *expr = step->expr;
+    expr->called = pool_text(step);
+    expr->called_catalog = step->instruction.count;
+    expr->called_function = step->instruction.index;
+    expr->arguments = arguments;
+    return jui_expr_call;
+}
+
 static JuiExprStatus call_step(const Step *step) {
     JuiValue arguments = pop(step->expr);
+    if (step->expr->delegate) {
+        return pend(step, arguments);
+    }
     JuiValue result = value_blank(jui_type_null);
     JuiExprStatus status = functions_call(step->expr, pool_text(step), arguments, &result);
     if (status == jui_expr_unknown_function && step->expr->capture && step->instruction.count < records_cap_catalog) {
@@ -148,24 +163,44 @@ static JuiExprStatus run(const Step *step) {
     }
 }
 
-JuiExprStatus jui_expr_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
-    Step step = {expr, &input, {0, 0, 0, 0, 0}};
-    JuiExprStatus status = jui_expr_ok;
+JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input) {
     expr->stack_used = 0;
     expr->member_used = 0;
     expr->scratch_used = 0;
     expr->called.length = 0;
-    *result = value_blank(jui_type_absent);
-    if (!records_program_check(input.program.bytes, input.program.length, false)) {
-        return jui_expr_invalid;
-    }
-    for (uint32_t i = 0; status == jui_expr_ok && records_program_op(input.program.bytes, input.program.length, i, &step.instruction); i++) {
+    expr->position = 0;
+    expr->delegate = true;
+    return records_program_check(input.program.bytes, input.program.length, false) ? jui_expr_ok : jui_expr_invalid;
+}
+
+static JuiExprStatus steps(JuiExpr *expr, const JuiExprInput *input) {
+    Step step = {expr, input, {0, 0, 0, 0, 0}};
+    JuiExprStatus status = jui_expr_ok;
+    while (status == jui_expr_ok && records_program_op(input->program.bytes, input->program.length, expr->position, &step.instruction)) {
+        expr->position++;
         status = run(&step);
     }
+    return status;
+}
+
+JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+    JuiExprStatus status = steps(expr, &input);
+    *result = value_blank(jui_type_absent);
     if (status == jui_expr_ok && expr->stack_used == 1) {
         *result = expr->stack[0];
     }
     return status == jui_expr_ok && expr->stack_used != 1 ? jui_expr_invalid : status;
+}
+
+JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value) {
+    return push(expr, value);
+}
+
+JuiExprStatus jui_expr_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+    JuiExprStatus status = jui_expr_start(expr, input);
+    expr->delegate = false;
+    *result = value_blank(jui_type_absent);
+    return status == jui_expr_ok ? jui_expr_resume(expr, input, result) : status;
 }
 
 bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path) {

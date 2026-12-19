@@ -26,7 +26,7 @@ JuiValue context_slot_value(uint32_t node, uint32_t slot) {
     uint32_t item = active_engine->frame.index[node];
     JuiExprInput input = {jui_component_field(&active_engine->tables, active_engine->frame.row[node], slot), &active_engine->data,
                           active_engine->frame.context[node], item == jui_row_none ? 0 : item};
-    if (input.program.length == 0 || jui_expr_eval(&active_engine->expr, input, &value) != jui_expr_ok) {
+    if (input.program.length == 0 || jui_eval(&active_engine->expr, input, &value) != jui_expr_ok) {
         memset(&value, 0, sizeof value);
     }
     return value;

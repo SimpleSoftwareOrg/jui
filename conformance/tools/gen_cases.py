@@ -13,6 +13,7 @@ root member it lists, null for a member that must be absent.
 import copy
 import importlib.util
 import json
+import re
 import pathlib
 import sys
 
@@ -57,10 +58,9 @@ SUITES = [
     "url_security_policy",
 ]
 
-SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
+SUPPORTED_ACTIONS = {"validate", "parse_expression_template", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
                      "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive",
                      "evaluate_function", "accessibility_check"}
-EVALUATION_SUITES = {"expressions", "functions", "index_function"}
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata"}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
 BASIC_PATH = "catalogs/basic/v1/catalog.json"
@@ -284,6 +284,7 @@ def expected_surfaces(expect):
         if extra:
             return [], f"surface expect key {extra[0]}"
         components = state.get("components")
+        subset = isinstance(components, dict)
         if isinstance(components, dict):
             components = [dict(value, id=key) for key, value in components.items()]
         surfaces.append(
@@ -294,6 +295,7 @@ def expected_surfaces(expect):
                 "components": components,
                 "data_model": state.get("dataModel"),
                 "metadata": state.get("metadata"),
+                "subset": subset,
             }
         )
     return surfaces, None
@@ -325,7 +327,52 @@ def step_allowed(step):
     return sum(bit for key, bit in ALLOWANCES.items() if config.get(key))
 
 
+TEMPLATE_ROW_REASON = ("the case expects the components a collection template makes per list item ({id}): expanding templates "
+                      "is the core's (core/engine), and the runner's reference model holds the protocol's records only")
+
+
+def sent_component_ids(case):
+    found = set()
+    for message in all_messages(case):
+        body = (message.get("createSurface") or message.get("updateComponents")) if isinstance(message, dict) else None
+        for component in (body or {}).get("components") or []:
+            if isinstance(component, dict):
+                found.add(component.get("id"))
+    return found
+
+
+def template_row(case):
+    sent = sent_component_ids(case)
+    for step in message_steps(case):
+        for state in ((step.get("expect") or {}).get("surfaces") or {}).values():
+            components = state.get("components") if isinstance(state, dict) else None
+            names = components.keys() if isinstance(components, dict) else [c.get("id") for c in components or [] if isinstance(c, dict)]
+            for name in names:
+                if name not in sent and re.fullmatch(r".+_[0-9]+", str(name)):
+                    return name
+    return None
+
+
+def scope_errors(raw, error):
+    message = error.get("message") if isinstance(error, dict) else None
+    if not message or "@index" not in message:
+        return []
+    values = []
+    for item in raw:
+        body = (item.get("createSurface") or item.get("updateComponents")) if isinstance(item, dict) else None
+        for component in (body or {}).get("components") or []:
+            for key, value in component.items():
+                if isinstance(value, dict) and value.get("@call") == "@index":
+                    values.append({"surface": body.get("surfaceId"), "component": component.get("id"), "property": key, "mode": "exact",
+                                   "expect": "null", "error": {"category": "ExpressionError", "code": None, "surface_id": None,
+                                                               "path": None, "function_call_id": None, "message": message}})
+    return values
+
+
 def build_message_case(case, catalogs=None, held=None):
+    row = template_row(case)
+    if row:
+        return None, TEMPLATE_ROW_REASON.format(id=row)
     steps = []
     for step in message_steps(case):
         added = None
@@ -340,7 +387,7 @@ def build_message_case(case, catalogs=None, held=None):
         if reason:
             return None, reason
         steps.append({"messages": [to_json(message) for message in raw], "error": error, "surfaces": surfaces, "allowed": step_allowed(step),
-                      "catalogs": added})
+                      "catalogs": added, "values": scope_errors(raw, step.get("expectError") or step.get("expect_error"))})
     return steps, None
 
 
@@ -765,39 +812,82 @@ def build_catalog_case(case, record, catalogs):
     return record
 
 
-EVALUATION_REASONS = {
-    "ExpressionError": "an ExpressionError is the evaluator's report of a call as it runs (core lane); the protocol refuses a static "
-                       "call that breaks its schema earlier, at message validation, with VALIDATION_FAILED",
-}
-VALIDATION_REASONS = {
-    "test_expression_parser_syntax_error_unclosed_brace": "the protocol compiles a static formatString template at message time and "
-        "reports its parse error as EXPRESSION_ERROR (the code the specification gives expression parsing errors); the case "
-        "expects a ValidationError",
-    "test_expression_parser_max_depth_exceeded_error": "the protocol reports a static formatString template past templateDepth as "
-        "EXPRESSION_ERROR (docs/limits.md); the case expects a ValidationError",
-}
+VALUE_MODES = {"exact": "value_exact", "validity": "value_validity", "parts": "value_parts"}
+CHECK_FUNCTIONS = {"required", "regex", "length", "numeric", "email"}
+AGENT_ROUTING_REASON = ("the call names a function whose allowedCallers is agentOnly: refusing it at evaluation needs the core's "
+                        "allowedCallers table, which the function_call routing work brings (#31 follow-up)")
+
+
+def value_error(error):
+    if not error:
+        return None
+    return dict(expected_error(error), message=error.get("message"))
+
+
+def value_mode(case):
+    if case.get("function") in CHECK_FUNCTIONS and isinstance(case.get("expect"), bool):
+        return "validity"
+    return "exact"
+
+
+def evaluation_surface(case, catalogs):
+    if "surface" not in case and "catalogPaths" not in case:
+        return {"catalogId": "basic"}, [catalogs.basic("basic")]
+    surface = {key: value for key, value in (case.get("surface") or {}).items() if key == "catalogId"}
+    return surface, [entry for path in case.get("catalogPaths") or [] for entry in catalogs.from_path(path, "1.0")[:1]]
 
 
 def build_evaluate_case(case, record, catalogs):
-    category = (case.get("expectError") or {}).get("category")
-    if category != "CatalogError":
-        reason = EVALUATION_REASONS.get(category, "the case expects the function's value: function evaluation is the core's")
-        record.update(status="notimpl", reason=reason)
+    if "allowed_callers" in "".join(case.get("catalogPaths") or []):
+        record.update(status="notimpl", reason=AGENT_ROUTING_REASON)
         return record
     call = {"@call": case["function"], "args": case.get("args") or {}}
     if "catalogId" in case:
         call["catalogId"] = case["catalogId"]
-    surface = {key: value for key, value in (case.get("surface") or {}).items() if key == "catalogId"}
+    surface, found = evaluation_surface(case, catalogs)
     component = {"id": "root", "component": "Probe", "@catalogId": PROBE_CATALOG, "value": call}
     message = surface_message("main", surface.get("catalogId"), **({"dataModel": case["dataModel"]} if "dataModel" in case else {}))
     if "catalogId" not in surface:
         del message["createSurface"]["catalogId"]
     update = {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [component]}}
-    found = [entry for path in case.get("catalogPaths") or [] for entry in catalogs.from_path(path, "1.0")[:1]]
-    step = {"messages": [to_json(message), to_json(update)], "error": expected_error(case["expectError"]), "surfaces": [], "allowed": 7,
-            "catalogs": None}
+    category = (case.get("expectError") or {}).get("category")
+    error = expected_error(case["expectError"]) if category == "CatalogError" else None
+    values = [] if error else [{"surface": "main", "component": "root", "property": "value", "mode": value_mode(case),
+                                "expect": to_json(case.get("expect")), "error": value_error(case.get("expectError")),
+                                "call": to_json(call)}]
+    step = {"messages": [to_json(message), to_json(update)], "error": error, "surfaces": [], "allowed": 7, "catalogs": None,
+            "values": values}
     record.update(action="validate", catalogs=found + probe_catalog("DynamicValue")[:1], steps=[step], strict=True)
     return record
+
+
+def build_template_case(case, record, catalogs):
+    text = {"@call": "formatString", "args": {"value": case["input"]}}
+    component = {"id": "root", "component": "Text", "text": text}
+    message = surface_message("main", "basic", [component])
+    raw_error = case.get("expect_error") or case.get("expectError")
+    error = None
+    if raw_error:
+        error = {"category": "ValidationError", "code": "VALIDATION_FAILED", "surface_id": None, "path": None, "function_call_id": None,
+                 "message": raw_error.get("message") if isinstance(raw_error, dict) else None}
+    values = [] if error else [{"surface": "main", "component": "root", "property": "text", "mode": "parts",
+                                "expect": to_json(template_parts(case.get("expect"))), "error": None}]
+    step = {"messages": [to_json(message)], "error": error, "surfaces": [], "allowed": -1, "catalogs": None, "values": values}
+    record.update(action="validate", catalogs=[catalogs.basic("basic")], steps=[step], strict=False)
+    return record
+
+
+def template_part(part):
+    if not isinstance(part, dict):
+        return part
+    if "path" in part:
+        return {"@path": part["path"]}
+    call = {"@call": part["call"], "args": {key: template_part(value) for key, value in (part.get("args") or {}).items()}}
+    return call
+
+
+def template_parts(parts):
+    return [template_part(part) for part in parts or []]
 
 
 def declared_attributes(messages):
@@ -852,12 +942,6 @@ def build_accessibility_case(case, record, catalogs):
     return record
 
 
-def decided_by_validation(case):
-    steps = case.get("steps") or [case]
-    expected_errors = case.get("expectError") or (steps[-1].get("expectError") if isinstance(steps[-1], dict) else None)
-    return case.get("action") == "validate" and expected_errors is not None and not case.get("expect")
-
-
 def build_case(suite, case, catalogs):
     action = case.get("action")
     version = case_version(case)
@@ -876,14 +960,10 @@ def build_case(suite, case, catalogs):
         return record
     if action == "evaluate_function":
         return build_evaluate_case(case, record, catalogs)
+    if action == "parse_expression_template":
+        return build_template_case(case, record, catalogs)
     if action == "accessibility_check":
         return build_accessibility_case(case, record, catalogs)
-    if case.get("name") in VALIDATION_REASONS:
-        record.update(status="notimpl", reason=VALIDATION_REASONS[case["name"]])
-        return record
-    if suite in EVALUATION_SUITES and not decided_by_validation(case):
-        record.update(status="notimpl", reason="the case expects evaluated values: expression and function evaluation is the core's")
-        return record
     if action == "get_renderer_capabilities":
         return build_capabilities_case(case, record, catalogs)
     if action == "get_renderer_data_model":
@@ -965,7 +1045,8 @@ class Emitter:
         name = self.name("error")
         self.lines.append(
             f"static const ConformanceError {name} = {{{c_string(error['category'])}, {c_string(error['code'])}, "
-            f"{c_string(error['surface_id'])}, {c_string(error['path'])}, {c_string(error['function_call_id'])}}};"
+            f"{c_string(error['surface_id'])}, {c_string(error['path'])}, {c_string(error['function_call_id'])}, "
+            f"{self.text(error.get('message'))}}};"
         )
         return "&" + name
 
@@ -995,7 +1076,9 @@ class Emitter:
             data = self.text(to_json(surface["data_model"])) if surface["data_model"] is not None else "NULL"
             metadata = self.text(to_json(surface["metadata"])) if surface["metadata"] is not None else "NULL"
             attributes = "true" if surface.get("accessibility") else "false"
-            entries.append(f"{{{c_string(surface['id'])}, {exists}, {send}, {components}, {count}, {data}, {metadata}, {attributes}}}")
+            subset = "true" if surface.get("subset") else "false"
+            entries.append(f"{{{c_string(surface['id'])}, {exists}, {send}, {components}, {count}, {data}, {metadata}, {attributes}, "
+                           f"{subset}}}")
         name = self.name("surfaces")
         self.lines.append(f"static const ConformanceSurface {name}[] = {{{', '.join(entries)}}};")
         return name
@@ -1008,12 +1091,25 @@ class Emitter:
             messages = self.string_array(step["messages"])
             surfaces = self.surfaces(step["surfaces"])
             added = step.get("catalogs")
+            values = step.get("values") or []
             entries.append(
                 f"{{{messages}, {len(step['messages'])}, {self.error(step['error'])}, {surfaces}, {len(step['surfaces'])}, "
-                f"{step['allowed']}, {self.catalogs(added)}, {len(added or [])}}}"
+                f"{step['allowed']}, {self.catalogs(added)}, {len(added or [])}, {self.values(values)}, {len(values)}}}"
             )
         name = self.name("steps")
         self.lines.append(f"static const ConformanceStep {name}[] = {{{', '.join(entries)}}};")
+        return name
+
+    def values(self, values):
+        if not values:
+            return "NULL"
+        entries = []
+        for value in values:
+            entries.append(f"{{{c_string(value['surface'])}, {c_string(value['component'])}, {c_string(value['property'])}, "
+                           f"{VALUE_MODES[value['mode']]}, {self.text(value['expect'])}, {self.error(value['error'])}, "
+                           f"{self.text(value.get('call'))}}}")
+        name = self.name("values")
+        self.lines.append(f"static const ConformanceValue {name}[] = {{{', '.join(entries)}}};")
         return name
 
     def data_steps(self, steps):

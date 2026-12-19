@@ -24,6 +24,21 @@ the package, `protocol_catalog_<name>`, with its package layout. `jui/package_ca
 its index plus one while a Basic one keeps its name; one connection names all nine known catalogs (Basic and the eight packages);
 the 17th distinct catalog of a connection is refused with `VALIDATION_FAILED` (`records_cap_catalog` is 16).
 
+## Evaluation
+
+A case that expects a value (`evaluate_function`, a component property in `validate`) runs the messages through the protocol,
+then evaluates the folded program with `core/eval` (`tests/runner/evaluate.c`) over a data model the runner keeps from the same
+records, and compares the result; a `Text` property compares as text, the check functions of the cases without a protocol version
+compare `valid`. An expected ExpressionError holds when the evaluator fails with the case's message (a case-insensitive substring,
+as the reference runners match) or when the protocol refuses the call earlier. When the strict schema check refuses an
+`evaluate_function` call the reference runs directly (a string for `numeric`, `""` for `not`), the runner evaluates the call on
+its own (`runner_refused_values`). `parse_expression_template` compiles the input as a `formatString` value in non-strict mode
+(a parser case names functions no catalog has) and compares the parts of the compiled program with the case's.
+
+## Count
+
+At a2ui `1dec625a` (`a2ui.version`): 595 pass, 1 fail (baseline), 156 not implemented, 130 other, of 882 cases.
+
 ## What each suite needs
 
 | suite | needs | owner | today |
@@ -34,9 +49,10 @@ the 17th distinct catalog of a connection is refused with `VALIDATION_FAILED` (`
 | catalog `to_json`, `round_trip`, `validation_schema`, `derive` | an SDK's catalog API: writing a catalog back out, generating a validation schema, pruning a catalog | none | other: JUI compiles catalogs into tables and never writes one out; `derive` is an agent SDK call |
 | common_types `validate_common_type` | each definition in its place in a message | protocol | pass; the 2 `Surface` cases other: the Surface container is never on the wire |
 | common_types `common_types_schema`, agent_to_renderer `agent_to_renderer_schema` | a schema generated from an SDK's own models | none | other: JUI generates no schema |
-| functions `validate`, index_function, expressions `validate` with an expected error | refusal at message validation | protocol | pass, but 2 expressions cases: the protocol reports a static template's parse error as `EXPRESSION_ERROR`, the cases expect a ValidationError (lead to decide) |
+| functions `validate`, index_function, expressions `validate` with an expected error | refusal at message validation | protocol | pass; a static `formatString` template's parse error is `VALIDATION_FAILED` with the reference parser's message (lead decision) |
 | functions `evaluate_function` with a CatalogError | catalog resolution of a call | protocol | pass |
-| functions `evaluate_function` otherwise (141) and `validate` with values (4), index_function with values (3), expressions `parse_expression_template` (105) and `validate` with values (4), multi_catalog `validate` (2, baseline) | evaluating basic functions and formatString templates | core (`core/expr`) | not implemented |
+| functions `evaluate_function` (150) and `validate` with values, expressions `parse_expression_template` (105) and `validate` with values, index_function outside a list | evaluating basic functions and `formatString` templates: the protocol's program, then `core/eval` | protocol, core (`core/eval`) | pass, but 1 not implemented: a call to an `agentOnly` function (agent_function_routing) |
+| index_function in a list (3), multi_catalog `validate` with a `${@index()}` row (1) | the components a collection template makes per list item | core (`core/engine`) | not implemented: the runner's model holds the protocol's records, not the core's expanded rows |
 | validation_result | evaluating `@checks` rules: `ValidationResult` objects, severities, order, reactive recovery | core (`core/expr`, `core/engine`) | not implemented |
 | multi_catalog `select_catalog` | which catalog a component or call resolves to (an SDK surface model's `supportedCatalogIds`) | protocol | not implemented: maps onto `@catalogId` in messages once the runner reads a component's resolved catalog |
 | message_processor_scaling | time per message as a surface grows | protocol | not implemented: the root of each payload names 800 or 4000 children, one property value past the declared `valueOps` cap of 256 ops ([limits.md](../docs/limits.md)); the runner judges such cases by counted work, not wall time (`tests/runner/scaling.c`: bytes fed, feed calls, and record and JSON bytes out, so the result is the same on every machine) |

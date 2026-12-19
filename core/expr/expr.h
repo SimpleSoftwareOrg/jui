@@ -20,7 +20,9 @@ typedef enum {
     jui_expr_invalid,
     jui_expr_type_error,
     jui_expr_unknown_function,
-    jui_expr_full
+    jui_expr_full,
+    jui_expr_call,
+    jui_expr_no_template
 } JuiExprStatus;
 
 typedef enum {
@@ -57,6 +59,10 @@ typedef struct {
     bool capture;
     JuiBytes called;
     uint32_t called_catalog;
+    uint32_t called_function;
+    JuiValue arguments;
+    uint32_t position;
+    bool delegate;
 } JuiExpr;
 
 typedef struct {
@@ -65,14 +71,26 @@ typedef struct {
 } JuiSpace;
 
 typedef struct {
+    uint32_t decimals;
+    bool grouping;
+    bool trim;
+} JuiNumberStyle;
+
+typedef struct {
     JuiBytes program;
     const JuiData *data;
     uint32_t context;
     uint32_t index;
 } JuiExprInput;
 
+static const uint32_t jui_expr_no_item = UINT32_MAX;
+
 JuiExprStatus jui_expr_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result);
+JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input);
+JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *result);
+JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value);
 JuiExprStatus jui_expr_text(JuiExpr *expr, JuiValue value, JuiBytes *text);
+JuiExprStatus jui_expr_format(JuiExpr *expr, JuiNumber number, JuiNumberStyle style, JuiBytes *text);
 int32_t jui_expr_integer(JuiValue value);
 bool jui_expr_truthy(JuiValue value);
 bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path);

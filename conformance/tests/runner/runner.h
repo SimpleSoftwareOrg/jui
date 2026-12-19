@@ -58,7 +58,24 @@ typedef struct {
     const char *surface_id;
     const char *path;
     const char *function_call_id;
+    const char *message;
 } ConformanceError;
+
+enum {
+    value_exact = 0,
+    value_validity = 1,
+    value_parts = 2
+};
+
+typedef struct {
+    const char *surface;
+    const char *component;
+    const char *property;
+    uint32_t mode;
+    const char *expect;
+    const ConformanceError *error;
+    const char *call;
+} ConformanceValue;
 
 typedef struct {
     const char *ident;
@@ -74,6 +91,7 @@ typedef struct {
     const char *data_model;
     const char *metadata;
     bool accessibility;
+    bool subset;
 } ConformanceSurface;
 
 typedef struct {
@@ -85,6 +103,8 @@ typedef struct {
     int32_t allowed;
     const ProtocolCatalog *const *catalogs;
     uint32_t catalog_count;
+    const ConformanceValue *values;
+    uint32_t value_count;
 } ConformanceStep;
 
 typedef struct {

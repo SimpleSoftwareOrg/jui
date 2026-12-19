@@ -21,9 +21,9 @@ c_library(
     name = "runner",
     srcs = ["tests/runner/runner.c", "tests/runner/judge.c", "tests/runner/data.c", "tests/runner/cli.c", "tests/runner/renderer.c",
             "tests/runner/rpc.c", "tests/runner/scaling.c",
-            "tests/runner/catalog.c"],
+            "tests/runner/catalog.c", "tests/runner/evaluate.c", "tests/runner/values.c"],
     headers = ["tests/runner/runner.h", "tests/runner/internal.h"],
-    deps = [":model"],
+    deps = [":model", "//core/eval:eval"],
     exported_deps = ["//protocol:protocol"],
 )
 

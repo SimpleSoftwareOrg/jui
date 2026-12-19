@@ -205,6 +205,7 @@ void writer_timestamp(ProtocolWriter *writer, uint64_t milliseconds);
 void writer_hex(ProtocolWriter *writer, uint64_t value);
 
 double number_parse(const ProtocolText *text);
+bool number_literal_valid(const ProtocolText *text);
 
 void slots_open(ProtocolSlots *slots);
 ProtocolText slot_text(const Protocol *protocol, uint32_t slot);
@@ -367,6 +368,18 @@ uint32_t late_calls(Protocol *protocol);
 uint32_t references_convert(Protocol *protocol);
 uint32_t references_nested(Protocol *protocol, uint32_t place, const CatalogScope *scope, uint32_t key);
 bool template_wanted(const ProtocolText *text);
+
+enum {
+    xid_none = 0,
+    xid_continue = 1,
+    xid_start = 2
+};
+
+extern const uint32_t xid_count;
+extern const uint32_t xid_starts[];
+extern const uint16_t xid_lengths[];
+uint32_t xid_class(const uint8_t *bytes, uint32_t length, uint32_t *size);
+bool xid_identifier(const uint8_t *bytes, uint32_t length);
 uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t catalog);
 
 uint32_t data_begin(Protocol *protocol, const JsonEvent *event);

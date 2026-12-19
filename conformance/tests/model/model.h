@@ -40,5 +40,6 @@ uint32_t model_surface(const Model *model, VText ident);
 uint32_t model_component(Model *model, uint32_t surface, VText ident);
 uint32_t model_component_count(const Model *model, uint32_t surface);
 uint32_t model_data(Model *model, uint32_t surface, VText pointer, uint32_t *node);
+uint32_t model_program_bytes(Model *model, const uint8_t *program, uint32_t length);
 
 #endif

@@ -59,8 +59,9 @@ static bool index_offset(Protocol *protocol, uint32_t *count) {
 
 static uint32_t reduce_index(Protocol *protocol, ProtocolFrame *frame, uint32_t count) {
     RecordsProgramWriter *program = &protocol->program;
-    uint32_t kept = count;
-    if (count > 0 && !index_offset(protocol, &kept)) {
+    bool empty = count == 1 && protocol->scratch[0].code == records_op_object && protocol->scratch[0].count == 0;
+    uint32_t kept = empty ? 0 : count;
+    if (kept > 0 && !index_offset(protocol, &kept)) {
         return protocol_fail(protocol, records_code_validation_failed, "@index only takes an offset");
     }
     memcpy(program->ops + frame->op_start, protocol->scratch, kept * sizeof(RecordsOp));

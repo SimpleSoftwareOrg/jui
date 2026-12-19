@@ -1,3 +1,4 @@
+#include <float.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -9,7 +10,6 @@ enum {
     state_value = 0,
     state_after = 1,
     state_argument = 2,
-    ascii_limit = 0x80,
     pair_bytes = 2,
     escaped_opener_bytes = 3
 };
@@ -32,8 +32,10 @@ typedef struct {
     uint32_t depth;
     uint32_t state;
     uint32_t code;
-    TemplateFrame frames[protocol_template_depth_cap];
+    TemplateFrame *frames;
 } Template;
+
+static TemplateFrame template_frames[protocol_template_depth_cap];
 
 static const char *const keywords[] = {"true", "false", "null"};
 static const uint32_t keyword_ops[] = {records_op_true, records_op_false, records_op_null};
@@ -48,9 +50,16 @@ static bool starts(const Template *template, const char *text) {
     return template->length - template->place >= length && memcmp(template->text + template->place, text, length) == 0;
 }
 
-static bool continues(uint8_t byte) {
+static bool ascii_continues(uint8_t byte) {
     bool letter = (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z');
-    return letter || (byte >= '0' && byte <= '9') || byte == '_' || byte >= ascii_limit;
+    return letter || (byte >= '0' && byte <= '9') || byte == '_';
+}
+
+static uint32_t identifier_size(const Template *template, uint32_t place, uint32_t wanted) {
+    uint32_t size = 0;
+    uint32_t length = place < template->length ? template->length - place : 0;
+    uint32_t kind = xid_class(template->text + place, length, &size);
+    return kind >= wanted && kind != xid_none ? size : 0;
 }
 
 static bool digit(uint8_t byte) {
@@ -74,7 +83,7 @@ static void fail_with(Template *template, uint32_t code, const char *message) {
 }
 
 static void fail(Template *template, const char *message) {
-    fail_with(template, records_code_expression_error, message);
+    fail_with(template, records_code_validation_failed, message);
 }
 
 static void emit_slice(Template *template, uint32_t code, uint32_t start, uint32_t length) {
@@ -88,7 +97,7 @@ static void emit_slice(Template *template, uint32_t code, uint32_t start, uint32
 
 static void push(Template *template, uint32_t kind, uint32_t name, uint32_t length) {
     if (template->depth >= protocol_template_depth_cap) {
-        fail(template, "formatString nesting exceeds the depth cap");
+        fail(template, "Max recursion depth reached in parse");
         return;
     }
     TemplateFrame *frame = &template->frames[template->depth];
@@ -166,28 +175,6 @@ static bool number_start(const Template *template) {
     return digit(peek(template, signed_start)) || (peek(template, signed_start) == '.' && digit(peek(template, signed_start + 1)));
 }
 
-static uint32_t mantissa_end(const ProtocolText *text, uint32_t *digits, uint32_t *dots) {
-    uint32_t place = sign(text->bytes[0]) ? 1 : 0;
-    while (place < text->length && !exponent_mark(text->bytes[place])) {
-        *digits += digit(text->bytes[place]) ? 1 : 0;
-        *dots += text->bytes[place] == '.' ? 1 : 0;
-        place++;
-    }
-    return place;
-}
-
-static bool number_valid(const ProtocolText *text) {
-    uint32_t digits = 0;
-    uint32_t dots = 0;
-    uint32_t place = mantissa_end(text, &digits, &dots);
-    if (digits == 0 || dots > 1 || place == text->length) {
-        return digits > 0 && dots <= 1;
-    }
-    place++;
-    place += place < text->length && sign(text->bytes[place]) ? 1 : 0;
-    return place < text->length;
-}
-
 static void skip_number(Template *template) {
     template->place += sign(peek(template, 0)) ? 1 : 0;
     while (digit(peek(template, 0)) || peek(template, 0) == '.') {
@@ -206,21 +193,26 @@ static void number_literal(Template *template) {
     uint32_t start = template->place;
     skip_number(template);
     ProtocolText text = {template->text + start, template->place - start};
-    if (!number_valid(&text)) {
+    if (!number_literal_valid(&text)) {
         fail(template, "Invalid number literal");
         return;
     }
     uint32_t plus = text.bytes[0] == '+' ? 1 : 0;
     text.bytes += plus;
     text.length -= plus;
-    records_program_number(&template->protocol->program, number_parse(&text));
+    double value = number_parse(&text);
+    if (!(value >= -DBL_MAX && value <= DBL_MAX)) {
+        fail(template, "Number literal is out of range");
+        return;
+    }
+    records_program_number(&template->protocol->program, value);
     template->state = state_after;
 }
 
 static bool keyword(Template *template) {
     for (uint32_t i = 0; i < keyword_count; i++) {
         uint32_t length = text_size(keywords[i]);
-        if (starts(template, keywords[i]) && !continues(peek(template, length))) {
+        if (starts(template, keywords[i]) && identifier_size(template, template->place + length, xid_continue) == 0) {
             records_program_emit(&template->protocol->program, keyword_ops[i], 0, 0);
             template->place += length;
             template->state = state_after;
@@ -232,11 +224,11 @@ static bool keyword(Template *template) {
 
 static bool system_name(Template *template) {
     uint8_t first = peek(template, 1);
-    if (!continues(first) || digit(first) || first >= ascii_limit) {
+    if (!ascii_continues(first) || digit(first)) {
         return false;
     }
     template->place += pair_bytes;
-    while (continues(peek(template, 0)) && peek(template, 0) < ascii_limit) {
+    while (ascii_continues(peek(template, 0))) {
         template->place++;
     }
     return true;
@@ -245,7 +237,7 @@ static bool system_name(Template *template) {
 static void open_call(Template *template, uint32_t start, uint32_t length) {
     ProtocolText name = {template->text + start, length};
     bool system = template->text[start] == '@';
-    if (system ? !text_is(&name, "@index") : !text_identifier(&name)) {
+    if (system ? !text_is(&name, "@index") : !xid_identifier(name.bytes, name.length)) {
         fail_with(template, records_code_validation_failed, system ? "Unknown system function" : "Invalid function name");
         return;
     }
@@ -253,8 +245,10 @@ static void open_call(Template *template, uint32_t start, uint32_t length) {
     template->state = state_argument;
 }
 
-static bool path_byte(uint8_t byte) {
-    return continues(byte) || byte == '/' || byte == '.' || byte == '-';
+static uint32_t path_size(const Template *template) {
+    uint8_t byte = peek(template, 0);
+    bool mark = byte == '/' || byte == '.' || byte == '-';
+    return mark ? 1 : identifier_size(template, template->place, xid_continue);
 }
 
 static bool scan_token(Template *template) {
@@ -265,8 +259,8 @@ static bool scan_token(Template *template) {
         }
         return valid;
     }
-    while (path_byte(peek(template, 0))) {
-        template->place++;
+    for (uint32_t size = path_size(template); size > 0; size = path_size(template)) {
+        template->place += size;
     }
     return true;
 }
@@ -391,11 +385,24 @@ static void argument_key(Template *template, uint32_t start, uint32_t length) {
 static void argument_colon(Template *template, uint32_t start, uint32_t length) {
     skip_space(template);
     if (peek(template, 0) != ':') {
-        fail(template, "Expected ':' after an argument name");
+        fail(template, "Expected ':' after argument name");
         return;
     }
     template->place++;
     argument_key(template, start, length);
+}
+
+static void nameless_argument(Template *template) {
+    uint8_t byte = peek(template, 0);
+    if (byte == ':') {
+        fail(template, "Expected argument name before ':'");
+    } else if (template->place >= template->length) {
+        fail(template, "Unclosed interpolation: missing '}'");
+    } else if (byte == '}') {
+        fail(template, "Expected ')' after function arguments");
+    } else {
+        fail(template, "Expected ':' after argument name");
+    }
 }
 
 static void step_argument(Template *template) {
@@ -406,12 +413,13 @@ static void step_argument(Template *template) {
         return;
     }
     uint32_t start = template->place;
-    if (!continues(peek(template, 0)) || digit(peek(template, 0))) {
-        fail(template, "Expected an argument name or ')' in a function call");
+    uint32_t size = identifier_size(template, start, xid_start);
+    if (size == 0) {
+        nameless_argument(template);
         return;
     }
-    while (continues(peek(template, 0))) {
-        template->place++;
+    for (; size > 0; size = identifier_size(template, template->place, xid_continue)) {
+        template->place += size;
     }
     argument_colon(template, start, template->place - start);
 }
@@ -464,7 +472,8 @@ bool template_wanted(const ProtocolText *text) {
 
 uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t catalog) {
     RecordsProgramWriter *program = &protocol->program;
-    Template template = {protocol, program->pool + string->offset, string->offset, string->length, 0, catalog, 0, 0, state_value, 0, {{0}}};
+    Template template = {protocol, program->pool + string->offset, string->offset, string->length, 0, catalog, 0, 0, state_value, 0,
+                         template_frames};
     uint32_t first = program->op_count;
     while (template.place < template.length && template.code == 0) {
         template_part(&template);

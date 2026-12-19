@@ -1,0 +1,257 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "core/eval/eval.h"
+
+static JuiData data;
+static JuiExpr expr;
+static RecordsProgramWriter writer;
+static uint8_t program[24576];
+static uint32_t pairs;
+
+static void text_op(uint32_t code, const char *text) {
+    records_program_text(&writer, code, (const uint8_t *)text, (uint32_t)strlen(text));
+}
+
+static void begin(void) {
+    records_program_reset(&writer);
+    pairs = 0;
+}
+
+static void key(const char *name) {
+    text_op(records_op_string, name);
+    pairs++;
+}
+
+static void with_text(const char *name, const char *value) {
+    key(name);
+    text_op(records_op_string, value);
+}
+
+static void with_number(const char *name, double value) {
+    key(name);
+    records_program_number(&writer, value);
+}
+
+static void with_flag(const char *name, int value) {
+    key(name);
+    records_program_emit(&writer, value ? records_op_true : records_op_false, 0, 0);
+}
+
+static void with_path(const char *name, const char *path) {
+    key(name);
+    text_op(records_op_path, path);
+}
+
+static void put_text(const char *path, const char *text) {
+    JuiScalar scalar = {jui_kind_string, false, {0, 0}, {(const uint8_t *)text, (uint32_t)strlen(text)}};
+    JuiBytes where = {(const uint8_t *)path, (uint32_t)strlen(path)};
+    jui_data_put(&data, 0, where, &scalar);
+}
+
+static void reset_model(void) {
+    jui_data_init(&data);
+    jui_data_open(&data, 0);
+    put_text("/amount", "1234.5");
+    put_text("/travelers", "3");
+    put_text("/blank", "   ");
+    put_text("/when", "2026-09-04T23:30:00-05:00");
+}
+
+static JuiExprStatus call(const char *name, uint32_t index, JuiValue *result) {
+    records_program_emit(&writer, records_op_object, pairs, 0);
+    text_op(records_op_call, name);
+    uint32_t length = records_program_finish(&writer, program, sizeof program);
+    JuiExprInput input = {{program, length}, &data, jui_data_root(&data, 0), index};
+    return jui_eval(&expr, input, result);
+}
+
+static int text_is(JuiValue value, const char *expected) {
+    JuiBytes text = {0, 0};
+    if (value.type != jui_type_string || jui_expr_text(&expr, value, &text) != jui_expr_ok) {
+        return 0;
+    }
+    return text.length == strlen(expected) && memcmp(text.bytes, expected, text.length) == 0;
+}
+
+static int valid_is(JuiValue value, int expected) {
+    JuiBytes name = {(const uint8_t *)"valid", 5};
+    JuiValue valid = jui_expr_key(&expr, &data, value, name);
+    return valid.type == jui_type_bool && valid.flag == (expected != 0);
+}
+
+static int reason_has(const char *text) {
+    JuiBytes reason = jui_eval_reason();
+    size_t width = strlen(text);
+    for (size_t i = 0; i + width <= reason.length; i++) {
+        if (memcmp(reason.bytes + i, text, width) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void checks_return_validation_results(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    with_text("value", "hello");
+    CHECK_EQ_U64(test, call("required", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 1));
+    begin();
+    with_text("value", "");
+    CHECK_EQ_U64(test, call("required", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 0));
+    begin();
+    with_path("value", "/travelers");
+    with_number("min", 1);
+    with_number("max", 10);
+    CHECK_EQ_U64(test, call("numeric", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 1));
+    begin();
+    with_path("value", "/blank");
+    CHECK_EQ_U64(test, call("numeric", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 0));
+    begin();
+    with_text("value", "hello");
+    with_number("min", 3);
+    with_number("max", 4);
+    CHECK_EQ_U64(test, call("length", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 0));
+}
+
+static void email_reports_a_code(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    with_text("value", "user@example.com");
+    CHECK_EQ_U64(test, call("email", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 1));
+    begin();
+    with_text("value", "test@test.c");
+    CHECK_EQ_U64(test, call("email", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 0));
+    JuiBytes name = {(const uint8_t *)"code", 4};
+    CHECK(test, text_is(jui_expr_key(&expr, &data, result, name), "INVALID_EMAIL"));
+}
+
+static void numbers_and_currency_format(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    with_number("value", 1234.567);
+    with_number("decimals", 2);
+    with_flag("grouping", 1);
+    CHECK_EQ_U64(test, call("formatNumber", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "1,234.57"));
+    begin();
+    with_path("value", "/amount");
+    with_text("currency", "USD");
+    with_number("decimals", 2);
+    CHECK_EQ_U64(test, call("formatCurrency", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "$1,234.50"));
+    begin();
+    with_number("value", -3);
+    with_text("currency", "chf");
+    CHECK_EQ_U64(test, call("formatCurrency", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "-CHF\xc2\xa0" "3.00"));
+    begin();
+    with_path("value", "/blank");
+    CHECK_EQ_U64(test, call("formatNumber", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, ""));
+}
+
+static void dates_format(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    with_path("value", "/when");
+    with_text("format", "yyyy-MM-dd HH:mm EEEE MMM a h");
+    CHECK_EQ_U64(test, call("formatDate", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "2026-09-04 23:30 Friday Sep PM 11"));
+    begin();
+    with_path("value", "/when");
+    with_text("format", "ISO");
+    CHECK_EQ_U64(test, call("formatDate", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "2026-09-05T04:30:00.000Z"));
+    begin();
+    with_text("value", "2026-02-30");
+    with_text("format", "yyyy");
+    CHECK_EQ_U64(test, call("formatDate", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, ""));
+}
+
+static void pluralize_picks_a_category(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    with_number("value", 0);
+    with_text("zero", "No items");
+    with_text("one", "1 item");
+    with_text("other", "{n} items");
+    CHECK_EQ_U64(test, call("pluralize", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "No items"));
+    begin();
+    with_path("value", "/travelers");
+    with_text("one", "traveler");
+    with_text("other", "travelers");
+    CHECK_EQ_U64(test, call("pluralize", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "travelers"));
+}
+
+static void logic_coerces_validation_results(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    key("values");
+    with_text("value", "x");
+    records_program_emit(&writer, records_op_object, 1, 0);
+    text_op(records_op_call, "required");
+    pairs -= 1;
+    text_op(records_op_string, "TRUE");
+    records_program_emit(&writer, records_op_list, 2, 0);
+    CHECK_EQ_U64(test, call("and", 0, &result), jui_expr_ok);
+    CHECK(test, result.type == jui_type_bool && result.flag);
+    begin();
+    key("values");
+    records_program_emit(&writer, records_op_true, 0, 0);
+    records_program_emit(&writer, records_op_list, 1, 0);
+    CHECK_EQ_U64(test, call("or", 0, &result), jui_expr_type_error);
+    CHECK(test, reason_has("at least 2 values"));
+    begin();
+    with_text("value", "hello");
+    CHECK_EQ_U64(test, call("not", 0, &result), jui_expr_ok);
+    CHECK(test, result.type == jui_type_bool && result.flag);
+}
+
+static void failures_explain_themselves(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    with_text("url", "javascript:alert(1)");
+    CHECK_EQ_U64(test, call("openUrl", 0, &result), jui_expr_type_error);
+    CHECK(test, reason_has("Unsupported URL scheme: javascript"));
+    begin();
+    with_text("url", "https://example.com");
+    CHECK_EQ_U64(test, call("openUrl", 0, &result), jui_expr_ok);
+    CHECK(test, result.type == jui_type_null);
+    begin();
+    CHECK_EQ_U64(test, call("noSuchFn", 0, &result), jui_expr_unknown_function);
+    CHECK(test, reason_has("noSuchFn"));
+    begin();
+    records_program_number(&writer, 0);
+    records_program_emit(&writer, records_op_index, 0, 0);
+    uint32_t length = records_program_finish(&writer, program, sizeof program);
+    JuiExprInput input = {{program, length}, &data, jui_data_root(&data, 0), jui_expr_no_item};
+    CHECK_EQ_U64(test, jui_eval(&expr, input, &result), jui_expr_no_template);
+    CHECK(test, reason_has("@index function can only be evaluated"));
+}
+
+CTEST_SUITE("eval",
+            { "checks_return_validation_results", checks_return_validation_results },
+            { "email_reports_a_code", email_reports_a_code },
+            { "numbers_and_currency_format", numbers_and_currency_format },
+            { "dates_format", dates_format },
+            { "pluralize_picks_a_category", pluralize_picks_a_category },
+            { "logic_coerces_validation_results", logic_coerces_validation_results },
+            { "failures_explain_themselves", failures_explain_themselves })

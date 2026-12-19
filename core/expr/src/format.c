@@ -129,3 +129,8 @@ JuiExprStatus format_number(JuiExpr *expr, JuiNumber number, NumberStyle style, 
     text->length = expr->scratch_used - start;
     return jui_expr_ok;
 }
+
+JuiExprStatus jui_expr_format(JuiExpr *expr, JuiNumber number, JuiNumberStyle style, JuiBytes *text) {
+    NumberStyle inner = {style.decimals, style.grouping, style.trim};
+    return format_number(expr, number, inner, text);
+}

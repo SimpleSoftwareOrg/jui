@@ -40,6 +40,7 @@ void runner_drain(void) {
     uint32_t length = 0;
     const uint8_t *records = protocol_records(&runner.protocol, &length);
     model_fold(&runner.model, records, length);
+    runner_shadow_fold(records, length);
     protocol_records_drained(&runner.protocol, length);
 }
 
@@ -63,6 +64,7 @@ static void take_error(const uint8_t *json, uint32_t length) {
     runner.error.surface = vtree_member(tree, body, vtree_cstring("surfaceId"));
     runner.error.path = vtree_member(tree, body, vtree_cstring("path"));
     runner.error.call = vtree_member(tree, response != 0 ? response : body, vtree_cstring("functionCallId"));
+    runner.error.message = vtree_member(tree, body, vtree_cstring("message"));
 }
 
 static void read_errors(void) {
@@ -99,6 +101,7 @@ bool runner_feed(const char *message) {
 void runner_open(const ConformanceCase *test_case) {
     ProtocolConfig config = {test_case->strict, test_case->catalogs, test_case->catalog_count};
     model_open(&runner.model);
+    runner_shadow_open();
     protocol_open(&runner.protocol, &config);
     runner.allowed = runner.protocol.allowed;
     runner.error.present = false;
@@ -127,6 +130,7 @@ static bool add_catalogs(const ConformanceStep *step) {
     runner.error.surface = 0;
     runner.error.path = 0;
     runner.error.call = 0;
+    runner.error.message = 0;
     return true;
 }
 
@@ -147,21 +151,34 @@ static uint32_t unexpected_error(void) {
     return runner_fail_node(" at ", runner.error.path);
 }
 
+static uint32_t refused(const ConformanceStep *step) {
+    bool direct = step->value_count > 0 && step->values[0].call != NULL;
+    bool schema = vtree_same_text(vtree_text(&runner.model.tree, runner.error.code), vtree_cstring("VALIDATION_FAILED"));
+    return direct && schema ? runner_refused_values(step) : unexpected_error();
+}
+
+static uint32_t judge_expected(const ConformanceStep *step, bool failed) {
+    if (!failed && step->value_count > 0) {
+        return runner_match_values(step);
+    }
+    return failed ? runner_match_error(step->error) : runner_fail("expected an error, none was reported", "");
+}
+
 static uint32_t run_message_step(const ConformanceStep *step) {
     runner.protocol.allowed = step->allowed >= 0 ? (uint32_t)step->allowed : runner.allowed;
     bool failed = run_messages(step);
     runner.protocol.allowed = runner.allowed;
     if (step->error != NULL) {
-        return failed ? runner_match_error(step->error) : runner_fail("expected an error, none was reported", "");
+        return judge_expected(step, failed);
     }
     if (failed) {
-        return unexpected_error();
+        return runner_early_refusal(step) ? outcome_pass : refused(step);
     }
     uint32_t outcome = model_health();
     for (uint32_t i = 0; outcome == outcome_pass && i < step->surface_count; i++) {
         outcome = runner_match_surface(&step->surfaces[i]);
     }
-    return outcome;
+    return outcome == outcome_pass ? runner_match_values(step) : outcome;
 }
 
 uint32_t runner_message_case(const ConformanceCase *test_case) {
