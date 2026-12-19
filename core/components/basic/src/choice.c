@@ -61,13 +61,13 @@ static uint32_t cursor_states(SdkNode node, uint32_t index) {
 }
 
 static void paint_chip(SdkNode node, uint32_t index, SdkPoint corner) {
-    bool on = chosen(node, index);
+    bool selected = chosen(node, index);
     uint32_t height = sdk_token(sdk_token_control_height);
-    uint32_t box = (on ? sdk_box_button_primary : sdk_box_button) | cursor_states(node, index) << sdk_variant_shift;
+    uint32_t box = (selected ? sdk_box_button_primary : sdk_box_button) | cursor_states(node, index) << sdk_variant_shift;
     sdk_rect(corner, sdk_size(option_width(node, index), height), box);
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
     SdkPoint text = sdk_point(sdk_left(corner) + sdk_token(sdk_token_control_padding), top);
-    sdk_text_draw(node, option_label(index), text, on ? sdk_style_inverse : sdk_style_body);
+    sdk_text_draw(node, option_label(index), text, selected ? sdk_style_inverse : sdk_style_body);
 }
 
 static void paint_check(SdkNode node, uint32_t index, SdkPoint corner) {

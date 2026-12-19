@@ -72,14 +72,18 @@ void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y(node, sdk_role_tablist, sdk_slot_count);
 }
 
+static uint32_t pressed_tab(SdkNode node, SdkPoint where, uint32_t count) {
+    uint32_t width = sdk_width(sdk_child_size(node)) / count;
+    uint32_t index = width > 0 ? sdk_left(where) / width : 0;
+    sdk_set_state(node, index < count ? index : count - 1);
+    return 1;
+}
+
 uint32_t basic_tabs_event(SdkNode node, uint32_t kind, uint32_t argument) {
     uint32_t count = tab_count(node);
     uint32_t selected = selected_tab(node);
     if (kind == sdk_event_press && count > 0) {
-        uint32_t width = sdk_width(sdk_child_size(node)) / count;
-        uint32_t index = width > 0 ? sdk_left(argument) / width : 0;
-        sdk_set_state(node, index < count ? index : count - 1);
-        return 1;
+        return pressed_tab(node, argument, count);
     }
     if (kind != sdk_event_key || (argument != sdk_key_left && argument != sdk_key_right)) {
         return 0;
