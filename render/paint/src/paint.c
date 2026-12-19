@@ -23,6 +23,9 @@ static void paint_rect(struct paint_target *target, const JuiDraw *draw) {
     struct render_area area = paint_area(&rect, target->scale);
     struct render_box_style style = paint_box_style(draw->style, target->scale);
     render_list_box(target->canvas.list, &area, &style);
+    if (paint_outline(draw->style, target->scale, &area, &style)) {
+        render_list_box(target->canvas.list, &area, &style);
+    }
 }
 
 static uint32_t paint_icon(struct paint_target *target, const JuiDraw *draw) {

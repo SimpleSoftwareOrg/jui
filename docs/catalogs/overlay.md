@@ -19,7 +19,7 @@ renderer writes `false` when the user closes it (the agent sees that with `sendD
 | `Toast` | `message`, `variant`, `open`, `duration`, `actionLabel`, `action` | none | a passing notice with a variant icon (info, success, warning, error) and one optional action; closes after `duration` ms (0 keeps it), paused while hovered or focused |
 | `Menu` | `open`, `placement` | the anchor, then MenuItems and Dividers | a list of actions next to the anchor; a choice, Escape or a press outside closes it |
 | `MenuItem` | `label`, `icon`, `shortcut`, `destructive`, `action` | none | icon, label and a shortcut hint at the end; choosing it runs `action` and closes the menu |
-| `ContextMenu` (#133) | none | the target, then MenuItems and Dividers | right click, the context-menu key, Shift+F10 or a long press on the target opens the menu at the pointer (at the target for the keyboard) |
+| `ContextMenu` (#133) | none | the target, then MenuItems and Dividers | right click, the context-menu key, Shift+F10 or a long press on the target opens the menu at the pointer (at the target for the keyboard); the ContextMenu is no Tab stop of its own, so the target must take focus (a Button, a Card with an action) for the keyboard to reach it, and the menu keys bubble up from it |
 
 Every component also takes `weight` (slot 7), as Basic's do. Anchors and items are ordinary children (`children` lists, `child` for
 Tooltip), so the protocol needs nothing new to carry them. The catalog has no functions.

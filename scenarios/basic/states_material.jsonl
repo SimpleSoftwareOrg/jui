@@ -1,0 +1,70 @@
+{"scenario": {"title": "Interaction states of Basic (#128): each control at rest, hovered, pressed (held) and focused from the keyboard, a Button disabled by a failing check, in Ant and Material, light and dark (Material 3, dark; pointer points from the Material layout)", "matrix": ["material-dark-comfortable"]}}
+{"viewport": [360, 560]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"takeaway": false, "note": "", "size": ["s"], "sugar": 3}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["plain", "main", "flat", "off", "check", "field", "chips", "level"]}, {"id": "plain", "component": "Button", "child": "plain_t", "action": {"event": {"name": "plain"}}}, {"id": "plain_t", "component": "Text", "text": "Default"}, {"id": "main", "component": "Button", "child": "main_t", "action": {"event": {"name": "main"}}, "variant": "primary"}, {"id": "main_t", "component": "Text", "text": "Primary"}, {"id": "flat", "component": "Button", "child": "flat_t", "action": {"event": {"name": "flat"}}, "variant": "borderless"}, {"id": "flat_t", "component": "Text", "text": "Borderless"}, {"id": "off", "component": "Button", "child": "off_t", "action": {"event": {"name": "off"}}, "@checks": [{"condition": false, "message": "Not now"}]}, {"id": "off_t", "component": "Text", "text": "Disabled"}, {"id": "check", "component": "CheckBox", "label": "Takeaway", "value": {"@path": "/takeaway"}}, {"id": "field", "component": "TextField", "label": "Note", "value": {"@path": "/note"}, "placeholder": "No onions"}, {"id": "chips", "component": "ChoicePicker", "label": "Size", "options": [{"label": "Small", "value": "s"}, {"label": "Large", "value": "l"}], "value": {"@path": "/size"}, "displayStyle": "chips"}, {"id": "level", "component": "Slider", "label": "Sugar", "min": 0, "max": 10, "value": {"@path": "/sugar"}}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 179, 20]}
+{"expect": {"golden": "default-hover"}}
+{"pointer": ["down", 179, 20]}
+{"expect": {"golden": "default-pressed"}}
+{"pointer": ["cancel", 179, 20]}
+{"pointer": ["move", 1, 559]}
+{"pointer": ["move", 179, 68]}
+{"expect": {"golden": "primary-hover"}}
+{"pointer": ["down", 179, 68]}
+{"expect": {"golden": "primary-pressed"}}
+{"pointer": ["cancel", 179, 68]}
+{"pointer": ["move", 1, 559]}
+{"pointer": ["move", 179, 116]}
+{"expect": {"golden": "borderless-hover"}}
+{"pointer": ["down", 179, 116]}
+{"expect": {"golden": "borderless-pressed"}}
+{"pointer": ["cancel", 179, 116]}
+{"pointer": ["move", 1, 559]}
+{"pointer": ["move", 180, 164]}
+{"expect": {"golden": "disabled-hover"}}
+{"pointer": ["down", 180, 164]}
+{"expect": {"golden": "disabled-pressed"}}
+{"pointer": ["cancel", 180, 164]}
+{"pointer": ["move", 1, 559]}
+{"pointer": ["move", 59, 202]}
+{"expect": {"golden": "checkbox-hover"}}
+{"pointer": ["down", 59, 202]}
+{"expect": {"golden": "checkbox-pressed"}}
+{"pointer": ["cancel", 59, 202]}
+{"pointer": ["move", 1, 559]}
+{"pointer": ["move", 47, 264]}
+{"expect": {"golden": "textfield-hover"}}
+{"pointer": ["down", 47, 264]}
+{"expect": {"golden": "textfield-pressed"}}
+{"pointer": ["cancel", 47, 264]}
+{"pointer": ["move", 1, 559]}
+{"pointer": ["move", 107, 336]}
+{"expect": {"golden": "chip-hover"}}
+{"pointer": ["down", 107, 336]}
+{"expect": {"golden": "chip-pressed"}}
+{"pointer": ["cancel", 107, 336]}
+{"pointer": ["move", 1, 559]}
+{"pointer": ["move", 16, 372]}
+{"expect": {"golden": "slider-hover"}}
+{"pointer": ["down", 16, 372]}
+{"expect": {"golden": "slider-pressed"}}
+{"pointer": ["cancel", 16, 372]}
+{"pointer": ["move", 1, 559]}
+{"key": "Tab"}
+{"expect": {"golden": "default-focus"}}
+{"key": "Tab"}
+{"expect": {"golden": "primary-focus"}}
+{"key": "Tab"}
+{"expect": {"golden": "borderless-focus"}}
+{"key": "Tab"}
+{"expect": {"golden": "disabled-focus"}}
+{"key": "Tab"}
+{"expect": {"golden": "checkbox-focus"}}
+{"key": "Tab"}
+{"expect": {"golden": "textfield-focus"}}
+{"key": "Tab"}
+{"expect": {"golden": "chip-focus"}}
+{"key": "Tab"}
+{"expect": {"golden": "slider-focus"}}

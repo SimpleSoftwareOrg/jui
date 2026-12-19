@@ -28,3 +28,19 @@ JUI 1.0 plays no media (#30); both components hold their place in the layout and
 - `AudioPlayer` is one control high: a field box with a play mark and `description`, which is also its accessible name.
 
 `scenarios/basic/media.jsonl` shows both in Ant light and Material dark.
+
+## Interaction states (#128)
+
+Every control draws hover, pressed and keyboard focus through the paint variants. The focus outline is described in docs/theme.md.
+
+- **Release, not press.** Button, CheckBox and ChoicePicker act on release inside the control. A press that is cancelled, or that leaves the control, changes nothing.
+- **Disabled Button.** A Button with a failing `checks` is disabled:
+  - it draws the disabled variant;
+  - it takes no press;
+  - it is left out of the Tab order;
+  - it is announced as disabled.
+
+The state scenarios show each control at rest, hovered and pressed (held, then cancelled), then each keyboard focus stop. Every package has the same pair of files:
+- `scenarios/basic/states.jsonl`, in Ant light;
+- `scenarios/basic/states_material.jsonl`, in Material dark, pointing from the Material layout;
+- `scenarios/packages/<package>_states.jsonl` and `<package>_states_material.jsonl`.

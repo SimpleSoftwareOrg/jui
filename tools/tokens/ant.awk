@@ -287,7 +287,7 @@ function commons(    unit, base, line) {
 
 function states() {
   T["colorStateHover"] = T["colorBgTextHover"]; T["colorStateFocus"] = T["colorFillTertiary"]; T["colorStatePressed"] = T["colorBgTextActive"]
-  T["colorFocusRing"] = T["colorPrimary"]; T["colorErrorFocusRing"] = T["colorError"]
+  T["colorFocusRing"] = T["colorPrimaryBorder"]; T["colorErrorFocusRing"] = T["colorError"]
   T["colorReadOnlyFill"] = T["colorFillQuaternary"]; T["colorReadOnlyBorder"] = T["colorBorderSecondary"]
   T["colorLoadingOverlay"] = setalpha(T["colorBgContainer"], T["opacityLoading"]); T["colorLoadingSkeleton"] = T["colorFillSecondary"]
   T["focusRingWidth"] = T["controlOutlineWidth"]; T["focusRingOffset"] = T["lineWidth"]

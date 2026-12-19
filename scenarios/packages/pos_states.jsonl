@@ -1,4 +1,4 @@
-{"scenario": {"title": "Interaction states, pos (#128): ProductTiles, a Keypad key and a CartLine at rest, hovered and pressed (held), then the focus stops from the keyboard", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "Interaction states, pos (#128): ProductTiles, a Keypad key and a CartLine at rest, hovered and pressed (held), then the focus stops from the keyboard", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [420, 760]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"beer": 2, "tendered": 0}}}

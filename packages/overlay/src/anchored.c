@@ -171,7 +171,7 @@ void overlay_context_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_child_count(node) == 0) {
         return;
     }
-    anchor_place(node, point, size);
+    sdk_place(sdk_child(node, 0), point, size);
     if (open) {
         overlay_panel(node, 1, context_point(node, point), 0);
     } else {

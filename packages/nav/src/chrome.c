@@ -89,8 +89,7 @@ static uint32_t column_layout(void) {
 
 static SdkSize side_measure(SdkNode node, SdkSize max, uint32_t width) {
     SdkSize items = sdk_stack_measure(node, sdk_size(width, sdk_height(max)), column_layout());
-    uint32_t height = sdk_height(max) < sdk_pack_mask ? sdk_height(max) : sdk_height(items);
-    return sdk_size(width, height);
+    return sdk_size(width, sdk_height(items));
 }
 
 static void side_paint(SdkNode node, uint32_t route, SdkPoint point, SdkSize size) {

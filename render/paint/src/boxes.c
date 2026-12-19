@@ -57,3 +57,21 @@ struct render_box_style paint_box_style(uint32_t box, int32_t scale) {
     style.border_width = border == paint_none ? 0 : paint_scaled(jui_host_token(look->width), scale);
     return style;
 }
+
+static bool outlined(uint32_t box) {
+    uint32_t variants = (box >> sdk_variant_shift) & variant_mask;
+    bool focused = (variants & sdk_variant_focused) != 0 && (variants & sdk_variant_disabled) == 0;
+    return focused && (box & variant_mask) != sdk_box_focus_ring;
+}
+
+bool paint_outline(uint32_t box, int32_t scale, struct render_area *area, struct render_box_style *style) {
+    if (!outlined(box)) {
+        return false;
+    }
+    int32_t width = paint_scaled(jui_host_token(sdk_token_focus_width), scale);
+    int32_t gap = paint_scaled(jui_host_token(sdk_token_border_width), scale) + width;
+    int32_t radius = style->radii[0] > 0 ? style->radii[0] + gap : 0;
+    *area = (struct render_area){area->left - gap, area->top - gap, area->width + gap + gap, area->height + gap + gap};
+    *style = (struct render_box_style){{radius, radius, radius, radius}, width, paint_rgba(0), paint_colour(sdk_token_color_focus)};
+    return true;
+}
