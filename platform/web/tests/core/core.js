@@ -1,8 +1,9 @@
-// Runs the real core (//platform/web:jui) on WebGPU in this page: hands in the Ant fonts, replays a native scenario run's log (records
+// Runs the real core (//catalogs/core:wasm, linked into its window of the shared memory) on WebGPU in this page: hands in the Ant fonts, replays a native scenario run's log (records
 // in, a frame where the native runner drew one) and returns each frame digest next to the native one, then the last frame's pixels
 // next to the native CPU raster golden. platform/web/tests/core/core_test.mjs writes the log as ops and judges the result.
 import { configure, createPipeline, encode, requestDevice } from '../js/gpu.js';
-import { createMemory, handFonts, runCommands } from '../js/render_host.js';
+import { createWindows } from '../js/packages.js';
+import { handFonts, runCommands } from '../js/render_host.js';
 
 const params = new URLSearchParams(location.search);
 const acceptFailed = 0x80000000;
@@ -65,10 +66,10 @@ async function openCore(device) {
   const gpu = configure(canvas, device, { readback: true });
   createPipeline(gpu, await (await fetch('../quad.wgsl')).text());
   const module = await WebAssembly.compileStreaming(fetch('../jui.wasm'));
-  const memory = await createMemory(module, {});
-  const instance = await WebAssembly.instantiate(module, memory ? { env: { memory } } : {});
+  const windows = createWindows((await (await fetch('../catalogs/manifest.json')).json()).layout);
+  const instance = await WebAssembly.instantiate(module, windows.imports);
   const messages = [];
-  const state = { exports: instance.exports, memory: memory || instance.exports.memory, gpu, post: (message) => messages.push(message) };
+  const state = { exports: instance.exports, memory: windows.memory, gpu, post: (message) => messages.push(message) };
   state.exports.jui_web_start();
   runCommands(state);
   return { state, messages };

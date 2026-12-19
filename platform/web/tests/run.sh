@@ -24,7 +24,7 @@ mkdir -p "$stage/atlas"
 cp "$(awk '{ print $2 }' <<< "$probe")" "$stage/probe.wasm"
 cp render/shaders/quad.wgsl "$stage/"
 cp platform/web/tests/atlas/atlas.html platform/web/tests/atlas/atlas.js "$stage/atlas/"
-core="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web:jui)"
+core="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs/core:wasm)"
 runner="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output \
   --target-platforms toolchains//:linux_release //tools/scenario:runner)"
 release="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs:release)"
