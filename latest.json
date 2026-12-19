@@ -1,5 +1,5 @@
 {
-  "commit": "db77bbd3c22a723a5d5f4bdc6df60615e433d757",
+  "commit": "a675e176307d1cab025b40563f4c021c41ab3e64",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
