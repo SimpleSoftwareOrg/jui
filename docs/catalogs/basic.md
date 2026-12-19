@@ -48,6 +48,15 @@ An `Icon` is decorative (#292): it adds no accessibility node, so a screen reade
 gives it a node named by the label. An icon-only `Button` has no name from its content, so it needs its own `@accessibility` `label`;
 the scenarios' `accessible_name` check flags it until it has one. `scenarios/basic/icon_names.jsonl` shows both cases, and a Video.
 
+## ChoicePicker filter and Modal trigger
+
+- A `filterable` ChoicePicker draws a field above its options. Letters typed while it has the focus filter the options by their labels
+  (case-insensitive, anywhere in the label), Backspace removes the last letter, and the arrows and Space act on the options left.
+  The filter keeps up to 3 letters in the node's state: a longer one needs a local text that is not bound to the data model, from
+  the core. `scenarios/basic/choice_filter.jsonl`.
+- A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.
+  `scenarios/basic/modal_button.jsonl`.
+
 ## Interaction states (#128)
 
 Every control draws hover, pressed and keyboard focus through the paint variants. The focus outline is described in docs/theme.md.

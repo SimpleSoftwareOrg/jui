@@ -21,12 +21,12 @@ A deep link is an agent message that writes `/nav/route` (and, if wanted, `/nav/
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
 | `NavHost` | `route`, `routes`, `stack` | one page per route | shows the child whose entry in `routes` equals `route` (the first for an unknown route); the others are not laid out |
-| `NavItem` | `label`, `icon`, `route`, `badge`, `action` | — | a destination: icon over label; current while the enclosing bar, rail or drawer has its route; a tap, Enter or Space navigates to its route (unless it is already current) and sends `action` if it has one |
+| `NavItem` | `label`, `icon`, `route`, `badge`, `action` | — | a destination: icon over label; current while the enclosing bar, rail or drawer has its route; `badge` is a pill over the icon's end corner; a tap, Enter or Space navigates to its route (unless it is already current) and sends `action` if it has one |
 | `NavBar` | `route` | NavItems | bottom bar of touch layouts, items spread evenly |
 | `NavigationRail` | `route` | NavItems | a narrow column of items (80 px) |
-| `Drawer` | `route`, `variant`, `open` | NavItems, Text, Divider | a 256 px column; `modal` shows only while `open` and writes false when it closes |
+| `Drawer` | `route`, `variant`, `open` | NavItems, Text, Divider | a 256 px column; `modal` shows only while `open`, as a modal overlay panel at the start edge over a scrim (Tab stays inside), and writes `open` false when Escape or a press on the scrim closes it |
 | `Breadcrumb` | `separator` | the levels, root first | a row with a slash or chevron between levels; the last is the current page |
-| `Steps` | `current`, `direction`, `status` | one Text per step | markers before the titles: done steps checked, the current one filled, later ones empty |
+| `Steps` | `current`, `direction`, `status` | one Text per step | markers before the titles: done steps checked, the current one filled (a cross in the error style with `status: error`), later ones empty |
 
 Every component also takes `weight` (slot 7), as Basic's do.
 

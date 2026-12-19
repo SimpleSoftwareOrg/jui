@@ -93,6 +93,19 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
     button_access(node, point, size);
 }
 
+static bool opens_modal(SdkNode node) {
+    SdkNode parent = sdk_parent(node);
+    return parent != sdk_node_none && sdk_kind(parent) == jui_basic_modal && sdk_child(parent, 0) == node;
+}
+
+static uint32_t activated(SdkNode node) {
+    sdk_action(node, jui_basic_button_action);
+    if (opens_modal(node)) {
+        sdk_set_state(sdk_parent(node), 1);
+    }
+    return 1;
+}
+
 uint32_t basic_button_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (button_off(node)) {
         sdk_set_state(node, 0);
@@ -107,10 +120,7 @@ uint32_t basic_button_event(SdkNode node, uint32_t kind, uint32_t argument) {
         activate = sdk_state(node) != 0 && argument != 0;
         sdk_set_state(node, 0);
     }
-    if (activate) {
-        sdk_action(node, jui_basic_button_action);
-    }
-    return activate ? 1 : 0;
+    return activate ? activated(node) : 0;
 }
 
 SdkSize basic_check_measure(SdkNode node, SdkSize max) {

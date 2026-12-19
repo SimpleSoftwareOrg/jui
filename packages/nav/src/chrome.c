@@ -36,6 +36,19 @@ static void mark_items(SdkNode node, uint32_t slot) {
     }
 }
 
+static void paint_badge(SdkNode node, SdkPoint icon_corner, uint32_t icon) {
+    if (sdk_text_length(node, nav_nav_item_badge) == 0) {
+        return;
+    }
+    uint32_t inset = sdk_token(sdk_token_gap) / nav_halves;
+    SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_caption, 0);
+    uint32_t pill = nav_more(sdk_width(text) + inset * nav_halves, sdk_height(text));
+    uint32_t top = sdk_top(icon_corner) > sdk_height(text) / nav_halves ? sdk_top(icon_corner) - sdk_height(text) / nav_halves : 0;
+    SdkPoint corner = sdk_point(sdk_left(icon_corner) + icon - icon / nav_halves / nav_halves, top);
+    sdk_rect(corner, sdk_size(pill, sdk_height(text)), sdk_box_button_primary);
+    sdk_text_draw(node, nav_nav_item_badge, sdk_point(sdk_left(corner) + nav_centered(pill, sdk_width(text)), sdk_top(corner)), sdk_style_inverse);
+}
+
 void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
     SdkSize label = label_size(node);
@@ -47,6 +60,7 @@ void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), sdk_width(label));
     sdk_text_draw(node, nav_nav_item_label, sdk_point(left, top + icon), sdk_style_caption);
+    paint_badge(node, sdk_point(sdk_left(point) + nav_centered(sdk_width(size), icon), top), icon);
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_link, nav_nav_item_label);
     sdk_a11y_state(node, nav_item_selected(node) ? sdk_a11y_current : 0, sdk_slot_count);
@@ -107,8 +121,12 @@ void nav_rail_paint(SdkNode node, SdkPoint point, SdkSize size) {
     side_paint(node, nav_navigation_rail_route, point, size);
 }
 
+static bool drawer_modal(SdkNode node) {
+    return sdk_number(node, nav_drawer_variant) == nav_drawer_variant_modal;
+}
+
 static bool drawer_shown(SdkNode node) {
-    return sdk_number(node, nav_drawer_variant) != nav_drawer_variant_modal || sdk_number(node, nav_drawer_open) != 0;
+    return !drawer_modal(node) || sdk_number(node, nav_drawer_open) != 0;
 }
 
 SdkSize nav_drawer_measure(SdkNode node, SdkSize max) {
@@ -116,8 +134,13 @@ SdkSize nav_drawer_measure(SdkNode node, SdkSize max) {
 }
 
 void nav_drawer_constrain(SdkNode node, SdkSize max) {
+    bool shown = drawer_shown(node) && max != 0;
+    if (shown && drawer_modal(node)) {
+        sdk_overlay(node, sdk_overlay_modal);
+        sdk_focus_scope(node, 1);
+    }
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        if (drawer_shown(node)) {
+        if (shown) {
             sdk_constrain(sdk_child(node, i), sdk_size(nav_drawer_width, sdk_height(max)));
         } else {
             sdk_hide(sdk_child(node, i));
@@ -126,7 +149,18 @@ void nav_drawer_constrain(SdkNode node, SdkSize max) {
 }
 
 void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    if (drawer_shown(node)) {
-        side_paint(node, nav_drawer_route, point, size);
+    if (!drawer_shown(node)) {
+        return;
     }
+    SdkSize panel = drawer_modal(node) ? sdk_size((sdk_width(size) < nav_drawer_width ? sdk_width(size) : nav_drawer_width), sdk_height(size)) : size;
+    side_paint(node, nav_drawer_route, point, panel);
+}
+
+uint32_t nav_drawer_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    bool closing = kind == sdk_event_dismiss || (kind == sdk_event_key && argument == sdk_key_escape);
+    if (!drawer_modal(node) || !drawer_shown(node) || !closing) {
+        return 0;
+    }
+    sdk_write_flag(node, nav_drawer_open, 0);
+    return 1;
 }

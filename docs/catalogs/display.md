@@ -29,8 +29,9 @@ focus, the timeline with its variants and pending tail, and the QR symbol as run
 The QRCode reads its `value` through `display_read_text` (`packages/display/src/sdk_next.c`, over `sdk_text_byte` from #259).
 
 Also needed: a box that stays dark on light in every theme for the QR modules (the caret box follows the theme, so the dark themes
-draw a light-on-dark symbol, which some scanners refuse), ArrowUp/ArrowDown moves between tree items, the tree's guide `lines` and
-the timeline's `alternate` mode (`reverse` works).
+draw a light-on-dark symbol, which some scanners refuse) and ArrowUp/ArrowDown moves between tree items. The tree's guide `lines`
+(a rail under each open item with a tick to each child) and the timeline's `alternate` mode (the rail in the middle, items on
+alternating sides, the start-side ones end-aligned) draw (`scenarios/packages/display_modes.jsonl`).
 
 ## Window and size
 
