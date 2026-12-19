@@ -137,7 +137,21 @@ static void long_frames_go_up_in_parts(ctest_t *test) {
     CHECK_EQ_U64(test, jui_web_frame(), 0);
 }
 
+static void every_glyph_goes_up_once(ctest_t *test) {
+    static const char glyphs[] = "100,000 rows, sent a window at a time Row 1 0 Row 2 37 Row 3 74 Row 4 111 Row 5 148 Row 6 185 Row 7 222 Row 8 259 Row 9 296";
+    jui_web_start();
+    CHECK(test, scenario_fonts_load());
+    put_screen_of(glyphs, 640, 480);
+    CHECK_EQ_U64(test, jui_web_accept(used), 5);
+    tiles = 0;
+    run_frames();
+    CHECK(test, frames > 0 && frames < frame_limit);
+    CHECK_EQ_U64(test, tiles, 23);
+    CHECK_EQ_U64(test, jui_web_frame(), 0);
+}
+
 CTEST_SUITE("web",
+            { "every_glyph_goes_up_once", every_glyph_goes_up_once },
             { "long_frames_go_up_in_parts", long_frames_go_up_in_parts },
             { "glyphs_go_up_as_tiles", glyphs_go_up_as_tiles },
             { "fonts_come_only_from_the_driver", fonts_come_only_from_the_driver })

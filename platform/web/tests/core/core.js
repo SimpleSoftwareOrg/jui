@@ -67,8 +67,10 @@ function digestOf(state) {
   return ((high << 32n) | low).toString(16).padStart(16, '0');
 }
 
-async function openCore(device) {
+async function openCore(device, [width, height]) {
   const canvas = document.getElementById('screen');
+  canvas.width = width;
+  canvas.height = height;
   const gpu = driver.configure(canvas, device, { readback: true });
   driver.createPipeline(gpu, await (await fetch(`../${driver.shader || 'quad.wgsl'}`)).text());
   const module = await WebAssembly.compileStreaming(fetch('../jui.wasm'));
@@ -131,9 +133,9 @@ function settle(state) {
 
 async function run() {
   const { device, info } = await driver.requestDevice({ expectAdapter: 'swiftshader' });
-  const { state, messages } = await openCore(device);
-  const fonts = await handFonts(state, { fonts: '../fonts/fonts.json' });
   const ops = await (await fetch(params.get('ops'))).json();
+  const { state, messages } = await openCore(device, ops.size);
+  const fonts = await handFonts(state, { fonts: '../fonts/fonts.json' });
   const frames = [];
   let refused = 0;
   for (const op of ops.ops) {
