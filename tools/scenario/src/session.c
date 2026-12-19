@@ -6,6 +6,7 @@
 #include "core/snapshot/snapshot.h"
 #include "runner.h"
 #include "tools/scenario/fonts/fonts.h"
+#include "tools/scenario/invariants/invariants.h"
 
 enum {
     plain_scale = 100
@@ -44,10 +45,22 @@ JuiApplyStatus session_apply(JuiBytes record) {
     return jui_engine_apply(&engine, record);
 }
 
+static uint32_t broken;
+
 void session_frame(void) {
     packages_load(&engine);
     jui_snapshot_frame(&engine, &replay);
     unsettled = false;
+    uint32_t now = invariants_broken(&engine);
+    if (now != 0 && broken == 0) {
+        int told = fprintf(stderr, "invariant broken in the frame after input record %u: %s\n", engine.input_cause, invariants_name(now));
+        (void)told;
+    }
+    broken |= now;
+}
+
+bool session_sound(void) {
+    return broken == 0;
 }
 
 void session_settle(void) {

@@ -51,6 +51,7 @@ void session_start(const Theme *theme);
 JuiApplyStatus session_apply(JuiBytes record);
 void session_frame(void);
 void session_settle(void);
+bool session_sound(void);
 bool session_verify(JuiBytes steps, const char *directory);
 bool runner_hex(FILE *file, const uint8_t *bytes, uint32_t length);
 

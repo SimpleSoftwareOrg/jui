@@ -42,6 +42,12 @@ uint32_t edit_plain(uint32_t style) {
     return style & (sdk_text_masked - 1);
 }
 
+uint32_t edit_shift(uint32_t node, uint32_t slot, uint32_t style) {
+    const JuiFrame *frame = &context_engine()->frame;
+    bool owner = (style & sdk_text_one_line) != 0 && frame->shift_node == node && frame->shift_slot == slot;
+    return owner ? frame->text_shift : 0;
+}
+
 bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     if (node == jui_row_none || node != frame->editor_node || node >= frame->nodes) {
@@ -192,6 +198,12 @@ void edit_select(uint32_t caret, uint32_t anchor) {
     }
 }
 
+static uint32_t shown_offset(uint32_t node, uint32_t slot, uint32_t style, uint32_t index) {
+    uint32_t offset = jui_host_text_offset(edit_shown(node, slot, style), edit_plain(style), index);
+    uint32_t shift = edit_shift(node, slot, style);
+    return offset > shift ? offset - shift : 0;
+}
+
 void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style) {
     JuiEngine *engine = context_engine();
     const JuiFocus *focus = &engine->focus;
@@ -203,9 +215,8 @@ void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style) 
     if (focus->compose_end <= focus->compose_start) {
         return;
     }
-    JuiBytes shown = edit_shown(node, slot, style);
-    uint32_t start_x = jui_host_text_offset(shown, edit_plain(style), focus->compose_start);
-    uint32_t end_x = jui_host_text_offset(shown, edit_plain(style), focus->compose_end);
+    uint32_t start_x = shown_offset(node, slot, style, focus->compose_start);
+    uint32_t end_x = shown_offset(node, slot, style, focus->compose_end);
     uint32_t thickness = sdk_token(sdk_token_caret_width);
     uint32_t below = sdk_height(rect.size) > thickness ? sdk_height(rect.size) - thickness : 0;
     JuiRect line = {sdk_point(sdk_left(rect.point) + start_x, sdk_top(rect.point) + below), sdk_size(end_x > start_x ? end_x - start_x : 0, thickness)};

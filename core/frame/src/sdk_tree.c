@@ -49,13 +49,55 @@ int32_t sdk_data_value(SdkNode node, uint32_t index) {
     return jui_expr_integer(value);
 }
 
+static uint32_t item_state_of(const JuiEngine *engine, uint32_t row, uint32_t item) {
+    for (uint32_t i = 0; i < engine->item_state_count; i++) {
+        if (engine->item_states[i].row == row && engine->item_states[i].item == item) {
+            return i;
+        }
+    }
+    return jui_item_state_cap;
+}
+
+static void set_item_state(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t value) {
+    uint32_t index = item_state_of(engine, row, item);
+    if (index < jui_item_state_cap && value == 0) {
+        engine->item_state_count--;
+        engine->item_states[index] = engine->item_states[engine->item_state_count];
+    } else if (index < jui_item_state_cap) {
+        engine->item_states[index].value = value;
+    } else if (value != 0 && engine->item_state_count < jui_item_state_cap) {
+        JuiItemState state = {row, item, value};
+        engine->item_states[engine->item_state_count] = state;
+        engine->item_state_count++;
+    } else if (value != 0) {
+        engine->frame.refused++;
+    }
+}
+
 uint32_t sdk_state(SdkNode node) {
-    return context_node(node) ? jui_component_state(&context_engine()->tables, context_engine()->frame.row[node]) : 0;
+    if (!context_node(node)) {
+        return 0;
+    }
+    const JuiEngine *engine = context_engine();
+    uint32_t row = engine->frame.row[node];
+    uint32_t item = engine->frame.item[node];
+    if (item == jui_row_none) {
+        return jui_component_state(&engine->tables, row);
+    }
+    uint32_t index = item_state_of(engine, row, item);
+    return index < jui_item_state_cap ? engine->item_states[index].value : 0;
 }
 
 void sdk_set_state(SdkNode node, uint32_t value) {
-    if (context_node(node)) {
-        jui_component_set_state(&context_engine()->tables, context_engine()->frame.row[node], value);
+    if (!context_node(node)) {
+        return;
+    }
+    JuiEngine *engine = context_engine();
+    uint32_t row = engine->frame.row[node];
+    if (engine->frame.item[node] == jui_row_none) {
+        jui_component_set_state(&engine->tables, row, value);
+    } else {
+        set_item_state(engine, row, engine->frame.item[node], value);
     }
 }
 

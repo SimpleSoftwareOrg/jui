@@ -2,6 +2,12 @@
 
 #include "core/host/host.h"
 
+enum {
+    utf8_tail_mask = 0xC0,
+    utf8_tail = 0x80,
+    sides = 2
+};
+
 static JuiBytes shown(SdkNode node, uint32_t slot, uint32_t style) {
     return edit_shown(node, slot, style);
 }
@@ -45,13 +51,70 @@ static uint32_t ink_of(const JuiFrame *frame, SdkNode node) {
     return sdk_style_body;
 }
 
+static uint32_t room(const JuiFrame *frame, uint32_t node, SdkPoint point) {
+    uint32_t inset = sdk_left(point) > sdk_left(frame->point[node]) ? sdk_left(point) - sdk_left(frame->point[node]) : 0;
+    uint32_t width = sdk_width(frame->size[node]);
+    return width > inset * sides ? width - inset * sides : 0;
+}
+
+static uint32_t first_shown(JuiBytes text, uint32_t style, uint32_t shift, uint32_t *offset) {
+    uint32_t index = 0;
+    uint32_t points = code_points(text);
+    while (index < points && jui_host_text_offset(text, style, index) < shift) {
+        index++;
+    }
+    *offset = jui_host_text_offset(text, style, index);
+    return index;
+}
+
+static uint32_t byte_of(JuiBytes text, uint32_t index) {
+    uint32_t byte = 0;
+    for (uint32_t seen = 0; byte < text.length && seen < index; seen++) {
+        byte++;
+        while (byte < text.length && (text.bytes[byte] & utf8_tail_mask) == utf8_tail) {
+            byte++;
+        }
+    }
+    return byte;
+}
+
+static JuiBytes fitted(uint32_t node, SdkPoint point, uint32_t style, JuiBytes text) {
+    uint32_t space = room(&context_engine()->frame, node, point);
+    uint32_t index = jui_host_text_index(text, plain(style), space);
+    while (index > 0 && jui_host_text_offset(text, plain(style), index) > space) {
+        index--;
+    }
+    JuiBytes kept = {text.bytes, byte_of(text, index)};
+    return kept;
+}
+
+static JuiBytes scrolled(uint32_t node, uint32_t slot, SdkPoint point, uint32_t style) {
+    JuiEngine *engine = context_engine();
+    JuiFrame *frame = &engine->frame;
+    JuiBytes text = shown(node, slot, style);
+    if ((style & sdk_text_one_line) == 0) {
+        return text;
+    }
+    if (sdk_focused(node) == 0 || slot != engine->focus.slot) {
+        return fitted(node, point, style, text);
+    }
+    uint32_t caret = jui_host_text_offset(text, plain(style), engine->focus.caret) + sdk_token(sdk_token_caret_width);
+    uint32_t space = room(frame, node, point);
+    uint32_t offset = 0;
+    uint32_t index = first_shown(text, plain(style), caret > space ? caret - space : 0, &offset);
+    frame->shift_node = node;
+    frame->shift_slot = slot;
+    frame->text_shift = offset;
+    return fitted(node, point, style, (JuiBytes){text.bytes + byte_of(text, index), text.length - byte_of(text, index)});
+}
+
 void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) {
     if (!context_node(node)) {
         return;
     }
     JuiFrame *frame = &context_engine()->frame;
-    JuiBytes text = shown(node, slot, style);
-    uint32_t width = sdk_width(frame->size[node]);
+    JuiBytes text = scrolled(node, slot, point, style);
+    uint32_t width = (style & sdk_text_one_line) != 0 ? 0 : sdk_width(frame->size[node]);
     JuiRect rect = {point, jui_host_text_size(text, plain(style), width)};
     uint32_t drawn = plain(style) == sdk_style_body ? ink_of(frame, node) : plain(style);
     if (text.length > 0) {
@@ -65,11 +128,16 @@ uint32_t sdk_text_length(SdkNode node, uint32_t slot) {
 }
 
 uint32_t sdk_text_offset(SdkNode node, uint32_t slot, uint32_t style, uint32_t index) {
-    return context_node(node) ? jui_host_text_offset(shown(node, slot, style), plain(style), index) : 0;
+    if (!context_node(node)) {
+        return 0;
+    }
+    uint32_t offset = jui_host_text_offset(shown(node, slot, style), plain(style), index);
+    uint32_t shift = edit_shift(node, slot, style);
+    return offset > shift ? offset - shift : 0;
 }
 
 uint32_t sdk_text_index(SdkNode node, uint32_t slot, uint32_t style, uint32_t offset) {
-    return context_node(node) ? jui_host_text_index(shown(node, slot, style), plain(style), offset) : 0;
+    return context_node(node) ? jui_host_text_index(shown(node, slot, style), plain(style), offset + edit_shift(node, slot, style)) : 0;
 }
 
 static uint32_t erased(const Edit *edit, uint32_t kind) {

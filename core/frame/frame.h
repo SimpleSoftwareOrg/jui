@@ -35,6 +35,7 @@ enum {
     jui_scroll_line = 40,
     jui_overlay_cap = 8,
     jui_scope_cap = 8,
+    jui_item_state_cap = 32,
     jui_description_cap = 32,
     jui_editor_cap = 32,
     jui_history_cap = 64,
@@ -211,6 +212,9 @@ typedef struct {
     uint32_t editor_mark_flags[jui_editor_cap];
     uint32_t editor_mark_count;
     uint32_t editor_style;
+    uint32_t shift_node;
+    uint32_t shift_slot;
+    uint32_t text_shift;
     SdkPoint editor_point;
     bool editor_changed;
     JuiRect caret_rect;
@@ -336,6 +340,12 @@ typedef struct {
 } JuiHistory;
 
 typedef struct {
+    uint32_t row;
+    uint32_t item;
+    uint32_t value;
+} JuiItemState;
+
+typedef struct {
     JuiTables tables;
     JuiData data;
     JuiExpr expr;
@@ -381,6 +391,8 @@ typedef struct {
     uint32_t clip_length;
     JuiHistory history;
     uint32_t primary_modifier;
+    JuiItemState item_states[jui_item_state_cap];
+    uint32_t item_state_count;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);

@@ -160,6 +160,7 @@ static void reset_frame(JuiFrame *frame) {
     frame->description_count = 0;
     frame->refused = 0;
     frame->current = 0;
+    frame->shift_node = jui_row_none;
     reset_editor(frame);
 }
 

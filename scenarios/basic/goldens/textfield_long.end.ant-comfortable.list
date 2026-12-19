@@ -1,0 +1,7 @@
+2 0 0 28 20 1 0 "Note"
+1 0 28 240 32 1030 0 ""
+2 15 33 207 22 0 0 " please, the one by the window!"
+1 222 33 1 22 10 0 ""
+2 0 68 29 20 1 0 "Code"
+1 0 96 240 32 6 0 ""
+2 15 101 190 22 0 0 "A long value that does not fit"
