@@ -6,31 +6,31 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 `tools/budget/measure.sh` over the libraries `budgets.json` lists. The protocol binary has its own budget and its own limits
 ([below](#limits-of-the-protocol-binary-01)).
 
-"Largest use" is the most any 0.1 scenario needs at any check (`scenarios/`, the gallery and the till of the demo agent included), so each
-cap shows its headroom. The caps are compile-time constants in the headers named.
+"Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
+the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 474,584 bytes on x86-64, 472,168 on wasm32)
+## Engine (`JuiEngine`, 374,680 bytes on x86-64, 372,264 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
-| Component rows | `core/tables/tables.h` `jui_row_cap` | 1,024 rows | 36,864 (nine 4-byte columns) | 144 (gallery) |
+| Component rows | `core/tables/tables.h` `jui_row_cap` | 512 rows | 18,432 (nine 4-byte columns) | 144 (gallery) |
 | Row slots by component number | `records_cap_component` | 4,096 | 16,384 | |
-| Row property bytes | `jui_row_arena_capacity` | 64 KiB | 65,536 | 13,800 |
+| Row property bytes | `jui_row_arena_capacity` | 32 KiB | 32,768 | 14,160 (gallery) |
 | One row's block while it is rebuilt | `jui_row_block_cap` | 16 KiB | 16,384 | |
-| Data-model nodes | `core/data/data.h` `jui_data_node_cap` | 2,048 | 81,920 (six 4-byte columns, a 16-byte number) | 402 (gallery's 100 items) |
+| Data-model nodes | `core/data/data.h` `jui_data_node_cap` | 2,048 | 81,920 (six 4-byte columns, a 16-byte number) | 402 (`basic/list`, 100 items) |
 | Data-model handles | `jui_data_handle_cap` | 4,096 | 16,384 | |
-| Data-model strings and keys | `jui_data_arena_capacity` | 32 KiB | 32,768 | 5,616 |
+| Data-model strings and keys | `jui_data_arena_capacity` | 32 KiB | 32,768 | 5,616 (`basic/list`) |
 | Expression stack | `core/expr/expr.h` `jui_expr_stack_cap` | 32 values | 1,792 | |
 | Expression members (lists and objects being built) | `jui_expr_member_cap` | 256 values | 14,336 | |
 | Expression scratch text | `jui_expr_scratch_bytes` | 4 KiB | 4,096 | |
 | Data walk of a constant | `jui_expr_walk_cap` | 2,048 | 8,192 | |
 | Program writer (constants back to programs) | `records_cap_program_ops` | 256 ops | 21,516 | |
-| Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 1,024 | 65,536 (16 columns) | 238 |
-| Draws | `jui_draw_cap` | 1,024 | 32,768 | 225 |
+| Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 32,768 (16 columns) | 238 (gallery) |
+| Draws | `jui_draw_cap` | 512 | 16,384 | 225 (gallery) |
 | Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 1,024 | 4,096 | 0 (no chart yet). Sized for one dashboard: a line chart of three 120-point series with their areas (360), eight 30-point sparklines (240), a 7 by 24 heat map (336) and two 14-bar charts (56), 992 points; the core's wasm window leaves no room for more |
-| Frame text (labels, formatted values) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 1,427 |
-| Targets (hit test) | `jui_target_cap` | 512 | 10,240 | 60 |
-| Clips | `jui_clip_cap` | 128 | 1,024 | 7 |
+| Frame text (labels, formatted values) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 1,515 (gallery) |
+| Targets (hit test) | `jui_target_cap` | 256 | 5,120 | 60 (gallery) |
+| Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |
 | Ink (text style of a subtree) | `jui_ink_cap` | 64 | 512 | |
 | List window (items laid out per List) | `jui_list_window` | 48 items | | |
@@ -41,7 +41,7 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 | Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists | 96 | 1 |
 | Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
 | Scroll containers per frame (#129, extent and offset for wheel, drag, keys and `paint_scrollbar`) | `jui_scroll_cap` | 32 containers | 772 | 3 |
-| Hidden subtrees this frame (`sdk_hide`), a bit per frame node | `jui_frame_hidden_bits` | 1,024 nodes | 128 | |
+| Hidden subtrees this frame (`sdk_hide`), a bit per frame node | `jui_frame_hidden_bits` | 512 nodes | 64 | |
 | Option text and item path of one `sdk_list_toggle` (static in `core/frame`) | `option_text_cap`, `path_cap` | 128 B, 160 B | 292 | |
 | Overlays this frame (`sdk_overlay`) and open overlays across frames | `core/frame/frame.h` `jui_overlay_cap` | 8 + 8 | 256 | |
 | Focus scopes this frame (`sdk_focus_scope`) and open scopes with their openers | `jui_scope_cap` | 8 + 8 | 224 | |
@@ -56,8 +56,8 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 |---|---|---|---|
 | Inbox (whole records from the driver) | `core/core.h` `jui_core_inbox_bytes` | `records_cap_record_bytes` | 65,536 |
 | Replay ring and its snapshots (#26) | `core/replay/replay.h` `jui_replay_ring_bytes` | 64 KiB | 65,736 |
-| Accessibility mirror (#45) | `core/a11y/a11y.h` | 512 nodes, 4 KiB update | 21,016 |
-| Render instances | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
+| Accessibility mirror (#45) | `core/a11y/a11y.h` | 512 entries over 512 frame nodes, 4 KiB update | 18,968 |
+| Render instances (largest use 811, the gallery) | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
 | Glyph table and MSDF scratch of the atlas | `text/atlas/atlas.h` (render lane) | 256 glyphs | 75,264 |
 | Image pool (`JuiImages` in `core/draw/draw.h`: `render/images` bookkeeping, state and pending requests); its texels are the bottom quarter of the atlas page (`jui_draw_image_band_share`), on the GPU | `render/images/images.h` `images_capacity` | 64 images, 32 shelves | 3,176 |
 | Images painted per frame (`JuiDrawing.pictures` in `core/draw/draw.h`: each image draw's atlas texels, resolved before painting so `render/paint` draws images in order; later images in a frame paint as placeholders) | `jui_draw_picture_cap` | 32 × 24 B | 768 |
@@ -67,8 +67,29 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
-Measured totals (`tools/budget/measure.sh`): x86_64 978,131 and wasm32 994,025 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 1,002,496 bytes (its window, `catalogs/windows.tsv`, less its stack): 8,471 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
+Measured totals (`tools/budget/measure.sh`): x86_64 880,319 and wasm32 896,228 bytes of owned RAM against 1,048,576. The wasm module
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 1,002,496 bytes (its window, `catalogs/windows.tsv`, less its stack): 106,268 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
+
+### RAM review (2026-12-19)
+
+Before it, 4,316 bytes were left in the core's window (8,471 before the chart point pool). Every cap was checked against its largest use in all scenarios. The caps of the
+component table and the frame, at four to eight times their largest use, were halved and keep more than twice it (wasm32 bytes):
+
+| Pool | Cap before → after | Bytes before → after | Largest use |
+|---|---|---|---|
+| Component rows (`jui_row_cap`) | 1,024 → 512 | 36,864 → 18,432 | 144 |
+| Row property bytes (`jui_row_arena_capacity`) | 64 KiB → 32 KiB | 65,536 → 32,768 | 14,160 |
+| Frame nodes (`jui_frame_node_cap`, with its hidden bits) | 1,024 → 512 | 65,664 → 32,832 | 238 |
+| Draws (`jui_draw_cap`) | 1,024 → 512 | 32,768 → 16,384 | 225 |
+| Targets (`jui_target_cap`) | 512 → 256 | 10,240 → 5,120 | 60 |
+| Clips (`jui_clip_cap`) | 128 → 64 | 1,024 → 512 | 7 |
+| Accessibility mirror (its node index follows the frame nodes) | | 21,016 → 18,968 | 238 |
+| **Owned RAM, wasm32** | | **998,180 → 896,228** | |
+
+Kept: the data model (2,048 nodes; a List over a plain array is bounded by it), the frame text (8 KiB, a table's cells), the render instances (811 of 1,024 used by the gallery),
+the accessibility entries (one per frame node), the inbox (one whole record, `records_cap_record_bytes`), the replay ring (J8), the font
+window (one family whole, below) and the row slots (indexed by the protocol's component slot). The render instance (88 bytes) is the
+largest per-item struct left; it belongs to the render lane's `render_instance`.
 
 ## CPU fallback (`//core/draw:cpu`, its own budget line)
 
