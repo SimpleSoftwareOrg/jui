@@ -9,6 +9,7 @@ enum {
     slot_slider,
     slot_hidden,
     scale = 1000,
+    too_many = 300,
     key_tab = records_key_named_base + 3
 };
 
@@ -128,7 +129,59 @@ static void checks_report_the_first_failure(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_check_failed(node, jui_basic_slider_label), 0);
 }
 
+static void put_text(const char *text) {
+    sdk_scratch_clear();
+    for (const char *cursor = text; *cursor != 0; cursor++) {
+        uint32_t used = sdk_scratch_put((uint8_t)*cursor);
+        (void)used;
+    }
+}
+
+static bool level_is(const char *text) {
+    JuiBytes path = {(const uint8_t *)"/level", 6};
+    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), path);
+    return found != jui_data_none && kit_text_is(jui_data_text(&engine.data, found), text) != 0;
+}
+
+static void packages_read_bytes_and_row_fields(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    uint32_t text = kit_node_of(&engine, slot_hidden);
+    CHECK_EQ_U64(test, sdk_text_byte(text, jui_basic_text_text, 0), 'G');
+    CHECK_EQ_U64(test, sdk_text_byte(text, jui_basic_text_text, 4), sdk_byte_end);
+    put_text("label");
+    CHECK_EQ_U64(test, sdk_text_length(node, sdk_ref_scratch), 5);
+    kit_text(&engine, slot_hidden, "text", "label");
+    jui_frame_enter(&engine);
+    sdk_row_key(text, jui_basic_text_text);
+    uint32_t blue = sdk_row_field(node, jui_basic_slider_label, 1);
+    uint32_t missing = sdk_row_field(node, jui_basic_slider_label, 2);
+    CHECK_EQ_U64(test, sdk_text_length(node, blue), 4);
+    CHECK_EQ_U64(test, sdk_text_byte(node, blue, 0), 'B');
+    CHECK_EQ_U64(test, sdk_text_length(node, missing), 0);
+    CHECK_EQ_U64(test, sdk_text_hash(node, blue), sdk_text_hash(node, sdk_option(jui_basic_slider_label, 1, sdk_option_label)));
+}
+
+static void packages_build_text_to_draw_and_write(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    put_text("half");
+    CHECK(test, sdk_text_size(node, sdk_ref_scratch, sdk_style_body, 0) != 0);
+    sdk_write_text(node, jui_basic_slider_value, sdk_ref_scratch);
+    CHECK(test, level_is("half"));
+    uint32_t refused = engine.frame.refused;
+    for (uint32_t i = 0; i < too_many; i++) {
+        uint32_t used = sdk_scratch_put('x');
+        (void)used;
+    }
+    CHECK_EQ_U64(test, engine.frame.reads.scratch_used, jui_scratch_bytes);
+    CHECK(test, engine.frame.refused > refused);
+    CHECK_EQ_U64(test, sdk_scratch_put(UINT8_MAX + 1), 0);
+}
+
 CTEST_SUITE("sdk",
+           { "packages_read_bytes_and_row_fields", packages_read_bytes_and_row_fields },
+           { "packages_build_text_to_draw_and_write", packages_build_text_to_draw_and_write },
            { "hover_follows_the_pointer", hover_follows_the_pointer },
            { "checks_report_the_first_failure", checks_report_the_first_failure },
            { "options_read_as_text", options_read_as_text },

@@ -6,6 +6,7 @@
 
 #include "core/data/data.h"
 #include "core/expr/expr.h"
+#include "core/frame/reads.h"
 #include "core/sdk/sdk.h"
 #include "core/tables/tables.h"
 
@@ -207,6 +208,7 @@ typedef struct {
     uint32_t draw_count;
     uint8_t text[jui_frame_text_bytes];
     uint32_t text_used;
+    JuiReads reads;
     JuiRect clips[jui_clip_cap];
     uint32_t clip_count;
     JuiTarget targets[jui_target_cap];
