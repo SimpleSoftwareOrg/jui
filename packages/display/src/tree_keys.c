@@ -57,7 +57,7 @@ static SdkNode end_of(SdkNode node, bool last) {
     return last ? last_shown(sdk_child(tree, count - 1)) : sdk_child(tree, 0);
 }
 
-static uint32_t go(SdkNode target) {
+static uint32_t move_to(SdkNode target) {
     if (target != sdk_node_none) {
         sdk_focus_move(target);
     }
@@ -69,7 +69,7 @@ static uint32_t opened(SdkNode node) {
         return 0;
     }
     if (display_tree_open(node)) {
-        return go(sdk_child(node, 0));
+        return move_to(sdk_child(node, 0));
     }
     sdk_write_flag(node, display_tree_item_expanded, 1);
     return 1;
@@ -80,17 +80,17 @@ static uint32_t closed(SdkNode node) {
         sdk_write_flag(node, display_tree_item_expanded, 0);
         return 1;
     }
-    return is_item(sdk_parent(node)) ? go(sdk_parent(node)) : 0;
+    return is_item(sdk_parent(node)) ? move_to(sdk_parent(node)) : 0;
 }
 
 uint32_t display_item_key(SdkNode node, uint32_t key) {
     switch (key) {
     case sdk_key_right: return opened(node);
     case sdk_key_left: return closed(node);
-    case sdk_key_down: return go(below(node));
-    case sdk_key_up: return go(above(node));
-    case sdk_key_home: return go(end_of(node, false));
-    case sdk_key_end: return go(end_of(node, true));
+    case sdk_key_down: return move_to(below(node));
+    case sdk_key_up: return move_to(above(node));
+    case sdk_key_home: return move_to(end_of(node, false));
+    case sdk_key_end: return move_to(end_of(node, true));
     default: return 0;
     }
 }
