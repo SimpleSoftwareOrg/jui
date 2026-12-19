@@ -14,10 +14,17 @@ static uint32_t kind_of(const JuiEngine *engine, uint32_t node) {
     return basic && kind < jui_basic_kind_count ? kind : jui_basic_kind_count;
 }
 
+static const SdkComponent *loaded_part(const JuiEngine *engine, uint32_t node);
+
 void parts_constrain(const JuiEngine *engine, uint32_t node, SdkSize max) {
     uint32_t kind = kind_of(engine, node);
     if (kind < jui_basic_kind_count && jui_basic_components[kind].constrain != 0) {
         jui_basic_components[kind].constrain(node, max);
+        return;
+    }
+    const SdkComponent *part = loaded_part(engine, node);
+    if (part != 0 && part->constrain != 0) {
+        part->constrain(node, max);
     }
 }
 
@@ -66,7 +73,8 @@ uint32_t parts_event(const JuiEngine *engine, uint32_t node, uint32_t kind, uint
     if (component < jui_basic_kind_count && jui_basic_components[component].event != 0) {
         return jui_basic_components[component].event(node, kind, argument);
     }
-    return 0;
+    const SdkComponent *part = loaded_part(engine, node);
+    return part != 0 && part->event != 0 ? part->event(node, kind, argument) : 0;
 }
 
 uint32_t parts_min(uint32_t first, uint32_t second) {

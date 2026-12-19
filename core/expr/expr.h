@@ -73,6 +73,10 @@ JuiExprStatus jui_expr_text(JuiExpr *expr, JuiValue value, JuiBytes *text);
 int32_t jui_expr_integer(JuiValue value);
 bool jui_expr_truthy(JuiValue value);
 bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path);
+int32_t jui_expr_scaled(JuiValue value, uint32_t factor);
+uint32_t jui_expr_length(const JuiData *data, JuiValue list);
+JuiValue jui_expr_item(const JuiExpr *expr, const JuiData *data, JuiValue list, uint32_t index);
+JuiValue jui_expr_key(const JuiExpr *expr, const JuiData *data, JuiValue object, JuiBytes key);
 uint32_t jui_expr_constant(JuiExpr *expr, const JuiData *data, JuiValue value, JuiSpace out);
 
 #endif

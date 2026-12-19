@@ -56,6 +56,7 @@ static uint32_t phase_of(uint32_t phase) {
     case records_pointer_down: return jui_pointer_down;
     case records_pointer_up: return jui_pointer_up;
     case records_pointer_scroll: return jui_pointer_scroll;
+    case records_pointer_cancel: return jui_pointer_leave;
     default: return jui_pointer_move;
     }
 }

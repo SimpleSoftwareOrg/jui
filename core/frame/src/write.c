@@ -16,23 +16,55 @@ bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path) {
     return path->length > 0 && path->bytes[0] == '/';
 }
 
-void context_write(uint32_t node, JuiBytes path, const LocalValue *value) {
+void context_batch_open(LocalBatch *batch, uint32_t node) {
     JuiEngine *engine = context_engine();
-    RecordsWriter writer;
-    records_writer_open(&writer, engine->local, sizeof engine->local, engine->input_cause);
-    RecordsDataWrite *record = records_writer_start(&writer, records_kind_data_write, engine->input_cause);
+    records_writer_open(&batch->writer, engine->local, sizeof engine->local, engine->input_cause);
+    batch->surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
+}
+
+void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value) {
+    uint32_t cause = context_engine()->input_cause;
+    RecordsDataWrite *record = records_writer_start(&batch->writer, records_kind_data_write, cause);
     if (record == 0) {
         return;
     }
-    record->surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
+    record->surface = batch->surface;
     record->value = value->kind;
     record->number = value->number;
-    record->path = records_writer_tail(&writer, path.bytes, path.length);
-    record->text = records_writer_tail(&writer, value->text.bytes, value->text.length);
-    if (records_writer_finish(&writer) > 0) {
+    record->path = records_writer_tail(&batch->writer, path.bytes, path.length);
+    record->text = records_writer_tail(&batch->writer, value->text.bytes, value->text.length);
+    uint32_t length = records_writer_finish(&batch->writer);
+    (void)length;
+}
+
+void context_batch_apply(const LocalBatch *batch) {
+    JuiEngine *engine = context_engine();
+    uint32_t offset = 0;
+    while (!batch->writer.failed && offset + sizeof(RecordsHeader) <= batch->writer.used) {
+        const RecordsDataWrite *record = (const void *)(engine->local + offset);
         JuiApplyStatus status = jui_frame_data_write(engine, record);
         (void)status;
+        offset += record->header.length;
     }
+}
+
+void context_write(uint32_t node, JuiBytes path, const LocalValue *value) {
+    LocalBatch batch;
+    context_batch_open(&batch, node);
+    context_batch_put(&batch, path, value);
+    context_batch_apply(&batch);
+}
+
+void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale) {
+    JuiBytes path = {0, 0};
+    if (scale > 0 && context_slot_path(node, slot, &path)) {
+        LocalValue local = {records_value_number, (double)value / scale, {0, 0}};
+        context_write(node, path, &local);
+    }
+}
+
+int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale) {
+    return jui_expr_scaled(context_eval(node, slot), scale);
 }
 
 void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {

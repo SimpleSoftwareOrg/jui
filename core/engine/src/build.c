@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include <string.h>
+
 #include "core/components/basic/basic.h"
 
 static void clear_geometry(JuiFrame *frame, uint32_t node) {
@@ -116,6 +118,7 @@ static void reset_frame(JuiFrame *frame) {
     frame->target_count = 0;
     frame->a11y_count = 0;
     frame->scroll_count = 0;
+    memset(frame->hidden, 0, sizeof frame->hidden);
     frame->ink_count = 0;
     frame->refused = 0;
     frame->current = 0;

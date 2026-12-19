@@ -161,13 +161,15 @@ static bool restore_snapshot(JuiBytes steps, JuiBytes log, uint32_t *offset, con
     return applied && jui_snapshot_apply(&twin, &entry);
 }
 
+static JuiSnapshotState found_state;
+
 static bool verify_snapshot(JuiBytes steps, JuiBytes log, bool needed) {
     uint32_t offset = 0;
-    JuiSnapshotState state;
-    if (!jui_snapshot_find(log, &offset, &state)) {
+    JuiSnapshotState *state = &found_state;
+    if (!jui_snapshot_find(log, &offset, state)) {
         return !needed || fprintf(stderr, "replay: the ring dropped entries and holds no whole snapshot\n") < 0;
     }
-    if (!fresh_twin() || !restore_snapshot(steps, log, &offset, &state)) {
+    if (!fresh_twin() || !restore_snapshot(steps, log, &offset, state)) {
         return fprintf(stderr, "replay: the newest snapshot does not restore\n") < 0;
     }
     return replay_from(steps, log, offset) || fprintf(stderr, "replay: from the newest snapshot\n") < 0;

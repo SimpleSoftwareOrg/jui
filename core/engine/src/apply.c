@@ -157,14 +157,20 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     return protocol_record(engine, view, header->kind);
 }
 
+static void focus_reset(JuiFocus *focus) {
+    memset(focus, 0, sizeof *focus);
+    focus->row = jui_row_none;
+    focus->item = jui_row_none;
+    focus->pressed_row = jui_row_none;
+    focus->hover_row = jui_row_none;
+    focus->hover_item = jui_row_none;
+}
+
 void jui_engine_init(JuiEngine *engine) {
     jui_tables_init(&engine->tables);
     jui_data_init(&engine->data);
     memset(&engine->frame, 0, sizeof engine->frame);
-    memset(&engine->focus, 0, sizeof engine->focus);
-    engine->focus.row = jui_row_none;
-    engine->focus.item = jui_row_none;
-    engine->focus.pressed_row = jui_row_none;
+    focus_reset(&engine->focus);
     catalogs_reset(engine);
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, 1);
     engine->surface = jui_row_none;

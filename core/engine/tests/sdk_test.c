@@ -1,0 +1,137 @@
+#include <string.h>
+
+#include "core/components/basic/basic.h"
+#include "ctest/ctest.h"
+#include "kit.h"
+
+enum {
+    slot_root,
+    slot_slider,
+    slot_hidden,
+    scale = 1000,
+    usage_tab = 0x2b
+};
+
+static JuiEngine engine;
+
+static void slider_screen(void) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    uint32_t children[] = {slot_slider, slot_hidden};
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, 2);
+    kit_component(&engine, slot_slider, "slider", "Slider");
+    kit_bound(&engine, slot_slider, "label", "/options");
+    kit_bound(&engine, slot_slider, "value", "/level");
+    kit_bound(&engine, slot_slider, "min", "/chosen");
+    kit_component(&engine, slot_hidden, "hidden", "Text");
+    kit_text(&engine, slot_hidden, "text", "Gone");
+    kit_data_container(&engine, "/options", records_value_array);
+    kit_data_text(&engine, "/options/0/label", "Red");
+    kit_data_text(&engine, "/options/0/value", "red");
+    kit_data_text(&engine, "/options/1/label", "Blue");
+    kit_data_text(&engine, "/options/1/value", "blue");
+    kit_data_number(&engine, "/level", 0.25);
+    kit_data_container(&engine, "/chosen", records_value_array);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+}
+
+static void options_read_as_text(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    CHECK_EQ_U64(test, sdk_option_count(node, jui_basic_slider_label), 2);
+    CHECK_EQ_U64(test, sdk_text_length(node, sdk_option(jui_basic_slider_label, 1, sdk_option_label)), 4);
+    CHECK_EQ_U64(test, sdk_text_length(node, sdk_option(jui_basic_slider_label, 0, sdk_option_value)), 3);
+    CHECK_EQ_U64(test, sdk_text_length(node, sdk_option(jui_basic_slider_label, 2, sdk_option_value)), 0);
+    CHECK(test, sdk_text_hash(node, sdk_option(jui_basic_slider_label, 0, sdk_option_value)) !=
+                    sdk_text_hash(node, sdk_option(jui_basic_slider_label, 1, sdk_option_value)));
+}
+
+static void bound_list_toggles(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    uint32_t red = sdk_option(jui_basic_slider_label, 0, sdk_option_value);
+    uint32_t blue = sdk_option(jui_basic_slider_label, 1, sdk_option_value);
+    sdk_list_toggle(node, jui_basic_slider_min, red, 0);
+    sdk_list_toggle(node, jui_basic_slider_min, blue, 0);
+    CHECK_EQ_U64(test, sdk_option_count(node, jui_basic_slider_min), 2);
+    CHECK_EQ_U64(test, sdk_list_contains(node, jui_basic_slider_min, red), 1);
+    sdk_list_toggle(node, jui_basic_slider_min, red, 0);
+    CHECK_EQ_U64(test, sdk_option_count(node, jui_basic_slider_min), 1);
+    CHECK_EQ_U64(test, sdk_list_contains(node, jui_basic_slider_min, red), 0);
+    CHECK_EQ_U64(test, sdk_list_contains(node, jui_basic_slider_min, blue), 1);
+    sdk_list_toggle(node, jui_basic_slider_min, red, 1);
+    CHECK_EQ_U64(test, sdk_option_count(node, jui_basic_slider_min), 1);
+    CHECK_EQ_U64(test, sdk_list_contains(node, jui_basic_slider_min, red), 1);
+    CHECK_EQ_U64(test, sdk_list_contains(node, jui_basic_slider_min, blue), 0);
+}
+
+static void scaled_numbers_round_trip(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    CHECK_EQ_U64(test, sdk_number(node, jui_basic_slider_value), 0);
+    CHECK_EQ_U64(test, sdk_number_scaled(node, jui_basic_slider_value, scale), 250);
+    sdk_write_scaled(node, jui_basic_slider_value, 625, scale);
+    CHECK_EQ_U64(test, sdk_number_scaled(node, jui_basic_slider_value, scale), 625);
+    CHECK_EQ_U64(test, sdk_number_scaled(node, jui_basic_slider_value, 100), 63);
+}
+
+static void focus_is_visible_after_keys_only(ctest_t *test) {
+    slider_screen();
+    kit_key(&engine, usage_tab, 0);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    CHECK_EQ_U64(test, sdk_focused(node), 1);
+    CHECK_EQ_U64(test, sdk_focus_visible(node), 1);
+    JuiRect rect = engine.frame.targets[0].rect;
+    kit_click(&engine, sdk_left(rect.point) + 2, sdk_top(rect.point) + 2);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_focused(node), 1);
+    CHECK_EQ_U64(test, sdk_focus_visible(node), 0);
+}
+
+static void hover_follows_the_pointer(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    JuiRect rect = engine.frame.targets[0].rect;
+    kit_pointer(&engine, records_pointer_move, sdk_left(rect.point) + 2, sdk_top(rect.point) + 2);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_hovered(node), 1);
+    CHECK_EQ_U64(test, sdk_pressed(node), 0);
+    kit_pointer(&engine, records_pointer_down, sdk_left(rect.point) + 2, sdk_top(rect.point) + 2);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_pressed(node), 1);
+    kit_pointer(&engine, records_pointer_cancel, 0, 0);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_hovered(node), 0);
+    CHECK_EQ_U64(test, sdk_pressed(node), 0);
+}
+
+static void checks_report_the_first_failure(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    kit_data_container(&engine, "/options/0/condition", records_value_boolean);
+    kit_data_number(&engine, "/options/1/condition", 0);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_check_failed(node, jui_basic_slider_label), 1);
+    kit_data_number(&engine, "/options/0/condition", 1);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_check_failed(node, jui_basic_slider_label), 2);
+    kit_data_number(&engine, "/options/1/condition", 2);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_check_failed(node, jui_basic_slider_label), 0);
+}
+
+CTEST_SUITE("sdk",
+           { "hover_follows_the_pointer", hover_follows_the_pointer },
+           { "checks_report_the_first_failure", checks_report_the_first_failure },
+           { "options_read_as_text", options_read_as_text },
+           { "bound_list_toggles", bound_list_toggles },
+           { "scaled_numbers_round_trip", scaled_numbers_round_trip },
+           { "focus_is_visible_after_keys_only", focus_is_visible_after_keys_only })

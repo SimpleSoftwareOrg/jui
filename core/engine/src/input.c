@@ -40,6 +40,7 @@ static void focus_on(JuiEngine *engine, const JuiTarget *target) {
 
 static void press(JuiEngine *engine, SdkPoint point) {
     uint32_t index = target_at(&engine->frame, point);
+    engine->focus.keyboard = false;
     if (index == jui_row_none) {
         engine->focus.row = jui_row_none;
         return;
@@ -88,6 +89,20 @@ static void scroll(JuiEngine *engine, SdkPoint point, uint32_t amount) {
     }
 }
 
+static void hover(JuiEngine *engine, SdkPoint point) {
+    uint32_t index = target_at(&engine->frame, point);
+    engine->focus.hover_row = index == jui_row_none ? jui_row_none : engine->frame.targets[index].row;
+    engine->focus.hover_item = index == jui_row_none ? jui_row_none : engine->frame.targets[index].item;
+}
+
+static void leave(JuiEngine *engine) {
+    engine->focus.hover_row = jui_row_none;
+    engine->focus.hover_item = jui_row_none;
+    bool dragged = scroll_release(engine);
+    (void)dragged;
+    parts_cancel_press(engine);
+}
+
 void input_pointer(JuiEngine *engine, const PointerInput *pointer) {
     jui_frame_enter(engine);
     if (pointer->phase == jui_pointer_down) {
@@ -99,9 +114,10 @@ void input_pointer(JuiEngine *engine, const PointerInput *pointer) {
         release(engine, pointer->point);
     } else if (pointer->phase == jui_pointer_scroll) {
         scroll(engine, pointer->point, pointer->amount);
-    } else {
-        bool dragging = scroll_move(engine, pointer->point, pointer->time);
-        (void)dragging;
+    } else if (pointer->phase == jui_pointer_leave) {
+        leave(engine);
+    } else if (!scroll_move(engine, pointer->point, pointer->time)) {
+        hover(engine, pointer->point);
     }
 }
 
@@ -147,6 +163,7 @@ static void move_focus(JuiEngine *engine, bool backward) {
 
 void input_key(JuiEngine *engine, uint32_t key) {
     jui_frame_enter(engine);
+    engine->focus.keyboard = true;
     if (key == sdk_key_tab || key == sdk_key_back_tab) {
         move_focus(engine, key == sdk_key_back_tab);
         return;

@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 281773334
+    sdk_abi_hash = 1254782837
 };
 
 typedef uint32_t SdkNode;
@@ -110,6 +110,23 @@ enum {
     sdk_role_list = 7,
     sdk_role_listitem = 8,
     sdk_role_separator = 9,
+    sdk_role_status = 10,
+    sdk_role_alert = 11,
+    sdk_role_dialog = 12,
+    sdk_role_tablist = 13,
+    sdk_role_tab = 14,
+    sdk_role_tabpanel = 15,
+    sdk_role_menu = 16,
+    sdk_role_menuitem = 17,
+    sdk_role_navigation = 18,
+    sdk_role_heading = 19,
+    sdk_role_link = 20,
+    sdk_role_radio = 21,
+    sdk_role_switch = 22,
+    sdk_role_slider = 23,
+    sdk_role_progressbar = 24,
+    sdk_role_tooltip = 25,
+    sdk_role_date_time = 26,
 };
 
 enum {
@@ -131,6 +148,18 @@ enum {
     sdk_a11y_has_checked = 32768,
     sdk_a11y_live_polite = 65536,
     sdk_a11y_live_assertive = 131072,
+    sdk_a11y_current = 262144,
+};
+
+enum {
+    sdk_option_label = 0,
+    sdk_option_value = 1,
+    sdk_option_message = 2,
+    sdk_option_condition = 3,
+    sdk_option_slot_mask = 255,
+    sdk_option_field_shift = 8,
+    sdk_option_field_mask = 15,
+    sdk_option_index_shift = 12,
 };
 
 enum {
@@ -254,6 +283,18 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot);
 void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot);
 void sdk_action(SdkNode node, uint32_t slot);
 void sdk_scroll(SdkNode node, SdkPoint point, SdkSize size, uint32_t axis);
+void sdk_hide(SdkNode child);
+uint32_t sdk_text_hash(SdkNode node, uint32_t slot);
+uint32_t sdk_option(uint32_t slot, uint32_t index, uint32_t field);
+uint32_t sdk_option_count(SdkNode node, uint32_t slot);
+uint32_t sdk_list_contains(SdkNode node, uint32_t slot, uint32_t option);
+void sdk_list_toggle(SdkNode node, uint32_t slot, uint32_t option, uint32_t exclusive);
+int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale);
+void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale);
+uint32_t sdk_focus_visible(SdkNode node);
+uint32_t sdk_hovered(SdkNode node);
+uint32_t sdk_pressed(SdkNode node);
+uint32_t sdk_check_failed(SdkNode node, uint32_t slot);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
