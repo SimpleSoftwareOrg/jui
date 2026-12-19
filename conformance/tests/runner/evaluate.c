@@ -34,6 +34,8 @@ typedef struct {
 
 static KeptCall kept;
 static bool call_kept;
+static uint8_t acted[records_cap_record_bytes];
+static uint32_t acted_length;
 
 const JuiData *runner_shadow_data(void) {
     return &shadow;
@@ -43,6 +45,7 @@ void runner_shadow_open(void) {
     jui_data_init(&shadow);
     last_status = jui_expr_ok;
     call_kept = false;
+    acted_length = 0;
 }
 
 const RecordsFunctionCall *runner_shadow_call(void) {
@@ -91,6 +94,14 @@ static void shadow_delete(const RecordsDataDelete *record) {
     }
 }
 
+static void keep_action(const RecordsProperty *record) {
+    JuiBytes text = span_of(&record->header, record->text);
+    if ((record->flags & records_property_action) != 0 && text.length <= sizeof acted) {
+        memcpy(acted, text.bytes, text.length);
+        acted_length = text.length;
+    }
+}
+
 static void shadow_apply(const void *view) {
     const RecordsHeader *header = view;
     const RecordsSurfaceDelete *surface = view;
@@ -105,6 +116,8 @@ static void shadow_apply(const void *view) {
         shadow_delete(view);
     } else if (header->kind == records_kind_function_call) {
         keep_call(header);
+    } else if (header->kind == records_kind_property) {
+        keep_action(view);
     }
 }
 
@@ -281,4 +294,20 @@ uint32_t runner_evaluate(uint32_t surface, uint32_t expression, uint32_t *value)
     uint32_t size = jui_expr_constant(&machine, &shadow, result, space);
     *value = size == 0 ? 0 : model_program_bytes(&runner.model, constant, size);
     return *value != 0 ? outcome_pass : runner_fail("cannot read an evaluated value", "");
+}
+
+uint32_t runner_payload(const RunnerScope *scope, JuiBytes *payload) {
+    if (acted_length == 0 || scope->surface >= records_cap_surface) {
+        return runner_fail("no action program to dispatch", "");
+    }
+    uint32_t root = jui_data_root(&shadow, scope->surface);
+    JuiBytes path = {scope->path.bytes, scope->path.length};
+    uint32_t context = path.length > 0 ? jui_data_find(&shadow, root, path) : root;
+    JuiExprInput input = {{acted, acted_length}, &shadow, context, scope->item};
+    JuiValue result;
+    last_status = jui_eval(&machine, input, &result);
+    JuiSpace space = {constant, sizeof constant};
+    payload->bytes = constant;
+    payload->length = last_status == jui_expr_ok ? jui_expr_constant(&machine, &shadow, result, space) : 0;
+    return payload->length > 0 ? outcome_pass : runner_fail("the action did not evaluate to a payload", "");
 }

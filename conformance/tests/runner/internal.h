@@ -6,6 +6,7 @@
 
 #include "conformance/tests/model/model.h"
 #include "conformance/tests/runner/runner.h"
+#include "core/data/data.h"
 
 enum { runner_watch_cap = 8, runner_stall_limit = 8, runner_capabilities_bytes = 16384, runner_data_model_bytes = 65536 };
 
@@ -17,6 +18,12 @@ typedef struct {
     uint32_t call;
     uint32_t message;
 } RunnerError;
+
+typedef struct {
+    uint32_t surface;
+    VText path;
+    uint32_t item;
+} RunnerScope;
 
 typedef struct {
     Protocol protocol;
@@ -51,6 +58,8 @@ uint32_t runner_renderer_case(const ConformanceCase *test_case);
 uint32_t runner_scaling_case(const ConformanceCase *test_case);
 uint32_t runner_catalog_case(const ConformanceCase *test_case);
 uint32_t runner_route_case(const ConformanceCase *test_case);
+uint32_t runner_dispatch_case(const ConformanceCase *test_case);
+uint32_t runner_payload(const RunnerScope *scope, JuiBytes *payload);
 void runner_shadow_open(void);
 void runner_shadow_fold(const uint8_t *records, uint32_t length);
 uint32_t runner_evaluate(uint32_t surface, uint32_t expression, uint32_t *value);

@@ -60,7 +60,7 @@ SUITES = [
 
 SUPPORTED_ACTIONS = {"route_agent_function", "validate", "parse_expression_template", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
                      "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive",
-                     "evaluate_function", "accessibility_check"}
+                     "evaluate_function", "accessibility_check", "dispatch_action"}
 CHECK_EXPECT_KEYS = ("isValid", "validationErrors", "validationResults", "validationResult")
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata", *CHECK_EXPECT_KEYS}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
@@ -1122,6 +1122,66 @@ def build_route_case(case, record, catalogs):
     return record
 
 
+DISPATCH_V09 = ("a v0.9 action: a bare name shorthand or a context value bound with a v0.9 path or call key, which A2UI v1.0 "
+                "reads as a literal object")
+DISPATCH_REASONS = {
+    "metadata": "dispatch metadata (ActionDispatchOptions) is an SDK call a host makes; a JUI action record carries only its "
+                "display-list digest as metadata (docs/records.md, JUI extensions)",
+    "functionCall": "a functionCall action runs locally in the render core (core/frame); the runner does not yet run local "
+                    "functions or user activation for an action",
+    "invalid": "JUI checks an action against the catalog schema when the message carrying it arrives (VALIDATION_FAILED); the "
+               "case dispatches an action no v1.0 message can carry and expects INVALID_ACTION",
+}
+
+
+def dispatch_v09(payload):
+    event = payload.get("event")
+    if not isinstance(event, dict):
+        return "functionCall" not in payload
+    context = event.get("context") or {}
+    return any(isinstance(value, dict) and ("path" in value or "call" in value) for value in context.values())
+
+
+def dispatch_reason(case, payload):
+    if "metadata" in case:
+        return DISPATCH_REASONS["metadata"]
+    if "functionCall" in payload:
+        return DISPATCH_REASONS["functionCall"]
+    event = payload.get("event") or {}
+    if not isinstance(event.get("name"), str) or not isinstance(event.get("userMessage", ""), str):
+        return DISPATCH_REASONS["invalid"]
+    return None
+
+
+def dispatch_components(source, action, scope):
+    button = {"id": source, "component": "Button", "child": "dispatch_label", "action": action}
+    label = {"id": "dispatch_label", "component": "Text", "text": "Go"}
+    if scope is None:
+        return [{"id": "root", "component": "Column", "children": [source]}, button, label]
+    parent = scope.rsplit("/", 1)[0] or "/"
+    return [{"id": "root", "component": "Column", "children": {"componentId": source, "path": parent}}, button, label]
+
+
+def build_dispatch_case(case, record, catalogs):
+    payload = case.get("actionPayload") or {}
+    if case_version(case) is None and dispatch_v09(payload):
+        record.update(status="skip", reason=f"protocol version 0.9: {DISPATCH_V09}")
+        return record
+    reason = dispatch_reason(case, payload)
+    if reason is not None:
+        record.update(status="notimpl", reason=reason)
+        return record
+    surface, source, scope = case.get("surfaceId", "main"), case.get("sourceComponentId", "dispatch_button"), case.get("scope")
+    extra = {"dataModel": case["dataModel"]} if "dataModel" in case else {}
+    create = surface_message(surface, catalogs.basic_id, **extra)
+    update = {"version": "1.0", "updateComponents": {"surfaceId": surface, "components": dispatch_components(source, payload, scope)}}
+    spec = {"surface": surface, "source": source, "scope": scope or "", "dispatched": case.get("expectDispatched")}
+    step = {"messages": [to_json(create), to_json(update)], "error": None, "surfaces": [], "allowed": -1, "catalogs": None,
+            "values": []}
+    record.update(action="dispatch", catalogs=[catalogs.basic(catalogs.basic_id)], steps=[step], strict=True, expected=to_json(spec))
+    return record
+
+
 def build_case(suite, case, catalogs):
     action = case.get("action")
     version = case_version(case)
@@ -1140,6 +1200,8 @@ def build_case(suite, case, catalogs):
         return record
     if action == "evaluate_function":
         return build_evaluate_case(case, record, catalogs)
+    if action == "dispatch_action":
+        return build_dispatch_case(case, record, catalogs)
     if action == "route_agent_function":
         return build_route_case(case, record, catalogs)
     if action == "parse_expression_template":
@@ -1393,7 +1455,7 @@ class Emitter:
         status = {"run": "case_run", "skip": "case_skipped", "notimpl": "case_not_implemented"}[record["status"]]
         actions = {"data_model": "action_data", "get_renderer_capabilities": "action_capabilities",
                    "get_renderer_data_model": "action_renderer_data_model", "rpc": "action_rpc", "scaling": "action_scaling",
-                   "catalog": "action_catalog", "route": "action_route"}
+                   "catalog": "action_catalog", "route": "action_route", "dispatch": "action_dispatch"}
         action = actions.get(record["action"], "action_messages")
         catalogs, catalog_count, steps, data_steps, step_count, watch, watch_count = "NULL", 0, "NULL", "NULL", 0, "NULL", 0
         initial = "NULL"
