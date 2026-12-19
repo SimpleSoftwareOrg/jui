@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "replay",
+    srcs = [
+        "src/replay.c",
+        "src/session.c",
+    ],
+    headers = [
+        "replay.h",
+        "src/internal.h",
+    ],
+    deps = [
+        "//core/replay:replay",
+        "//core/sdk:sdk",
+        "//core/snapshot:snapshot",
+        "//protocol:protocol",
+        "//records:records",
+    ],
+    exported_deps = ["//platform/native/driver:driver"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "replay_test",
+    srcs = ["tests/replay_test.c"],
+    deps = [
+        ":replay",
+        "//core/components/basic:basic",
+        "//core/host:text",
+        "//core/replay:replay",
+        "//platform/native/driver:driver",
+        "//platform/native/packages:packages",
+        "//protocol:protocol",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)

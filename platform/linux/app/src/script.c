@@ -185,6 +185,9 @@ static bool act(struct app_state *app) {
     if (strcmp(script.command, "key") == 0) {
         return key(app);
     }
+    if (strcmp(script.command, "upload") == 0) {
+        return app_upload_replay(app->options.upload);
+    }
     script.done = script.done || strcmp(script.command, "quit") == 0;
     return strcmp(script.command, "wait") == 0 || strcmp(script.command, "value") == 0 || strcmp(script.command, "shot") == 0 ||
            strcmp(script.command, "answered") == 0 || strcmp(script.command, "quit") == 0;

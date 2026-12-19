@@ -1,0 +1,155 @@
+#include <string.h>
+
+#include "core/components/basic/basic.h"
+#include "core/host/fonts.h"
+#include "ctest/ctest.h"
+#include "platform/native/replay/replay.h"
+#include "theme/theme_axes.h"
+#include "tools/fonts/chunks/roboto_regular_latin.h"
+
+enum { viewport_width = 480, viewport_height = 320, unit_scale = 1024, subpixels = 64, idle_frames = 700, frame_step = 16000 };
+
+static const char session_text[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Button\",\"child\":\"label\","
+    "\"action\":{\"event\":{\"name\":\"button\",\"context\":{}}}},{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Go now\"}]}}\n";
+
+static const char *const basic_names[jui_basic_kind_count] = {
+    [jui_basic_text] = "Text",       [jui_basic_row] = "Row",         [jui_basic_column] = "Column",       [jui_basic_list] = "List",
+    [jui_basic_card] = "Card",       [jui_basic_divider] = "Divider", [jui_basic_button] = "Button",       [jui_basic_text_field] = "TextField",
+    [jui_basic_check_box] = "CheckBox", [jui_basic_icon] = "Icon",     [jui_basic_image] = "Image",     [jui_basic_slider] = "Slider",
+    [jui_basic_date_time] = "DateTimeInput",
+};
+static const PackagesEntry app_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count}};
+static const PackagesList app_list = {app_entries, 1};
+static const DriverTheme material = {JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE};
+
+static Protocol protocol;
+static PackagesProtocol linked;
+static _Alignas(8) uint8_t scratch[256];
+static _Alignas(8) uint8_t recorded[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
+static uint64_t clock_micros;
+
+static JuiBytes session(void) {
+    JuiBytes bytes = {(const uint8_t *)session_text, (uint32_t)strlen(session_text)};
+    return bytes;
+}
+
+static void send_input(uint32_t kind, uint32_t phase, int32_t across) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    if (kind == records_kind_viewport) {
+        RecordsViewport *viewport = records_writer_start(&writer, kind, RECORDS_NONE);
+        viewport->time = clock_micros;
+        viewport->width = viewport_width;
+        viewport->height = viewport_height;
+        viewport->scale = unit_scale;
+    } else {
+        RecordsPointer *pointer = records_writer_start(&writer, kind, RECORDS_NONE);
+        pointer->phase = phase;
+        pointer->pos_x = across * subpixels;
+        pointer->pos_y = 8 * subpixels;
+        pointer->buttons = phase == records_pointer_down ? 1u : 0u;
+    }
+    driver_input(scratch, records_writer_finish(&writer));
+}
+
+static void frame(void) {
+    clock_micros += frame_step;
+    driver_begin(clock_micros, clock_micros / 1000);
+    driver_frame();
+}
+
+static bool open_session(void) {
+    if (!packages_protocol(&app_list, &linked) || !driver_start(&app_list, material)) {
+        return false;
+    }
+    bool font = jui_fonts_add(jui_font_roboto_regular, roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
+    driver_font_noted(roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
+    protocol_open(&protocol, &linked.config);
+    JuiBytes text = session();
+    uint32_t fed = protocol_feed(&protocol, text.bytes, text.length);
+    protocol_finish(&protocol);
+    uint32_t size = 0;
+    const uint8_t *records = protocol_records(&protocol, &size);
+    protocol_records_drained(&protocol, driver_records(records, size));
+    send_input(records_kind_viewport, 0, 0);
+    return (font || jui_fonts_present(jui_font_roboto_regular)) && fed == text.length && size > 0;
+}
+
+static JuiBytes record_session(uint32_t idle) {
+    clock_micros = 0;
+    bool opened = open_session();
+    frame();
+    for (uint32_t i = 0; i < idle; i++) {
+        send_input(records_kind_pointer, records_pointer_move, 300 + (int32_t)(i % 50));
+        frame();
+    }
+    send_input(records_kind_pointer, records_pointer_down, 12);
+    send_input(records_kind_pointer, records_pointer_up, 12);
+    frame();
+    frame();
+    JuiBytes log = {recorded, opened ? jui_replay_export(driver_replay(), recorded, sizeof recorded) : 0u};
+    return log;
+}
+
+static uint32_t first_frame(JuiBytes log) {
+    uint32_t offset = 0;
+    JuiReplayEntry entry;
+    while (jui_replay_next(log, &offset, &entry)) {
+        if (entry.kind == jui_replay_frame) {
+            return (uint32_t)(entry.bytes.bytes - log.bytes);
+        }
+    }
+    return 0;
+}
+
+static void a_recorded_session_replays_to_the_same_digests(ctest_t *test) {
+    JuiBytes log = record_session(3);
+    CHECK(test, log.length > sizeof(JuiReplayHeader));
+    CHECK(test, replay_start(&app_list, material));
+    ReplayVerdict verdict = replay_check(log, session());
+    CHECK_EQ_U64(test, verdict.status, replay_same);
+    CHECK_EQ_U64(test, verdict.frames, 6);
+    CHECK_EQ_U64(test, verdict.from_snapshot, 0);
+    CHECK(test, verdict.found == verdict.expected && verdict.found != 0);
+}
+
+static void a_changed_digest_is_a_divergence_at_its_frame(ctest_t *test) {
+    JuiBytes log = record_session(3);
+    uint32_t place = first_frame(log);
+    CHECK(test, place > 0);
+    recorded[place] ^= 1;
+    CHECK(test, replay_start(&app_list, material));
+    ReplayVerdict verdict = replay_check(log, session());
+    CHECK_EQ_U64(test, verdict.status, replay_diverged);
+    CHECK_EQ_U64(test, verdict.frames, 1);
+}
+
+static void another_build_is_refused(ctest_t *test) {
+    JuiBytes log = record_session(0);
+    JuiReplayHeader header;
+    memcpy(&header, recorded, sizeof header);
+    header.build ^= 1;
+    memcpy(recorded, &header, sizeof header);
+    CHECK(test, replay_start(&app_list, material));
+    CHECK_EQ_U64(test, replay_check(log, session()).status, replay_other_build);
+    CHECK_EQ_U64(test, replay_check((JuiBytes){recorded, 8}, session()).status, replay_unreadable);
+}
+
+static void a_full_ring_replays_from_the_newest_snapshot(ctest_t *test) {
+    JuiBytes log = record_session(idle_frames);
+    JuiReplayHeader header;
+    memcpy(&header, recorded, sizeof header);
+    CHECK(test, header.dropped > 0);
+    CHECK(test, replay_start(&app_list, material));
+    ReplayVerdict verdict = replay_check(log, session());
+    CHECK_EQ_U64(test, verdict.status, replay_same);
+    CHECK_EQ_U64(test, verdict.from_snapshot, 1);
+    CHECK(test, verdict.frames >= 1);
+}
+
+CTEST_SUITE("native_replay", {"a_recorded_session_replays_to_the_same_digests", a_recorded_session_replays_to_the_same_digests},
+            {"a_changed_digest_is_a_divergence_at_its_frame", a_changed_digest_is_a_divergence_at_its_frame},
+            {"another_build_is_refused", another_build_is_refused},
+            {"a_full_ring_replays_from_the_newest_snapshot", a_full_ring_replays_from_the_newest_snapshot})

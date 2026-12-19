@@ -1,6 +1,7 @@
 #define _GNU_SOURCE 1
 
 #include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,6 +13,11 @@
 enum { micros = 1000000, nanos_per_micro = 1000, millis = 1000, pixel_bytes = 4, red = 0, blue = 2, script_wait_ms = 20, poll_extra = 1 };
 
 static struct app_state app;
+static volatile sig_atomic_t upload_wanted;
+
+static void want_upload(int signal_number) {
+    upload_wanted = signal_number;
+}
 
 static uint64_t clock_micros(clockid_t clock) {
     struct timespec now;
@@ -114,6 +120,10 @@ static void step(bool scripted) {
         draw_frame();
     }
     app.dirty = app_script_step(&app) || app.dirty;
+    if (upload_wanted != 0) {
+        upload_wanted = 0;
+        (void)app_upload_replay(app.options.upload);
+    }
 }
 
 static void run(void) {
@@ -127,7 +137,17 @@ static void run(void) {
 }
 
 static const char usage[] = "usage: jui-linux [--agent URL] [--actions URL] [--fonts DIR] [--theme ant|material] [--dark] [--frames N] [--shot FILE.ppm] "
-                            "[--script FILE]\n";
+                            "[--script FILE] [--replay-upload URL|none]\n";
+
+static bool replay_option(const char *name, const char *value) {
+    struct app_options *options = &app.options;
+    if (strcmp(name, "--replay-upload") == 0) {
+        options->upload = value;
+    } else {
+        return false;
+    }
+    return true;
+}
 
 static bool option(int argc, char **argv, int *index) {
     const char *name = argv[*index];
@@ -156,19 +176,33 @@ static bool option(int argc, char **argv, int *index) {
     } else if (strcmp(name, "--theme") == 0) {
         options->theme = strcmp(value, "material") == 0 ? JUI_THEME_ID_MATERIAL : JUI_THEME_ID_ANT;
     } else {
-        return false;
+        return replay_option(name, value);
     }
     return true;
 }
 
+static void choose_upload(void) {
+    static const char actions[] = "/actions";
+    struct app_options *options = &app.options;
+    size_t length = strlen(options->action_url);
+    bool derived = options->upload == NULL && length >= sizeof actions - 1 && length < sizeof app.upload_url &&
+                   strcmp(options->action_url + length - (sizeof actions - 1), actions) == 0;
+    if (derived) {
+        int written = snprintf(app.upload_url, sizeof app.upload_url, "%.*s/replay", (int)(length - (sizeof actions - 1)), options->action_url);
+        options->upload = written > 0 && written < (int)sizeof app.upload_url ? app.upload_url : NULL;
+    }
+    options->upload = options->upload != NULL && strcmp(options->upload, "none") == 0 ? NULL : options->upload;
+}
+
 static bool parse(int argc, char **argv) {
-    app.options = (struct app_options){"http://127.0.0.1:8040/gallery.jsonl", "http://127.0.0.1:8040/gallery/actions", NULL, NULL, NULL, 0,
-                                       JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT};
+    app.options = (struct app_options){"http://127.0.0.1:8040/gallery.jsonl", "http://127.0.0.1:8040/gallery/actions", NULL, NULL, NULL, NULL, NULL,
+                                       NULL, 0, JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT};
     for (int index = 1; index < argc; index++) {
         if (!option(argc, argv, &index)) {
             return false;
         }
     }
+    choose_upload();
     return app.options.script == NULL || app_script_open(app.options.script);
 }
 
@@ -206,6 +240,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     app_pin_lavapipe();
+    signal(SIGUSR1, want_upload);
     if (!start()) {
         return 1;
     }
@@ -215,8 +250,9 @@ int main(int argc, char **argv) {
     run();
     uint32_t messages = app_render_stop();
     report(messages);
+    bool uploaded = app.options.upload == NULL || app_upload_replay(app.options.upload);
     client_close();
     wayland_close(app.window);
     bool short_run = app.options.frame_limit > 0 && app.frames < app.options.frame_limit;
-    return messages > 0 || short_run || app_script_failed() || !app_script_done() ? 1 : 0;
+    return messages > 0 || short_run || !uploaded || app_script_failed() || !app_script_done() ? 1 : 0;
 }

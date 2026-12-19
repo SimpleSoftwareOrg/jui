@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "core/frame/frame.h"
+#include "core/replay/replay.h"
 #include "platform/native/packages/packages.h"
 #include "render/render.h"
 #include "text/atlas/atlas.h"
@@ -53,5 +54,8 @@ uint32_t driver_keyboard(void);
 DriverReport driver_report(void);
 uint64_t driver_digest(void);
 JuiBytes driver_text(void);
+void driver_font_noted(const uint8_t *bytes, uint32_t size);
+const JuiReplay *driver_replay(void);
+bool driver_snapshot(const JuiReplayEntry *entry);
 
 #endif
