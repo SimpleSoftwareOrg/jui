@@ -12,6 +12,7 @@
 // with no button, wheels and presses with modifiers stay mouse events). In both passes the driver invariants hold after every input step
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
+// At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included).
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
@@ -240,6 +241,8 @@ class Live {
     }
     if (digest !== wanted) this.failures.push(`line ${line}: digest ${digest}, native ${wanted}`);
     await this.keyboardFollows(line);
+    const mirror = await this.page('a11y()');
+    if (mirror.wrong.length) this.failures.push(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();
