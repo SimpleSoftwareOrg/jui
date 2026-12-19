@@ -82,10 +82,8 @@ RPC_NOT_APPLICABLE = {
     "outboundListener": "not applicable: A2UI v1.0 has no NO_LISTENER error code, and a missing listener is a transport condition: "
                         "the protocol always writes callAgentFunction to its JSON outbox",
 }
-RPC_REASONS = {
-    "uiActionFallbackScenario": "the runner's route harness judges an action's calls and errors, not the value its functionCall "
-                                "returns or the effects of the harness's own local functions",
-}
+RPC_LOCAL_EFFECTS = ("the scenario's local functions write the data model (setData effects); the route harness has host doubles "
+                     "for the basic catalog's functions only")
 NOT_IMPLEMENTED_ACTIONS = {
     "select_catalog": "select_catalog asks an SDK surface model (defaultCatalogId, supportedCatalogIds) which catalog a component "
                       "or call resolves to; JUI resolves the same with @catalogId and catalogId in messages, and the runner does "
@@ -628,17 +626,31 @@ def rpc_binding_case(case, record, catalogs):
     return build_route_case(routed, record, catalogs)
 
 
+def rpc_action_case(case, record, catalogs):
+    scenario = case["args"]["uiActionFallbackScenario"]
+    if scenario.get("localFunctions"):
+        record.update(status="notimpl", reason=RPC_LOCAL_EFFECTS)
+        return record
+    expect = case.get("expect") or {}
+    outbound = expect["outboundCall"]["callAgentFunction"]["callFunction"]
+    answer = {"value": scenario["inboundResponseValue"]} if "inboundResponseValue" in scenario else {"error": scenario["inboundResponseError"]}
+    respond = {"respond": {"call": 0, **answer}, "expectReturns": [expect["result"]] if "result" in expect else []}
+    routed = {"name": case["name"], "catalogs": [{"catalogId": scenario["catalogId"], "localFunctions": []}],
+              "surface": {"catalogId": scenario["catalogId"]},
+              "steps": [{"evaluate": scenario["actionPayload"]["functionCall"], "as": "action", "expectOutbound": [outbound]}, respond]}
+    record["action"] = "route_agent_function"
+    return build_route_case(routed, record, catalogs)
+
+
 def build_rpc_case(case, record, catalogs):
     args = case.get("args") or {}
     if "uiBindingScenario" in args:
         return rpc_binding_case(case, record, catalogs)
+    if "uiActionFallbackScenario" in args:
+        return rpc_action_case(case, record, catalogs)
     inapplicable = [RPC_NOT_APPLICABLE[key] for key in RPC_NOT_APPLICABLE if key in args or key in (args.get("outboundCall") or {})]
     if inapplicable:
         record.update(status="skip", reason=inapplicable[0])
-        return record
-    reasons = [RPC_REASONS[key] for key in RPC_REASONS if key in args or key in (args.get("outboundCall") or {})]
-    if reasons:
-        record.update(status="notimpl", reason=reasons[0])
         return record
     message, outbound = args.get("message"), args.get("outboundCall")
     primary, version = rpc_primary(case, message, outbound)
@@ -1097,7 +1109,8 @@ def route_step(step, first, surface_catalog):
              if "expectErrors" in step else None,
              "values": to_json(step["expectValues"]) if "expectValues" in step else None,
              "actions": to_json(step["expectActions"]) if "expectActions" in step else None,
-             "rule": to_json(step["rule"]) if "rule" in step else None}
+             "rule": to_json(step["rule"]) if "rule" in step else None,
+             "returns": to_json(step["expectReturns"]) if "expectReturns" in step else None}
     if "evaluate" in step:
         built.update(route_evaluate(step, first))
     elif "respond" in step:
@@ -1696,7 +1709,7 @@ class Emitter:
                 f"{{{step['kind']}, {step['as']}, {self.text(step['message'])}, {step['count']}, {keys}, "
                 f"{'true' if step['has_message'] else 'false'}, {self.text(step['name'])}, {step['call']}, {self.text(step['answer'])}, "
                 f"{self.text(step['outbound'])}, {'true' if step['any_order'] else 'false'}, {self.text(step['errors'])}, "
-                f"{self.text(step['values'])}, {self.text(step['actions'])}, {self.text(step['rule'])}}}")
+                f"{self.text(step['values'])}, {self.text(step['actions'])}, {self.text(step['rule'])}, {self.text(step['returns'])}}}")
         steps_name = self.name("route_steps")
         self.lines.append(f"static const ConformanceRouteStep {steps_name}[] = {{{', '.join(steps)}}};")
         name = self.name("route")
