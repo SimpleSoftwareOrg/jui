@@ -6,7 +6,8 @@
 # cuts at 200 % text breaks the text scale relation; a saved session (a scenario's replay ring plus its JSON header) converts to a scenario
 # with the same frame digests, and one wrong digest is reported as a replay gap at that frame; the explorer's shrinker cuts a planted
 # failure with noise around it to the lines that still fail, and the same seed gives the same steps; ring_check (#276) replays the saved session
-# with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has;
+# with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has,
+# and text_contrast judges the ring's frames too;
 # the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode;
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
@@ -111,6 +112,16 @@ report="$ring/check.report"
 [ "$code" = 1 ] || broken "a ring whose extra frame shows a violation exited $code, not 1"
 grep -q '^browser frame 5 (after {"key":"Tab"} at [0-9]* µs): focus_visible_after_move: four: focused node is off the viewport (only at browser cadence)' \
   "$report" || broken "ring_check does not name the browser frame, the input before it, the rule and that only the browser's cadence shows it"
+pager="$root/scenarios/packages/table_pager.jsonl"
+OUT="$ring/pager" "$root/tools/scenario/run.sh" "$pager" > /dev/null || broken "table_pager fails natively"
+pager_ring="$ring/pager/packages/table_pager/ant-light-comfortable/replay.log"
+OUT="$ring/pager_known" node "$root/tools/scenario/js/ring_check.mjs" "$pager_ring" "$pager" > "$ring/pager_known.report" 2>&1 \
+  || broken "ring_check fails a ring whose low-contrast text the scenario lists in known"
+sed -e 's/, "known": \["text_contrast:root#408"\]//' "$pager" > "$ring/pager.jsonl"
+code=0
+OUT="$ring/pager_check" node "$root/tools/scenario/js/ring_check.mjs" "$pager_ring" "$ring/pager.jsonl" > "$ring/pager.report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'text_contrast: root: link text at [0-9.]*:1' "$ring/pager.report" \
+  || broken "ring_check does not run text_contrast on the browser's frames (exit $code)"
 fixture="$root/tools/scenario/tests/sessions/till_touch.bin"
 code=0
 OUT="$session/fixture" node "$root/tools/scenario/js/from_replay.mjs" "$fixture" > "$session/fixture.jsonl" 2> "$session/fixture.report" || code=$?
