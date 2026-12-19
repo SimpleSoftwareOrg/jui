@@ -8,6 +8,8 @@ enum {
     slot_root,
     slot_slider,
     slot_hidden,
+    slot_item = 3,
+    fake_row = 100000,
     scale = 1000,
     too_many = 300,
     key_tab = records_key_named_base + 3
@@ -67,6 +69,44 @@ static void bound_list_toggles(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_option_count(node, jui_basic_slider_min), 1);
     CHECK_EQ_U64(test, sdk_list_contains(node, jui_basic_slider_min, red), 1);
     CHECK_EQ_U64(test, sdk_list_contains(node, jui_basic_slider_min, blue), 0);
+}
+
+static void listed_screen(void) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_template(&engine, slot_root, slot_item, "/items");
+    kit_component(&engine, slot_item, "item", "Text");
+    kit_bound(&engine, slot_item, "text", "name");
+    kit_data_container(&engine, "/items", records_value_array);
+    kit_data_text(&engine, "/items/0/name", "One");
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+}
+
+static void fill_item_states(uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        JuiItemState state = {fake_row + i, 0, 1};
+        engine.item_states.items[i] = state;
+    }
+    engine.item_states.count = count;
+}
+
+static void item_state_overflow_is_refused(ctest_t *test) {
+    listed_screen();
+    uint32_t node = kit_node_of(&engine, slot_item);
+    fill_item_states(jui_item_state_cap - 1);
+    sdk_set_state(node, 1);
+    CHECK_EQ_U64(test, sdk_state(node), 1);
+    CHECK_EQ_U64(test, engine.item_states.dropped, 0);
+    sdk_set_state(node, 0);
+    fill_item_states(jui_item_state_cap);
+    sdk_set_state(node, 1);
+    CHECK_EQ_U64(test, sdk_state(node), 0);
+    CHECK_EQ_U64(test, engine.item_states.dropped, 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.refused, 1);
 }
 
 static void scaled_numbers_round_trip(ctest_t *test) {
@@ -186,5 +226,6 @@ CTEST_SUITE("sdk",
            { "checks_report_the_first_failure", checks_report_the_first_failure },
            { "options_read_as_text", options_read_as_text },
            { "bound_list_toggles", bound_list_toggles },
+           { "item_state_overflow_is_refused", item_state_overflow_is_refused },
            { "scaled_numbers_round_trip", scaled_numbers_round_trip },
            { "focus_is_visible_after_keys_only", focus_is_visible_after_keys_only })

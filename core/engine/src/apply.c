@@ -68,7 +68,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     jui_data_close(&engine->data, record->surface);
     jui_eval_route_forget(record->surface);
     jui_frame_history_forget(engine, record->surface);
-    engine->item_state_count = 0;
+    engine->item_states.count = 0;
     engine->surface = engine->surface == record->surface ? any_surface(&engine->tables) : engine->surface;
     return jui_apply_ok;
 }
@@ -253,7 +253,7 @@ void jui_engine_init(JuiEngine *engine) {
     engine->surface = jui_row_none;
     engine->viewport = 0;
     engine->primary_modifier = records_modifier_control;
-    engine->item_state_count = 0;
+    memset(&engine->item_states, 0, sizeof engine->item_states);
     engine->scale = jui_scale_unit;
     engine->wall = 0;
     overlays_reset(engine);

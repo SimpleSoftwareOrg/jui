@@ -56,7 +56,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_write_text(node, target, source)` | write the text of `source` (a slot, option or reference) to `target`: a slot bound to a path, or `sdk_model` |
 | | `sdk_write_to(node, owner, target, source)` | write the value of the node's `source` (kept a boolean, number or text) into `target` of another node, `owner`: a TreeItem or SelectOption setting its Tree's or Select's bound `selected`/`value`; recorded in the undo history like other writes |
 | | `sdk_list_push(node, target, source)`, `sdk_list_pop(node, target, into)` | append the text of `source` to the string list at `target` (an absent list becomes one), and move its last item to `into` (1 when there was one). Each is one batch of local writes |
-| state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node; each instance of a List template has its own (up to `jui_item_state_cap`, 32, non-zero words at once; a pressed Button in a list is that one item, not every item) |
+| state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node; each instance of a List template has its own (up to `jui_item_state_cap`, 256, non-zero words at once; a pressed Button in a list is that one item, not every item; a word past the cap is dropped and counted in `frame.refused` of every later frame, so the scenario harness fails) |
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
 | | `sdk_place(child, point, size)` | pass 3, top-down: the child's place and final size |

@@ -29,7 +29,7 @@ c_library(
         "src/accessibility.c",
         "src/write.c",
     ],
-    headers = ["frame.h", "reads.h"],
+    headers = ["frame.h", "reads.h", "states.h"],
     deps = ["//core/host:host"],
     exported_deps = [
         "//core/data:data",

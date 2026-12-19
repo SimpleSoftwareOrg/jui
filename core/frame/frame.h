@@ -7,6 +7,7 @@
 #include "core/data/data.h"
 #include "core/expr/expr.h"
 #include "core/frame/reads.h"
+#include "core/frame/states.h"
 #include "core/sdk/sdk.h"
 #include "core/tables/tables.h"
 
@@ -36,7 +37,6 @@ enum {
     jui_scroll_line = 40,
     jui_overlay_cap = 8,
     jui_scope_cap = 8,
-    jui_item_state_cap = 32,
     jui_description_cap = 32,
     jui_editor_cap = 32,
     jui_history_cap = 64,
@@ -387,12 +387,6 @@ typedef struct {
 } JuiHistory;
 
 typedef struct {
-    uint32_t row;
-    uint32_t item;
-    uint32_t value;
-} JuiItemState;
-
-typedef struct {
     JuiTables tables;
     JuiData data;
     JuiExpr expr;
@@ -441,8 +435,7 @@ typedef struct {
     uint32_t clip_length;
     JuiHistory history;
     uint32_t primary_modifier;
-    JuiItemState item_states[jui_item_state_cap];
-    uint32_t item_state_count;
+    JuiItemStates item_states;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);

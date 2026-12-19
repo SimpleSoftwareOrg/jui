@@ -49,28 +49,37 @@ int32_t sdk_data_value(SdkNode node, uint32_t index) {
     return jui_expr_integer(value);
 }
 
-static uint32_t item_state_of(const JuiEngine *engine, uint32_t row, uint32_t item) {
-    for (uint32_t i = 0; i < engine->item_state_count; i++) {
-        if (engine->item_states[i].row == row && engine->item_states[i].item == item) {
+static uint32_t item_state_of(const JuiItemStates *states, uint32_t row, uint32_t item) {
+    for (uint32_t i = 0; i < states->count; i++) {
+        if (states->items[i].row == row && states->items[i].item == item) {
             return i;
         }
     }
     return jui_item_state_cap;
 }
 
-static void set_item_state(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t value) {
-    uint32_t index = item_state_of(engine, row, item);
-    if (index < jui_item_state_cap && value == 0) {
-        engine->item_state_count--;
-        engine->item_states[index] = engine->item_states[engine->item_state_count];
-    } else if (index < jui_item_state_cap) {
-        engine->item_states[index].value = value;
-    } else if (value != 0 && engine->item_state_count < jui_item_state_cap) {
-        JuiItemState state = {row, item, value};
-        engine->item_states[engine->item_state_count] = state;
-        engine->item_state_count++;
-    } else if (value != 0) {
+static void add_item_state(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t value) {
+    JuiItemStates *states = &engine->item_states;
+    if (states->count == jui_item_state_cap) {
+        states->dropped++;
         engine->frame.refused++;
+        return;
+    }
+    JuiItemState state = {row, item, value};
+    states->items[states->count] = state;
+    states->count++;
+}
+
+static void set_item_state(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t value) {
+    JuiItemStates *states = &engine->item_states;
+    uint32_t index = item_state_of(states, row, item);
+    if (index < jui_item_state_cap && value == 0) {
+        states->count--;
+        states->items[index] = states->items[states->count];
+    } else if (index < jui_item_state_cap) {
+        states->items[index].value = value;
+    } else if (value != 0) {
+        add_item_state(engine, row, item, value);
     }
 }
 
@@ -84,8 +93,8 @@ uint32_t sdk_state(SdkNode node) {
     if (item == jui_row_none) {
         return jui_component_state(&engine->tables, row);
     }
-    uint32_t index = item_state_of(engine, row, item);
-    return index < jui_item_state_cap ? engine->item_states[index].value : 0;
+    uint32_t index = item_state_of(&engine->item_states, row, item);
+    return index < jui_item_state_cap ? engine->item_states.items[index].value : 0;
 }
 
 void sdk_set_state(SdkNode node, uint32_t value) {
