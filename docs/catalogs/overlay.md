@@ -65,6 +65,9 @@ anchor's own description (`sdk_a11y_description` describes the Tooltip node, not
 and Enter, so they do not reach a Popover or Menu around it: an anchor is a Text, an Icon or a Row; a Button anchor sends its own action.
 `duration` reads 0 when absent (the schema's default is 4000), so an absent duration keeps the toast.
 
+On a phone (or in any density whose control height is 44 px or more) a Popover's or Menu's anchor box is at least the control
+height, with the anchor centred in it, so a Text anchor is a 44 px target (#309; `scenarios/packages/overlay_phone.jsonl`).
+
 Scenarios (`scenarios/packages/`): `overlay.jsonl` (gallery: an open Menu, an error Toast, a Tooltip on hover, a Popover opened from
 its anchor and closed by Escape and by a press outside), `overlay_dialog.jsonl` (open, Tab trapped, Escape, the focus back on the
 opener, a press on the scrim, a bottom Sheet), `overlay_menu.jsonl` (open from the anchor, choose, Enter, Escape, a press outside),

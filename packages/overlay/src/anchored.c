@@ -28,7 +28,10 @@ void overlay_panel(SdkNode node, uint32_t first, SdkPoint point) {
 
 SdkSize overlay_anchor_measure(SdkNode node, SdkSize max) {
     (void)max;
-    return sdk_child_count(node) > 0 ? sdk_child_size(sdk_child(node, 0)) : 0;
+    SdkSize anchor = sdk_child_count(node) > 0 ? sdk_child_size(sdk_child(node, 0)) : 0;
+    uint32_t control = sdk_token(sdk_token_control_height);
+    bool touch = control >= overlay_touch_target && sdk_height(anchor) < control;
+    return touch ? sdk_size(sdk_width(anchor), control) : anchor;
 }
 
 static uint32_t back_off(uint32_t from, uint32_t distance) {
@@ -53,7 +56,10 @@ static SdkPoint beside(SdkNode node, SdkPoint point, SdkSize anchor) {
 }
 
 static void anchor_place(SdkNode node, SdkPoint point, SdkSize anchor) {
-    sdk_place(sdk_child(node, 0), point, anchor);
+    SdkSize own = sdk_child_size(sdk_child(node, 0));
+    uint32_t inner = sdk_height(own) < sdk_height(anchor) ? sdk_height(own) : sdk_height(anchor);
+    SdkPoint top = sdk_point(sdk_left(point), sdk_top(point) + overlay_centered(sdk_height(anchor), inner));
+    sdk_place(sdk_child(node, 0), top, sdk_size(sdk_width(anchor), inner));
     sdk_focus(node, point, anchor);
     if (sdk_focus_visible(node) != 0) {
         sdk_rect(point, anchor, sdk_box_focus_ring);

@@ -187,7 +187,7 @@ static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {
 }
 
 void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_text_draw(node, jui_basic_choice_label, point, sdk_style_caption);
+    sdk_text_draw(node, jui_basic_choice_label, point, sdk_style_caption | sdk_text_one_line);
     paint_filter(node, point, sdk_width(size));
     for (uint32_t i = 0; i < sdk_option_count(node, jui_basic_choice_options); i++) {
         if (!shown(node, i)) {
