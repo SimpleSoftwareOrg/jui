@@ -25,6 +25,7 @@ const details = {
   target_size: (detail) => `hit area ${detail} CSS px on its short side`,
   thumb_under_pointer: (detail) => `the dragged scrollbar thumb is ${detail} px away from where the pointer holds it`,
   target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
+  press_feedback: (detail) => `pressed ${roles[detail] ?? detail} shows no pressed look or feedback`,
 };
 
 export const invariantRules = Object.keys(details);

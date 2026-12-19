@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include "core/frame/motion.h"
+
 enum {
     mouse_reach = 16,
     touch_reach = 12,

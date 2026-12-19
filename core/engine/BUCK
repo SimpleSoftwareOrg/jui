@@ -105,6 +105,20 @@ c_test(
 )
 
 c_test(
+    name = "feedback_test",
+    srcs = [
+        "tests/feedback_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+    ],
+)
+
+c_test(
     name = "bar_test",
     srcs = [
         "tests/bar_test.c",

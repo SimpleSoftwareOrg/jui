@@ -258,6 +258,8 @@ metric typeLabelSmallSize 1
 metric typeLabelSmallHeight 1
 metric scrollbarSize 1
 metric scrollbarHoverSize 1
+metric pressEffect 1
+metric pressOpacity 1
 shadow boxShadow
 shadow boxShadowTertiary
 shadow boxShadowCard

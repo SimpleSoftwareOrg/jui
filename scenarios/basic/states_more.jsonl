@@ -1,4 +1,4 @@
-{"scenario": {"title": "Interaction states of Tabs, DateTimeInput and the Modal trigger (#124): at rest, hovered, pressed (held) and focused from the keyboard, in Ant and Material", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "Interaction states of Tabs, DateTimeInput and the Modal trigger (#124): at rest, hovered, pressed (held) and focused from the keyboard, in Ant and Material", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "variants": {"density": "#320: compact puts the press on the Modal trigger itself, which shows no pressed look (press_feedback)"}}}
 {"viewport": [360, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24"}}}

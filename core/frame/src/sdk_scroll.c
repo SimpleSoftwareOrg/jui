@@ -1,5 +1,7 @@
 #include "context.h"
 
+#include "core/frame/motion.h"
+
 static uint32_t saturated_add(uint32_t total, uint32_t value) {
     return value > UINT32_MAX - total ? UINT32_MAX : total + value;
 }
