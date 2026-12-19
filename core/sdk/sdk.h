@@ -15,6 +15,8 @@ typedef uint32_t SdkSize;
 enum {
     sdk_pack_shift = 16,
     sdk_pack_mask = 65535,
+    sdk_scroll_back = 65536,
+    sdk_scroll_sideways = 131072,
     sdk_node_none = 65535,
     sdk_slot_first = 0,
     sdk_slot_weight = 7,

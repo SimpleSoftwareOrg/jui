@@ -134,7 +134,7 @@ static uint32_t key_pressed(SdkNode grid, uint32_t key) {
 
 uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
-    case sdk_event_scroll: return scrolled(node, argument);
+    case sdk_event_scroll: return (argument & sdk_scroll_sideways) != 0 ? 0 : scrolled(node, argument);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_key: return key_pressed(node, argument);
     default: return 0;

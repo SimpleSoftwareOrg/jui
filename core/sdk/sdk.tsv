@@ -4,6 +4,8 @@ type	SdkPoint	uint32_t
 type	SdkSize	uint32_t
 enum	sdk_pack	shift	16
 enum	sdk_pack	mask	65535
+enum	sdk_scroll	back	65536
+enum	sdk_scroll	sideways	131072
 enum	sdk_node	none	65535
 enum	sdk_slot	first	0
 enum	sdk_slot	weight	7

@@ -104,9 +104,14 @@ void scroll_mark(JuiEngine *engine, uint32_t row) {
     drag->moved_at = engine->clock;
 }
 
-static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below) {
+static bool takes(const JuiScroll *scroll, SdkPoint point, uint32_t amount) {
+    bool fits = (amount & sdk_scroll_sideways) == 0 || scroll->axis == sdk_axis_horizontal;
+    return fits && parts_inside(scroll->rect, point) && jui_scroll_limit(scroll) > 0;
+}
+
+static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below, uint32_t amount) {
     for (uint32_t i = below; i > 0; i--) {
-        if (parts_inside(frame->scrolls[i - 1].rect, point) && jui_scroll_limit(&frame->scrolls[i - 1]) > 0) {
+        if (takes(&frame->scrolls[i - 1], point, amount)) {
             return i - 1;
         }
     }
@@ -116,15 +121,15 @@ static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below)
 bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount) {
     const JuiFrame *frame = &engine->frame;
     uint32_t delta = amount & sdk_pack_mask;
-    bool back = (amount >> sdk_pack_shift) != 0;
-    uint32_t index = innermost(frame, point, frame->scroll_count);
+    bool back = (amount & sdk_scroll_back) != 0;
+    uint32_t index = innermost(frame, point, frame->scroll_count, amount);
     bool handled = index != jui_row_none;
     if (handled) {
         scroll_mark(engine, frame->row[frame->scrolls[index].node]);
     }
     while (index != jui_row_none && delta > 0) {
         delta = move(engine, &frame->scrolls[index], delta, back);
-        index = innermost(frame, point, index);
+        index = innermost(frame, point, index, amount);
     }
     return handled;
 }
@@ -149,7 +154,7 @@ static void grab(JuiDrag *drag, const JuiScroll *scroll, uint32_t row) {
 
 void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiDrag *drag = &engine->drag;
-    uint32_t index = innermost(&engine->frame, point, engine->frame.scroll_count);
+    uint32_t index = innermost(&engine->frame, point, engine->frame.scroll_count, 0);
     drag->dragging = false;
     drag->pressed = index != jui_row_none;
     if (index == jui_row_none) {
