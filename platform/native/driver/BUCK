@@ -11,6 +11,7 @@ c_library(
         "//core/engine:engine",
         "//core/host:host",
         "//core/host:text",
+        "//platform/native/keys:keys",
         "//records:records",
         "//theme:theme",
     ],

@@ -122,6 +122,14 @@ static void emit_key(struct wayland_window *window, uint32_t code) {
     window_push(window, &input);
 }
 
+static void release_key(struct wayland_window *window, uint32_t code) {
+    struct wayland_input input = {.kind = wayland_input_key, .pressed = false, .modifiers = window->keys.modifiers, .button = code};
+    input.keysym = xkb_state_key_get_one_sym(window->keys.state, code);
+    if (input.keysym != XKB_KEY_NoSymbol) {
+        window_push(window, &input);
+    }
+}
+
 static void press_key(struct wayland_window *window, uint32_t code, bool pressed) {
     struct window_keys *keys = &window->keys;
     if (keys->state == NULL) {
@@ -129,6 +137,7 @@ static void press_key(struct wayland_window *window, uint32_t code, bool pressed
     }
     if (!pressed) {
         keys->repeat_key = keys->repeat_key == code ? 0 : keys->repeat_key;
+        release_key(window, code);
         return;
     }
     emit_key(window, code);

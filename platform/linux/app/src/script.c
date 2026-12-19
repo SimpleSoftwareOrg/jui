@@ -138,6 +138,8 @@ static bool key(struct app_state *app) {
             press.length = key_names[i].keysym == keysym_space ? 1u : 0u;
             press.text[0] = key_names[i].keysym == keysym_space ? ' ' : 0;
             app_input(app, &press);
+            press.pressed = false;
+            app_input(app, &press);
             return true;
         }
     }

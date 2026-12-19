@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { keyCode, keyName } from '../js/keys.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/records.js';
 import { actionForKey, decodeUpdate, flag } from '../js/a11y.js';
@@ -36,6 +37,13 @@ assert.equal(keyCode('é'), 233);
 assert.equal(keyCode('Enter'), 0x110000);
 assert.equal(keyCode('Dead'), 0);
 assert.equal(keyName(keyCode('ArrowLeft')), 'ArrowLeft');
+const nativeKeys = readFileSync(new URL('../../native/keys/keys.h', import.meta.url), 'utf8');
+const nativeNames = [...nativeKeys.matchAll(/^ {4}platform_key_(\w+),$/gm)].map((match) => match[1]);
+const camel = (name) => name.replace(/(^|_)(\w)/g, (_, gap, letter) => letter.toUpperCase());
+const webNames = { Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown', F1: 'F1' };
+nativeNames.forEach((name, index) => assert.equal(keyCode(webNames[camel(name)] ?? camel(name)), 0x110000 + index, name));
+assert.equal(nativeNames.length, 21);
+assert.equal(keyCode('F12'), 0x110000 + 31);
 
 const small = new RecordBatch(60);
 assert.equal(small.pointer(0, 1, 0, 0, 0, 0, 0, 0, 0), true);

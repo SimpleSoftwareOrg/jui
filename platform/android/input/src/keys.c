@@ -1,32 +1,10 @@
 #include "platform/android/input/input.h"
 
+#include "platform/native/keys/keys.h"
+
 struct key_pair {
     uint16_t keycode;
     uint16_t code;
-};
-
-enum key_names {
-    name_enter,
-    name_backspace,
-    name_delete,
-    name_tab,
-    name_escape,
-    name_left,
-    name_right,
-    name_up,
-    name_down,
-    name_home,
-    name_end,
-    name_page_up,
-    name_page_down,
-    name_insert,
-    name_caps_lock,
-    name_shift,
-    name_control,
-    name_alt,
-    name_meta,
-    name_context_menu,
-    name_first_function
 };
 
 enum key_ranges {
@@ -37,16 +15,17 @@ enum key_ranges {
     keycode_function_one = 131,
     keycode_function_twelve = 142,
     keycode_back = 4,
-    usage_escape = 0x29,
     letter_case_step = 32
 };
 
 static const struct key_pair named_keys[] = {
-    {66, name_enter},     {160, name_enter},     {67, name_backspace}, {112, name_delete},   {61, name_tab},
-    {111, name_escape},   {21, name_left},       {22, name_right},     {19, name_up},        {20, name_down},
-    {122, name_home},     {123, name_end},       {92, name_page_up},   {93, name_page_down}, {124, name_insert},
-    {115, name_caps_lock}, {59, name_shift},     {60, name_shift},     {113, name_control},  {114, name_control},
-    {57, name_alt},       {58, name_alt},        {117, name_meta},     {118, name_meta},     {82, name_context_menu},
+    {66, platform_key_enter}, {160, platform_key_enter}, {67, platform_key_backspace}, {112, platform_key_delete},
+    {61, platform_key_tab}, {111, platform_key_escape}, {21, platform_key_left}, {22, platform_key_right},
+    {19, platform_key_up}, {20, platform_key_down}, {122, platform_key_home}, {123, platform_key_end},
+    {92, platform_key_page_up}, {93, platform_key_page_down}, {124, platform_key_insert}, {115, platform_key_caps_lock},
+    {59, platform_key_shift}, {60, platform_key_shift}, {113, platform_key_control}, {114, platform_key_control},
+    {57, platform_key_alt}, {58, platform_key_alt}, {117, platform_key_meta}, {118, platform_key_meta},
+    {82, platform_key_context_menu},
 };
 
 static const struct key_pair printable_keys[] = {
@@ -72,7 +51,7 @@ static uint32_t letter(uint32_t keycode, uint32_t meta) {
 
 static uint32_t named(uint32_t keycode) {
     if (keycode >= keycode_function_one && keycode <= keycode_function_twelve) {
-        return records_key_named_base + name_first_function + (keycode - keycode_function_one);
+        return records_key_named_base + platform_key_f1 + (keycode - keycode_function_one);
     }
     uint32_t found = search(named_keys, sizeof named_keys / sizeof named_keys[0], keycode);
     return found == UINT32_MAX ? input_unidentified : records_key_named_base + found;
@@ -94,7 +73,7 @@ static uint32_t printable(uint32_t keycode, uint32_t meta) {
 
 uint32_t input_key_code(uint32_t keycode, uint32_t meta) {
     if (keycode == keycode_back) {
-        return usage_escape;
+        return records_key_named_base + platform_key_escape;
     }
     uint32_t code = named(keycode);
     return code != input_unidentified ? code : printable(keycode, meta);
