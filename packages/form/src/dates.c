@@ -78,12 +78,19 @@ void form_month_paint(SdkNode node, FormDate month, SdkPoint point, FormDayMarks
     }
 }
 
+static uint32_t week_moved(uint32_t day, uint32_t key, uint32_t days) {
+    if (key == sdk_key_up) {
+        return day > form_week_days ? day - form_week_days : day;
+    }
+    return day + form_week_days <= days ? day + form_week_days : day;
+}
+
 uint32_t form_day_moved(uint32_t day, uint32_t key, uint32_t days) {
     switch (key) {
     case sdk_key_left: return day > 1 ? day - 1 : day;
     case sdk_key_right: return day < days ? day + 1 : day;
-    case sdk_key_up: return day > form_week_days ? day - form_week_days : day;
-    case sdk_key_down: return day + form_week_days <= days ? day + form_week_days : day;
+    case sdk_key_up:
+    case sdk_key_down: return week_moved(day, key, days);
     case sdk_key_home: return 1;
     case sdk_key_end: return days;
     default: return 0;

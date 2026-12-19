@@ -134,20 +134,24 @@ static uint32_t released(SdkNode node, uint32_t inside) {
     return 1;
 }
 
+static uint32_t closed_key(SdkNode node, uint32_t key) {
+    bool activate = key == sdk_key_enter || key == sdk_key_space;
+    if (activate) {
+        set_open(node, true);
+    }
+    return activate ? 1 : 0;
+}
+
 static uint32_t keyed(SdkNode node, uint32_t key) {
     FormDate month = shown(node);
-    bool activate = key == sdk_key_enter || key == sdk_key_space;
     if (!opened(node)) {
-        if (activate) {
-            set_open(node, true);
-        }
-        return activate ? 1 : 0;
+        return closed_key(node, key);
     }
     if (key == sdk_key_escape) {
         set_open(node, false);
         return 1;
     }
-    if (activate) {
+    if (key == sdk_key_enter || key == sdk_key_space) {
         pick(node, month, cursor(node, month));
         return 1;
     }
