@@ -105,6 +105,8 @@ window_module(
         "sdk_shortcut",
         "sdk_focus_move",
         "sdk_write_to",
+        "sdk_overlay_children",
+        "sdk_overlay_box",
     ],
     visibility = ["PUBLIC"],
 )

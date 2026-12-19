@@ -114,6 +114,7 @@ void passes_run(JuiEngine *engine) {
     uint32_t count = overlays_order(engine, order);
     for (uint32_t i = 0; i < count; i++) {
         overlays_scrim(engine, order[i], !overlays_modal_above(engine, order, i + 1, count));
+        jui_frame_overlay_panel(engine, order[i]);
         paint_layer(engine, order[i]);
     }
 }

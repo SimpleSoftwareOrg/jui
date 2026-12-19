@@ -349,3 +349,5 @@ fn	uint32_t	sdk_select	SdkNode node, uint32_t item, uint32_t how
 fn	void	sdk_shortcut	SdkNode node, uint32_t slot
 fn	void	sdk_focus_move	SdkNode node
 fn	void	sdk_write_to	SdkNode node, SdkNode owner, uint32_t target, uint32_t source
+fn	void	sdk_overlay_children	SdkNode node, uint32_t first, uint32_t layer
+fn	void	sdk_overlay_box	SdkNode node, SdkPoint point, SdkSize size, uint32_t box

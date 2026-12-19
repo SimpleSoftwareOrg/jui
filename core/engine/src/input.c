@@ -27,6 +27,18 @@ static uint32_t target_at(const JuiFrame *frame, SdkPoint point) {
     return jui_row_none;
 }
 
+static uint32_t panel_at(const JuiFrame *frame, SdkPoint point, uint32_t index) {
+    uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
+    for (uint32_t i = 0; i < frame->overlay_count; i++) {
+        const JuiOverlay *lifted = &frame->overlays[i];
+        bool above = index == jui_row_none || index < lifted->first_target;
+        if (lifted->boxed != 0 && above && lifted->first_target >= floor && parts_inside(lifted->box, point)) {
+            return lifted->caller;
+        }
+    }
+    return jui_row_none;
+}
+
 static uint32_t target_of(const JuiFrame *frame, uint32_t row, uint32_t item) {
     for (uint32_t i = 0; i < frame->target_count; i++) {
         if (frame->targets[i].row == row && frame->targets[i].item == item) {
@@ -89,8 +101,12 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
 
 static void press(JuiEngine *engine, const PointerInput *pointer) {
     uint32_t index = target_at(&engine->frame, pointer->point);
+    uint32_t panel = panel_at(&engine->frame, pointer->point, index);
     engine->focus.keyboard = false;
-    overlays_dismiss_outside(engine, index == jui_row_none ? jui_row_none : engine->frame.targets[index].node);
+    overlays_dismiss_outside(engine, panel != jui_row_none || index == jui_row_none ? panel : engine->frame.targets[index].node);
+    if (panel != jui_row_none) {
+        return;
+    }
     if (index == jui_row_none) {
         engine->focus.row = jui_row_none;
         return;
@@ -141,6 +157,7 @@ static void scroll(JuiEngine *engine, SdkPoint point, uint32_t amount) {
 
 static void hover(JuiEngine *engine, SdkPoint point) {
     uint32_t index = target_at(&engine->frame, point);
+    index = panel_at(&engine->frame, point, index) == jui_row_none ? index : jui_row_none;
     engine->focus.hover_row = index == jui_row_none ? jui_row_none : engine->frame.targets[index].row;
     engine->focus.hover_item = index == jui_row_none ? jui_row_none : engine->frame.targets[index].item;
 }
