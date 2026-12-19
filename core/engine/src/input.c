@@ -168,7 +168,7 @@ static void leave(JuiEngine *engine) {
     engine->focus.hover_row = jui_row_none;
     engine->focus.hover_item = jui_row_none;
     bar_leave(engine);
-    bool dragged = scroll_release(engine);
+    bool dragged = scroll_release(engine, engine->clock);
     (void)dragged;
     parts_cancel_press(engine);
 }
@@ -236,7 +236,7 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
         }
         return;
     }
-    bool dragged = scroll_release(engine);
+    bool dragged = scroll_release(engine, pointer->time);
     engine->focus.pressed_row = dragged ? jui_row_none : engine->focus.pressed_row;
     if (dragged) {
         hover(engine, pointer->point);

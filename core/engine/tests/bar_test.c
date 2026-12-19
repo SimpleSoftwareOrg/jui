@@ -168,7 +168,8 @@ static void ios_indicator_shows_only_while_scrolling(ctest_t *test) {
     CHECK(test, appearing > 0 && appearing < jui_scroll_bar_opaque);
     tick(100000);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll()), jui_scroll_bar_opaque);
-    pointer(records_pointer_up, 100, 100);
+    pointer(records_pointer_move, 100, 80);
+    pointer(records_pointer_up, 100, 80);
     for (uint32_t i = 0; i < 400 && (engine.drag.gliding || engine.drag.springing); i++) {
         tick(step_time);
     }

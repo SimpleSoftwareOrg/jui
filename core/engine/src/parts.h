@@ -65,7 +65,7 @@ void bar_leave(JuiEngine *engine);
 void bar_tick(JuiEngine *engine);
 void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time);
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time);
-bool scroll_release(JuiEngine *engine);
+bool scroll_release(JuiEngine *engine, uint64_t time);
 void scroll_tick(JuiEngine *engine, uint64_t time);
 bool scroll_key(JuiEngine *engine, uint32_t key);
 void scroll_reveal(JuiEngine *engine, uint32_t index);

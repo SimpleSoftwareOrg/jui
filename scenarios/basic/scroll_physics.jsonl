@@ -206,7 +206,7 @@
 {"frame": 1766000005000, "time": 11000000}
 {"key": "Home"}
 {"preferences": {"scroll": "ios", "motion": "reduced"}}
-{"expect": {"golden": "top"}}
+{"expect": {"golden": "top-focused"}}
 {"pointer": ["down", 100, 40], "time": 12000000}
 {"pointer": ["move", 100, 52], "time": 12008000}
 {"pointer": ["move", 100, 140], "time": 12016000}

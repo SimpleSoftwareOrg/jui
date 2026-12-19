@@ -19,24 +19,5 @@
   },
   "rubberBand": null,
   "carry": false,
-  "known": {
-    "curve:1000": "#424",
-    "curve:2000": "#424",
-    "curve:300": "#424",
-    "curve:4000": "#424",
-    "curve:8000": "#424",
-    "distance:1000": "#424",
-    "distance:2000": "#424",
-    "distance:300": "#424",
-    "distance:4000": "#424",
-    "distance:8000": "#424",
-    "rates": "#426",
-    "release:2000": "#423",
-    "release:300": "#423",
-    "release:4000": "#423",
-    "release:8000": "#423",
-    "rest:300": "#424",
-    "rest:4000": "#424",
-    "rest:8000": "#424"
-  }
+  "known": {}
 }

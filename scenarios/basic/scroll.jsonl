@@ -10,11 +10,11 @@
 {"scroll": [100, 80, 200]}
 {"expect": {"golden": "wheel"}}
 {"pointer": ["down", 100, 140], "time": 2000000}
-{"pointer": ["move", 100, 136], "time": 2008000}
+{"pointer": ["move", 100, 136], "time": 2004000}
 {"expect": {"golden": "pressed"}}
-{"pointer": ["move", 100, 100], "time": 2016000}
-{"pointer": ["move", 100, 60], "time": 2032000}
-{"pointer": ["up", 100, 60], "time": 2040000}
+{"pointer": ["move", 100, 124], "time": 2016000}
+{"pointer": ["move", 100, 108], "time": 2032000}
+{"pointer": ["up", 100, 108], "time": 2040000}
 {"expect": {"golden": "dragged", "actions": []}}
 {"frame": 1766000000016, "time": 2056000}
 {"frame": 1766000000032, "time": 2072000}

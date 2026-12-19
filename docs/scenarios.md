@@ -455,9 +455,10 @@ The glide is compared from the release velocity the engine measured, so a wrong 
 | `deterministic:<case>` | two runs give the same trace | exact |
 
 **Known.** A failing check listed in the profile's `known` (`"check": "#issue"`) passes with a note. A listed check that passes, or a key
-no check has, fails, so the fix deletes the entry. Findings so far: #423 (the release velocity comes from the last two samples), #424 (the
-android glide is not the OverScroller spline), #425 (the iOS glide stops at 10 px/s, not about 20) and #426 (the first tick after a
-release integrates from the previous tick).
+no check has, fails, so the fix deletes the entry. All four first findings are fixed in `core/scroll` and no profile lists any: #423 (the
+release velocity came from the last two samples; now a least-squares fit over the last 100 ms, as Android's `VelocityTracker`), #424 (the
+android glide is now the OverScroller spline), #425 (the iOS glide stops under 20 px/s) and #426 (the glide counts time from the
+release, so it does not depend on the frame rate).
 
 ## The demo agent
 

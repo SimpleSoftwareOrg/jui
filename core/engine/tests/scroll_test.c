@@ -179,7 +179,7 @@ static void a_fling_glides_like_ios(ctest_t *test) {
     }
     uint32_t glided = offset_now() - released;
     CHECK(test, glided > 950 && glided < 1010);
-    CHECK(test, ticks * 8 > 2300 && ticks * 8 < 2800);
+    CHECK(test, ticks * 8 > 2250 && ticks * 8 < 2800);
 }
 
 static void two_flicks_go_further(ctest_t *test) {
@@ -212,9 +212,9 @@ static void pull_past_the_top_is_bounded_and_springs_back(ctest_t *test) {
     CHECK(test, pulled < 0 && pulled >= -60);
     CHECK_EQ_U64(test, (uint64_t)only_scroll()->over, (uint64_t)pulled);
     CHECK(test, jui_frame_content_shift(&engine.frame, engine.frame.first[only_scroll()->node]).down == pulled);
-    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + 2 * move_time});
-    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + 2 * move_time});
-    clock_now += 2 * move_time;
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + 7 * move_time});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + 7 * move_time});
+    clock_now += 7 * move_time;
     CHECK(test, in_motion());
     run_for(4);
     CHECK(test, engine.drag.over > pulled && engine.drag.over <= 0);

@@ -9,6 +9,7 @@
 #include "core/frame/marks.h"
 #include "core/frame/reads.h"
 #include "core/frame/states.h"
+#include "core/scroll/scroll.h"
 #include "core/sdk/sdk.h"
 #include "core/tables/tables.h"
 
@@ -308,9 +309,11 @@ typedef struct {
     uint32_t start;
     uint32_t start_offset;
     uint32_t last;
-    uint64_t last_time;
     uint32_t velocity;
-    uint32_t remainder;
+    uint64_t motion_clock;
+    uint64_t released_at;
+    JuiFling fling;
+    uint64_t travelled;
     bool forward;
     bool pressed;
     bool dragging;
@@ -421,6 +424,7 @@ typedef struct {
     RecordsViewport viewport_record;
     RecordsPreferences preferences_record;
     JuiDrag drag;
+    JuiVelocity drag_samples;
     uint64_t clock;
     const SdkPackage *call_package;
     uint32_t call_node;
