@@ -24,7 +24,7 @@ def main():
     layout = json.loads(pathlib.Path(layout).read_text())
     tables = gen.catalog_tables(json.loads(pathlib.Path(schema).read_bytes()), layout=layout)
     lines = set(line.strip() for line in pathlib.Path(header).read_text().splitlines())
-    listed = sum(len(component["properties"]) for component in layout["components"])
+    listed = sum(1 for component in layout["components"] for entry in component["properties"] if entry["name"] != "weight")
     problems, found = [], 0
     for entry in tables["types"]:
         for (name, _, _, _), slot in zip(entry["properties"], entry["slots"]):

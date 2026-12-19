@@ -5,13 +5,13 @@
 static const uint16_t protocol_catalog_basic_names[] = {5, 13, 54, 62, 68, 73, 78, 92, 97, 104, 117, 131, 144, 157, 171, 175, 185, 198, 209, 223,
     228, 235, 241, 247, 254, 263, 268, 274, 280, 292, 301, 313, 320, 325, 330, 335, 346, 351, 360, 365, 370, 379, 389, 406, 420, 426, 434, 441, 447,
     453, 458, 464, 472, 479, 486, 491, 500, 506, 519, 528, 541, 546, 555, 563, 568, 575, 586, 600, 611, 622, 632, 641, 696, 703, 707, 719, 732, 744,
-    750, 744, 696, 703, 750, 744, 696, 703, 719, 707, 732, 750, 696, 703, 744, 750, 783, 792, 792, 783, 887, 895, 903, 952, 961, 968, 978, 1006,
-    1024, 1050, 1059};
+    750, 744, 696, 703, 750, 744, 696, 703, 719, 707, 732, 750, 696, 703, 744, 750, 783, 792, 792, 783, 887, 895, 903, 952, 961, 968, 978, 1025,
+    1043, 1069, 1078};
 static const CatalogType protocol_catalog_basic_types[] = {{33, 1, 0, 3, 0, 0, 0, 0, 0, 0}, {151, 1, 3, 5, 0, 0, 0, 0, 0, 0},
     {654, 1, 8, 2, 0, 0, 0, 0, 0, 0}, {669, 1, 10, 3, 0, 0, 0, 0, 0, 0}, {675, 1, 13, 3, 0, 0, 0, 0, 0, 0}, {772, 1, 16, 4, 0, 0, 0, 0, 0, 1},
     {776, 1, 20, 4, 0, 0, 0, 0, 1, 1}, {813, 1, 24, 4, 0, 0, 0, 0, 2, 1}, {824, 1, 28, 2, 0, 0, 0, 0, 3, 1}, {847, 1, 30, 2, 0, 0, 0, 0, 4, 1},
-    {868, 1, 32, 3, 0, 0, 0, 0, 5, 2}, {879, 1, 35, 2, 0, 0, 0, 0, 7, 0}, {921, 5, 37, 4, 0, 0, 0, 0, 7, 1}, {987, 5, 41, 5, 0, 0, 0, 0, 8, 0},
-    {997, 5, 46, 3, 0, 0, 0, 0, 8, 0}, {1089, 5, 49, 7, 0, 0, 0, 0, 8, 0}, {1116, 5, 56, 6, 0, 0, 0, 0, 8, 0}, {1145, 5, 62, 7, 0, 0, 0, 0, 8, 0}};
+    {868, 1, 32, 3, 0, 0, 0, 0, 5, 2}, {879, 1, 35, 2, 0, 0, 0, 0, 7, 0}, {921, 5, 37, 4, 0, 0, 0, 0, 7, 1}, {1006, 5, 41, 7, 0, 0, 0, 0, 8, 0},
+    {1016, 5, 48, 3, 0, 0, 0, 0, 8, 0}, {1108, 5, 51, 7, 0, 0, 0, 0, 8, 0}, {1135, 5, 58, 6, 0, 0, 0, 0, 8, 0}, {1164, 5, 64, 7, 0, 0, 0, 0, 8, 0}};
 static const CatalogProperty protocol_catalog_basic_properties[] = {{0, catalog_kind_dynamic_string, 1, 0, 0, 0},
     {18, catalog_kind_enum, 0, 0, 2, 1}, {26, catalog_kind_number, 0, 0, 0, 2}, {38, catalog_kind_dynamic_string, 1, 0, 0, 0},
     {42, catalog_kind_dynamic_string, 0, 0, 0, 1}, {88, catalog_kind_enum, 0, 2, 5, 2}, {18, catalog_kind_enum, 0, 7, 6, 3},
@@ -28,31 +28,32 @@ static const CatalogProperty protocol_catalog_basic_properties[] = {{0, catalog_
     {818, catalog_kind_component_id, 1, 0, 0, 0}, {18, catalog_kind_enum, 0, 98, 3, 1}, {914, catalog_kind_action, 1, 0, 0, 2},
     {26, catalog_kind_number, 0, 0, 0, 3}, {928, catalog_kind_dynamic_string, 1, 0, 0, 0}, {934, catalog_kind_dynamic_string, 1, 0, 0, 1},
     {940, catalog_kind_dynamic_string, 0, 0, 0, 2}, {18, catalog_kind_enum, 0, 101, 4, 3}, {26, catalog_kind_number, 0, 0, 0, 4},
-    {928, catalog_kind_dynamic_string, 1, 0, 0, 0}, {934, catalog_kind_dynamic_boolean, 1, 0, 0, 1}, {26, catalog_kind_number, 0, 0, 0, 2},
-    {928, catalog_kind_dynamic_string, 0, 0, 0, 0}, {18, catalog_kind_enum, 0, 105, 2, 1}, {1042, catalog_kind_array, 1, 0, 0, 2},
-    {934, catalog_kind_dynamic_string_list, 1, 0, 0, 3}, {1065, catalog_kind_enum, 0, 107, 2, 4}, {1078, catalog_kind_boolean, 0, 0, 0, 5},
-    {26, catalog_kind_number, 0, 0, 0, 6}, {928, catalog_kind_dynamic_string, 0, 0, 0, 0}, {1102, catalog_kind_number, 0, 0, 0, 1},
-    {1106, catalog_kind_number, 1, 0, 0, 2}, {934, catalog_kind_dynamic_number, 1, 0, 0, 3}, {1110, catalog_kind_number, 0, 0, 0, 4},
-    {26, catalog_kind_number, 0, 0, 0, 5}, {934, catalog_kind_dynamic_string, 1, 0, 0, 0}, {1123, catalog_kind_boolean, 0, 0, 0, 1},
-    {1134, catalog_kind_boolean, 0, 0, 0, 2}, {1102, catalog_kind_dynamic_string, 0, 0, 0, 3}, {1106, catalog_kind_dynamic_string, 0, 0, 0, 4},
-    {928, catalog_kind_dynamic_string, 0, 0, 0, 5}, {26, catalog_kind_number, 0, 0, 0, 6}, {934, catalog_kind_any, 1, 0, 0, 0},
-    {934, catalog_kind_dynamic_string, 1, 0, 0, 0}, {1168, catalog_kind_string, 1, 0, 0, 1}, {934, catalog_kind_any, 1, 0, 0, 0},
-    {1102, catalog_kind_number, 0, 0, 0, 1}, {1106, catalog_kind_number, 0, 0, 0, 2}, {934, catalog_kind_dynamic_number, 1, 0, 0, 0},
-    {1102, catalog_kind_number, 0, 0, 0, 1}, {1106, catalog_kind_number, 0, 0, 0, 2}, {934, catalog_kind_dynamic_string, 1, 0, 0, 0},
-    {934, catalog_kind_dynamic_string, 1, 0, 0, 0}, {934, catalog_kind_dynamic_number, 1, 0, 0, 0}, {1216, catalog_kind_dynamic_number, 0, 0, 0, 1},
-    {1225, catalog_kind_dynamic_boolean, 0, 0, 0, 2}, {934, catalog_kind_dynamic_number, 1, 0, 0, 0},
-    {1247, catalog_kind_dynamic_string, 1, 0, 0, 1}, {1216, catalog_kind_dynamic_number, 0, 0, 0, 2},
-    {1225, catalog_kind_dynamic_boolean, 0, 0, 0, 3}, {934, catalog_kind_dynamic_value, 1, 0, 0, 0}, {1271, catalog_kind_dynamic_string, 1, 0, 0, 1},
-    {934, catalog_kind_dynamic_number, 1, 0, 0, 0}, {1289, catalog_kind_dynamic_string, 0, 0, 0, 1}, {1294, catalog_kind_dynamic_string, 0, 0, 0, 2},
-    {1298, catalog_kind_dynamic_string, 0, 0, 0, 3}, {1302, catalog_kind_dynamic_string, 0, 0, 0, 4},
-    {1306, catalog_kind_dynamic_string, 0, 0, 0, 5}, {1311, catalog_kind_dynamic_string, 1, 0, 0, 6}, {38, catalog_kind_any, 1, 0, 0, 0},
-    {1335, catalog_kind_array, 1, 0, 0, 0}, {1335, catalog_kind_array, 1, 0, 0, 0}, {934, catalog_kind_dynamic_boolean, 1, 0, 0, 0}};
-static const CatalogFunction protocol_catalog_basic_functions[] = {{1159, catalog_kind_validation, 5, 69, 1},
-    {1176, catalog_kind_validation, 5, 70, 2}, {1182, catalog_kind_validation, 5, 72, 3}, {1189, catalog_kind_validation, 5, 75, 3},
-    {1197, catalog_kind_validation, 5, 78, 1}, {1203, catalog_kind_string, 5, 79, 1}, {1234, catalog_kind_string, 5, 80, 3},
-    {1256, catalog_kind_string, 5, 83, 4}, {1278, catalog_kind_string, 5, 87, 2}, {1317, catalog_kind_string, 5, 89, 7},
-    {1327, catalog_kind_void, 5, 96, 1}, {1342, catalog_kind_boolean, 5, 97, 1}, {1346, catalog_kind_boolean, 5, 98, 1},
-    {1349, catalog_kind_boolean, 5, 99, 1}};
+    {987, catalog_kind_dynamic_boolean, 0, 0, 0, 5}, {996, catalog_kind_dynamic_number, 0, 0, 0, 6}, {928, catalog_kind_dynamic_string, 1, 0, 0, 0},
+    {934, catalog_kind_dynamic_boolean, 1, 0, 0, 1}, {26, catalog_kind_number, 0, 0, 0, 2}, {928, catalog_kind_dynamic_string, 0, 0, 0, 0},
+    {18, catalog_kind_enum, 0, 105, 2, 1}, {1061, catalog_kind_array, 1, 0, 0, 2}, {934, catalog_kind_dynamic_string_list, 1, 0, 0, 3},
+    {1084, catalog_kind_enum, 0, 107, 2, 4}, {1097, catalog_kind_boolean, 0, 0, 0, 5}, {26, catalog_kind_number, 0, 0, 0, 6},
+    {928, catalog_kind_dynamic_string, 0, 0, 0, 0}, {1121, catalog_kind_number, 0, 0, 0, 1}, {1125, catalog_kind_number, 1, 0, 0, 2},
+    {934, catalog_kind_dynamic_number, 1, 0, 0, 3}, {1129, catalog_kind_number, 0, 0, 0, 4}, {26, catalog_kind_number, 0, 0, 0, 5},
+    {934, catalog_kind_dynamic_string, 1, 0, 0, 0}, {1142, catalog_kind_boolean, 0, 0, 0, 1}, {1153, catalog_kind_boolean, 0, 0, 0, 2},
+    {1121, catalog_kind_dynamic_string, 0, 0, 0, 3}, {1125, catalog_kind_dynamic_string, 0, 0, 0, 4}, {928, catalog_kind_dynamic_string, 0, 0, 0, 5},
+    {26, catalog_kind_number, 0, 0, 0, 6}, {934, catalog_kind_any, 1, 0, 0, 0}, {934, catalog_kind_dynamic_string, 1, 0, 0, 0},
+    {1187, catalog_kind_string, 1, 0, 0, 1}, {934, catalog_kind_any, 1, 0, 0, 0}, {1121, catalog_kind_number, 0, 0, 0, 1},
+    {1125, catalog_kind_number, 0, 0, 0, 2}, {934, catalog_kind_dynamic_number, 1, 0, 0, 0}, {1121, catalog_kind_number, 0, 0, 0, 1},
+    {1125, catalog_kind_number, 0, 0, 0, 2}, {934, catalog_kind_dynamic_string, 1, 0, 0, 0}, {934, catalog_kind_dynamic_string, 1, 0, 0, 0},
+    {934, catalog_kind_dynamic_number, 1, 0, 0, 0}, {1235, catalog_kind_dynamic_number, 0, 0, 0, 1},
+    {1244, catalog_kind_dynamic_boolean, 0, 0, 0, 2}, {934, catalog_kind_dynamic_number, 1, 0, 0, 0},
+    {1266, catalog_kind_dynamic_string, 1, 0, 0, 1}, {1235, catalog_kind_dynamic_number, 0, 0, 0, 2},
+    {1244, catalog_kind_dynamic_boolean, 0, 0, 0, 3}, {934, catalog_kind_dynamic_value, 1, 0, 0, 0}, {1290, catalog_kind_dynamic_string, 1, 0, 0, 1},
+    {934, catalog_kind_dynamic_number, 1, 0, 0, 0}, {1308, catalog_kind_dynamic_string, 0, 0, 0, 1}, {1313, catalog_kind_dynamic_string, 0, 0, 0, 2},
+    {1317, catalog_kind_dynamic_string, 0, 0, 0, 3}, {1321, catalog_kind_dynamic_string, 0, 0, 0, 4},
+    {1325, catalog_kind_dynamic_string, 0, 0, 0, 5}, {1330, catalog_kind_dynamic_string, 1, 0, 0, 6}, {38, catalog_kind_any, 1, 0, 0, 0},
+    {1354, catalog_kind_array, 1, 0, 0, 0}, {1354, catalog_kind_array, 1, 0, 0, 0}, {934, catalog_kind_dynamic_boolean, 1, 0, 0, 0}};
+static const CatalogFunction protocol_catalog_basic_functions[] = {{1178, catalog_kind_validation, 5, 71, 1},
+    {1195, catalog_kind_validation, 5, 72, 2}, {1201, catalog_kind_validation, 5, 74, 3}, {1208, catalog_kind_validation, 5, 77, 3},
+    {1216, catalog_kind_validation, 5, 80, 1}, {1222, catalog_kind_string, 5, 81, 1}, {1253, catalog_kind_string, 5, 82, 3},
+    {1275, catalog_kind_string, 5, 85, 4}, {1297, catalog_kind_string, 5, 89, 2}, {1336, catalog_kind_string, 5, 91, 7},
+    {1346, catalog_kind_void, 5, 98, 1}, {1361, catalog_kind_boolean, 5, 99, 1}, {1365, catalog_kind_boolean, 5, 100, 1},
+    {1368, catalog_kind_boolean, 5, 101, 1}};
 static const CatalogLocation protocol_catalog_basic_locations[] = {{687, catalog_kind_child_list, 0}, {687, catalog_kind_child_list, 0},
     {687, catalog_kind_child_list, 0}, {818, catalog_kind_component_id, 0}, {834, catalog_kind_component_id, 0}, {852, catalog_kind_component_id, 0},
     {860, catalog_kind_component_id, 1}, {818, catalog_kind_component_id, 0}};
@@ -180,6 +181,8 @@ static const char protocol_catalog_basic_strings[] =
     "number" "\000"
     "shortText" "\000"
     "obscured" "\000"
+    "readOnly" "\000"
+    "maxLength" "\000"
     "TextField" "\000"
     "CheckBox" "\000"
     "multipleSelection" "\000"

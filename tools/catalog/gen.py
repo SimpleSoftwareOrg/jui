@@ -400,6 +400,15 @@ def byte_count(tables):
             "functions": 8 * len(functions), "locations": 4 * len(locations)}
 
 
+def extend(document):
+    extensions = json.loads((pathlib.Path(__file__).parent / "basic_extensions.json").read_text())
+    for name, properties in extensions.items():
+        parts = document["components"][name].get("allOf", [document["components"][name]])
+        target = next(part for part in parts if "properties" in part and "component" in part["properties"])
+        target["properties"].update(properties)
+    return document
+
+
 def main():
     if len(sys.argv) not in (3, 4, 5):
         sys.exit("usage: gen.py SCHEMA OUT [SYMBOL [LAYOUT]]")
@@ -407,7 +416,8 @@ def main():
     symbol = sys.argv[3] if len(sys.argv) >= 4 else "basic"
     try:
         layout = json.loads(pathlib.Path(sys.argv[4]).read_bytes()) if len(sys.argv) == 5 else None
-        tables = catalog_tables(json.loads(data), digest=catalog_hash(data), layout=layout)
+        document = extend(json.loads(data)) if symbol == "basic" else json.loads(data)
+        tables = catalog_tables(document, digest=catalog_hash(data), layout=layout)
     except (ValueError, KeyError, TypeError, OSError) as error:
         sys.exit(f"gen.py: {error}")
     lines, _ = emit_catalog(tables, f"protocol_catalog_{symbol}", "static ", "")

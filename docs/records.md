@@ -365,7 +365,8 @@ Table bytes (strings, names, types, properties, functions, locations, as `gen.py
 
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
-the names, kinds and enum values of that schema as data, not its text.
+the names, kinds and enum values of that schema as data, not its text. `gen.py` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
+(TextField `readOnly` and `maxLength`, [catalogs/basic.md](catalogs/basic.md)); the hash stays the upstream file's.
 
 ## Writing records
 

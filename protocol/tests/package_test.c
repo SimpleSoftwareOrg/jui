@@ -76,42 +76,48 @@ static const char table_surface[] =
                    "{\"id\":\"pager\",\"component\":\"DataPager\",\"page\":0,\"pageSize\":20,\"total\":{\"@path\":\"/count\"},"
                    "\"action\":{\"functionCall\":{\"@call\":\"exportCsv\",\"args\":{\"grid\":\"grid\",\"fileName\":\"sales\"}}}}" END;
 
+typedef struct {
+    const char *catalog_id;
+    const ProtocolCatalog *catalog;
+    uint32_t types;
+    uint32_t functions;
+    uint64_t hash;
+} KnownCatalog;
+
+static const KnownCatalog known_catalogs[] = {
+    {NAV, &protocol_catalog_nav, 7, 2, 0x765eb70eb1d6c3deu},
+    {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x894573672fc7c500u},
+    {TABLE, &protocol_catalog_table, 6, 1, 0x06f812174c9923e0u},
+    {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 0, 0x231140194bea407du},
+    {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 5, 0, 0x2237c9d463b4dd8eu},
+    {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 0, 0xb9090ec9fd0e55aau},
+    {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0x3171e0e934ded3d2u},
+    {"io.github.simplesoftwareorg.jui.edit.v1", &protocol_catalog_edit, 1, 2, 0x8a70c29d09153bbeu},
+};
+
 static void package_catalogs_are_known(ctest_t *test) {
-    CHECK_EQ_U64(test, protocol_catalog_known_count, 8);
+    CHECK_EQ_U64(test, protocol_catalog_known_count, 1 + sizeof known_catalogs / sizeof known_catalogs[0]);
     CHECK(test, protocol_catalog_known[0] == &protocol_catalog_basic);
     CHECK(test, protocol_catalog_find(BASIC) == &protocol_catalog_basic);
-    CHECK(test, protocol_catalog_find(NAV) == &protocol_catalog_nav);
-    CHECK(test, protocol_catalog_find(OVERLAY) == &protocol_catalog_overlay);
-    CHECK(test, protocol_catalog_find(TABLE) == &protocol_catalog_table);
-    CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.form.v1") == &protocol_catalog_form);
-    CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.display.v1") == &protocol_catalog_display);
-    CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.pos.v1") == &protocol_catalog_pos);
-    CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.chart.v1") == &protocol_catalog_chart);
     CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.other.v1") == NULL);
-    CHECK_EQ_U64(test, protocol_catalog_nav.type_count, 7);
-    CHECK_EQ_U64(test, protocol_catalog_nav.function_count, 2);
-    CHECK_EQ_U64(test, protocol_catalog_overlay.type_count, 8);
-    CHECK_EQ_U64(test, protocol_catalog_overlay.function_count, 0);
-    CHECK_EQ_U64(test, protocol_catalog_table.type_count, 6);
-    CHECK_EQ_U64(test, protocol_catalog_table.function_count, 1);
-    CHECK_EQ_U64(test, protocol_catalog_form.type_count, 8);
-    CHECK_EQ_U64(test, protocol_catalog_form.function_count, 0);
-    CHECK_EQ_U64(test, protocol_catalog_display.type_count, 5);
-    CHECK_EQ_U64(test, protocol_catalog_display.function_count, 0);
-    CHECK_EQ_U64(test, protocol_catalog_pos.type_count, 4);
-    CHECK_EQ_U64(test, protocol_catalog_pos.function_count, 0);
-    CHECK_EQ_U64(test, protocol_catalog_chart.type_count, 7);
-    CHECK_EQ_U64(test, protocol_catalog_chart.function_count, 0);
+    for (size_t index = 0; index < sizeof known_catalogs / sizeof known_catalogs[0]; index++) {
+        const KnownCatalog *known = &known_catalogs[index];
+        CHECK(test, protocol_catalog_find(known->catalog_id) == known->catalog);
+        CHECK_EQ_U64(test, known->catalog->type_count, known->types);
+        CHECK_EQ_U64(test, known->catalog->function_count, known->functions);
+        CHECK_EQ_U64(test, known->catalog->hash, known->hash);
+    }
 }
 
-static void package_hashes_are_their_schema_hashes(ctest_t *test) {
-    CHECK_EQ_U64(test, protocol_catalog_nav.hash, 0x765eb70eb1d6c3deu);
-    CHECK_EQ_U64(test, protocol_catalog_overlay.hash, 0x894573672fc7c500u);
-    CHECK_EQ_U64(test, protocol_catalog_table.hash, 0x06f812174c9923e0u);
-    CHECK_EQ_U64(test, protocol_catalog_form.hash, 0x231140194bea407du);
-    CHECK_EQ_U64(test, protocol_catalog_display.hash, 0x2237c9d463b4dd8eu);
-    CHECK_EQ_U64(test, protocol_catalog_pos.hash, 0xb9090ec9fd0e55aau);
-    CHECK_EQ_U64(test, protocol_catalog_chart.hash, 0x3171e0e934ded3d2u);
+static void basic_text_field_extensions(ctest_t *test) {
+    run_known(true, SURFACE(BASIC) "{\"id\":\"root\",\"component\":\"TextField\",\"label\":\"Name\",\"value\":\"x\","
+                    "\"readOnly\":true,\"maxLength\":{\"@path\":\"/max\"}}" END);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, described("'readOnly'"));
+    CHECK(test, described("'maxLength'"));
+    run_known(true, SURFACE(BASIC) "{\"id\":\"root\",\"component\":\"TextField\",\"label\":\"Name\",\"value\":\"x\","
+                    "\"readOnly\":\"yes\"}" END);
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/readOnly", MISMATCH)));
 }
 
 static void package_catalogs_are_not_defaults(ctest_t *test) {
@@ -212,8 +218,8 @@ static void table_refusals(ctest_t *test) {
 }
 
 CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known},
-            {"package_hashes_are_their_schema_hashes", package_hashes_are_their_schema_hashes},
-            {"package_catalogs_are_not_defaults", package_catalogs_are_not_defaults}, {"nav_surface_passes", nav_surface_passes},
+            {"package_catalogs_are_not_defaults", package_catalogs_are_not_defaults},
+            {"basic_text_field_extensions", basic_text_field_extensions}, {"nav_surface_passes", nav_surface_passes},
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},
             {"overlay_surface_passes", overlay_surface_passes}, {"overlay_refusals", overlay_refusals},
             {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals})
