@@ -317,4 +317,5 @@ function resolve() {
   shadows()
   controlparts()
   surfaceparts()
+  T["colorPrimaryBgHover"] = legible(T["colorPrimaryBgHover"], T["colorBgContainer"], T["colorText"], 4.5)
 }

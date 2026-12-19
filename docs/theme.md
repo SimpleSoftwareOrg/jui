@@ -112,6 +112,27 @@ Still open as a token question: Material's `colorBgContainer` is surfaceContaine
 in dark mode the lowest container (`0f0d13`) is darker than the page (`141218`). Moving it to surface changes every Material golden, so
 it waits for the lead to time it.
 
+## WCAG adjustments (#384, #385, #386)
+
+The looks lint (`tools/looks/looks_test.c`) holds every theme to WCAG: 4.5:1 for text, 3:1 for the focus ring, and a distinct look per
+state. Ant's defaults miss these in a few places. `accessible()` at the end of `tools/tokens/ant.awk` makes the smallest change that passes,
+in both modes and contrasts, and these are the only places JUI's Ant departs from Ant's own tokens:
+
+| Slot | Ant's value | JUI | Why |
+|---|---|---|---|
+| `colorPrimary` | `#1677ff` light, `#1668dc` dark | mixed toward the text colour until it reaches 4.5:1 (7:1 in high contrast) on both the page (`colorBgLayout`) and the container: `#146be6` light, `#387ee2` dark | the link style is drawn in the primary colour (3.7:1 on the light page, 3.5:1 on a dark card) |
+| `colorTextLightSolid` | white | white while it reaches 4.5:1 on the primary; otherwise black (Ant dark: black on `#387ee2`) | in dark mode a primary that is legible as a link is too light for white text (#386) |
+| `colorPrimaryHover`, `colorPrimaryActive` | lighter and darker palette steps | 15 % and 30 % of the way from the primary away from the text on it (darker in light, lighter in dark) | Ant's lighter hover fails 4.5:1 under white text; high contrast had one colour for all three states (#384) |
+| `colorFocusRing` | `colorPrimaryBorder` (`#91caff`) | `colorPrimary` | the light outline has 1.5:1 to the page; the primary has at least 4.5:1 (#385) |
+| `colorError` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 2.9:1 on the light page (#386) |
+| `colorTextPlaceholder` | text at 25 % alpha | the same colour made opaque on the container, then mixed toward the text colour to 4.5:1: `#737373` light, `#848484` dark | 1.8:1; WCAG has no placeholder exemption (#386) |
+
+Material keeps its roles. The exception is the selection fill (`colorPrimaryBgHover`) in high contrast. It is mixed toward the container until
+body text has 4.5:1 on it, because the high-contrast primary container is dark and the text on a selected row is body text (#386).
+
+A separate link slot in `core/host/src/tokens.c` and `render/paint/src/looks.c` would let Ant dark keep white text on primary buttons (a request to
+the core and render lanes).
+
 ## Slots for interaction states (#128)
 
 The core lane's components read these; both themes fill them.

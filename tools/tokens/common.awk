@@ -147,3 +147,14 @@ END {
   if (dump != "") dumptable(dump)
   else emit()
 }
+
+function contrastratio(first, second,    bright, dim) {
+  bright = luminance(first); dim = luminance(second)
+  return (bright > dim ? bright + 0.05 : dim + 0.05) / (bright > dim ? dim + 0.05 : bright + 0.05)
+}
+
+function legible(base, text, back, ratio,    share, tried) {
+  tried = base
+  for (share = 0; share <= 100 && contrastratio(tried, back) < ratio; share += 5) tried = mix(base, text, share)
+  return tried
+}
