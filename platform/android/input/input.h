@@ -9,6 +9,7 @@
 enum input_limits { input_inbox_bytes = 16384, input_unidentified = 0, input_subpixels = 64, input_key_repeated = 1 };
 
 enum input_route_limits { input_route_depth = 8, input_route_bytes = 256 };
+enum input_route_how { input_route_push, input_route_replace, input_route_pop };
 
 enum input_android_action {
     input_action_down = 0,

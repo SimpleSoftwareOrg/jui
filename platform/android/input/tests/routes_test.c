@@ -71,6 +71,17 @@ static void a_long_route_is_cut_to_the_slot(ctest_t *test) {
     CHECK_EQ_U64(test, routes.lengths[0], input_route_bytes);
 }
 
+static void a_pop_from_the_core_drops_the_top_without_a_record(ctest_t *test) {
+    reset();
+    change(input_route_push, "orders");
+    change(input_route_push, "orders/7");
+    change(input_route_pop, "");
+    CHECK(test, back_sends(""));
+    change(input_route_pop, "");
+    CHECK(test, !input_route_back(&routes, &inbox, 7));
+}
+
 CTEST_SUITE("routes", {"back_pops_to_the_route_before", back_pops_to_the_route_before},
+            {"a_pop_from_the_core_drops_the_top_without_a_record", a_pop_from_the_core_drops_the_top_without_a_record},
             {"replace_changes_the_top_or_the_base", replace_changes_the_top_or_the_base},
             {"a_full_stack_drops_the_oldest", a_full_stack_drops_the_oldest}, {"a_long_route_is_cut_to_the_slot", a_long_route_is_cut_to_the_slot})

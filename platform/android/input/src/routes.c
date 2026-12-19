@@ -20,7 +20,11 @@ static void store(uint8_t *slot, uint32_t *slot_length, const uint8_t *text, uin
 }
 
 void input_route_changed(struct input_routes *routes, uint32_t how, const uint8_t *text, uint32_t length) {
-    bool replace = how != 0;
+    if (how == input_route_pop) {
+        routes->count -= routes->count > 0 ? 1u : 0u;
+        return;
+    }
+    bool replace = how == input_route_replace;
     if (replace && routes->count == 0) {
         store(routes->base, &routes->base_length, text, length);
         return;
