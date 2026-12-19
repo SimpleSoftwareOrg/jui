@@ -4,6 +4,10 @@
 
 #include "core/components/basic/basic.h"
 
+enum {
+    item_mix = 0x01000193
+};
+
 static void clear_geometry(JuiFrame *frame, uint32_t node) {
     frame->max[node] = 0;
     frame->size[node] = 0;
@@ -23,6 +27,7 @@ static uint32_t add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32
     frame->context[node] = context;
     frame->parent[node] = parent;
     frame->item[node] = jui_row_none;
+    frame->index[node] = jui_row_none;
     frame->first[node] = 0;
     frame->count[node] = 0;
     clear_geometry(frame, node);
@@ -68,6 +73,7 @@ static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
         uint32_t child = row != jui_row_none ? add_node(&engine->frame, row, engine->frame.context[node], node) : jui_row_none;
         if (child != jui_row_none) {
             engine->frame.item[child] = engine->frame.item[node];
+            engine->frame.index[child] = engine->frame.index[node];
         }
     }
 }
@@ -76,6 +82,14 @@ static uint32_t first_visible(const JuiEngine *engine, uint32_t list, uint32_t i
     uint32_t extent = item != jui_row_none ? jui_component_extent(&engine->tables, item) : 0;
     uint32_t first = extent > 0 ? jui_component_state(&engine->tables, list) / extent : 0;
     return count > 0 && first >= count ? count - 1 : first;
+}
+
+static uint32_t item_key(uint32_t outer, uint32_t index) {
+    if (outer == jui_row_none) {
+        return index;
+    }
+    uint32_t key = (outer + 1) * item_mix + index;
+    return key == jui_row_none ? 0 : key;
 }
 
 static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slot, JuiBytes path) {
@@ -88,7 +102,8 @@ static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slo
     for (uint32_t index = first; index < end && row != jui_row_none; index++) {
         uint32_t child = add_node(frame, row, jui_data_item(&engine->data, list, index), node);
         if (child != jui_row_none) {
-            frame->item[child] = index;
+            frame->item[child] = item_key(frame->item[node], index);
+            frame->index[child] = index;
         }
     }
 }

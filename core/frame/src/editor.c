@@ -61,6 +61,11 @@ void edit_register(uint32_t node, uint32_t slot) {
         engine->focus.compose_start = 0;
         engine->focus.compose_end = 0;
     }
+    if (engine->focus.select_all) {
+        engine->focus.select_all = false;
+        engine->focus.caret = edit_points(context_text(node, slot));
+        engine->focus.anchor = 0;
+    }
 }
 
 static void mark_editor(JuiFrame *frame, uint32_t node, uint32_t flags) {

@@ -147,6 +147,7 @@ typedef struct {
     uint32_t first[jui_frame_node_cap];
     uint32_t count[jui_frame_node_cap];
     uint32_t item[jui_frame_node_cap];
+    uint32_t index[jui_frame_node_cap];
     uint32_t clip[jui_frame_node_cap];
     uint32_t inner[jui_frame_node_cap];
     uint32_t shift[jui_frame_node_cap];
@@ -210,6 +211,7 @@ typedef struct {
     SdkPoint click_point;
     uint32_t click_row;
     bool selecting;
+    bool select_all;
 } JuiFocus;
 
 typedef enum {

@@ -1,0 +1,28 @@
+{"scenario": {"title": "Every Basic input is reachable by Tab and Shift+Tab, in reading order, and works from the keyboard", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "agree", "volume", "when", "go"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "agree", "component": "CheckBox", "label": "I agree", "value": {"@path": "/agree"}}, {"id": "volume", "component": "Slider", "label": "Volume", "min": 0, "max": 10, "value": {"@path": "/volume"}}, {"id": "when", "component": "DateTimeInput", "label": "When", "value": {"@path": "/when"}}, {"id": "go", "component": "Button", "child": "go_label", "action": {"event": {"name": "go", "context": {"name": {"@path": "/name"}}}}}, {"id": "go_label", "component": "Text", "text": "Go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "agree": false, "volume": 5, "when": ""}}}
+{"expect": {}}
+{"key": "Tab"}
+{"type": "x"}
+{"expect": {"data": {"/name": "x"}}}
+{"key": "Tab"}
+{"key": " "}
+{"expect": {"data": {"/agree": true}}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/volume": 6}}}
+{"key": "Tab"}
+{"type": "2026-12-19"}
+{"expect": {"data": {"/when": "2026-12-19"}}}
+{"key": "Tab"}
+{"expect": {"golden": "button-focused"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "go", "sourceComponentId": "go", "context": {"name": "x"}}]}}
+{"key": ["Tab", "shift"]}
+{"key": ["Tab", "shift"]}
+{"key": ["Tab", "shift"]}
+{"key": ["Tab", "shift"]}
+{"type": "y"}
+{"expect": {"data": {"/name": "y"}}}

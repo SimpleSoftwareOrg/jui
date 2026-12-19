@@ -51,7 +51,7 @@ static Seen seen_in(const JuiEngine *engine, uint32_t node) {
     uint32_t end = frame->first[node] + frame->count[node];
     for (uint32_t child = frame->first[node]; seen.length > 0 && child < end; child++) {
         if (shown(frame, node, child)) {
-            seen.first = seen.count == 0 ? frame->item[child] : seen.first;
+            seen.first = seen.count == 0 ? frame->index[child] : seen.first;
             seen.count++;
             seen.hole = seen.hole || frame->context[child] == jui_data_none;
         }
@@ -117,7 +117,7 @@ static void report(JuiEngine *engine, uint32_t node) {
 void window_report(JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     for (uint32_t node = 0; node < frame->nodes; node++) {
-        if (frame->count[node] > 0 && frame->item[frame->first[node]] != jui_row_none) {
+        if (frame->count[node] > 0 && frame->index[frame->first[node]] != jui_row_none) {
             report(engine, node);
         }
     }

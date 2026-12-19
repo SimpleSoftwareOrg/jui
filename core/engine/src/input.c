@@ -45,6 +45,7 @@ static void focus_on(JuiEngine *engine, const JuiTarget *target) {
         engine->focus.compose_end = 0;
     }
     engine->focus.selecting = false;
+    engine->focus.select_all = false;
 }
 
 static void arm_long_press(JuiEngine *engine, const JuiTarget *target, SdkPoint point, uint64_t time) {
@@ -236,6 +237,7 @@ static void move_focus(JuiEngine *engine, bool backward) {
     }
     if (next != jui_row_none) {
         focus_on(engine, &frame->targets[next]);
+        engine->focus.select_all = true;
         scroll_reveal(engine, next);
     }
 }
