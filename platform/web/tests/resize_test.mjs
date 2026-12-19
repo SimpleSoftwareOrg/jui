@@ -1,7 +1,8 @@
 // The canvas resizes while the render worker is still starting, as a phone's address bar hides just after load. The demo rows screen is drawn in
 // the worker twice in a small window: once with the canvas grown after the worker is ready, once with it grown before. The worker canvas must take
-// the new size both times, and the two pictures must be equal, pixel for pixel. The early grow is tried again (up to 3 times) when the worker was
-// ready before the page laid the canvas out (a loaded machine).
+// the new size both times, and the two pictures must be equal, pixel for pixel. For the early grow the test holds the worker's jui.wasm request
+// (CDP Fetch on the page, which also pauses a dedicated worker's requests) until the page has seen the canvas grow, so the worker cannot be
+// ready first however loaded the machine is (#391).
 // Usage: node resize_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +15,6 @@ const grown = [360, 400];
 const steadyReads = 5;
 const readGap = 100;
 const settleLimit = 15000;
-const earlyTries = 3;
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const grow = `(() => { const canvas = document.getElementById('screen'); canvas.style.width = '${grown[0]}px'; canvas.style.height = '${grown[1]}px'; return true; })()`;
 const growAtStart = `(() => {
@@ -49,9 +49,29 @@ async function steadyCanvas(session) {
   return last;
 }
 
+async function nextEvent(session, method, from) {
+  const deadline = Date.now() + settleLimit;
+  for (;;) {
+    const found = session.events.slice(from).find((event) => event.method === method);
+    if (found) return found;
+    if (Date.now() > deadline) throw new Error(`timeout waiting for ${method}`);
+    await sleep(10);
+  }
+}
+
+async function releaseAfterGrow(session, from) {
+  const paused = await nextEvent(session, 'Fetch.requestPaused', from);
+  await until(session, 'window.grewBeforeReady === true ? "x" : null', settleLimit, 'the grow while the core is held');
+  await session.send('Fetch.continueRequest', { requestId: paused.params.requestId });
+  await session.send('Fetch.disable');
+}
+
 async function draw(session, port, early) {
   const hook = early ? (await session.send('Page.addScriptToEvaluateOnNewDocument', { source: growAtStart })).result.identifier : null;
+  if (early) await session.send('Fetch.enable', { patterns: [{ urlPattern: '*jui.wasm*', requestStage: 'Request' }] });
+  const from = session.events.length;
   await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/scenario.html?plan=resize/plan.json` });
+  if (early) await releaseAfterGrow(session, from);
   await until(session, 'window.renderReady ? "x" : null', 20000, 'the page');
   if (hook) await session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: hook });
   const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
@@ -74,8 +94,7 @@ async function main() {
     await session.send('Emulation.setDeviceMetricsOverride', { width: window[0], height: window[1], deviceScaleFactor: 1, mobile: false });
     const port = server.address().port;
     const late = await draw(session, port, false);
-    let early = await draw(session, port, true);
-    for (let tries = 1; tries < earlyTries && !early.before; tries++) early = await draw(session, port, true);
+    const early = await draw(session, port, true);
     const sized = ({ canvas }) => canvas && canvas.width === grown[0] && canvas.height === grown[1];
     check('the canvas grew while the render worker was starting', early.before === true);
     check(`the worker canvas is ${grown.join('x')} after a resize once ready`, sized(late), JSON.stringify(late.canvas));
