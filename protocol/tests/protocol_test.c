@@ -10,9 +10,9 @@ static Capture capture;
 static Capture other;
 
 static const char basic_strings[] = "Text\000Button\000Column\000text";
-static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0}};
+static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions, NULL, 0};
 static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static const char create_input[] =
@@ -394,7 +394,7 @@ static const char cycle_errors[] =
 
 static const char strict_errors[] =
     "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\","
-    "\"message\":\"Dangling reference to a component that does not exist\"}}\n"
+    "\"path\":\"/components/0/children/0\",\"message\":\"Dangling reference to a component that does not exist\"}}\n"
     "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"message\":\"Missing root component\"}}\n"
     "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"message\":\"Component is not reachable from root\"}}\n";
 
@@ -431,8 +431,9 @@ static void depth_is_bounded(ctest_t *test) {
 
 static const char composed_strings[] = "Column\000Header\000Text";
 static const uint16_t composed_names[] = {0, 7};
-static const CatalogType composed_types[] = {{0, 0, 0, 0, 0, 0, 1, 1}, {7, 0, 0, 0, 0, 1, 0, 0}, {14, 0, 0, 0, 0, 0, 0, 0}};
-static const ProtocolCatalog composed = {"composed", "1.0", composed_strings, composed_names, composed_types, NULL, NULL, 3, 0, catalog_open_functions};
+static const CatalogType composed_types[] = {{0, 0, 0, 0, 0, 0, 1, 1, 0, 0}, {7, 0, 0, 0, 0, 1, 0, 0, 0, 0}, {14, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+static const ProtocolCatalog composed = {"composed", "1.0", composed_strings, composed_names, composed_types, NULL, NULL, 3, 0, catalog_open_functions,
+                                         NULL, 0};
 static const ProtocolCatalog *const composed_list[] = {&composed};
 
 static void composition_is_checked(ctest_t *test) {

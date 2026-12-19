@@ -113,6 +113,68 @@ static void templates_need_a_path(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
+static uint64_t announced_hash(uint32_t slot) {
+    const uint8_t *bytes = harness_records(&capture);
+    for (uint32_t offset = 0; offset < capture.records_used;) {
+        uint32_t length = records_check(bytes + offset, capture.records_used - offset);
+        const void *view = bytes + offset;
+        const RecordsCatalog *record = view;
+        if (length == 0) {
+            break;
+        }
+        if (record->header.kind == records_kind_catalog && record->catalog == slot) {
+            return record->catalog_hash;
+        }
+        offset += length;
+    }
+    return UINT64_MAX;
+}
+
+static void catalog_records_carry_the_hash(ctest_t *test) {
+    run_default(false, SURFACE "]}}\n");
+    CHECK_EQ_U64(test, protocol_catalog_basic.hash, 0x4d625000da803693u);
+    CHECK_EQ_U64(test, announced_hash(0), protocol_catalog_basic.hash);
+    harness_open(&protocol, false, NULL, 0);
+    harness_reset(&capture);
+    harness_run(&protocol, SURFACE "]}}\n", 0, &capture);
+    CHECK(test, described("catalog 0 0 '" BASIC "'"));
+    CHECK_EQ_U64(test, announced_hash(0), 0);
+}
+
+#define TABS "{\"id\":\"root\",\"component\":\"Tabs\",\"tabs\":[{\"title\":\"A\",\"child\":\"a\"},"
+#define TEXT(ident) "{\"id\":\"" ident "\",\"component\":\"Text\",\"text\":\"x\"}"
+
+static void tabs_send_one_child_per_tab(ctest_t *test) {
+    run_default(true, SURFACE TABS "{\"title\":\"B\",\"child\":\"b\"},{\"child\":\"c\",\"title\":\"C\"}]},"
+                TEXT("a") "," TEXT("b") "," TEXT("c") "]}}\n");
+    CHECK(test, described("component 0 0 0 9 1 'root' 'Tabs'\nproperty 0 0 'tabs'#0 [ s:title s:A s:child s:a object:2 s:title s:B s:child s:b "
+                          "object:2 s:child s:c s:title s:C object:2 list:3 ]\nchildren 0 0 'tabs/0/child'#0 list 1\n"
+                          "children 0 0 'tabs/1/child'#0 list 2\nchildren 0 0 'tabs/2/child'#0 list 3\ncomponent 0 1 0 0 1 'a' 'Text'\n"));
+    CHECK_EQ_U64(test, capture.json_used, 0);
+}
+
+static void modal_children_keep_json_order(ctest_t *test) {
+    run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"Modal\",\"trigger\":\"t\",\"weight\":2,\"content\":\"c\"}]}}\n");
+    CHECK(test, described("component 0 0 0 10 1 'root' 'Modal'\nchildren 0 0 'trigger'#0 list 1\nproperty 0 0 'weight'#2 2\n"
+                          "children 0 0 'content'#1 list 2\ncommit 0\n"));
+    CHECK_EQ_U64(test, capture.json_used, 0);
+}
+
+static void pointer_named_properties_stay_properties(ctest_t *test) {
+    run_default(true, SURFACE "{\"id\":\"root\",\"component\":\"Tabs\",\"tabs\":[],\"tabs/0/child\":\"x\"}]}}\n");
+    CHECK(test, capture_has(&capture, "\"message\":\"Unknown property for the component type\""));
+    CHECK_EQ_U64(test, protocol.errors, 1);
+}
+
+static void tab_children_are_edges(ctest_t *test) {
+    run_default(true, SURFACE TABS "{\"title\":\"B\",\"child\":\"gone\"}]}," TEXT("a") "]}}\n");
+    CHECK(test, capture_has(&capture, "\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"path\":\"/components/0/tabs/1/child\",\"message\":\"Dangling reference"));
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    run_default(false, SURFACE TABS "{\"title\":\"B\",\"child\":\"b\"}]},{\"id\":\"a\",\"component\":\"Card\",\"child\":\"root\"}," TEXT("b") "]}}\n");
+    CHECK(test, capture_has(&capture, "\"RECURSION_LIMIT_EXCEEDED\",\"surfaceId\":\"s\",\"message\":\"Circular reference detected\""));
+    CHECK_EQ_U64(test, protocol.errors, 1);
+}
+
 CTEST_SUITE("catalog",
             {"basic_is_registered_by_default", basic_is_registered_by_default},
             {"properties_get_their_slots", properties_get_their_slots},
@@ -122,4 +184,9 @@ CTEST_SUITE("catalog",
             {"calls_are_checked", calls_are_checked},
             {"unknown_functions_in_strict_mode", unknown_functions_in_strict_mode},
             {"legacy_envelope_keys", legacy_envelope_keys},
-            {"templates_need_a_path", templates_need_a_path})
+            {"templates_need_a_path", templates_need_a_path},
+            {"catalog_records_carry_the_hash", catalog_records_carry_the_hash},
+            {"tabs_send_one_child_per_tab", tabs_send_one_child_per_tab},
+            {"modal_children_keep_json_order", modal_children_keep_json_order},
+            {"tab_children_are_edges", tab_children_are_edges},
+            {"pointer_named_properties_stay_properties", pointer_named_properties_stay_properties})

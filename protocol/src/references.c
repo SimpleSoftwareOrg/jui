@@ -9,20 +9,11 @@ static RecordsProperty read_property(const Protocol *protocol, uint32_t place) {
     return property;
 }
 
-static uint32_t reference_kind(const Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, const CatalogType *entry) {
-    if (outbox_record_kind(&protocol->outbox, place) != records_kind_property) {
-        return catalog_kind_any;
-    }
-    ProtocolText key = record_key_text(protocol, place);
-    uint32_t index = catalog_member(catalog, entry->first, entry->count, &key);
-    if (index == RECORDS_NONE) {
-        return catalog_kind_any;
-    }
-    uint32_t kind = catalog->properties[entry->first + index].kind;
+static bool takes_value(const Protocol *protocol, uint32_t place, uint32_t kind) {
     RecordsProperty property = read_property(protocol, place);
     bool single = kind == catalog_kind_component_id && property.value == records_value_string;
     bool many = (kind == catalog_kind_component_list || kind == catalog_kind_child_list) && property.value == records_value_program;
-    return single || many ? kind : catalog_kind_any;
+    return single || many;
 }
 
 static uint32_t write_children(Protocol *protocol, uint32_t place, uint32_t kind, bool *converted) {
@@ -39,41 +30,53 @@ static uint32_t write_children(Protocol *protocol, uint32_t place, uint32_t kind
     return children_convert(protocol, converted);
 }
 
-static uint32_t convert(Protocol *protocol, uint32_t place, uint32_t kind, bool *converted) {
-    ProtocolOutbox *outbox = &protocol->outbox;
-    ProtocolComponent *component = &protocol->message.component;
-    uint32_t length = outbox_record_length(outbox, place);
+static uint32_t references_of(Protocol *protocol, uint32_t place, const CatalogScope *scope, bool *converted) {
     ProtocolText key = record_key_text(protocol, place);
-    if (!name_set(&protocol->message.key, &key)) {
-        return 0;
+    uint32_t kind = location_is_nested(&key) ? catalog_kind_any : location_kind(scope, &key);
+    if (kind != catalog_kind_any) {
+        bool named = takes_value(protocol, place, kind) && name_set(&protocol->message.key, &key);
+        return named ? write_children(protocol, place, kind, converted) : 0;
     }
-    uint32_t code = write_children(protocol, place, kind, converted);
-    if (code != 0 || !*converted) {
-        return code;
-    }
+    uint32_t index = catalog_member(scope->catalog, scope->entry->first, scope->entry->count, &key);
+    return index != RECORDS_NONE && location_nested(scope, index) ? references_nested(protocol, place, scope, index) : 0;
+}
+
+static void drop_property(Protocol *protocol, uint32_t place, uint32_t length) {
+    ProtocolOutbox *outbox = &protocol->outbox;
     outbox_rotate(outbox, place, place + length);
     outbox->used -= length;
-    component->records--;
-    component->properties--;
-    return 0;
+    protocol->message.component.records--;
+    protocol->message.component.properties--;
+}
+
+static uint32_t convert_record(Protocol *protocol, const CatalogScope *scope, uint32_t *place) {
+    ProtocolOutbox *outbox = &protocol->outbox;
+    uint32_t length = outbox_record_length(outbox, *place);
+    uint32_t before = outbox->used;
+    bool converted = false;
+    bool property = outbox_record_kind(outbox, *place) == records_kind_property;
+    uint32_t code = property ? references_of(protocol, *place, scope, &converted) : 0;
+    uint32_t added = outbox->used - before;
+    if (code == 0 && added > 0) {
+        outbox_rotate(outbox, *place + length, before);
+    }
+    if (code == 0 && converted) {
+        drop_property(protocol, *place, length);
+    }
+    *place += added + (converted ? 0 : length);
+    return code;
 }
 
 uint32_t references_convert(Protocol *protocol) {
-    const ProtocolCatalog *catalog = NULL;
-    const CatalogType *entry = component_entry(protocol, component_catalog(protocol), &catalog);
-    if (entry == NULL || (entry->flags & catalog_type_declared) == 0) {
+    CatalogScope scope = {NULL, NULL};
+    scope.entry = component_entry(protocol, component_catalog(protocol), &scope.catalog);
+    if (scope.entry == NULL || (scope.entry->flags & catalog_type_declared) == 0) {
         return 0;
     }
     uint32_t place = protocol->message.component.start;
-    uint32_t end = protocol->outbox.used;
     uint32_t code = 0;
-    while (place < end && code == 0) {
-        uint32_t length = outbox_record_length(&protocol->outbox, place);
-        uint32_t kind = reference_kind(protocol, place, catalog, entry);
-        bool converted = false;
-        code = kind == catalog_kind_any ? 0 : convert(protocol, place, kind, &converted);
-        end -= converted ? length : 0;
-        place += converted ? 0 : length;
+    while (place < protocol->outbox.used && code == 0) {
+        code = convert_record(protocol, &scope, &place);
     }
     return code;
 }

@@ -143,10 +143,6 @@ static void check_envelope(const ProtocolText *key, const CatalogType *entry, Sc
 static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *scope, SchemaFindings *findings) {
     ProtocolText key = record_key_text(protocol, place);
     ProtocolText literal = {NULL, 0};
-    if (key.length > 0 && key.bytes[0] == '@') {
-        check_envelope(&key, scope->entry, findings);
-        return;
-    }
     uint32_t index = catalog_member(scope->catalog, scope->entry->first, scope->entry->count, &key);
     if (index == RECORDS_NONE) {
         if (protocol->strict || (scope->entry->flags & catalog_type_closed) != 0) {
@@ -159,6 +155,18 @@ static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *
     if (!kind_takes(scope->catalog, &scope->catalog->properties[scope->entry->first + index], shape, &literal)) {
         note(findings, "Property value does not match its schema", &key);
     }
+}
+
+static void check_entry(Protocol *protocol, uint32_t place, const SchemaScope *scope, SchemaFindings *findings) {
+    ProtocolText key = record_key_text(protocol, place);
+    if (outbox_record_kind(&protocol->outbox, place) == records_kind_children && location_is_nested(&key)) {
+        return;
+    }
+    if (key.length > 0 && key.bytes[0] == '@') {
+        check_envelope(&key, scope->entry, findings);
+        return;
+    }
+    check_record(protocol, place, scope, findings);
 }
 
 static bool component_has(const Protocol *protocol, uint32_t place, const ProtocolText *name) {
@@ -203,7 +211,7 @@ uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog 
     }
     uint32_t cursor = place + outbox_record_length(outbox, place);
     for (; cursor < outbox->used && outbox_record_kind(outbox, cursor) != records_kind_component; cursor += outbox_record_length(outbox, cursor)) {
-        check_record(protocol, cursor, &scope, &findings);
+        check_entry(protocol, cursor, &scope, &findings);
     }
     check_required(protocol, place, &scope, &findings);
     return report_findings(protocol, &findings);

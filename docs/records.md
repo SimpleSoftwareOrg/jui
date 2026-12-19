@@ -112,12 +112,12 @@ always carry the names.
 |---|---|---|---|
 | `hello` (1) | any | `layout_hash`, `version`, `role` | opens a channel |
 | `commit` (2) | P | `message`, `flags` | end of one A2UI message: everything before it is one atomic step; render may draw after it |
-| `catalog` (3) | P | `catalog` slot, `type_count`, `catalog_hash`, span `catalog_id` | names a catalog slot before first use; render prefetches its package |
+| `catalog` (3) | P | `catalog` slot, `type_count`, `catalog_hash`, span `catalog_id` | names a catalog slot before first use; render prefetches its package. `catalog_hash` is the hash of the catalog's tables ([below](#catalog-tables)); 0 means unknown: a catalog the protocol knows only by its id, without tables, or tables generated without a schema file |
 | `surface_create` (4) | P | `surface`, `catalog`, `flags` (`records_surface_send_data_model`), spans `surface_id`, `catalog_id` | a new surface with its default catalog |
 | `surface_delete` (5) | P | `surface` | drop the surface, its components and its data model |
 | `component` (6) | P | `surface`, `component`, `catalog`, `type`, `property_count`, `flags`, spans `component_id`, `type_name` | (re)defines a component: clears its old properties and children. `property_count` `property` records and its `children` records follow before the `commit` |
 | `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below) |
-| `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | a child list property: `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
+| `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | one Child-typed location ([below](#child-locations)): `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
 | `data_write` (9) | P | `surface`, `value`, `flags`, `number`, spans `path`, `text` | sets the value at a JSON Pointer `path` (empty path: the root) |
 | `data_delete` (10) | P | `surface`, `flags`, span `path` | removes the value at `path` |
 | `action` (11) | R | `surface`, `component`, `input`, `flags`, `time`, span `payload`, `digest` | the user triggered `component`'s action; `payload` is the evaluated action as a constant program; `time` is Unix ms from the `frame` record; `digest` is the 64-bit digest of the display list the user saw, or 0 for none (#16); the header's `cause` names the input record |
@@ -129,6 +129,31 @@ always carry the names.
 | `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
 | `preferences` (18) | I | `time`, `scheme` (`records_scheme_*`), `contrast`, `motion`, `text_scale` (percent) | the user's display preferences, at start and on every change (docs/theme.md) |
 | `a11y_action` (19) | I | `time`, `node`, `action` (`records_a11y_*`: focus, activate, set value), `argument` | a screen reader's action on an accessibility node (docs/web-driver.md) |
+
+### Child locations
+
+A Child-typed location is a place in a component that the catalog's schema types as a component id (`ComponentId`, `Child`) or a
+list of them (`ChildList`, an array of component ids): Card's and Button's `child`, Modal's `trigger` and `content`, Row's
+`children`, and also places inside a property, such as the `child` of each item of Tabs' `tabs`. The protocol writes:
+
+- one `children` record per Child-typed location that holds a component id (or a child list, or a template), in JSON order, among
+  the component's other records where its property stands;
+- `key_name`: the location's JSON Pointer relative to the component, without the leading `/`: `child`, `trigger`, `children`,
+  `tabs/0/child`, `tabs/1/child`. A location inside a property names one component (`count` 1);
+- `key`: the catalog slot of the top-level property (`tabs` for `tabs/1/child`), or `RECORDS_NONE` when the catalog does not
+  declare it (relaxed mode: `child` and `children` only, by name);
+- a top-level property that is only component ids (`child`, `trigger`, `children`) is sent as its `children` record and not as a
+  `property`. A property that holds more than component ids is still sent as its `property` record, with the ids still inside its
+  value (Tabs' `tabs` keeps its titles and its `child` ids), followed by one `children` record per location inside it.
+
+**Topology comes from the `children` records.** The core, like the protocol's own topology, orphan and composition checks, takes
+a component's edges from its `children` records only, never by reading ids out of a property value: a property value is for
+drawing (a tab's title), its `children` records are the tree. An error about one edge (a dangling reference in strict mode, a
+child the container does not allow) has the location's path: `/components/0/tabs/1/child`.
+
+The catalog tables list each component type's Child-typed locations as data, written by `tools/catalog/gen.py` from the schema:
+property-relative pointer patterns with `*` for an array index (`tabs/*/child`), each with its kind and its top-level property's
+slot. The protocol matches every string inside a property's value against them; no code knows a component type.
 
 `time` in input records is the platform's monotonic clock in µs. These units are format 0's choice: the render and platform
 lanes may need others, and changing them adds a kind rather than reinterpreting a field.
@@ -231,7 +256,10 @@ Evaluation errors, a recursion limit for instance, go back as `error` records wi
 
 The slots in `type`, `key` and a call's `index` point into the catalog's validation tables, `ProtocolCatalog` of
 `protocol/catalogs/catalogs.h`: per component type its properties (name, value kind, enum values, required), whether its schema
-is closed and checkable, its allowed parents and children; per function its arguments, return kind and callers. A property's
+is closed and checkable, its allowed parents and children, its [Child-typed locations](#child-locations); per function its
+arguments, return kind and callers; and the catalog's `hash`. The hash is the first 8 bytes, read as a big-endian `uint64_t`, of
+the SHA-256 of the catalog's JSON Schema file, its bytes as read; the `catalog` record carries it. The basic catalog's is
+`0x4d625000da803693`. A property's
 slot is its position in its type's list, a function's slot its position in the catalog's list. `tools/catalog/gen.py` writes
 the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
 the committed file is stale. The protocol registers the basic catalog by default (`protocol_config_default`, relaxed mode).

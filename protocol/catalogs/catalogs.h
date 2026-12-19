@@ -51,6 +51,8 @@ typedef struct {
     uint16_t parent_count;
     uint16_t children;
     uint16_t child_count;
+    uint16_t locations;
+    uint16_t location_count;
 } CatalogType;
 
 typedef struct {
@@ -60,6 +62,12 @@ typedef struct {
     uint16_t first;
     uint16_t count;
 } CatalogFunction;
+
+typedef struct {
+    uint16_t pattern;
+    uint8_t kind;
+    uint8_t key;
+} CatalogLocation;
 
 typedef struct {
     const char *catalog_id;
@@ -72,6 +80,8 @@ typedef struct {
     uint32_t type_count;
     uint32_t function_count;
     uint32_t flags;
+    const CatalogLocation *locations;
+    uint64_t hash;
 } ProtocolCatalog;
 
 extern const ProtocolCatalog protocol_catalog_basic;

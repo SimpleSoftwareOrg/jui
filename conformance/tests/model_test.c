@@ -8,8 +8,8 @@ static Protocol protocol;
 static Model model;
 
 static const char basic_strings[] = "Text\000Column\000List";
-static const CatalogType basic_types[] = {{0, 0, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, NULL, NULL, 3, 0, catalog_open_functions};
+static const CatalogType basic_types[] = {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, NULL, NULL, 3, 0, catalog_open_functions, NULL, 0};
 static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static void drain(void) {
@@ -109,8 +109,28 @@ static void bad_records_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, model.refused, 1);
 }
 
+static const char tabs_input[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":"
+    "\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Tabs\",\"tabs\":[{\"title\":\"A\",\"child\":\"a\"},{\"title\":\"B\",\"child\":\"b\"}]},"
+    "{\"id\":\"a\",\"component\":\"Text\",\"text\":\"1\"},{\"id\":\"b\",\"component\":\"Text\",\"text\":\"2\"}]}}\n";
+
+static void tab_children_fold_into_their_property(ctest_t *test) {
+    ProtocolConfig config = protocol_config_default();
+    model_open(&model);
+    protocol_open(&protocol, &config);
+    drain();
+    feed(tabs_input);
+    CHECK_EQ_U64(test, model.messages, 1);
+    CHECK_EQ_U64(test, model.refused, 0);
+    CHECK(test, component_is("s", "root",
+                             "{\"id\":\"root\",\"component\":\"Tabs\",\"tabs\":[{\"title\":\"A\",\"child\":\"a\"},"
+                             "{\"title\":\"B\",\"child\":\"b\"}]}"));
+}
+
 CTEST_SUITE("conformance_model",
             {"components_fold_back_to_json", components_fold_back_to_json},
             {"data_writes_and_deletes", data_writes_and_deletes},
             {"deleting_a_surface_drops_everything", deleting_a_surface_drops_everything},
-            {"bad_records_are_refused", bad_records_are_refused})
+            {"bad_records_are_refused", bad_records_are_refused},
+            {"tab_children_fold_into_their_property", tab_children_fold_into_their_property})

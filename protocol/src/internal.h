@@ -133,6 +133,11 @@ typedef struct {
     uint32_t start;
 } OpMember;
 
+typedef struct {
+    const ProtocolCatalog *catalog;
+    const CatalogType *entry;
+} CatalogScope;
+
 void arena_open(ProtocolArena *arena, uint8_t *bytes, uint32_t capacity);
 uint32_t arena_room(const ProtocolArena *arena);
 uint32_t arena_block_bytes(uint32_t length);
@@ -206,6 +211,9 @@ uint32_t catalog_function(const ProtocolCatalog *catalog, const ProtocolText *na
 uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *key);
 bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text);
 bool catalog_announce(Protocol *protocol);
+uint32_t location_kind(const CatalogScope *scope, const ProtocolText *pointer);
+bool location_nested(const CatalogScope *scope, uint32_t key);
+bool location_is_nested(const ProtocolText *pointer);
 void catalog_commit(Protocol *protocol);
 
 void surfaces_open(Protocol *protocol);
@@ -318,6 +326,7 @@ const char *legacy_envelope(const Protocol *protocol, const ProtocolText *key);
 uint32_t metadata_check(Protocol *protocol);
 uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t count, RecordsOp *call);
 uint32_t references_convert(Protocol *protocol);
+uint32_t references_nested(Protocol *protocol, uint32_t place, const CatalogScope *scope, uint32_t key);
 bool template_wanted(const ProtocolText *text);
 uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t catalog);
 
@@ -341,6 +350,8 @@ ProtocolText record_key_text(const Protocol *protocol, uint32_t place);
 uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type);
 uint32_t graph_check(Protocol *protocol);
 uint32_t composition_check(Protocol *protocol);
+ProtocolPlace graph_component_place(const Protocol *protocol, uint32_t slot);
+ProtocolPlace graph_edge_place(const Protocol *protocol, uint32_t slot, uint32_t edge);
 void patch_records(Protocol *protocol);
 void apply_components(Protocol *protocol);
 uint32_t commit_data(Protocol *protocol);

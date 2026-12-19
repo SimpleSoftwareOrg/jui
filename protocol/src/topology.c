@@ -100,12 +100,14 @@ static bool is_member(const ProtocolGraph *graph, uint32_t slot) {
     return slot < records_cap_component && graph->member[slot] != graph_absent;
 }
 
-static uint32_t check_edge(Protocol *protocol, uint32_t owner, uint32_t target) {
+static uint32_t check_edge(Protocol *protocol, uint32_t owner, uint32_t edge) {
+    uint32_t target = protocol->graph.targets[protocol->graph.first[owner] + edge];
     if (target == owner) {
         return fail_graph(protocol, records_code_recursion_limit_exceeded, "Self-reference detected");
     }
     if (protocol->strict && !is_member(&protocol->graph, target)) {
-        return fail_graph(protocol, records_code_integrity_error, "Dangling reference to a component that does not exist");
+        ProtocolPlace place = graph_edge_place(protocol, owner, edge);
+        return protocol_fail_place(protocol, records_code_integrity_error, "Dangling reference to a component that does not exist", &place);
     }
     return 0;
 }
@@ -115,7 +117,7 @@ static uint32_t check_references(Protocol *protocol) {
     uint32_t code = 0;
     for (uint32_t slot = 0; code == 0 && slot < protocol->slots.high_water; slot++) {
         for (uint32_t i = 0; code == 0 && is_member(graph, slot) && i < graph->count[slot]; i++) {
-            code = check_edge(protocol, slot, graph->targets[graph->first[slot] + i]);
+            code = check_edge(protocol, slot, i);
         }
     }
     return code;

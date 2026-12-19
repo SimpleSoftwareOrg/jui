@@ -142,7 +142,14 @@ static uint32_t children_value(Model *model, const RecordsChildren *record) {
     return child_list(model, record);
 }
 
+static bool nested_location(VText key) {
+    return key.length > 0 && memchr(key.bytes, '/', key.length) != NULL;
+}
+
 static void children_record(Model *model, const RecordsChildren *record) {
+    if (nested_location(model_span(&record->header, record->key_name))) {
+        return;
+    }
     uint32_t object = model->component[record->component];
     uint32_t value = children_value(model, record);
     if (object == 0 || value == 0) {

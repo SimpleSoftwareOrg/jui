@@ -138,7 +138,7 @@ static bool announce_one(Protocol *protocol, uint32_t slot) {
     ProtocolText name = catalog_name(protocol, slot);
     record->catalog = slot;
     record->type_count = catalog_configured(protocol, slot) ? protocol->catalogs.configured[slot]->type_count : 0;
-    record->catalog_hash = 0;
+    record->catalog_hash = catalog_configured(protocol, slot) ? protocol->catalogs.configured[slot]->hash : 0;
     record->catalog_id = outbox_tail(&protocol->outbox, name.bytes, name.length);
     return outbox_finish(&protocol->outbox);
 }

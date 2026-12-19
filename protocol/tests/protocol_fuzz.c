@@ -12,7 +12,7 @@ static Capture whole_capture;
 static Capture chunked_capture;
 static uint64_t aligned_input[65536];
 
-enum { input_cap = 262144, piece_cap = 97, seed_default = 7 };
+enum { input_cap = 262144, piece_cap = 97, seed_default = 7, catalogs_bit = 4 };
 
 static const uint32_t lcg_multiplier = 1103515245;
 static const uint32_t lcg_increment = 12345;
@@ -54,11 +54,20 @@ static bool same(const Capture *left, const Capture *right) {
            memcmp(left->records, right->records, left->records_used) == 0 && memcmp(left->json, right->json, left->json_used) == 0;
 }
 
+static void open_both(uint8_t first) {
+    bool strict = (first & 1) != 0;
+    ProtocolConfig config = protocol_config_default();
+    if ((first & catalogs_bit) == 0) {
+        config.catalogs = NULL;
+        config.catalog_count = 0;
+    }
+    harness_open(&whole, strict, config.catalogs, config.catalog_count);
+    harness_open(&chunked, strict, config.catalogs, config.catalog_count);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint32_t length = size > input_cap ? input_cap : (uint32_t)size;
-    bool strict = length > 0 && (data[0] & 1) != 0;
-    harness_open(&whole, strict, NULL, 0);
-    harness_open(&chunked, strict, NULL, 0);
+    open_both(length > 0 ? data[0] : 0);
     harness_reset(&whole_capture);
     harness_reset(&chunked_capture);
     harness_feed(&whole, data, length, &whole_capture);
