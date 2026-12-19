@@ -62,7 +62,7 @@ bool jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state) 
     uint32_t run_start = 0;
     bool found = false;
     JuiReplayEntry entry;
-    JuiSnapshotState candidate;
+    static JuiSnapshotState candidate;
     uint32_t before = position;
     while (jui_replay_next(log, &position, &entry)) {
         run_start = entry.kind == jui_replay_snapshot && run == 0 ? before : run_start;

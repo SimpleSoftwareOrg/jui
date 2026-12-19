@@ -6,6 +6,7 @@
 
 #include "core/data/data.h"
 #include "core/expr/expr.h"
+#include "core/frame/input.h"
 #include "core/frame/marks.h"
 #include "core/frame/reads.h"
 #include "core/frame/states.h"
@@ -439,6 +440,7 @@ typedef struct {
     JuiHistory history;
     uint32_t primary_modifier;
     JuiItemStates item_states;
+    JuiPressShown press_shown;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
@@ -461,13 +463,6 @@ void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node);
 bool jui_frame_editor_key(JuiEngine *engine, uint32_t key);
-typedef struct {
-    uint32_t phase;
-    JuiBytes text;
-    uint32_t start;
-    uint32_t end;
-} JuiTextInput;
-
 void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input);
 bool jui_frame_undo(JuiEngine *engine, uint32_t surface);
 bool jui_frame_redo(JuiEngine *engine, uint32_t surface);

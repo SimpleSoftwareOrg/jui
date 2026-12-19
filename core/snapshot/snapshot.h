@@ -36,6 +36,7 @@ typedef struct {
     uint64_t clock;
     uint32_t packages;
     uint32_t reserved;
+    JuiPressShown press;
 } JuiSnapshotState;
 
 typedef struct {

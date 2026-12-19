@@ -1,4 +1,4 @@
-{"scenario": {"title": "Taps on a Button, a CheckBox, a ChoicePicker, a List item, Tabs and a Slider never raise a phone's keyboard; a tap on a TextField does, and a tap on a Button again lowers it", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Taps on a Button, a CheckBox, a ChoicePicker, a List item, Tabs and a Slider never raise a phone's keyboard; a tap on a TextField does, and a tap on a Button again lowers it", "matrix": ["ant-light-comfortable"], "variants": {"textScale.200": "#328: a Row wider than the viewport at 200% text neither scrolls sideways nor wraps"}}}
 {"viewport": [360, 640]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"agree": false, "size": ["m"], "volume": 5, "name": "", "items": [{"name": "Espresso"}, {"name": "Cortado"}, {"name": "Latte"}]}}}

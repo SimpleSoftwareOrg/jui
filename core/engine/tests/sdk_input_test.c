@@ -13,6 +13,8 @@ enum {
     key_escape = records_key_named_base + 4
 };
 
+static const uint32_t slot_other_child = slot_other;
+
 static JuiEngine engine;
 
 static void screen(void) {
@@ -102,8 +104,43 @@ static void a_package_reports_its_visible_range_once(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.refused, 0);
 }
 
+static void button_screen(void) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    uint32_t children[] = {slot_item};
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, 1);
+    kit_component(&engine, slot_item, "item", "Button");
+    kit_children(&engine, slot_item, &slot_other_child, 1);
+    kit_action(&engine, slot_item, "go", "/total");
+    kit_component(&engine, slot_other, "other", "Text");
+    kit_text(&engine, slot_other, "text", "Go");
+    jui_engine_frame(&engine);
+}
+
+static uint32_t drawn_pressed(void) {
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    return sdk_pressed(kit_node_of(&engine, slot_item));
+}
+
+static void a_tap_between_frames_shows_its_press_for_one_frame(ctest_t *test) {
+    button_screen();
+    kit_click(&engine, 10, 10);
+    CHECK(test, engine.focus.pressed_row == jui_row_none);
+    CHECK_EQ_U64(test, drawn_pressed(), 1);
+    CHECK(test, jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, drawn_pressed(), 0);
+    kit_pointer(&engine, records_pointer_down, 10, 10);
+    CHECK_EQ_U64(test, drawn_pressed(), 1);
+    kit_pointer(&engine, records_pointer_up, 10, 10);
+    CHECK_EQ_U64(test, drawn_pressed(), 0);
+}
+
 CTEST_SUITE("sdk_input",
             { "items_flip_and_pick_in_an_owner_list", items_flip_and_pick_in_an_owner_list },
             { "modifiers_of_the_last_key_are_read", modifiers_of_the_last_key_are_read },
             { "escape_with_nothing_focused_goes_to_the_escape_target", escape_with_nothing_focused_goes_to_the_escape_target },
-            { "a_package_reports_its_visible_range_once", a_package_reports_its_visible_range_once })
+            { "a_package_reports_its_visible_range_once", a_package_reports_its_visible_range_once },
+            { "a_tap_between_frames_shows_its_press_for_one_frame", a_tap_between_frames_shows_its_press_for_one_frame })

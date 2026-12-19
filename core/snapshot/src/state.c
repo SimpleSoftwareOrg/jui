@@ -34,7 +34,9 @@ static void fill_windows(const JuiEngine *engine, JuiSnapshotState *state) {
     }
 }
 
-static void fill_drag(const JuiEngine *engine, JuiSnapshotState *state) {
+static void fill_pointer(const JuiEngine *engine, JuiSnapshotState *state) {
+    state->press = engine->press_shown;
+    state->press.row = slot_of(engine, engine->press_shown.row);
     state->drag = engine->drag;
     state->drag.row = slot_of(engine, engine->drag.row);
     state->drag.bar_row = slot_of(engine, engine->drag.bar_row);
@@ -91,7 +93,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     fill_windows(engine, state);
     state->scope_count = engine->scope_count;
     state->rows = kept_rows(engine);
-    fill_drag(engine, state);
+    fill_pointer(engine, state);
     state->clock = engine->clock;
 }
 
@@ -184,6 +186,8 @@ bool snapshot_restore(JuiEngine *engine, JuiBytes bytes) {
     }
     restore_focus(engine, &state);
     restore_windows(engine, &state);
+    engine->press_shown = state.press;
+    engine->press_shown.row = row_of(engine, state.press.row);
     restore_scopes(engine, &state, bytes.bytes + sizeof state);
     for (uint32_t i = 0; i < state.rows; i++) {
         restore_row(engine, bytes.bytes + scopes_end + i * sizeof(JuiSnapshotRow));
