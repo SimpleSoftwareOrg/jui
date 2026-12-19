@@ -204,6 +204,12 @@ uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
 
 void sdk_write_text(SdkNode node, uint32_t target, uint32_t source) {
     JuiBytes path = {0, 0};
+    if ((target & sdk_option_slot_mask) == sdk_ref_local) {
+        if (context_node(node) && !context_local_put(node, context_text(node, source))) {
+            context_engine()->frame.refused++;
+        }
+        return;
+    }
     if (context_target_path(node, target, &path)) {
         LocalValue value = {records_value_string, 0, context_text(node, source)};
         context_write(node, path, &value);

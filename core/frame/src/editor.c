@@ -179,18 +179,32 @@ static void write_text(const Edit *edit, JuiBytes before, JuiBytes path) {
     history_caret(edit->caret);
 }
 
+static bool store_changed(const Edit *edit, JuiBytes before, uint32_t node) {
+    JuiEngine *engine = context_engine();
+    JuiBytes path = {0, 0};
+    if (!writable(edit, before)) {
+        return false;
+    }
+    if (engine->focus.slot == sdk_ref_local) {
+        bool kept = context_local_put(node, edit_text(edit));
+        engine->frame.editor_changed = engine->frame.editor_changed || kept;
+        return kept;
+    }
+    if (!context_slot_path(node, engine->focus.slot, &path)) {
+        return false;
+    }
+    write_text(edit, before, path);
+    return true;
+}
+
 bool edit_store(const Edit *edit) {
     JuiEngine *engine = context_engine();
     uint32_t node = engine->frame.editor_node;
     JuiBytes before = context_text(node, engine->focus.slot);
     bool same = before.length == edit->length && (edit->length == 0 || memcmp(before.bytes, edit->bytes, edit->length) == 0);
-    JuiBytes path = {0, 0};
-    if (!same && (!writable(edit, before) || !context_slot_path(node, engine->focus.slot, &path))) {
+    if (!same && !store_changed(edit, before, node)) {
         history_hint(jui_change_other, history_none);
         return false;
-    }
-    if (!same) {
-        write_text(edit, before, path);
     }
     history_hint(jui_change_other, history_none);
     engine->focus.caret = edit->caret;

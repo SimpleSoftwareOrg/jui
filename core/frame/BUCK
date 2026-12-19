@@ -15,6 +15,7 @@ c_library(
         "src/sdk_draw.c",
         "src/sdk_layout.c",
         "src/sdk_lists.c",
+        "src/sdk_local.c",
         "src/sdk_option.c",
         "src/sdk_reading.c",
         "src/sdk_overlay.c",

@@ -152,6 +152,7 @@ enum	sdk_ref	model	253
 enum	sdk_ref	argument	254
 enum	sdk_ref	row	251
 enum	sdk_ref	scratch	252
+enum	sdk_ref	local	250
 enum	sdk_byte	end	256
 enum	sdk_overlay	modal	1
 enum	sdk_overlay	anchored	2
