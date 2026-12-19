@@ -200,6 +200,7 @@ static void leave(JuiEngine *engine) {
     engine->focus.hover_row = jui_row_none;
     engine->focus.hover_item = jui_row_none;
     bar_leave(engine);
+    capture_release(engine);
     bool dragged = scroll_release(engine, engine->clock);
     (void)dragged;
     parts_cancel_press(engine);
@@ -237,7 +238,9 @@ void input_tick(JuiEngine *engine) {
 }
 
 static void move(JuiEngine *engine, const PointerInput *pointer) {
-    if (bar_move(engine, pointer)) {
+    if (capture_move(engine, pointer->point)) {
+        engine->long_press.armed = false;
+    } else if (bar_move(engine, pointer)) {
         engine->long_press.armed = false;
     } else if (select_drag(engine, pointer->point)) {
         engine->long_press.armed = false;
@@ -258,9 +261,13 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     }
     scroll_press(engine, pointer->point, pointer->time);
     press(engine, pointer);
+    if (capture_press(engine, pointer->point)) {
+        engine->drag.pressed = false;
+    }
 }
 
 static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
+    capture_release(engine);
     if (bar_release(engine)) {
         engine->drag.bar_row = jui_row_none;
         if (engine->preferences_record.scroll == records_scroll_desktop) {

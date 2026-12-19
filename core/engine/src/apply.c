@@ -280,6 +280,7 @@ void jui_engine_init(JuiEngine *engine) {
     engine->primary_modifier = records_modifier_control;
     memset(&engine->item_states, 0, sizeof engine->item_states);
     memset(&engine->press_shown, 0, sizeof engine->press_shown);
+    memset(&engine->capture, 0, sizeof engine->capture);
     engine->scale = jui_scale_unit;
     engine->wall = 0;
     overlays_reset(engine);

@@ -79,6 +79,21 @@ void sdk_focus(SdkNode node, SdkPoint point, SdkSize size) {
     frame->target_count++;
 }
 
+void sdk_drag_area(SdkNode node, SdkPoint point, SdkSize size) {
+    if (!context_node(node)) {
+        return;
+    }
+    JuiFrame *frame = &context_engine()->frame;
+    JuiDragAreas *areas = &frame->drag_areas;
+    if (areas->count >= jui_drag_area_cap) {
+        frame->refused++;
+        return;
+    }
+    JuiDragArea area = {node, frame->row[node], frame->item[node], point, size};
+    areas->items[areas->count] = area;
+    areas->count++;
+}
+
 static uint32_t marked(SdkNode node, uint32_t row, uint32_t item) {
     if (!context_node(node)) {
         return 0;

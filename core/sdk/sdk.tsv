@@ -180,6 +180,7 @@ enum	sdk_event	scroll	6
 enum	sdk_event	context	7
 enum	sdk_event	dismiss	8
 enum	sdk_event	change	9
+enum	sdk_event	drag	10
 enum	sdk_event	route	11
 enum	sdk_event	count	12
 enum	sdk_key	enter	1
@@ -419,3 +420,4 @@ fn	uint32_t	sdk_save_begin	SdkNode node, uint32_t slot, uint32_t mime
 fn	uint32_t	sdk_save_write	SdkNode node, uint32_t slot
 fn	void	sdk_save_end	void
 fn	void	sdk_route_changed	SdkNode node, uint32_t slot, uint32_t how
+fn	void	sdk_drag_area	SdkNode node, SdkPoint point, SdkSize size

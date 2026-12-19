@@ -10,6 +10,7 @@ c_library(
         "src/collection.c",
         "src/convert.c",
         "src/diagnose.c",
+        "src/capture.c",
         "src/input.c",
         "src/overlay.c",
         "src/packages.c",
@@ -257,6 +258,19 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/pending_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "drag_test",
+    srcs = [
+        "tests/drag_test.c",
+        "tests/kit.c",
     ],
     deps = [
         ":engine",

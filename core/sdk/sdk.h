@@ -191,6 +191,7 @@ enum {
     sdk_event_context = 7,
     sdk_event_dismiss = 8,
     sdk_event_change = 9,
+    sdk_event_drag = 10,
     sdk_event_route = 11,
     sdk_event_count = 12,
     sdk_key_enter = 1,
@@ -462,6 +463,7 @@ uint32_t sdk_save_begin(SdkNode node, uint32_t slot, uint32_t mime);
 uint32_t sdk_save_write(SdkNode node, uint32_t slot);
 void sdk_save_end(void);
 void sdk_route_changed(SdkNode node, uint32_t slot, uint32_t how);
+void sdk_drag_area(SdkNode node, SdkPoint point, SdkSize size);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

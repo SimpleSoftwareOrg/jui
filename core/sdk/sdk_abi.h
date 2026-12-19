@@ -184,7 +184,8 @@ enum {
     sdk_abi_enum_sdk_event_context = (sdk_abi_enum_sdk_event_scroll * 31ULL + 1779859516ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_event_dismiss = (sdk_abi_enum_sdk_event_context * 31ULL + 2091841911ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_event_change = (sdk_abi_enum_sdk_event_dismiss * 31ULL + 218915033ULL) % 2147483647ULL,
-    sdk_abi_enum_sdk_event_route = (sdk_abi_enum_sdk_event_change * 31ULL + 622711186ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_event_drag = (sdk_abi_enum_sdk_event_change * 31ULL + 802132286ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_event_route = (sdk_abi_enum_sdk_event_drag * 31ULL + 622711186ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_event_count = (sdk_abi_enum_sdk_event_route * 31ULL + 1863779170ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_key_enter = (sdk_abi_enum_sdk_event_count * 31ULL + 1772338836ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_key_space = (sdk_abi_enum_sdk_key_enter * 31ULL + 1210146327ULL) % 2147483647ULL,
@@ -423,7 +424,8 @@ enum {
     sdk_abi_fn_sdk_save_write = (sdk_abi_fn_sdk_save_begin * 31ULL + 71124286ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_save_end = (sdk_abi_fn_sdk_save_write * 31ULL + 1458399829ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_route_changed = (sdk_abi_fn_sdk_save_end * 31ULL + 1160657485ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_route_changed
+    sdk_abi_fn_sdk_drag_area = (sdk_abi_fn_sdk_route_changed * 31ULL + 480774690ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_drag_area
 };
 
 #endif

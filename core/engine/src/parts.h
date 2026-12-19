@@ -52,6 +52,9 @@ typedef struct {
 void input_pointer(JuiEngine *engine, const PointerInput *pointer);
 void select_press(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer, uint32_t anchor);
 bool select_drag(JuiEngine *engine, SdkPoint point);
+bool capture_press(JuiEngine *engine, SdkPoint point);
+bool capture_move(JuiEngine *engine, SdkPoint point);
+void capture_release(JuiEngine *engine);
 bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
 bool parts_inside(JuiRect rect, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);

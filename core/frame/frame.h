@@ -10,6 +10,7 @@
 #include "core/frame/hints.h"
 #include "core/frame/input.h"
 #include "core/frame/marks.h"
+#include "core/frame/drags.h"
 #include "core/frame/reads.h"
 #include "core/frame/rows.h"
 #include "core/frame/states.h"
@@ -225,6 +226,7 @@ typedef struct {
     JuiA11yRows a11y_rows;
     JuiScroll scrolls[jui_scroll_cap];
     uint32_t scroll_count;
+    JuiDragAreas drag_areas;
     uint32_t ink_node[jui_ink_cap];
     uint32_t ink_style[jui_ink_cap];
     uint32_t ink_count;
@@ -447,6 +449,7 @@ typedef struct {
     JuiItemStates item_states;
     JuiPressShown press_shown;
     JuiLocalTexts local_texts;
+    JuiCapture capture;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
