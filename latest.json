@@ -1,5 +1,5 @@
 {
-  "commit": "fd47005ee7de474b8a770676d2b3571b0f37d837",
+  "commit": "acbac596e057a146955c7ad9a7b577a42a8acb5f",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -51,10 +51,10 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/chart:wasm",
       "owned_ram_bytes": 165,
-      "file_bytes": 11925,
-      "stripped_bytes": 10759,
-      "gz_bytes": 4738,
-      "br_bytes": 4291,
+      "file_bytes": 11890,
+      "stripped_bytes": 10735,
+      "gz_bytes": 4723,
+      "br_bytes": 4281,
       "window_bytes": 2048,
       "window_used_bytes": 1200
     },
