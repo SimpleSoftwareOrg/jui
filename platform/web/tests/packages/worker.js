@@ -1,4 +1,4 @@
-import { createPackageLoader, createWindows } from '../js/packages.js';
+import { createPackageLoader, createWindows } from '../js/render_host.js';
 
 const swap = (manifest, name, replacement) => {
   manifest.packages[name] = manifest.packages[replacement] || replacement;
