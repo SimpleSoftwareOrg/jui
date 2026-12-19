@@ -1,0 +1,198 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "tools/scenario/invariants/invariants.h"
+
+enum {
+    root_node = 0,
+    item_node = 1,
+    opener_node = 2,
+    node_count = 3,
+    side = 40,
+    view_side = 200,
+    item_row = 7,
+    opener_row = 9,
+    first_digest = 11,
+    second_digest = 12,
+    second = 1000000,
+    long_wait = 5
+};
+
+static JuiEngine engine;
+static Invariants checks;
+
+static void fresh(void) {
+    jui_engine_init(&engine);
+    invariants_start(&checks, 0);
+    JuiFrame *frame = &engine.frame;
+    frame->nodes = node_count;
+    engine.viewport = sdk_size(view_side, view_side);
+    for (uint32_t node = 0; node < node_count; node++) {
+        frame->row[node] = jui_row_none;
+        frame->item[node] = jui_row_none;
+        frame->parent[node] = node == root_node ? jui_row_none : root_node;
+        frame->point[node] = sdk_point(0, node * side);
+        frame->size[node] = sdk_size(side, side);
+    }
+    frame->row[item_node] = item_row;
+    frame->row[opener_node] = opener_row;
+    frame->editor_node = jui_row_none;
+}
+
+static void item_flags(uint32_t flags) {
+    JuiFrame *frame = &engine.frame;
+    frame->a11y_count = 0;
+    JuiA11y *added = &frame->a11y[frame->a11y_count++];
+    memset(added, 0, sizeof *added);
+    added->node = item_node;
+    added->role = sdk_role_listitem;
+    added->flags = flags | sdk_a11y_has_selected;
+    added->text_length = 1;
+}
+
+static void pointer(uint32_t phase, uint64_t time) {
+    RecordsPointer record;
+    memset(&record, 0, sizeof record);
+    record.header.length = sizeof record;
+    record.header.kind = records_kind_pointer;
+    record.time = time;
+    record.phase = phase;
+    JuiBytes bytes = {(const uint8_t *)&record, sizeof record};
+    invariants_note(&checks, bytes);
+}
+
+static void tick(uint64_t time) {
+    RecordsFrame record;
+    memset(&record, 0, sizeof record);
+    record.header.length = sizeof record;
+    record.header.kind = records_kind_frame;
+    record.time = time;
+    JuiBytes bytes = {(const uint8_t *)&record, sizeof record};
+    invariants_note(&checks, bytes);
+}
+
+static bool broke(uint32_t rule) {
+    uint32_t found = invariants_frame(&checks, &engine);
+    for (uint32_t i = 0; i < found; i++) {
+        if (checks.found[i].rule == rule) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void selection_flickers_within_a_gesture(ctest_t *test) {
+    fresh();
+    item_flags(0);
+    CHECK(test, !broke(invariant_gesture_monotone));
+    pointer(records_pointer_down, 1);
+    item_flags(sdk_a11y_selected);
+    CHECK(test, !broke(invariant_gesture_monotone));
+    pointer(records_pointer_move, 2);
+    item_flags(0);
+    CHECK(test, !broke(invariant_gesture_monotone));
+    pointer(records_pointer_up, 3);
+    item_flags(sdk_a11y_selected);
+    CHECK(test, broke(invariant_gesture_monotone));
+    CHECK_EQ_U64(test, checks.found[0].detail, 1);
+}
+
+static void selection_may_change_between_gestures(ctest_t *test) {
+    fresh();
+    item_flags(0);
+    CHECK(test, !broke(invariant_gesture_monotone));
+    pointer(records_pointer_down, 1);
+    item_flags(sdk_a11y_selected);
+    CHECK(test, !broke(invariant_gesture_monotone));
+    pointer(records_pointer_up, 2);
+    item_flags(sdk_a11y_selected);
+    CHECK(test, !broke(invariant_gesture_monotone));
+    pointer(records_pointer_down, 3);
+    item_flags(0);
+    CHECK(test, !broke(invariant_gesture_monotone));
+    pointer(records_pointer_up, 4);
+    item_flags(0);
+    CHECK(test, !broke(invariant_gesture_monotone));
+    pointer(records_pointer_down, 5);
+    item_flags(sdk_a11y_selected);
+    CHECK(test, !broke(invariant_gesture_monotone));
+}
+
+static void frame_changes_with_nothing_new(ctest_t *test) {
+    fresh();
+    engine.frame.digest = first_digest;
+    CHECK(test, !broke(invariant_no_ghost_frame));
+    engine.frame.digest = second_digest;
+    CHECK(test, broke(invariant_no_ghost_frame));
+    fresh();
+    engine.frame.digest = first_digest;
+    CHECK(test, !broke(invariant_no_ghost_frame));
+    tick(1);
+    engine.frame.digest = second_digest;
+    CHECK(test, !broke(invariant_no_ghost_frame));
+    engine.wake_at = 1;
+    engine.frame.digest = first_digest;
+    CHECK(test, !broke(invariant_no_ghost_frame));
+}
+
+static void typing_without_a_change_on_screen(ctest_t *test) {
+    static const uint8_t path[] = "/name";
+    static const uint8_t text[] = "Ana";
+    fresh();
+    CHECK(test, jui_data_open(&engine.data, 0) == jui_data_ok);
+    engine.frame.digest = first_digest;
+    CHECK(test, !broke(invariant_input_reflected));
+    pointer(records_pointer_down, 1);
+    JuiScalar value = {jui_kind_string, false, {0, 0}, {text, sizeof text - 1}};
+    JuiBytes written = {path, sizeof path - 1};
+    CHECK(test, jui_data_put(&engine.data, 0, written, &value) == jui_data_ok);
+    CHECK(test, broke(invariant_input_reflected));
+    CHECK_EQ_U64(test, checks.found[0].detail, 1);
+}
+
+static void animation_that_never_settles(ctest_t *test) {
+    fresh();
+    pointer(records_pointer_down, second);
+    pointer(records_pointer_up, second);
+    CHECK(test, !broke(invariant_settles));
+    engine.wake_at = 1;
+    tick(second * 4);
+    CHECK(test, !broke(invariant_settles));
+    tick(second * (long_wait + 1));
+    CHECK(test, broke(invariant_settles));
+    CHECK_EQ_U64(test, checks.found[0].detail, long_wait);
+}
+
+static void focus_left_in_a_closed_overlay(ctest_t *test) {
+    fresh();
+    engine.frame.targets[engine.frame.target_count++].node = item_node;
+    engine.frame.targets[engine.frame.target_count++].node = opener_node;
+    JuiScope scope = {item_row, jui_row_none, opener_row, jui_row_none, 0};
+    engine.scopes[engine.scope_count++] = scope;
+    item_flags(0);
+    engine.focus.row = item_row;
+    CHECK(test, !broke(invariant_focus_return));
+    engine.scope_count = 0;
+    engine.frame.target_count = 0;
+    engine.frame.targets[engine.frame.target_count++].node = opener_node;
+    engine.frame.row[item_node] = jui_row_none;
+    CHECK(test, broke(invariant_focus_return));
+    fresh();
+    engine.frame.targets[engine.frame.target_count++].node = item_node;
+    engine.frame.targets[engine.frame.target_count++].node = opener_node;
+    engine.scopes[engine.scope_count++] = scope;
+    item_flags(0);
+    engine.focus.row = item_row;
+    CHECK(test, !broke(invariant_focus_return));
+    engine.scope_count = 0;
+    engine.focus.row = opener_row;
+    CHECK(test, !broke(invariant_focus_return));
+}
+
+CTEST_SUITE("timeline",
+            { "selection_flickers_within_a_gesture", selection_flickers_within_a_gesture },
+            { "selection_may_change_between_gestures", selection_may_change_between_gestures },
+            { "frame_changes_with_nothing_new", frame_changes_with_nothing_new },
+            { "typing_without_a_change_on_screen", typing_without_a_change_on_screen },
+            { "animation_that_never_settles", animation_that_never_settles },
+            { "focus_left_in_a_closed_overlay", focus_left_in_a_closed_overlay })

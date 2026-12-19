@@ -18,12 +18,21 @@ enum {
     invariant_target_size = 8,
     invariant_thumb_under_pointer = 9,
     invariant_target_reachable = 10,
-    invariant_rule_count = 11,
+    invariant_gesture_monotone = 11,
+    invariant_no_ghost_frame = 12,
+    invariant_input_reflected = 13,
+    invariant_settles = 14,
+    invariant_focus_return = 15,
+    invariant_rule_count = 16,
+    invariant_instance_cap = 1024,
+    invariant_state_count = 4,
+    invariant_scope_cap = 8,
     invariant_found_cap = 256,
     invariant_seen_cap = 1024,
     invariant_touch = 1,
     invariant_phone = 2,
-    invariant_reach = 4
+    invariant_reach = 4,
+    invariant_sparse = 8
 };
 
 typedef struct {
@@ -32,6 +41,50 @@ typedef struct {
     uint32_t item;
     uint32_t detail;
 } InvariantFound;
+
+typedef struct {
+    uint32_t row;
+    uint32_t item;
+    uint32_t node;
+    uint32_t stamp;
+    uint32_t now;
+    uint32_t before;
+    bool used;
+    bool known;
+    uint8_t rises[invariant_state_count];
+    uint8_t falls[invariant_state_count];
+} InvariantInstance;
+
+typedef struct {
+    uint32_t row;
+    uint32_t item;
+    uint32_t opener_row;
+    uint32_t opener_item;
+    bool focus_inside;
+} InvariantScope;
+
+typedef struct {
+    InvariantInstance instances[invariant_instance_cap];
+    uint32_t instance_count;
+    InvariantScope scopes[invariant_scope_cap];
+    uint32_t scope_count;
+    uint64_t digest;
+    uint64_t data;
+    uint64_t now;
+    uint64_t last_input;
+    uint32_t action_sequence;
+    uint32_t records;
+    uint32_t messages;
+    uint32_t presses;
+    uint32_t moves;
+    bool started;
+    bool animating;
+    bool gesture;
+    bool gesture_ending;
+    bool round_trip;
+    bool round_trip_ending;
+    bool addressed;
+} InvariantTimeline;
 
 typedef struct {
     uint32_t options;
@@ -45,6 +98,7 @@ typedef struct {
     InvariantFound seen[invariant_seen_cap];
     uint32_t seen_count;
     uint32_t broken;
+    InvariantTimeline timeline;
 } Invariants;
 
 void invariants_start(Invariants *checks, uint32_t options);
