@@ -107,6 +107,8 @@ OPS = {"null": "records_op_null", "true": "records_op_true", "false": "records_o
        "string": "records_op_string", "list": "records_op_list", "object": "records_op_object"}
 LITERAL_CAP = 4000
 VALUE_OPS_CAP = 256
+ID_ARENA_BYTES = 49152
+ID_BLOCK_HEADER = 8
 PROBE_CATALOG = "probe"
 UNIONS = ("anyComponent", "anyFunction")
 ACCESSIBILITY_ATTRIBUTES = {"label", "description", "live", "hidden"}
@@ -644,8 +646,17 @@ def longest_list(messages):
     longest = 0
     for message in messages:
         for component in (message.get("updateComponents") or {}).get("components") or []:
-            longest = max([longest] + [len(value) for value in component.values() if isinstance(value, list)])
+            longest = max([longest] + [len(value) for key, value in component.items() if isinstance(value, list) and key != "children"])
     return longest
+
+
+def id_arena_need(messages):
+    ids = set()
+    for message in messages:
+        for component in (message.get("updateComponents") or {}).get("components") or []:
+            ids.add(component.get("id"))
+            ids.update(child for child in component.get("children") or [] if isinstance(child, str))
+    return sum(ID_BLOCK_HEADER + len(ident.encode()) for ident in ids if isinstance(ident, str))
 
 
 def build_scaling_case(case, record, catalogs):
@@ -658,9 +669,15 @@ def build_scaling_case(case, record, catalogs):
             pieces.append((piece, False, ""))
         else:
             pieces.append((piece["repeat"], True, piece.get("separator", "")))
-    longest = longest_list(json.loads(written_payload(pieces, max(case["sizes"]))))
+    messages = json.loads(written_payload(pieces, max(case["sizes"])))
+    longest = longest_list(messages)
+    need = id_arena_need(messages)
+    if need > ID_ARENA_BYTES:
+        record.update(status="notimpl", reason=f"{need} bytes of component ids alive at once, past the componentIdBytes cap of "
+                                               f"{ID_ARENA_BYTES} (docs/limits.md, protocol_id_arena_bytes)")
+        return record
     if longest >= VALUE_OPS_CAP:
-        record.update(status="notimpl", reason=f"a static child list of {longest} ids is one property value of {longest + 1} ops, past the "
+        record.update(status="notimpl", reason=f"a static list of {longest} entries is one property value of {longest + 1} ops, past the "
                                                f"declared valueOps cap of {VALUE_OPS_CAP} (docs/limits.md, records_cap_program_ops)")
         return record
     relaxed = (case.get("args") or {}).get("validation_config") == "relaxed"

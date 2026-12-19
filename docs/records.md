@@ -216,6 +216,9 @@ list of them (`ChildList`, an array of component ids): Card's and Button's `chil
 - a top-level property that is only component ids (`child`, `trigger`, `children`) is sent as its `children` record and not as a
   `property`. A property that holds more than component ids is still sent as its `property` record, with the ids still inside its
   value (Tabs' `tabs` keeps its titles and its `child` ids), followed by one `children` record per location inside it.
+  A `children` array is streamed: each id is interned and appended to the open `children` record as it is read, so a static
+  child list is not bound by the 256 ops of a compiled value. If the array turns out to hold anything but strings, the protocol
+  rebuilds the ids read so far into a program and the array is sent as a `property`, as before.
 
 **Topology comes from the `children` records.** The core, like the protocol's own topology, orphan and composition checks, takes
 a component's edges from its `children` records only, never by reading ids out of a property value: a property value is for
@@ -564,6 +567,11 @@ While an active surface has `sendDataModel`, every line `protocol_receive` write
 (`renderer_data_model.json`):
 
     {"message":<the A2UI message>,"metadata":{"a2uiRendererDataModel":{"version":"1.0","surfaces":{S:MODEL,...}}}}
+
+The specification gives that shape in its "Renderer data model" section (`specification/v1_0/docs/a2ui_protocol.md`): "When
+`sendDataModel` is enabled for a surface, the renderer includes the `a2uiRendererDataModel` object in the transport metadata,
+following the `renderer_data_model.json` schema". That schema requires `version` (the constant `"1.0"`) and `surfaces`, a map
+from surface id to that surface's data model as a JSON object, and allows no other member.
 
 `surfaces` holds the data model of every active surface with `sendDataModel`, as `protocol_data_model` writes it. The wrapper
 is what the transport sends as the message and its metadata (A2A `message.metadata`). Lines `protocol_feed` writes (errors

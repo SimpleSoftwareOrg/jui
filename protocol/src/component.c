@@ -181,6 +181,11 @@ static uint32_t catalog_value(Protocol *protocol, const JsonEvent *event) {
     return component->catalog_slot == RECORDS_NONE ? protocol_fail(protocol, records_code_validation_failed, "Catalog cap reached") : 0;
 }
 
+static uint32_t value_begin(Protocol *protocol, const JsonEvent *event) {
+    bool listing = event->kind == json_event_array_begin && protocol->message.component.key_role == role_children;
+    return listing ? list_begin(protocol, event) : program_begin(protocol, event);
+}
+
 uint32_t component_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
     switch (frame->current) {
     case slot_component_id:
@@ -196,7 +201,7 @@ uint32_t component_value(Protocol *protocol, ProtocolFrame *frame, const JsonEve
         return accessibility_begin(protocol, event);
     }
     if (event->kind == json_event_object_begin || event->kind == json_event_array_begin) {
-        return program_begin(protocol, event);
+        return value_begin(protocol, event);
     }
     return property_plain(protocol, event);
 }
