@@ -41,6 +41,7 @@ void runner_drain(void) {
     const uint8_t *records = protocol_records(&runner.protocol, &length);
     model_fold(&runner.model, records, length);
     runner_shadow_fold(records, length);
+    runner_nodes_fold(records, length);
     protocol_records_drained(&runner.protocol, length);
 }
 
@@ -228,6 +229,7 @@ static const CaseRunner case_runners[] = {
     [action_messages] = runner_message_case,     [action_data] = runner_data_case,       [action_capabilities] = run_capabilities_case,
     [action_renderer_data_model] = runner_renderer_case, [action_rpc] = runner_rpc_case, [action_scaling] = runner_scaling_case,
     [action_catalog] = runner_catalog_case, [action_route] = runner_route_case, [action_dispatch] = runner_dispatch_case,
+    [action_nodes] = runner_nodes_case,
 };
 
 static uint32_t run_case(const ConformanceCase *test_case) {

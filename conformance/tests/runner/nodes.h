@@ -1,0 +1,37 @@
+#ifndef JUI_CONFORMANCE_TESTS_RUNNER_NODES_H
+#define JUI_CONFORMANCE_TESTS_RUNNER_NODES_H
+
+#include "conformance/tests/runner/internal.h"
+#include "core/engine/walk.h"
+
+enum { nodes_key_cap = 256, nodes_name_bytes = 64, nodes_pointer_bytes = 256 };
+
+typedef struct {
+    uint32_t component;
+    uint32_t kind;
+    uint32_t item;
+    uint32_t parent;
+    uint64_t props;
+    uint32_t metadata;
+    uint32_t emitted;
+    uint32_t marked;
+    bool created;
+} NodeShot;
+
+typedef struct {
+    NodeShot shots[jui_frame_node_cap];
+    uint32_t count;
+} NodeFrame;
+
+void nodes_begin(void);
+void nodes_typed(uint32_t booleans);
+void nodes_end(void);
+void nodes_step(void);
+void nodes_settle(void);
+const NodeFrame *nodes_frame(void);
+uint32_t nodes_value(uint32_t node, VText name, uint32_t *value);
+bool nodes_binding(uint32_t node, VText name, VText *path);
+uint32_t nodes_model(uint32_t node);
+VText nodes_pointer(uint32_t node);
+
+#endif
