@@ -80,3 +80,12 @@ share sheet, Linux save dialog), Shift and Ctrl on key and press events (multi-s
 selection column, a pager and an order's Descriptions with a Statistic, as goldens. `catalogs/table/scenarios/` holds the scenarios that
 wait for the stubs: the grid (100,000 windowed rows, sort cycling, keyboard, the visible-range action), the pager's page label and
 actions, and the Statistic's figure; moving them under `scenarios/packages/` (and writing their goldens with `UPDATE=1`) turns them on.
+
+## Keyboard reach (#44)
+
+`scenarios/packages/table_reach.jsonl` covers:
+
+- Each DataColumn header takes Tab and cycles its sort with Enter or Space.
+- The DataPager turns pages with the arrow keys.
+
+In Ant, a focused header (a borderless box with the focused variant) draws no visible ring.

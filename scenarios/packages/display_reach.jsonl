@@ -1,0 +1,25 @@
+{"scenario": {"title": "Keyboard reach, display: every visible TreeItem takes Tab in reading order; ArrowRight expands a folder, ArrowLeft collapses it, Enter selects; a collapsed folder's children leave the Tab order", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 260]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"picked": "", "drinks": false, "food": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tree"]}, {"id": "tree", "component": "Tree", "selection": {"@path": "/picked"}, "children": ["drinks", "food"], "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "drinks", "component": "TreeItem", "label": "Drinks", "key": "drinks", "icon": "folder", "expanded": {"@path": "/drinks"}, "children": ["cola"], "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "cola", "component": "TreeItem", "label": "Cola", "key": "cola", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "food", "component": "TreeItem", "label": "Food", "key": "food", "icon": "folder", "expanded": {"@path": "/food"}, "children": ["fries"], "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "fries", "component": "TreeItem", "label": "Fries", "key": "fries", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/drinks": true}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"golden": "cola"}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/food": true}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {}}
+{"key": ["Tab", "shift"]}
+{"key": ["Tab", "shift"]}
+{"key": ["Tab", "shift"]}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/drinks": false}}}
+{"key": "Tab"}
+{"expect": {}}

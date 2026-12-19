@@ -74,3 +74,19 @@ its anchor and closed by Escape and by a press outside), `overlay_dialog.jsonl` 
 opener, a press on the scrim, a bottom Sheet), `overlay_menu.jsonl` (open from the anchor, choose, Enter, Escape, a press outside),
 `overlay_context.jsonl` (long press, choose, Escape) and `overlay_toast.jsonl` (expires on frame ticks). The scenario format has no
 right button and no F10 or menu key yet, so the right press and Shift+F10 are covered by the core's tests only.
+
+## Keyboard reach (#44)
+
+`scenarios/packages/overlay_reach.jsonl` covers:
+
+- A Tooltip shows when its anchor gets keyboard focus.
+- Popover and Menu open with Enter and close with Escape; the first menu item runs with Enter.
+- The ContextMenu key opens a ContextMenu on a focused target.
+- Tab stays inside an open Dialog.
+- The Toast is a Tab stop, and Enter runs its action.
+
+Gaps it shows:
+
+- When a ContextMenu closes, the focus does not go back to its target.
+- The Popover and Menu anchors draw no focus ring.
+- Menus stay in the page (no `sdk_overlay_children`), so their items can sit under later siblings.

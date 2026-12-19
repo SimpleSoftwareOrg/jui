@@ -65,3 +65,12 @@ SDK additions this catalog needs (core lane, `core/sdk`):
 | events outside a component (a press beside an open modal Drawer, Escape) | Drawer dismissal |
 | the platform's back button and browser history as `back` | system back (#40) |
 | the accessibility state of a child set by its parent | the current Breadcrumb level and step |
+
+## Keyboard reach (#44)
+
+`scenarios/packages/nav_reach.jsonl` covers these components:
+
+- NavItems in a NavigationRail, a permanent Drawer and a NavBar;
+- a Breadcrumb level and a Button whose action is `back`.
+
+Each is reached by Tab in reading order, top to bottom and then start to end, and Shift+Tab goes back. Enter or Space navigates and keeps the back stack.

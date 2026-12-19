@@ -36,7 +36,7 @@ uint32_t form_fill(SdkSize max, uint32_t fallback) {
 
 void form_hide_from(SdkNode node, uint32_t first) {
     for (uint32_t i = first; i < sdk_child_count(node); i++) {
-        sdk_place(sdk_child(node, i), sdk_point(form_hidden, form_hidden), 0);
+        sdk_hide(sdk_child(node, i));
     }
 }
 

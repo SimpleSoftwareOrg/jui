@@ -41,3 +41,12 @@ the timeline's `alternate` mode (`reverse` works).
 
 The package uses 3,312 bytes of its 4 KiB window, most of it the encoder's codeword buffers and the symbol (2,217 bytes owned);
 5,393 bytes gzipped against the 22,528 budget.
+
+## Keyboard reach (#44)
+
+`scenarios/packages/display_reach.jsonl` covers:
+
+- Every visible TreeItem takes Tab, and a collapsed folder's children leave the Tab order.
+- ArrowRight expands a folder and ArrowLeft collapses it.
+
+Enter selects, but the selection is not written yet: `display_select` is a stub, because an item cannot write its key into the Tree's binding (a cross-node text write, core lane). In Ant, the focused item (a borderless box) draws no visible ring.

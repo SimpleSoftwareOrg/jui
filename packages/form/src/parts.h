@@ -6,7 +6,6 @@
 
 enum {
     form_halves = 2,
-    form_hidden = 65535,
     form_field_width = 240,
     form_week_days = 7,
     form_month_rows = 6,

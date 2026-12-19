@@ -48,7 +48,8 @@ void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 uint32_t form_select_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (kind == sdk_event_blur) {
+    bool escaped = kind == sdk_event_key && argument == sdk_key_escape && open_now(node, form_select_open);
+    if (kind == sdk_event_blur || escaped) {
         sdk_write_flag(node, form_select_open, 0);
         return 1;
     }
