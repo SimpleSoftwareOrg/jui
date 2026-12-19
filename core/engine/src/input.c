@@ -365,6 +365,11 @@ static bool history_key(JuiEngine *engine, uint32_t key, uint32_t from) {
     return key == sdk_key_undo ? jui_frame_undo(engine, surface) : jui_frame_redo(engine, surface);
 }
 
+static uint32_t escape_from(const JuiEngine *engine) {
+    uint32_t caller = overlays_top_caller(engine);
+    return caller != jui_row_none ? caller : engine->frame.escape_node;
+}
+
 void input_key(JuiEngine *engine, uint32_t key) {
     jui_frame_enter(engine);
     engine->focus.keyboard = true;
@@ -377,7 +382,7 @@ void input_key(JuiEngine *engine, uint32_t key) {
     if (jui_frame_editor_at(engine, from) && jui_frame_editor_key(engine, key)) {
         return;
     }
-    from = from == jui_row_none && key == sdk_key_escape ? overlays_top_caller(engine) : from;
+    from = from == jui_row_none && key == sdk_key_escape ? escape_from(engine) : from;
     uint32_t handled = parts_bubble(engine, from, sdk_event_key, key);
     if (handled == 0 && !history_key(engine, key, from)) {
         bool scrolled = scroll_key(engine, key);

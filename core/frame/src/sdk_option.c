@@ -147,22 +147,48 @@ static void toggle_writes(LocalBatch *batch, ItemPath *path, SdkNode node, uint3
     rewrite_without(batch, path, context_eval(node, slot), found);
 }
 
-void sdk_list_toggle(SdkNode node, uint32_t slot, uint32_t option, uint32_t exclusive) {
+static void list_write(SdkNode owner, uint32_t target, bool exclusive) {
     ItemPath *path = &item_path;
     JuiBytes base = {0, 0};
-    if (!context_node(node) || !keep_option(node, option, &chosen) || !context_slot_path(node, slot, &base) || !path_open(path, base)) {
+    if (!context_target_path(owner, target, &base) || !path_open(path, base)) {
         return;
     }
     LocalBatch batch;
-    context_batch_open(&batch, node);
-    if (exclusive != 0) {
+    context_batch_open(&batch, owner);
+    if (exclusive) {
         JuiBytes text = {chosen.bytes, chosen.length};
         put_array(&batch, base);
         put_text(&batch, path_at(path, 0), text);
     } else {
-        toggle_writes(&batch, path, node, slot);
+        toggle_writes(&batch, path, owner, target);
     }
     context_batch_apply(&batch);
+}
+
+void sdk_list_toggle(SdkNode node, uint32_t slot, uint32_t option, uint32_t exclusive) {
+    if (context_node(node) && keep_option(node, option, &chosen)) {
+        list_write(node, slot, exclusive != 0);
+    }
+}
+
+static bool keep_item(SdkNode item, SdkNode owner, uint32_t source) {
+    return context_node(item) && context_node(owner) && keep_option(item, source, &chosen);
+}
+
+uint32_t sdk_list_has(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
+    return keep_item(item, owner, source) && position_of(owner, target, &chosen) != jui_row_none ? 1 : 0;
+}
+
+void sdk_list_flip(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
+    if (keep_item(item, owner, source)) {
+        list_write(owner, target, false);
+    }
+}
+
+void sdk_list_pick(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
+    if (keep_item(item, owner, source)) {
+        list_write(owner, target, true);
+    }
 }
 
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
