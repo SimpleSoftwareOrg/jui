@@ -320,6 +320,65 @@ static void receive_refuses_bad_records(ctest_t *test) {
     CHECK(test, !capture_has(&capture, "EXECUTION_ERROR"));
 }
 
+static const char second_input[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"side\",\"components\":[{\"id\":\"x\",\"component\":\"Text\","
+    "\"text\":\"S\"}]}}\n";
+
+static const char partial_input[] = "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"main\",\"components\":[{\"id\":\"t\"";
+
+static void discard_drops_partial_input(ctest_t *test) {
+    run(false, create_input, &capture);
+    CHECK(test, protocol_idle(&protocol));
+    harness_feed(&protocol, (const uint8_t *)partial_input, (uint32_t)strlen(partial_input), &capture);
+    CHECK(test, !protocol_idle(&protocol));
+    uint32_t before = capture.records_used;
+    protocol_discard(&protocol);
+    CHECK(test, protocol_idle(&protocol));
+    harness_reset(&other);
+    harness_run(&protocol, "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"main\"}}\n", 0, &other);
+    CHECK_EQ_STR(test, harness_describe(&other), "delete 0\ncommit 1\n");
+    CHECK_EQ_U64(test, capture.records_used, before);
+    CHECK_EQ_U64(test, other.json_used, 0);
+}
+
+static void close_surfaces_starts_a_session(ctest_t *test) {
+    run(false, create_input, &capture);
+    harness_run(&protocol, second_input, 0, &capture);
+    harness_feed(&protocol, (const uint8_t *)partial_input, (uint32_t)strlen(partial_input), &capture);
+    harness_reset(&other);
+    CHECK(test, protocol_close_surfaces(&protocol));
+    harness_drain(&protocol, &other);
+    CHECK_EQ_STR(test, harness_describe(&other), "delete 0\ndelete 1\ncommit 2\n");
+    CHECK(test, protocol_close_surfaces(&protocol));
+    harness_reset(&other);
+    harness_run(&protocol, create_input, 0, &other);
+    CHECK_EQ_MEM(test, harness_describe(&other), 27, "create 0 0 0 'main' 'basic'", 27);
+    CHECK_EQ_U64(test, other.json_used, 0);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+}
+
+static void close_surfaces_waits_for_room(ctest_t *test) {
+    start_built();
+    for (uint32_t i = 0; i < 300; i++) {
+        input_put("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"p\",\"component\":\"T\",\"t\":\"");
+        input_repeat("long text ", 20);
+        input_put("\"}]}}\n");
+    }
+    harness_open(&protocol, false, NULL, 0);
+    uint32_t fed = protocol_feed(&protocol, (const uint8_t *)input_text(), input_length());
+    CHECK(test, fed < input_length());
+    CHECK(test, !protocol_close_surfaces(&protocol));
+    uint32_t length = 0;
+    protocol_records(&protocol, &length);
+    protocol_records_drained(&protocol, length);
+    CHECK(test, protocol_close_surfaces(&protocol));
+    harness_reset(&other);
+    harness_drain(&protocol, &other);
+    const char *text = harness_describe(&other);
+    CHECK_EQ_MEM(test, text, 16, "delete 0\ncommit ", 16);
+    CHECK_EQ_U64(test, other.records_used, 48);
+}
+
 CTEST_SUITE("protocol",
             {"create_surface_records", create_surface_records},
             {"catalogs_fill_types", catalogs_fill_types},
@@ -334,4 +393,7 @@ CTEST_SUITE("protocol",
             {"chunks_never_matter", chunks_never_matter},
             {"backpressure_keeps_records", backpressure_keeps_records},
             {"actions_become_json", actions_become_json},
-            {"receive_refuses_bad_records", receive_refuses_bad_records})
+            {"receive_refuses_bad_records", receive_refuses_bad_records},
+            {"discard_drops_partial_input", discard_drops_partial_input},
+            {"close_surfaces_starts_a_session", close_surfaces_starts_a_session},
+            {"close_surfaces_waits_for_room", close_surfaces_waits_for_room})
