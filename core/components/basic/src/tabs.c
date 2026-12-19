@@ -98,58 +98,46 @@ static bool modal_open(SdkNode node) {
 }
 
 void basic_modal_constrain(SdkNode node, SdkSize max) {
-    uint32_t padding = sdk_token(sdk_token_card_padding) * basic_halves;
     if (sdk_child_count(node) > modal_trigger) {
         sdk_constrain(sdk_child(node, modal_trigger), max);
     }
-    if (sdk_child_count(node) > modal_content && !modal_open(node)) {
-        sdk_hide(sdk_child(node, modal_content));
-    } else if (sdk_child_count(node) > modal_content) {
-        uint32_t width = sdk_width(max) < sdk_pack_mask && sdk_width(max) > padding ? sdk_width(max) - padding : sdk_width(max);
-        sdk_constrain(sdk_child(node, modal_content), sdk_size(width, sdk_height(max)));
+    if (sdk_child_count(node) <= modal_content) {
+        return;
     }
+    SdkNode content = sdk_child(node, modal_content);
+    if (!modal_open(node) || max == 0) {
+        sdk_hide(content);
+        return;
+    }
+    sdk_overlay(content, sdk_overlay_modal);
+    sdk_focus_scope(content, 1);
 }
 
 SdkSize basic_modal_measure(SdkNode node, SdkSize max) {
-    SdkSize trigger = sdk_child_count(node) > modal_trigger ? sdk_child_size(sdk_child(node, modal_trigger)) : 0;
-    if (!modal_open(node)) {
-        return trigger;
-    }
-    SdkSize content = sdk_child_size(sdk_child(node, modal_content));
-    uint32_t padding = sdk_token(sdk_token_card_padding) * basic_halves;
-    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : sdk_width(content) + padding;
-    return sdk_size(width, sdk_height(trigger) + sdk_token(sdk_token_gap) + sdk_height(content) + padding);
-}
-
-static void paint_content(SdkNode node, SdkPoint corner, SdkSize size) {
-    SdkNode content = sdk_child(node, modal_content);
-    uint32_t padding = sdk_token(sdk_token_card_padding);
-    sdk_rect(corner, size, sdk_box_card);
-    SdkPoint inside = sdk_point(sdk_left(corner) + padding, sdk_top(corner) + padding);
-    sdk_place(content, inside, sdk_child_size(content));
+    (void)max;
+    return sdk_child_count(node) > modal_trigger ? sdk_child_size(sdk_child(node, modal_trigger)) : 0;
 }
 
 void basic_modal_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_child_count(node) == 0) {
         return;
     }
-    SdkNode trigger = sdk_child(node, modal_trigger);
-    SdkSize opener = sdk_child_size(trigger);
-    sdk_focus(node, point, opener);
-    sdk_place(trigger, point, opener);
-    if (modal_open(node)) {
-        uint32_t top = sdk_height(opener) + sdk_token(sdk_token_gap);
-        paint_content(node, sdk_point(sdk_left(point), sdk_top(point) + top), sdk_size(sdk_width(size), sdk_height(size) - top));
-    }
+    sdk_focus(node, point, size);
+    sdk_place(sdk_child(node, modal_trigger), point, size);
     sdk_a11y(node, sdk_role_button, sdk_slot_count);
     sdk_a11y_state(node, sdk_a11y_has_expanded | (modal_open(node) ? sdk_a11y_expanded : 0), sdk_slot_count);
 }
 
 uint32_t basic_modal_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    bool closing = kind == sdk_event_dismiss || (kind == sdk_event_key && argument == sdk_key_escape);
+    if (closing && modal_open(node)) {
+        sdk_set_state(node, 0);
+        return 1;
+    }
     bool activate = kind == sdk_event_press || (kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space));
-    if (!activate) {
+    if (!activate || modal_open(node)) {
         return 0;
     }
-    sdk_set_state(node, sdk_state(node) != 0 ? 0 : 1);
+    sdk_set_state(node, 1);
     return 1;
 }
