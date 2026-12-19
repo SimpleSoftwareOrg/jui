@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # site/build.sh OUT: the static demo site (GitHub Pages, .github/workflows/pages.yml) in OUT. Builds the web release for
 # toolchains//:wasm32_release (the core //catalogs/core:wasm, the protocol wasm, the package release with its manifest), then lays out
-# beside site/'s page: the minified driver (tools/web/minify.sh), the font chunks (tools/fonts/web_fonts.sh), the shader, the demo agent
+# beside site/'s page: the minified driver (tools/web/minify.sh), the font chunks (tools/fonts/web_fonts.sh), the shaders (quad.wgsl, and quad.glsl for the WebGL2 fallback), the demo agent
 # (demo/agent as .js, run in the page: no server), every scenario of scenarios/ with an index, and version.json with the commit.
 # catalogs/site.json is the release manifest without supportedCatalogIds: the page streams blob: URLs, which the protocol worker must not
 # extend with the a2uiRendererCapabilities query (docs/web-driver.md).
@@ -21,7 +21,7 @@ mkdir -p "$out/js" "$out/catalogs" "$out/agent" "$out/scenarios"
 cp "$(output //catalogs/core:wasm)" "$out/jui.wasm"
 cp "$(output //platform/web/protocol:protocol)" "$out/protocol.wasm"
 cp "$(output //catalogs:release)"/* "$out/catalogs/"
-cp render/shaders/quad.wgsl "$out/"
+cp render/shaders/quad.wgsl platform/web/gl/quad.glsl "$out/"
 tools/fonts/web_fonts.sh "$out/fonts"
 tools/web/minify.sh platform/web/js "$out/js"
 tools/web/minify.sh platform/web/protocol "$out/js"
