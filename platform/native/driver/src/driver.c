@@ -327,6 +327,14 @@ uint32_t driver_requests(void) {
     return jui_engine_take_requests(&driver.engine);
 }
 
+JuiSaveChunk driver_save_take(void) {
+    return jui_engine_save_take(&driver.engine);
+}
+
+JuiRouteChange driver_route_take(void) {
+    return jui_engine_route_take(&driver.engine);
+}
+
 JuiBytes driver_clip(void) {
     JuiBytes clip = {driver.engine.clip, driver.engine.clip_length};
     return clip;

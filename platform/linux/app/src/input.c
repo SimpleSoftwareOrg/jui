@@ -100,6 +100,11 @@ void app_clipboard(struct app_state *app) {
     if ((requests & jui_request_paste) != 0) {
         app->pastes += wayland_paste(app->window) ? 1u : 0u;
     }
+    if ((requests & jui_request_save) != 0) {
+        JuiSaveChunk chunk = driver_save_take();
+        bool saved = app->downloads[0] != 0 && native_save_chunk(&app->save, app->downloads, &chunk);
+        (void)saved;
+    }
 }
 
 void app_input(struct app_state *app, const struct wayland_input *input) {
