@@ -52,6 +52,9 @@ enum	modifier	alt	4
 enum	modifier	meta	8
 enum	text	commit	1
 enum	text	preedit	2
+enum	text	delete_surrounding	3
+enum	text	selection	4
+enum	text	compose_region	5
 enum	key	named_base	1114112
 enum	scheme	light	0
 enum	scheme	dark	1

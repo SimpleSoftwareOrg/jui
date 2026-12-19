@@ -140,7 +140,7 @@ always carry the names.
 | `error` (12) | any | `code`, `surface` (option), `component` (option), spans `path`, `message` | an A2UI error; `records_code_names[code]` is its wire name |
 | `pointer` (13) | I | `time`, `phase`, `pointer`, `pos_x`, `pos_y`, `delta_x`, `delta_y`, `buttons`, `modifiers` | pointer input; positions and scroll deltas in 1/64 device pixel |
 | `key` (14) | I | `time`, `phase`, `code`, `modifiers`, `flags` | a key; `code` is the logical key: the Unicode scalar of a printable key, or `records_key_named_base` (0x110000) plus the index of a named key (Enter, Backspace, arrows, ...) in the platform's named-key table |
-| `text` (15) | I | `time`, `phase` (`commit`, `preedit`), `cursor_start`, `cursor_end`, span `text` | IME text |
+| `text` (15) | I | `time`, `phase` (`records_text_*`, below), `cursor_start`, `cursor_end`, span `text` | IME text |
 | `viewport` (16) | I | `time`, `width`, `height`, `scale` | size in device pixels; `scale` is device pixels per CSS pixel × 1024 |
 | `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
 | `preferences` (18) | I | `time`, `scheme` (`records_scheme_*`), `contrast`, `motion`, `text_scale` (percent) | the user's display preferences, at start and on every change (docs/theme.md) |
@@ -235,6 +235,16 @@ op like any other (`{"functionCall": {"@call": "openUrl", "args": {"url": "x"}}}
 
 The protocol adds `surfaceId`, `sourceComponentId` and `timestamp` from the record's slots and `time`, then writes the A2UI
 `action` message. A `digest` other than 0 goes into the action's `metadata` (see [JUI extensions](#jui-extensions)).
+
+**Text phases.** All offsets are UTF-8 bytes of the focused field's text.
+
+| Phase | `cursor_start`, `cursor_end` | `text` |
+|---|---|---|
+| `commit` (1) | the caret within `text` (normally its end) | the committed text |
+| `preedit` (2) | the selection inside the preedit text | the preedit (composing) text; empty ends composition |
+| `delete_surrounding` (3) | bytes to delete before the selection, bytes to delete after it | empty |
+| `selection` (4) | the new selection's start and end in the field | empty |
+| `compose_region` (5) | start and end of the existing text that becomes the composing region | empty |
 
 ## Programs: the bytecode
 
