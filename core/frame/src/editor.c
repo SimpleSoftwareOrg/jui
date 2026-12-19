@@ -94,6 +94,14 @@ void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags) {
     edit_register(node, slot);
 }
 
+void sdk_key_editor(SdkNode node, uint32_t flags) {
+    if (!context_node(node)) {
+        return;
+    }
+    mark_editor(&context_engine()->frame, node, flags | edit_key_editor);
+    edit_register(node, sdk_slot_count);
+}
+
 static uint32_t marked_flags(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->editor_mark_count; i++) {
         if (frame->editor_marks[i] == node) {
@@ -112,7 +120,7 @@ uint32_t edit_flags(void) {
 bool edit_open(Edit *edit) {
     JuiEngine *engine = context_engine();
     uint32_t node = engine->frame.editor_node;
-    if (!jui_frame_editor_at(engine, node)) {
+    if (!jui_frame_editor_at(engine, node) || (edit_flags() & edit_key_editor) != 0) {
         return false;
     }
     JuiBytes text = context_text(node, engine->focus.slot);

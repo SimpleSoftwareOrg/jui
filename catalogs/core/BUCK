@@ -118,6 +118,7 @@ window_module(
         "sdk_visible_range",
         "sdk_modifiers",
         "sdk_escape_target",
+        "sdk_key_editor",
     ],
     visibility = ["PUBLIC"],
 )

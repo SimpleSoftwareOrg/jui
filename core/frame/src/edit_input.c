@@ -141,6 +141,11 @@ static JuiRect shown_rect(const JuiFrame *frame, uint32_t node, JuiRect rect) {
     return shown;
 }
 
+static JuiRect state_caret(const JuiFrame *frame, uint32_t node, bool keys) {
+    JuiRect whole = {frame->point[node], frame->size[node]};
+    return shown_rect(frame, node, keys ? whole : frame->caret_rect);
+}
+
 bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state) {
     jui_frame_enter(engine);
     memset(state, 0, sizeof *state);
@@ -149,14 +154,15 @@ bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state) {
         return false;
     }
     const JuiFocus *focus = &engine->focus;
-    JuiBytes text = context_text(node, focus->slot);
-    state->flags = edit_flags();
+    bool keys = (edit_flags() & edit_key_editor) != 0;
+    JuiBytes text = keys ? (JuiBytes){0, 0} : context_text(node, focus->slot);
+    state->flags = edit_flags() & ~(uint32_t)edit_key_editor;
     state->text = (state->flags & sdk_editor_masked) != 0 ? (JuiBytes){0, 0} : text;
     state->selection_start = edit_byte(text, focus->anchor);
     state->selection_end = edit_byte(text, focus->caret);
     state->compose_start = edit_byte(text, focus->compose_start);
     state->compose_end = edit_byte(text, focus->compose_end);
-    state->caret = shown_rect(&engine->frame, node, engine->frame.caret_rect);
+    state->caret = state_caret(&engine->frame, node, keys);
     return true;
 }
 
