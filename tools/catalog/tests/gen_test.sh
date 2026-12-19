@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# tools/catalog/tests/gen_test.sh A2UI_DIR: the checked-in protocol/catalogs/basic.c is what tools/catalog/gen.py makes of the
-# basic catalog of the a2ui checkout A2UI_DIR (at the commit of conformance/a2ui.version), its catalog hash is the first 8 bytes of
-# the SHA-256 of that file, and a small catalog gives the expected tables, Child-typed locations and hash. PYTHON overrides python3. Exit 0: all hold; 1: one failed (printed); 2: usage.
+# tools/catalog/tests/gen_test.sh [A2UI_DIR]: each package catalog catalogs/<name>/catalog.json has its checked-in table
+# protocol/catalogs/<name>.c, as tools/catalog/gen.py makes it, with that file's hash, listed in protocol/catalogs/known.c, and no
+# table is left without its catalog; a small catalog gives the expected tables, Child-typed locations and hash. With A2UI_DIR, an
+# a2ui checkout (at the commit of conformance/a2ui.version), also the checked-in protocol/catalogs/basic.c is what gen.py makes of its
+# basic catalog, with that file's hash. PYTHON overrides python3. Exit 0: all hold; 1: one failed (printed); 2: usage.
 set -euo pipefail
 export LC_ALL=C
-[ $# = 1 ] || { echo "usage: gen_test.sh A2UI_DIR" >&2; exit 2; }
+[ $# -le 1 ] || { echo "usage: gen_test.sh [A2UI_DIR]" >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(git -C "$here" rev-parse --show-toplevel)"
 python="${PYTHON:-python3}"
@@ -13,14 +15,31 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failures=0
 fail() { echo "gen_test: $1" >&2; failures=$((failures + 1)); }
-
-"$python" -I "$gen" "$1/catalogs/basic/v1/catalog.json" "$work/basic.c" > "$work/basic.txt" || fail "the basic catalog does not generate"
-cmp -s "$work/basic.c" "$root/protocol/catalogs/basic.c" || fail "protocol/catalogs/basic.c is stale: run tools/catalog/gen.py"
 digest() { "$python" -I -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest()[:16])' "$1"; }
-basic_hash="$(digest "$1/catalogs/basic/v1/catalog.json")"
-grep -qF "protocol_catalog_basic_locations, 0x${basic_hash}u};" "$root/protocol/catalogs/basic.c" ||
-  fail "protocol/catalogs/basic.c does not carry the basic catalog's hash $basic_hash"
-grep -q '"tabs/\*/child" "\\000"' "$root/protocol/catalogs/basic.c" || fail "Tabs has no Child-typed location tabs/*/child"
+
+current() { # current SCHEMA NAME: protocol/catalogs/NAME.c is what gen.py makes of SCHEMA, with SCHEMA's hash
+  local table="$root/protocol/catalogs/$2.c"
+  "$python" -I "$gen" "$1" "$work/$2.c" "$2" > "$work/$2.txt" || { fail "the $2 catalog does not generate"; return; }
+  cmp -s "$work/$2.c" "$table" || fail "protocol/catalogs/$2.c is stale or missing: run tools/catalog/gen.py ${1#"$root/"} protocol/catalogs/$2.c $2"
+  grep -qF "protocol_catalog_$2_locations, 0x$(digest "$1")u};" "$table" 2> /dev/null || fail "protocol/catalogs/$2.c does not carry the hash of its catalog"
+  echo "$2: $(sed 's/^[^:]*: //' "$work/$2.txt")" >> "$work/summary"
+}
+
+: > "$work/summary"
+for schema in "$root"/catalogs/*/catalog.json; do
+  name="$(basename "$(dirname "$schema")")"
+  current "$schema" "$name"
+  grep -qF "&protocol_catalog_$name" "$root/protocol/catalogs/known.c" || fail "protocol/catalogs/known.c does not list protocol_catalog_$name"
+done
+for table in "$root"/protocol/catalogs/*.c; do
+  name="$(basename "$table" .c)"
+  case "$name" in basic | defaults | known) continue ;; esac
+  [ -f "$root/catalogs/$name/catalog.json" ] || fail "protocol/catalogs/$name.c has no catalogs/$name/catalog.json"
+done
+if [ $# = 1 ]; then
+  current "$1/catalogs/basic/v1/catalog.json" basic
+  grep -q '"tabs/\*/child" "\\000"' "$root/protocol/catalogs/basic.c" || fail "Tabs has no Child-typed location tabs/*/child"
+fi
 
 cat > "$work/small.json" <<'JSON'
 {
@@ -75,4 +94,5 @@ if "$python" -I "$gen" "$work/slash.json" "$work/slash.c" 2> /dev/null; then fai
 if "$python" -I "$gen" "$work/missing.json" "$work/missing.c" 2> /dev/null; then fail "a missing schema generated"; fi
 
 [ "$failures" = 0 ] || exit 1
-echo "gen_test: protocol/catalogs/basic.c is current; $(sed 's/^[^:]*: //' "$work/basic.txt")"
+echo "gen_test: the catalog tables are current"
+cat "$work/summary"

@@ -341,6 +341,19 @@ slot is its position in its type's list, a function's slot its position in the c
 the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
 the committed file is stale. The protocol registers the basic catalog by default (`protocol_config_default`, relaxed mode).
 
+The JUI package catalogs have tables too, generated the same way from `catalogs/<name>/catalog.json`: `protocol/catalogs/nav.c`,
+`overlay.c` and `table.c`, each its own library (`//protocol/catalogs:nav`, `:overlay`, `:table`), each with the SHA-256 hash of
+its file (nav `0x765eb70eb1d6c3de`, overlay `0x894573672fc7c500`, table `0x06f812174c9923e0`). They are not defaults: a platform
+links the ones it can render. `//protocol/catalogs:known` (`protocol/catalogs/known.h`) lists every generated table,
+`protocol_catalog_known[]` and `protocol_catalog_known_count` (basic first), and finds one by id, `protocol_catalog_find(catalog_id)`
+(NULL for an id without a table). The web protocol wasm registers every known catalog at `proto_start` ([transport.md](transport.md#web));
+Android registers each catalog the app links (`packages_protocol`), with its table when `protocol_catalog_find` has one and as an
+open catalog (no table: components and functions unchecked) when not. A surface or `@catalogId` naming a catalog that is not
+registered is refused with `CATALOG_NOT_FOUND`. Without an a2ui checkout, `tools/catalog/tests/gen_test.sh` checks every
+`catalogs/*/catalog.json` against its table and `known.c` (the CI `gate` job); with one it checks `basic.c` too (the `conformance` job).
+Table bytes (strings, names, types, properties, functions, locations, as `gen.py` prints them): basic 2,876, nav 1,321, overlay
+1,349, table 917; on wasm32 the libraries own 3,008, 1,420, 1,452 and 1,018 bytes (`catalog_<name>_wasm32` in `budgets.json`).
+
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
 the names, kinds and enum values of that schema as data, not its text.

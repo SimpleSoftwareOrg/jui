@@ -52,7 +52,7 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/json:json", "//records:records"],
+      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/json:json", "//records:records"],
       "ships_dir": "platform/web/protocol",
       "ships_minified": true,
       "budgets": {
@@ -164,6 +164,30 @@
         "gz_bytes": 6144,
         "window_bytes": 2048,
         "window_used_bytes": 2048
+      }
+    },
+    "catalog_nav_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:nav",
+      "ram_from": ["//protocol/catalogs:nav"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
+    "catalog_overlay_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:overlay",
+      "ram_from": ["//protocol/catalogs:overlay"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
+    "catalog_table_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:table",
+      "ram_from": ["//protocol/catalogs:table"],
+      "budgets": {
+        "owned_ram_bytes": 2048
       }
     },
     "arm64_android": {

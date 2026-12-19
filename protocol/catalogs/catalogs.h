@@ -85,6 +85,9 @@ typedef struct {
 } ProtocolCatalog;
 
 extern const ProtocolCatalog protocol_catalog_basic;
+extern const ProtocolCatalog protocol_catalog_nav;
+extern const ProtocolCatalog protocol_catalog_overlay;
+extern const ProtocolCatalog protocol_catalog_table;
 extern const ProtocolCatalog *const protocol_catalog_defaults[];
 extern const uint32_t protocol_catalog_default_count;
 

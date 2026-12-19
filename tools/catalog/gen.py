@@ -1,11 +1,12 @@
 """tools/catalog/gen.py SCHEMA OUT [SYMBOL]: the validation tables of an A2UI catalog's JSON Schema as C data.
 
-Reads the catalog definition SCHEMA (the basic catalog: catalogs/basic/v1/catalog.json of an a2ui checkout) with the standard
-library only and writes OUT (protocol/catalogs/basic.c), const tables of protocol/catalogs/catalogs.h named after SYMBOL (default
-basic): the catalog id and protocol version, the catalog hash (the first 8 bytes, big-endian, of the SHA-256 of SCHEMA's bytes as
-read), each component's properties (name, value kind, enum values, required), whether its schema is closed and checkable, its
-allowedParents and allowedChildren, its Child-typed locations (property-relative pointer patterns, `*` for an array index), and each
-function's arguments, return kind and callers.
+Reads the catalog definition SCHEMA (the basic catalog: catalogs/basic/v1/catalog.json of an a2ui checkout; a JUI package catalog:
+catalogs/<name>/catalog.json) with the standard library only and writes OUT (protocol/catalogs/basic.c,
+protocol/catalogs/<name>.c), const tables of protocol/catalogs/catalogs.h named after SYMBOL (default basic; a package: its name):
+the catalog id and protocol version, the catalog hash (the first 8 bytes, big-endian, of the SHA-256 of SCHEMA's bytes as read),
+each component's properties (name, value kind, enum values, required), whether its schema is closed and checkable, its
+allowedParents and allowedChildren, its Child-typed locations (property-relative pointer patterns, `*` for an array index), and
+each function's arguments, return kind and callers.
 conformance/tools/gen_cases.py imports this file to write the tables of the suites' own catalogs the same way.
 Run with python3 -I. Exit 0: OUT written.
 """

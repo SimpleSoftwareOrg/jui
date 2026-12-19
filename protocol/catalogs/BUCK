@@ -6,3 +6,18 @@ c_library(
     headers = ["catalogs.h"],
     visibility = ["PUBLIC"],
 )
+
+c_library(name = "nav", srcs = ["nav.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
+
+c_library(name = "overlay", srcs = ["overlay.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
+
+c_library(name = "table", srcs = ["table.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
+
+c_library(
+    name = "known",
+    srcs = ["known.c"],
+    headers = ["known.h"],
+    deps = [":nav", ":overlay", ":table"],
+    exported_deps = [":catalogs"],
+    visibility = ["PUBLIC"],
+)

@@ -4,7 +4,7 @@ c_library(
     name = "glue",
     srcs = ["src/glue.c"],
     headers = ["glue.h"],
-    deps = ["//protocol:protocol"],
+    deps = ["//protocol:protocol", "//protocol/catalogs:known"],
     visibility = ["PUBLIC"],
 )
 

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "core/engine/engine.h"
+#include "protocol/catalogs/known.h"
 
 static const char refusal_text[] = "Catalog not linked into this app: ";
 
@@ -33,17 +34,8 @@ static bool add_names(const PackagesEntry *entry, PackagesProtocol *out, uint32_
     return true;
 }
 
-static const ProtocolCatalog *generated(const char *catalog_id) {
-    for (uint32_t i = 0; i < protocol_catalog_default_count; i++) {
-        if (strcmp(protocol_catalog_defaults[i]->catalog_id, catalog_id) == 0) {
-            return protocol_catalog_defaults[i];
-        }
-    }
-    return NULL;
-}
-
 static const ProtocolCatalog *link_catalog(const PackagesEntry *entry, ProtocolCatalog *open) {
-    const ProtocolCatalog *known = generated(entry->catalog_id);
+    const ProtocolCatalog *known = protocol_catalog_find(entry->catalog_id);
     ProtocolCatalog catalog = {0};
     catalog.catalog_id = entry->catalog_id;
     catalog.version = "1.0";
