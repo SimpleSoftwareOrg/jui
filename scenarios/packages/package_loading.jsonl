@@ -1,0 +1,10 @@
+{"scenario": {"title": "A package that arrives late (#116): until it binds, its component is a placeholder one control high across the parent's width, announced busy, with no focus stop and its children hidden; the frame after the package binds draws the real component and clears busy", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "packages": "late"}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "sales", "after"]}, {"id": "title", "component": "Text", "text": "Today"}, {"id": "sales", "component": "Kpi", "label": "Sales", "value": 1234567, "decimals": 2, "delta": 125, "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1"}, {"id": "after", "component": "Button", "child": "after_label", "action": {"event": {"name": "next"}}}, {"id": "after_label", "component": "Text", "text": "Next"}]}}
+{"expect": {"golden": "loading", "a11y": {"sales": {"role": "group", "flags": {"busy": true}}}}}
+{"frame": 100}
+{"expect": {"a11y": {"sales": {"role": "group", "flags": {"busy": true}}}}}
+{"packages": "load"}
+{"frame": 200}
+{"expect": {"golden": "bound"}}

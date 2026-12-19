@@ -109,6 +109,11 @@ bool jui_replay_note_frame(JuiReplay *replay, const JuiReplayFrame *frame) {
     return append(replay, jui_replay_frame, frame, sizeof *frame);
 }
 
+bool jui_replay_note_packages(JuiReplay *replay, uint32_t bound) {
+    JuiReplayPackages packages = {bound, 0};
+    return append(replay, jui_replay_package, &packages, sizeof packages);
+}
+
 uint32_t jui_replay_export(const JuiReplay *replay, uint8_t *out, uint32_t capacity) {
     uint32_t total = sizeof replay->header + replay->used;
     if (capacity < total) {

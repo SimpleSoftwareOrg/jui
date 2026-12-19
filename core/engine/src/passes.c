@@ -31,6 +31,13 @@ static bool hidden_now(JuiFrame *frame, uint32_t node) {
     return jui_frame_hidden(frame, node);
 }
 
+static void hide_unbound(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    for (uint32_t i = 0; i < frame->count[node] && parts_unbound(engine, node); i++) {
+        jui_frame_hide(frame, frame->first[node] + i);
+    }
+}
+
 static void constrain_pass(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
     for (uint32_t node = 0; node < frame->nodes; node++) {
@@ -38,6 +45,7 @@ static void constrain_pass(JuiEngine *engine) {
         frame->current = node;
         if (!hidden_now(frame, node)) {
             parts_constrain(engine, node, frame->max[node]);
+            hide_unbound(engine, node);
         }
     }
 }
@@ -85,6 +93,8 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     jui_frame_selection_item(engine, node);
     if (!parts_paint(engine, node, frame->point[node], frame->size[node])) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
+        sdk_a11y(node, sdk_role_group, sdk_slot_count);
+        sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
     }
     after_paint(engine, node);
 }

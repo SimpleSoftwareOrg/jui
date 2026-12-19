@@ -104,8 +104,11 @@ static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
     }
     if (tag == step_options) {
         run_options = read_word(payload.bytes);
-        bool sparse = (run_options & option_checks_only) != 0;
-        session_options((run_options & option_check_mask) | (sparse ? invariant_sparse : 0));
+        session_options(run_options);
+        return true;
+    }
+    if (tag == step_packages) {
+        session_packages();
         return true;
     }
     if (tag == step_tap) {

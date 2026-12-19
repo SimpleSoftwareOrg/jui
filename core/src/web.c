@@ -284,7 +284,10 @@ uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
     const SdkPackage *package = 0;
     uintptr_t value = descriptor;
     memcpy(&package, &value, sizeof package);
-    return placed(window, package) ? jui_engine_register(&engine, package) : jui_package_bounds;
+    uint32_t status = placed(window, package) ? jui_engine_register(&engine, package) : jui_package_bounds;
+    bool noted = status != jui_package_ok || jui_snapshot_note_packages(&engine, &replay);
+    (void)noted;
+    return status;
 }
 
 uint32_t jui_web_digest(uint32_t part) {

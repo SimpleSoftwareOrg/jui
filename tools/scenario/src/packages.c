@@ -36,10 +36,20 @@ static const SdkPackage *native_package(JuiBytes name) {
     return 0;
 }
 
-void packages_load(JuiEngine *engine) {
+uint32_t packages_load(JuiEngine *engine) {
     JuiBytes name = {0, 0};
+    uint32_t loaded = 0;
     for (uint32_t slot = jui_engine_wanted_catalog(engine, &name); slot != RECORDS_NONE; slot = jui_engine_wanted_catalog(engine, &name)) {
         const SdkPackage *package = native_package(name);
+        loaded += package != 0 && jui_engine_register(engine, package) == jui_package_ok ? 1 : 0;
+    }
+    return loaded;
+}
+
+void packages_bind(JuiEngine *engine, uint32_t bound) {
+    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
+        JuiBytes name = {engine->catalog_name[slot], engine->catalog_name_length[slot]};
+        const SdkPackage *package = (bound >> slot & 1) != 0 && engine->packages[slot] == 0 ? native_package(name) : 0;
         JuiPackageStatus status = package != 0 ? jui_engine_register(engine, package) : jui_package_ok;
         (void)status;
     }
