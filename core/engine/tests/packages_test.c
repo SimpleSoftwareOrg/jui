@@ -87,6 +87,8 @@ static const SdkPackage wrong_catalog = {.abi_hash = sdk_abi_hash, .catalog_hash
 static const SdkPackage empty = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .component_count = 0, .components = chart_components};
 static const SdkPackage unnamed = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .component_count = 1, .components = chart_components,
                                    .function_count = 1, .functions = nameless, .text_count = text_count, .texts = chart_texts};
+static const SdkPackage functions_only = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .function_count = 2, .functions = chart_functions,
+                                         .text_count = text_count, .texts = chart_texts};
 static const char chart_id[] = "https://example.org/chart.json";
 
 static void screen(void) {
@@ -225,6 +227,13 @@ static void package_functions_write_the_data_model(ctest_t *test) {
     CHECK(test, data_is("/nav/route", "/home"));
 }
 
+static void a_package_may_bring_only_functions(ctest_t *test) {
+    call_screen();
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &functions_only), jui_package_ok);
+    press_button(slot_one);
+    CHECK(test, data_is("/nav/route", "/orders"));
+}
+
 static void calls_without_a_package_send_nothing(ctest_t *test) {
     call_screen();
     press_button(slot_one);
@@ -269,6 +278,7 @@ static void a_node_writes_into_its_owners_binding(ctest_t *test) {
 
 CTEST_SUITE("packages",
             { "a_node_writes_into_its_owners_binding", a_node_writes_into_its_owners_binding },
+            { "a_package_may_bring_only_functions", a_package_may_bring_only_functions },
             { "package_functions_write_the_data_model", package_functions_write_the_data_model },
             { "calls_without_a_package_send_nothing", calls_without_a_package_send_nothing },
             { "packages_constrain_hide_and_take_events", packages_constrain_hide_and_take_events },

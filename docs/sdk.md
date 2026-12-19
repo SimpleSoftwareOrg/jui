@@ -108,6 +108,9 @@ typedef struct {
 Write descriptors with designated initializers (`{.abi_hash = sdk_abi_hash, .components = ...}`): fields appended later then stay zero
 instead of failing `-Wmissing-field-initializers`.
 
+A package brings components, functions or both: one with no components (`component_count` 0) is accepted when it has functions
+(a functions-only catalog such as `edit`); one with neither is refused (`jui_package_shape`).
+
 A frame runs three passes over the layout tree, level by level, with no recursion:
 
 1. `constrain(node, max)`, parents first: give each child its largest size with `sdk_constrain`. A null `constrain` passes `max`
