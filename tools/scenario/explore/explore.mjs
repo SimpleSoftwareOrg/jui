@@ -7,8 +7,9 @@ import { loadTable } from '../js/records.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { screens } from '../../../demo/agent/agent.mjs';
 import { Clock, generate, generatorVersion, seeded, stateOf } from './generate.mjs';
-import { matrixIds, play } from './play.mjs';
+import { matrixIds, play, runOf } from './play.mjs';
 import { shrink } from './shrink.mjs';
+import { Stepper } from './stepper.mjs';
 
 const usage = 'usage: explore.mjs --start gallery|till|rows|SCENARIO.jsonl [--seed N] [--steps N | --seconds N] [--matrix ENTRY] '
   + '[--viewport WIDTHxHEIGHT] [--scale N] [--text-scale 100|150|200] [--pointer mouse|touch] [--out DIR] [--trace FILE] [--episode N] [--shrink-runs N]';
@@ -86,9 +87,21 @@ function save(context, options, header, finding, lines) {
   return path;
 }
 
+async function step(context, stepper, lines) {
+  try {
+    const { result, findings } = await stepper.advance(lines);
+    return runOf(context.table, { status: 0, stderr: '', results: [result], findings, names: stepper.names, messages: stepper.messages });
+  } catch (error) {
+    const closed = await stepper.close();
+    return { status: closed.status || 1, stderr: closed.stderr || error.message, results: [], findings: [] };
+  }
+}
+
 class Explorer {
   constructor(context, options) {
     Object.assign(this, { context, options, random: seeded(options.seed), coverage: new Map(), seen: new Set(), reported: new Set(), found: [], steps: 0 });
+    this.stepping = { ...context, out: `${context.out}-step` };
+    this.stepper = null;
     const start = opening(options);
     Object.assign(this, start);
     this.started = Date.now();
@@ -105,11 +118,17 @@ class Explorer {
     return !this.background.has(signature(finding)) && !this.reported.has(signature(finding));
   }
 
-  episode() {
+  async resume(lines) {
+    await this.stepper?.close();
+    this.stepper = new Stepper(this.stepping);
+    return step(this.context, this.stepper, [{ scenario: this.header }, ...lines]);
+  }
+
+  async episode() {
     let lines = [...this.lines];
     const clock = new Clock(Math.max(...lines.map((line) => line.time ?? 0)));
     const variant = { ...this.variant };
-    let run = play(this.context, [{ scenario: this.header }, ...lines]);
+    let run = await this.resume(lines);
     for (let count = 0; count < this.options.episode && !this.spent(); count += 1) {
       const last = run.results.at(-1);
       const sent = run.actions(last);
@@ -117,7 +136,7 @@ class Explorer {
       const action = generate(this.random, clock, stateOf(last, run.types, run.names), variant, this.coverage);
       if (this.options.trace) appendFileSync(this.options.trace, `${JSON.stringify(action.lines)}\n`);
       const next = [...lines, ...answer, ...action.lines, { expect: {} }];
-      const tried = play(this.context, [{ scenario: this.header }, ...next]);
+      const tried = await step(this.context, this.stepper, [{ scenario: this.header }, ...next]);
       this.steps += 1;
       if (tried.status !== 0) return this.report({ rule: 'runner_stopped', component: null, type: null, stderr: tried.stderr }, next);
       const finding = tried.findings.find((each) => this.fresh(each));
@@ -126,11 +145,14 @@ class Explorer {
       const novel = !this.seen.has(mark);
       this.seen.add(mark);
       if (novel || this.random() < keepDull) [lines, run] = [next, tried];
+      else run = await this.resume(lines);
     }
     return null;
   }
 
-  report(finding, lines) {
+  async report(finding, lines) {
+    await this.stepper?.close();
+    this.stepper = null;
     const matches = (run) => {
       if (finding.rule === 'runner_stopped') return run.status !== 0 && run.stderr.split('\n')[0] === finding.stderr.split('\n')[0];
       return run.findings.some((each) => signature(each) === signature(finding));
@@ -150,8 +172,9 @@ class Explorer {
     return finding;
   }
 
-  run() {
-    while (!this.spent()) this.episode();
+  async run() {
+    while (!this.spent()) await this.episode();
+    await this.stepper?.close();
     return this;
   }
 }
@@ -168,7 +191,7 @@ function coverageReport(coverage) {
   return [...types.entries()].sort(([one], [two]) => one.localeCompare(two)).map(([type, entry]) => `${type}: ${entry.actions} actions, ${entry.pairs.size} (state, action) pairs`);
 }
 
-function main() {
+async function main() {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
   const options = argumentsOf(process.argv.slice(2));
   options.out ??= join(root, 'scenarios/found');
@@ -176,7 +199,7 @@ function main() {
   if (!runner) throw new Error('RUNNER: the scenario runner binary (tools/scenario/run.sh builds it)');
   const work = process.env.OUT ?? join(root, 'buck-out/explore');
   const context = { table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) }, runner, ids: matrixIds(root, options.matrix), out: work };
-  const explorer = new Explorer(context, options).run();
+  const explorer = await new Explorer(context, options).run();
   const lines = coverageReport(explorer.coverage);
   mkdirSync(work, { recursive: true });
   writeFileSync(join(work, 'coverage.txt'), `${lines.join('\n')}\n`);
@@ -185,12 +208,10 @@ function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (error) {
+  main().catch((error) => {
     console.error(`explore: ${error.message}`);
     process.exit(2);
-  }
+  });
 }
 
 export { Explorer, opening };

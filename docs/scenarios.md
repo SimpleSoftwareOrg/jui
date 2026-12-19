@@ -370,9 +370,13 @@ it writes the facts on stdout, then `checked N`:
 
 Images and `replay.log` still go to OUT, and the replay is verified when stdin ends. `tools/scenario/explore/stepper.mjs` drives it:
 `advance(lines)` takes the scenario so far, ending in an `expect` line, sends only the steps after the last check it sent, and returns
-that check's facts. One process can then play a whole exploration, and a choice can read the state the last input left (#279, shared
-with the LLM agent of #280); the batch explorer instead replays each prefix. `tests/step_test.mjs` checks that stepping gives every
-check and finding of batch mode.
+the last check's facts with the findings of every frame since the last advance. One process can then play a whole exploration, and a
+choice can read the state the last input left (#279, shared with the LLM agent of #280).
+
+The explorer steps: each step is one `advance` on the episode's runner. A step it drops (a dull frame) cannot be taken back, so the
+explorer starts a new runner on the kept lines in one `advance`. Shrinking still replays in batch mode. The same seed takes the same
+steps as the batch explorer did, three to six times faster (150 steps on the gallery: 7.6 s down to 1.3 s). `tests/step_test.mjs`
+checks that stepping gives every check and finding of batch mode, one check at a time and all in one advance.
 
 ## The demo agent
 

@@ -42,14 +42,18 @@ export function play(context, lines) {
     const file = join(context.out, `check-${index}.txt`);
     return existsSync(file) ? parseResult(readFileSync(file, 'utf8')) : null;
   });
+  return runOf(context.table, { status: run.status, stderr: run.stderr.trim(), results, findings: readFindings(context.out), names: compiled.names, messages });
+}
+
+export function runOf(table, { status, stderr, results, findings, names, messages }) {
   const types = componentTypes(messages);
-  const findings = readFindings(context.out).map((finding) => {
-    const component = compiled.names.components[finding.slot]?.componentId ?? null;
+  const typed = findings.map((finding) => {
+    const component = names.components[finding.slot]?.componentId ?? null;
     return { ...finding, component, type: types.get(component) ?? null };
   });
   const actions = (result) => (result?.actions ?? []).map((bytes) => {
-    const { name, surfaceId, sourceComponentId, context: given } = actionMessage(context.table, compiled.names, bytes).action;
+    const { name, surfaceId, sourceComponentId, context: given } = actionMessage(table, names, bytes).action;
     return { name, surfaceId, sourceComponentId, context: given };
   });
-  return { status: run.status, stderr: run.stderr.trim(), results, findings, names: compiled.names, types, actions };
+  return { status, stderr, results, findings: typed, names, types, actions };
 }
