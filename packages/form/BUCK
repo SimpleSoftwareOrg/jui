@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "form",
+    srcs = [
+        "src/date.c",
+        "src/dates.c",
+        "src/field.c",
+        "src/layout.c",
+        "src/money.c",
+        "src/package.c",
+        "src/sdk_next.c",
+        "src/select.c",
+    ],
+    headers = ["form.h"],
+    deps = ["//core/frame:frame"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "form_test",
+    srcs = ["tests/form_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

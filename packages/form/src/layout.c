@@ -1,0 +1,85 @@
+#include "parts.h"
+
+enum {
+    default_label = 120,
+    mark_parts = 2
+};
+
+static uint32_t label_width(SdkNode node) {
+    if (sdk_number(node, form_form_layout) != form_form_layout_horizontal && sdk_number(node, form_form_layout) != 0) {
+        return 0;
+    }
+    int32_t width = sdk_number(node, form_form_label_width);
+    return width > 0 ? (uint32_t)width : default_label;
+}
+
+static uint32_t under(SdkNode item) {
+    bool hint = sdk_text_length(item, form_form_item_error) > 0 || sdk_text_length(item, form_form_item_help) > 0;
+    return hint ? sdk_token(sdk_token_line_height_caption) : 0;
+}
+
+static uint32_t above(SdkNode node) {
+    return label_width(node) == 0 ? sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap) : 0;
+}
+
+static uint32_t item_height(SdkNode node, SdkNode item) {
+    uint32_t field = sdk_child_count(item) > 0 ? sdk_height(sdk_child_size(sdk_child(item, 0))) : 0;
+    return above(node) + form_more(field, sdk_token(sdk_token_line_height_body)) + under(item) + sdk_token(sdk_token_padding);
+}
+
+SdkSize form_layout_measure(SdkNode node, SdkSize max) {
+    uint32_t height = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        height += item_height(node, sdk_child(node, i));
+    }
+    return sdk_size(form_fill(max, label_width(node) + form_field_width), height);
+}
+
+static void paint_label(SdkNode item, SdkPoint point) {
+    uint32_t dot = sdk_token(sdk_token_font_size_caption) / mark_parts;
+    uint32_t shift = 0;
+    if (sdk_number(item, form_form_item_required) != 0) {
+        uint32_t middle = form_centered(sdk_token(sdk_token_line_height_caption), dot);
+        sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + middle), sdk_size(dot, dot), sdk_box_button_primary);
+        shift = dot * form_halves;
+    }
+    sdk_text_draw(item, form_form_item_label, sdk_point(sdk_left(point) + shift, sdk_top(point)), sdk_style_caption);
+}
+
+static void paint_item(SdkNode node, SdkNode item, SdkPoint point, SdkSize size) {
+    uint32_t label = label_width(node);
+    uint32_t top = sdk_top(point) + above(node);
+    uint32_t field = 0;
+    sdk_place(item, point, size);
+    paint_label(item, point);
+    if (sdk_child_count(item) > 0) {
+        SdkNode child = sdk_child(item, 0);
+        field = sdk_height(sdk_child_size(child));
+        sdk_place(child, sdk_point(sdk_left(point) + label, top), sdk_size(sdk_width(size) > label ? sdk_width(size) - label : 0, field));
+    }
+    bool failed = sdk_text_length(item, form_form_item_error) > 0;
+    SdkPoint hint = sdk_point(sdk_left(point) + label, top + form_more(field, sdk_token(sdk_token_line_height_body)));
+    sdk_text_draw(item, failed ? form_form_item_error : form_form_item_help, hint, failed ? sdk_style_strong : sdk_style_caption);
+}
+
+void form_layout_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t top = sdk_top(point);
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode item = sdk_child(node, i);
+        uint32_t height = item_height(node, item);
+        paint_item(node, item, sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), height));
+        top += height;
+    }
+    sdk_a11y(node, sdk_role_group, sdk_slot_count);
+}
+
+SdkSize form_item_measure(SdkNode node, SdkSize max) {
+    (void)max;
+    return sdk_child_count(node) > 0 ? sdk_child_size(sdk_child(node, 0)) : 0;
+}
+
+void form_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    (void)point;
+    (void)size;
+    sdk_a11y(node, sdk_role_group, form_form_item_label);
+}

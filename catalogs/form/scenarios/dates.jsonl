@@ -1,0 +1,12 @@
+{"scenario": {"title": "Calendar and DateRangePicker: a month grid that starts on Monday, keys move the day, Enter and taps choose it"}}
+{"viewport": [360, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-19", "from": "2026-12-24", "to": "2026-12-27"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["stay", "day"]}, {"id": "stay", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}}, {"id": "day", "component": "Calendar", "value": {"@path": "/day"}, "marked": ["2026-12-24", "2026-12-31"], "action": {"event": {"name": "day", "context": {"day": {"@path": "/day"}}}}}]}}
+{"expect": {"golden": "december"}}
+{"tap": "day"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"expect": {"data": {"/day": "2026-12-20"}, "actions": [{"name": "day", "context": {"day": "2026-12-20"}}]}}

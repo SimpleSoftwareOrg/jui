@@ -9,6 +9,7 @@ package_release(
         "//catalogs/nav:wasm",
         "//catalogs/overlay:wasm",
         "//catalogs/table:wasm",
+        "//catalogs/form:wasm",
     ],
     visibility = ["PUBLIC"],
 )

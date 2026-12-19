@@ -48,14 +48,15 @@ from the core's.
 
 | window | slot | memory | bytes | table | stack |
 |---|---|---|---|---|---|
-| core | - | 1024..1036288 | 1035264 | 1..257 | 32768 |
-| nav | 0 | 1036288..1040384 | 4096 | 257..289 | 1024 |
-| overlay | 1 | 1040384..1044480 | 4096 | 289..321 | 1024 |
-| table | 2 | 1044480..1048576 | 4096 | 321..353 | 1024 |
-| total | | 0..1048576 | 1048576 of 1048576 | 353 slots | |
+| core | - | 1024..1032192 | 1031168 | 1..257 | 32768 |
+| nav | 0 | 1032192..1036288 | 4096 | 257..289 | 1024 |
+| overlay | 1 | 1036288..1040384 | 4096 | 289..321 | 1024 |
+| table | 2 | 1040384..1044480 | 4096 | 321..353 | 1024 |
+| form | 3 | 1044480..1048576 | 4096 | 353..385 | 1024 |
+| total | | 0..1048576 | 1048576 of 1048576 | 385 slots | |
 
 The plan's window estimates (nav 16 KiB, overlay 32, table 64, form 32, display 32, pos 16: 192 KiB) do not fit beside the core in
-1 MiB. Measured, a package is code plus about 150 bytes of constants: nav, overlay and table each use 1.2 KiB of their window (a 1 KiB
+1 MiB. Measured, a package is code plus about 150 bytes of constants: nav, overlay, table and form each use 1.2 KiB of their window (a 1 KiB
 stack and the data), so every package window is 4 KiB. Six of them take 24 KiB and leave the core 1,022,976 bytes: 990,208 after its
 32 KiB stack, against 987,651 bytes it owns on wasm32 today (2,557 to spare). A package that grows past its window fails its link; widening a window takes the bytes from the core's row.
 
@@ -103,6 +104,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 | nav | 1,632 | 12,288 | 1,152 | 4,096 |
 | overlay | 2,183 | 14,336 | 1,184 | 4,096 |
 | table | 2,686 | 49,152 | 1,152 | 4,096 |
+| form | 3,623 | 24,576 | 1,216 | 4,096 |
 
 ## Not done yet
 

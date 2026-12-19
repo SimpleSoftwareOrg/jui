@@ -1,0 +1,11 @@
+{"scenario": {"title": "MoneyInput and Form: digits fill minor units, Backspace removes one, labels beside fields, required marks and messages"}}
+{"viewport": [480, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"amount": 0, "note": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Form", "children": ["amount_item", "note_item"]}, {"id": "amount_item", "component": "FormItem", "label": "Amount", "required": true, "help": "In euro", "child": "amount"}, {"id": "amount", "component": "MoneyInput", "value": {"@path": "/amount"}, "currency": "EUR", "locale": "bg-BG"}, {"id": "note_item", "component": "FormItem", "label": "Note", "error": "Too long", "child": "note"}, {"id": "note", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "", "value": {"@path": "/note"}}]}}
+{"expect": {"golden": "empty"}}
+{"tap": "amount"}
+{"type": "12345"}
+{"expect": {"golden": "typed", "data": {"/amount": 12345}}}
+{"key": "Backspace"}
+{"expect": {"data": {"/amount": 1234}}}
