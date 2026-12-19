@@ -104,7 +104,7 @@ void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t above = label_height(node);
     SdkPoint row = sdk_point(sdk_left(point), sdk_top(point) + above);
     if (above > 0) {
-        sdk_text_draw(node, jui_basic_slider_label, point, sdk_style_caption);
+        sdk_text_draw(node, jui_basic_slider_label, point, sdk_style_caption | sdk_text_one_line);
     }
     paint_track(node, row, sdk_width(size));
     sdk_focus(node, row, sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)));

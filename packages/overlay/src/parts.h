@@ -11,6 +11,7 @@ enum {
     overlay_dialog_width = 480,
     overlay_sheet_width = 360,
     overlay_menu_width = 200,
+    overlay_touch_target = 44,
     overlay_toast_width = 344,
     overlay_icon_count = 59,
     overlay_icon_check = 8,
