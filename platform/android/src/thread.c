@@ -17,6 +17,7 @@ struct shared_state {
     uint32_t taken;
     uint32_t handled;
     uint32_t density;
+    uint32_t device;
     uint32_t edits;
     struct android_content content;
     bool running;
@@ -96,9 +97,10 @@ void android_thread_wait(void) {
     unlock();
 }
 
-void android_thread_set_density(uint32_t density) {
+void android_thread_set_screen(uint32_t density, uint32_t device) {
     lock();
     shared.density = density;
+    shared.device = device;
     unlock();
 }
 
@@ -194,7 +196,7 @@ static struct android_content content_area(void) {
 static void write_viewport(void) {
     lock();
     struct android_content area = content_area();
-    struct input_viewport viewport = {android_now_micros(), area.right - area.left, area.bottom - area.top, shared.density};
+    struct input_viewport viewport = {android_now_micros(), area.right - area.left, area.bottom - area.top, shared.density, shared.device};
     worker.origin = (struct android_origin){area.left, area.top};
     shared.viewport_due = false;
     if (!input_write_viewport(&shared.inbox, &viewport)) {

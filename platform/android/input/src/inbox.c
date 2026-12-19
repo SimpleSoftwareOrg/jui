@@ -91,6 +91,7 @@ bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport
     record->width = viewport->width;
     record->height = viewport->height;
     record->scale = density * scale_unit / density_baseline;
+    record->device = viewport->device;
     return finish(inbox);
 }
 

@@ -88,6 +88,8 @@ enum {
     records_scroll_android = 0,
     records_scroll_ios = 1,
     records_scroll_desktop = 2,
+    records_device_other = 0,
+    records_device_phone = 1,
     records_a11y_focus = 1,
     records_a11y_activate = 2,
     records_a11y_set_value = 3,
@@ -343,7 +345,7 @@ typedef struct {
     uint32_t width;
     uint32_t height;
     uint32_t scale;
-    uint32_t reserved;
+    uint32_t device;
 } RecordsViewport;
 
 typedef struct {

@@ -72,8 +72,13 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_color_scrollbar_track] = {source_colour, JUI_THEME_COLOUR_SCROLLBAR_TRACK},
 };
 
+enum {
+    phone_hit_floor = 44
+};
+
 static jui_theme_mode selected;
 static bool chosen;
+static bool phone;
 
 static jui_theme_request current = {JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE, 0, 0, JUI_THEME_SCALE_PERCENT_MIN};
 
@@ -135,7 +140,13 @@ uint32_t jui_host_token(uint32_t token) {
     }
     uint32_t metric = metric_of(mode, source.slot);
     uint32_t line = source.kind == source_inset ? metric_of(mode, JUI_THEME_METRIC_LINE_WIDTH) : 0;
-    return metric > line ? metric - line : 0;
+    uint32_t value = metric > line ? metric - line : 0;
+    bool floored = phone && token == sdk_token_control_height && value < phone_hit_floor;
+    return floored ? phone_hit_floor : value;
+}
+
+void jui_host_phone(bool on_phone) {
+    phone = on_phone;
 }
 
 uint32_t jui_host_theme_id(void) {

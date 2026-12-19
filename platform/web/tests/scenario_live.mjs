@@ -58,6 +58,7 @@ const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
 const pointerPhase = { cancel: 4 };
 const keyDown = 1;
 const touch = process.env.LIVE_TOUCH === '1';
+const desktopScreen = [1280, 800];
 const slack = 1;
 const numberEdit = 8;
 const maskedEdit = 1;
@@ -235,7 +236,8 @@ class Live {
 
   async viewport([width, height, scale = 1]) {
     this.scale = scale;
-    await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: touch });
+    const screen = this.phone ? { screenWidth: width, screenHeight: height } : { screenWidth: Math.max(width, desktopScreen[0]), screenHeight: Math.max(height, desktopScreen[1]) };
+    await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: touch, ...screen });
     if (touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await sleep(200);
   }
@@ -448,6 +450,7 @@ async function runOne(session, server, path) {
   const native = nativeRun(name, path);
   const steps = planOf(name, path);
   const live = new Live(session, native);
+  live.phone = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario?.device === 'phone';
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/${name}/plan.json` });
   await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
