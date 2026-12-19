@@ -1,0 +1,77 @@
+# Windowed lists
+
+*Ticket #15 (0.1 scope), lead decision on #15 · later: the table catalog (#49, #55)*
+
+A List of 100,000 items must not make 100,000 data-model nodes: the data model has 2,048 nodes in all
+([limits.md](limits.md)). JUI keeps both sides small. The renderer lays out and draws only the items in view (the List window), and the
+agent sends only the items near the view, into a sparse array whose length is declared up front. The renderer tells the agent what it
+shows through an action of the JUI extension `jui.window`.
+
+## The data model: a sparse array with a declared length
+
+Arrays in the data model are sparse already: a node exists only for an index that was written, and the array's length is one past the
+highest index written. A **declared length** fixes the length without any item:
+
+| Record | Means |
+|---|---|
+| `data_write` with `value = array` and `number = N` (N > 0) | the array at `path` is replaced by an empty array of length N; its old items are freed |
+| `data_write` at `path/i/...` | item `i` as usual; `i` may go up to N − 1 (an array without a declared length stops at index 10,000) |
+
+So a window is "declare the length, then write the items": the declaration frees the previous window, and the data model holds one
+window at a time whatever N is. N is capped at `jui_data_length_cap` (16,777,216). A plain `data_write` of an array (number 0) is the
+empty array it always was, so nothing changes for agents that do not use the extension. Reading an index with no item gives an absent
+value: a template item bound to it renders with empty bindings.
+
+**A2UI form** (`jui.window` extension; the protocol binary turns it into the records above, the scenario compiler already does):
+
+```json
+{"version": "1.0", "updateDataModel": {"surfaceId": "rows", "path": "/rows", "value": [{"name": "Row 75"}, "..."],
+ "juiWindow": {"offset": 74, "length": 100000}}}
+```
+
+`value` holds the items from `offset` on. An agent sends `juiWindow` only to a renderer that lists `jui.window` among its extensions.
+
+## The renderer: what is laid out
+
+The List builds frame nodes only for the items from its scroll position on, at most `jui_list_window` (48) per List, whether the item
+exists or not (`core/engine/src/build.c`). Layout, paint, hit testing and accessibility see those nodes only, so the cost of a frame does
+not depend on the array's length.
+
+## The action: `jui.visibleRange`
+
+After each frame the core looks at every templated List bound to an array with a declared length. If an item in view has no data (a
+hole), and the range in view differs from the one it last reported for that List, it sends an ordinary A2UI action from the List:
+
+```json
+{"version": "1.0", "action": {"name": "jui.visibleRange", "surfaceId": "rows", "sourceComponentId": "list",
+ "timestamp": "...", "context": {"path": "/rows", "first": 100, "count": 13, "length": 100000}}}
+```
+
+- `path` is the template's path as the agent wrote it; `first` is the first index in view, `count` how many items are in view (by
+  their laid-out rectangles against the List's), `length` the declared length.
+- Only a hole in view sends it, so an agent that answers with some overscan (the demo agent sends two screens either side) hears from
+  the renderer once per window, not once per scrolled pixel. The same range is never sent twice in a row for one List, so an agent that
+  does not answer is not asked again until the view moves.
+- The action is a plain action record (`records/` kind `action`); its payload is a constant program `{name, context}` written by the core
+  (`core/engine/src/window.c`). No new record kind is needed. The last reported range per List is kept for `jui_window_cap` (8) Lists.
+
+The agent answers with a window around `first` (declared length plus items). Until the answer arrives the holes render empty; when it
+arrives the next frame draws the items.
+
+## The demo agent and the scenario
+
+`demo/agent/rows.mjs` is a screen of 100,000 rows: its first messages declare the length and send rows 0–49; on `jui.visibleRange` it
+sends `count × 5` rows starting `2 × count` before `first`. `scenarios/demo/rows.jsonl` scrolls past the first window, checks the action,
+lets the agent answer, and checks the data model holds the new window only. `core/engine/tests/window_test.c` scrolls to row 99,000 and
+checks that the data model's node count and the frame's node count are the same as at the top.
+
+## For the protocol lane
+
+- Turn `juiWindow` on `updateDataModel` into one `data_write {value: array, number: length}` at `path`, then the items at
+  `path/offset + i` as usual; advertise the extension as `jui.window` in the client capabilities.
+- Actions named `jui.*` are actions of JUI extensions; they go out to the agent like any other action.
+
+## Later (table catalog, #49 / #55)
+
+Row heights other than the template's measured extent, scroll extents over the whole declared length (the scrollbar of #129), keyboard
+paging across holes, and prefetch hints in the action (direction, velocity) belong to the table work.

@@ -70,21 +70,25 @@ bool path_is_key(JuiBytes segment, JuiBytes key) {
     return offset == segment.length && position == key.length;
 }
 
-bool path_index(JuiBytes segment, uint32_t *index) {
+bool path_index_below(JuiBytes segment, uint32_t *index, uint32_t limit) {
     if (segment.length == 0 || (segment.bytes[0] == '0' && segment.length > 1)) {
         return false;
     }
     uint32_t value = 0;
     for (uint32_t i = 0; i < segment.length; i++) {
         uint8_t byte = segment.bytes[i];
-        if (byte < '0' || byte > '9' || value > jui_data_index_limit) {
+        if (byte < '0' || byte > '9' || value > limit) {
             return false;
         }
         uint32_t digit = byte;
         value = value * jui_number_base + digit - digit_zero;
     }
     *index = value;
-    return value <= jui_data_index_limit;
+    return value <= limit;
+}
+
+bool path_index(JuiBytes segment, uint32_t *index) {
+    return path_index_below(segment, index, jui_data_index_limit);
 }
 
 static bool equals_word(JuiBytes segment, const char *word, uint32_t length) {
