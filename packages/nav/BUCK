@@ -6,6 +6,7 @@ c_library(
         "src/chrome.c",
         "src/host.c",
         "src/package.c",
+        "src/routes.c",
         "src/trail.c",
     ],
     headers = ["nav.h"],

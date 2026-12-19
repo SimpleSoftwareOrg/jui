@@ -21,7 +21,7 @@ A deep link is an agent message that writes `/nav/route` (and, if wanted, `/nav/
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
 | `NavHost` | `route`, `routes`, `stack` | one page per route | shows the child whose entry in `routes` equals `route` (the first for an unknown route); the others are not laid out |
-| `NavItem` | `label`, `icon`, `route`, `badge`, `action` | — | a destination: icon over label; selected while the enclosing bar, rail or drawer has its route; a press runs `action`, or `navigate` with its route |
+| `NavItem` | `label`, `icon`, `route`, `badge`, `action` | — | a destination: icon over label; current while the enclosing bar, rail or drawer has its route; a tap, Enter or Space navigates to its route (unless it is already current) and sends `action` if it has one |
 | `NavBar` | `route` | NavItems | bottom bar of touch layouts, items spread evenly |
 | `NavigationRail` | `route` | NavItems | a narrow column of items (80 px) |
 | `Drawer` | `route`, `variant`, `open` | NavItems, Text, Divider | a 256 px column; `modal` shows only while `open` and writes false when it closes |
@@ -53,7 +53,9 @@ The package builds for the web and natively, registers with the core, and runs i
 - `NavHost` lays out the page whose `routes` entry equals `route` (`sdk_text_hash`) and leaves the others out (`sdk_hide`);
 - `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (selection box, `aria-current`) and report the
   navigation role; a closed modal `Drawer` leaves its items out;
-- `NavItem` draws hover, pressed and keyboard focus, and sends its `action` on a tap, Enter or Space;
+- `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`;
+- `navigate` and `back` are the package's functions (#188): a Basic Button whose action is `{"functionCall": {"@call": "back",
+  "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}` pops the stack with no round trip (`scenarios/packages/nav_host.jsonl`);
 - `Breadcrumb` (navigation role) and `Steps` are complete; Breadcrumb levels are the children's own Buttons, so they take keys.
 
 SDK additions this catalog needs (core lane, `core/sdk`):
@@ -61,5 +63,5 @@ SDK additions this catalog needs (core lane, `core/sdk`):
 | Addition | For |
 |---|---|
 | events outside a component (a press beside an open modal Drawer, Escape) | Drawer dismissal |
-| client-side functions from a package (`navigate`, `back`) with data-model writes (write a text, push and pop a list) | navigation without the agent |
+| the platform's back button and browser history as `back` | system back (#40) |
 | the accessibility state of a child set by its parent | the current Breadcrumb level and step |

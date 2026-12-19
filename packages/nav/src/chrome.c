@@ -61,6 +61,7 @@ uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
         activate = argument != 0;
     }
     if (activate) {
+        nav_go(node);
         sdk_action(node, nav_nav_item_action);
     }
     return activate ? 1 : 0;
