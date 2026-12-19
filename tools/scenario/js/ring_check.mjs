@@ -12,6 +12,8 @@ import { createAgent } from '../../../demo/agent/agent.mjs';
 const none = 4294967295;
 const kinds = { input: 1, message: 2 };
 export const ringOptions = { touch: 1, phone: 2 };
+const actionSent = 2;
+const cadenceKnown = [{ rule: 'input_reflected', detail: actionSent, issue: 371 }];
 
 function inputBefore(table, entries, index) {
   for (let at = index; at >= 0; at -= 1) {
@@ -40,7 +42,9 @@ function gapsOf(out) {
 // Replays a ring (or a saved session) natively with ring_check and judges every invariant finding on the browser's frames: the scenario's
 // `known` entries excuse one, and so do its `knownLive` entries (violations only a browser's cadence shows, which a native run never
 // meets, so they are kept apart from `known`, whose stale entries fail natively); each other one says whether the native run of the
-// scenario (nativeFindings) shows it too or only the browser's cadence does. Returns { status, gaps, failures, findings }.
+// scenario (nativeFindings) shows it too or only the browser's cadence does. cadenceKnown excuses a class in every scenario: a tap whose
+// press and release reach the core before one frame sends its action with no frame between (#371), which any tap meets on a slow runner.
+// Returns { status, gaps, failures, findings }.
 export function checkRing({ table, ringCheck, session, compiled, header, out, ids, options = 0, nativeFindings = [] }) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -55,7 +59,7 @@ export function checkRing({ table, ringCheck, session, compiled, header, out, id
   const failures = gaps.length ? [`replay gap at ${gaps[0]}; ${gaps.length} frames differ`] : [];
   for (const finding of findings) {
     const id = compiled.names.components[finding.slot]?.componentId ?? (finding.slot === none ? '(no component)' : `slot ${finding.slot}`);
-    if (known.excuse(finding, id)) continue;
+    if (known.excuse(finding, id) || cadenceKnown.some((each) => each.rule === finding.rule && each.detail === finding.detail)) continue;
     const text = finding.item === none ? id : `${id} item ${finding.item}`;
     const where = nativeFindings.some((native) => sameInstance(native, finding)) ? 'natively too' : 'only at browser cadence';
     const picture = finding.image ? `; see ${join(out, `invariant-${finding.frame}.png`)}` : '';

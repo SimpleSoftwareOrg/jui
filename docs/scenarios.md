@@ -286,7 +286,9 @@ ring_check RING STEPS OUT THEME MODE DENSITY OPTIONS     # the binary: STEPS is 
   message's commit. Each frame entry draws a frame, compares its digest with the ring's and runs the invariants. `ring.txt` lists the
   digest gaps, `invariants.txt` the findings as the runner writes them, with the ring entry of the last input as the cause.
 - `ring_check.mjs` compiles the scenario, excuses findings the scenario's `known` or `knownLive` lists (`knownLive`: violations only a
-  browser's cadence shows, kept apart from `known` because a native run never meets them and would call them stale), and reports each other one with the browser frame,
+  browser's cadence shows, kept apart from `known` because a native run never meets them and would call them stale; one class is excused
+  in every scenario, `input_reflected` after a tap whose press and release reach the core before the same frame, #371, since any tap can
+  meet it on a slow runner), and reports each other one with the browser frame,
   the input before it (as a scenario line, with its time), and whether the native run of the scenario (`--native`, its out directory)
   shows it too or only the browser's cadence does. It exits 0 when every digest holds and nothing fails, 1 on a finding, 3 on a replay
   gap and 2 when it cannot read the ring.

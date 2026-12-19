@@ -1,4 +1,4 @@
-{"scenario": {"title": "The gallery of the demo agent: every Basic component, an action round trip, scrolling", "agent": "gallery", "knownLive": ["input_reflected:button_primary#371"]}}
+{"scenario": {"title": "The gallery of the demo agent: every Basic component, an action round trip, scrolling", "agent": "gallery"}}
 {"viewport": [480, 640]}
 {"frame": 1766000000000}
 {"agent": "start"}
