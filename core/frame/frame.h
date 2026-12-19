@@ -247,6 +247,7 @@ typedef struct {
     bool live;
     bool held;
     bool clicked;
+    bool shown;
     uint32_t row;
     uint32_t item;
     SdkPoint point;
