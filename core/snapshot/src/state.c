@@ -52,6 +52,8 @@ static void fill_pointer(const JuiEngine *engine, JuiSnapshotState *state) {
     state->drag.row = slot_of(engine, engine->drag.row);
     state->drag.bar_row = slot_of(engine, engine->drag.bar_row);
     state->drag.moved_row = slot_of(engine, engine->drag.moved_row);
+    state->press = engine->focus.press;
+    state->press.row = slot_of(engine, engine->focus.press.row);
 }
 
 static JuiScope scope_slots(const JuiEngine *engine, uint32_t index) {
@@ -191,11 +193,13 @@ void snapshot_state(Sink *sink, const JuiEngine *engine) {
     }
 }
 
-static void restore_drag(JuiEngine *engine, const JuiSnapshotState *state) {
+static void restore_motion(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->drag = state->drag;
     engine->drag.row = row_of(engine, state->drag.row);
     engine->drag.bar_row = row_of(engine, state->drag.bar_row);
     engine->drag.moved_row = row_of(engine, state->drag.moved_row);
+    engine->focus.press = state->press;
+    engine->focus.press.row = row_of(engine, state->press.row);
 }
 
 static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
@@ -213,7 +217,7 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->protocol_sequence = state->sequence;
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, state->outbox_sequence);
     engine->action_count = 0;
-    restore_drag(engine, state);
+    restore_motion(engine, state);
     engine->clock = state->clock;
 }
 

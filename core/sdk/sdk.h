@@ -104,7 +104,9 @@ enum {
     sdk_token_scrollbar_hover_size = 51,
     sdk_token_color_scrollbar_track = 52,
     sdk_token_color_link = 53,
-    sdk_token_count = 54,
+    sdk_token_press_effect = 54,
+    sdk_token_press_opacity = 55,
+    sdk_token_count = 56,
     sdk_role_none = 0,
     sdk_role_text = 1,
     sdk_role_button = 2,
@@ -316,6 +318,7 @@ SdkNode sdk_parent(SdkNode node);
 SdkNode sdk_node_named(SdkNode node, uint32_t slot);
 uint32_t sdk_now_ms(void);
 void sdk_wake_after(SdkNode node, uint32_t delay);
+void sdk_feedback(SdkNode node, SdkPoint point, SdkSize size, uint32_t ink);
 void sdk_a11y_description(SdkNode node, uint32_t slot);
 enum {
     sdk_path_unit = 4,

@@ -1,0 +1,35 @@
+{"scenario": {"title": "Press feedback (#299): Ant's wave spreads from the border after a click and fades; Material's ripple grows from the press point while held and fades after release, over the state layer; reduced motion keeps the static pressed look; fixed time steps", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [320, 80]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"total": 12.5}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "children": ["cancel", "pay", "skip"]}, {"id": "cancel", "component": "Button", "child": "cancel_label", "action": {"event": {"name": "cancel"}}}, {"id": "cancel_label", "component": "Text", "text": "Cancel"}, {"id": "pay", "component": "Button", "variant": "primary", "child": "pay_label", "action": {"event": {"name": "pay", "context": {"total": {"@path": "/total"}}}}}, {"id": "pay_label", "component": "Text", "text": "Pay"}, {"id": "skip", "component": "Button", "variant": "borderless", "child": "skip_label", "action": {"event": {"name": "skip"}}}, {"id": "skip_label", "component": "Text", "text": "Skip"}]}}
+{"expect": {"golden": "rest"}}
+{"frame": 1766000001000, "time": 1000000}
+{"pointer": ["down", 20, 30], "time": 1000000}
+{"expect": {"golden": "pressed"}}
+{"frame": 1766000001100, "time": 1100000}
+{"expect": {"golden": "pressing"}}
+{"frame": 1766000001300, "time": 1300000}
+{"expect": {"golden": "held"}}
+{"pointer": ["up", 20, 30], "time": 1316000}
+{"frame": 1766000001416, "time": 1416000}
+{"expect": {"golden": "released", "actions": [{"name": "cancel"}]}}
+{"frame": 1766000001616, "time": 1616000}
+{"expect": {"golden": "fading"}}
+{"frame": 1766000002000, "time": 2000000}
+{"expect": {"golden": "settled"}}
+{"pointer": ["down", 100, 60], "time": 2100000}
+{"frame": 1766000002200, "time": 2200000}
+{"expect": {"golden": "primary-pressing"}}
+{"pointer": ["up", 100, 60], "time": 2216000}
+{"frame": 1766000002400, "time": 2400000}
+{"expect": {"golden": "primary-released", "actions": [{"name": "pay", "context": {"total": 12.5}}]}}
+{"frame": 1766000003000, "time": 3000000}
+{"preferences": {"motion": "reduced"}}
+{"pointer": ["down", 20, 30], "time": 3100000}
+{"frame": 1766000003200, "time": 3200000}
+{"expect": {"golden": "reduced"}}
+{"pointer": ["up", 20, 30], "time": 3216000}
+{"frame": 1766000003300, "time": 3300000}
+{"expect": {"golden": "reduced-released", "actions": [{"name": "cancel"}]}}

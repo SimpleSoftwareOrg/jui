@@ -94,6 +94,7 @@ each frame against `tools/scenario/invariants` (a small library other harnesses 
 | `thumb_under_pointer` | while a scrollbar thumb is dragged (#298), it sits where the pointer holds it: the grab offset kept, clamped at the ends, within a pixel plus one offset step (the detail is the drift in pixels) |
 | `text_contrast` | every text draw meets WCAG 1.4.3 against what lies under it: 4.5:1, or 3:1 for large text (24 px, or 19 px strong). The ink is the style's resolved colour; the background is the most common colour of the CPU raster in the text's box, or the second most common when the most common is the ink itself (see below) |
 | `target_reachable` | only with the runner option `invariant_reach` (the `textScale` variants): every target that is not hidden lies wholly inside the viewport, or inside a scroll container that can bring it into view |
+| `press_feedback` | a pressed `button`, `checkbox`, `radio`, `switch`, `tab`, `menuitem` or `link` (the focus item of `pressed_row`) draws, itself or a descendant, a rect with the pressed variant or an `sdk_feedback` draw on the frame after pointer down (#299) |
 
 **Text contrast** (#274) is the frame-level companion of the looks lint (`//tools/looks:looks_test`). The runner rasterises with its
 own CPU drawing and glyph atlas, so the goldens never see these extra rasters, and only the rows of text it has not judged yet. A verdict

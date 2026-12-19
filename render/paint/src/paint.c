@@ -49,6 +49,8 @@ static void paint_plain(struct paint_target *target, const JuiFrame *frame, cons
         paint_picture(target, draw, index);
     } else if (kind == jui_draw_scrim) {
         paint_scrim(target);
+    } else if (kind == jui_draw_feedback) {
+        paint_feedback(target, draw);
     } else if (kind >= jui_draw_stroke && kind <= jui_draw_arc) {
         paint_shape(target, frame, draw);
     }

@@ -87,6 +87,7 @@ window_module(
         "sdk_parent",
         "sdk_now_ms",
         "sdk_wake_after",
+        "sdk_feedback",
         "sdk_a11y_description",
         "sdk_path_point",
         "sdk_stroke",

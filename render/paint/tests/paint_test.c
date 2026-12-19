@@ -2,6 +2,7 @@
 #include "core/host/host.h"
 #include "render/paint/paint.h"
 #include "theme/theme_axes.h"
+#include "core/frame/motion.h"
 
 enum { capacity = 64, side = 400, unit = paint_scale_unit, double_scale = 240, pixel = 64, opaque = jui_scroll_bar_opaque, half_shown = 128 };
 
