@@ -1,0 +1,321 @@
+// A2UI scenarios (scenarios/**/*.jsonl, docs/scenarios.md) live in headless Chrome on SwiftShader, through the web driver as a user
+// meets it: the agent's messages as JSONL streams through the protocol worker and the protocol wasm, input as DOM events that Chrome
+// dispatches (CDP Input: mouse with modifiers, keys, typed text, IME composition) to the driver's canvas and hidden textarea, and the
+// real core (//catalogs/core:wasm) with the Ant fonts. The native runner plays the same file first (ant-light-comfortable, the web
+// core's default theme); at every `expect` the page must reach the native frame digest, and the actions the protocol worker sends must
+// match the expected ones. A `tap` presses where the native runner pressed. Lines a browser cannot produce from DOM events go in as
+// platform records through the driver's inject: `ime` phases other than preedit (delete_surrounding, selection, compose_region),
+// `leave` (a pointer cancel), `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the scenario's clipboard is the native one).
+// LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
+// Usage: node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { createAgent } from '../../../demo/agent/agent.mjs';
+import { compileScenario, readScenario } from '../../../tools/scenario/js/compile.mjs';
+import { parseResult } from '../../../tools/scenario/js/check.mjs';
+import { loadTable } from '../../../tools/scenario/js/records.mjs';
+import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
+import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+
+const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
+const headerBytes = 160;
+const entryBytes = 8;
+const inputEntry = 1;
+const recordHeader = 16;
+const pointerUnit = 64;
+const tapSequence = 0x7fffffff;
+const stepMicroseconds = 16000;
+const settleWait = 2000;
+const settleReads = 3;
+const digestWait = 5000;
+const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
+const cdpModifier = { alt: 1, control: 2, meta: 4, shift: 8 };
+const recordModifier = { shift: 1, control: 2, alt: 4, meta: 8 };
+const named = {
+  Enter: 13, Backspace: 8, Tab: 9, Escape: 27, Space: 32, PageUp: 33, PageDown: 34, End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38,
+  ArrowRight: 39, ArrowDown: 40, Insert: 45, Delete: 46, ContextMenu: 93,
+};
+const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
+const pointerPhase = { cancel: 4 };
+const keyDown = 1;
+
+function themeIds() {
+  const matrix = JSON.parse(readFileSync(join(root, 'theme/matrix.json'), 'utf8'));
+  return [matrix.themes.findIndex((theme) => theme.theme === 'ant'), matrix.axes.modes.indexOf('light'), matrix.axes.densities.indexOf('comfortable')];
+}
+
+function nativeTaps(log) {
+  const view = new DataView(log.buffer, log.byteOffset, log.byteLength);
+  const presses = [];
+  for (let offset = headerBytes; offset + entryBytes <= log.length;) {
+    const [type, length] = [view.getUint32(offset, true), view.getUint32(offset + 4, true)];
+    for (let at = offset + entryBytes; type === inputEntry && at + recordHeader <= offset + entryBytes + length;) {
+      const size = view.getUint32(at, true);
+      if (size < recordHeader) break;
+      if (view.getUint32(at + 8, true) >= tapSequence && view.getUint32(at + 24, true) === 1) presses.push([view.getInt32(at + 32, true), view.getInt32(at + 36, true)]);
+      at += size;
+    }
+    offset += entryBytes + Math.ceil(length / 8) * 8;
+  }
+  return presses;
+}
+
+function nativeRun(name, path) {
+  const compiled = compileScenario(table, readScenario(path), createAgent);
+  const out = join(stage, 'live', name, 'native');
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'steps.bin'), compiled.steps);
+  const run = spawnSync(runner, [join(out, 'steps.bin'), out, ...themeIds().map(String)], { encoding: 'utf8' });
+  if (run.status !== 0) throw new Error(`the native runner stopped (exit ${run.status}): ${run.stderr}`);
+  const digests = compiled.checks.map((check, index) => parseResult(readFileSync(join(out, `check-${index}.txt`), 'utf8')).digest);
+  return { digests, taps: nativeTaps(readFileSync(join(out, 'replay.log'))) };
+}
+
+function planOf(name, path) {
+  const entries = readScenario(path);
+  const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  const agent = header.agent ? createAgent(header.agent) : null;
+  const steps = [];
+  let group = [];
+  let lastActions = [];
+  const flush = () => {
+    if (!group.length) return;
+    const file = `group-${steps.length}.jsonl`;
+    writeFileSync(join(stage, 'live', name, file), `${group.map((message) => JSON.stringify(message)).join('\n')}\n`);
+    steps.push({ messages: file });
+    group = [];
+  };
+  for (const { line, value } of entries) {
+    if (value.scenario) continue;
+    if (value.version !== undefined) group.push(value);
+    else if (value.agent !== undefined) group.push(...(value.agent === 'start' ? agent.start() : lastActions.flatMap((action) => agent.act(action))));
+    else {
+      flush();
+      if (value.expect) lastActions = value.expect.actions ?? [];
+      steps.push({ line, ...value });
+    }
+  }
+  flush();
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+    layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
+  return steps;
+}
+
+function subset(expected, actual) {
+  if (expected === null || typeof expected !== 'object') return expected === actual;
+  if (actual === null || typeof actual !== 'object') return false;
+  return Object.entries(expected).every(([key, value]) => subset(value, actual[key]));
+}
+
+class Live {
+  constructor(session, native) {
+    Object.assign(this, { session, native, scale: 1, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, failures: [] });
+  }
+
+  page(call) {
+    return evaluate(this.session, `window.runner.then((runner) => runner.${call})`);
+  }
+
+  async pace(value) {
+    const next = value.time ?? this.clock + stepMicroseconds;
+    if (value.time !== undefined || next > this.clock) await sleep(Math.max(1, Math.round((next - this.clock) / 1000)));
+    this.clock = next;
+  }
+
+  mouse(type, x, y, modifiers = [], extra = {}) {
+    const bits = modifiers.reduce((sum, name) => sum | cdpModifier[name], 0);
+    return this.session.send('Input.dispatchMouseEvent', { type, x, y, modifiers: bits, button: 'left', buttons: this.buttons, clickCount: 1, pointerType: 'mouse', ...extra });
+  }
+
+  async pointer([phase, x, y, ...modifiers]) {
+    if (phase === 'cancel') return this.cancel();
+    if (phase === 'down') this.buttons = 1;
+    if (phase === 'up') this.buttons = 0;
+    const type = { down: 'mousePressed', up: 'mouseReleased', move: 'mouseMoved' }[phase];
+    return this.mouse(type, x, y, modifiers, phase === 'move' && !this.buttons ? { button: 'none' } : {});
+  }
+
+  cancel() {
+    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.cancel, 0, 0, 0, 0, 0, 0, 0] })})`);
+  }
+
+  async tap() {
+    const [x, y] = this.native.taps[this.taps++] ?? [];
+    if (x === undefined) throw new Error('tap: the native runner made no such press');
+    const [cssX, cssY] = [x / pointerUnit / this.scale, y / pointerUnit / this.scale];
+    this.buttons = 1;
+    await this.mouse('mousePressed', cssX, cssY);
+    await sleep(stepMicroseconds / 1000);
+    this.buttons = 0;
+    await this.mouse('mouseReleased', cssX, cssY);
+  }
+
+  async key(value) {
+    const [name, ...modifiers] = Array.isArray(value) ? value : [value];
+    if (modifiers.some((modifier) => modifier === 'control' || modifier === 'meta') && ['c', 'x', 'v'].includes(name.toLowerCase())) {
+      const bits = modifiers.reduce((sum, modifier) => sum | recordModifier[modifier], 0);
+      return this.page(`inject(${JSON.stringify({ key: [keyDown, name.codePointAt(0), bits, 0] })})`);
+    }
+    const key = name === 'Space' ? ' ' : name;
+    const code = named[name] ?? (key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
+    const bits = modifiers.reduce((sum, modifier) => sum | cdpModifier[modifier], 0);
+    const event = { key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code, modifiers: bits, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : name };
+    await this.session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+    return this.session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+  }
+
+  async ime({ phase, text = '', start = 0, end = 0 }) {
+    if (phase !== 'preedit') return this.page(`inject(${JSON.stringify({ text: [textPhase[phase], start, end, text] })})`);
+    const units = (bytes) => new TextDecoder().decode(new TextEncoder().encode(text).subarray(0, bytes)).length;
+    if (!text) return this.session.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
+    return this.session.send('Input.imeSetComposition', { text, selectionStart: units(start), selectionEnd: units(end) });
+  }
+
+  async viewport([width, height, scale = 1]) {
+    this.scale = scale;
+    await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
+    await sleep(200);
+  }
+
+  async preferences(value) {
+    const { scheme = 'light', contrast = 'normal', motion = 'full', textScale = 100 } = value;
+    const fields = [table.enums[`scheme_${scheme}`], table.enums[`contrast_${contrast}`], table.enums[`motion_${motion}`], textScale];
+    return this.page(`inject(${JSON.stringify({ preferences: fields })})`);
+  }
+
+  async expect(value, line) {
+    const index = this.checks++;
+    const wanted = this.native.digests[index];
+    const deadline = Date.now() + digestWait;
+    let digest = await this.page('digest()');
+    while (digest !== wanted && Date.now() < deadline) {
+      await sleep(25);
+      digest = await this.page('digest()');
+    }
+    if (digest !== wanted) this.failures.push(`line ${line}: digest ${digest}, native ${wanted}`);
+    const expected = value.actions ?? [];
+    const actionsBy = Date.now() + digestWait;
+    let sent = await this.sent();
+    while (sent.length - this.seen < expected.length && Date.now() < actionsBy) {
+      await sleep(25);
+      sent = await this.sent();
+    }
+    const fresh = sent.slice(this.seen);
+    this.seen = sent.length;
+    if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
+      this.failures.push(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
+    }
+  }
+
+  async messages(file) {
+    const before = await this.page('digest()');
+    await this.page(`messages(${JSON.stringify(file)})`);
+    const changedBy = Date.now() + settleWait;
+    let digest = await this.page('digest()');
+    while (digest === before && Date.now() < changedBy) {
+      await sleep(25);
+      digest = await this.page('digest()');
+    }
+    for (let same = 0; same < settleReads && Date.now() < changedBy + settleWait; ) {
+      await sleep(25);
+      const next = await this.page('digest()');
+      same = next === digest ? same + 1 : 0;
+      digest = next;
+    }
+  }
+
+  async sent() {
+    return (await this.page('actions()')).flatMap((json) => json.split('\n').filter(Boolean).map((text) => JSON.parse(text).action));
+  }
+
+  async step(step) {
+    if (step.messages) return this.messages(step.messages);
+    if (step.expect) return this.expect(step.expect, step.line);
+    await this.pace(step);
+    if (step.viewport) return this.viewport(step.viewport);
+    if (step.pointer) return this.pointer(step.pointer);
+    if (step.hover) return this.mouse('mouseMoved', step.hover[0], step.hover[1], [], { button: 'none' });
+    if (step.leave) return this.cancel();
+    if (step.scroll) return this.mouse('mouseWheel', step.scroll[0], step.scroll[1], [], { button: 'none', deltaX: 0, deltaY: step.scroll[2] });
+    if (step.tap !== undefined) return this.tap();
+    if (step.key !== undefined) return this.key(step.key);
+    if (step.type !== undefined) return this.session.send('Input.insertText', { text: step.type });
+    if (step.ime) return this.ime(step.ime);
+    if (step.preferences) return this.preferences(step.preferences);
+    if (step.frame !== undefined) return undefined;
+    throw new Error(`line ${step.line}: unknown step ${JSON.stringify(step)}`);
+  }
+}
+
+const traceEvents = `for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) document.getElementById('screen')
+  .addEventListener(type, (event) => console.log('trace', type, event.offsetX, event.offsetY, event.buttons, event.timeStamp.toFixed(1)))`;
+
+async function trace(live, step, name) {
+  const { session } = live;
+  if (process.env.LIVE_TRACE) {
+    const events = consoleLines(session).filter((text) => text.includes('trace')).join(' | ');
+    console.log(`  line ${step.line ?? '-'} ${JSON.stringify(step).slice(0, 80)} digest ${await live.page('digest()')} ${events}`);
+    session.events.length = 0;
+  }
+  if (process.env.LIVE_SHOT && step.line === Number(process.env.LIVE_SHOT)) {
+    const shot = await session.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(stage, 'live', name, 'shot.png'), Buffer.from(shot.result.data, 'base64'));
+  }
+}
+
+async function runOne(session, server, path) {
+  const name = basename(path, '.jsonl');
+  mkdirSync(join(stage, 'live', name), { recursive: true });
+  const native = nativeRun(name, path);
+  const steps = planOf(name, path);
+  const live = new Live(session, native);
+  await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/${name}/plan.json` });
+  await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
+  const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
+  if (opened) throw new Error(opened);
+  await evaluate(session, 'document.getElementById("screen").focus()');
+  if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
+  const first = steps.find((step) => step.viewport);
+  for (const step of steps.filter((item) => item !== first)) {
+    await live.step(step);
+    await trace(live, step, name);
+  }
+  const errors = await live.page('errors()');
+  if (errors.length) live.failures.push(`the driver reported ${JSON.stringify(errors)}`);
+  const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
+  if (lines.length) live.failures.push(`console: ${lines.join(' | ')}`);
+  session.events.length = 0;
+  return { name, checks: live.checks, failures: live.failures };
+}
+
+async function main() {
+  const server = await serve(stage);
+  const { chrome, session } = await launch(profile, icd);
+  let failed = 0;
+  try {
+    for (const path of paths) {
+      let outcome;
+      try {
+        outcome = await runOne(session, server, path);
+      } catch (error) {
+        outcome = { name: basename(path), checks: 0, failures: [String(error.stack || error)] };
+      }
+      failed += outcome.failures.length ? 1 : 0;
+      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in Chrome (${outcome.checks} checks)`);
+      for (const failure of outcome.failures) console.log(`  ${failure}`);
+    }
+  } finally {
+    chrome.kill('SIGTERM');
+    server.close();
+  }
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

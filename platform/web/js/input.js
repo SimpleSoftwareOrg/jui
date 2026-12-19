@@ -4,6 +4,14 @@ import { keyPhase, modifier, pointerPhase, RecordBatch, role, textPhase } from '
 const batchCapacity = 65536;
 const wheelLineScale = 16;
 const longestText = 16000;
+const pointerUnit = 64;
+const scaleUnit = 1024;
+const encoder = new TextEncoder();
+const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
+const committed = (batch, time, text) => {
+  const end = bytesBefore(text, text.length);
+  return batch.text(time, textPhase.commit, end, end, text);
+};
 
 function modifiersOf(event) {
   return (event.shiftKey ? modifier.shift : 0) | (event.ctrlKey ? modifier.control : 0)
@@ -11,12 +19,12 @@ function modifiersOf(event) {
 }
 
 const microseconds = (event) => Math.round(event.timeStamp * 1000);
-const scaleOf = () => Math.round((self.devicePixelRatio || 1) * 100);
+const dpr = () => self.devicePixelRatio || 1;
+const units = (css) => Math.round(css * dpr() * pointerUnit);
 
 export function createInput(canvas, send) {
   const batch = new RecordBatch(batchCapacity);
   const state = { scheduled: false, buttons: 0, selection: '', composing: false };
-  const dpr = () => scaleOf() / 100;
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -31,17 +39,19 @@ export function createInput(canvas, send) {
     schedule();
   };
   const textarea = createTextarea(canvas);
-  const input = { batch, textarea, state, add, flush, dpr };
+  const input = { batch, textarea, state, add, flush };
   listenPointer(canvas, input);
   listenKeys(textarea, input);
   listenText(textarea, input);
   listenClipboard(textarea, input);
-  canvas.addEventListener('mousedown', (event) => { event.preventDefault(); textarea.focus({ preventScroll: true }); });
+  const focus = () => textarea.focus({ preventScroll: true });
+  canvas.addEventListener('mousedown', (event) => { event.preventDefault(); focus(); });
+  canvas.addEventListener('focus', focus);
   return {
     textarea,
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
-    viewport: (width, height) => add(() => batch.viewport(Math.round(performance.now() * 1000), width, height, scaleOf())),
+    viewport: (width, height) => add(() => batch.viewport(Math.round(performance.now() * 1000), width, height, Math.round(dpr() * scaleUnit))),
     preferences: (prefs) => add(() => batch.preferences(Math.round(performance.now() * 1000), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale)),
     a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(Math.round(performance.now() * 1000), node, kindOfAction, argument)),
     setValue: (node, value) => add(() => batch.setValue(Math.round(performance.now() * 1000), node, value)),
@@ -72,9 +82,9 @@ function placeTextarea(textarea, canvas, scale, x, y, width, height) {
 }
 
 function listenPointer(canvas, input) {
-  const { batch, add, state, dpr } = input;
+  const { batch, add, state } = input;
   const send = (phase, event, deltaX, deltaY) => add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf,
-    Math.round(event.offsetX * dpr()), Math.round(event.offsetY * dpr()), deltaX, deltaY, state.buttons, modifiersOf(event)));
+    units(event.offsetX), units(event.offsetY), deltaX, deltaY, state.buttons, modifiersOf(event)));
   const buttonsOf = (event) => event.buttons;
   canvas.addEventListener('pointerdown', (event) => {
     canvas.setPointerCapture(event.pointerId);
@@ -82,12 +92,12 @@ function listenPointer(canvas, input) {
     send(pointerPhase.down, event, 0, 0);
   });
   canvas.addEventListener('pointerup', (event) => { state.buttons = buttonsOf(event); send(pointerPhase.up, event, 0, 0); });
-  canvas.addEventListener('pointermove', (event) => send(pointerPhase.move, event, Math.round(event.movementX), Math.round(event.movementY)));
+  canvas.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
   canvas.addEventListener('pointercancel', (event) => send(pointerPhase.cancel, event, 0, 0));
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
     const unit = event.deltaMode === 1 ? wheelLineScale : 1;
-    send(pointerPhase.scroll, event, Math.round(event.deltaX * unit * dpr()), Math.round(event.deltaY * unit * dpr()));
+    send(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
   }, { passive: false });
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 }
@@ -115,7 +125,7 @@ function listenText(textarea, input) {
   const time = (event) => microseconds(event);
   const commit = (event, text) => {
     const kept = text.slice(0, longestText);
-    if (kept) add(() => batch.text(time(event), textPhase.commit, kept.length, kept.length, kept));
+    if (kept) add(() => committed(batch, time(event), kept));
   };
   textarea.addEventListener('compositionstart', () => { state.composing = true; });
   textarea.addEventListener('compositionend', (event) => {
@@ -126,7 +136,8 @@ function listenText(textarea, input) {
   });
   textarea.addEventListener('input', (event) => {
     if (state.composing || event.isComposing) {
-      add(() => batch.text(time(event), textPhase.preedit, textarea.selectionStart, textarea.selectionEnd, textarea.value));
+      const { value, selectionStart, selectionEnd } = textarea;
+      add(() => batch.text(time(event), textPhase.preedit, bytesBefore(value, selectionStart), bytesBefore(value, selectionEnd), value));
       return;
     }
     commit(event, textarea.value);
@@ -145,6 +156,6 @@ function listenClipboard(textarea, input) {
   textarea.addEventListener('paste', (event) => {
     event.preventDefault();
     const text = event.clipboardData.getData('text/plain').slice(0, longestText);
-    if (text) add(() => batch.text(microseconds(event), textPhase.commit, text.length, text.length, text));
+    if (text) add(() => committed(batch, microseconds(event), text));
   });
 }

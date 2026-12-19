@@ -10,6 +10,7 @@
 
 enum {
     inbox_capacity = 65536,
+    pointer_unit = 64,
     outbox_capacity = 1024,
     text_capacity = 256,
     instance_capacity = 16,
@@ -231,8 +232,8 @@ static void focus_field(uint32_t focused) {
 
 static void on_pointer(const uint8_t *record) {
     stats[stat_pointer]++;
-    stats[stat_pointer_x] = (uint32_t)read_i32(record, 32);
-    stats[stat_pointer_y] = (uint32_t)read_i32(record, 36);
+    stats[stat_pointer_x] = (uint32_t)(read_i32(record, 32) / pointer_unit);
+    stats[stat_pointer_y] = (uint32_t)(read_i32(record, 36) / pointer_unit);
     stats[stat_buttons] = read_u32(record, 48);
     if (read_u32(record, 24) == phase_down) {
         focus_field((uint32_t)over_field());

@@ -4,6 +4,8 @@
 # Chrome cannot reach a real GPU; the test also refuses any adapter that is not SwiftShader.
 # CLANG (default: the pinned LLVM of the build, toolchains//:llvm; any clang with the wasm32 target and ld.lld beside it) builds the packages spike's
 # toy for the package loader tests (packages/).
+# scenario_live.mjs then plays A2UI scenarios through the driver as a user meets it; the ones left out stay native only
+# (docs/web-driver.md, Scenarios and the gallery, says why).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default under XDG_CACHE_HOME). Exit 0: every check holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -28,8 +30,10 @@ core="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfi
 runner="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output \
   --target-platforms toolchains//:linux_release //tools/scenario:runner)"
 release="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs:release)"
+protocol="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web/protocol:protocol)"
 mkdir -p "$stage/core" "$stage/catalogs"
 cp "$(awk '{ print $2 }' <<< "$core")" "$stage/jui.wasm"
+cp "$(awk '{ print $2 }' <<< "$protocol")" "$stage/protocol.wasm"
 cp "$(awk '{ print $2 }' <<< "$release")"/* "$stage/catalogs/"
 cp platform/web/tests/core/core.html platform/web/tests/core/core.js "$stage/core/"
 tools/fonts/web_fonts.sh "$stage/fonts"
@@ -53,4 +57,10 @@ node --experimental-websocket "$here/atlas/atlas_test.mjs" "$stage" "$cache/chro
 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/gallery.jsonl"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
+live=()
+for name in button card checkbox choicepicker datetime image keyboard_reach list nested_focus preferences slider tabs text textedit \
+  textedit_ime textedit_undo textfield ../demo/gallery ../demo/rows ../demo/till; do
+  live+=("$root/scenarios/basic/$name.jsonl")
+done
+node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
 if [ -n "${CLANG:-}" ]; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi

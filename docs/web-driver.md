@@ -116,14 +116,16 @@ All records are the platform records of [`records/records.tsv`](../records/recor
 cause), fixed fields, text tail by span (offset from the record start), length a multiple of 8. `records.js` writes them; a change of the
 table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
 
-- **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in device pixels (CSS pixels times `devicePixelRatio`),
-  `buttons` and modifiers as DOM, the pointer is captured while pressed.
-- **key**: `keydown`/`keyup` of the hidden textarea. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
+- **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
+  `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed.
+- **key**: `keydown`/`keyup` of the hidden textarea (the canvas hands its focus to it, so Tab from the page reaches the core). `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `keys.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
-- **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end). IME: the textarea sits
+- **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end as UTF-8 byte
+  offsets into it). IME: the textarea sits
   at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits.
-- **viewport**: width, height in device pixels and scale (percent), sent at start and on every resize (`ResizeObserver`).
+- **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
+  (`ResizeObserver`).
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
 - Clipboard: `paste` becomes a text commit; `copy` and `cut` answer with the selection last published by the core, and the key record
   reaches the core as usual, so a cut deletes there.
@@ -147,13 +149,32 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
 
 ## Scenarios and the gallery
 
-`platform/web/scenario.html` runs a scenario in the driver: it starts the core, streams the scenario's A2UI messages through the protocol
-worker, replays the input script as records (the `time` of each entry is the record time, not the wall clock), and reports
-`{digest, canvas: {hash}, actions, errors}` as `window.scenarioResult`. `tests/scenario_run.mjs` runs scenario files in headless Chrome on
-SwiftShader and checks `expect` (`actionCount`, `actions`, `digest`, `canvasHash`); `SCENARIOS="a.json b.json" tests/run.sh` picks them.
-Input entries: `{"time": us, "pointer": [phase, id, x, y, dx, dy, buttons, modifiers]}`, `"key": [phase, code, modifiers, flags]`,
-`"text": [phase, cursor_start, cursor_end, string]`, `"viewport": [width, height, scale]`; the core lane's scenario format
-(`docs/scenarios.md`, #124) replaces this small one and only `scenario.js` changes.
+`platform/web/scenario.html` runs scenarios in the driver, in two forms.
+
+- **A2UI scenarios, live** (`tests/scenario_live.mjs`, the files of [scenarios.md](scenarios.md)): the native runner plays the file first
+  (ant-light-comfortable, the web core's default theme). The page (`scenario.html?plan=...`) starts the real core with the Ant fonts, and
+  the test then plays the file through the driver as a user meets it: each run of A2UI messages is a JSONL stream the protocol worker
+  reads (`{type: 'stream'}`) and the protocol wasm turns into records; input lines are DOM events that Chrome dispatches over CDP (mouse
+  presses, moves and wheels with their modifiers, keys, typed text through `Input.insertText`, IME composition through
+  `Input.imeSetComposition`) to the canvas and the hidden textarea; a `tap` presses where the native runner pressed. At every `expect` the
+  page must reach the native frame digest within 5 s, and the `action` messages the protocol wasm wrote since the last check must match
+  the expected ones. Lines that no DOM event produces go in as platform records through `inject`: `ime` phases other than `preedit`
+  (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` (a pointer cancel), `preferences`, and the clipboard
+  chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
+  times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
+  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 17 of `scenarios/basic` (the text-editing and undo scenarios of
+  #126 and #127 among them) and the demo agent's gallery, rows and till. Not live: `scroll` (fling physics from input times a few
+  milliseconds apart); `textedit_pointer`, where a drag right after the tap that focuses the field selects up to the glyph under the
+  pointer in Chrome, which draws a frame after every input, but two letters further in the native runner, which draws only at checks (with
+  a check after each input the native runner agrees with Chrome); `icon` and `layout`, whose messages the protocol wasm refuses
+  (`VALIDATION_FAILED`: an unknown icon name, a Button without `action`) while the scenario compiler takes them.
+- **Record scripts** (`tests/scenario_run.mjs`, `tests/scenarios/*.json`): the stub core with an input script replayed as records (the
+  `time` of each entry is the record time), reported as `{digest, canvas: {hash}, actions, errors}` in `window.scenarioResult` and checked
+  against `expect` (`actionCount`, `actions`, `digest`, `canvasHash`); `SCENARIOS="a.json b.json" tests/run.sh` picks them. Input entries:
+  `{"time": us, "pointer": [phase, id, x, y, dx, dy, buttons, modifiers]}`, `"key": [phase, code, modifiers, flags]`,
+  `"text": [phase, cursor_start, cursor_end, string]`, `"viewport": [width, height, scale]`, in the units of the records.
+
+The debug digest (`jui.debug({command: 'digest'})`) prints the high word first, as the native runner does.
 
 The gallery (#125) opens through `index.html?core=...&protocol=protocol.wasm&stream=<agent URL>&actions=<agent URL>`: the stream is the
 agent's A2UI JSONL, and each action the render core sends is turned into A2UI `action` JSON by the protocol wasm and POSTed to `actions`;
