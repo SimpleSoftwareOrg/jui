@@ -174,7 +174,7 @@ static void packages_build_text_to_draw_and_write(ctest_t *test) {
         uint32_t used = sdk_scratch_put('x');
         (void)used;
     }
-    CHECK_EQ_U64(test, engine.frame.scratch_used, jui_scratch_bytes);
+    CHECK_EQ_U64(test, engine.frame.reads.scratch_used, jui_scratch_bytes);
     CHECK(test, engine.frame.refused > refused);
     CHECK_EQ_U64(test, sdk_scratch_put(UINT8_MAX + 1), 0);
 }

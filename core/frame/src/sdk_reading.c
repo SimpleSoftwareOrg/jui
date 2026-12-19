@@ -10,7 +10,7 @@ uint32_t sdk_text_byte(SdkNode node, uint32_t slot, uint32_t index) {
 void sdk_scratch_clear(void) {
     JuiEngine *engine = context_engine();
     if (engine != 0) {
-        engine->frame.scratch_used = 0;
+        engine->frame.reads.scratch_used = 0;
     }
 }
 
@@ -20,33 +20,33 @@ uint32_t sdk_scratch_put(uint32_t byte) {
         return 0;
     }
     JuiFrame *frame = &engine->frame;
-    if (frame->scratch_used >= jui_scratch_bytes) {
+    if (frame->reads.scratch_used >= jui_scratch_bytes) {
         frame->refused++;
         return 0;
     }
-    frame->scratch[frame->scratch_used] = byte & UINT8_MAX;
-    frame->scratch_used++;
-    return frame->scratch_used;
+    frame->reads.scratch[frame->reads.scratch_used] = byte & UINT8_MAX;
+    frame->reads.scratch_used++;
+    return frame->reads.scratch_used;
 }
 
 void sdk_row_key(SdkNode key_node, uint32_t key_slot) {
     JuiEngine *engine = context_engine();
     if (engine != 0) {
-        engine->frame.row_key_node = key_node;
-        engine->frame.row_key_slot = key_slot;
+        engine->frame.reads.row_key_node = key_node;
+        engine->frame.reads.row_key_slot = key_slot;
     }
 }
 
 uint32_t sdk_row_field(SdkNode node, uint32_t slot, uint32_t row) {
     JuiEngine *engine = context_engine();
-    if (!context_node(node) || !context_node(engine->frame.row_key_node)) {
+    if (!context_node(node) || !context_node(engine->frame.reads.row_key_node)) {
         return sdk_ref_row;
     }
     JuiFrame *frame = &engine->frame;
-    uint32_t index = frame->row_field_next % jui_row_field_cap;
-    JuiRowField field = {node, slot, row, frame->row_key_node, frame->row_key_slot};
-    frame->row_fields[index] = field;
-    frame->row_field_next = index + 1;
+    uint32_t index = frame->reads.row_field_next % jui_row_field_cap;
+    JuiRowField field = {node, slot, row, frame->reads.row_key_node, frame->reads.row_key_slot};
+    frame->reads.row_fields[index] = field;
+    frame->reads.row_field_next = index + 1;
     return sdk_ref_row | (index + 1) << sdk_option_index_shift;
 }
 
@@ -58,7 +58,7 @@ static JuiValue row_value(uint32_t reference) {
     if (index == 0 || index > jui_row_field_cap) {
         return value;
     }
-    const JuiRowField *field = &engine->frame.row_fields[index - 1];
+    const JuiRowField *field = &engine->frame.reads.row_fields[index - 1];
     if (!context_node(field->node) || !context_node(field->key_node)) {
         return value;
     }
@@ -78,7 +78,7 @@ JuiValue context_package_text(uint32_t reference) {
     memset(&value, 0, sizeof value);
     JuiFrame *frame = &context_engine()->frame;
     value.type = jui_type_string;
-    value.text.bytes = frame->scratch;
-    value.text.length = frame->scratch_used;
+    value.text.bytes = frame->reads.scratch;
+    value.text.length = frame->reads.scratch_used;
     return value;
 }

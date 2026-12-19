@@ -6,6 +6,7 @@
 
 #include "core/data/data.h"
 #include "core/expr/expr.h"
+#include "core/frame/reads.h"
 #include "core/sdk/sdk.h"
 #include "core/tables/tables.h"
 
@@ -15,8 +16,6 @@ enum {
     jui_frame_level_cap = 64,
     jui_draw_cap = 512,
     jui_frame_text_bytes = 8192,
-    jui_scratch_bytes = 256,
-    jui_row_field_cap = 4,
     jui_target_cap = 256,
     jui_clip_cap = 64,
     jui_a11y_cap = 512,
@@ -153,14 +152,6 @@ typedef struct {
 
 typedef struct {
     uint32_t node;
-    uint32_t slot;
-    uint32_t row;
-    uint32_t key_node;
-    uint32_t key_slot;
-} JuiRowField;
-
-typedef struct {
-    uint32_t node;
     uint32_t caller;
     uint32_t layer;
     uint32_t placed;
@@ -217,12 +208,7 @@ typedef struct {
     uint32_t draw_count;
     uint8_t text[jui_frame_text_bytes];
     uint32_t text_used;
-    uint8_t scratch[jui_scratch_bytes];
-    uint32_t scratch_used;
-    JuiRowField row_fields[jui_row_field_cap];
-    uint32_t row_field_next;
-    uint32_t row_key_node;
-    uint32_t row_key_slot;
+    JuiReads reads;
     JuiRect clips[jui_clip_cap];
     uint32_t clip_count;
     JuiTarget targets[jui_target_cap];
