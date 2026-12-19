@@ -197,8 +197,8 @@ function modalSection() {
 }
 
 const sections = [
-  textSection, buttonSection, checkSection, fieldSection, choiceSection, sliderSection, dateSection, iconSection, imageSection,
-  mediaSection, tabsSection, modalSection, layoutSection, dividerSection, listSection,
+  textSection, buttonSection, checkSection, fieldSection, choiceSection, sliderSection, dateSection, iconSection, tabsSection,
+  modalSection, layoutSection, dividerSection, listSection,
 ];
 
 export function describe(action) {
@@ -241,4 +241,8 @@ export function createGallery(surfaceId = 'gallery') {
     dates: { date_day: '2026-12-19', date_time: '18:30', date_both: '2026-12-31T23:59', date_empty: '' },
     items: Array.from({ length: 100 }, (unused, index) => ({ name: `Item ${index + 1}` })),
   });
+}
+
+export function createMedia(surfaceId = 'gallery_media') {
+  return createPage(surfaceId, [imageSection, mediaSection], {});
 }
