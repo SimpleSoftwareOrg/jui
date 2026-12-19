@@ -4,13 +4,15 @@ import { encodePng, readPpm } from './png.mjs';
 
 const tapBase = 2147483647;
 const none = 4294967295;
-const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 'textbox', 'list', 'listitem', 'separator', 'status', 'alert',
+export const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 'textbox', 'list', 'listitem', 'separator', 'status', 'alert',
   'dialog', 'tablist', 'tab', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar', 'tooltip',
   'date_time'];
-const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
+export const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
   'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline'];
 const oneLine = ['', 'text takes more than one line or leaves the field', 'caret outside the field', 'caret outside the clip',
   'caret outside the viewport', 'IME caret differs from the drawn caret'];
+const states = ['', 'selected', 'pressed', 'checked', 'expanded'];
+const reflected = ['', 'the data model changed', 'an action was sent'];
 const reach = ['', 'focused node is hidden', 'focused node is off the viewport', 'focused node is outside its scroll container'];
 
 const details = {
@@ -24,6 +26,11 @@ const details = {
   accessible_name: (detail) => `${roles[detail] ?? detail} without an accessible name`,
   target_size: (detail) => `hit area ${detail} CSS px on its short side`,
   thumb_under_pointer: (detail) => `the dragged scrollbar thumb is ${detail} px away from where the pointer holds it`,
+  gesture_monotone: (detail) => `${states[detail] ?? detail} turned on or off twice within one gesture or agent round trip`,
+  no_ghost_frame: () => 'the frame changed with no input, no agent message and no animation since the last one',
+  input_reflected: (detail) => `${reflected[detail] ?? detail}, but the next frame looks the same`,
+  settles: (detail) => `still animating ${detail} s after the last input`,
+  focus_return: () => 'an overlay closed with focus inside it, and focus did not return to its opener',
   target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
 };
 

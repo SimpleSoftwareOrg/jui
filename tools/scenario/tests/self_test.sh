@@ -3,7 +3,9 @@
 # the expected, actual and diff images, and the expected and actual action; the invariant cases (tests/invariants) fail with the frame, the
 # line, the rule and the instance, a violation listed in "known" passes and a listed one that no longer occurs fails; a deliberately
 # cadence-dependent scenario (tests/variants) breaks the cadence relation of variants.sh, and an opt-out is listed; a field that the viewport
-# cuts at 200 % text breaks the text scale relation. RUNNER as for run.sh.
+# cuts at 200 % text breaks the text scale relation; a saved session (a scenario's replay ring plus its JSON header) converts to a scenario
+# with the same frame digests, and one wrong digest is reported as a replay gap at that frame; the explorer's shrinker cuts a planted
+# failure with noise around it to the lines that still fail, and the same seed gives the same steps. RUNNER as for run.sh.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="${OUT:-$root/buck-out/scenarios}/self_test"
@@ -62,5 +64,31 @@ report="$work/text_scale.report"
 grep -q 'text_scale_cut \[textScale 200\] frame 1 (after line 5): target_reachable: name: partly outside the viewport' "$report" \
   || broken "a field cut by the viewport at 200 % text keeps the text scale relation"
 ! grep -q 'textScale 100\]' "$report" || broken "the field fails at 100 % text, where it fits"
+session="$work/session"
+mkdir -p "$session"
+OUT="$session/native" "$root/tools/scenario/run.sh" "$root/scenarios/demo/till.jsonl" > "$session/native.report" || broken "the till scenario fails"
+{ cat "$session/native/demo/till/ant-light-comfortable/replay.log"; printf '{"version":"self-test","screen":"till","matrix":"ant-light-comfortable","device":"desktop"}'; } \
+  > "$session/till.bin"
+report="$session/convert.report"
+OUT="$session/convert" node "$root/tools/scenario/js/from_replay.mjs" "$session/till.bin" > "$session/till.jsonl" 2> "$report" \
+  || broken "a session of the till scenario does not convert to a scenario with the same digests"
+grep -q "frames replay with the session's digests" "$report" || broken "the conversion does not say the digests hold"
+report="$session/replayed.report"
+OUT="$session/replayed" "$root/tools/scenario/run.sh" "$session/till.jsonl" > "$report" || broken "the scenario made from the session fails"
+node "$root/tools/scenario/tests/flip_frame.mjs" "$session/till.bin" 3 > "$session/flipped.bin"
+code=0
+OUT="$session/convert" node "$root/tools/scenario/js/from_replay.mjs" "$session/flipped.bin" > /dev/null 2> "$session/flipped.report" || code=$?
+report="$session/flipped.report"
+[ "$code" = 3 ] || broken "a session with a wrong frame digest exited $code, not 3"
+grep -q 'replay gap at frame 4 (line [0-9]*): digest [0-9a-f]*, the session [0-9a-f]*' "$report" || broken "the replay gap does not name the first differing frame"
+explore="$work/explore"
+mkdir -p "$explore"
+node "$root/tools/scenario/tests/explore_test.mjs" "$explore/shrink" > "$explore/shrink.report" 2>&1 || { cat "$explore/shrink.report" >&2; exit 1; }
+for run in one two; do
+  OUT="$explore/$run" node "$root/tools/scenario/explore/explore.mjs" --start till --seed 5 --steps 25 --trace "$explore/$run.trace" \
+    --out "$explore/$run.found" > /dev/null || broken "the explorer stops on the till screen"
+done
+cmp -s "$explore/one.trace" "$explore/two.trace" || broken "the same seed and generator version give other steps"
+[ "$(wc -l < "$explore/one.trace")" = 25 ] || broken "the explorer did not take 25 steps"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
 echo "self_test: ok"

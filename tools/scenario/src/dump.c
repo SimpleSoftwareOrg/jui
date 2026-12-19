@@ -123,6 +123,15 @@ static bool dump_a11y(FILE *file, const JuiEngine *engine) {
     return done;
 }
 
+static bool dump_place(FILE *file, const JuiFrame *frame, const JuiTarget *target, uint32_t slot) {
+    JuiShift shift = jui_frame_content_shift(frame, target->node);
+    int64_t left = (int64_t)sdk_left(target->rect.point) - shift.across;
+    int64_t top = (int64_t)sdk_top(target->rect.point) - shift.down;
+    uint32_t hidden = target->node < frame->nodes && jui_frame_hidden(frame, target->node) ? 1 : 0;
+    return fprintf(file, "place %u %u %" PRId64 " %" PRId64 " %u %u %u\n", slot, target->item, left, top, sdk_width(target->rect.size),
+                   sdk_height(target->rect.size), hidden) > 0;
+}
+
 static bool dump_targets(FILE *file, const JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     bool done = true;
@@ -132,6 +141,7 @@ static bool dump_targets(FILE *file, const JuiEngine *engine) {
         uint32_t width = sdk_width(target->rect.size);
         uint32_t height = sdk_height(target->rect.size);
         done = fprintf(file, "target %u %u %u %u\n", slot, target->item, width, height) > 0;
+        done = done && dump_place(file, frame, target, slot);
     }
     return done;
 }

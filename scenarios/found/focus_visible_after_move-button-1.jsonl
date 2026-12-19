@@ -1,0 +1,6 @@
+{"scenario": {"title": "Explorer (gallery, seed 1, generator 1): Shift+Tab from no focus lands on a List item off the viewport (#343)", "matrix": ["ant-light-comfortable"], "explore": {"seed": 1, "generator": 1, "start": "gallery", "viewport": "390x844", "scale": 1, "textScale": 100, "pointer": "mouse"}, "agent": "gallery", "known": ["focus_visible_after_move:list_item#343"], "variants": {"cadence.checks": "by design: at cadence checks the first input arrives before any frame, so nothing is laid out for it to hit or scroll", "textScale.150": "#344: a TextField label that wraps is drawn under the field box", "textScale.200": "#344: a TextField label that wraps is drawn under the field box"}}}
+{"viewport": [240, 320], "time": 16000}
+{"frame": 1766000000000, "time": 32000}
+{"agent": "start"}
+{"key": ["Tab", "shift"], "time": 3556000}
+{"expect": {}}
