@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/address.c",
         "src/core.c",
+        "src/edit.c",
         "src/fonts.c",
         "src/glyphs.c",
         "src/web.c",

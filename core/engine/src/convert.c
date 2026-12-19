@@ -6,6 +6,11 @@
 
 enum {
     usage_a = 0x04,
+    usage_c = 0x06,
+    usage_v = 0x19,
+    usage_x = 0x1b,
+    usage_y = 0x1c,
+    usage_z = 0x1d,
     usage_enter = 0x28,
     usage_backspace = 0x2a,
     usage_tab = 0x2b,
@@ -66,7 +71,7 @@ static uint32_t phase_of(uint32_t phase) {
 
 static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
-                          scroll_of(engine, record->delta_y), record->time, record->buttons};
+                          scroll_of(engine, record->delta_y), record->time, record->buttons, record->modifiers};
     input_pointer(engine, &input);
     return jui_apply_ok;
 }
@@ -92,17 +97,81 @@ static bool context_key(uint32_t code, uint32_t modifiers) {
     return code == usage_application || (code == usage_f10 && (modifiers & records_modifier_shift) != 0);
 }
 
+static const uint32_t command_usages[][key_pair] = {
+    {usage_a, sdk_key_select_all}, {usage_c, sdk_key_copy}, {usage_x, sdk_key_cut}, {usage_v, sdk_key_paste},
+    {usage_z, sdk_key_undo}, {usage_y, sdk_key_redo},
+};
+
+typedef struct {
+    uint32_t key;
+    uint32_t plain;
+    uint32_t shifted;
+    uint32_t word;
+    uint32_t word_shifted;
+} Chord;
+
+static const Chord chords[] = {
+    {sdk_key_left, sdk_key_left, sdk_key_select_left, sdk_key_word_left, sdk_key_select_word_left},
+    {sdk_key_right, sdk_key_right, sdk_key_select_right, sdk_key_word_right, sdk_key_select_word_right},
+    {sdk_key_home, sdk_key_home, sdk_key_select_home, sdk_key_text_start, sdk_key_select_text_start},
+    {sdk_key_end, sdk_key_end, sdk_key_select_end, sdk_key_text_end, sdk_key_select_text_end},
+    {sdk_key_up, sdk_key_up, sdk_key_select_home, sdk_key_up, sdk_key_select_home},
+    {sdk_key_down, sdk_key_down, sdk_key_select_end, sdk_key_down, sdk_key_select_end},
+    {sdk_key_backspace, sdk_key_backspace, sdk_key_backspace, sdk_key_erase_word_back, sdk_key_erase_word_back},
+    {sdk_key_delete, sdk_key_delete, sdk_key_delete, sdk_key_erase_word_forward, sdk_key_erase_word_forward},
+    {sdk_key_tab, sdk_key_tab, sdk_key_back_tab, 0, 0},
+};
+
+static const Chord meta_chords[] = {
+    {sdk_key_left, sdk_key_home, sdk_key_select_home, 0, 0},
+    {sdk_key_right, sdk_key_end, sdk_key_select_end, 0, 0},
+    {sdk_key_up, sdk_key_text_start, sdk_key_select_text_start, 0, 0},
+    {sdk_key_down, sdk_key_text_end, sdk_key_select_text_end, 0, 0},
+};
+
+static uint32_t command_key(uint32_t code, bool shift) {
+    for (uint32_t i = 0; i < sizeof command_usages / sizeof command_usages[0]; i++) {
+        if (command_usages[i][0] == code) {
+            return command_usages[i][1] == sdk_key_undo && shift ? sdk_key_redo : command_usages[i][1];
+        }
+    }
+    return 0;
+}
+
+static const Chord *chord_of(const Chord *table, uint32_t count, uint32_t key) {
+    for (uint32_t i = 0; i < count; i++) {
+        if (table[i].key == key) {
+            return &table[i];
+        }
+    }
+    return 0;
+}
+
+static uint32_t chorded(const Chord *chord, bool shift, bool word) {
+    if (word) {
+        return shift ? chord->word_shifted : chord->word;
+    }
+    return shift ? chord->shifted : chord->plain;
+}
+
 static uint32_t key_of(uint32_t code, uint32_t modifiers) {
     bool shift = (modifiers & records_modifier_shift) != 0;
-    bool command = (modifiers & (records_modifier_control | records_modifier_meta)) != 0;
+    bool control = (modifiers & records_modifier_control) != 0;
+    bool meta = (modifiers & records_modifier_meta) != 0;
     uint32_t key = plain_key(code);
-    if (command) {
-        return code == usage_a ? sdk_key_select_all : 0;
+    const Chord *by_meta = meta ? chord_of(meta_chords, sizeof meta_chords / sizeof meta_chords[0], key) : 0;
+    if (by_meta != 0) {
+        return chorded(by_meta, shift, false);
     }
-    if (shift && (key == sdk_key_tab || key == sdk_key_left || key == sdk_key_right)) {
-        return key == sdk_key_tab ? sdk_key_back_tab : key == sdk_key_left ? sdk_key_select_left : sdk_key_select_right;
+    uint32_t command = control || meta ? command_key(code, shift) : 0;
+    if (command != 0 || meta) {
+        return command;
     }
-    return key;
+    const Chord *chord = chord_of(chords, sizeof chords / sizeof chords[0], key);
+    if (chord == 0) {
+        return control ? 0 : key;
+    }
+    return chorded(chord, shift, control || (modifiers & records_modifier_alt) != 0);
 }
 
 static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
@@ -124,6 +193,8 @@ static uint32_t lead_bits(uint8_t byte) {
 
 static JuiApplyStatus text(JuiEngine *engine, const RecordsText *record) {
     const uint8_t *bytes = records_span_bytes(&record->header, record->text);
+    JuiTextInput input = {record->phase, {bytes, record->text.length}, record->cursor_start, record->cursor_end};
+    jui_frame_editor_text(engine, &input);
     uint32_t point = 0;
     for (uint32_t i = 0; record->phase == records_text_commit && i < record->text.length; i++) {
         bool continuation = (bytes[i] & continuation_mask) == continuation_mark;

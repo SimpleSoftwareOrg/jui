@@ -110,6 +110,13 @@ static void expand(JuiEngine *engine, uint32_t node) {
     frame->count[node] = frame->nodes - frame->first[node];
 }
 
+static void reset_editor(JuiFrame *frame) {
+    frame->editor_node = jui_row_none;
+    frame->editor_mark_count = 0;
+    memset(frame->masked, 0, sizeof frame->masked);
+    memset(&frame->caret_rect, 0, sizeof frame->caret_rect);
+}
+
 static void reset_frame(JuiFrame *frame) {
     frame->nodes = 0;
     frame->draw_count = 0;
@@ -127,6 +134,7 @@ static void reset_frame(JuiFrame *frame) {
     frame->description_count = 0;
     frame->refused = 0;
     frame->current = 0;
+    reset_editor(frame);
 }
 
 void build_frame(JuiEngine *engine) {

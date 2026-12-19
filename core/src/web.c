@@ -57,6 +57,7 @@ void jui_web_start(void) {
     unrecorded = 0;
     unrecorded += core_open_atlas() ? 0 : 1;
     core_fonts_clear();
+    core_edit_reset();
 }
 
 uint8_t *jui_core_inbox(void) {
@@ -158,7 +159,7 @@ uint32_t jui_web_frame(void) {
     }
     changed = false;
     jui_snapshot_frame(&engine, &replay);
-    bool drawn = paint();
+    bool drawn = paint() && core_publish_edit(&engine);
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);
     changed = mirror.pending || !told || core_glyphs_step(drawing.missing) || jui_engine_animating(&engine);

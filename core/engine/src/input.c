@@ -41,7 +41,10 @@ static void focus_on(JuiEngine *engine, const JuiTarget *target) {
         engine->focus.item = target->item;
         engine->focus.caret = 0;
         engine->focus.anchor = 0;
+        engine->focus.compose_start = 0;
+        engine->focus.compose_end = 0;
     }
+    engine->focus.selecting = false;
 }
 
 static void arm_long_press(JuiEngine *engine, const JuiTarget *target, SdkPoint point, uint64_t time) {
@@ -58,28 +61,34 @@ static void context_press(const JuiEngine *engine, const JuiTarget *target, SdkP
     (void)used;
 }
 
-static void press(JuiEngine *engine, SdkPoint point, uint64_t time, uint32_t buttons) {
-    uint32_t index = target_at(&engine->frame, point);
+static void press_target(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
+    focus_on(engine, target);
+    uint32_t anchor = engine->focus.anchor;
+    if ((pointer->buttons & right_button) != 0) {
+        context_press(engine, target, pointer->point);
+        return;
+    }
+    engine->focus.pressed_row = target->row;
+    arm_long_press(engine, target, pointer->point, pointer->time);
+    if (parts_bubble(engine, target->node, sdk_event_press, relative(target->rect, pointer->point)) == 0) {
+        engine->focus.pressed_row = jui_row_none;
+    }
+    select_press(engine, target, pointer, anchor);
+}
+
+static void press(JuiEngine *engine, const PointerInput *pointer) {
+    uint32_t index = target_at(&engine->frame, pointer->point);
     engine->focus.keyboard = false;
     overlays_dismiss_outside(engine, index == jui_row_none ? jui_row_none : engine->frame.targets[index].node);
     if (index == jui_row_none) {
         engine->focus.row = jui_row_none;
         return;
     }
-    const JuiTarget *target = &engine->frame.targets[index];
-    focus_on(engine, target);
-    if ((buttons & right_button) != 0) {
-        context_press(engine, target, point);
-        return;
-    }
-    engine->focus.pressed_row = target->row;
-    arm_long_press(engine, target, point, time);
-    if (parts_bubble(engine, target->node, sdk_event_press, relative(target->rect, point)) == 0) {
-        engine->focus.pressed_row = jui_row_none;
-    }
+    press_target(engine, &engine->frame.targets[index], pointer);
 }
 
 static void release(JuiEngine *engine, SdkPoint point) {
+    engine->focus.selecting = false;
     uint32_t index = target_of(&engine->frame, engine->focus.pressed_row, engine->focus.item);
     engine->focus.pressed_row = jui_row_none;
     if (index != jui_row_none) {
@@ -141,8 +150,8 @@ static void hold(JuiEngine *engine, SdkPoint point, uint64_t time) {
         uint32_t index = target_of(&engine->frame, held->row, held->item);
         held->armed = false;
         parts_cancel_press(engine);
-        if (index != jui_row_none) {
-            const JuiTarget *target = &engine->frame.targets[index];
+        const JuiTarget *target = index != jui_row_none ? &engine->frame.targets[index] : 0;
+        if (target != 0 && !select_hold(engine, target, held->point)) {
             uint32_t used = parts_bubble(engine, target->node, sdk_event_context, relative(target->rect, held->point));
             (void)used;
         }
@@ -160,7 +169,9 @@ void input_tick(JuiEngine *engine) {
 }
 
 static void move(JuiEngine *engine, const PointerInput *pointer) {
-    if (!scroll_move(engine, pointer->point, pointer->time)) {
+    if (select_drag(engine, pointer->point)) {
+        engine->long_press.armed = false;
+    } else if (!scroll_move(engine, pointer->point, pointer->time)) {
         hover(engine, pointer->point);
         hold(engine, pointer->point, pointer->time);
     } else {
@@ -173,7 +184,7 @@ void input_pointer(JuiEngine *engine, const PointerInput *pointer) {
     engine->long_press.armed = engine->long_press.armed && pointer->phase == jui_pointer_move;
     if (pointer->phase == jui_pointer_down) {
         scroll_press(engine, pointer->point, pointer->time);
-        press(engine, pointer->point, pointer->time, pointer->buttons);
+        press(engine, pointer);
     } else if (pointer->phase == jui_pointer_up) {
         bool dragged = scroll_release(engine);
         engine->focus.pressed_row = dragged ? jui_row_none : engine->focus.pressed_row;
@@ -238,6 +249,9 @@ void input_key(JuiEngine *engine, uint32_t key) {
     }
     uint32_t index = target_of(&engine->frame, engine->focus.row, engine->focus.item);
     uint32_t from = index != jui_row_none ? engine->frame.targets[index].node : jui_row_none;
+    if (jui_frame_editor_at(engine, from) && jui_frame_editor_key(engine, key)) {
+        return;
+    }
     from = from == jui_row_none && key == sdk_key_escape ? overlays_top_caller(engine) : from;
     uint32_t handled = parts_bubble(engine, from, sdk_event_key, key);
     if (handled == 0) {

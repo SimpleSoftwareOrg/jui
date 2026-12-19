@@ -35,7 +35,7 @@ export function compileScenario(table, entries, createAgent = null) {
     batch = [];
   };
   const compiler = new Compiler(table, interner, record);
-  const input = { table, record, interner, now: () => (time += 16000), surface: null };
+  const input = { table, record, interner, now: (given) => (time = given ?? time + 16000), surface: null };
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;
   let lastActions = [];
@@ -65,7 +65,7 @@ export function compileScenario(table, entries, createAgent = null) {
 
 function inputRecord(input, entry) {
   const { table, record } = input;
-  const time = entry.time ?? input.now();
+  const time = input.now(entry.time);
   if (entry.viewport) {
     const [width, height, scale = 1] = entry.viewport;
     record('viewport', { time, width: width * scale, height: height * scale, scale: Math.round(scale * scaleUnit) });
@@ -77,8 +77,9 @@ function inputRecord(input, entry) {
   } else if (entry.leave) {
     record('pointer', { time, phase: table.enums.pointer_cancel, pointer: 0, pos_x: 0, pos_y: 0 });
   } else if (entry.pointer) {
-    const [phase, x, y] = entry.pointer;
-    record('pointer', { time, phase: table.enums[`pointer_${phase}`], pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit });
+    const [phase, x, y, ...modifiers] = entry.pointer;
+    record('pointer', { time, phase: table.enums[`pointer_${phase}`], pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit,
+      modifiers: modifierBits(table, modifiers) });
   } else if (entry.scroll) {
     const [x, y, delta] = entry.scroll;
     record('pointer', { time, phase: table.enums.pointer_scroll, pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit, delta_y: delta * pointerUnit });
@@ -90,6 +91,10 @@ function inputRecord(input, entry) {
     record('preferences', { time, scheme: table.enums[`scheme_${scheme}`], contrast: table.enums[`contrast_${contrast}`], motion: table.enums[`motion_${motion}`], text_scale: textScale });
   } else if (entry.type !== undefined) {
     record('text', { time, phase: table.enums.text_commit, text: entry.type });
+  } else if (entry.ime) {
+    const { phase, text = '', start = 0, end = 0 } = entry.ime;
+    if (table.enums[`text_${phase}`] === undefined) throw new Error(`unknown ime phase ${phase}`);
+    record('text', { time, phase: table.enums[`text_${phase}`], cursor_start: start, cursor_end: end, text });
   } else {
     throw new Error(`unknown step: ${JSON.stringify(entry)}`);
   }

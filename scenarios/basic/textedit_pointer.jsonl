@@ -1,0 +1,42 @@
+{"scenario": {"title": "TextField selection by pointer: a press places the caret, a drag selects, shift and a press extends, a double press selects a word, a triple press all, a long press a word", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "alpha beta gamma"}}}
+{"tap": "name"}
+{"pointer": ["down", 22, 44], "time": 1000000}
+{"pointer": ["move", 40, 44]}
+{"pointer": ["move", 62, 44]}
+{"pointer": ["up", 62, 44]}
+{"expect": {"golden": "dragged"}}
+{"type": "X"}
+{"expect": {"data": {"/name": "aXa gamma"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 29, 44], "time": 2000000}
+{"pointer": ["up", 29, 44]}
+{"pointer": ["down", 71, 44, "shift"], "time": 3000000}
+{"pointer": ["up", 71, 44, "shift"]}
+{"type": "Y"}
+{"expect": {"data": {"/name": "alYta gamma"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 60, 44], "time": 4000000}
+{"pointer": ["up", 60, 44]}
+{"pointer": ["down", 60, 44]}
+{"pointer": ["up", 60, 44]}
+{"expect": {"golden": "word"}}
+{"type": "Z"}
+{"expect": {"data": {"/name": "alpha Z gamma"}}}
+{"pointer": ["down", 30, 44], "time": 6000000}
+{"pointer": ["up", 30, 44]}
+{"pointer": ["down", 30, 44]}
+{"pointer": ["up", 30, 44]}
+{"pointer": ["down", 30, 44]}
+{"pointer": ["up", 30, 44]}
+{"type": "all"}
+{"expect": {"data": {"/name": "all"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 60, 44], "time": 8000000}
+{"frame": 1, "time": 8600000}
+{"pointer": ["up", 60, 44], "time": 8610000}
+{"type": "W"}
+{"expect": {"data": {"/name": "alpha W gamma"}}}

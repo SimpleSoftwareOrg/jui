@@ -54,14 +54,19 @@ pointers into the core's memory valid until the core runs again):
 
 | Operation | Words |
 |---|---|
-| `pipeline` | WGSL source pointer and length; the stub sends its own shader. The real core sends none: the page passes `shader` (the URL of `render/shaders/quad.wgsl`) and the driver makes the pipeline from it before `jui_web_start` |
+| `pipeline` | WGSL source pointer and length; the stub sends its own shader. The real core sends none and does not embed its shader (decided 2026-12-19): the WGSL ships as a content-hashed static asset next to the wasm, like the font chunks, the page passes `shader` (its URL) and the driver makes the pipeline from it before `jui_web_start` |
 | `atlas`, `viewport` | glyph atlas texels, width, height (`rgba8unorm`; texels 0: create the texture zeroed, the real core does only that); four floats: size and inverse size |
 | `atlas_tile` (op 11) | texels pointer, `left \| top << 16`, `width \| height << 16`: one glyph tile, rows packed (`bytesPerRow = width * 4`), written with `queue.writeTexture` at (left, top) |
 | `atlas_image` (op 12) | URL pointer and length, `left \| top << 16`, `width \| height << 16`: the worker decodes the image at that size (`createImageBitmap`, premultiplied) and copies it into the atlas at (left, top); then it calls the core's `jui_web_image_ready(position, size, loaded)` if exported |
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
-| `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there |
-| `selection` | pointer and length of the selected UTF-8 text. The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
+| `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
+| `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
 | `cursor`, `log` | pointer shape (0 default, other pointer); debug text |
+
+`jui_web_edit_state()` is the address of eleven words, valid until the core runs again: the focused text editor's text (address and
+byte length, both 0 with no editor and length 0 when masked), selection start (the anchor) and end (the caret) and composing region
+start and end in bytes of that text, the caret box in device pixels (x, y, width, height) and the `sdk_editor_*` flags. An IME that
+asks for the surrounding text, a platform autocorrect or an accessibility tree reads it there.
 
 A core may also export `jui_web_digest(part)` (0 and 1: the two halves of the display-list digest) for the scenario runner.
 

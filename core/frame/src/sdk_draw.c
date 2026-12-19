@@ -11,11 +11,33 @@ enum {
 static const uint64_t digest_basis = 14695981039346656037u;
 static const uint64_t digest_prime = 1099511628211u;
 
+static bool behind_text(const JuiFrame *frame, uint32_t index) {
+    return index > 0 && frame->draws[index - 1].kind == jui_draw_text && frame->draws[index - 1].node == frame->draws[index].node;
+}
+
+static void under_text(JuiFrame *frame) {
+    uint32_t index = frame->draw_count - 1;
+    while (behind_text(frame, index)) {
+        JuiDraw moved = frame->draws[index];
+        frame->draws[index] = frame->draws[index - 1];
+        frame->draws[index - 1] = moved;
+        index--;
+    }
+}
+
 void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     JuiRect rect = {point, size};
     JuiBytes none = {0, 0};
-    if (context_engine() != 0) {
-        context_draw(jui_draw_rect, rect, box, none);
+    JuiEngine *engine = context_engine();
+    if (engine == 0) {
+        return;
+    }
+    uint32_t kind = box & ((1u << sdk_variant_shift) - 1);
+    uint32_t count = engine->frame.draw_count;
+    context_draw(jui_draw_rect, rect, box, none);
+    engine->frame.caret_rect = kind == sdk_box_caret ? rect : engine->frame.caret_rect;
+    if (kind == sdk_box_selection && engine->frame.draw_count > count) {
+        under_text(&engine->frame);
     }
 }
 

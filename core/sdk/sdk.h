@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 1945461757
+    sdk_abi_hash = 1443292740
 };
 
 typedef uint32_t SdkNode;
@@ -388,6 +388,34 @@ SdkSize sdk_value_size(int32_t value, uint32_t format, uint32_t style);
 void sdk_value_draw(int32_t value, uint32_t format, SdkPoint point, uint32_t style);
 SdkSize sdk_item_size(SdkNode node, uint32_t item, uint32_t style);
 void sdk_item_draw(SdkNode node, uint32_t item, SdkPoint point, uint32_t style);
+enum {
+    sdk_key_word_left = 19,
+    sdk_key_word_right = 20,
+    sdk_key_select_word_left = 21,
+    sdk_key_select_word_right = 22,
+    sdk_key_select_home = 23,
+    sdk_key_select_end = 24,
+    sdk_key_text_start = 25,
+    sdk_key_text_end = 26,
+    sdk_key_select_text_start = 27,
+    sdk_key_select_text_end = 28,
+    sdk_key_erase_word_back = 29,
+    sdk_key_erase_word_forward = 30,
+    sdk_key_copy = 31,
+    sdk_key_cut = 32,
+    sdk_key_paste = 33,
+    sdk_key_undo = 34,
+    sdk_key_redo = 35,
+};
+
+enum {
+    sdk_editor_masked = 1,
+    sdk_editor_read_only = 2,
+    sdk_editor_disabled = 4,
+    sdk_editor_limit_shift = 16,
+};
+
+void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

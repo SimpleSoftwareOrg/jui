@@ -20,10 +20,11 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
 | `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150}}` | the user's display preferences (`preferences` record); missing keys are light, normal, full, 100 |
 | `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps) |
-| `{"pointer": [phase, x, y]}` | `down`, `up`, `move` or `cancel` at CSS pixels |
+| `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at CSS pixels, with modifiers (`shift`, ...) |
 | `{"scroll": [x, y, delta]}` | a wheel at x, y: `delta` CSS pixels down (negative: up) |
 | `{"key": "Tab"}`, `{"key": ["a", "control"]}` | a key press with modifiers (`shift`, `control`, `alt`, `meta`); names below |
 | `{"type": "text"}` | committed text (typing, IME result, paste) |
+| `{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}` | a text record of another phase (`preedit`, `delete_surrounding`, `selection`, `compose_region`; [records.md](records.md)): `start` and `end` are its `cursor_start` and `cursor_end` |
 | `{"tap": "componentId"}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as laid out now; `item` picks one instance of a template |
 | `{"expect": {...}}` | a check: draws a frame, then compares (below) |
 
@@ -43,7 +44,7 @@ type's Child-typed locations:
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav and table so far);
 `scenarios/packages/` holds their scenarios.
 
-Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record. Keys: `Enter`,
+Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record (a `"time"` moves the clock, so the records after it follow it). Keys: `Enter`,
 `Escape`, `Backspace`, `Tab`, `Space`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`,
 `ArrowDown`, the letters and the digits; they become USB HID usages as the records format says ([records.md](records.md)).
 
