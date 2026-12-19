@@ -64,7 +64,7 @@ export function createInput(canvas, send) {
   };
   const textarea = createTextarea(canvas);
   const input = { batch, textarea, state, add, flush };
-  listenPointer(canvas, input);
+  [canvas, textarea].forEach((target) => listenPointer(canvas, input, target));
   for (const target of [textarea, canvas]) {
     listenKeys(target, input);
     listenClipboard(target, input);
@@ -135,25 +135,28 @@ function mirror(textarea, state, edit) {
   textarea.setSelectionRange(state.start, state.end);
 }
 
-function listenPointer(canvas, input) {
+function listenPointer(canvas, input, target) {
   const { batch, add, state } = input;
-  const send = (phase, event, deltaX, deltaY) => add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf,
-    units(event.offsetX), units(event.offsetY), deltaX, deltaY, state.buttons, modifiersOf(event)));
+  const send = (phase, event, deltaX, deltaY) => {
+    const box = canvas.getBoundingClientRect();
+    add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
+      state.buttons, modifiersOf(event)));
+  };
   const buttonsOf = (event) => event.buttons;
-  canvas.addEventListener('pointerdown', (event) => {
-    canvas.setPointerCapture(event.pointerId);
+  target.addEventListener('pointerdown', (event) => {
+    target.setPointerCapture(event.pointerId);
     state.buttons = buttonsOf(event);
     send(pointerPhase.down, event, 0, 0);
   });
-  canvas.addEventListener('pointerup', (event) => { state.buttons = buttonsOf(event); send(pointerPhase.up, event, 0, 0); });
-  canvas.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
-  canvas.addEventListener('pointercancel', (event) => send(pointerPhase.cancel, event, 0, 0));
-  canvas.addEventListener('wheel', (event) => {
+  target.addEventListener('pointerup', (event) => { state.buttons = buttonsOf(event); send(pointerPhase.up, event, 0, 0); });
+  target.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
+  target.addEventListener('pointercancel', (event) => send(pointerPhase.cancel, event, 0, 0));
+  target.addEventListener('wheel', (event) => {
     event.preventDefault();
     const unit = event.deltaMode === 1 ? wheelLineScale : 1;
     send(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
   }, { passive: false });
-  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  target.addEventListener(target === canvas ? 'contextmenu' : 'mousedown', (event) => event.preventDefault());
 }
 
 const clipboardLetters = new Set(['c', 'v', 'x']);
