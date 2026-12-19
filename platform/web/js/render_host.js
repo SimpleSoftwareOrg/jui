@@ -397,7 +397,8 @@ export async function handFonts(state, config) {
   return results;
 }
 
-// Replay ring (#26): the core's ring as jui_replay_export writes it, read through the inbox a slice at a time, POSTed to the agent.
+// Replay ring (#26): the core's ring as jui_replay_export writes it, read through the inbox a slice at a time, POSTed to the agent; with
+// the URL '' it comes back as `ring` instead (the site's Save session button, #277), and with no URL it is not read at all.
 function exportReplay(state) {
   const { jui_web_replay_size: size, jui_web_replay_export: take } = state.exports;
   if (!size || !take) return null;
@@ -410,8 +411,8 @@ function exportReplay(state) {
 }
 
 export async function uploadReplay(state, url, keepalive = false) {
-  const bytes = url ? exportReplay(state) : null;
-  if (!bytes) return { type: 'replay', uploaded: false, reason: url ? 'core' : 'url', bytes: 0 };
+  const bytes = url == null ? null : exportReplay(state);
+  if (!bytes || !url) return { type: 'replay', uploaded: false, reason: bytes ? 'kept' : url == null ? 'url' : 'core', bytes: bytes ? bytes.length : 0, ring: bytes };
   try {
     const response = await fetch(url, { method: 'POST', body: bytes, keepalive });
     return { type: 'replay', uploaded: response.ok, reason: response.ok ? 'ok' : `http ${response.status}`, bytes: bytes.length };

@@ -1,0 +1,110 @@
+// site/test.mjs SITE PROFILE ICD [RUNNER] [--save FILE]: the built site (site/build.sh) in headless Chrome on SwiftShader, as a phone
+// meets it (a 390 x 844 mobile viewport with touch emulation): the till screen opens, a finger taps two of its buttons, then the Save
+// session button (#277). The download must be jui-session-<version>-<UTC time>.bin, start with the replay ring header, hold exactly the
+// header's entry count of entries, and end with the session's JSON (version, screen, matrix, device, viewport, scale, scroll). No request
+// may leave the page while saving. With RUNNER (the native scenario runner) the file converts to a scenario (from_replay.mjs, #278) whose
+// native frames have the session's digests, but the first (#379, knownGap: a fixed gap fails until the entry goes). --save FILE keeps the download (the fixture of tools/scenario/tests/sessions).
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { evaluate, launch, serve, until } from '../platform/web/tests/browser.mjs';
+import { convertSession, parseSession } from '../tools/scenario/js/from_replay.mjs';
+import { loadTable } from '../tools/scenario/js/records.mjs';
+import { loadCatalogs } from '../tools/scenario/js/catalogs.mjs';
+
+const root = join(import.meta.dirname, '..');
+const [site, profile, icd, ...rest] = process.argv.slice(2);
+const save = rest.includes('--save') ? rest[rest.indexOf('--save') + 1] : null;
+const runner = rest.find((argument, index) => !argument.startsWith('--') && rest[index - 1] !== '--save') ?? null;
+const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
+const phone = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
+const knownGap = { frame: 1, issue: 379 };
+const androidAgent = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+const tapPause = 300;
+const failures = [];
+
+function check(name, holds, detail = '') {
+  console.log(`${holds ? 'ok  ' : 'FAIL'} site: ${name}${holds || !detail ? '' : ` (${detail})`}`);
+  if (!holds) failures.push(name);
+}
+
+async function tap(session, [x, y]) {
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  await sleep(50);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(tapPause);
+}
+
+const centre = (selector, index) => `(() => { const box = document.querySelectorAll(${JSON.stringify(selector)})[${index}]?.getBoundingClientRect();
+  return box && box.width > 0 ? [box.x + box.width / 2, box.y + box.height / 2] : null; })()`;
+
+async function download(folder) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const done = readdirSync(folder).filter((name) => !name.endsWith('.crdownload'));
+    if (done.length) return done;
+    await sleep(50);
+  }
+  return [];
+}
+
+async function main() {
+  const server = await serve(site);
+  const { chrome, session } = await launch(profile, icd);
+  const folder = join(profile, 'downloads');
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  try {
+    await session.send('Emulation.setDeviceMetricsOverride', phone);
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await session.send('Emulation.setUserAgentOverride', { userAgent: androidAgent });
+    await session.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder, eventsEnabled: true });
+    const base = `http://127.0.0.1:${server.address().port}/plain`;
+    await session.send('Page.navigate', { url: `${base}/index.html?view=screen:till&theme=ant&density=comfortable&mode=light` });
+    await until(session, 'window.siteReady', 30000, 'the site');
+    await until(session, 'document.getElementById("where").textContent', 30000, 'the first frame');
+    check('the Save session button is visible', Boolean(await evaluate(session, centre('#save', 0))));
+    await sleep(500);
+    const fits = await evaluate(session, `(() => { const box = document.getElementById('screen').getBoundingClientRect();
+      return [box.width, box.height, innerWidth, innerHeight, document.getElementById('screen').width]; })()`);
+    check('the canvas fits the phone screen', fits[0] <= fits[2] && fits[1] <= fits[3], JSON.stringify(fits));
+    await until(session, 'document.querySelectorAll("#stage [role=button]").length', 10000, 'the till buttons');
+    const points = await evaluate(session, `(() => { const screen = document.getElementById('screen').getBoundingClientRect();
+      return [...document.querySelectorAll('#stage [role=button]')].map((element) => element.getBoundingClientRect())
+        .map((box) => [box.x + box.width / 2, box.y + box.height / 2])
+        .filter(([x, y]) => x > screen.left && x < screen.right && y > screen.top && y < Math.min(screen.bottom, innerHeight)).slice(0, 2); })()`);
+    for (const point of points) await tap(session, point);
+    check('two till buttons are tapped', points.length === 2, JSON.stringify(points));
+    const before = server.requests.length;
+    await tap(session, await evaluate(session, centre('#save', 0)));
+    const files = await download(folder);
+    check('the button downloads one file', files.length === 1, JSON.stringify(files));
+    check('no request leaves the page while saving', server.requests.length === before, server.requests.slice(before).join(' '));
+    if (files.length !== 1) return;
+    check('the file is named jui-session-<version>-<UTC time>.bin', /^jui-session-[0-9a-f]{7}-\d{8}T\d{6}Z\.bin$/.test(files[0]), files[0]);
+    const bytes = new Uint8Array(readFileSync(join(folder, files[0])));
+    check('the file starts with the replay ring header', new DataView(bytes.buffer).getUint32(0, true) === 0x5249554a);
+    const parsed = parseSession(table, bytes);
+    const keys = ['version', 'screen', 'matrix', 'device', 'viewport', 'scale', 'scroll'];
+    check('the session JSON follows the header\'s entry count of entries', keys.every((key) => key in parsed.session), JSON.stringify(parsed.session));
+    check('the session names the screen, matrix entry, device and scroll profile', parsed.session.screen === 'till' && parsed.session.matrix === 'ant-light-comfortable'
+      && parsed.session.device === 'android' && parsed.session.scroll === 'android', JSON.stringify(parsed.session));
+    check('the ring holds the taps', parsed.entries.filter((entry) => entry.kind === 1 && new DataView(entry.body.buffer, entry.body.byteOffset).getUint32(4, true) === table.kinds.pointer.value).length >= 4);
+    if (save) copyFileSync(join(folder, files[0]), save);
+    if (!runner) return;
+    const matrix = JSON.parse(readFileSync(join(root, 'theme/matrix.json'), 'utf8'));
+    const ids = [matrix.themes.findIndex((each) => each.theme === 'ant'), matrix.axes.modes.indexOf('light'), matrix.axes.densities.indexOf('comfortable')];
+    const { gaps, frames } = convertSession(table, bytes, { matrix: 'ant-light-comfortable', agent: 'till', runner, ids, out: join(profile, 'from_replay') });
+    const unknown = gaps.filter((gap) => !gap.startsWith(`frame ${knownGap.frame} `));
+    check(`the session converts to a scenario whose ${frames} native frames have the session's digests (but frame ${knownGap.frame}, #${knownGap.issue})`,
+      frames > 0 && !unknown.length, unknown[0]);
+    check(`the known replay gap at frame ${knownGap.frame} (#${knownGap.issue}) still occurs`, gaps.length > unknown.length, 'fixed: remove knownGap from site/test.mjs');
+  } finally {
+    chrome.kill('SIGTERM');
+    server.close();
+  }
+}
+
+main().then(() => process.exit(failures.length ? 1 : 0), (error) => {
+  console.error(error);
+  process.exit(1);
+});
