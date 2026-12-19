@@ -60,7 +60,7 @@ export function createInput(canvas, send) {
     selection: (text) => { state.selection = text; },
     imeArea: (x, y, width, height, edit) => {
       placeTextarea(textarea, canvas, dpr(), x, y, width, height);
-      if (textarea.readOnly !== !edit) editable(textarea, !!edit);
+      editable(textarea, edit);
       if (edit.text !== undefined && !state.composing) mirror(textarea, state, edit);
     },
     cursor: (name) => { canvas.style.cursor = name; },
@@ -69,10 +69,13 @@ export function createInput(canvas, send) {
 }
 
 export function editable(textarea, typing) {
-  textarea.readOnly = !typing;
-  if (document.activeElement !== textarea) return;
-  textarea.blur();
-  textarea.focus();
+  if (textarea.readOnly !== !typing) {
+    textarea.readOnly = !typing;
+    if (document.activeElement === textarea) {
+      textarea.blur();
+      textarea.focus();
+    }
+  }
 }
 
 function createTextarea(canvas) {
