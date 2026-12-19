@@ -367,6 +367,10 @@ function onpage(base, ratio,    ink) {
   return legible(legible(base, ink, T["colorBgLayout"], ratio), ink, T["colorBgContainer"], ratio)
 }
 
+function overlaid(front, back) {
+  return mix(back, setalpha(front, 1), alpha(front) * 100)
+}
+
 function solidtext(fill,    white, black) {
   white = mk(255, 255, 255, 1); black = mk(0, 0, 0, 1)
   if (contrastratio(white, fill) >= 4.5) return white
@@ -381,6 +385,8 @@ function accessible(    ratio, primary, onsolid, away, back) {
   T["colorPrimary"] = primary; T["colorPrimaryHover"] = mix(primary, away, 15); T["colorPrimaryActive"] = mix(primary, away, 30)
   T["colorLink"] = primary; T["colorTextLightSolid"] = onsolid; T["colorFocusRing"] = primary
   T["colorError"] = onpage(T["colorError"], ratio)
+  T["colorError"] = legible(T["colorError"], setalpha(T["colorTextBase"], 1), overlaid(T["colorStateHover"], T["colorBgElevated"]), ratio)
+  T["colorError"] = legible(T["colorError"], setalpha(T["colorTextBase"], 1), overlaid(T["colorStateFocus"], T["colorBgElevated"]), ratio)
   back = T["colorBgContainer"]
   T["colorTextPlaceholder"] = legible(mix(back, setalpha(T["colorTextPlaceholder"], 1), alpha(T["colorTextPlaceholder"]) * 100), setalpha(T["colorTextBase"], 1), back, 4.5)
 }

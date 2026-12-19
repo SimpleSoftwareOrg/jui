@@ -66,9 +66,10 @@ static void paint_page(SdkNode node, SdkPoint point, uint32_t page) {
     if (current) {
         sdk_rect(point, sdk_size(cell, cell), sdk_box_selection);
     }
-    SdkSize label = sdk_value_size((int32_t)(page + 1), 0, sdk_style_body);
+    uint32_t style = current ? sdk_style_strong : sdk_style_body;
+    SdkSize label = sdk_value_size((int32_t)(page + 1), 0, style);
     SdkPoint text = sdk_point(sdk_left(point) + table_centered(cell, sdk_width(label)), sdk_top(point) + table_centered(cell, sdk_height(label)));
-    sdk_value_draw((int32_t)(page + 1), 0, text, current ? sdk_style_link : sdk_style_body);
+    sdk_value_draw((int32_t)(page + 1), 0, text, style);
 }
 
 static void paint_turn(SdkPoint point, uint32_t icon_id, bool enabled) {
