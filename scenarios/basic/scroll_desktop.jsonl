@@ -14,7 +14,7 @@
 {"pointer": ["up", 100, 140], "time": 2040000}
 {"frame": 1766000001056, "time": 2056000}
 {"frame": 1766000001120, "time": 2120000}
-{"expect": {"golden": "top", "actions": []}}
+{"expect": {"golden": "top-hovered", "actions": []}}
 {"pointer": ["down", 100, 140], "time": 3000000}
 {"pointer": ["move", 100, 120], "time": 3008000}
 {"pointer": ["move", 100, 60], "time": 3016000}
