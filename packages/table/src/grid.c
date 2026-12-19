@@ -6,11 +6,11 @@ enum {
 
 typedef struct {
     uint32_t row;
-    bool header;
     uint32_t skip;
-    uint32_t stop;
-    uint32_t first;
+    uint32_t room;
 } RowPick;
+
+static const uint32_t header_row = UINT32_MAX;
 
 static uint32_t shown_rows(SdkNode grid, SdkSize max) {
     uint32_t rows = table_less(table_row_count(grid), body_window);
@@ -29,43 +29,30 @@ SdkSize table_grid_measure(SdkNode node, SdkSize max) {
     return sdk_size(table_fill(max, columns), height);
 }
 
-static void put_column(SdkNode grid, SdkNode column, SdkPoint point, RowPick pick) {
-    if (pick.header) {
-        sdk_place(column, point, sdk_size(table_column_width(column), table_row_height()));
-    } else {
-        table_draw_cell(grid, pick.row, column, point);
+static void show_column(SdkNode grid, SdkNode column, SdkPoint point, uint32_t row) {
+    bool hidden = sdk_left(point) >= table_hidden;
+    if (row == header_row) {
+        sdk_place(column, point, hidden ? 0 : sdk_size(table_column_width(column), table_row_height()));
+    } else if (!hidden) {
+        table_draw_cell(grid, row, column, point);
     }
-}
-
-static void hide_column(SdkNode column, RowPick pick) {
-    if (pick.header) {
-        sdk_place(column, sdk_point(table_hidden, table_hidden), 0);
-    }
-}
-
-static bool column_fits(RowPick *pick, uint32_t *seen, uint32_t left, uint32_t width) {
-    bool fits = *seen >= pick->skip && (left + width <= pick->stop || left == pick->first);
-    pick->stop = fits || *seen < pick->skip ? pick->stop : 0;
-    *seen += 1;
-    return fits;
 }
 
 static uint32_t walk_side(SdkNode grid, uint32_t pin, SdkPoint point, RowPick pick) {
-    uint32_t left = sdk_left(point);
+    uint32_t start = sdk_left(point);
+    uint32_t left = start;
     uint32_t seen = 0;
-    pick.first = left;
+    bool open = true;
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
         SdkNode column = sdk_child(grid, i);
         if (table_pin_of(column) != pin) {
             continue;
         }
         uint32_t width = table_column_width(column);
-        bool fits = column_fits(&pick, &seen, left, width);
-        if (fits) {
-            put_column(grid, column, sdk_point(left, sdk_top(point)), pick);
-        } else {
-            hide_column(column, pick);
-        }
+        bool fits = open && seen >= pick.skip && (left - start + width <= pick.room || left == start);
+        open = fits || seen < pick.skip;
+        seen++;
+        show_column(grid, column, fits ? sdk_point(left, sdk_top(point)) : sdk_point(table_hidden, table_hidden), pick.row);
         left += fits ? width : 0;
     }
     return left;
@@ -77,12 +64,12 @@ static uint32_t tail_left(SdkNode grid, SdkPoint point, SdkSize size) {
     return right > tail ? right - tail : sdk_left(point);
 }
 
-static void walk_row(SdkNode grid, SdkPoint point, SdkSize size, RowPick pick) {
+static void walk_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t row) {
     uint32_t top = sdk_top(point);
     uint32_t tail = tail_left(grid, point, size);
-    RowPick fixed = {pick.row, pick.header, 0, UINT32_MAX, 0};
-    RowPick slid = {pick.row, pick.header, table_column_skip(grid), tail, 0};
+    RowPick fixed = {row, 0, UINT32_MAX};
     uint32_t middle = walk_side(grid, table_data_column_pinned_start, sdk_point(sdk_left(point) + table_lead_width(grid), top), fixed);
+    RowPick slid = {row, table_column_skip(grid), tail > middle ? tail - middle : 0};
     uint32_t end = walk_side(grid, table_data_column_pinned_none, sdk_point(middle, top), slid);
     (void)walk_side(grid, table_data_column_pinned_end, sdk_point(table_more(end, tail), top), fixed);
 }
@@ -118,7 +105,7 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index
         sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_selection);
     }
     paint_check(grid, point, selected);
-    walk_row(grid, point, size, (RowPick){row, false, 0, 0, 0});
+    walk_row(grid, point, size, row);
     sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + line - thin), sdk_size(sdk_width(size), thin), sdk_box_divider);
     if (index == table_cursor_row(grid) && sdk_focus_visible(grid) != 0) {
         sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_focus_ring);
@@ -148,7 +135,7 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_clip(node, point, size);
     sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_placeholder);
     paint_check(node, point, false);
-    walk_row(node, point, size, (RowPick){0, true, 0, 0, 0});
+    walk_row(node, point, size, header_row);
     paint_rows(node, point, size);
     paint_edges(node, point, size);
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
