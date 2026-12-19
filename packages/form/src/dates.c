@@ -1,12 +1,17 @@
 #include "parts.h"
 
 enum {
-    calendar_cell = 36,
+    calendar_least = 36,
     range_bytes = 24,
     months = 12,
     day_mask = 0xFF,
     day_held = 0x100
 };
+
+static uint32_t calendar_cell(void) {
+    uint32_t control = sdk_token(sdk_token_control_height);
+    return control > calendar_least ? control : calendar_least;
+}
 
 SdkSize form_range_measure(SdkNode node, SdkSize max) {
     return form_field_measure(node, form_date_range_picker_label, max);
@@ -62,17 +67,17 @@ static uint32_t cursor(SdkNode node, FormDate month) {
 SdkSize form_calendar_measure(SdkNode node, SdkSize max) {
     (void)node;
     (void)max;
-    return sdk_size(calendar_cell * form_week_days, calendar_cell * (form_month_rows + 1));
+    return sdk_size(calendar_cell() * form_week_days, calendar_cell() * (form_month_rows + 1));
 }
 
 static void paint_day(uint32_t day, SdkPoint cell, bool current) {
     if (current) {
-        sdk_rect(cell, sdk_size(calendar_cell, calendar_cell), sdk_box_button_primary);
+        sdk_rect(cell, sdk_size(calendar_cell(), calendar_cell()), sdk_box_button_primary);
     }
     uint32_t style = current ? sdk_style_inverse : sdk_style_body;
     SdkSize digits = sdk_value_size((int32_t)day, 0, style);
-    uint32_t left = sdk_left(cell) + form_centered(calendar_cell, sdk_width(digits));
-    SdkPoint text = sdk_point(left, sdk_top(cell) + form_centered(calendar_cell, sdk_height(digits)));
+    uint32_t left = sdk_left(cell) + form_centered(calendar_cell(), sdk_width(digits));
+    SdkPoint text = sdk_point(left, sdk_top(cell) + form_centered(calendar_cell(), sdk_height(digits)));
     sdk_value_draw((int32_t)day, 0, text, style);
 }
 
@@ -85,7 +90,7 @@ void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_value_draw((int32_t)month.month, 0, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point)), sdk_style_strong);
     for (uint32_t day = 1; day <= days; day++) {
         uint32_t slot = first + day - 1;
-        SdkPoint cell = sdk_point(sdk_left(point) + slot % form_week_days * calendar_cell, sdk_top(point) + (slot / form_week_days + 1) * calendar_cell);
+        SdkPoint cell = sdk_point(sdk_left(point) + slot % form_week_days * calendar_cell(), sdk_top(point) + (slot / form_week_days + 1) * calendar_cell());
         paint_day(day, cell, day == chosen && sdk_focused(node) != 0);
     }
     sdk_focus(node, point, size);
@@ -111,8 +116,8 @@ static void commit(SdkNode node, FormDate month, uint32_t day) {
 }
 
 static uint32_t day_at(FormDate month, SdkPoint where) {
-    uint32_t row = sdk_top(where) / calendar_cell;
-    uint32_t column = sdk_left(where) / calendar_cell;
+    uint32_t row = sdk_top(where) / calendar_cell();
+    uint32_t column = sdk_left(where) / calendar_cell();
     uint32_t slot = (row > 0 ? row - 1 : form_month_rows) * form_week_days + form_less(column, form_week_days - 1);
     uint32_t first = form_weekday(month);
     uint32_t day = slot >= first ? slot - first + 1 : 0;
