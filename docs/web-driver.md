@@ -183,6 +183,17 @@ table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds
 
 The accessibility DOM (parallel nodes, live region) comes with 0.3; the textarea is where it will start.
 
+## Host calls (save, route)
+
+The core's host requests (`jui_request_*`, drained once a frame in `core/src/edit.c`) become commands besides the clipboard's:
+`save_begin` (kind, name), `save` (end flag, bytes) and `route` (push or replace, text). The render worker posts them to the main
+thread. A save's chunks collect into one `Blob` of its MIME type (`text/csv`, `text/plain`, `application/json`,
+`application/octet-stream`), downloaded under its name through an `<a download>` once the last chunk arrives. A route change is
+`history.pushState` or `replaceState` with the route as the state and `#route` as the URL, and a route back `history.back()` (its
+`popstate` is not sent back to the core); `popstate` sends the entry's route (the first entry's is empty) as a `route` record
+(docs/records.md), which the core hands to the node that changed the route. The stub core's F2 (a two-chunk save) and F3 (a route push)
+exercise both in `tests/web_test.mjs`.
+
 ## Isolation and hosting
 
 Rings need `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`; without them the page runs on

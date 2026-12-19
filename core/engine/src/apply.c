@@ -261,6 +261,8 @@ static void focus_reset(JuiFocus *focus) {
 static void host_records_reset(JuiEngine *engine) {
     memset(&engine->viewport_record, 0, sizeof engine->viewport_record);
     memset(&engine->preferences_record, 0, sizeof engine->preferences_record);
+    memset(&engine->calls, 0, sizeof engine->calls);
+    engine->calls.route.row = jui_row_none;
     jui_host_phone(false);
 }
 

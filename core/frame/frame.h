@@ -6,6 +6,7 @@
 
 #include "core/data/data.h"
 #include "core/expr/expr.h"
+#include "core/frame/calls.h"
 #include "core/frame/input.h"
 #include "core/frame/marks.h"
 #include "core/frame/reads.h"
@@ -277,11 +278,6 @@ typedef struct {
 } JuiFocus;
 
 typedef enum {
-    jui_request_copy = 1,
-    jui_request_paste = 2
-} JuiRequest;
-
-typedef enum {
     jui_pick_caret,
     jui_pick_extend,
     jui_pick_word,
@@ -441,6 +437,7 @@ typedef struct {
     uint32_t requests;
     uint8_t clip[jui_edit_bytes];
     uint32_t clip_length;
+    JuiHostCalls calls;
     JuiHistory history;
     uint32_t primary_modifier;
     JuiItemStates item_states;
@@ -454,6 +451,8 @@ uint64_t jui_frame_digest(const JuiFrame *frame);
 bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
 bool jui_frame_window_send(JuiEngine *engine, const JuiWindowReport *seen, JuiBytes path, uint32_t length);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
+JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
+JuiRouteChange jui_engine_route_take(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);

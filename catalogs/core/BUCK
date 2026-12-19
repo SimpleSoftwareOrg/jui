@@ -126,6 +126,10 @@ window_module(
         "sdk_disable",
         "sdk_disabled",
         "sdk_a11y_name_from",
+        "sdk_save_begin",
+        "sdk_save_write",
+        "sdk_save_end",
+        "sdk_route_changed",
     ],
     visibility = ["PUBLIC"],
 )

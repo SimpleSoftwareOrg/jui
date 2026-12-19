@@ -170,7 +170,8 @@ enum {
     sdk_abi_enum_sdk_event_context = (sdk_abi_enum_sdk_event_scroll * 31ULL + 1779859516ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_event_dismiss = (sdk_abi_enum_sdk_event_context * 31ULL + 2091841911ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_event_change = (sdk_abi_enum_sdk_event_dismiss * 31ULL + 218915033ULL) % 2147483647ULL,
-    sdk_abi_enum_sdk_event_count = (sdk_abi_enum_sdk_event_change * 31ULL + 1863779168ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_event_route = (sdk_abi_enum_sdk_event_change * 31ULL + 622711186ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_event_count = (sdk_abi_enum_sdk_event_route * 31ULL + 1863779170ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_key_enter = (sdk_abi_enum_sdk_event_count * 31ULL + 1772338836ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_key_space = (sdk_abi_enum_sdk_key_enter * 31ULL + 1210146327ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_key_backspace = (sdk_abi_enum_sdk_key_space * 31ULL + 935486216ULL) % 2147483647ULL,
@@ -382,14 +383,25 @@ enum {
     sdk_abi_enum_sdk_modifier_alt = (sdk_abi_enum_sdk_modifier_control * 31ULL + 1508084846ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_modifier_meta = (sdk_abi_enum_sdk_modifier_alt * 31ULL + 437696759ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_modifier_primary = (sdk_abi_enum_sdk_modifier_meta * 31ULL + 235139880ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_modifiers = (sdk_abi_enum_sdk_modifier_primary * 31ULL + 1041368300ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_mime_csv = (sdk_abi_enum_sdk_modifier_primary * 31ULL + 1780696507ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_mime_text = (sdk_abi_enum_sdk_mime_csv * 31ULL + 36763289ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_mime_json = (sdk_abi_enum_sdk_mime_text * 31ULL + 1291829574ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_mime_binary = (sdk_abi_enum_sdk_mime_json * 31ULL + 1211121858ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_route_push = (sdk_abi_enum_sdk_mime_binary * 31ULL + 1843108794ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_route_replace = (sdk_abi_enum_sdk_route_push * 31ULL + 1328981765ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_route_back = (sdk_abi_enum_sdk_route_replace * 31ULL + 11124440ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_modifiers = (sdk_abi_enum_sdk_route_back * 31ULL + 1041368300ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_escape_target = (sdk_abi_fn_sdk_modifiers * 31ULL + 1499595842ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_key_editor = (sdk_abi_fn_sdk_escape_target * 31ULL + 1338170342ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_variant_error = (sdk_abi_fn_sdk_key_editor * 31ULL + 1375063968ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_disable = (sdk_abi_enum_sdk_variant_error * 31ULL + 1822163721ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_disabled = (sdk_abi_fn_sdk_disable * 31ULL + 1489813136ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_a11y_name_from = (sdk_abi_fn_sdk_disabled * 31ULL + 863808475ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_a11y_name_from
+    sdk_abi_fn_sdk_save_begin = (sdk_abi_fn_sdk_a11y_name_from * 31ULL + 2032157375ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_save_write = (sdk_abi_fn_sdk_save_begin * 31ULL + 71124286ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_save_end = (sdk_abi_fn_sdk_save_write * 31ULL + 1458399829ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_route_changed = (sdk_abi_fn_sdk_save_end * 31ULL + 1160657485ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_route_changed
 };
 
 #endif
