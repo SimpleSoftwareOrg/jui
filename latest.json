@@ -1,25 +1,25 @@
 {
-  "commit": "f3fe48d35649cc3e4ce61e4eb111c91387ef27fb",
+  "commit": "c5cc197e5f5bb0b4857f836db825d7ac0a4c6dd0",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
       "owned_ram_bytes": 680964,
-      "file_bytes": 450600,
-      "stripped_bytes": 371896,
-      "gz_bytes": 185944,
-      "br_bytes": 157343,
+      "file_bytes": 451744,
+      "stripped_bytes": 372936,
+      "gz_bytes": 186493,
+      "br_bytes": 157932,
       "apk_bytes": 491797,
       "cpu_fallback_owned_ram_bytes": 1004548
     },
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android/agent:agent",
-      "owned_ram_bytes": 783808,
-      "file_bytes": 12852,
-      "stripped_bytes": 12724,
-      "gz_bytes": 4574,
-      "br_bytes": 4096
+      "owned_ram_bytes": 783864,
+      "file_bytes": 14380,
+      "stripped_bytes": 14252,
+      "gz_bytes": 5183,
+      "br_bytes": 4636
     },
     "catalog_basic_wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -36,6 +36,12 @@
       "noto_sans_semibold_latin_cyrillic_br_bytes": 30332,
       "roboto_medium_latin_cyrillic_br_bytes": 34695,
       "roboto_regular_latin_cyrillic_br_bytes": 33686
+    },
+    "jui_linux": {
+      "artefact": "platform/linux/build.sh jui-linux",
+      "owned_ram_bytes": 2057963,
+      "cpu_fallback_owned_ram_bytes": 3106539,
+      "file_bytes": 483536
     },
     "package_display": {
       "platform": "toolchains//:wasm32_release",
@@ -114,9 +120,9 @@
       "gz_bytes": 82860,
       "br_bytes": 69452,
       "linear_memory_bytes": 1048576,
-      "js_bytes": 34150,
-      "js_gz_bytes": 15402,
-      "total_gz_bytes": 98262
+      "js_bytes": 35338,
+      "js_gz_bytes": 15858,
+      "total_gz_bytes": 98718
     },
     "x86_64": {
       "platform": "toolchains//:linux_release",
