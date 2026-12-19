@@ -1,0 +1,113 @@
+#include "parts.h"
+
+enum {
+    key_scale = 3,
+    default_max = 999999,
+    code_zero = 48,
+    code_nine = 57,
+    pad_width = 240,
+    key_rows_total = 5
+};
+
+static uint32_t key_height(void) {
+    return sdk_token(sdk_token_control_height) * key_scale / pos_halves;
+}
+
+static uint32_t limit(SdkNode node) {
+    int32_t max = sdk_number(node, pos_keypad_max);
+    return max > 0 ? (uint32_t)max : default_max;
+}
+
+SdkSize pos_keypad_measure(SdkNode node, SdkSize max) {
+    uint32_t gap = sdk_token(sdk_token_gap);
+    (void)node;
+    return sdk_size(pos_fill(max, pad_width), key_rows_total * key_height() + (key_rows_total - 1) * gap);
+}
+
+static SdkPoint key_corner(SdkPoint point, uint32_t cell, uint32_t key) {
+    uint32_t pitch = cell + sdk_token(sdk_token_gap);
+    uint32_t row_pitch = key_height() + sdk_token(sdk_token_gap);
+    return sdk_point(sdk_left(point) + key % pos_keypad_columns * pitch, sdk_top(point) + key / pos_keypad_columns * row_pitch);
+}
+
+static void key_face(SdkNode node, uint32_t key, SdkPoint corner, uint32_t cell) {
+    uint32_t icon = sdk_token(sdk_token_icon_size);
+    SdkPoint middle = sdk_point(sdk_left(corner) + pos_centered(cell, icon), sdk_top(corner) + pos_centered(key_height(), icon));
+    if (key == pos_key_delete) {
+        sdk_icon(middle, sdk_size(icon, icon), pos_icon_back, sdk_style_body);
+        return;
+    }
+    uint32_t text = sdk_option(pos_keypad_keys, key, sdk_option_label);
+    SdkSize measured = sdk_text_size(node, text, sdk_style_strong, cell);
+    uint32_t left = sdk_left(corner) + pos_centered(cell, sdk_width(measured));
+    sdk_text_draw(node, text, sdk_point(left, sdk_top(corner) + pos_centered(key_height(), sdk_height(measured))), sdk_style_strong);
+}
+
+static void ok_key(SdkNode node, SdkPoint corner, uint32_t width) {
+    uint32_t icon = sdk_token(sdk_token_icon_size);
+    uint32_t pressed = sdk_state(node) == pos_key_ok + 1 ? sdk_variant_pressed : 0;
+    sdk_rect(corner, sdk_size(width, key_height()), sdk_box_button_primary | pressed << sdk_variant_shift);
+    SdkPoint middle = sdk_point(sdk_left(corner) + pos_centered(width, icon), sdk_top(corner) + pos_centered(key_height(), icon));
+    sdk_icon(middle, sdk_size(icon, icon), pos_icon_check, sdk_style_inverse);
+}
+
+void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t cell = pos_grid_cell(sdk_width(size), pos_keypad_columns, sdk_token(sdk_token_gap));
+    for (uint32_t key = 0; key < pos_keypad_keys_total; key++) {
+        SdkPoint corner = key_corner(point, cell, key);
+        uint32_t pressed = sdk_state(node) == key + 1 ? sdk_variant_pressed : 0;
+        sdk_rect(corner, sdk_size(cell, key_height()), sdk_box_button | pressed << sdk_variant_shift);
+        key_face(node, key, corner, cell);
+    }
+    ok_key(node, key_corner(point, cell, pos_key_ok), sdk_width(size));
+    if (sdk_focus_visible(node) != 0) {
+        sdk_rect(point, size, sdk_box_focus_ring);
+    }
+    sdk_focus(node, point, size);
+    sdk_a11y(node, sdk_role_group, pos_keypad_label);
+}
+
+static uint32_t key_at(SdkSize size, SdkPoint where) {
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t cell = pos_grid_cell(sdk_width(size), pos_keypad_columns, gap);
+    uint32_t row = sdk_top(where) / (key_height() + gap);
+    if (row >= pos_keypad_rows) {
+        return row == pos_keypad_rows ? pos_key_ok : pos_key_none;
+    }
+    return row * pos_keypad_columns + pos_less(sdk_left(where) / (cell + gap), pos_keypad_columns - 1);
+}
+
+static uint32_t press_key(SdkNode node, uint32_t key) {
+    if (key == pos_key_ok) {
+        sdk_action(node, pos_keypad_action);
+        return 1;
+    }
+    uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);
+    sdk_write_number(node, pos_keypad_value, (int32_t)pos_keypad_apply(value, key, limit(node)));
+    return 1;
+}
+
+static uint32_t typed(SdkNode node, uint32_t code) {
+    if (code < code_zero || code > code_nine) {
+        return 0;
+    }
+    uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);
+    sdk_write_number(node, pos_keypad_value, (int32_t)pos_keypad_digit(value, code - code_zero, limit(node)));
+    return 1;
+}
+
+uint32_t pos_keypad_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_press) {
+        sdk_set_state(node, key_at(sdk_child_size(node), argument) + 1);
+        return 1;
+    }
+    if (kind == sdk_event_release) {
+        uint32_t key = sdk_state(node) - 1;
+        sdk_set_state(node, 0);
+        return argument != 0 && key < pos_key_none ? press_key(node, key) : 1;
+    }
+    if (kind == sdk_event_key && (argument == sdk_key_backspace || argument == sdk_key_enter)) {
+        return press_key(node, argument == sdk_key_enter ? pos_key_ok : pos_key_delete);
+    }
+    return kind == sdk_event_text ? typed(node, argument) : 0;
+}

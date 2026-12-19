@@ -6,6 +6,7 @@
 #include "packages/display/display.h"
 #include "packages/form/form.h"
 #include "packages/overlay/overlay.h"
+#include "packages/pos/pos.h"
 #include "packages/table/table.h"
 
 typedef struct {
@@ -19,6 +20,7 @@ static const NativePackage natives[] = {
     {"io.github.simplesoftwareorg.jui.table.v1", table_package},
     {"io.github.simplesoftwareorg.jui.form.v1", form_package},
     {"io.github.simplesoftwareorg.jui.display.v1", display_package},
+    {"io.github.simplesoftwareorg.jui.pos.v1", pos_package},
 };
 
 static const SdkPackage *native_package(JuiBytes name) {

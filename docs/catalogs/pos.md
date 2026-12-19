@@ -1,0 +1,33 @@
+# The `pos` catalog
+
+*Ticket #69 · catalog id `io.github.simplesoftwareorg.jui.pos.v1` · schema [`catalogs/pos/catalog.json`](../../catalogs/pos/catalog.json)
+· package [`packages/pos`](../../packages/pos) · plan §5, milestone 0.6*
+
+Touch-first till components. Business rules stay in the agent: tiles and lines show the strings it sends (prices through
+`formatCurrency`), the package only types numbers and steps quantities in the data model.
+
+## Components
+
+| Component | Properties (slot order) | Children | Behaviour |
+|---|---|---|---|
+| `Keypad` | `value`, `keys`, `max`, `action`, `label` | none | a 3 by 4 grid in calculator order (7 8 9, 4 5 6, 1 2 3, 00 0 delete) over a full-width OK key; a digit appends to `value`, `00` appends two zeros, delete drops the last digit, nothing passes `max`; OK and Enter send `action`; typed digits and Backspace work as the keys |
+| `ProductGrid` | `columns` | ProductTiles | tiles in `columns` equal columns (3 by default), rows as tall as the tallest tile |
+| `ProductTile` | `label`, `price`, `icon`, `badge`, `disabled`, `action` | none | a button: icon, name and price; `badge` in a pill in the corner; a tap, Enter or Space sends `action`; `disabled` dims it and takes no input |
+| `CartLine` | `label`, `quantity`, `price`, `note`, `min`, `action` | none | minus, the quantity, plus, then the name with its note and the line price at the end; minus and plus (and ArrowDown, ArrowUp) write `quantity` within `min` and send `action` |
+
+Every component also takes `weight`. `keys` carries the twelve key labels so the agent sends the user's digits; the delete key
+draws the back arrow whatever its label.
+
+## Status
+
+Done and running in the scenario runner (`scenarios/packages/pos.jsonl`, Material and Ant goldens): the grid with a badge and a
+disabled tile, cart lines stepping their quantities by key, the keypad typing an amount with digits, Backspace and Enter. Tested
+natively (`packages/pos/tests`, 6 tests): digit, double-zero and delete arithmetic against the limit, and the grid's rows and cells.
+
+SDK additions that would help (core lane): a package constant text (`sdk_literal(text)`, a reference like `sdk_model`) so the Keypad
+draws its digits without `keys`; a pressed key and hover per region of one node (the keypad tracks its pressed key itself and
+cannot show hover per key); a dimmed caption style for a disabled tile's price.
+
+## Window and size
+
+2,154 bytes gzipped against the 14,336 budget; 1,136 bytes of its 2 KiB window used (the 1 KiB stack and 108 bytes of data).
