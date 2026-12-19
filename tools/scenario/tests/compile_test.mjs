@@ -45,5 +45,10 @@ const refused = (component) => {
 refused({ id: 'bare', component: 'Button', child: 'label' });
 refused({ id: 'odd', component: 'Icon', name: 'notAnIcon' });
 assert.equal(records.find((record) => record.key_name === 'variant').key, 1);
+const call = { '@call': 'openUrl', args: { url: 'https://example.org' } };
+compiler.message({ updateComponents: { surfaceId: 'main', components: [{ id: 'go', component: 'Button', child: 'label', action: { functionCall: call } }] } });
+const wrapped = records.findLast((record) => record.kind === 'property' && record.key_name === 'action');
+assert.deepEqual(wrapped.text, compiler.program({ functionCall: call }));
+assert.notDeepEqual(wrapped.text, compiler.program(call));
 assert.notEqual(NONE, 0);
 console.log('compile_test: ok');

@@ -303,7 +303,7 @@ export class Compiler {
 }
 
 function actionValue(action) {
-  if (action.functionCall) return action.functionCall;
+  if (action.functionCall) return { functionCall: action.functionCall };
   const event = action.event ?? {};
   const value = { name: event.name, context: event.context ?? {} };
   if (event.userMessage !== undefined) value.userMessage = event.userMessage;
