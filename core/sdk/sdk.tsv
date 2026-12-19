@@ -375,3 +375,4 @@ enum	sdk_modifier	meta	8
 enum	sdk_modifier	primary	16
 fn	uint32_t	sdk_modifiers	void
 fn	void	sdk_escape_target	SdkNode node
+fn	void	sdk_key_editor	SdkNode node, uint32_t flags

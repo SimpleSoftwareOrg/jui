@@ -3,6 +3,10 @@
 
 #include "context.h"
 
+enum {
+    edit_key_editor = 32768
+};
+
 typedef struct {
     uint8_t *bytes;
     uint32_t length;
