@@ -272,7 +272,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_key_bytes, fill_key_bytes, "/components/0/kkkkkkkk", false},
     {protocol_limit_component_id_bytes, fill_component_id_bytes, "/components/188/id", true},
     {protocol_limit_surfaces, fill_surfaces, "/surfaceId", true},
-    {protocol_limit_catalogs, fill_catalogs, "/components/7/@catalogId", true},
+    {protocol_limit_catalogs, fill_catalogs, "/components/15/@catalogId", true},
     {protocol_limit_components, fill_components, "/components/0/id", true},
     {protocol_limit_component_properties, fill_component_properties, "/components/0/k256", true},
     {protocol_limit_child_references, fill_child_references, "", true},

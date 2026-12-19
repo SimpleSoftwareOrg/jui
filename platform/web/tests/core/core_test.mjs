@@ -12,7 +12,7 @@ import { loadTable } from '../../../../tools/scenario/js/records.mjs';
 import { consoleLines, evaluate, launch, serve, until, webgl } from '../browser.mjs';
 
 const [root, stage, profile, icd, runner, scenarioPath, pictures] = process.argv.slice(2);
-const headerBytes = 160;
+const headerBytes = 224;
 const entryBytes = 8;
 const kind = { input: 1, message: 2, frame: 3 };
 const recordHeader = 16;

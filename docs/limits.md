@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 387,648 bytes on x86-64, 385,232 on wasm32)
+## Engine (`JuiEngine`, 390,480 bytes on x86-64, 388,032 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -37,7 +37,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Outbox (action records until the driver takes them) | `jui_outbox_bytes` | 16 KiB | 16,384 | |
 | One action's payload | `jui_payload_bytes` | 8 KiB | 8,192 | |
 | Local edit text, edit buffer | `jui_local_bytes`, `jui_edit_bytes` | 2 KiB, 1 KiB | 3,072 | |
-| Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 8 × 256 B | 2,048 | |
+| Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 16 × 256 B | 4,096 | 9 (Basic and the eight packages) |
 | Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists | 96 | 1 |
 | Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
 | Scroll containers per frame (#129, extent and offset for wheel, drag, keys and `paint_scrollbar`) | `jui_scroll_cap` | 32 containers | 772 | 3 |
@@ -59,7 +59,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Pool | Header | Cap | Bytes |
 |---|---|---|---|
 | Inbox (whole records from the driver) | `core/core.h` `jui_core_inbox_bytes` | `records_cap_record_bytes` | 65,536 |
-| Replay ring and its snapshots (#26) | `core/replay/replay.h` `jui_replay_ring_bytes` | 64 KiB | 65,736 |
+| Replay ring and its snapshots (#26); its 224-byte header holds a hash per catalog slot (`records_cap_catalog`) | `core/replay/replay.h` `jui_replay_ring_bytes` | 64 KiB | 65,800 |
 | Accessibility mirror (#45) | `core/a11y/a11y.h` | 512 entries over 512 frame nodes, 4 KiB update | 18,968 |
 | Render instances (largest use 811, the gallery) | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
 | Glyph table and MSDF scratch of the atlas | `text/atlas/atlas.h` (render lane) | 256 glyphs | 75,264 |
@@ -71,8 +71,8 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
-Measured totals (`tools/budget/measure.sh`): x86_64 880,319 and wasm32 896,228 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 1,002,496 bytes (its window, `catalogs/windows.tsv`, less its stack): 106,268 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
+Measured totals (`tools/budget/measure.sh`, 2026-12-19, catalog cap 16): x86_64 831,969 and wasm32 849,498 bytes of owned RAM against 1,048,576. The wasm module
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 996,352 bytes (its window, `catalogs/windows.tsv`, less its stack): 146,854 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
 
 ### RAM review (2026-12-19)
 
@@ -145,7 +145,7 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `propertyKeyBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Property key exceeds the atom caps | a component property name |
 | `componentIdBytes` | 49,152 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each |
 | `surfaces` | 16 | `records_cap_surface` | `VALIDATION_FAILED` | Surface cap reached | surfaces alive at once |
-| `catalogs` | 8 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | catalog ids seen, the empty one included |
+| `catalogs` | 16 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | distinct catalog ids one connection names, the empty one included (a surface without `catalogId`); Basic and the eight JUI packages take 9 |
 | `components` | 4,096 | `records_cap_component` | `VALIDATION_FAILED` | Component cap reached | components alive at once, all surfaces together |
 | `componentProperties` | 256 | `protocol_property_cap` | `VALIDATION_FAILED` | Component property cap reached | properties of one component |
 | `childReferences` | 8,192 | `protocol_edge_cap` | `VALIDATION_FAILED` | Component edge cap reached | child references (`child`, `children`, ComponentId properties) alive at once |
@@ -214,10 +214,11 @@ component's JUI extension properties, the text `protocol_catalog_basic_extension
 
 ## RAM
 
-`sizeof(Protocol)` is 698,176 bytes on x86-64 and 698,120 bytes on wasm32, 8,580 of them the pending agent-call table. The
-protocol's wasm module (`protocol_wasm32` in `budgets.json`) owns 803,442 bytes of static data: the `Protocol` struct, the glue's
-inbox and outbox buffers and the 3,244 bytes of basic catalog tables (with the Basic extension listing). That is 239 KiB under the
-1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB stack, 175 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
+`sizeof(Protocol)` is 700,424 bytes on x86-64 and 700,304 bytes on wasm32, 8,580 of them the pending agent-call table and 4,352 on
+x86-64 (4,288 on wasm32) the 16 catalog slots, a 256-byte name each. The
+protocol's wasm module (`protocol_wasm32` in `budgets.json`) owns 805,618 bytes of static data: the `Protocol` struct, the glue's
+inbox and outbox buffers and the 3,244 bytes of basic catalog tables (with the Basic extension listing). That is 237 KiB under the
+1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB stack, 173 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
 (204 KiB, 32 KiB of it the window offset and declared length of every node), the component slots with their id arena
 (156 KiB) and the record outbox (128 KiB).
 

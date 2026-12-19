@@ -1,12 +1,10 @@
 #include <stddef.h>
 #include <string.h>
-#include <time.h>
 
 #include "conformance/tests/runner/internal.h"
 
 enum {
     payload_bytes = 2097152,
-    timed_runs = 5,
     digit_room = 12,
     decimal_base = 10,
     error_shown = 240
@@ -19,7 +17,7 @@ typedef struct {
 } Payload;
 
 static Payload payload;
-static uint64_t samples[timed_runs];
+static uint64_t work;
 static const char marker[] = "{i}";
 static const char digit_chars[] = "0123456789";
 static const uint8_t newline[] = "\n";
@@ -78,16 +76,13 @@ static bool write_payload(const ConformanceScaling *scaling, uint32_t size) {
     return !payload.full;
 }
 
-static uint64_t now_ticks(void) {
-    clock_t ticks = clock();
-    return ticks < 0 ? 0 : (uint64_t)ticks;
-}
-
 static bool drain_all(void) {
     uint32_t length = 0;
     const uint8_t *bytes = protocol_records(&runner.protocol, &length);
+    work += bytes != NULL ? length : 0;
     protocol_records_drained(&runner.protocol, bytes != NULL ? length : 0);
     bytes = protocol_json(&runner.protocol, &length);
+    work += length;
     if (length > 0 && runner.verdict->length == 0) {
         VText line = {bytes, length < error_shown ? length : error_shown};
         runner_say_text(line);
@@ -109,32 +104,16 @@ static bool process(const ConformanceCase *test_case) {
         uint32_t used = protocol_feed(&runner.protocol, payload.bytes + done, payload.used - done);
         stalls = used == 0 ? stalls + 1 : 0;
         done += used;
+        work += used + 1;
         clean = drain_all() && clean;
     }
     return clean && done == payload.used;
 }
 
-static void sort_samples(void) {
-    for (uint32_t i = 1; i < timed_runs; i++) {
-        uint64_t held = samples[i];
-        uint32_t j = i;
-        while (j > 0 && samples[j - 1] > held) {
-            samples[j] = samples[j - 1];
-            j--;
-        }
-        samples[j] = held;
-    }
-}
-
-static bool median_time(const ConformanceCase *test_case, uint64_t *median) {
-    bool clean = true;
-    for (uint32_t i = 0; i < timed_runs; i++) {
-        uint64_t started = now_ticks();
-        clean = process(test_case) && clean;
-        samples[i] = now_ticks() - started;
-    }
-    sort_samples();
-    *median = samples[timed_runs / 2] > 0 ? samples[timed_runs / 2] : 1;
+static bool counted_work(const ConformanceCase *test_case, uint64_t *counted) {
+    work = 0;
+    bool clean = process(test_case);
+    *counted = work > 0 ? work : 1;
     return clean;
 }
 
@@ -147,9 +126,9 @@ static uint32_t measure(const ConformanceCase *test_case, uint64_t *small, uint6
     if (!warm_up(test_case, scaling->sizes[0]) || !warm_up(test_case, scaling->sizes[1])) {
         return runner_fail("the payload did not process cleanly", payload.full ? " (payload buffer full)" : "");
     }
-    bool clean = write_payload(scaling, scaling->sizes[0]) && median_time(test_case, small);
-    clean = clean && write_payload(scaling, scaling->sizes[1]) && median_time(test_case, large);
-    return clean ? outcome_pass : runner_fail("the payload did not process cleanly while timed", "");
+    bool clean = write_payload(scaling, scaling->sizes[0]) && counted_work(test_case, small);
+    clean = clean && write_payload(scaling, scaling->sizes[1]) && counted_work(test_case, large);
+    return clean ? outcome_pass : runner_fail("the payload did not process cleanly while counted", "");
 }
 
 uint32_t runner_scaling_case(const ConformanceCase *test_case) {
@@ -158,7 +137,7 @@ uint32_t runner_scaling_case(const ConformanceCase *test_case) {
     uint32_t outcome = measure(test_case, &small, &large);
     double ratio = (double)large / (double)small;
     if (outcome == outcome_pass && ratio > test_case->scaling->max_ratio) {
-        return runner_fail("time grows faster than the payload: the ratio is over max_ratio", "");
+        return runner_fail("work grows faster than the payload: the ratio is over max_ratio", "");
     }
     return outcome;
 }

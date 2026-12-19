@@ -24,7 +24,7 @@ import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
 import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
 
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
-const headerBytes = 160;
+const headerBytes = 224;
 const entryBytes = 8;
 const inputEntry = 1;
 const recordHeader = 16;
@@ -32,7 +32,7 @@ const pointerUnit = 64;
 const tapSequence = 0x7fffffff;
 const stepMicroseconds = 16000;
 const offsite = /https?:\/\/(?!127\.0\.0\.1[:/])/;
-const ring = { magic: 0x5249554a, headerBytes: 160, fontsAt: 88, fontSlots: 8, droppedAt: 156, frame: 3 };
+const ring = { magic: 0x5249554a, headerBytes: 224, fontsAt: 152, fontSlots: 8, droppedAt: 220, frame: 3 };
 const settleWait = 2000;
 const digestWait = 5000;
 const settleReads = 3;

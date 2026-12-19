@@ -171,9 +171,7 @@ static uint32_t outbound_case(const ConformanceRpc *rpc) {
 }
 
 uint32_t runner_rpc_case(const ConformanceCase *test_case) {
-    if (!runner_open(test_case)) {
-        return outcome_not_implemented;
-    }
+    runner_open(test_case);
     for (uint32_t i = 0; i < test_case->step_count; i++) {
         for (uint32_t j = 0; j < test_case->steps[i].message_count; j++) {
             if (runner_feed(test_case->steps[i].messages[j])) {

@@ -19,6 +19,10 @@ are held to the baseline like the others. Two differences: the basic catalog (it
 member that must be absent. `jui/basic_extensions.yaml`: the Basic extension properties (TextField `readOnly`, `maxLength`;
 Button `juiShortcut`; List `juiSelection`, `juiSelectionMode`) accepted in strict mode with the properties they fold to,
 wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the capabilities key `org_simplesoftware_jui_basic`.
+A JUI case may also list `catalogPaths` `catalogs/<name>/catalog.json` of this repository: that is the protocol's generated table of
+the package, `protocol_catalog_<name>`, with its package layout. `jui/package_catalogs.yaml`: a package enumeration value goes as
+its index plus one while a Basic one keeps its name; one connection names all nine known catalogs (Basic and the eight packages);
+the 17th distinct catalog of a connection is refused with `VALIDATION_FAILED` (`records_cap_catalog` is 16).
 
 ## What each suite needs
 
@@ -35,7 +39,7 @@ wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the ca
 | functions `evaluate_function` otherwise (141) and `validate` with values (4), index_function with values (3), expressions `parse_expression_template` (105) and `validate` with values (4), multi_catalog `validate` (2, baseline) | evaluating basic functions and formatString templates | core (`core/expr`) | not implemented |
 | validation_result | evaluating `@checks` rules: `ValidationResult` objects, severities, order, reactive recovery | core (`core/expr`, `core/engine`) | not implemented |
 | multi_catalog `select_catalog` | which catalog a component or call resolves to (an SDK surface model's `supportedCatalogIds`) | protocol | not implemented: maps onto `@catalogId` in messages once the runner reads a component's resolved catalog |
-| message_processor_scaling | time per message as a surface grows | protocol | not implemented: the root of each payload names 800 or 4000 children, one property value past the declared `valueOps` cap of 256 ops ([limits.md](../docs/limits.md)); the runner times such cases (`tests/runner/scaling.c`) |
+| message_processor_scaling | time per message as a surface grows | protocol | not implemented: the root of each payload names 800 or 4000 children, one property value past the declared `valueOps` cap of 256 ops ([limits.md](../docs/limits.md)); the runner judges such cases by counted work, not wall time (`tests/runner/scaling.c`: bytes fed, feed calls, and record and JSON bytes out, so the result is the same on every machine) |
 | rpc_functions | `callRendererFunction` answers | protocol, core | 23 pass; 15 need evaluation of arguments, bindings or actions (core) or a transport (timeouts, listener) |
 | agent_function_routing | routing calls to the agent from bindings, checks and actions | core, then protocol records | not implemented |
 | accessibility | `@accessibility` in the records ([records.md](../docs/records.md#accessibility-attributes)), folded back into each component's `@accessibility` by the model; the runner compares each attribute of `assertions.accessibilityTree` with it, a binding read from the surface's data model | protocol | 5 pass; 2 not implemented: a label inferred from visible text and the role and state mapping are core/a11y's. The `axeCore` rules need a rendered DOM (render and web lanes): not judged |
@@ -43,6 +47,7 @@ wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the ca
 | url_security_policy | a URL policy for media, navigation and embeds | none yet | other: a proposal (`specification/proposals/url_security_policy.md`), not part of v1.0; no upstream core harness runs it (#4045) |
 | data_context | v0.9 | none | other |
 | jui_basic_extensions | JUI's Basic extension properties and their capabilities key ([above](#juis-own-cases)) | protocol | pass |
+| jui_package_catalogs | package enumeration values as numbers, the nine known catalogs and the catalog cap in one connection ([above](#juis-own-cases)) | protocol | pass |
 
 The one baseline entry of the protocol, `data_model/test_data_model_rejects_excessive_list_index`, stays: the case writes index
 10,000 of a list, which pads 9,997 null nodes into a node pool of 4,096 ([limits.md](../docs/limits.md#how-the-caps-meet)).

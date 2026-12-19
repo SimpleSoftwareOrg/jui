@@ -1,0 +1,140 @@
+# JUI's own conformance cases for the JUI package catalogs (docs/records.md#catalog-tables, docs/packages.md#catalogs): the
+# format of the a2ui suites; catalogPaths catalogs/<name>/catalog.json is the protocol's generated table of that package.
+
+- name: test_jui_package_enum_goes_as_index_plus_one
+  description: >-
+    In a catalog with a package layout a literal enumeration value goes as a number, its index in the property's enumeration plus
+    one (HistoryButton's direction "redo" is 2); Basic keeps the name (Text's variant "caption").
+  action: process_messages
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+    - "catalogs/edit/catalog.json"
+  messages:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Column", children: ["redo"]}
+          - id: "redo"
+            "@catalogId": "io.github.simplesoftwareorg.jui.edit.v1"
+            component: "HistoryButton"
+            direction: "redo"
+            child: "label"
+          - {id: "label", component: "Text", text: "Redo", variant: "caption"}
+  expect:
+    surfaces:
+      main:
+        components:
+          root: {component: "Column"}
+          redo: {component: "HistoryButton", direction: 2}
+          label: {component: "Text", text: "Redo", variant: "caption"}
+
+- name: test_jui_all_known_catalogs_in_one_connection
+  description: >-
+    One connection may name every catalog the protocol has a table for, Basic and the eight packages: nine catalog slots, within
+    records_cap_catalog (16).
+  action: process_messages
+  protocolVersion: "1.0"
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+    - "catalogs/nav/catalog.json"
+    - "catalogs/overlay/catalog.json"
+    - "catalogs/table/catalog.json"
+    - "catalogs/form/catalog.json"
+    - "catalogs/display/catalog.json"
+    - "catalogs/pos/catalog.json"
+    - "catalogs/chart/catalog.json"
+    - "catalogs/edit/catalog.json"
+  messages:
+    - {version: "1.0", createSurface: {surfaceId: "s1", catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+    - {version: "1.0", createSurface: {surfaceId: "s2", catalogId: "io.github.simplesoftwareorg.jui.nav.v1"}}
+    - {version: "1.0", createSurface: {surfaceId: "s3", catalogId: "io.github.simplesoftwareorg.jui.overlay.v1"}}
+    - {version: "1.0", createSurface: {surfaceId: "s4", catalogId: "io.github.simplesoftwareorg.jui.table.v1"}}
+    - {version: "1.0", createSurface: {surfaceId: "s5", catalogId: "io.github.simplesoftwareorg.jui.form.v1"}}
+    - {version: "1.0", createSurface: {surfaceId: "s6", catalogId: "io.github.simplesoftwareorg.jui.display.v1"}}
+    - {version: "1.0", createSurface: {surfaceId: "s7", catalogId: "io.github.simplesoftwareorg.jui.pos.v1"}}
+    - {version: "1.0", createSurface: {surfaceId: "s8", catalogId: "io.github.simplesoftwareorg.jui.chart.v1"}}
+    - {version: "1.0", createSurface: {surfaceId: "s9", catalogId: "io.github.simplesoftwareorg.jui.edit.v1"}}
+  expect:
+    surfaces:
+      s1: {exists: true}
+      s2: {exists: true}
+      s3: {exists: true}
+      s4: {exists: true}
+      s5: {exists: true}
+      s6: {exists: true}
+      s7: {exists: true}
+      s8: {exists: true}
+      s9: {exists: true}
+
+- name: test_jui_seventeenth_catalog_is_refused
+  description: >-
+    The nine known catalogs and seven more registered ones take the 16 catalog slots of a connection; the 17th distinct catalog id
+    is refused with VALIDATION_FAILED (Catalog cap reached, docs/limits.md), though it is registered and a surface slot is free. A
+    catalog that already holds a slot is still accepted afterwards.
+  action: process_messages
+  protocolVersion: "1.0"
+  catalogs:
+    - {catalogId: "org.example.extra1.v1", protocolVersion: "1.0", components: &box {Box: {type: "object", properties: {component: {const: "Box"}}, required: ["component"]}}}
+    - {catalogId: "org.example.extra2.v1", protocolVersion: "1.0", components: *box}
+    - {catalogId: "org.example.extra3.v1", protocolVersion: "1.0", components: *box}
+    - {catalogId: "org.example.extra4.v1", protocolVersion: "1.0", components: *box}
+    - {catalogId: "org.example.extra5.v1", protocolVersion: "1.0", components: *box}
+    - {catalogId: "org.example.extra6.v1", protocolVersion: "1.0", components: *box}
+    - {catalogId: "org.example.extra7.v1", protocolVersion: "1.0", components: *box}
+    - {catalogId: "org.example.extra8.v1", protocolVersion: "1.0", components: *box}
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+    - "catalogs/nav/catalog.json"
+    - "catalogs/overlay/catalog.json"
+    - "catalogs/table/catalog.json"
+    - "catalogs/form/catalog.json"
+    - "catalogs/display/catalog.json"
+    - "catalogs/pos/catalog.json"
+    - "catalogs/chart/catalog.json"
+    - "catalogs/edit/catalog.json"
+  steps:
+    - messages:
+        - {version: "1.0", createSurface: {surfaceId: "s1", catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+        - {version: "1.0", createSurface: {surfaceId: "s2", catalogId: "io.github.simplesoftwareorg.jui.nav.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s3", catalogId: "io.github.simplesoftwareorg.jui.overlay.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s4", catalogId: "io.github.simplesoftwareorg.jui.table.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s5", catalogId: "io.github.simplesoftwareorg.jui.form.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s6", catalogId: "io.github.simplesoftwareorg.jui.display.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s7", catalogId: "io.github.simplesoftwareorg.jui.pos.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s8", catalogId: "io.github.simplesoftwareorg.jui.chart.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s9", catalogId: "io.github.simplesoftwareorg.jui.edit.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s10", catalogId: "org.example.extra1.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s11", catalogId: "org.example.extra2.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s12", catalogId: "org.example.extra3.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s13", catalogId: "org.example.extra4.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s14", catalogId: "org.example.extra5.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s15", catalogId: "org.example.extra6.v1"}}
+        - {version: "1.0", createSurface: {surfaceId: "s16", catalogId: "org.example.extra7.v1"}}
+      expect:
+        surfaces:
+          s1: {exists: true}
+          s9: {exists: true}
+          s16: {exists: true}
+    - messages:
+        - {version: "1.0", deleteSurface: {surfaceId: "s16"}}
+      expect:
+        surfaces:
+          s16: {exists: false}
+    - messages:
+        - {version: "1.0", createSurface: {surfaceId: "s17", catalogId: "org.example.extra8.v1"}}
+      expectError:
+        category: "ValidationError"
+        surfaceId: "s17"
+        path: "/catalogId"
+        rendererError:
+          version: "1.0"
+          error: {code: "VALIDATION_FAILED", surfaceId: "s17", path: "/catalogId"}
+    - messages:
+        - {version: "1.0", createSurface: {surfaceId: "s17", catalogId: "io.github.simplesoftwareorg.jui.nav.v1"}}
+      expect:
+        surfaces:
+          s17: {exists: true}

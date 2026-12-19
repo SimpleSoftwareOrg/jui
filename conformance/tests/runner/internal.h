@@ -36,7 +36,7 @@ void runner_say_text(VText text);
 uint32_t runner_fail(const char *text, const char *detail);
 uint32_t runner_fail_node(const char *text, uint32_t node);
 
-bool runner_open(const ConformanceCase *test_case);
+void runner_open(const ConformanceCase *test_case);
 bool runner_feed(const char *message);
 void runner_drain(void);
 uint32_t runner_rpc_case(const ConformanceCase *test_case);
