@@ -227,7 +227,9 @@ static void fling_ios(JuiEngine *engine, bool dragged) {
 static void fling_spline(JuiEngine *engine, bool dragged) {
     JuiDrag *drag = &engine->drag;
     drag->gliding = dragged && !reduced(engine) && !desktop_profile(engine) && drag->velocity >= android_min_speed;
-    drag->fling = jui_fling_spline(drag->gliding ? parts_min(drag->velocity, android_max_speed) : 0);
+    JuiFling fling = jui_fling_spline(drag->gliding ? parts_min(drag->velocity, android_max_speed) : 0);
+    drag->fling_duration = narrow(fling.duration);
+    drag->fling_distance = narrow(fling.distance);
     drag->travelled = 0;
 }
 
@@ -238,7 +240,6 @@ bool scroll_release(JuiEngine *engine, uint64_t time) {
     drag->velocity = parts_min(jui_unsigned_part(magnitude(estimate)), glide_max_speed);
     drag->forward = estimate < 0;
     drag->motion_clock = time;
-    drag->released_at = time;
     if (ios_profile(engine)) {
         fling_ios(engine, dragged);
     } else {
@@ -254,12 +255,13 @@ bool scroll_release(JuiEngine *engine, uint64_t time) {
 
 static bool spline_glide(JuiEngine *engine, const JuiScroll *scroll, uint64_t time) {
     JuiDrag *drag = &engine->drag;
-    uint64_t elapsed = time > drag->released_at ? time - drag->released_at : 0;
-    uint64_t travel = jui_fling_travel(drag->fling, elapsed);
-    uint32_t step = narrow(travel > drag->travelled ? travel - drag->travelled : 0);
+    uint64_t elapsed = time > drag->motion_clock ? time - drag->motion_clock : 0;
+    JuiFling fling = {drag->fling_duration, drag->fling_distance};
+    uint32_t travel = narrow(jui_fling_travel(fling, elapsed));
+    uint32_t step = travel > drag->travelled ? travel - drag->travelled : 0;
     drag->travelled = travel;
     bool blocked = step > 0 && move(engine, scroll, step, !drag->forward) > 0;
-    return !blocked && elapsed < drag->fling.duration;
+    return !blocked && elapsed < drag->fling_duration;
 }
 
 static void bounce_at_edge(JuiEngine *engine) {
@@ -332,7 +334,7 @@ void scroll_tick(JuiEngine *engine, uint64_t time) {
     if (drag->gliding && !ios_profile(engine)) {
         drag->gliding = spline_glide(engine, scroll, time);
     }
-    uint32_t steps = due_steps(drag, time);
+    uint32_t steps = ios_profile(engine) ? due_steps(drag, time) : 0;
     for (uint32_t i = 0; i < steps && moving(drag); i++) {
         glide_one(engine, scroll);
     }

@@ -311,9 +311,9 @@ typedef struct {
     uint32_t last;
     uint32_t velocity;
     uint64_t motion_clock;
-    uint64_t released_at;
-    JuiFling fling;
-    uint64_t travelled;
+    uint32_t fling_duration;
+    uint32_t fling_distance;
+    uint32_t travelled;
     bool forward;
     bool pressed;
     bool dragging;
@@ -322,7 +322,7 @@ typedef struct {
     int64_t start_pull;
     int32_t over;
     uint32_t speed;
-    uint64_t travel;
+    uint32_t travel;
     uint32_t carried;
     bool carried_forward;
     bool springing;
