@@ -8,6 +8,7 @@ import { handFonts, runCommands } from '../js/render_host.js';
 const params = new URLSearchParams(location.search);
 const acceptFailed = 0x80000000;
 const frameAgain = 2;
+const framePart = 4;
 const settleLimit = 400;
 const texelBytes = 4;
 const rowAlignment = 256;
@@ -50,8 +51,11 @@ function deliver(state, bytes) {
 }
 
 function frame(state) {
-  const result = state.exports.jui_web_frame();
-  runCommands(state);
+  let result = framePart;
+  while (result & framePart) {
+    result = state.exports.jui_web_frame();
+    runCommands(state);
+  }
   return result;
 }
 

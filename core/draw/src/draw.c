@@ -48,9 +48,10 @@ static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
     }
 }
 
-bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity) {
+static bool paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint32_t first) {
     struct render_surface surface = jui_draw_surface(engine, drawing->atlas != NULL ? drawing->atlas->side : 1);
-    render_list_reset(&drawing->list, storage, capacity, &surface);
+    render_list_reset(&drawing->list, drawing->storage, drawing->capacity, &surface);
+    render_list_window(&drawing->list, first);
     int32_t scale = paint_scale(engine);
     drawing->missing = 0;
     background(drawing, &surface, scale);
@@ -58,7 +59,31 @@ bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_
     struct paint_target target = {{&drawing->list, drawing->atlas}, jui_fonts_current(), scale, pictures};
     drawing->missing += paint_frame(&target, &engine->frame);
     scrollbars(&target, engine);
-    return drawing->list.refused == 0;
+    return drawing->list.refused == render_list_after(&drawing->list);
+}
+
+bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity) {
+    drawing->storage = storage;
+    drawing->capacity = capacity;
+    bool sound = paint_window(drawing, engine, 0);
+    drawing->total = drawing->list.total;
+    return sound && jui_draw_batches(drawing) * (uint64_t)capacity >= drawing->total;
+}
+
+uint32_t jui_draw_batches(const JuiDrawing *drawing) {
+    if (drawing->capacity == 0) {
+        return 0;
+    }
+    uint32_t batches = drawing->total / drawing->capacity + (drawing->total % drawing->capacity != 0 ? 1 : 0);
+    return batches < jui_draw_batch_limit ? batches : jui_draw_batch_limit;
+}
+
+bool jui_draw_batch(JuiDrawing *drawing, const JuiEngine *engine, uint32_t batch) {
+    if (batch >= jui_draw_batches(drawing)) {
+        return false;
+    }
+    bool sound = paint_window(drawing, engine, batch * drawing->capacity);
+    return sound && drawing->list.total == drawing->total;
 }
 
 bool jui_draw_settle(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity) {

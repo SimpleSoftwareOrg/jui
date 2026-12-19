@@ -6,6 +6,7 @@ import { RecordBatch, wholePrefix } from './records.js';
 const acceptFailed = 0x80000000;
 const frameDrew = 1;
 const frameAgain = 2;
+const framePart = 4;
 const frameRecordBytes = 64;
 
 const decoder = new TextDecoder();
@@ -26,7 +27,7 @@ const commandTable = [
   (state, [pointer, length]) => createPipeline(state.gpu, decoder.decode(bytesOf(state, pointer, length))),
   (state, [pointer, width, height]) => writeAtlas(state.gpu, pointer ? bytesOf(state, pointer, width * height * texelBytes) : null, width, height),
   (state, [pointer]) => writeViewport(state.gpu, bytesOf(state, pointer, viewportBytes)),
-  (state, [pointer, count, clear]) => draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear),
+  (state, [pointer, count, clear, place]) => draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear, place),
   (state, [left, top, width, height]) => state.post({ type: 'ime', x: left | 0, y: top | 0, width: width | 0, height: height | 0 }),
   (state, [pointer, length]) => state.post({ type: 'selection', text: decoder.decode(bytesOf(state, pointer, length)) }),
   (state, [code]) => state.post({ type: 'cursor', code }),
@@ -145,8 +146,11 @@ function frame(state) {
   state.inboxUsed += own.length;
   deliver(state);
   sendActions(state);
-  const result = state.exports.jui_web_frame();
-  runCommands(state);
+  let result = framePart;
+  while (result & framePart) {
+    result = state.exports.jui_web_frame();
+    runCommands(state);
+  }
   if (result & frameDrew) present(state, tick);
   if (result & frameAgain) wake(state);
   state.records.arm(() => wake(state));

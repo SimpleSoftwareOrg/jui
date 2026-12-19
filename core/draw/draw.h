@@ -13,7 +13,8 @@ enum {
     jui_draw_glyph_rounds = 64,
     jui_draw_glyphs_per_round = 16,
     jui_draw_image_band_share = 4,
-    jui_draw_picture_cap = 32
+    jui_draw_picture_cap = 32,
+    jui_draw_batch_limit = 64
 };
 
 typedef struct {
@@ -33,6 +34,9 @@ typedef struct {
 
 typedef struct {
     struct render_list list;
+    struct render_instance *storage;
+    uint32_t capacity;
+    uint32_t total;
     struct text_atlas *atlas;
     uint32_t missing;
     JuiImages images;
@@ -43,6 +47,8 @@ typedef struct {
 void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas);
 struct render_surface jui_draw_surface(const JuiEngine *engine, int32_t atlas_side);
 bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity);
+uint32_t jui_draw_batches(const JuiDrawing *drawing);
+bool jui_draw_batch(JuiDrawing *drawing, const JuiEngine *engine, uint32_t batch);
 bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiImageRequest *request);
 bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t origin, uint32_t size, uint32_t loaded);
 void draw_images_open(JuiDrawing *drawing);

@@ -9,12 +9,13 @@
 
 enum {
     jui_core_inbox_bytes = 65536,
-    jui_core_instance_cap = 1024,
+    jui_core_instance_cap = 256,
     jui_core_atlas_side = 512,
     jui_core_upload_bytes = 16384,
     jui_core_refused_bit = 31,
     jui_core_frame_drawn = 1,
     jui_core_frame_again = 2,
+    jui_core_frame_batch = 4,
     jui_core_package_slots = 8,
     jui_core_font_window_bytes = 163840,
     jui_core_edit_words = 11

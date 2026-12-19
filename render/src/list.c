@@ -6,6 +6,7 @@ static const float subpixel_scale = 1.0f / (float)render_subpixels;
 static const int32_t shadow_reach = 3;
 static const int32_t halves = 2;
 static const uint8_t opaque = 255;
+static struct render_instance spare;
 
 float list_pixels(int32_t subpixels) {
     return (float)subpixels * subpixel_scale;
@@ -97,22 +98,43 @@ void render_list_reset(struct render_list *list, struct render_instance *storage
     list->count = 0;
     list->capacity = capacity;
     list->refused = 0;
+    list->first = 0;
+    list->total = 0;
     list->surface = *surface;
     list->depth = 0;
     render_list_shift(list, 0, 0);
     render_list_clip(list, NULL);
 }
 
+void render_list_window(struct render_list *list, uint32_t first) {
+    list->first = first;
+}
+
+uint32_t render_list_after(const struct render_list *list) {
+    uint32_t stored = list->first + list->count;
+    return list->total > stored ? list->total - stored : 0;
+}
+
+static struct render_instance *slot_of(struct render_list *list) {
+    uint32_t index = list->total;
+    list->total++;
+    if (index < list->first) {
+        return &spare;
+    }
+    if (list->count >= list->capacity) {
+        list->refused++;
+        return &spare;
+    }
+    struct render_instance *instance = &list->items[list->count];
+    list->count++;
+    return instance;
+}
+
 struct render_instance *list_take(struct render_list *list, const float *rect) {
     if (!(rect[render_width] > 0.0f) || !(rect[render_height] > 0.0f)) {
         return NULL;
     }
-    if (list->count >= list->capacity) {
-        list->refused++;
-        return NULL;
-    }
-    struct render_instance *instance = &list->items[list->count];
-    list->count++;
+    struct render_instance *instance = slot_of(list);
     *instance = (struct render_instance){0};
     set_vector(instance->rect, rect);
     set_vector(instance->clip, list->clip);

@@ -75,7 +75,32 @@ static void frame_digest_equals_one_strip_per_frame(ctest_t *test) {
     CHECK_EQ_U64(test, raster_frame_digest(&list, NULL), render_digest(14695981039346656037u, pixels, sizeof pixels));
 }
 
+static bool add_boxes(struct render_list *list) {
+    struct render_box_style under = {{0, 0, 0, 0}, 0, red, red};
+    struct render_box_style over = {{64, 64, 64, 64}, 0, half_blue, half_blue};
+    struct render_area first = {64 * 2 + 9, 64, 64 * 8, 64 * 5};
+    struct render_area second = {64 * 4, 64 * 2 + 30, 64 * 9, 64 * 5};
+    return render_list_box(list, &first, &under) && render_list_box(list, &second, &over);
+}
+
+static void windows_rastered_in_turn_equal_the_whole_list(ctest_t *test) {
+    struct render_list list = fresh_list();
+    CHECK(test, add_boxes(&list));
+    uint64_t whole = raster_frame_digest(&list, NULL);
+    static const struct render_surface surface = {16, 8, 0, 0};
+    render_list_reset(&list, storage, 1, &surface);
+    CHECK(test, add_boxes(&list));
+    struct raster_rows rows = {pixels, 16, 0, 8};
+    raster_rows(&list, NULL, &rows);
+    render_list_reset(&list, storage, 1, &surface);
+    render_list_window(&list, 1);
+    CHECK(test, add_boxes(&list));
+    raster_over(&list, NULL, &rows);
+    CHECK_EQ_U64(test, render_digest(14695981039346656037u, pixels, sizeof pixels), whole);
+}
+
 CTEST_SUITE("render_raster",
+            { "windows_rastered_in_turn_equal_the_whole_list", windows_rastered_in_turn_equal_the_whole_list },
             { "opaque_box_covers_whole_pixels", opaque_box_covers_whole_pixels },
             { "half_pixel_edge_gets_half_coverage", half_pixel_edge_gets_half_coverage },
             { "translucent_box_blends_over_the_one_below", translucent_box_blends_over_the_one_below },

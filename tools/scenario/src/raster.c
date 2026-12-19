@@ -6,10 +6,11 @@
 #include "runner.h"
 
 enum {
-    colour_channels = 3
+    colour_channels = 3,
+    frame_pixel_cap = 2097152
 };
 
-static uint8_t strip[(size_t)raster_strip_rows * raster_width_limit * raster_pixel_bytes];
+static uint8_t frame[(size_t)frame_pixel_cap * raster_pixel_bytes];
 static uint8_t line[(size_t)raster_width_limit * colour_channels];
 static JuiDrawing drawing;
 static bool opened;
@@ -26,16 +27,8 @@ static bool write_rows(FILE *file, const struct raster_rows *rows) {
     return done;
 }
 
-static bool write_image(FILE *file, uint32_t width, uint32_t height) {
-    bool done = fprintf(file, "P6\n%u %u\n255\n", width, height) > 0;
-    struct render_atlas view = jui_draw_cpu_view();
-    for (uint32_t first = 0; first < height && done; first += raster_strip_rows) {
-        uint32_t count = height - first < raster_strip_rows ? height - first : raster_strip_rows;
-        struct raster_rows rows = {strip, width, first, count};
-        raster_rows(&drawing.list, &view, &rows);
-        done = write_rows(file, &rows);
-    }
-    return done;
+static bool write_image(FILE *file, const struct raster_rows *rows) {
+    return fprintf(file, "P6\n%u %u\n255\n", rows->width, rows->count) > 0 && write_rows(file, rows);
 }
 
 bool runner_fonts(void) {
@@ -47,13 +40,15 @@ bool runner_fonts(void) {
 
 bool runner_raster(const JuiEngine *engine, const char *path) {
     struct render_surface surface = jui_draw_surface(engine, jui_draw_cpu_atlas_side);
-    if (surface.width == 0 || surface.height == 0 || surface.width > raster_width_limit || !runner_fonts()) {
+    bool fits = surface.width <= raster_width_limit && (uint64_t)surface.width * surface.height <= frame_pixel_cap;
+    if (surface.width == 0 || surface.height == 0 || !fits || !runner_fonts()) {
         return false;
     }
-    if (!jui_draw_cpu_settle(&drawing, engine)) {
+    struct raster_rows rows = {frame, surface.width, 0, surface.height};
+    if (!jui_draw_cpu_settle(&drawing, engine) || !jui_draw_cpu_raster(&drawing, engine, &rows)) {
         return false;
     }
     FILE *file = fopen(path, "wb");
-    bool done = file != 0 && write_image(file, surface.width, surface.height);
+    bool done = file != 0 && write_image(file, &rows);
     return file != 0 && fclose(file) == 0 && done;
 }
