@@ -51,9 +51,7 @@ static void paint_plain(struct paint_target *target, const JuiFrame *frame, cons
     }
 }
 
-static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, uint32_t index) {
-    const JuiDraw *draw = &frame->draws[index];
-    clip_to(target, frame, draw);
+static uint32_t paint_kind(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw, uint32_t index) {
     if (draw->kind == jui_draw_text) {
         return paint_text(target, frame, draw);
     }
@@ -62,6 +60,18 @@ static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, u
     }
     paint_plain(target, frame, draw, index);
     return 0;
+}
+
+static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, uint32_t index) {
+    const JuiDraw *draw = &frame->draws[index];
+    clip_to(target, frame, draw);
+    bool known = draw->node < frame->nodes && draw->node < jui_frame_node_cap;
+    JuiShift shift = known ? jui_frame_content_shift(frame, draw->node) : (JuiShift){0, 0};
+    struct render_area origin = paint_moved((struct render_area){0, 0, 0, 0}, shift, target->scale);
+    render_list_shift(target->canvas.list, origin.left, origin.top);
+    uint32_t missing = paint_kind(target, frame, draw, index);
+    render_list_shift(target->canvas.list, 0, 0);
+    return missing;
 }
 
 uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame) {

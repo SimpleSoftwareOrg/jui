@@ -196,10 +196,7 @@ bool scroll_key(JuiEngine *engine, uint32_t key) {
 }
 
 static uint32_t reveal_step(uint32_t top, uint32_t bottom, uint32_t view_top, uint32_t view_bottom) {
-    uint32_t extent = bottom - top;
-    uint32_t over = bottom - view_bottom;
-    uint32_t whole = extent > 0 ? (over + extent - 1) / extent * extent : over;
-    return parts_min(whole, top - view_top);
+    return parts_min(bottom - view_bottom, top - view_top);
 }
 
 void scroll_reveal(JuiEngine *engine, uint32_t index) {
@@ -210,7 +207,7 @@ void scroll_reveal(JuiEngine *engine, uint32_t index) {
     }
     uint32_t top = along(target->rect.point, scroll->axis);
     uint32_t bottom = top + along(target->rect.size, scroll->axis);
-    uint32_t view_top = along(scroll->rect.point, scroll->axis);
+    uint32_t view_top = along(scroll->rect.point, scroll->axis) + scroll->remainder;
     uint32_t view_bottom = view_top + along(scroll->rect.size, scroll->axis);
     uint32_t left = 0;
     if (top < view_top) {

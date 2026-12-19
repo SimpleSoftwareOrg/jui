@@ -45,24 +45,29 @@ static uint32_t listed_row(const JuiEngine *engine, JuiBytes children, uint32_t 
     return row != jui_row_none && jui_component_surface(&engine->tables, row) == engine->surface ? row : jui_row_none;
 }
 
-static uint32_t scrolled_past(const JuiEngine *engine, uint32_t node, JuiBytes children) {
-    uint32_t list = engine->frame.row[node];
-    if (jui_component_kind(&engine->tables, list) != jui_basic_list) {
-        return 0;
-    }
-    uint32_t offset = jui_component_state(&engine->tables, list);
-    uint32_t passed = 0;
+static uint32_t skipped_rows(const JuiEngine *engine, JuiBytes children, uint32_t offset, uint32_t *passed) {
     uint32_t skipped = 0;
     uint32_t count = jui_children_count(children);
     while (skipped + 1 < count) {
         uint32_t row = listed_row(engine, children, skipped);
         uint32_t extent = row != jui_row_none ? jui_component_extent(&engine->tables, row) : 0;
-        if (extent == 0 || passed + extent > offset) {
+        if (extent == 0 || *passed + extent > offset) {
             break;
         }
-        passed += extent;
+        *passed += extent;
         skipped++;
     }
+    return skipped;
+}
+
+static uint32_t scrolled_past(JuiEngine *engine, uint32_t node, JuiBytes children) {
+    uint32_t list = engine->frame.row[node];
+    if (jui_component_kind(&engine->tables, list) != jui_basic_list) {
+        return 0;
+    }
+    uint32_t passed = 0;
+    uint32_t skipped = skipped_rows(engine, children, jui_component_state(&engine->tables, list), &passed);
+    engine->frame.shift[node] = passed;
     return skipped;
 }
 
@@ -78,10 +83,14 @@ static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
     }
 }
 
-static uint32_t first_visible(const JuiEngine *engine, uint32_t list, uint32_t item, uint32_t count) {
+static uint32_t first_visible(JuiEngine *engine, uint32_t node, uint32_t item, uint32_t count) {
+    uint32_t list = engine->frame.row[node];
     uint32_t extent = item != jui_row_none ? jui_component_extent(&engine->tables, item) : 0;
     uint32_t first = extent > 0 ? jui_component_state(&engine->tables, list) / extent : 0;
-    return count > 0 && first >= count ? count - 1 : first;
+    first = count > 0 && first >= count ? count - 1 : first;
+    bool listed = jui_component_kind(&engine->tables, list) == jui_basic_list;
+    engine->frame.shift[node] = listed ? first * extent : 0;
+    return first;
 }
 
 uint32_t parts_item_key(uint32_t outer, uint32_t index) {
@@ -97,7 +106,7 @@ static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slo
     uint32_t row = jui_component_row(&engine->tables, template_slot);
     uint32_t list = jui_data_find(&engine->data, frame->context[node], path);
     uint32_t count = jui_data_count(&engine->data, list);
-    uint32_t first = first_visible(engine, frame->row[node], row, count);
+    uint32_t first = first_visible(engine, node, row, count);
     uint32_t end = parts_min(count, first + jui_list_window);
     for (uint32_t index = first; index < end && row != jui_row_none; index++) {
         uint32_t child = add_node(frame, row, jui_data_item(&engine->data, list, index), node);

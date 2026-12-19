@@ -12,10 +12,15 @@ enum {
     halves = 2
 };
 
+static bool reaches(const JuiFrame *frame, uint32_t node, JuiRect rect, SdkPoint point) {
+    SdkPoint inner = point;
+    return jui_frame_content_point(frame, node, point, &inner) && parts_inside(rect, inner);
+}
+
 static uint32_t target_at(const JuiFrame *frame, SdkPoint point) {
     uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
     for (uint32_t i = frame->target_count; i > floor; i--) {
-        if (parts_inside(frame->targets[i - 1].rect, point)) {
+        if (reaches(frame, frame->targets[i - 1].node, frame->targets[i - 1].rect, point)) {
             return i - 1;
         }
     }
@@ -31,8 +36,11 @@ static uint32_t target_of(const JuiFrame *frame, uint32_t row, uint32_t item) {
     return jui_row_none;
 }
 
-static SdkPoint relative(JuiRect rect, SdkPoint point) {
-    return sdk_point(sdk_left(point) - sdk_left(rect.point), sdk_top(point) - sdk_top(rect.point));
+static SdkPoint relative(const JuiFrame *frame, const JuiTarget *target, SdkPoint point) {
+    SdkPoint inner = point;
+    bool seen = jui_frame_content_point(frame, target->node, point, &inner);
+    (void)seen;
+    return sdk_point(sdk_left(inner) - sdk_left(target->rect.point), sdk_top(inner) - sdk_top(target->rect.point));
 }
 
 static void focus_on(JuiEngine *engine, const JuiTarget *target) {
@@ -58,7 +66,7 @@ static void arm_long_press(JuiEngine *engine, const JuiTarget *target, SdkPoint 
 }
 
 static void context_press(const JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
-    uint32_t used = parts_bubble(engine, target->node, sdk_event_context, relative(target->rect, point));
+    uint32_t used = parts_bubble(engine, target->node, sdk_event_context, relative(&engine->frame, target, point));
     (void)used;
 }
 
@@ -72,7 +80,7 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
     }
     engine->focus.pressed_row = target->row;
     arm_long_press(engine, target, pointer->point, pointer->time);
-    bool used = parts_bubble(engine, target->node, sdk_event_press, relative(target->rect, pointer->point)) != 0;
+    bool used = parts_bubble(engine, target->node, sdk_event_press, relative(&engine->frame, target, pointer->point)) != 0;
     if (!collection_press(engine, target, kept) && !used) {
         engine->focus.pressed_row = jui_row_none;
     }
@@ -96,7 +104,7 @@ static void release(JuiEngine *engine, const PointerInput *pointer) {
     engine->focus.pressed_row = jui_row_none;
     if (index != jui_row_none) {
         const JuiTarget *target = &engine->frame.targets[index];
-        bool inside = parts_inside(target->rect, pointer->point);
+        bool inside = reaches(&engine->frame, target->node, target->rect, pointer->point);
         uint32_t handled = parts_event(engine, target->node, sdk_event_release, inside ? 1 : 0);
         (void)handled;
         if (inside) {
@@ -117,7 +125,7 @@ void parts_cancel_press(JuiEngine *engine) {
 static uint32_t deepest_at(const JuiFrame *frame, SdkPoint point) {
     for (uint32_t node = frame->nodes; node > 0; node--) {
         JuiRect rect = {frame->point[node - 1], frame->size[node - 1]};
-        if (parts_inside(rect, point)) {
+        if (reaches(frame, node - 1, rect, point)) {
             return node - 1;
         }
     }
@@ -159,7 +167,7 @@ static void hold(JuiEngine *engine, SdkPoint point, uint64_t time) {
         parts_cancel_press(engine);
         const JuiTarget *target = index != jui_row_none ? &engine->frame.targets[index] : 0;
         if (target != 0 && !select_hold(engine, target, held->point) && !collection_hold(engine, target)) {
-            uint32_t used = parts_bubble(engine, target->node, sdk_event_context, relative(target->rect, held->point));
+            uint32_t used = parts_bubble(engine, target->node, sdk_event_context, relative(&engine->frame, target, held->point));
             (void)used;
         }
     }
