@@ -93,7 +93,7 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
     engine->focus.caret_reveal = true;
     engine->press_shown.unseen = true;
     SdkPoint origin = relative(&engine->frame, target, pointer->point);
-    engine->focus.press = (JuiPress){true, true, false, target->row, target->item, origin, engine->clock, engine->clock};
+    engine->focus.press = (JuiPress){true, true, false, false, target->row, target->item, origin, engine->clock, engine->clock};
     arm_long_press(engine, target, pointer->point, pointer->time);
     bool used = parts_bubble(engine, target->node, sdk_event_press, relative(&engine->frame, target, pointer->point)) != 0;
     if (!collection_press(engine, target, kept) && !used) {

@@ -70,7 +70,7 @@ static bool fading(const JuiEngine *engine, uint32_t effect) {
 bool jui_feedback_alive(const JuiEngine *engine) {
     const JuiPress *press = &engine->focus.press;
     uint32_t effect = jui_host_token(sdk_token_press_effect);
-    if (!press->live || mid_duration() == 0 || effect == jui_effect_none) {
+    if (!press->live || !press->shown || mid_duration() == 0 || effect == jui_effect_none) {
         return false;
     }
     bool growing = effect == jui_effect_ripple && jui_motion_progress(press->down_at, engine->clock, mid_duration()) < jui_motion_whole;
@@ -170,10 +170,11 @@ static bool pressed_here(const JuiEngine *engine, SdkNode node) {
 }
 
 void sdk_feedback(SdkNode node, SdkPoint point, SdkSize size, uint32_t ink) {
-    const JuiEngine *engine = context_engine();
+    JuiEngine *engine = context_engine();
     if (!context_node(node) || !pressed_here(engine, node) || mid_duration() == 0) {
         return;
     }
+    engine->focus.press.shown = true;
     uint32_t effect = jui_host_token(sdk_token_press_effect);
     if (effect == jui_effect_wave) {
         wave(engine, point, size);
