@@ -39,6 +39,7 @@ import { convertSession } from '../../../tools/scenario/js/from_replay.mjs';
 import { checkRing as replayRing, ringOptions } from '../../../tools/scenario/js/ring_check.mjs';
 import { readFindings } from '../../../tools/scenario/js/invariants.mjs';
 import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { launchWebkit, Unsupported } from './webkit.mjs';
 
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 const ringCheck = process.env.RING_CHECK;
@@ -63,9 +64,12 @@ const named = {
   ArrowRight: 39, ArrowDown: 40, Insert: 45, Delete: 46, ContextMenu: 93,
 };
 const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
-const pointerPhase = { cancel: 4 };
+const pointerPhase = { cancel: 4, scroll: 5 };
+const mousePointer = 1;
 const keyDown = 1;
-const touch = process.env.LIVE_TOUCH === '1';
+const webkit = Boolean(process.env.JUI_WEBKIT);
+const browserName = webkit ? 'WebKit' : 'Chrome';
+const touch = webkit || process.env.LIVE_TOUCH === '1';
 const desktopScreen = [1280, 800];
 const slack = 1;
 const numberEdit = 8;
@@ -138,7 +142,7 @@ function planOf(name, path) {
   flush();
   const { theme, density } = liveTheme(path);
   const late = header.packages === 'late';
-  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, late, replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, late, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : 'worker', replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
     layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   return steps;
 }
@@ -212,6 +216,11 @@ class Live {
     if (phase === 'up') this.buttons = 0;
     const type = { down: 'mousePressed', up: 'mouseReleased', move: 'mouseMoved' }[phase];
     return this.mouse(type, x, y, modifiers, phase === 'move' && !this.buttons ? { button: 'none' } : right ? { button: 'right' } : {});
+  }
+
+  wheel([x, y, deltaY]) {
+    const unit = (css) => Math.round(css * this.scale * pointerUnit);
+    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.scroll, mousePointer, unit(x), unit(y), 0, unit(deltaY), 0, 0] })})`);
   }
 
   cancel() {
@@ -391,6 +400,7 @@ class Live {
     if (step.pointer) return this.pointer(step.pointer);
     if (step.hover) return this.mouse('mouseMoved', step.hover[0], step.hover[1], [], { button: 'none' });
     if (step.leave) return this.cancel();
+    if (step.scroll && webkit) return this.wheel(step.scroll);
     if (step.scroll) return this.mouse('mouseWheel', step.scroll[0], step.scroll[1], [], { button: 'none', deltaX: 0, deltaY: step.scroll[2] });
     if (step.tap !== undefined) return this.tap();
     if (step.key !== undefined) return this.key(step.key);
@@ -507,13 +517,15 @@ async function runOne(session, server, path) {
   const steps = planOf(name, path);
   const live = new Live(session, native);
   live.phone = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario?.device === 'phone';
+  await session.send('Page.navigate', { url: 'about:blank' });
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/${name}/plan.json` });
   await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
   const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
   if (opened) throw new Error(opened);
   const adapter = await live.page('adapter()');
-  if (webgl !== (adapter.vendor === 'webgl2') || !/swiftshader/i.test(adapter.architecture)) live.failures.push(`backend ${JSON.stringify(adapter)}`);
+  const backend = webkit ? adapter.vendor === 'webgl2' : webgl === (adapter.vendor === 'webgl2') && /swiftshader/i.test(adapter.architecture);
+  if (!backend) live.failures.push(`backend ${JSON.stringify(adapter)}`);
   await evaluate(session, 'document.getElementById("screen").focus()');
   if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
   await live.preferences({});
@@ -535,7 +547,7 @@ async function runOne(session, server, path) {
 
 async function main() {
   const server = await serve(stage);
-  const { chrome, session } = await launch(profile, icd);
+  const { chrome, session } = await (webkit ? launchWebkit() : launch(profile, icd));
   let failed = 0;
   try {
     for (const path of paths) {
@@ -543,10 +555,14 @@ async function main() {
       try {
         outcome = await runOne(session, server, path);
       } catch (error) {
-        outcome = { name: basename(path), checks: 0, failures: [String(error.stack || error)] };
+        outcome = { name: basename(path), checks: 0, failures: [String(error.stack || error)], skipped: error instanceof Unsupported && error.message };
+      }
+      if (outcome.skipped) {
+        console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
+        continue;
       }
       failed += outcome.failures.length ? 1 : 0;
-      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in Chrome${touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
+      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
     }
   } finally {

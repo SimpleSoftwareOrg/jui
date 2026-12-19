@@ -229,6 +229,13 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
   CheckBox, a ChoicePicker option, a List item, a tab and a Slider, then a TextField (and types), then the Button again: the keyboard is
   up only while the TextField edits. With the driver from before #255 (a tap focused the textarea, never read-only) it fails on every
   step after the first tap.
+- **WebKit pass** (#282, nightly). `platform/web/tests/webkit.sh` plays the basic live scenarios, the gallery and the till by touch in
+  Playwright's WebKit, the closest headless stand-in for iOS Safari on Linux, from the official Playwright image pinned by digest
+  (a WebKit server on the host network; `webkit.mjs` maps the live runner's DevTools calls to Playwright). WebKit there has no WebGPU,
+  so the driver renders with WebGL2 on the main thread (`renderIn: 'auto'`); digests, the keyboard invariant, the textarea placement
+  and the page-scroll check must hold as in Chrome. Each scenario gets a fresh mobile context with touch, and the screen size follows
+  the Chrome pass (a resize keeps it). Playwright's WebKit only taps, so a scenario with a touch that moves, a mouse wheel or IME
+  composition is skipped with that reason (`button`, `scrollbar`, `list`, `textedit_pointer`, `textedit_ime`, the gallery).
 
   **Driver invariants**, after every input step (once the page settles) and at every `expect`, in both passes (`focus()` of the page):
   - `keyboard(dom) == editing(core)`: `keyboard(dom)` is `document.activeElement` being a textarea, an input or a contenteditable element
