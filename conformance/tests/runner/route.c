@@ -205,6 +205,8 @@ static void say_list(const char *label, const uint32_t *list, uint32_t count) {
     }
 }
 
+static uint32_t judge_effects(const ConformanceRouteStep *step);
+
 static uint32_t judge(const ConformanceRouteStep *step) {
     if (!same_list(route_state.sent, route_state.sent_count, step->outbound != NULL ? step->outbound : "[]", step->any_order)) {
         say_list("outbound calls differ: ", route_state.sent, route_state.sent_count);
@@ -218,6 +220,10 @@ static uint32_t judge(const ConformanceRouteStep *step) {
         say_list("values differ: ", values, route_state.binding_count);
         return outcome_fail;
     }
+    return judge_effects(step);
+}
+
+static uint32_t judge_effects(const ConformanceRouteStep *step) {
     if (!same_list(route_state.actions, route_state.action_count, step->actions != NULL ? step->actions : "[]", false)) {
         say_list("actions differ: ", route_state.actions, route_state.action_count);
         return outcome_fail;

@@ -60,7 +60,8 @@ static void settle(const RecordsAgentCall *call, const ConformanceRouteDouble *h
     result->value = records_writer_tail(&writer, null_program, held->code == NULL ? length : 0);
     result->message = records_writer_tail(&writer, held->message, held->message != NULL ? strlen(held->message) & UINT32_MAX : 0);
     route_state.overflow = records_writer_finish(&writer) == 0 || route_state.overflow;
-    route_state.moved = jui_eval_route_settle((const RecordsFunctionResult *)settle_space) || route_state.moved;
+    const void *settled = settle_space;
+    route_state.moved = jui_eval_route_settle(settled) || route_state.moved;
 }
 
 static bool taken(const void *record) {
