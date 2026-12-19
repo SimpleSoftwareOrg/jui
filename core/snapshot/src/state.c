@@ -69,10 +69,7 @@ static void restore_scopes(JuiEngine *engine, const JuiSnapshotState *state, con
     }
 }
 
-static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
-    memset(state, 0, sizeof *state);
-    state->sequence = engine->protocol_sequence;
-    state->surface = engine->surface;
+static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
     state->focus_slot = slot_of(engine, engine->focus.row);
     state->focus_item = engine->focus.item;
     state->caret = engine->focus.caret;
@@ -82,6 +79,13 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->caret_reveal = engine->focus.caret_reveal ? 1 : 0;
     state->hover_slot = slot_of(engine, engine->focus.hover_row);
     state->hover_item = engine->focus.hover_item;
+}
+
+static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
+    memset(state, 0, sizeof *state);
+    state->sequence = engine->protocol_sequence;
+    state->surface = engine->surface;
+    fill_focus(engine, state);
     state->input_cause = engine->input_cause;
     state->outbox_sequence = engine->writer.sequence;
     fill_windows(engine, state);
