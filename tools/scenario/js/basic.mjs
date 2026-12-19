@@ -37,10 +37,25 @@ function kindOf(identifier) {
   return identifier.replace(/^catalog_kind_/, '');
 }
 
+const requiredFlag = 1;
+const listedKinds = new Set(['enum', 'dynamic_enum']);
+
+function numbers(body) {
+  return body.split(',').map((field) => field.trim()).filter((field) => field !== '').map(Number);
+}
+
+function propertyOf(row, blob, names) {
+  const [name, kind, flags, first, count] = row;
+  const values = listedKinds.has(kindOf(kind)) ? names.slice(Number(first), Number(first) + Number(count)).map((at) => textAt(blob, at)) : [];
+  return { name: textAt(blob, Number(name)), kind: kindOf(kind), required: (Number(flags) & requiredFlag) !== 0, values };
+}
+
 export function loadBasic(root) {
   const source = readFileSync(join(root, 'protocol/catalogs/basic.c'), 'utf8');
   const blob = strings(source);
-  const properties = rows(arrayBody(source, 'protocol_catalog_basic_properties')).map((row) => textAt(blob, Number(row[0])));
+  const names = numbers(arrayBody(source, 'protocol_catalog_basic_names'));
+  const schema = rows(arrayBody(source, 'protocol_catalog_basic_properties')).map((row) => propertyOf(row, blob, names));
+  const properties = schema.map((property) => property.name);
   const locations = rows(arrayBody(source, 'protocol_catalog_basic_locations'))
     .map((row) => ({ pattern: textAt(blob, Number(row[0])), kind: kindOf(row[1]), key: Number(row[2]) }));
   const tail = source.slice(source.indexOf('const ProtocolCatalog protocol_catalog_basic ='));
@@ -48,7 +63,8 @@ export function loadBasic(root) {
   const hash = BigInt(/(0x[0-9a-f]+)u\}/.exec(tail)[1]);
   const types = new Map(rows(arrayBody(source, 'protocol_catalog_basic_types')).map((row, kind) => {
     const [name, , first, count, , , , , place, many] = row.map(Number);
-    return [textAt(blob, name), { kind, members: properties.slice(first, first + count), locations: locations.slice(place, place + many) }];
+    const members = properties.slice(first, first + count);
+    return [textAt(blob, name), { kind, members, schema: schema.slice(first, first + count), locations: locations.slice(place, place + many) }];
   }));
   return { id, hash, typeCount: types.size, types };
 }

@@ -34,7 +34,9 @@ property carries its slot, an enumeration string is sent as its index plus one, 
 records. The compiler writes children records the way the protocol binary does ([records.md](records.md#child-locations)), from each
 type's Child-typed locations:
 - For the basic catalog it reads the locations from the protocol's own tables (`protocol/catalogs/basic.c`), along with the catalog hash,
-  the type count, type indices and property indices.
+  the type count, type indices and property indices. It refuses what the protocol binary refuses there: a component without one of its
+  required properties (a Button without `action`) and an enumeration string the catalog does not list (an unknown icon `name`), so every
+  scenario is valid A2UI and can also play live in the browser.
 - For a catalog under `catalogs/` it derives them from `catalog.json`.
 - A top-level location (`child`, `children`, Modal's `trigger` and `content`) becomes one `children` record named after it, and no
   `property` record.

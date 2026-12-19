@@ -18,6 +18,18 @@ function takesChildren(type, key, value) {
   return (kind === 'component_id' && single) || (listKinds.has(kind) && many) || (kind === 'named' && (single || many));
 }
 
+function checkSchema(type, definition) {
+  for (const property of type?.schema ?? []) {
+    const value = definition[property.name];
+    if (property.required && value === undefined) {
+      throw new Error(`${definition.component} ${definition.id}: missing required property ${property.name}`);
+    }
+    if (typeof value === 'string' && property.values.length > 0 && !property.values.includes(value)) {
+      throw new Error(`${definition.component} ${definition.id}: ${property.name} "${value}" is not in the catalog`);
+    }
+  }
+}
+
 export class Interner {
   constructor(table) {
     this.table = table;
@@ -125,6 +137,7 @@ export class Compiler {
     const catalogId = definition['@catalogId'];
     const catalog = catalogId ? this.catalogSlot(catalogId) : this.surfaceCatalog.get(surfaceId);
     const type = this.typeOf(catalog, definition.component);
+    checkSchema(type, definition);
     const edges = keys.filter((key) => takesChildren(type, key, definition[key]));
     this.emit('component', {
       surface, component: slot, catalog, type: type ? type.kind : NONE, property_count: keys.length - edges.length, flags: 0,
