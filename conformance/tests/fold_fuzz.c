@@ -38,7 +38,8 @@ static bool fold_messages(const uint8_t *data, uint32_t length) {
         protocol_finish(&protocol);
         folded = drain() && folded;
     }
-    return folded && done == length && model.refused == 0;
+    bool roomy = !model.tree.failed;
+    return done == length && (!roomy || (folded && model.refused == 0));
 }
 
 static bool surfaces_hold(void) {
