@@ -19,6 +19,7 @@ static bool composing(void) {
 static void commit(Edit *edit, JuiBytes text) {
     const JuiFocus *focus = &context_engine()->focus;
     if (!composing()) {
+        history_hint(edit_points(text) > 1 ? jui_change_pasting : jui_change_other, history_none);
         return;
     }
     uint32_t start = focus->compose_start;
