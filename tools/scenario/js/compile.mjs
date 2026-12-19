@@ -47,7 +47,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;
   let lastActions = [];
-  const options = checkOptions(header) | cadenceOptions(variant);
+  const options = checkOptions(header) | cadenceOptions({ cadence: header.cadence, ...variant });
   if (options) steps.push({ tag: step.options, payload: words([options, 0]) });
   for (const { line, value } of entries) {
     current = line;
@@ -55,7 +55,8 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
       if (value.version !== undefined) compiler.message(value);
       else if (value.agent !== undefined) {
         if (!agent) throw new Error('an agent line needs "agent" in the scenario line');
-        const messages = value.agent === 'start' ? agent.start() : lastActions.flatMap((action) => agent.act(action));
+        const answered = value.actions ?? lastActions;
+        const messages = value.agent === 'start' ? agent.start() : answered.flatMap((action) => agent.act(action));
         for (const message of messages) compiler.message(message);
       } else if (value.expect !== undefined) {
         lastActions = value.expect.actions ?? [];
@@ -94,7 +95,11 @@ function checkOptions(header) {
 function inputRecord(input, entry) {
   const { table, record } = input;
   const time = input.now(entry.time);
-  if (entry.viewport) {
+  if (entry.record !== undefined) {
+    if (!table.kinds[entry.record] || table.kinds[entry.record].value < table.kinds.pointer.value) throw new Error(`record: ${entry.record} is not an input kind`);
+    const values = { ...(entry.values ?? {}), time };
+    record(entry.record, values);
+  } else if (entry.viewport) {
     const [width, height, scale = 1] = entry.viewport;
     record('viewport', { time, width: width * scale, height: height * scale, scale: Math.round(scale * scaleUnit) });
   } else if (entry.frame !== undefined) {
@@ -109,8 +114,9 @@ function inputRecord(input, entry) {
     record('pointer', { time, phase: table.enums[`pointer_${phase}`], pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit,
       buttons: modifiers.includes('right') ? rightButton : 0, modifiers: modifierBits(table, modifiers.filter((name) => name !== 'right')) });
   } else if (entry.scroll) {
-    const [x, y, delta] = entry.scroll;
-    record('pointer', { time, phase: table.enums.pointer_scroll, pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit, delta_y: delta * pointerUnit });
+    const [x, y, delta, across = 0] = entry.scroll;
+    record('pointer', { time, phase: table.enums.pointer_scroll, pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit, delta_y: delta * pointerUnit,
+      delta_x: across * pointerUnit });
   } else if (entry.key !== undefined) {
     const [name, ...modifiers] = Array.isArray(entry.key) ? entry.key : [entry.key];
     record('key', { time, phase: table.enums.key_down, code: keyCode(table, name), modifiers: modifierBits(table, modifiers) });
