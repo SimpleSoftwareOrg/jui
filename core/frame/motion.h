@@ -24,20 +24,10 @@ enum {
     jui_scroll_bar_fade_us = 300000
 };
 
-typedef struct {
-    uint32_t track_start;
-    uint32_t track;
-    uint32_t start;
-    uint32_t length;
-    uint32_t edge;
-} JuiThumb;
 
 
 uint32_t jui_ease(uint32_t progress);
 uint32_t jui_motion_progress(uint64_t since, uint64_t now, uint64_t duration);
 bool jui_feedback_alive(const JuiEngine *engine);
-bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb);
-uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll);
-bool jui_scroll_bar_fading(const JuiEngine *engine);
 
 #endif
