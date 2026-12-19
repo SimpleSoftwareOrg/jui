@@ -110,45 +110,44 @@ void table_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y(node, sdk_role_listitem, table_description_item_label);
 }
 
-static uint32_t figure_text(SdkNode node, uint8_t *text) {
+static uint32_t figure_format(SdkNode node) {
     int32_t precision = sdk_number(node, table_statistic_precision);
-    return table_format_fixed(sdk_number(node, table_statistic_value), precision > 0 ? (uint32_t)precision : 0, text, table_fixed_bytes);
+    return precision > 0 ? table_less((uint32_t)precision, sdk_format_decimals_mask) : 0;
+}
+
+static uint32_t figure_width(SdkNode node) {
+    return sdk_width(sdk_value_size(sdk_number(node, table_statistic_value), figure_format(node), sdk_style_strong));
 }
 
 SdkSize table_figure_measure(SdkNode node, SdkSize max) {
-    uint8_t text[table_fixed_bytes];
-    uint32_t digit = sdk_token(sdk_token_font_size_body) * table_figure_scale / table_halves;
-    uint32_t value = figure_text(node, text) * digit;
     uint32_t sides = sdk_width(sdk_text_size(node, table_statistic_prefix, sdk_style_strong, 0)) +
                      sdk_width(sdk_text_size(node, table_statistic_suffix, sdk_style_strong, 0));
+    uint32_t mark = sdk_token(sdk_token_line_height_body);
     uint32_t title = sdk_width(sdk_text_size(node, table_statistic_title, sdk_style_caption, 0));
-    uint32_t height = sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_line_height_body) * table_figure_scale;
+    uint32_t height = sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_line_height_body);
     (void)max;
-    return sdk_size(table_more(title, value + sides), height);
+    return sdk_size(table_more(title, figure_width(node) + sides + mark), height);
 }
 
 static void paint_trend(SdkNode node, SdkPoint point, uint32_t line) {
     int32_t trend = sdk_number(node, table_statistic_trend);
-    uint32_t mark = line / table_halves;
-    uint32_t thick = table_more(mark / table_mark_parts * table_halves, table_halves);
     if (trend == table_statistic_trend_up || trend == table_statistic_trend_down) {
-        uint32_t top = trend == table_statistic_trend_up ? sdk_top(point) + mark / table_halves : sdk_top(point) + line - mark / table_halves - thick;
-        sdk_rect(sdk_point(sdk_left(point), top), sdk_size(mark, thick), sdk_box_button_primary);
+        table_triangle(sdk_point(sdk_left(point) + line / table_halves, sdk_top(point) + line / table_halves), line / table_halves,
+                       trend == table_statistic_trend_up, sdk_token(sdk_token_color_primary));
     }
 }
 
 void table_figure_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint8_t text[table_fixed_bytes];
-    uint32_t length = figure_text(node, text);
-    uint32_t line = sdk_token(sdk_token_line_height_body) * table_figure_scale;
+    uint32_t line = sdk_token(sdk_token_line_height_body);
     uint32_t top = sdk_top(point) + sdk_token(sdk_token_line_height_caption);
     uint32_t prefix = sdk_width(sdk_text_size(node, table_statistic_prefix, sdk_style_strong, 0));
-    uint32_t digits = length * sdk_token(sdk_token_font_size_body) * table_figure_scale / table_halves;
+    uint32_t digits = figure_width(node);
     (void)size;
     sdk_text_draw(node, table_statistic_title, point, sdk_style_caption);
     sdk_text_draw(node, table_statistic_prefix, sdk_point(sdk_left(point), top), sdk_style_strong);
-    table_draw_digits(node, text, length, sdk_point(sdk_left(point) + prefix, top));
+    sdk_value_draw(sdk_number(node, table_statistic_value), figure_format(node), sdk_point(sdk_left(point) + prefix, top), sdk_style_strong);
+    uint32_t suffix = sdk_width(sdk_text_size(node, table_statistic_suffix, sdk_style_strong, 0));
     sdk_text_draw(node, table_statistic_suffix, sdk_point(sdk_left(point) + prefix + digits, top), sdk_style_strong);
-    paint_trend(node, sdk_point(sdk_left(point) + prefix + digits, top), line);
+    paint_trend(node, sdk_point(sdk_left(point) + prefix + digits + suffix, top), line);
     sdk_a11y(node, sdk_role_text, table_statistic_title);
 }

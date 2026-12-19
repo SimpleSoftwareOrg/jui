@@ -9,6 +9,7 @@ c_library(
         "src/order.c",
         "src/package.c",
         "src/pager.c",
+        "src/rows.c",
         "src/sdk_next.c",
     ],
     headers = ["table.h"],

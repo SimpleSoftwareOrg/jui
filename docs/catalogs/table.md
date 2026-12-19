@@ -55,37 +55,57 @@ memory costs do not depend on the row count. With a declared length the grid rep
 
 ## Status
 
-The package builds for the web and natively and registers with the core. Today it draws the header (columns in pinned order, the
-selection column, sort marks), the row grid and its dividers, the pager, Descriptions and the Statistic's title, prefix and suffix; a
-header tap cycles the column's sort, the pager turns pages through its binding and sends its action. The figure formatting
-(`table_format_fixed`: grouping, sign, minor units, `INT64_MIN`), CSV field quoting, the stable sort and the number filters are done and
-tested natively (`packages/table/tests`). What waits for the SDK is stubbed in `packages/table/src/sdk_next.c`:
+The package builds for the web and natively, registers with the core and runs in the scenario runner. Working today:
+
+- **Grid body (#49, #51).** The row count is the length of the array `rows` is bound to (`sdk_list_count`), declared length included,
+  so a grid over 100,000 windowed rows knows its extent with one window in the data model. The grid draws only the rows in view
+  (at most 48), with no component per row, from its own scroll position: the first row in view and the row cursor live in the grid's
+  state word, so replay restores them. The body is one focus target: a press puts the cursor on the row under it; Up, Down, PageUp,
+  PageDown, Home and End move it and scroll the view to keep it in sight; the wheel scrolls the rows (`sdk_event_scroll`). The cursor row
+  draws the focus ring when the focus is from the keyboard.
+- **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, a tap, Enter or Space cycles a
+  column's sort (none, ascending, descending) and draws its mark as a triangle (`sdk_fill`).
+- **DataPager (#51).** Numbered pages as Ant and Material draw them: previous, up to seven page cells (first, last, the current page with
+  its neighbours, an ellipsis for each gap), next. A tap on a cell goes to its page; Left and Right turn pages, Home and End go to the
+  ends; each turn writes `page` and sends `action`.
+- **Descriptions and Statistic (#54).** The Statistic's figure is drawn by the core (`sdk_value_draw`: an int32 with `precision`
+  decimals, no floating point) with its prefix, suffix and a trend triangle.
+- Tested natively (`packages/table/tests`): figure formatting with grouping and minor units, CSV field quoting, the stable sort and the
+  number filters.
+
+What waits for the core (stubs in `packages/table/src/sdk_next.c`):
 
 | Stub | SDK addition (core lane) | For |
 |---|---|---|
-| `table_row_count(grid)` | the declared length of the array a slot is bound to: `sdk_rows(node, slot)` | row count, scroll extent |
-| `table_draw_cell(grid, row, column, point)` | read a row field by the column's `field`: `sdk_row_text(node, slot, row, key_node, key_slot)` drawable and measurable like a text slot, and `sdk_row_number(...)` | cells, sort keys, filters, CSV |
-| `table_report_view(grid, first, count)` | `sdk_visible_range(node, slot, first, count)`: the `jui.visibleRange` action for a package component | windowed rows |
-| `table_draw_digits(node, bytes, length, point)` | drawing text the package made: a per-frame scratch text, `sdk_scratch_put(byte)` then `sdk_scratch_draw(node, point, style)` (no pointer crosses the SDK) | Statistic values, pager labels, cell numbers |
-| `table_write_sort(column, state)` | `sdk_parent(node)` and a text write into a slot's binding (`sdk_write_text`) | `sort`, `filter`, `selection` |
+| `table_draw_cell(grid, row, column, point)` | read field `field` (a column's text slot) of item `row` of the array in a slot: `sdk_row_text(node, slot, row, key_node, key_slot)` as a text reference that every text call takes (size, draw, hash, length), and `sdk_row_number(...)` | cells, sort keys, filters, CSV, the row key |
+| `table_report_view(grid, first, count)` | `sdk_visible_range(node, slot, first, count)`: the `jui.visibleRange` action of [windowing.md](../windowing.md) for a package that draws its own rows | windowed rows |
+| `table_write_sort(column, state)` | write package-made text (`price:desc,name:asc`) into a slot's binding of another node (the grid's `sort`) | `sort`, `filter` |
+| (selection) | `sdk_selected` and `sdk_select` for items of the array in a slot keyed by a field (`rowKey`); today they need a template child | row selection, the check column, Space, Shift+Space, Ctrl+A |
+| (editing) | an editor over a cell: `sdk_text_editor` on a rectangle of the grid with a row-field target, and the cross-node binding write | #52 inline editing |
+| (export) | a host request to save bytes (`exportCsv`: web download, Android share sheet, Linux save dialog, platform lane) and a way for a package function to hand the core the CSV it made | #53 |
 
-Also needed: package dispatch of `constrain` and `event`, names for package catalogs, horizontal scrolling in a package component
-(pinned columns stay, the others scroll: #174's scroll containers), a host request for files (`exportCsv`: web download, Android
-share sheet, Linux save dialog), Shift and Ctrl on key and press events (multi-sort, range selection), and the arrow icons
-(`arrowUpward`, `arrowDownward`) for sort marks and trends.
+Also needed: Shift and Ctrl on key and press events (multi-sort, range selection), horizontal scrolling of the unpinned columns, and
+frame timing in the scenario runner for #55 (the scenario `scenarios/packages/table_window.jsonl` is the benchmark's input: 100,000 rows,
+End, PageUp, Home, the wheel).
 
 ## Scenarios
 
-`scenarios/packages/table.jsonl` runs now (the runner registers the native package): a DataGrid header with a pinned column and the
-selection column, a pager and an order's Descriptions with a Statistic, as goldens. `catalogs/table/scenarios/` holds the scenarios that
-wait for the stubs: the grid (100,000 windowed rows, sort cycling, keyboard, the visible-range action), the pager's page label and
-actions, and the Statistic's figure; moving them under `scenarios/packages/` (and writing their goldens with `UPDATE=1`) turns them on.
+| Scenario | Covers |
+|---|---|
+| `scenarios/packages/table.jsonl` | header with a pinned column and the selection column, the pager on page 2 of 3, Descriptions with a Statistic (Ant, Material) |
+| `scenarios/packages/table_window.jsonl` | 100,000 windowed rows: press, End, PageUp, Home, the wheel; the data model keeps one window |
+| `scenarios/packages/table_pager.jsonl` | pager keys and actions, the numbered pages, light and dark |
+| `scenarios/packages/table_details.jsonl` | Descriptions and the Statistic's figure, light and dark |
+| `scenarios/packages/table_reach.jsonl` | keyboard reach (below) |
+
+`catalogs/table/scenarios/datagrid.jsonl` waits for the stubs: typed cells, sort written to the data model, the visible-range action.
 
 ## Keyboard reach (#44)
 
 `scenarios/packages/table_reach.jsonl` covers:
 
 - Each DataColumn header takes Tab and cycles its sort with Enter or Space.
+- The grid's rows take Tab; the arrow keys move the row cursor, drawn with the focus ring.
 - The DataPager turns pages with the arrow keys.
 
 In Ant, a focused header (a borderless box with the focused variant) draws no visible ring.
