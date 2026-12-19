@@ -92,7 +92,15 @@ each frame against `tools/scenario/invariants` (a small library other harnesses 
 | `accessible_name` | every visible `button`, `checkbox`, `textbox`, `link`, `tab`, `menuitem`, `radio`, `switch`, `slider` and `image` has a name: its own text, a description (`@accessibility`), or for the name-from-content roles of the web mirror (`button`, `tab`, `menuitem`, `link`) the text of a descendant a11y node |
 | `target_size` | every target (`frame.targets[]`: the hit area, not the visual box) that is wholly on screen (not hidden, inside the viewport and every enclosing scroll container, above an open modal's floor) is at least 24 CSS px on its short side, or its 24 px circle (radius 12 around its centre) meets no other target and no other small target's circle (WCAG 2.2 SC 2.5.8, spacing exception; a target inside another does not count). In a phone run (`"device": "phone"`) the bound is 44 CSS px, with no exception. Targets partly scrolled out are skipped |
 | `thumb_under_pointer` | while a scrollbar thumb is dragged (#298), it sits where the pointer holds it: the grab offset kept, clamped at the ends, within a pixel plus one offset step (the detail is the drift in pixels) |
+| `text_contrast` | every text draw meets WCAG 1.4.3 against what lies under it: 4.5:1, or 3:1 for large text (24 px, or 19 px strong). The ink is the style's resolved colour; the background is the most common colour of the CPU raster in the text's box, or the second most common when the most common is the ink itself (see below) |
 | `target_reachable` | only with the runner option `invariant_reach` (the `textScale` variants): every target that is not hidden lies wholly inside the viewport, or inside a scroll container that can bring it into view |
+
+**Text contrast** (#274) is the frame-level companion of the looks lint (`//tools/looks:looks_test`). The runner rasterises with its
+own CPU drawing and glyph atlas, so the goldens never see these extra rasters, and only the rows of text it has not judged yet. A verdict
+is kept per look: the text style, the kind and style of every other draw that meets the text's box, the theme tokens and the scale. A
+look judged once is not rastered again, and a failing look is still reported for each new component that shows it. Not judged: disabled
+text (a disabled box or a11y node at or above it), text over an image or under a modal scrim, and text that leaves no ink in its box
+(clipped or covered). Placeholder text is judged as text, as in the looks lint. The detail names the style and the ratio found.
 
 **Temporal rules** (#273) look across frames. They keep a history per instance (component, item), with gesture boundaries taken from the
 input records: pointer down to up or cancel is one gesture, and an action sent to the next agent message is one round trip.
@@ -120,7 +128,9 @@ FAIL tools/scenario/tests/invariants/unnamed_button.jsonl (1 checks)
 **Known violations.** The scenario line may list violations that have an open issue: `"known": ["accessible_name#292"]` excuses the
 rule in that scenario, `"known": ["accessible_name:amount#294"]` only for one component. A listed violation passes, an unlisted one
 fails, and a listed one that occurs in none of the scenario's theme entries fails with `fixed: remove accessible_name#292 from known`, so
-the list cannot go stale. `tools/scenario/tests/self_test.sh` runs the cases in `tools/scenario/tests/invariants`;
+the list cannot go stale. `"knownInVariants"` lists violations that only the variant runs show (they play every scenario on the
+ant-light entry and in other densities and scales); `variants.sh` reads both lists, and with every relation picked it fails an entry
+of `knownInVariants` that no variant used. `tools/scenario/tests/self_test.sh` runs the cases in `tools/scenario/tests/invariants`;
 `//tools/scenario/invariants:invariants_test` covers the rules no component can break on purpose (two radios checked, a selected item
 without its box, a 20 px icon Button beside another, a 32 px Button in a phone run).
 

@@ -33,21 +33,27 @@ static bool write_image(FILE *file, const struct raster_rows *rows) {
 
 bool runner_fonts(void) {
     if (!opened) {
-        opened = jui_draw_cpu_open(&drawing) && scenario_fonts_load();
+        opened = runner_contrast_open() && scenario_fonts_load() && jui_draw_cpu_open(&drawing) && scenario_fonts_load();
     }
     return opened;
 }
 
-bool runner_raster(const JuiEngine *engine, const char *path) {
+static bool raster_frame(const JuiEngine *engine, struct raster_rows *rows) {
     struct render_surface surface = jui_draw_surface(engine, jui_draw_cpu_atlas_side);
     bool fits = surface.width <= raster_width_limit && (uint64_t)surface.width * surface.height <= frame_pixel_cap;
     if (surface.width == 0 || surface.height == 0 || !fits || !runner_fonts()) {
         return false;
     }
-    struct raster_rows rows = {frame, surface.width, 0, surface.height};
+    struct raster_rows whole = {frame, surface.width, 0, surface.height};
+    *rows = whole;
     bool settled = jui_draw_cpu_settle(&drawing, engine);
     settled = settled && (!runner_pictures(&drawing, engine) || jui_draw_cpu_settle(&drawing, engine));
-    if (!settled || !jui_draw_cpu_raster(&drawing, engine, &rows)) {
+    return settled && jui_draw_cpu_raster(&drawing, engine, rows);
+}
+
+bool runner_raster(const JuiEngine *engine, const char *path) {
+    struct raster_rows rows;
+    if (!raster_frame(engine, &rows)) {
         return false;
     }
     FILE *file = fopen(path, "wb");

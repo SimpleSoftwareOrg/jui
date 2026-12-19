@@ -31,6 +31,7 @@ c_library(
 c_binary(
     name = "runner",
     srcs = [
+        "src/contrast.c",
         "src/dump.c",
         "src/files.c",
         "src/found.c",
@@ -65,6 +66,7 @@ c_binary(
 c_binary(
     name = "ring_check",
     srcs = [
+        "src/contrast.c",
         "src/files.c",
         "src/found.c",
         "src/packages.c",

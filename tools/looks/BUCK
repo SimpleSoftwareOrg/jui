@@ -1,9 +1,22 @@
-load("@gate//rules:c.bzl", "c_test")
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "contrast",
+    srcs = ["src/contrast.c"],
+    headers = ["contrast.h"],
+    exported_deps = ["//render:render"],
+    deps = [
+        "//core/host:host",
+        "//render/paint:paint",
+    ],
+    visibility = ["PUBLIC"],
+)
 
 c_test(
     name = "looks_test",
     srcs = ["looks_test.c"],
     deps = [
+        ":contrast",
         "//core/host:host",
         "//core/host:text",
         "//core/host:tokens",

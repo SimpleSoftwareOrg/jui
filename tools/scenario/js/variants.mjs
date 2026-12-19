@@ -247,13 +247,15 @@ export async function runRelations(context, path, picked) {
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const optedOut = header.variants ?? {};
   Object.keys(optedOut).forEach(checkOptOut);
-  const scenario = { path, entries, known: new KnownViolations(header) };
+  const scenario = { path, entries, known: new KnownViolations(header, { variants: true }) };
   const dropped = new Set(Object.keys(optedOut));
   const failures = [];
   const skipped = Object.entries(optedOut).filter(([key]) => picked.includes(key.split('.')[0])).map(([key, reason]) => `${key}: ${reason}`);
   for (const relation of picked) {
     if (!dropped.has(relation)) failures.push(...(await runRelation(context, scenario, relation, dropped)));
   }
+  const every = Object.keys(relations).every((relation) => picked.includes(relation));
+  if (every) failures.push(...scenario.known.staleInVariants());
   return { failures, skipped };
 }
 

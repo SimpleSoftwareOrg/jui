@@ -13,6 +13,12 @@ const oneLine = ['', 'text takes more than one line or leaves the field', 'caret
   'caret outside the viewport', 'IME caret differs from the drawn caret'];
 const states = ['', 'selected', 'pressed', 'checked', 'expanded'];
 const reflected = ['', 'the data model changed', 'an action was sent'];
+const textStyles = ['body', 'caption', 'strong', 'inverse', 'placeholder', 'link', 'error'];
+const contrast = (detail) => {
+  const kind = Math.floor(detail / 1000);
+  const ratio = detail % 1000;
+  return `${textStyles[kind >> 1] ?? kind >> 1} text at ${Math.floor(ratio / 10)}.${ratio % 10}:1 on the background under it, under ${kind & 1 ? '3' : '4.5'}:1`;
+};
 const reach = ['', 'focused node is hidden', 'focused node is off the viewport', 'focused node is outside its scroll container'];
 
 const details = {
@@ -31,6 +37,7 @@ const details = {
   input_reflected: (detail) => `${reflected[detail] ?? detail}, but the next frame looks the same`,
   settles: (detail) => `still animating ${detail} s after the last input`,
   focus_return: () => 'an overlay closed with focus inside it, and focus did not return to its opener',
+  text_contrast: contrast,
   target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
 };
 
@@ -63,8 +70,9 @@ function parseKnown(entry) {
 }
 
 export class KnownViolations {
-  constructor(header) {
-    this.entries = (header.known ?? []).map(parseKnown);
+  constructor(header, { variants = false } = {}) {
+    const inVariants = variants ? (header.knownInVariants ?? []).map((entry) => ({ ...parseKnown(entry), inVariants: true })) : [];
+    this.entries = [...(header.known ?? []).map(parseKnown), ...inVariants];
   }
 
   excuse(finding, componentId) {
@@ -74,7 +82,11 @@ export class KnownViolations {
   }
 
   stale() {
-    return this.entries.filter((known) => !known.used).map((known) => `fixed: remove ${known.entry} from known`);
+    return this.entries.filter((known) => !known.used && !known.inVariants).map((known) => `fixed: remove ${known.entry} from known`);
+  }
+
+  staleInVariants() {
+    return this.entries.filter((known) => !known.used && known.inVariants).map((known) => `fixed: remove ${known.entry} from knownInVariants`);
   }
 }
 
