@@ -43,7 +43,7 @@ static const ProtocolCatalog *generated(const char *catalog_id) {
 }
 
 static const ProtocolCatalog *link_catalog(const PackagesEntry *entry, ProtocolCatalog *open) {
-    const ProtocolCatalog *known = generated(entry->catalog_id);
+    const ProtocolCatalog *known = entry->catalog != NULL ? entry->catalog : generated(entry->catalog_id);
     ProtocolCatalog catalog = {0};
     catalog.catalog_id = entry->catalog_id;
     catalog.version = "1.0";
