@@ -12,7 +12,7 @@ renderer writes `false` when the user closes it (the agent sees that with `sendD
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `Dialog` | `title`, `open`, `persistent` | the body, then the action Buttons | modal card, at most 480 px wide, actions right-aligned; Escape and a press on the scrim close it unless `persistent` |
+| `Dialog` | `title`, `open`, `persistent` | the body, then the action Buttons | modal card, at most 480 px wide, actions right-aligned in a row, stacked one per row (each right-aligned) when the row does not fit the card (#330, 200 % text); Escape and a press on the scrim close it unless `persistent` |
 | `Sheet` | `title`, `open`, `side` | the content | modal panel from the bottom edge (touch) or the end edge (360 px); Escape closes it |
 | `Popover` | `open`, `placement` | the anchor, then the content | non-modal panel next to the anchor; a press on the anchor toggles it, Escape and a press outside close it |
 | `Tooltip` | `text`, `placement` | `child`: the anchor | a short tip on hover, keyboard focus and long press; it is also the anchor's accessible description |

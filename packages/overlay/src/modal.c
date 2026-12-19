@@ -1,6 +1,6 @@
 #include "parts.h"
 
-static SdkSize actions_size(SdkNode node) {
+static SdkSize row_size(SdkNode node) {
     uint32_t width = 0;
     uint32_t height = 0;
     uint32_t gap = sdk_token(sdk_token_gap);
@@ -8,6 +8,18 @@ static SdkSize actions_size(SdkNode node) {
         SdkSize button = sdk_child_size(sdk_child(node, i));
         width += sdk_width(button) + (i > 1 ? gap : 0);
         height = overlay_more(height, sdk_height(button));
+    }
+    return sdk_size(width, height);
+}
+
+static SdkSize column_size(SdkNode node) {
+    uint32_t width = 0;
+    uint32_t height = 0;
+    uint32_t gap = sdk_token(sdk_token_gap);
+    for (uint32_t i = 1; i < sdk_child_count(node); i++) {
+        SdkSize button = sdk_child_size(sdk_child(node, i));
+        height += sdk_height(button) + (i > 1 ? gap : 0);
+        width = overlay_more(width, sdk_width(button));
     }
     return sdk_size(width, height);
 }
@@ -23,6 +35,14 @@ static uint32_t inset(uint32_t width) {
 
 static uint32_t dialog_width(SdkSize max) {
     return inset(overlay_bounded(max, overlay_dialog_width + sdk_token(sdk_token_card_padding) * overlay_halves));
+}
+
+static bool stacks(SdkNode node, uint32_t width) {
+    return sdk_width(row_size(node)) > inset(width);
+}
+
+static SdkSize actions_size(SdkNode node, uint32_t width) {
+    return stacks(node, width) ? column_size(node) : row_size(node);
 }
 
 static void constrain_children(SdkNode node, SdkSize max) {
@@ -52,23 +72,40 @@ SdkSize overlay_dialog_measure(SdkNode node, SdkSize max) {
         return 0;
     }
     uint32_t padding = sdk_token(sdk_token_card_padding);
-    uint32_t actions = sdk_height(actions_size(node));
+    uint32_t actions = sdk_height(actions_size(node, dialog_width(max)));
     uint32_t footer = actions > 0 ? sdk_token(sdk_token_gap) * overlay_halves + actions : 0;
     uint32_t height = padding * overlay_halves + overlay_heading(node, overlay_dialog_title) + body_height(node) + footer;
     return sdk_size(dialog_width(max), height);
 }
 
-static void place_actions(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t padding = sdk_token(sdk_token_card_padding);
-    SdkSize actions = actions_size(node);
-    uint32_t right = sdk_left(point) + sdk_width(size);
-    uint32_t left = right > padding + sdk_width(actions) ? right - padding - sdk_width(actions) : sdk_left(point);
-    uint32_t top = sdk_top(point) + sdk_height(size) - padding - sdk_height(actions);
+static void place_row(SdkNode node, uint32_t right, uint32_t top) {
+    uint32_t left = right > sdk_width(row_size(node)) ? right - sdk_width(row_size(node)) : 0;
     for (uint32_t i = 1; i < sdk_child_count(node); i++) {
         SdkSize button = sdk_child_size(sdk_child(node, i));
         sdk_place(sdk_child(node, i), sdk_point(left, top), button);
         left += sdk_width(button) + sdk_token(sdk_token_gap);
     }
+}
+
+static void place_column(SdkNode node, uint32_t right, uint32_t top) {
+    for (uint32_t i = 1; i < sdk_child_count(node); i++) {
+        SdkSize button = sdk_child_size(sdk_child(node, i));
+        uint32_t left = right > sdk_width(button) ? right - sdk_width(button) : 0;
+        sdk_place(sdk_child(node, i), sdk_point(left, top), button);
+        top += sdk_height(button) + sdk_token(sdk_token_gap);
+    }
+}
+
+static void place_actions(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t padding = sdk_token(sdk_token_card_padding);
+    SdkSize actions = actions_size(node, sdk_width(size));
+    uint32_t right = sdk_left(point) + inset(sdk_width(size)) + padding;
+    uint32_t top = sdk_top(point) + sdk_height(size) - padding - sdk_height(actions);
+    if (stacks(node, sdk_width(size))) {
+        place_column(node, right, top);
+        return;
+    }
+    place_row(node, right, top);
 }
 
 static void dialog_card(SdkNode node, SdkPoint point, SdkSize size) {
