@@ -17,6 +17,8 @@ const SdkComponent jui_basic_components[jui_basic_kind_count] = {
     [jui_basic_choice_picker] = {0, basic_choice_measure, basic_choice_paint, basic_choice_event},
     [jui_basic_tabs] = {basic_tabs_constrain, basic_tabs_measure, basic_tabs_paint, basic_tabs_event},
     [jui_basic_modal] = {basic_modal_constrain, basic_modal_measure, basic_modal_paint, basic_modal_event},
+    [jui_basic_video] = {0, basic_video_measure, basic_video_paint, 0},
+    [jui_basic_audio] = {0, basic_audio_measure, basic_audio_paint, 0},
 };
 
 const SdkPackage jui_basic_package = {.abi_hash = sdk_abi_hash, .component_count = jui_basic_kind_count, .components = jui_basic_components};

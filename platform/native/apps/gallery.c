@@ -20,6 +20,8 @@ static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_choice_picker] = "ChoicePicker",
     [jui_basic_tabs] = "Tabs",
     [jui_basic_modal] = "Modal",
+    [jui_basic_video] = "Video",
+    [jui_basic_audio] = "AudioPlayer",
 };
 
 static const PackagesEntry gallery_entries[] = {

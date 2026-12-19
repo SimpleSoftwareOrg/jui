@@ -24,6 +24,13 @@ static uint32_t back(SdkNode node) {
     return sdk_list_pop(node, sdk_model(text_stack_path), sdk_model(text_route_path));
 }
 
+uint32_t nav_host_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind != sdk_event_key || argument != sdk_key_escape) {
+        return 0;
+    }
+    return back(node);
+}
+
 const SdkFunction nav_calls[nav_call_total] = {{text_navigate, navigate}, {text_back, back}};
 
 void nav_go(SdkNode item) {

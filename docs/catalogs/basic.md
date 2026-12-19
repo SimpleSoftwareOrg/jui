@@ -18,3 +18,13 @@ components in `core/components/basic/`; this page lists only where JUI goes past
   - `maxLength` (number of code points, 1 to 65,535) sets the editor's limit, so typing and pasting stop there.
 - The protocol's Basic table (`protocol/catalogs/basic.c`) is generated from the upstream schema. It must list the two extension
   properties before an agent's message can use them; until then a strict surface rejects them as unknown properties.
+
+## Video and AudioPlayer
+
+JUI 1.0 plays no media (#30); both components hold their place in the layout and say what they are:
+
+- `Video` is 16:9 at the width it gets (320 px when unbounded). It draws `posterUrl` through the image pool when it has one (the
+  placeholder box until the pixels arrive), else the placeholder box, with a play mark in the middle. It is announced as an image.
+- `AudioPlayer` is one control high: a field box with a play mark and `description`, which is also its accessible name.
+
+`scenarios/basic/media.jsonl` shows both in Ant light and Material dark.

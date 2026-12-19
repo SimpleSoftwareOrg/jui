@@ -56,6 +56,9 @@ The package builds for the web and natively, registers with the core, and runs i
 - `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`;
 - `navigate` and `back` are the package's functions (#188): a Basic Button whose action is `{"functionCall": {"@call": "back",
   "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}` pops the stack with no round trip (`scenarios/packages/nav_host.jsonl`);
+- system back: the platform's back button arrives as Escape; an Escape that bubbles out of the shown page reaches the `NavHost`, which
+  does what `back` does and keeps the key only when the stack had a route (`scenarios/packages/nav_deeplink.jsonl`, which also opens
+  a deep link: the first data model's `/nav/route` and `/nav/stack`);
 - `Breadcrumb` (navigation role) and `Steps` are complete; Breadcrumb levels are the children's own Buttons, so they take keys.
 
 SDK additions this catalog needs (core lane, `core/sdk`):
@@ -63,7 +66,7 @@ SDK additions this catalog needs (core lane, `core/sdk`):
 | Addition | For |
 |---|---|
 | events outside a component (a press beside an open modal Drawer, Escape) | Drawer dismissal |
-| the platform's back button and browser history as `back` | system back (#40) |
+| Escape with nothing focused reaching the NavHost, and browser history as `back` (platform lane) | system back (#40) everywhere, not only from inside a page |
 | the accessibility state of a child set by its parent | the current Breadcrumb level and step |
 
 ## Keyboard reach (#44)
