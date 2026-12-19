@@ -23,6 +23,8 @@ const details = {
   focus_visible_after_move: (detail) => reach[detail] ?? `detail ${detail}`,
   accessible_name: (detail) => `${roles[detail] ?? detail} without an accessible name`,
   target_size: (detail) => `hit area ${detail} CSS px on its short side`,
+  thumb_under_pointer: (detail) => `the dragged scrollbar thumb is ${detail} px away from where the pointer holds it`,
+  target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
 };
 
 export const invariantRules = Object.keys(details);

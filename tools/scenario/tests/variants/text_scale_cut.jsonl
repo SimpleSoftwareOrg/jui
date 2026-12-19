@@ -1,0 +1,6 @@
+{"scenario": {"title": "Deliberately cut at large text: a TextField that fits the viewport at 100 % text runs past its bottom at 200 %, in a Column that does not scroll (the text scale relation must fail with target_reachable)"}}
+{"viewport": [240, 64]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "Ana"}}}
+{"expect": {"data": {"/name": "Ana"}}}

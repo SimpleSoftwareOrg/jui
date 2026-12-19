@@ -1,4 +1,4 @@
-{"scenario": {"title": "Slider: the model places the thumb, a tap moves it, arrow keys step, Home and End, steps snap"}}
+{"scenario": {"title": "Slider: the model places the thumb, a tap moves it, arrow keys step, Home and End, steps snap", "variants": {"textScale.200": "#328: the root does not scroll, content past the viewport is unreachable"}}}
 {"viewport": [320, 160]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"volume": 40, "size": 2}}}

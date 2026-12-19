@@ -2,7 +2,8 @@
 # tools/scenario/tests/self_test.sh: a scenario that must fail does, and its report shows the first differing display-list record,
 # the expected, actual and diff images, and the expected and actual action; the invariant cases (tests/invariants) fail with the frame, the
 # line, the rule and the instance, a violation listed in "known" passes and a listed one that no longer occurs fails; a deliberately
-# cadence-dependent scenario (tests/variants) breaks the cadence relation of variants.sh, and an opt-out is listed. RUNNER as for run.sh.
+# cadence-dependent scenario (tests/variants) breaks the cadence relation of variants.sh, and an opt-out is listed; a field that the viewport
+# cuts at 200 % text breaks the text scale relation. RUNNER as for run.sh.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="${OUT:-$root/buck-out/scenarios}/self_test"
@@ -53,5 +54,13 @@ report="$work/variants.report"
 grep -q 'cadence_dependent cadence expect #0 (line 7): input and checks differ: action 0: {.*"name":"pay".*} against (none)' "$report" \
   || broken "the cadence relation holds on a cadence-dependent scenario, or its report lacks the variants and the first difference"
 grep -q "^ok   scenarios/basic/modal.jsonl (opted out: cadence.every: #303" "$report" || broken "an opt-out is not listed"
+code=0
+OUT="$work/variants" RELATIONS=textScale "$root/tools/scenario/variants.sh" "$root/tools/scenario/tests/variants/text_scale_cut.jsonl" \
+  > "$work/text_scale.report" || code=$?
+report="$work/text_scale.report"
+[ "$code" = 1 ] || broken "the field cut at large text exited $code, not 1"
+grep -q 'text_scale_cut \[textScale 200\] frame 1 (after line 5): target_reachable: name: partly outside the viewport' "$report" \
+  || broken "a field cut by the viewport at 200 % text keeps the text scale relation"
+! grep -q 'textScale 100\]' "$report" || broken "the field fails at 100 % text, where it fits"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
 echo "self_test: ok"

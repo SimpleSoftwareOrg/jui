@@ -1,0 +1,114 @@
+const step = 16000;
+const movePieces = 4;
+const inputKeys = ['viewport', 'frame', 'hover', 'leave', 'pointer', 'scroll', 'key', 'preferences', 'type', 'ime'];
+
+function isInput(value) {
+  return inputKeys.some((key) => value[key] !== undefined);
+}
+
+function advance(time, value) {
+  if (Array.isArray(value.burst)) return value.burst.reduce((now, inner) => inner.time ?? now + step, time);
+  return isInput(value) ? value.time ?? time + step : time;
+}
+
+function headerIndex(entries) {
+  const index = entries.findIndex((entry) => entry.value.scenario !== undefined);
+  return index < 0 ? -1 : index;
+}
+
+export function withPreferences(wanted) {
+  return (entries) => {
+    const out = entries.map((entry) => (entry.value.preferences === undefined ? entry
+      : { line: entry.line, value: { ...entry.value, preferences: { ...wanted, ...entry.value.preferences } } }));
+    const at = headerIndex(entries) + 1;
+    const first = entries[at]?.line ?? 1;
+    out.splice(at, 0, { line: first, value: { preferences: { ...wanted }, time: 0 } });
+    return out;
+  };
+}
+
+export function withDeviceScale(ratio) {
+  const scaled = (value) => Math.round(value * ratio);
+  return (entries) => entries.map(({ line, value }) => {
+    if (value.viewport) {
+      const [width, height, scale = 1] = value.viewport;
+      return { line, value: { ...value, viewport: [width, height, scale * ratio] } };
+    }
+    if (value.pointer) {
+      const [phase, x, y, ...rest] = value.pointer;
+      return { line, value: { ...value, pointer: [phase, scaled(x), scaled(y), ...rest] } };
+    }
+    if (value.hover) return { line, value: { ...value, hover: value.hover.map(scaled) } };
+    if (value.scroll) {
+      const [x, y, delta] = value.scroll;
+      return { line, value: { ...value, scroll: [scaled(x), scaled(y), scaled(delta)] } };
+    }
+    return { line, value };
+  });
+}
+
+function splitMove(line, value, from, time, previous) {
+  const [, x, y, ...rest] = value.pointer;
+  const pieces = [];
+  for (let piece = 1; piece <= movePieces; piece += 1) {
+    const at = (start, end) => Math.round(start + ((end - start) * piece) / movePieces);
+    pieces.push({ line, value: { ...value, pointer: ['move', at(from[0], x), at(from[1], y), ...rest], time: at(previous, time) } });
+  }
+  return pieces;
+}
+
+export function splitMoves(entries) {
+  const out = [];
+  let time = 0;
+  let position = null;
+  let pressed = false;
+  for (const { line, value } of entries) {
+    const previous = time;
+    time = advance(time, value);
+    if (value.pointer) {
+      const [phase, x, y] = value.pointer;
+      if (phase === 'move' && pressed && position) out.push(...splitMove(line, value, position, time, previous));
+      else out.push({ line, value });
+      pressed = phase === 'down' ? true : phase === 'up' ? false : pressed;
+      position = [x, y];
+    } else {
+      out.push({ line, value });
+      pressed = value.leave || value.burst ? false : pressed;
+    }
+  }
+  return out;
+}
+
+const characters = (text) => [...text];
+
+export function typeByCharacter(entries) {
+  const out = [];
+  let time = 0;
+  for (const { line, value } of entries) {
+    time = advance(time, value);
+    if (typeof value.type !== 'string' || characters(value.type).length < 2) out.push({ line, value });
+    else for (const character of characters(value.type)) out.push({ line, value: { ...value, type: character, time } });
+  }
+  return out;
+}
+
+export function typeThroughIme(entries) {
+  const out = [];
+  let time = 0;
+  for (const { line, value } of entries) {
+    time = advance(time, value);
+    if (typeof value.type !== 'string' || value.type === '') {
+      out.push({ line, value });
+      continue;
+    }
+    let composed = '';
+    for (const character of characters(value.type)) {
+      composed += character;
+      const end = Buffer.byteLength(composed);
+      out.push({ line, value: { ime: { phase: 'preedit', text: composed, start: end, end }, time } });
+    }
+    out.push({ line, value: { ime: { phase: 'preedit', text: '' }, time } });
+    out.push({ line, value: { ...value, time } });
+  }
+  return out;
+}

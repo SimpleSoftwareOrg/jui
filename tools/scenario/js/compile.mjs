@@ -4,7 +4,7 @@ import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits } from './keys.mjs';
 
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5 };
-const option = { touch: 1, phone: 2, checksOnly: 256, extraFrames: 512, seedShift: 16 };
+const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, seedShift: 16 };
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const rightButton = 2;
@@ -80,9 +80,10 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps };
 }
 
-function cadenceOptions({ cadence, seed = 0 }) {
-  if (cadence === 'checks') return option.checksOnly;
-  return cadence === 'extra' ? (option.extraFrames | ((seed & 0xffff) << option.seedShift)) >>> 0 : 0;
+function cadenceOptions({ cadence, seed = 0, reach = false }) {
+  const checks = reach ? option.reach : 0;
+  if (cadence === 'checks') return checks | option.checksOnly;
+  return cadence === 'extra' ? (checks | option.extraFrames | ((seed & 0xffff) << option.seedShift)) >>> 0 : checks;
 }
 
 function checkOptions(header) {

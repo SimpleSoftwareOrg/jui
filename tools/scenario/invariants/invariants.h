@@ -17,11 +17,13 @@ enum {
     invariant_accessible_name = 7,
     invariant_target_size = 8,
     invariant_thumb_under_pointer = 9,
-    invariant_rule_count = 10,
+    invariant_target_reachable = 10,
+    invariant_rule_count = 11,
     invariant_found_cap = 256,
     invariant_seen_cap = 1024,
     invariant_touch = 1,
-    invariant_phone = 2
+    invariant_phone = 2,
+    invariant_reach = 4
 };
 
 typedef struct {

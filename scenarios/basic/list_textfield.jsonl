@@ -1,4 +1,4 @@
-{"scenario": {"title": "A TextField in a List template writes its item's bound value: typing in the second item changes /items/1/name only, and the first item keeps its own", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A TextField in a List template writes its item's bound value: typing in the second item changes /items/1/name only, and the first item keeps its own", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.ime": "undo steps differ by design: one commit is one step, typed characters group by word, each IME commit is its own step"}}}
 {"viewport": [320, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"name": "Ana"}, {"name": "Bo"}, {"name": "Cy"}]}}}
