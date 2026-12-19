@@ -152,6 +152,24 @@ the text scale relation.
 The runner options behind them (`runner.h`): `option_checks_only` (256), `option_extra_frames` (512) and a 16-bit seed from bit 16, in
 the options step.
 
+## Looks lint
+
+`//tools/looks:looks_test` (#274) needs no scenario. It resolves every look of `render/paint` against the theme tokens, in Ant and
+Material, light and dark, normal and high contrast:
+
+- **States look distinct.** For button, primary button, borderless button, field, checkbox off and on, and the selection box, every pair of
+  base, hover, pressed, focused and disabled must differ: a focus outline, or a fill or border at least 8 of 255 apart in some channel
+  after compositing over the page. Pressed counts only for controls that are pressed (not the field, which takes focus). Selected is the
+  selection box against a borderless item, and checked is checkbox on against off.
+- **Focus is visible.** The focus outline is at least 3:1 against the page background it sits on (WCAG 2.4.13).
+- **Text meets AA.** Each text style on each box it is drawn on, in each of that box's states: 4.5:1, or 3:1 for large text (24 px, or
+  19 px strong). Disabled text is exempt. Placeholder text is judged as text: WCAG has no exemption for it, and in an empty field it is
+  the only label shown.
+
+Findings print as `looks: <theme> <mode> <contrast> <what>`. The `known` table in the test lists patterns (`*` matches any run) with
+their issue; an unused pattern fails, so a fix must delete its entry. The lint fails on the looks from before #243 (no focus outline on
+primary and borderless Buttons: `button_primary: focused looks like base`).
+
 ## Goldens
 
 Next to the scenarios, in `goldens/`. The display list is text, one draw per line (`kind x y width height style clip "text"`), the same

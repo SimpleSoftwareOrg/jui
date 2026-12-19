@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_test")
+
+c_test(
+    name = "looks_test",
+    srcs = ["looks_test.c"],
+    deps = [
+        "//core/host:host",
+        "//core/host:text",
+        "//core/host:tokens",
+        "//render/paint:paint",
+        "//theme:theme",
+    ],
+)
