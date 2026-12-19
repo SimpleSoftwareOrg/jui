@@ -123,7 +123,12 @@ table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
 - **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end as UTF-8 byte
   offsets into it). IME: the textarea sits
-  at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits.
+  at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits. With each
+  `ime_area` the render side reads `jui_web_edit_state()` and the textarea mirrors the focused editor: its text and selection
+  (empty for a masked field), so an IME, a soft keyboard's autocorrect and the browser see the text around the caret. Typed text is
+  what the input event put in place of the mirrored selection; an input that changed anything else (an autocorrect replacing a word)
+  selects the whole text with a `selection` record and commits the textarea's new value. Composition is the part between the
+  text before and after the selection at `compositionstart`. The textarea goes back to the mirror after each input.
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
   (`ResizeObserver`).
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).

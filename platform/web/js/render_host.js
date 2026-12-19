@@ -28,7 +28,7 @@ const commandTable = [
   (state, [pointer, width, height]) => writeAtlas(state.gpu, pointer ? bytesOf(state, pointer, width * height * texelBytes) : null, width, height),
   (state, [pointer]) => writeViewport(state.gpu, bytesOf(state, pointer, viewportBytes)),
   (state, [pointer, count, clear, place]) => draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear, place),
-  (state, [left, top, width, height]) => state.post({ type: 'ime', x: left | 0, y: top | 0, width: width | 0, height: height | 0 }),
+  (state, [left, top, width, height]) => state.post({ type: 'ime', x: left | 0, y: top | 0, width: width | 0, height: height | 0, edit: editOf(state) }),
   (state, [pointer, length]) => state.post({ type: 'selection', text: decoder.decode(bytesOf(state, pointer, length)) }),
   (state, [code]) => state.post({ type: 'cursor', code }),
   (state, [pointer, length]) => state.post({ type: 'log', text: decoder.decode(bytesOf(state, pointer, length)) }),
@@ -37,6 +37,12 @@ const commandTable = [
   (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
   (state, [pointer, length, origin, size]) => loadImage(state, decoder.decode(bytesOf(state, pointer, length)), origin, size),
 ];
+
+function editOf(state) {
+  const read = state.exports.jui_web_edit_state;
+  const words = read && new Uint32Array(state.memory.buffer, read(), 4);
+  return words && { text: decoder.decode(bytesOf(state, words[0], words[1])), start: words[2], end: words[3] };
+}
 
 function writeTile(state, pointer, origin, size) {
   const [width, height] = [size & areaMask, size >>> areaShift];
@@ -219,9 +225,9 @@ export async function uploadReplay(state, url, keepalive = false) {
   const bytes = url ? exportReplay(state) : null;
   if (!bytes) return { type: 'replay', uploaded: false, reason: url ? 'core' : 'url', bytes: 0 };
   try {
-    const response = await fetch(url, { method: 'POST', body: bytes, keepalive, headers: { 'content-type': 'application/octet-stream' } });
+    const response = await fetch(url, { method: 'POST', body: bytes, keepalive });
     return { type: 'replay', uploaded: response.ok, reason: response.ok ? 'ok' : `http ${response.status}`, bytes: bytes.length };
-  } catch (error) {
+  } catch {
     return { type: 'replay', uploaded: false, reason: 'fetch', bytes: bytes.length };
   }
 }
