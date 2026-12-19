@@ -101,10 +101,31 @@ static uint32_t call_catalog(Protocol *protocol, const RecordsOp *call, uint32_t
     return 0;
 }
 
+static uint32_t check_argument_names(Protocol *protocol, uint32_t count) {
+    const RecordsOp *ops = protocol->scratch;
+    uint32_t pairs = count > 0 ? ops[count - 1].count : 0;
+    OpMember member = op_member_last(ops, count > 0 ? count - 1 : 0);
+    for (uint32_t i = 0; i < pairs; i++) {
+        ProtocolText key = {protocol->program.pool + ops[member.key].offset, ops[member.key].length};
+        if (!text_identifier(&key)) {
+            return fail_argument(protocol, "Argument name must be a UAX #31 identifier", &key);
+        }
+        member = op_member_previous(ops, &member);
+    }
+    return 0;
+}
+
 uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t count, RecordsOp *call) {
     call->index = RECORDS_NONE;
     if (name->length > 0 && name->bytes[0] == '@') {
         return fail_call(protocol, records_code_validation_failed, "Unknown system function");
+    }
+    if (!text_identifier(name)) {
+        return fail_call(protocol, records_code_validation_failed, "Function name must be a UAX #31 identifier");
+    }
+    uint32_t named = check_argument_names(protocol, count);
+    if (named != 0) {
+        return named;
     }
     uint32_t slot = RECORDS_NONE;
     uint32_t code = protocol->catalogs.configured_count == 0 ? 0 : call_catalog(protocol, call, &slot);

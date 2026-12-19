@@ -347,7 +347,13 @@ the place among the properties without `component`, `weight` and the Child-typed
 (`catalog_slot_none`, sent as `RECORDS_NONE`). Otherwise (Basic, which the core resolves by name, and the conformance suites' catalogs)
 it is the position in the type's list. A function's slot is its position in the catalog's list, an argument's its position. `tools/catalog/gen.py` writes
 the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
-the committed file is stale. The protocol registers the basic catalog by default (`protocol_config_default`, relaxed mode). A
+the committed file is stale. `gen.py` loads a v1.0 catalog only if it keeps the
+catalog load rules of A2UI v1.0 (UAX #31 names for components, properties, functions, arguments and extension keys; metadata
+holding only `extensions`; `requiresUserActivation` only on `rendererOnly` functions; no `$ref` outside the file but to
+`common_types.json`), and leaves out the entries an `anyComponent` or `anyFunction` union does not list. In messages the
+protocol holds a call's function name and argument names to the same identifier rule (`VALIDATION_FAILED`, in a
+`callRendererFunction` `INVALID_FUNCTION_CALL`), as it does component ids and extension keys; a byte past ASCII counts as an
+identifier character (no Unicode tables). The protocol registers the basic catalog by default (`protocol_config_default`, relaxed mode). A
 host adds catalogs after `protocol_open` with `protocol_add_catalogs(protocol, catalogs, count)` (A2UI's `addCatalog`): `catalogs`
 is the whole new list in caller storage, the held list first and unchanged, the added tables after it. It returns 0, or
 `records_code_catalog_error` and changes nothing when the list does not extend the held one, an added id is already held or

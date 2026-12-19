@@ -208,6 +208,8 @@ static uint32_t run_case(const ConformanceCase *test_case) {
         return runner_rpc_case(test_case);
     case action_scaling:
         return runner_scaling_case(test_case);
+    case action_catalog:
+        return runner_catalog_case(test_case);
     default:
         return runner_message_case(test_case);
     }

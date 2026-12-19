@@ -48,5 +48,6 @@ uint32_t runner_data_case(const ConformanceCase *test_case);
 uint32_t runner_message_case(const ConformanceCase *test_case);
 uint32_t runner_renderer_case(const ConformanceCase *test_case);
 uint32_t runner_scaling_case(const ConformanceCase *test_case);
+uint32_t runner_catalog_case(const ConformanceCase *test_case);
 
 #endif

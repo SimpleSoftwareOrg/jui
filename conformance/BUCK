@@ -20,7 +20,8 @@ c_library(
 c_library(
     name = "runner",
     srcs = ["tests/runner/runner.c", "tests/runner/judge.c", "tests/runner/data.c", "tests/runner/cli.c", "tests/runner/renderer.c",
-            "tests/runner/rpc.c", "tests/runner/scaling.c"],
+            "tests/runner/rpc.c", "tests/runner/scaling.c",
+            "tests/runner/catalog.c"],
     headers = ["tests/runner/runner.h", "tests/runner/internal.h"],
     deps = [":model"],
     exported_deps = ["//protocol:protocol"],

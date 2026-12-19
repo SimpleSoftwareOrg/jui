@@ -83,6 +83,16 @@ static void calls_are_checked(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 4);
 }
 
+static void call_names_are_identifiers(ctest_t *test) {
+    static const char input[] = SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"not-a-function\"}}]}}\n" SURFACE
+        "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"shout\",\"args\":{\"bad-arg\":1}}}]}}\n" SURFACE
+        "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"shout_\u00e9\",\"args\":{\"_arg1\":1}}}]}}\n";
+    run_default(false, input);
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"Function name must be a UAX #31 identifier\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/bad-arg\",\"message\":\"Argument name must be a UAX #31 identifier\""));
+    CHECK_EQ_U64(test, protocol.errors, 2);
+}
+
 static void unknown_functions_in_strict_mode(ctest_t *test) {
     static const char input[] = SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"shout\",\"args\":{}}}]}}\n";
     run_default(false, input);
@@ -182,6 +192,7 @@ CTEST_SUITE("catalog",
             {"strict_mode_closes_schemas", strict_mode_closes_schemas},
             {"calls_resolve_functions", calls_resolve_functions},
             {"calls_are_checked", calls_are_checked},
+            {"call_names_are_identifiers", call_names_are_identifiers},
             {"unknown_functions_in_strict_mode", unknown_functions_in_strict_mode},
             {"legacy_envelope_keys", legacy_envelope_keys},
             {"templates_need_a_path", templates_need_a_path},
