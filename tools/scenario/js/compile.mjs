@@ -6,6 +6,7 @@ import { keyCode, modifierBits } from './keys.mjs';
 export const step = { records: 1, check: 2, tap: 3 };
 const pointerUnit = 64;
 const scaleUnit = 1024;
+const rightButton = 2;
 
 export function readScenario(path) {
   const lines = readFileSync(path, 'utf8').split('\n');
@@ -79,7 +80,7 @@ function inputRecord(input, entry) {
   } else if (entry.pointer) {
     const [phase, x, y, ...modifiers] = entry.pointer;
     record('pointer', { time, phase: table.enums[`pointer_${phase}`], pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit,
-      modifiers: modifierBits(table, modifiers) });
+      buttons: modifiers.includes('right') ? rightButton : 0, modifiers: modifierBits(table, modifiers.filter((name) => name !== 'right')) });
   } else if (entry.scroll) {
     const [x, y, delta] = entry.scroll;
     record('pointer', { time, phase: table.enums.pointer_scroll, pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit, delta_y: delta * pointerUnit });

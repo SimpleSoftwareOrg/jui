@@ -49,6 +49,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Text editor (#126): the text of the last copy or cut, the editors that declared flags this frame (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes`, `jui_editor_cap` | 1 KiB, 32 editors, 512 nodes | 1,412 | 1 |
 | Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 8 KiB | 9,504 | |
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key and one item path (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B, 160 B | 524 | |
+| Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag and inertia state (one pointer) and the frame clock | `JuiDrag` | 1 | 56 | 1 |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |

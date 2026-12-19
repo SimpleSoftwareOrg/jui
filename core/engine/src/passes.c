@@ -63,6 +63,14 @@ static void lift(JuiEngine *engine, uint32_t node) {
     }
 }
 
+static void after_paint(JuiEngine *engine, uint32_t node) {
+    jui_frame_selection_announce(engine, node);
+    list_scroll(engine, node);
+    collection_register(engine, node);
+    shortcut_register(engine, node);
+    jui_frame_accessibility(engine, node);
+}
+
 static void paint_node(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     uint32_t parent = frame->parent[node];
@@ -78,9 +86,7 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     if (!parts_paint(engine, node, frame->point[node], frame->size[node])) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
     }
-    jui_frame_selection_announce(engine, node);
-    list_scroll(engine, node);
-    collection_register(engine, node);
+    after_paint(engine, node);
 }
 
 static void paint_layer(JuiEngine *engine, uint32_t overlay) {

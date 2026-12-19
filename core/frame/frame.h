@@ -49,6 +49,8 @@ enum {
     jui_point_cap = 1024,
     jui_selection_cap = 8,
     jui_selection_keys = 256,
+    jui_shortcut_cap = 32,
+    jui_shortcut_primary = 256,
     jui_clip_layer = 1073741824
 };
 
@@ -155,6 +157,12 @@ typedef struct {
 } JuiSelectionMark;
 
 typedef struct {
+    uint32_t node;
+    uint32_t code;
+    uint32_t modifiers;
+} JuiShortcut;
+
+typedef struct {
     uint32_t row[jui_frame_node_cap];
     uint32_t context[jui_frame_node_cap];
     uint32_t parent[jui_frame_node_cap];
@@ -208,6 +216,8 @@ typedef struct {
     uint32_t masked[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiSelectionMark selections[jui_selection_cap];
     uint32_t selection_count;
+    JuiShortcut shortcuts[jui_shortcut_cap];
+    uint32_t shortcut_count;
 } JuiFrame;
 
 typedef struct {
@@ -369,6 +379,7 @@ typedef struct {
     uint8_t clip[jui_edit_bytes];
     uint32_t clip_length;
     JuiHistory history;
+    uint32_t primary_modifier;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
@@ -412,6 +423,7 @@ uint32_t jui_frame_selection_of(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node);
 uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node);
 void jui_frame_selection_item(JuiEngine *engine, uint32_t node);
+void jui_frame_accessibility(JuiEngine *engine, uint32_t node);
 void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
 
 #endif

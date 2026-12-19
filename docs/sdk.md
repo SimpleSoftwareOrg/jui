@@ -82,6 +82,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_hovered(node)`, `sdk_pressed(node)` | 1 when the pointer is over the node's target, or the node's target took the press that is still down |
 | overlay | `sdk_overlay(node, layer)` | in `constrain`: lift the node's subtree to an overlay layer (`sdk_overlay_modal`, `anchored`, `toast`). It is constrained by the viewport, left out of the stack helpers' flow, painted, hit-tested and announced after the page and the overlays below it, and not clipped by the page. A parent may place it with `sdk_place` (an anchored panel next to its anchor); if none does, it gets the whole viewport. The top modal overlay draws a `jui_draw_scrim` under itself and nothing beneath it takes a press |
 | | `sdk_focus_scope(node, trap)` | the node's subtree is a focus scope this frame: when it appears, the focus moves to its first target in reading order; with `trap`, Tab and Shift+Tab stay inside; when it goes, the focus returns to the target that had it before |
+| | `sdk_focus_move(node)` | give the keyboard focus to the node (a target of this frame or the next): Up and Down between MenuItems, a roving focus in a toolbar |
 | | `sdk_parent(node)` | the node's parent (`sdk_node_none` at the root): a MenuItem closing its Menu |
 | time | `sdk_now_ms()`, `sdk_wake_after(node, delay)` | the clock of the last frame record in milliseconds (never a system clock), and a request for a frame record once `delay` ms have passed: `jui_engine_animating` stays true until then |
 | a11y | `sdk_a11y(node, role, slot)` | the node's accessibility role (`sdk_role_*`) and the slot of its name |
@@ -89,6 +90,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_a11y_description(node, slot)` | the node's accessible description (a Tooltip's text for its anchor) |
 | selection | `sdk_selection(node, slot, flags)` | in `paint`: the node's template items are selectable; the selection is the string list of item keys bound in `slot`; `flags`: `sdk_selection_multiple` (else one item at most). The core then makes every item a focus target, paints `sdk_box_selection` under a selected item and the focus ring on the focused one, announces items as list items with their selected state, and handles the gestures (below) |
 | | `sdk_selected(node, item)`, `sdk_select(node, item, how)` | whether item `item` (its index in the template's array) of a selection container is selected; apply a gesture to it (`sdk_select_only`, `toggle`, `range` from the anchor, `all`, `none`); 1 when the selection was written. For a package that draws its own rows (DataGrid) |
+| shortcut | `sdk_shortcut(node, slot)` | in `paint`: the text in `slot` (`"Mod+S"`, `"Ctrl+Shift+P"`, `"Delete"`, `"F2"`) is a keyboard shortcut of the node; pressing it sends the node `key` with `sdk_key_enter` (its activation), without moving the focus (below) |
 | action | `sdk_action(node, slot)` | send the action in the slot (A2UI `event` or `functionCall`) with the digest of the frame the user saw |
 
 ## Package entry
@@ -181,6 +183,30 @@ End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generat
   | "multiple"` (default single); the engine registers such a List until Basic calls `sdk_selection` itself
   ([`scenarios/basic/selection.jsonl`](../scenarios/basic/selection.jsonl)).
 
+**A2UI `@accessibility` (#45).** A component's `@accessibility` object (A2UI v1.0 common types) applies after the component's own
+`paint`, in any catalog: `label` replaces the accessible name the component gave (a component that announced nothing gets a `group` node
+with that name), `description` adds an accessible description, `hidden: true` sets `sdk_a11y_hidden` and `live` (`"polite"`,
+`"assertive"`) the live-region flag. Each member may be bound (`{"@path": ...}`). The object is kept in its own component field, not in a
+part's slots, so no package has to read it.
+
+**Shortcuts (#131).** A frame keeps the shortcuts its nodes declared (`sdk_shortcut`, at most `jui_shortcut_cap`, 32); the text is
+modifiers and one key joined by `+`, case-insensitive: `Ctrl`/`Control`, `Shift`, `Alt`/`Option`, `Meta`/`Cmd`/`Command`/`Super`, and
+`Mod`/`Primary`, the platform's command key (`engine.primary_modifier`: Control on Linux, the web and Android; a macOS driver sets it to
+Meta); the key is a letter, digit or other ASCII character, `Space`, `Enter`, `Escape`, `Delete`, `Backspace`, `Insert`, `Home`, `End`,
+`PageUp`, `PageDown`, the arrows (`ArrowUp` or `Up`, ...) or `F1`–`F12`. A text that does not parse declares nothing. A key record goes,
+in this order, to:
+
+| Scope | Gets the key when |
+|---|---|
+| the focused item of a selection container | it is one of the selection keys (above) |
+| the focused text editor | it maps to an editing key (arrows, Home, End, Backspace, Delete, Enter, Ctrl+A/C/X/V/Z/Y, ...), or it has no Ctrl, Alt or Meta (typing) |
+| the shortcut table | a shortcut of the same key and modifiers (Shift counts) whose node is shown and inside the active trapping focus scope (an open modal hides the page's shortcuts); of several, the one whose nearest common ancestor with the focused node is deepest, then the one declared last (overlays are painted after the page) |
+| the focused node and its parents | as before (`key` events, then undo/redo and scrolling) |
+
+So a text field keeps Delete and Ctrl+A while `Mod+S` still saves from it, and a shortcut without Ctrl, Alt or Meta (`Delete`, `F2`)
+works everywhere but in a text editor. **A2UI:** Basic `Button` takes the JUI extension property `"juiShortcut": "Mod+S"`; the engine
+declares it for the Button, so the shortcut runs the Button's action ([`scenarios/basic/shortcuts.jsonl`](../scenarios/basic/shortcuts.jsonl)).
+
 **Undo and redo (#127).** Every local data-model write (a text editor, `sdk_write_*`, `sdk_option` choices) is recorded in one
 bounded history (`JuiHistory`, `jui_history_cap` changes in `jui_history_bytes`). A change is a pair of record runs: the `data_write` /
 `data_delete` records that put back the values its paths had before, and the `data_write` records it applied, so undo and redo apply
@@ -210,7 +236,8 @@ After a Tab the engine scrolls the focused target's nearest scroll container so 
 Wheel input goes to the innermost scroll container under the pointer that can move, and what it cannot use goes to the containers
 around it; only then does `sdk_event_scroll` reach the packages. A pointer that moves more than `jui_scroll_slop` pixels after a press
 in a scroll container drags it and cancels the press (`release` with 0); on release the speed from the pointer records' times keeps
-it gliding on later frame records, so replay gives the same offsets. Page up and down, arrow up and down, Home and End that the
+it gliding on later frame records, so replay gives the same offsets; with reduced motion (the `preferences` record, #132) it stops where
+the finger lifts. Page up and down, arrow up and down, Home and End that the
 focused package does not use scroll the focused target's container, or the first container when nothing has the focus.
 
 **Package functions.** A catalog's client-side functions (A2UI `functionCall`, for example nav's `navigate` and `back`) are the

@@ -6,7 +6,8 @@
 enum {
     parts_list_selection = 5,
     parts_list_selection_mode = 6,
-    parts_mode_multiple = 2
+    parts_mode_multiple = 2,
+    parts_button_shortcut = 5
 };
 
 void parts_constrain(const JuiEngine *engine, uint32_t node, SdkSize max);
@@ -81,5 +82,8 @@ void collection_release(JuiEngine *engine, const JuiTarget *target, uint32_t mod
 bool collection_hold(JuiEngine *engine, const JuiTarget *target);
 bool collection_key(JuiEngine *engine, const RecordsKey *key);
 bool collection_tab_stop(const JuiEngine *engine, uint32_t index);
+void shortcut_register(JuiEngine *engine, uint32_t node);
+bool parts_accessibility_key(JuiBytes key);
+bool shortcut_key(JuiEngine *engine, const RecordsKey *key, uint32_t mapped);
 
 #endif

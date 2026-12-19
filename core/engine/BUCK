@@ -16,6 +16,7 @@ c_library(
         "src/scopes.c",
         "src/scroll.c",
         "src/select.c",
+        "src/shortcuts.c",
         "src/window.c",
     ],
     headers = ["engine.h"],
@@ -31,6 +32,19 @@ c_test(
     name = "engine_test",
     srcs = [
         "tests/engine_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "accessibility_test",
+    srcs = [
+        "tests/accessibility_test.c",
         "tests/kit.c",
     ],
     deps = [

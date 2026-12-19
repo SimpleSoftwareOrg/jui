@@ -101,6 +101,8 @@ window_module(
         "sdk_selection",
         "sdk_selected",
         "sdk_select",
+        "sdk_shortcut",
+        "sdk_focus_move",
     ],
     visibility = ["PUBLIC"],
 )

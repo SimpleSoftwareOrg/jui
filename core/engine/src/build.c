@@ -139,6 +139,8 @@ static void reset_editor(JuiFrame *frame) {
     frame->editor_mark_count = 0;
     memset(frame->masked, 0, sizeof frame->masked);
     memset(&frame->caret_rect, 0, sizeof frame->caret_rect);
+    frame->selection_count = 0;
+    frame->shortcut_count = 0;
 }
 
 static void reset_frame(JuiFrame *frame) {
@@ -158,7 +160,6 @@ static void reset_frame(JuiFrame *frame) {
     frame->description_count = 0;
     frame->refused = 0;
     frame->current = 0;
-    frame->selection_count = 0;
     reset_editor(frame);
 }
 
