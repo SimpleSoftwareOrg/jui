@@ -81,8 +81,8 @@ function onMessage(source, data) {
   if (data.type === 'action' && data.json) onAction(data.json);
   else if (data.type === 'streamed' && state.feed) state.feed.streamed(data.tag);
   else if (data.type === 'protocol-error') logLine(`protocol: ${data.json}`, true);
-  else if (data.type === 'error') { logLine(`${source}: ${data.error}`, true); if (!state.started) noRenderer(data.error); }
-  else if (data.type === 'ready' && source === 'render') { state.started = true; element('where').textContent = `drawn ${state.jui?.inWorker === false ? 'on the main thread' : 'in a worker'}`; }
+  else if (data.type === 'error') { logLine(`${source}: ${data.error}`, true); if (!state.started && noDevice.test(data.error)) noRenderer(data.error); }
+  else if (data.type === 'ready' && source === 'render') { state.started = true; element('where').textContent = `drawn ${state.jui?.inWorker === false ? 'on the main thread' : 'in a worker'} with ${data.adapter?.vendor === 'webgl2' ? 'WebGL2' : 'WebGPU'}`; }
   else if (data.type === 'package' && !data.loaded) logLine(`package ${data.catalog}: ${data.reason}`, true);
 }
 
@@ -101,12 +101,13 @@ function applyMode() {
   state.jui.inject((batch) => batch.preferences(Math.round(performance.now() * 1000), ...fields));
 }
 
+const noDevice = /no WebGL2/;
+
 function noRenderer(reason) {
   const notice = element('notice');
   notice.hidden = false;
-  notice.innerHTML = '<h2>JUI cannot draw in this browser</h2><p>It needs WebGPU: Chrome on Android 12 or later, Safari on iOS 26 or later, '
-    + 'or a current desktop Chrome, Edge or Safari. Firefox on Android has no WebGPU yet.</p>'
-    + '<p>A WebGL2 fallback is planned (<a href="https://github.com/SimpleSoftwareOrg/jui/issues/73">#73</a>); this page uses whatever the driver can draw with.</p>'
+  notice.innerHTML = '<h2>JUI cannot draw in this browser</h2><p>It needs WebGPU or WebGL2: any current Chrome, Edge, Firefox or Safari, '
+    + 'on Android, iOS or desktop. This browser offers neither, or has them turned off.</p>'
     + '<p class="reason"></p>';
   notice.querySelector('.reason').textContent = `The driver said: ${String(reason).split('\n')[0]}`;
 }
