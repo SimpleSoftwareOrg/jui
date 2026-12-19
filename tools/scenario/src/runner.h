@@ -20,6 +20,7 @@ enum {
     option_checks_only = 256,
     option_extra_frames = 512,
     option_packages_late = 1024,
+    option_trace_scroll = 2048,
     option_seed_shift = 16,
     check_raster = 1,
     step_header_bytes = 8,
@@ -67,6 +68,9 @@ void session_packages(void);
 void session_settle(void);
 bool runner_found_open(const char *directory);
 void runner_found(const Invariants *checks, const JuiEngine *engine);
+void runner_trace_open(const char *directory);
+void runner_trace_scroll(const JuiEngine *engine, uint32_t kind);
+bool runner_trace_close(void);
 void runner_found_echo(FILE *stream);
 bool runner_found_close(void);
 bool session_verify(JuiBytes steps, const char *directory);

@@ -4,7 +4,7 @@ import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits } from './keys.mjs';
 
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6 };
-const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, seedShift: 16 };
+const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, seedShift: 16 };
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const rightButton = 2;
@@ -94,7 +94,8 @@ function cadenceOptions({ cadence, seed = 0, reach = false }) {
 function checkOptions(header) {
   const phone = header.device === 'phone';
   const late = header.packages === 'late' ? option.packagesLate : 0;
-  return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0) | late;
+  const trace = header.trace === 'scroll' ? option.traceScroll : 0;
+  return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0) | late | trace;
 }
 
 function inputRecord(input, entry) {

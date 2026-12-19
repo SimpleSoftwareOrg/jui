@@ -41,6 +41,7 @@ c_binary(
         "src/pictures.c",
         "src/session.c",
         "src/tap.c",
+        "src/trace.c",
     ],
     deps = [
         ":fonts",
