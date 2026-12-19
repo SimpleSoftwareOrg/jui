@@ -11,6 +11,7 @@ enum {
 
 JuiApplyStatus kit_create(JuiEngine *engine);
 JuiApplyStatus kit_delete(JuiEngine *engine);
+JuiApplyStatus kit_metadata(JuiEngine *engine, const char *metadata);
 JuiApplyStatus kit_component(JuiEngine *engine, uint32_t slot, const char *identifier, const char *type);
 JuiApplyStatus kit_text(JuiEngine *engine, uint32_t slot, const char *key, const char *text);
 JuiApplyStatus kit_number(JuiEngine *engine, uint32_t slot, const char *key, double number);
