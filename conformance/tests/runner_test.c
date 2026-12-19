@@ -195,7 +195,7 @@ static const ConformancePiece growth_pieces[] = {
     {"]", false, ""}};
 static const ConformancePiece broken_pieces[] = {{"[{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":7}}]", false, ""}};
 
-static void growth_is_timed(ctest_t *test) {
+static void growth_is_counted(ctest_t *test) {
     ConformanceScaling scaling = {growth_pieces, 3, {20, 80}, 1000.0, protocol_allow_all};
     ConformanceCase test_case = message_case(NULL, 0);
     test_case.action = action_scaling;
@@ -214,7 +214,7 @@ static void growth_is_timed(ctest_t *test) {
 }
 
 CTEST_SUITE("conformance_runner",
-            {"growth_is_timed", growth_is_timed},
+            {"growth_is_counted", growth_is_counted},
             {"added_catalogs_are_judged", added_catalogs_are_judged},
             {"agent_calls_are_judged", agent_calls_are_judged},
             {"renderer_data_model_is_judged", renderer_data_model_is_judged},
