@@ -75,6 +75,10 @@ opener, a press on the scrim, a bottom Sheet), `overlay_menu.jsonl` (open from t
 `overlay_context.jsonl` (long press, choose, Escape) and `overlay_toast.jsonl` (expires on frame ticks). The scenario format has no
 right button and no F10 or menu key yet, so the right press and Shift+F10 are covered by the core's tests only.
 
+`catalogs/overlay/scenarios/overlay_cap.jsonl` (the overlay cap, #43) waits for the core: nine toasts open at once should close the
+oldest (`sdk_event_dismiss` 1) and keep eight, but today the ninth `sdk_overlay` call of a frame is refused (`frame.refused`, which
+fails every check) before the engine's eviction (`core/engine/src/overlay.c`) can see it.
+
 ## Keyboard reach (#44)
 
 `scenarios/packages/overlay_reach.jsonl` covers:

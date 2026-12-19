@@ -106,6 +106,16 @@ static const JuiBasicProperty tabs_properties[] = {
     {"tabs", jui_basic_tabs_tabs, 0, 0},
 };
 
+static const JuiBasicProperty video_properties[] = {
+    {"url", jui_basic_media_url, 0, 0},
+    {"posterUrl", jui_basic_video_poster, 0, 0},
+};
+
+static const JuiBasicProperty audio_properties[] = {
+    {"url", jui_basic_media_url, 0, 0},
+    {"description", jui_basic_audio_description, 0, 0},
+};
+
 const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
     [jui_basic_text] = {"Text", text_properties, COUNT_OF(text_properties)},
     [jui_basic_row] = {"Row", stack_properties, COUNT_OF(stack_properties)},
@@ -123,4 +133,6 @@ const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
     [jui_basic_choice_picker] = {"ChoicePicker", choice_properties, COUNT_OF(choice_properties)},
     [jui_basic_tabs] = {"Tabs", tabs_properties, COUNT_OF(tabs_properties)},
     [jui_basic_modal] = {"Modal", 0, 0},
+    [jui_basic_video] = {"Video", video_properties, COUNT_OF(video_properties)},
+    [jui_basic_audio] = {"AudioPlayer", audio_properties, COUNT_OF(audio_properties)},
 };

@@ -20,7 +20,9 @@ enum {
     jui_basic_choice_picker = 13,
     jui_basic_tabs = 14,
     jui_basic_modal = 15,
-    jui_basic_kind_count = 16
+    jui_basic_video = 16,
+    jui_basic_audio = 17,
+    jui_basic_kind_count = 18
 };
 
 enum {
@@ -65,7 +67,10 @@ enum {
     jui_basic_choice_display = 4,
     jui_basic_choice_filterable = 5,
     jui_basic_choice_checks = 6,
-    jui_basic_tabs_tabs = 0
+    jui_basic_tabs_tabs = 0,
+    jui_basic_media_url = 0,
+    jui_basic_video_poster = 1,
+    jui_basic_audio_description = 1
 };
 
 enum {
