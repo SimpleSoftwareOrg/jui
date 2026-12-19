@@ -1,0 +1,9 @@
+{"scenario": {"title": "Explorer (gallery, cut by hand from an early run): a tap on a field partly below the viewport focuses it without scrolling it into view (#345)", "matrix": ["ant-light-comfortable"], "agent": "gallery", "known": ["one_line:field_number#345"], "variants": {"cadence.checks": "by design: at cadence checks the first input arrives before any frame, so nothing is laid out for it to hit or scroll"}}}
+{"viewport": [320, 480], "time": 16000}
+{"frame": 1766000000000, "time": 32000}
+{"agent": "start"}
+{"scroll": [195, 442, 120], "time": 1340000}
+{"viewport": [360, 640], "time": 1724000}
+{"pointer": ["down", 334, 630], "time": 2704000}
+{"pointer": ["up", 334, 630], "time": 2720000}
+{"expect": {}}

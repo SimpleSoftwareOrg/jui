@@ -13,6 +13,13 @@ enum {
 
 static const uint8_t tall_letter[] = {'M'};
 
+typedef struct {
+    int64_t left;
+    int64_t top;
+    int64_t right;
+    int64_t bottom;
+} Bounds;
+
 static bool one_line_box(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         const JuiA11y *entry = &frame->a11y[i];
@@ -45,19 +52,56 @@ static uint32_t ime_detail(JuiEngine *engine, JuiRect shown) {
     JuiEditState state;
     memset(&state, 0, sizeof state);
     bool editing = jui_frame_edit_state(engine, &state);
-    bool scrolled_out = sdk_width(shown.size) == 0;
-    return editing && !scrolled_out && !same_rect(state.caret, shown) ? detail_ime_rect : 0;
+    bool whole = shown.size == engine->frame.caret_rect.size;
+    return editing && whole && !same_rect(state.caret, shown) ? detail_ime_rect : 0;
+}
+
+static Bounds bounds_of(JuiRect rect, JuiShift moved) {
+    int64_t left = (int64_t)sdk_left(rect.point) - moved.across;
+    int64_t top = (int64_t)sdk_top(rect.point) - moved.down;
+    Bounds bounds = {left, top, left + sdk_width(rect.size), top + sdk_height(rect.size)};
+    return bounds;
+}
+
+static bool bounds_hold(Bounds outer, Bounds inner) {
+    return inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom;
+}
+
+static JuiShift plane_shift(const JuiFrame *frame, uint32_t node, JuiRect clip) {
+    JuiShift moved = {0, 0};
+    for (uint32_t i = 0; i < frame->scroll_count; i++) {
+        const JuiScroll *scroll = &frame->scrolls[i];
+        if (same_rect(scroll->rect, clip) && pass_encloses(frame, scroll->node, node)) {
+            JuiShift inner = jui_frame_content_shift(frame, node);
+            JuiShift outer = jui_frame_content_shift(frame, scroll->node);
+            moved.across = inner.across - outer.across;
+            moved.down = inner.down - outer.down;
+        }
+    }
+    return moved;
+}
+
+static bool outside_clip(const JuiFrame *frame, uint32_t node, JuiRect caret) {
+    JuiRect clip;
+    if (!pass_clip(frame, node, &clip)) {
+        return false;
+    }
+    JuiShift moved = plane_shift(frame, node, clip);
+    JuiShift still = {0, 0};
+    Bounds area = bounds_of(clip, still);
+    Bounds field = bounds_of(pass_node_rect(frame, node), moved);
+    Bounds mark = bounds_of(caret, moved);
+    return bounds_hold(area, field) && !bounds_hold(area, mark);
 }
 
 static uint32_t caret_detail(JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = frame->editor_node;
     JuiRect caret = frame->caret_rect;
-    JuiRect clip;
     if (!pass_holds(pass_node_rect(frame, node), caret)) {
         return detail_outside_field;
     }
-    if (pass_clip(frame, node, &clip) && pass_meets(clip, pass_node_rect(frame, node)) && !pass_holds(clip, caret)) {
+    if (outside_clip(frame, node, caret)) {
         return detail_outside_clip;
     }
     JuiRect shown = pass_shown(frame, node, caret);
