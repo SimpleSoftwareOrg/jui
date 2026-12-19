@@ -120,6 +120,10 @@ static void reset_frame(JuiFrame *frame) {
     frame->scroll_count = 0;
     memset(frame->hidden, 0, sizeof frame->hidden);
     frame->ink_count = 0;
+    frame->overlay_count = 0;
+    frame->modal_first = jui_row_none;
+    frame->scope_mark_count = 0;
+    frame->description_count = 0;
     frame->refused = 0;
     frame->current = 0;
 }

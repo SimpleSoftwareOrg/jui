@@ -70,8 +70,13 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
 | | `sdk_focus_visible(node)` | 1 when the node has the focus and the last input was a key (draw the focus ring only then) |
 | | `sdk_hovered(node)`, `sdk_pressed(node)` | 1 when the pointer is over the node's target, or the node's target took the press that is still down |
+| overlay | `sdk_overlay(node, layer)` | in `constrain`: lift the node's subtree to an overlay layer (`sdk_overlay_modal`, `anchored`, `toast`). It is constrained by the viewport, left out of the stack helpers' flow, painted, hit-tested and announced after the page and the overlays below it, and not clipped by the page. A parent may place it with `sdk_place` (an anchored panel next to its anchor); if none does, it gets the whole viewport. The top modal overlay draws a `jui_draw_scrim` under itself and nothing beneath it takes a press |
+| | `sdk_focus_scope(node, trap)` | the node's subtree is a focus scope this frame: when it appears, the focus moves to its first target in reading order; with `trap`, Tab and Shift+Tab stay inside; when it goes, the focus returns to the target that had it before |
+| | `sdk_parent(node)` | the node's parent (`sdk_node_none` at the root): a MenuItem closing its Menu |
+| time | `sdk_now_ms()`, `sdk_wake_after(node, delay)` | the clock of the last frame record in milliseconds (never a system clock), and a request for a frame record once `delay` ms have passed: `jui_engine_animating` stays true until then |
 | a11y | `sdk_a11y(node, role, slot)` | the node's accessibility role (`sdk_role_*`) and the slot of its name |
 | | `sdk_a11y_state(node, flags, value_slot)` | after `sdk_a11y`: state flags (`sdk_a11y_*`: checked, disabled, expanded, live region...) and the slot of its value text (`sdk_slot_count`: none). The core adds `focusable`, `focused`, the rectangle, the parent and the order |
+| | `sdk_a11y_description(node, slot)` | the node's accessible description (a Tooltip's text for its anchor) |
 | action | `sdk_action(node, slot)` | send the action in the slot (A2UI `event` or `functionCall`) with the digest of the frame the user saw |
 
 ## Package entry
@@ -105,7 +110,13 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 | `key` | an `sdk_key_*` |
 | `text` | one Unicode code point |
 | `scroll` | the distance in pixels in the low 16 bits; a non-zero high half scrolls back. Unused scrolls go to the parent |
+| `context` | the point, relative to the target: a right press, a long press (`jui_long_press_us`, 500 ms held within `jui_scroll_slop`, timed by the input records), or the context-menu key or Shift+F10 on the focused target (its middle) |
+| `dismiss` | 0: a press outside (outside the caller's subtree for an anchored overlay, on the scrim for the top modal one); 1: the overlay stack is full and this, the oldest non-modal overlay, should close. Sent to the node that called `sdk_overlay`, not passed on |
 
+Press, key and context events that a node does not use (its `event` returns 0) go to its parent, and so on up: a press on a plain
+anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the top overlay's
+caller. The platform's back button arrives as Escape. Overlays stack by layer (modal, anchored, toast) and then in the order they
+opened, at most `jui_overlay_cap` (8); the engine keeps them across frames by the caller's row and item.
 Hover follows pointer moves over `sdk_focus` targets; a pointer cancel (the pointer left the surface) clears hover and cancels a press.
 Tab and back-tab move the focus between the `sdk_focus` targets in reading order (top, then left); they never reach a package.
 After a Tab the engine scrolls the focused target's nearest scroll container so the target is in view, in whole target steps.
@@ -183,9 +194,9 @@ it is drawn in that style.
 
 | Group | Values |
 |---|---|
-| `sdk_style_*` text styles | body, caption, strong, inverse, placeholder, link |
+| `sdk_style_*` text styles | body, caption, strong, inverse, placeholder, link, error |
 | `sdk_box_*` boxes | surface, card, divider, button, button_primary, button_borderless, field, check_off, check_on, focus_ring, caret, selection, placeholder |
-| `sdk_token_*` | sizes: gap, padding, control_height, control_padding, radius, border_width, font sizes and line heights of body and caption, divider_thickness, check_size, icon_size, card_padding, focus_width, caret_width; colours: text, text_secondary, text_inverse, text_placeholder, primary (+ hover, active), border, background, container, fill_hover, divider, focus, selection |
+| `sdk_token_*` | sizes: gap, padding, control_height, control_padding, radius, border_width, font sizes and line heights of body and caption, divider_thickness, check_size, icon_size, card_padding, focus_width, caret_width; colours: text, text_secondary, text_inverse, text_placeholder, primary (+ hover, active), border, background, container, fill_hover, divider, focus, selection, error |
 | `sdk_role_*` | none, text, button, group, image, checkbox, textbox, list, listitem, separator |
 | `sdk_stack_*` | the `layout` word of the stack helpers: axis (bit 0), justify (`sdk_justify_*`, bits 1–3), align (`sdk_align_*`, bits 4–6), gap token (bits 7 and up) |
 

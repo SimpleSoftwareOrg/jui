@@ -73,6 +73,12 @@ window_module(
         "sdk_list_push",
         "sdk_list_pop",
         "sdk_image",
+        "sdk_overlay",
+        "sdk_focus_scope",
+        "sdk_parent",
+        "sdk_now_ms",
+        "sdk_wake_after",
+        "sdk_a11y_description",
     ],
     visibility = ["PUBLIC"],
 )

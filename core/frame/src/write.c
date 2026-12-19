@@ -57,7 +57,7 @@ void context_write(uint32_t node, JuiBytes path, const LocalValue *value) {
 
 void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale) {
     JuiBytes path = {0, 0};
-    if (scale > 0 && context_slot_path(node, slot, &path)) {
+    if (scale > 0 && context_target_path(node, slot, &path)) {
         LocalValue local = {records_value_number, (double)value / scale, {0, 0}};
         context_write(node, path, &local);
     }
@@ -69,7 +69,7 @@ int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale) {
 
 void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {
     JuiBytes path = {0, 0};
-    if (context_slot_path(node, slot, &path)) {
+    if (context_target_path(node, slot, &path)) {
         LocalValue local = {records_value_boolean, value != 0 ? 1 : 0, {0, 0}};
         context_write(node, path, &local);
     }
@@ -77,7 +77,7 @@ void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {
 
 void sdk_write_number(SdkNode node, uint32_t slot, int32_t value) {
     JuiBytes path = {0, 0};
-    if (context_slot_path(node, slot, &path)) {
+    if (context_target_path(node, slot, &path)) {
         LocalValue local = {records_value_number, value, {0, 0}};
         context_write(node, path, &local);
     }
