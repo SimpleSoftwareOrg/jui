@@ -86,6 +86,17 @@ uint32_t jui_tables_rows_used(const JuiTables *tables);
 
 uint32_t jui_children_count(JuiBytes children);
 bool jui_children_at(JuiBytes children, uint32_t position, uint32_t *slot);
+typedef struct {
+    uint8_t *bytes;
+    uint32_t capacity;
+} JuiChildBuffer;
+
+typedef struct {
+    uint32_t key;
+    JuiBytes slots;
+} JuiChildLocation;
+
+JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer);
 bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path);
 
 uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path);

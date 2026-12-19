@@ -5,7 +5,7 @@
 A List of 100,000 items must not make 100,000 data-model nodes: the data model has 2,048 nodes in all
 ([limits.md](limits.md)). JUI keeps both sides small. The renderer lays out and draws only the items in view (the List window), and the
 agent sends only the items near the view, into a sparse array whose length is declared up front. The renderer tells the agent what it
-shows through an action of the JUI extension `jui.window`.
+shows through an action of the JUI extension `org_simplesoftware_jui_window` (A2UI extension keys allow no dots; see [records.md](records.md#jui-extensions)).
 
 ## The data model: a sparse array with a declared length
 
@@ -22,14 +22,14 @@ window at a time whatever N is. N is capped at `jui_data_length_cap` (16,777,216
 empty array it always was, so nothing changes for agents that do not use the extension. Reading an index with no item gives an absent
 value: a template item bound to it renders with empty bindings.
 
-**A2UI form** (`jui.window` extension; the protocol binary turns it into the records above, the scenario compiler already does):
+**A2UI form** (`org_simplesoftware_jui_window` extension; the protocol binary turns it into the records above, the scenario compiler already does):
 
 ```json
 {"version": "1.0", "updateDataModel": {"surfaceId": "rows", "path": "/rows", "value": [{"name": "Row 75"}, "..."],
  "juiWindow": {"offset": 74, "length": 100000}}}
 ```
 
-`value` holds the items from `offset` on. An agent sends `juiWindow` only to a renderer that lists `jui.window` among its extensions.
+`value` holds the items from `offset` on. An agent sends `juiWindow` only to a renderer that lists `org_simplesoftware_jui_window` among its extensions.
 
 ## The renderer: what is laid out
 
@@ -68,7 +68,7 @@ checks that the data model's node count and the frame's node count are the same 
 ## For the protocol lane
 
 - Turn `juiWindow` on `updateDataModel` into one `data_write {value: array, number: length}` at `path`, then the items at
-  `path/offset + i` as usual; advertise the extension as `jui.window` in the client capabilities.
+  `path/offset + i` as usual; advertise the extension as `org_simplesoftware_jui_window` in the client capabilities.
 - Actions named `jui.*` are actions of JUI extensions; they go out to the agent like any other action.
 
 ## Later (table catalog, #49 / #55)

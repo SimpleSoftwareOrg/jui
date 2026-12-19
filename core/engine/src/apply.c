@@ -5,6 +5,8 @@
 #include "core/components/basic/basic.h"
 
 static const uint8_t root_identifier[] = "root";
+static const uint32_t location_basis = 2166136261u;
+static const uint32_t location_prime = 16777619u;
 
 static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
     JuiBytes bytes = {records_span_bytes(header, span), span.length};
@@ -99,25 +101,39 @@ static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record)
     return from_tables(jui_component_set(&engine->tables, row, slot, program));
 }
 
+static uint32_t location_key(const RecordsChildren *record) {
+    JuiBytes name = span_of(&record->header, record->key_name);
+    uint32_t hash = name.length > 0 ? location_basis : record->key;
+    for (uint32_t i = 0; i < name.length; i++) {
+        hash = (hash ^ name.bytes[i]) * location_prime;
+    }
+    return hash;
+}
+
+static JuiApplyStatus template_children(JuiEngine *engine, uint32_t row, const RecordsChildren *record) {
+    JuiBytes path = span_of(&record->header, record->path);
+    uint32_t head = record->template;
+    if (path.length > jui_payload_bytes - 1 - sizeof head) {
+        return jui_apply_full;
+    }
+    engine->payload[0] = jui_children_tag_template;
+    memcpy(engine->payload + 1, &head, sizeof head);
+    memcpy(engine->payload + 1 + sizeof head, path.bytes, path.length);
+    JuiBytes bytes = {engine->payload, 1 + sizeof head + path.length};
+    return from_tables(jui_component_set(&engine->tables, row, jui_field_children, bytes));
+}
+
 static JuiApplyStatus children(JuiEngine *engine, const RecordsChildren *record) {
     uint32_t row = row_of(engine, record->surface, record->component);
-    JuiBytes list = span_of(&record->header, record->list);
-    JuiBytes path = span_of(&record->header, record->path);
-    bool templated = record->template != RECORDS_NONE;
-    uint32_t head = templated ? record->template : 0;
-    JuiBytes tail = templated ? path : list;
-    if (row == jui_row_none || tail.length > jui_payload_bytes - 1 - sizeof head) {
-        return row == jui_row_none ? jui_apply_integrity : jui_apply_full;
+    if (row == jui_row_none) {
+        return jui_apply_integrity;
     }
-    engine->payload[0] = templated ? jui_children_tag_template : jui_children_tag_list;
-    uint32_t used = 1;
-    if (templated) {
-        memcpy(engine->payload + used, &head, sizeof head);
-        used += sizeof head;
+    if (record->template != RECORDS_NONE) {
+        return template_children(engine, row, record);
     }
-    memcpy(engine->payload + used, tail.bytes, tail.length);
-    JuiBytes bytes = {engine->payload, used + tail.length};
-    return from_tables(jui_component_set(&engine->tables, row, jui_field_children, bytes));
+    JuiChildLocation location = {location_key(record), span_of(&record->header, record->list)};
+    JuiChildBuffer buffer = {engine->payload, jui_payload_bytes};
+    return from_tables(jui_children_merge(&engine->tables, row, location, buffer));
 }
 
 static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {

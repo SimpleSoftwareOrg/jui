@@ -81,9 +81,12 @@ static void cap_and_cap_plus_one(ctest_t *test) {
 }
 
 static JuiBytes child_list(const uint32_t *slots, uint32_t count) {
+    uint32_t key = 0;
     children[0] = jui_children_tag_list;
-    memcpy(children + 1, slots, count * 4);
-    JuiBytes bytes = {children, 1 + count * 4};
+    memcpy(children + 1, &key, 4);
+    memcpy(children + 5, &count, 4);
+    memcpy(children + 9, slots, count * 4);
+    JuiBytes bytes = {children, 9 + count * 4};
     return bytes;
 }
 
@@ -107,6 +110,38 @@ static void children_list_and_template(ctest_t *test) {
     JuiBytes templated = child_template(11, "/items");
     CHECK(test, jui_children_template(templated, &slot, &path) && slot == 11 && path.length == 6);
     CHECK_EQ_U64(test, jui_children_count(templated), 0);
+}
+
+static JuiBytes slots_of(const uint32_t *slots, uint32_t count) {
+    JuiBytes bytes = {0, count * 4};
+    memcpy(&bytes.bytes, &slots, sizeof slots);
+    return bytes;
+}
+
+static uint32_t child_of(uint32_t row, uint32_t position) {
+    uint32_t slot = jui_row_none;
+    return jui_children_at(jui_component_field(&tables, row, jui_field_children), position, &slot) ? slot : jui_row_none;
+}
+
+static void children_locations_keep_each_other(ctest_t *test) {
+    static const uint32_t trigger[] = {5};
+    static const uint32_t content[] = {6};
+    static const uint32_t other[] = {8, 9};
+    uint8_t buffer[64];
+    JuiChildBuffer space = {buffer, sizeof buffer};
+    fresh();
+    uint32_t row = define(0, 1, 0);
+    CHECK_EQ_U64(test, jui_children_merge(&tables, row, (JuiChildLocation){1, slots_of(trigger, 1)}, space), jui_tables_ok);
+    CHECK_EQ_U64(test, jui_children_merge(&tables, row, (JuiChildLocation){2, slots_of(content, 1)}, space), jui_tables_ok);
+    CHECK_EQ_U64(test, jui_children_count(jui_component_field(&tables, row, jui_field_children)), 2);
+    CHECK_EQ_U64(test, child_of(row, 0), 5);
+    CHECK_EQ_U64(test, child_of(row, 1), 6);
+    CHECK_EQ_U64(test, jui_children_merge(&tables, row, (JuiChildLocation){1, slots_of(other, 2)}, space), jui_tables_ok);
+    CHECK_EQ_U64(test, child_of(row, 0), 8);
+    CHECK_EQ_U64(test, child_of(row, 1), 9);
+    CHECK_EQ_U64(test, child_of(row, 2), 6);
+    JuiChildBuffer small = {buffer, 12};
+    CHECK_EQ_U64(test, jui_children_merge(&tables, row, (JuiChildLocation){3, slots_of(other, 2)}, small), jui_tables_full);
 }
 
 static void marks_follow_bindings(ctest_t *test) {
@@ -145,5 +180,6 @@ CTEST_SUITE("tables",
             { "fields_set_and_redefine", fields_set_and_redefine },
             { "cap_and_cap_plus_one", cap_and_cap_plus_one },
             { "children_list_and_template", children_list_and_template },
+            { "children_locations_keep_each_other", children_locations_keep_each_other },
             { "marks_follow_bindings", marks_follow_bindings },
             { "moving_a_slot_between_surfaces", moving_a_slot_between_surfaces })

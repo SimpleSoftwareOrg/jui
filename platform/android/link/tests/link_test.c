@@ -14,7 +14,7 @@ static const char button_surface[] =
     "\"action\":{\"event\":{\"name\":\"button\",\"context\":{\"variant\":\"primary\"}}}},{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Go\"}]}}\n";
 static const char expected_action[] =
     "{\"version\":\"1.0\",\"action\":{\"name\":\"button\",\"surfaceId\":\"g\",\"sourceComponentId\":\"root\",\"timestamp\":";
-static const char expected_context[] = "\"context\":{\"variant\":\"primary\"}}}\n";
+static const char expected_context[] = "\"context\":{\"variant\":\"primary\"}";
 
 static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_text] = "Text",       [jui_basic_row] = "Row",         [jui_basic_column] = "Column",       [jui_basic_list] = "List",

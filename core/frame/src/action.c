@@ -20,6 +20,7 @@ static void fill(JuiEngine *engine, RecordsAction *record, uint32_t row, uint32_
     record->flags = 0;
     record->time = time_of(engine);
     record->payload = records_writer_tail(&engine->writer, engine->payload, length);
+    record->digest = engine->frame.digest;
 }
 
 static void keep_digest(JuiEngine *engine) {
