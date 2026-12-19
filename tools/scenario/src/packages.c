@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "packages/nav/nav.h"
+#include "packages/form/form.h"
 #include "packages/table/table.h"
 
 typedef struct {
@@ -13,6 +14,7 @@ typedef struct {
 static const NativePackage natives[] = {
     {"io.github.simplesoftwareorg.jui.nav.v1", nav_package},
     {"io.github.simplesoftwareorg.jui.table.v1", table_package},
+    {"io.github.simplesoftwareorg.jui.form.v1", form_package},
 };
 
 static const SdkPackage *native_package(JuiBytes name) {

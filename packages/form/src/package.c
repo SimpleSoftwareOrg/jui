@@ -1,0 +1,63 @@
+#include "parts.h"
+
+static const SdkComponent form_components[form_kind_count] = {
+    [form_select] = {0, form_select_measure, form_select_paint, form_select_event},
+    [form_select_option] = {0, form_option_measure, form_option_paint, form_option_event},
+    [form_auto_complete] = {0, form_suggest_measure, form_suggest_paint, form_suggest_event},
+    [form_date_range_picker] = {0, form_range_measure, form_range_paint, form_range_event},
+    [form_calendar] = {0, form_calendar_measure, form_calendar_paint, form_calendar_event},
+    [form_money_input] = {0, form_money_measure, form_money_paint, form_money_event},
+    [form_form] = {0, form_layout_measure, form_layout_paint, 0},
+    [form_form_item] = {0, form_item_measure, form_item_paint, 0},
+};
+
+static const SdkPackage form_descriptor = {sdk_abi_hash, form_catalog_hash, form_kind_count, form_components};
+
+const SdkPackage *form_package(void) {
+    return &form_descriptor;
+}
+
+uint32_t form_less(uint32_t first, uint32_t second) {
+    return first < second ? first : second;
+}
+
+uint32_t form_more(uint32_t first, uint32_t second) {
+    return first > second ? first : second;
+}
+
+uint32_t form_centered(uint32_t outer, uint32_t inner) {
+    return outer > inner ? (outer - inner) / form_halves : 0;
+}
+
+uint32_t form_fill(SdkSize max, uint32_t fallback) {
+    return sdk_width(max) < sdk_pack_mask ? sdk_width(max) : fallback;
+}
+
+void form_hide_from(SdkNode node, uint32_t first) {
+    for (uint32_t i = first; i < sdk_child_count(node); i++) {
+        sdk_place(sdk_child(node, i), sdk_point(form_hidden, form_hidden), 0);
+    }
+}
+
+bool form_activates(uint32_t kind, uint32_t argument) {
+    return kind == sdk_event_press || (kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space));
+}
+
+uint32_t form_field_line(SdkNode node, uint32_t label) {
+    bool labelled = label != sdk_slot_count && sdk_text_length(node, label) > 0;
+    return labelled ? sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap) : 0;
+}
+
+SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max) {
+    return sdk_size(form_fill(max, form_field_width), form_field_line(node, label) + sdk_token(sdk_token_control_height));
+}
+
+SdkPoint form_field_box(SdkNode node, uint32_t label, SdkPoint point, SdkSize size) {
+    uint32_t top = sdk_top(point) + form_field_line(node, label);
+    uint32_t state = sdk_focused(node) != 0 ? sdk_variant_focused : 0;
+    sdk_text_draw(node, label, point, sdk_style_caption);
+    sdk_rect(sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)), sdk_box_field | state << sdk_variant_shift);
+    sdk_focus(node, sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)));
+    uint32_t inner = form_centered(sdk_token(sdk_token_control_height), sdk_token(sdk_token_line_height_body));
+    return sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), top + inner);
+}

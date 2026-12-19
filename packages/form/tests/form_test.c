@@ -1,0 +1,124 @@
+#include "ctest/ctest.h"
+#include "packages/form/form.h"
+
+#include <string.h>
+
+#include "core/engine/engine.h"
+#include "records/records.h"
+
+enum {
+    form_slot = 1,
+    form_components = 8,
+    buffer_bytes = 256
+};
+
+static const char form_id[] = "io.github.simplesoftwareorg.jui.form.v1";
+static JuiEngine engine;
+static uint8_t buffer[buffer_bytes];
+
+static void announce(uint64_t hash) {
+    RecordsWriter writer;
+    jui_engine_init(&engine);
+    records_writer_open(&writer, buffer, buffer_bytes, 1);
+    RecordsCatalog *record = records_writer_start(&writer, records_kind_catalog, 0);
+    record->catalog = form_slot;
+    record->catalog_hash = hash;
+    record->catalog_id = records_writer_tail(&writer, form_id, (uint32_t)strlen(form_id));
+    JuiBytes bytes = {buffer, records_writer_finish(&writer) > 0 ? writer.used : 0};
+    (void)jui_engine_apply(&engine, bytes);
+}
+
+static void the_descriptor_has_every_component(ctest_t *test) {
+    const SdkPackage *package = form_package();
+    CHECK_EQ_U64(test, package->abi_hash, sdk_abi_hash);
+    CHECK_EQ_U64(test, package->component_count, form_components);
+    for (uint32_t i = 0; i < package->component_count; i++) {
+        CHECK(test, package->components[i].measure != 0 && package->components[i].paint != 0);
+    }
+}
+
+static void the_core_binds_form_to_its_catalog(ctest_t *test) {
+    announce(form_package()->catalog_hash);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, form_package()), jui_package_ok);
+    CHECK(test, engine.packages[form_slot] == form_package());
+}
+
+static void another_catalog_hash_is_refused(ctest_t *test) {
+    announce(form_package()->catalog_hash + 1);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, form_package()), jui_package_catalog);
+    CHECK(test, engine.packages[form_slot] == 0);
+}
+
+static void money_formats_in_minor_units(ctest_t *test) {
+    uint8_t text[form_money_bytes];
+    FormMoneyStyle euro = {',', ' ', 2};
+    FormMoneyStyle yen = {'.', ',', 0};
+    uint32_t length = form_money_format(123456789, euro, text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "1 234 567,89", 12);
+    length = form_money_format(-7, euro, text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "-0,07", 5);
+    length = form_money_format(1500, yen, text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "1,500", 5);
+    CHECK_EQ_U64(test, form_money_format(1000000, euro, text, 4), 0);
+}
+
+static void money_parses_without_floats(ctest_t *test) {
+    FormMoneyStyle euro = {',', ' ', 2};
+    int64_t minor = 0;
+    CHECK(test, form_money_parse((const uint8_t *)"1 234,5", 7, euro, &minor) && minor == 123450);
+    CHECK(test, form_money_parse((const uint8_t *)"-3", 2, euro, &minor) && minor == -300);
+    CHECK(test, !form_money_parse((const uint8_t *)"1,234", 5, euro, &minor));
+    CHECK(test, !form_money_parse((const uint8_t *)"1,2,3", 5, euro, &minor));
+    CHECK(test, !form_money_parse((const uint8_t *)"", 0, euro, &minor));
+    CHECK(test, !form_money_parse((const uint8_t *)"99999999999999999999", 20, euro, &minor));
+}
+
+static void currencies_know_their_digits(ctest_t *test) {
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"EUR"), 2);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"BGN"), 2);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"JPY"), 0);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"KWD"), 3);
+}
+
+static void dates_parse_and_format(ctest_t *test) {
+    FormDate date = {0, 0, 0};
+    uint8_t text[form_date_bytes];
+    CHECK(test, form_date_parse((const uint8_t *)"2024-02-29", form_date_bytes, &date));
+    CHECK(test, date.year == 2024 && date.month == 2 && date.day == 29);
+    CHECK(test, !form_date_parse((const uint8_t *)"2025-02-29", form_date_bytes, &date));
+    CHECK(test, !form_date_parse((const uint8_t *)"2025-13-01", form_date_bytes, &date));
+    CHECK(test, !form_date_parse((const uint8_t *)"2025/01/01", form_date_bytes, &date));
+    date = (FormDate){2026, 3, 7};
+    CHECK_EQ_MEM(test, text, form_date_format(date, text), "2026-03-07", form_date_bytes);
+}
+
+static void calendars_know_weeks(ctest_t *test) {
+    CHECK_EQ_U64(test, form_weekday((FormDate){2026, 12, 19}), 5);
+    CHECK_EQ_U64(test, form_weekday((FormDate){2024, 2, 29}), 3);
+    CHECK_EQ_U64(test, form_weekday((FormDate){2000, 1, 1}), 5);
+    CHECK_EQ_U64(test, form_weekday((FormDate){2026, 6, 1}), 0);
+    CHECK_EQ_U64(test, form_days_in_month(1900, 2), 28);
+    CHECK_EQ_U64(test, form_days_in_month(2000, 2), 29);
+    CHECK_EQ_U64(test, form_days_in_month(2026, 4), 30);
+    CHECK_EQ_U64(test, form_days_in_month(2026, 12), 31);
+}
+
+static void search_matches_word_starts(ctest_t *test) {
+    const uint8_t *label = (const uint8_t *)"Flat White Coffee";
+    CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"whi", 3));
+    CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"FLAT", 4));
+    CHECK(test, !form_prefix_match(label, 17, (const uint8_t *)"hite", 4));
+    CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"", 0));
+    CHECK(test, !form_prefix_match(label, 17, (const uint8_t *)"coffees", 7));
+}
+
+CTEST_SUITE("form",
+            { "the_descriptor_has_every_component", the_descriptor_has_every_component },
+            { "the_core_binds_form_to_its_catalog", the_core_binds_form_to_its_catalog },
+            { "another_catalog_hash_is_refused", another_catalog_hash_is_refused },
+            { "money_formats_in_minor_units", money_formats_in_minor_units },
+            { "money_parses_without_floats", money_parses_without_floats },
+            { "currencies_know_their_digits", currencies_know_their_digits },
+            { "dates_parse_and_format", dates_parse_and_format },
+            { "calendars_know_weeks", calendars_know_weeks },
+            { "search_matches_word_starts", search_matches_word_starts })

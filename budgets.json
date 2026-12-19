@@ -93,6 +93,18 @@
         "owned_ram_bytes": 4096
       }
     },
+    "package_form": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/form:wasm",
+      "ram_from": ["//packages/form:form"],
+      "window": "form",
+      "budgets": {
+        "owned_ram_bytes": 4096,
+        "gz_bytes": 24576,
+        "window_bytes": 4096,
+        "window_used_bytes": 4096
+      }
+    },
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",

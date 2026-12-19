@@ -1,0 +1,13 @@
+{"scenario": {"title": "Select and AutoComplete: open, choose by tap and keyboard, type to get suggestions from the agent"}}
+{"viewport": [360, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drink": [], "open": false, "guest": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["drink", "guest"]}, {"id": "drink", "component": "Select", "label": "Drink", "placeholder": "Choose", "value": {"path": "/drink"}, "open": {"path": "/open"}, "children": ["tea", "coffee", "water"]}, {"id": "tea", "component": "SelectOption", "label": "Tea", "value": "tea"}, {"id": "coffee", "component": "SelectOption", "label": "Flat white", "value": "coffee"}, {"id": "water", "component": "SelectOption", "label": "Water", "value": "water"}, {"id": "guest", "component": "AutoComplete", "label": "Guest", "value": {"path": "/guest"}, "action": {"event": {"name": "suggest", "context": {"text": {"path": "/guest"}}}}}]}}
+{"expect": {"golden": "closed"}}
+{"tap": "drink"}
+{"expect": {"golden": "open", "data": {"/open": true}}}
+{"tap": "coffee"}
+{"expect": {"data": {"/drink": ["coffee"], "/open": false}}}
+{"tap": "guest"}
+{"type": "Iv"}
+{"expect": {"data": {"/guest": "Iv"}, "actions": [{"name": "suggest", "context": {"text": "I"}}, {"name": "suggest", "context": {"text": "Iv"}}]}}

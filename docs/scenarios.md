@@ -40,7 +40,7 @@ type's Child-typed locations:
 - A location inside a property (Tabs' `tabs/*/child`) keeps the property and adds one `children` record per component id, named by its
   pointer (`tabs/1/child`) and keyed by the property.
 
-`tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav and table so far);
+`tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, table and form so far);
 `scenarios/packages/` holds their scenarios.
 
 Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record. Keys: `Enter`,
