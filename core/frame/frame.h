@@ -200,6 +200,9 @@ typedef struct {
     RecordsPreferences preferences_record;
     JuiDrag drag;
     uint64_t clock;
+    const SdkPackage *call_package;
+    uint32_t call_node;
+    uint32_t call_slot;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);

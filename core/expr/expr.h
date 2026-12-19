@@ -54,6 +54,9 @@ typedef struct {
     uint32_t scratch_used;
     uint32_t walk[jui_expr_walk_cap];
     RecordsProgramWriter writer;
+    bool capture;
+    JuiBytes called;
+    uint32_t called_catalog;
 } JuiExpr;
 
 typedef struct {
@@ -76,6 +79,7 @@ bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path);
 int32_t jui_expr_scaled(JuiValue value, uint32_t factor);
 uint32_t jui_expr_length(const JuiData *data, JuiValue list);
 JuiValue jui_expr_item(const JuiExpr *expr, const JuiData *data, JuiValue list, uint32_t index);
+JuiValue jui_expr_at(const JuiData *data, uint32_t node);
 JuiValue jui_expr_key(const JuiExpr *expr, const JuiData *data, JuiValue object, JuiBytes key);
 uint32_t jui_expr_constant(JuiExpr *expr, const JuiData *data, JuiValue value, JuiSpace out);
 

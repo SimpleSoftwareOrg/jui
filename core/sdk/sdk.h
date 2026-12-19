@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 1254782837
+    sdk_abi_hash = 2034651865
 };
 
 typedef uint32_t SdkNode;
@@ -163,6 +163,11 @@ enum {
 };
 
 enum {
+    sdk_ref_model = 253,
+    sdk_ref_argument = 254,
+};
+
+enum {
     sdk_event_press = 0,
     sdk_event_release = 1,
     sdk_event_key = 2,
@@ -237,6 +242,7 @@ typedef void (*SdkConstrain)(SdkNode node, SdkSize max);
 typedef SdkSize (*SdkMeasure)(SdkNode node, SdkSize max);
 typedef void (*SdkPaint)(SdkNode node, SdkPoint point, SdkSize size);
 typedef uint32_t (*SdkEvent)(SdkNode node, uint32_t kind, uint32_t argument);
+typedef uint32_t (*SdkCall)(SdkNode node);
 typedef struct {
     SdkConstrain constrain;
     SdkMeasure measure;
@@ -245,10 +251,19 @@ typedef struct {
 } SdkComponent;
 
 typedef struct {
+    uint32_t name;
+    SdkCall call;
+} SdkFunction;
+
+typedef struct {
     uint32_t abi_hash;
     uint32_t catalog_hash;
     uint32_t component_count;
     const SdkComponent *components;
+    uint32_t function_count;
+    const SdkFunction *functions;
+    uint32_t text_count;
+    const char *const *texts;
 } SdkPackage;
 
 uint32_t sdk_child_count(SdkNode node);
@@ -295,6 +310,11 @@ uint32_t sdk_focus_visible(SdkNode node);
 uint32_t sdk_hovered(SdkNode node);
 uint32_t sdk_pressed(SdkNode node);
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot);
+uint32_t sdk_argument(uint32_t text);
+uint32_t sdk_model(uint32_t text);
+void sdk_write_text(SdkNode node, uint32_t target, uint32_t source);
+void sdk_list_push(SdkNode node, uint32_t target, uint32_t source);
+uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

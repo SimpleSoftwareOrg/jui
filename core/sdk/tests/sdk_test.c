@@ -10,7 +10,7 @@ static const SdkComponent test_components[] = {
     {0, fixed_measure, 0, 0},
 };
 
-static const SdkPackage test_package = {0, 7, 1, test_components};
+static const SdkPackage test_package = {.catalog_hash = 7, .component_count = 1, .components = test_components};
 
 static void size_packs_width_and_height(ctest_t *test) {
     SdkSize size = sdk_size(1920, 1080);

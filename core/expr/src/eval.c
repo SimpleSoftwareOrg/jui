@@ -123,6 +123,11 @@ static JuiExprStatus call_step(const Step *step) {
     JuiValue arguments = pop(step->expr);
     JuiValue result = value_blank(jui_type_null);
     JuiExprStatus status = functions_call(step->expr, pool_text(step), arguments, &result);
+    if (status == jui_expr_unknown_function && step->expr->capture && step->instruction.count < records_cap_catalog) {
+        step->expr->called = pool_text(step);
+        step->expr->called_catalog = step->instruction.count;
+        return push(step->expr, arguments);
+    }
     return status == jui_expr_ok ? push(step->expr, result) : status;
 }
 
@@ -149,6 +154,7 @@ JuiExprStatus jui_expr_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result)
     expr->stack_used = 0;
     expr->member_used = 0;
     expr->scratch_used = 0;
+    expr->called.length = 0;
     *result = value_blank(jui_type_absent);
     if (!records_program_check(input.program.bytes, input.program.length, false)) {
         return jui_expr_invalid;

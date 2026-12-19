@@ -16,4 +16,4 @@ const SdkComponent jui_basic_components[jui_basic_kind_count] = {
     [jui_basic_date_time] = {0, basic_field_measure, basic_field_paint, basic_field_event},
 };
 
-const SdkPackage jui_basic_package = {sdk_abi_hash, 0, jui_basic_kind_count, jui_basic_components};
+const SdkPackage jui_basic_package = {.abi_hash = sdk_abi_hash, .component_count = jui_basic_kind_count, .components = jui_basic_components};

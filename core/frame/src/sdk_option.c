@@ -174,3 +174,58 @@ uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
     }
     return 0;
 }
+
+void sdk_write_text(SdkNode node, uint32_t target, uint32_t source) {
+    JuiBytes path = {0, 0};
+    if (context_target_path(node, target, &path)) {
+        LocalValue value = {records_value_string, 0, context_text(node, source)};
+        context_write(node, path, &value);
+    }
+}
+
+void sdk_list_push(SdkNode node, uint32_t target, uint32_t source) {
+    ItemPath *path = &item_path;
+    JuiBytes base = {0, 0};
+    if (!context_target_path(node, target, &base) || !path_open(path, base)) {
+        return;
+    }
+    JuiEngine *engine = context_engine();
+    JuiValue list = context_eval(node, target);
+    uint32_t count = jui_expr_length(&engine->data, list);
+    LocalBatch batch;
+    context_batch_open(&batch, node);
+    if (count == 0) {
+        put_array(&batch, base);
+    }
+    put_text(&batch, path_at(path, count), context_text(node, source));
+    context_batch_apply(&batch);
+}
+
+static uint32_t last_item(JuiValue list, JuiBytes *text) {
+    JuiEngine *engine = context_engine();
+    uint32_t count = jui_expr_length(&engine->data, list);
+    if (count == 0 || jui_expr_text(&engine->expr, jui_expr_item(&engine->expr, &engine->data, list, count - 1), text) != jui_expr_ok) {
+        return 0;
+    }
+    return count;
+}
+
+uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into) {
+    ItemPath *path = &item_path;
+    JuiBytes base = {0, 0};
+    JuiBytes destination = {0, 0};
+    JuiBytes last = {0, 0};
+    bool paths = context_target_path(node, target, &base) && context_target_path(node, into, &destination) && path_open(path, base);
+    JuiValue list = context_eval(node, target);
+    uint32_t count = paths ? last_item(list, &last) : 0;
+    if (count == 0) {
+        return 0;
+    }
+    LocalBatch batch;
+    context_batch_open(&batch, node);
+    put_text(&batch, destination, last);
+    put_array(&batch, base);
+    rewrite_without(&batch, path, list, count - 1);
+    context_batch_apply(&batch);
+    return 1;
+}

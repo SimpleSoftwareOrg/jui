@@ -10,7 +10,8 @@ static const SdkComponent nav_components[nav_kind_count] = {
     [nav_steps] = {0, nav_steps_measure, nav_steps_paint, 0},
 };
 
-static const SdkPackage nav_descriptor = {sdk_abi_hash, nav_catalog_hash, nav_kind_count, nav_components};
+static const SdkPackage nav_descriptor = {
+    .abi_hash = sdk_abi_hash, .catalog_hash = nav_catalog_hash, .component_count = nav_kind_count, .components = nav_components};
 
 const SdkPackage *nav_package(void) {
     return &nav_descriptor;

@@ -1,5 +1,8 @@
 # The gate's policy of JUI (gate/docs/debt.md, --policy). Lead decision 2026-12-19 (J18): the engine calls a registered
 # component package only through the entries of its descriptor (core/engine/src/packages.c); constrain and event were added
-# for the catalog lane's packages (#169).
+# for the catalog lane's packages (#169). A package function (SdkFunction.call) runs from core/frame when an action calls it.
 [module."//core/engine:engine"]
 callbacks = ["SdkComponent.constrain", "SdkComponent.measure", "SdkComponent.paint", "SdkComponent.event"]
+
+[module."//core/frame:frame"]
+callbacks = ["SdkFunction.call"]

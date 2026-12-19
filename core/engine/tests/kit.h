@@ -16,6 +16,14 @@ JuiApplyStatus kit_text(JuiEngine *engine, uint32_t slot, const char *key, const
 JuiApplyStatus kit_number(JuiEngine *engine, uint32_t slot, const char *key, double number);
 JuiApplyStatus kit_bound(JuiEngine *engine, uint32_t slot, const char *key, const char *path);
 JuiApplyStatus kit_action(JuiEngine *engine, uint32_t slot, const char *name, const char *path);
+typedef struct {
+    uint32_t catalog;
+    const char *name;
+    const char *key;
+    const char *value;
+} KitCall;
+
+JuiApplyStatus kit_call(JuiEngine *engine, uint32_t slot, const KitCall *call);
 JuiApplyStatus kit_children(JuiEngine *engine, uint32_t slot, const uint32_t *children, uint32_t count);
 JuiApplyStatus kit_template(JuiEngine *engine, uint32_t slot, uint32_t item, const char *path);
 JuiApplyStatus kit_data_text(JuiEngine *engine, const char *path, const char *text);

@@ -20,7 +20,7 @@ uint32_t context_min(uint32_t first, uint32_t second) {
     return first < second ? first : second;
 }
 
-static JuiValue slot_eval(uint32_t node, uint32_t slot) {
+JuiValue context_slot_value(uint32_t node, uint32_t slot) {
     JuiValue value;
     memset(&value, 0, sizeof value);
     uint32_t item = active_engine->frame.item[node];
@@ -48,7 +48,7 @@ static JuiBytes field_key(uint32_t field) {
 
 static JuiValue option_eval(uint32_t node, uint32_t option) {
     uint32_t field = (option >> sdk_option_field_shift & sdk_option_field_mask) - 1;
-    JuiValue list = slot_eval(node, option & sdk_option_slot_mask);
+    JuiValue list = context_slot_value(node, option & sdk_option_slot_mask);
     JuiValue item = jui_expr_item(&active_engine->expr, &active_engine->data, list, option >> sdk_option_index_shift);
     JuiBytes key = field_key(field);
     bool keyed = item.type == jui_type_object || item.type == jui_type_node;
@@ -58,10 +58,14 @@ static JuiValue option_eval(uint32_t node, uint32_t option) {
 JuiValue context_eval(uint32_t node, uint32_t slot) {
     JuiValue value;
     memset(&value, 0, sizeof value);
+    uint32_t base = slot & sdk_option_slot_mask;
     if (!context_node(node)) {
         return value;
     }
-    return (slot >> sdk_option_field_shift & sdk_option_field_mask) != 0 ? option_eval(node, slot) : slot_eval(node, slot);
+    if (base == sdk_ref_model || base == sdk_ref_argument) {
+        return context_reference(node, slot);
+    }
+    return (slot >> sdk_option_field_shift & sdk_option_field_mask) != 0 ? option_eval(node, slot) : context_slot_value(node, slot);
 }
 
 JuiBytes context_text(uint32_t node, uint32_t slot) {
