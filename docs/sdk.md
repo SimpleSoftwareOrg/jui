@@ -61,6 +61,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_text_edit(node, slot, edit, argument)` | edit the bound text (`sdk_edit_*`: insert a code point, erase, move caret, select); the core writes the data model |
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
 | | `sdk_icon(point, size, icon, style)` | an icon by id, coloured as the text style |
+| | `sdk_image(node, slot, point, size)` | the image at the URL in the slot, decoded at the drawn size (device pixels) into the image band of the atlas page; a placeholder box until its pixels are in, or when it fails or the pool refuses it ([images.md](images.md)) |
 | | `sdk_clip(node, point, size)` | clip the draws of the node's descendants to this rectangle (intersected with the clips above it) |
 | | `sdk_hide(child)` | leave the child's subtree out of this frame: not constrained, measured (size 0), painted, hit or announced. Call it in `constrain` (or `paint`, which skips the paint only); NavHost pages, a closed Drawer, Tabs, Modal |
 | | `sdk_scroll(node, point, size, axis)` | clip like `sdk_clip` and make the node a scroll container along `axis`: the engine measures the content (template rows × the row extent, or the listed children), clamps the offset kept in the node's state, routes wheel, drag with inertia, paging keys and focus reveal to it, and the draw path paints its scrollbar. A Basic List that does not call it is registered by the engine after its paint until the package switches |
@@ -144,6 +145,13 @@ component has `measure` and `paint`, and binds the package to every announced ca
 `jui_web_package_register(slot, descriptor)` first checks that the descriptor and its component array lie inside the slot's
 window (`jui_core_windows`, `core/src/windows.c`). No window is assigned yet: the package build (J18) fills that table, and
 until it does every package is refused with 4.
+
+**Images.** `core/draw` keeps the image pool (`render/images`, 64 images on shelves in the bottom quarter of the atlas page,
+`jui_draw_image_band_share`). An image draw whose key (FNV-1a of the URL and the decode size) is not resident takes a slot and
+becomes a request (`jui_draw_image_request`: URL, texel origin and size, packed 16 + 16 bits); the web core sends it as
+`host_atlas_image` and the render worker answers `jui_web_image_ready(origin, size, loaded)`. Until then, and after a failure, the
+slot draws the placeholder box. Images are painted after the other draws of the frame (with their clip) until `render/paint` paints
+`jui_draw_image` in order; native drivers have no decoder yet, so images stay placeholders there.
 
 **Accessibility updates.** `core/a11y` turns each frame's entries into the update the web driver's `host_a11y` takes
 (docs/web-driver.md, "Accessibility"): ids stable across frames (from the component row and template item), parents, order,

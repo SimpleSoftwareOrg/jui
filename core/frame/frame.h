@@ -57,7 +57,8 @@ typedef enum {
 typedef enum {
     jui_draw_rect = 1,
     jui_draw_text = 2,
-    jui_draw_icon = 3
+    jui_draw_icon = 3,
+    jui_draw_image = 8
 } JuiDrawKind;
 
 typedef struct {

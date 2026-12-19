@@ -129,8 +129,25 @@ static bool send_viewport(const struct render_surface *surface) {
     return host_viewport(viewport);
 }
 
+static bool request_images(void) {
+    JuiImageRequest request;
+    bool sent = true;
+    while (jui_draw_image_request(&drawing, &engine, &request)) {
+        const char *url = 0;
+        memcpy(&url, &request.url.bytes, sizeof url);
+        sent = host_atlas_image(url, request.url.length, request.origin, request.size) && sent;
+    }
+    return sent;
+}
+
+uint32_t jui_web_image_ready(uint32_t origin, uint32_t size, uint32_t loaded) {
+    bool known = jui_draw_image_ready(&drawing, origin, size, loaded);
+    changed = changed || known;
+    return known ? 1 : 0;
+}
+
 static bool paint(void) {
-    bool painted = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap);
+    bool painted = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap) && request_images();
     bool sent = core_atlas_announce() && send_viewport(&drawing.list.surface) && host_draw(instances, drawing.list.count, clear_colour());
     return painted && sent;
 }
