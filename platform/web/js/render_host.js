@@ -327,6 +327,7 @@ function sendActions(state) {
 
 function frame(state) {
   state.scheduled = false;
+  if (state.fontsPending) return;
   const tick = now();
   state.sources.forEach((source) => collect(state, source));
   state.frames.frame(Math.round(performance.now() * 1000), Math.round(tick), ++state.frameCount);
@@ -454,7 +455,9 @@ export async function startRender(message, post, raf) {
   state.exports.jui_web_start();
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
+  state.fontsPending = true;
   handFonts(state, config).then((results) => {
+    state.fontsPending = false;
     if (results.length) state.post({ type: 'fonts', results });
     wake(state);
   });

@@ -108,6 +108,8 @@ RAM; it holds one family whole: regular and strong in Latin, Cyrillic and Greek,
 The driver does this in `js/render_host.js` when the page passes `fonts`, the URL of a manifest that `tools/fonts/web_fonts.sh OUT` writes
 with the chunks (`files` in the core's file order, `families.noto` and `families.roboto` in hand-in order, `default`; `fontFamily`
 picks one, else the theme's family). It starts right after `jui_web_start`, posts `{type: 'fonts', results}` and wakes a frame.
+No frame is drawn before the fonts are handed in (or have failed): a frame before them would lay text out without its faces, which the
+replay ring cannot show, so a saved session would not replay from its first frame (#379).
 
 **Theme family and density.** `startJui` takes `theme` (`ant`, the default, or `material`) and `density` (`touch`, `comfortable`, the
 default, or `compact`). Right after `jui_web_start` the driver calls `jui_web_theme(theme, density)` (the `theme/theme_axes.h` ids; 1

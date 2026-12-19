@@ -3,7 +3,7 @@
 // session button (#277). The download must be jui-session-<version>-<UTC time>.bin, start with the replay ring header, hold exactly the
 // header's entry count of entries, and end with the session's JSON (version, screen, matrix, device, viewport, scale, scroll). No request
 // may leave the page while saving. With RUNNER (the native scenario runner) the file converts to a scenario (from_replay.mjs, #278) whose
-// native frames have the session's digests, but the first (#379, knownGap: a fixed gap fails until the entry goes). --save FILE keeps the download (the fixture of tools/scenario/tests/sessions).
+// native frames have the session's digests from the first on (#379). --save FILE keeps the download (the fixture of tools/scenario/tests/sessions).
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -18,7 +18,6 @@ const save = rest.includes('--save') ? rest[rest.indexOf('--save') + 1] : null;
 const runner = rest.find((argument, index) => !argument.startsWith('--') && rest[index - 1] !== '--save') ?? null;
 const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
 const phone = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
-const knownGap = { frame: 1, issue: 379 };
 const androidAgent = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const tapPause = 300;
 const failures = [];
@@ -94,10 +93,7 @@ async function main() {
     const matrix = JSON.parse(readFileSync(join(root, 'theme/matrix.json'), 'utf8'));
     const ids = [matrix.themes.findIndex((each) => each.theme === 'ant'), matrix.axes.modes.indexOf('light'), matrix.axes.densities.indexOf('comfortable')];
     const { gaps, frames } = convertSession(table, bytes, { matrix: 'ant-light-comfortable', agent: 'till', runner, ids, out: join(profile, 'from_replay') });
-    const unknown = gaps.filter((gap) => !gap.startsWith(`frame ${knownGap.frame} `));
-    check(`the session converts to a scenario whose ${frames} native frames have the session's digests (but frame ${knownGap.frame}, #${knownGap.issue})`,
-      frames > 0 && !unknown.length, unknown[0]);
-    check(`the known replay gap at frame ${knownGap.frame} (#${knownGap.issue}) still occurs`, gaps.length > unknown.length, 'fixed: remove knownGap from site/test.mjs');
+    check(`the session converts to a scenario whose ${frames} native frames have the session's digests`, frames > 0 && !gaps.length, gaps[0]);
   } finally {
     chrome.kill('SIGTERM');
     server.close();
