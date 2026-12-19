@@ -33,6 +33,7 @@ uint32_t overlay_states(SdkNode node);
 
 bool overlay_closing(uint32_t kind, uint32_t argument);
 bool overlay_live(SdkNode node, uint32_t slot, SdkSize max);
+bool overlay_focus_within(SdkNode node);
 void overlay_settle(SdkNode node, uint32_t state);
 
 void overlay_dialog_constrain(SdkNode node, SdkSize max);
