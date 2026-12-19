@@ -5,9 +5,10 @@
 #include "platform/android/cpu/cpu.h"
 #include "platform/android/input/input.h"
 #include "platform/native/driver/driver.h"
+#include "records/records.h"
 #include "theme/theme_axes.h"
 
-_Static_assert((uint32_t)input_text_delete_surrounding == (uint32_t)driver_text_delete_surrounding, "the input inbox and the driver agree on the phase");
+_Static_assert((uint32_t)input_text_delete_surrounding == (uint32_t)records_text_delete_surrounding, "the input inbox and the driver agree on the phase");
 
 struct frame_state {
     DriverReport seen;

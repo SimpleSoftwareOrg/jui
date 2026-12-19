@@ -11,8 +11,6 @@
 
 enum driver_limits { driver_instance_capacity = 1024, driver_atlas_side = 256, driver_tiles_per_frame = 16, driver_name_bytes = 96 };
 
-enum driver_text_phase { driver_text_delete_surrounding = 3 };
-
 enum driver_keyboard { driver_keyboard_keep = 0, driver_keyboard_show = 1, driver_keyboard_hide = 2 };
 
 typedef struct {

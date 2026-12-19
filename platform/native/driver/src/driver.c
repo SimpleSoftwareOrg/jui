@@ -6,6 +6,7 @@
 #include "core/engine/engine.h"
 #include "core/host/host.h"
 #include "platform/native/driver/driver.h"
+#include "records/records.h"
 #include "theme/theme_axes.h"
 
 enum driver_constants {
@@ -119,7 +120,7 @@ void driver_input(const uint8_t *bytes, uint32_t length) {
     if (header.kind == records_kind_text && length >= sizeof(RecordsText)) {
         RecordsText text;
         memcpy(&text, bytes, sizeof text);
-        if (text.phase == driver_text_delete_surrounding) {
+        if (text.phase == records_text_delete_surrounding) {
             press_keys(driver_usage_backspace, text.cursor_start);
             press_keys(driver_usage_delete, text.cursor_end);
             return;
