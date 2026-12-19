@@ -132,6 +132,14 @@ function frameDigest(body) {
   return new DataView(body.buffer, body.byteOffset, body.byteLength).getBigUint64(0, true).toString(16).padStart(16, '0');
 }
 
+function onPhone(table, parsed) {
+  return parsed.entries.some(({ kind, body }) => {
+    if (kind !== kinds.input) return false;
+    const record = decodeRecord(table, body);
+    return record.kind === 'viewport' && record.device === table.enums.device_phone;
+  });
+}
+
 export function sessionLines(table, parsed, options) {
   const lines = [];
   let turns = 0;
@@ -227,7 +235,8 @@ export function convertSession(table, bytes, options) {
   const messages = options.messages ? [...options.messages] : null;
   const header = {
     title: options.title ?? `Session ${session.version ?? parsed.header.build} (${session.device ?? 'unknown device'}), replayed from its ring`,
-    matrix: [options.matrix], cadence: 'checks', ...(messages ? {} : { agent: options.agent ?? session.screen ?? null }),
+    matrix: [options.matrix], cadence: 'checks', ...(onPhone(table, parsed) ? { device: 'phone' } : {}),
+    ...(messages ? {} : { agent: options.agent ?? session.screen ?? null }),
     session: { build: parsed.header.build, ...session },
   };
   const lines = [{ scenario: header }, ...sessionLines(table, parsed, { messages })];
