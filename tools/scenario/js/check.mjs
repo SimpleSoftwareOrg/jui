@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { decodeRecord, evaluateConstant, loadTable } from './records.mjs';
 import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
-import { a11yMismatch, roles } from './invariants.mjs';
+import { a11yMismatch, flagNames, roles, rowPositions } from './invariants.mjs';
 
-const rowRoles = [...roles, 'grid', 'row', 'cell', 'columnheader', 'combobox', 'listbox', 'option', 'tree', 'treeitem'];
-const rowActive = 1048576;
+const rowActive = 2 ** flagNames.indexOf('active');
+const rowLevel = rowPositions.indexOf('level');
 
 export function parseResult(text) {
   const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [] };
@@ -172,8 +172,8 @@ function rowMismatch(found, wanted) {
   if (!entry) return `no entry for row ${wanted.row} column ${wanted.column ?? 0}`;
   const [, , , role, flags, ...rest] = entry.numbers;
   const position = rest.slice(0, 4);
-  if (wanted.level !== undefined && rest[4] !== wanted.level) return `row ${wanted.row}: level ${rest[4]}, expected ${wanted.level}`;
-  if (wanted.role !== undefined && rowRoles[role] !== wanted.role) return `row ${wanted.row}: role ${rowRoles[role] ?? role}, expected ${wanted.role}`;
+  if (wanted.level !== undefined && rest[rowLevel] !== wanted.level) return `row ${wanted.row}: level ${rest[rowLevel]}, expected ${wanted.level}`;
+  if (wanted.role !== undefined && roles[role] !== wanted.role) return `row ${wanted.row}: role ${roles[role] ?? role}, expected ${wanted.role}`;
   if (wanted.name !== undefined && entry.name !== wanted.name) return `row ${wanted.row}: name ${JSON.stringify(entry.name)}, expected ${JSON.stringify(wanted.name)}`;
   if (wanted.position !== undefined && position.join() !== wanted.position.join()) return `row ${wanted.row}: position ${position}, expected ${wanted.position}`;
   if (wanted.active !== undefined && Boolean(flags & rowActive) !== wanted.active) return `row ${wanted.row}: active is ${!wanted.active}`;
