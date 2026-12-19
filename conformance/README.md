@@ -37,13 +37,13 @@ its own (`runner_refused_values`). `parse_expression_template` compiles the inpu
 
 ## Count
 
-At a2ui `1dec625a` (`a2ui.version`): 643 pass, 1 fail (baseline), 107 not implemented, 131 other, of 882 cases.
+At a2ui `1dec625a` (`a2ui.version`): 644 pass, 0 fail (baseline), 106 not implemented, 132 other, of 882 cases.
 
 ## What each suite needs
 
 | suite | needs | owner | today |
 |---|---|---|---|
-| validator_v1_0, message_processor_v1_0, data_model, data_model_pointers, data_deletion, error_responses, reserved_keys, composition_constraints | message parsing and validation, surface and data state | protocol | pass |
+| validator_v1_0, message_processor_v1_0, data_model, data_model_pointers, data_deletion, error_responses, reserved_keys, composition_constraints | message parsing and validation, surface and data state | protocol | pass; 1 other: the list index bound ([below](#count)) |
 | add_catalog | `protocol_add_catalogs` | protocol | pass |
 | catalog `from_json` | the v1.0 catalog load rules of `tools/catalog/gen.py`, its tables, components checked by the protocol | protocol | pass, but 2: a leaf `$def`'s pattern, minimum and nested object schema (the tables keep a value's kind only), component metadata (the tables keep none) |
 | catalog `to_json`, `round_trip`, `validation_schema`, `derive` | an SDK's catalog API: writing a catalog back out, generating a validation schema, pruning a catalog | none | other: JUI compiles catalogs into tables and never writes one out; `derive` is an agent SDK call |
@@ -51,7 +51,7 @@ At a2ui `1dec625a` (`a2ui.version`): 643 pass, 1 fail (baseline), 107 not implem
 | common_types `common_types_schema`, agent_to_renderer `agent_to_renderer_schema` | a schema generated from an SDK's own models | none | other: JUI generates no schema |
 | functions `validate`, index_function, expressions `validate` with an expected error | refusal at message validation | protocol | pass; a static `formatString` template's parse error is `VALIDATION_FAILED` with the reference parser's message (lead decision) |
 | functions `evaluate_function` with a CatalogError | catalog resolution of a call | protocol | pass |
-| functions `evaluate_function` (150) and `validate` with values, expressions `parse_expression_template` (105) and `validate` with values, index_function outside a list | evaluating basic functions and `formatString` templates: the protocol's program, then `core/eval` | protocol, core (`core/eval`) | pass, but 1 not implemented: a call to an `agentOnly` function, which JUI refuses when the message arrives (VALIDATION_FAILED) instead of failing it at evaluation |
+| functions `evaluate_function` (150) and `validate` with values, expressions `parse_expression_template` (105) and `validate` with values, index_function outside a list | evaluating basic functions and `formatString` templates: the protocol's program, then `core/eval` | protocol, core (`core/eval`) | pass. A call to an `agentOnly` function is a static reference in the message the runner writes, so the protocol refuses it on arrival with `VALIDATION_FAILED`, as the specification requires for static references (a2ui_protocol.md, execution boundary verification: `EXPRESSION_ERROR` is for dynamic references only); the expected ExpressionError holds by the rule [above](#evaluation) |
 | index_function in a list (3), multi_catalog `validate` with a `${@index()}` row (1) | the components a collection template makes per list item | core (`core/engine`) | not implemented: the runner's model holds the protocol's records, not the core's expanded rows |
 | validation_result | evaluating `@checks` rules: `ValidationResult` objects, severities, order, reactive recovery | core (`core/eval`), runner | 7 pass: the runner evaluates each `@checks` condition with `core/eval` against the surface's data model, coerces it as the specification's CheckRule rules say (`tests/runner/checks.c`) and compares `isValid`, `validationErrors`, `validationResults` and `validationResult` |
 | multi_catalog `select_catalog` | which catalog a component or call resolves to (an SDK surface model's `supportedCatalogIds`) | protocol | not implemented: maps onto `@catalogId` in messages once the runner reads a component's resolved catalog |
@@ -65,5 +65,7 @@ At a2ui `1dec625a` (`a2ui.version`): 643 pass, 1 fail (baseline), 107 not implem
 | jui_basic_extensions | JUI's Basic extension properties and their capabilities key ([above](#juis-own-cases)) | protocol | pass |
 | jui_package_catalogs | package enumeration values as numbers, the nine known catalogs and the catalog cap in one connection ([above](#juis-own-cases)) | protocol | pass |
 
-The one baseline entry of the protocol, `data_model/test_data_model_rejects_excessive_list_index`, stays: the case writes index
-10,000 of a list, which pads 9,997 null nodes into a node pool of 4,096 ([limits.md](../docs/limits.md#how-the-caps-meet)).
+The baseline is empty. `data_model/test_data_model_rejects_excessive_list_index` is counted as other (not applicable): it
+writes index 10,000 of a list, the reference SDKs' own bound, which no specification text sets; JUI declares its bound as
+`listIndex` and refuses past it with `DATA_ERROR` ([limits.md](../docs/limits.md#how-the-caps-meet)). Accepting index 10,000 would
+pad 9,997 null nodes into a node pool of 4,096, about 160 KB more owned RAM than the 1 MiB budget leaves.

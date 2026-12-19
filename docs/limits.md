@@ -171,10 +171,12 @@ How the caps meet:
   4 bytes on average. With 16-byte ids the id arena runs out at about 2,000 components, and the error then says so.
 - **Data model.** A whole-value replacement needs room for the old and the new value at once (the old one is freed only on
   commit), so one surface can replace at most about half of the node cap in one message.
-- **List index.** The reference implementations cap a list index at 10,000; ours is bounded by the node cap because a sparse
-  write pads with nulls. `data_model/test_data_model_rejects_excessive_list_index` stays in the conformance baseline for this:
-  passing it takes a node pool of at least 10,004 nodes, 27 bytes each, about 160 KB more owned RAM for one sparse write, and
-  the render core could not mirror such a list either (`jui_data_node_cap` is 2,048).
+- **List index.** The reference implementations cap a list index at 10,000; the A2UI v1.0 specification states no bound. Ours is
+  `listIndex`, and in practice the node cap, because a sparse write pads with nulls: accepting index 10,000 would take a node pool
+  of at least 10,004 nodes, 27 bytes each, about 160 KB more owned RAM for one sparse write, and the render core could not mirror
+  such a list either (`jui_data_node_cap` is 2,048). `data_model/test_data_model_rejects_excessive_list_index` is therefore
+  counted as not applicable ([conformance/README.md](../conformance/README.md)): it tests the reference SDKs' bound, and its
+  refusals past the bound are the ones JUI gives past its own.
   An array with a declared length (`juiWindow`) takes indexes up to its length − 1 instead, from its window's offset on.
 - **Messages.** There is no cap on the size of a message as text: the tokenizer streams, its memory is the depth and the
   longest string. The records a message turns into are bounded by `messageRecordBytes`.
