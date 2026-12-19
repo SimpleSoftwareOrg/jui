@@ -8,6 +8,7 @@
 // gesture, so a tap on a Button, a list item or any other control must leave it unfocused. A `tap` presses where the native runner pressed. Lines a browser cannot produce from DOM events go in as
 // platform records through the driver's inject: `ime` phases other than preedit (delete_surrounding, selection, compose_region),
 // `leave` (a pointer cancel), `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the scenario's clipboard is the native one).
+// At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included).
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
@@ -211,6 +212,8 @@ class Live {
     }
     if (digest !== wanted) this.failures.push(`line ${line}: digest ${digest}, native ${wanted}`);
     await this.keyboardFollows(line);
+    const mirror = await this.page('a11y()');
+    if (mirror.wrong.length) this.failures.push(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();

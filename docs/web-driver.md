@@ -230,6 +230,10 @@ The core pushes a semantic update to the host as the `host_a11y(bytes, length)` 
 has the focus, take the focused node's name as their label; the canvas is not `aria-hidden`, since it holds the focus while nothing edits). Update format, little endian, 32-bit words: `count`, then per node `id`, `parent`
 (0 = root), `order`, `role`, `flags`, `x`, `y`, `width`, `height` (device pixels), `name_length`, `value_length`, then name and value bytes padded to
 a word. A node is created or changed by an update that carries it and removed by one with the `removed` flag; unchanged nodes are not sent (#45).
+Each mirror element sits inside its parent's element, so its `left` and `top` are its rect less the parent's (CSS pixels); when a node
+moves, its direct children are placed again. A node whose name comes from its content (button, link, heading, ...) gets that name as
+text only while it has no child elements, so an update of a button never wipes its label. The live scenarios check at every `expect`
+that every mirror element's box is its node's rect over the canvas (±1 CSS px).
 All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/input.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
 menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) and 26 `date_time`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, and `current` (`sdk_a11y_current`, aria-current: the

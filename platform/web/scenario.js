@@ -1,7 +1,9 @@
+import { decodeUpdate } from './js/input.js';
 import { startJui } from './js/main.js';
 
 const params = new URLSearchParams(location.search);
 const settleMilliseconds = 60;
+const removedFlag = 1 << 14;
 const messages = [];
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const microseconds = () => Math.round(performance.now() * 1000);
@@ -79,6 +81,23 @@ async function live() {
     upload: () => jui.uploadReplay(),
     actions: () => messages.filter((message) => message.type === 'action').map((message) => message.json),
     errors: () => messages.filter((message) => ['error', 'rejected', 'protocol-error'].includes(message.type)),
+    a11y: () => {
+      const rects = new Map();
+      for (const message of messages.filter((entry) => entry.type === 'a11y')) {
+        for (const node of decodeUpdate(message.bytes)) if (node.flags & removedFlag) rects.delete(node.id); else rects.set(node.id, node);
+      }
+      const present = (id) => id === 0 || (rects.has(id) && present(rects.get(id).parent));
+      const canvas = document.getElementById('screen').getBoundingClientRect();
+      const scale = self.devicePixelRatio || 1;
+      const wrong = [];
+      for (const [id, { rect: [x, y, width, height] }] of [...rects].filter(([id]) => present(id))) {
+        const box = document.getElementById(`jui-node-${id}`)?.getBoundingClientRect();
+        const want = [canvas.left + x / scale, canvas.top + y / scale, Math.max(1, width / scale), Math.max(1, height / scale)];
+        const got = box ? [box.left, box.top, box.width, box.height] : [];
+        if (!box || got.some((value, index) => Math.abs(value - want[index]) > 1)) wrong.push({ id, got: got.map(Math.round), want: want.map(Math.round) });
+      }
+      return { nodes: rects.size, wrong };
+    },
     adapter: () => messages.find((message) => message.source === 'render' && message.type === 'ready').adapter,
     focus: () => {
       const ime = messages.filter((message) => message.type === 'ime').at(-1);

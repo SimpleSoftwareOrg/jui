@@ -245,13 +245,13 @@ function applyState(element, { flags, name, value, role }) {
   toggle(element, 'tabindex', flags & flag.focusable ? '-1' : null);
   const labelled = !nameFromContent.has(role);
   const shown = role === textboxRole ? value : labelled ? '' : name;
-  if (element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
+  if (!element.children.length && element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
   toggle(element, 'aria-label', labelled && name ? name : null);
   toggle(element, 'aria-valuetext', value && role !== 6 ? value : null);
 }
 
-function place(element, [x, y, width, height], scale) {
-  Object.assign(element.style, { left: `${x / scale}px`, top: `${y / scale}px`, width: `${Math.max(1, width / scale)}px`, height: `${Math.max(1, height / scale)}px` });
+function place(element, [x, y, width, height], scale, [left, top] = [0, 0]) {
+  Object.assign(element.style, { left: `${(x - left) / scale}px`, top: `${(y - top) / scale}px`, width: `${Math.max(1, width / scale)}px`, height: `${Math.max(1, height / scale)}px` });
 }
 
 function createElement(role) {
@@ -285,6 +285,7 @@ export function createA11y(canvas, send, textarea, setValue) {
     element.addEventListener('input', () => setValue?.(id, element.textContent));
   };
   const parentElement = (node) => (node.parent && entries.has(node.parent) ? entries.get(node.parent).element : host);
+  const placeEntry = ({ element, node }) => place(element, node.rect, state.scale, entries.get(Number(element.parentElement.dataset.id))?.node.rect);
   const reorder = (parent) => {
     const children = [...parent.children].sort((first, second) => entries.get(Number(first.dataset.id)).node.order - entries.get(Number(second.dataset.id)).node.order);
     children.forEach((child, index) => { if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] || null); });
@@ -308,7 +309,7 @@ export function createA11y(canvas, send, textarea, setValue) {
     const parent = parentElement(node);
     if (entry.element.parentElement !== parent) parent.append(entry.element);
     applyState(entry.element, node);
-    place(entry.element, node.rect, state.scale);
+    [entry.element, ...entry.element.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(Number(element.dataset.id))));
     return parent;
   };
   canvas.addEventListener('mousedown', ({ offsetX, offsetY }) => {
@@ -321,7 +322,7 @@ export function createA11y(canvas, send, textarea, setValue) {
     }
   });
   return {
-    scale: (value) => { state.scale = value; alignHost(); entries.forEach(({ element, node }) => place(element, node.rect, value)); },
+    scale: (value) => { state.scale = value; alignHost(); entries.forEach(placeEntry); },
     apply: (bytes) => {
       alignHost();
       const nodes = decodeUpdate(bytes);
