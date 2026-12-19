@@ -1,16 +1,16 @@
 {
-  "commit": "bd332595d333784fb1b6654241cccc61d77d3d38",
+  "commit": "b0ead35790df34c28a77f68cfb886d26c539b88c",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
-      "owned_ram_bytes": 622624,
-      "file_bytes": 502928,
-      "stripped_bytes": 415904,
-      "gz_bytes": 207760,
-      "br_bytes": 175074,
-      "apk_bytes": 540949,
-      "cpu_fallback_owned_ram_bytes": 946208
+      "owned_ram_bytes": 622848,
+      "file_bytes": 504640,
+      "stripped_bytes": 417456,
+      "gz_bytes": 208726,
+      "br_bytes": 175824,
+      "apk_bytes": 545045,
+      "cpu_fallback_owned_ram_bytes": 946432
     },
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
@@ -111,9 +111,9 @@
     },
     "jui_linux": {
       "artefact": "platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 882095,
-      "cpu_fallback_owned_ram_bytes": 1930671,
-      "file_bytes": 539384
+      "owned_ram_bytes": 882319,
+      "cpu_fallback_owned_ram_bytes": 1930895,
+      "file_bytes": 539432
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
@@ -126,7 +126,7 @@
       "file_bytes": 11890,
       "stripped_bytes": 10735,
       "gz_bytes": 4722,
-      "br_bytes": 4278,
+      "br_bytes": 4282,
       "window_bytes": 1024,
       "window_used_bytes": 432
     },
@@ -136,8 +136,8 @@
       "owned_ram_bytes": 2233,
       "file_bytes": 15081,
       "stripped_bytes": 13886,
-      "gz_bytes": 5593,
-      "br_bytes": 4932,
+      "gz_bytes": 5594,
+      "br_bytes": 4935,
       "window_bytes": 3072,
       "window_used_bytes": 2560
     },
@@ -148,7 +148,7 @@
       "file_bytes": 1929,
       "stripped_bytes": 1402,
       "gz_bytes": 799,
-      "br_bytes": 712,
+      "br_bytes": 711,
       "window_bytes": 1024,
       "window_used_bytes": 352
     },
@@ -159,7 +159,7 @@
       "file_bytes": 9594,
       "stripped_bytes": 8202,
       "gz_bytes": 3676,
-      "br_bytes": 3321,
+      "br_bytes": 3327,
       "window_bytes": 1024,
       "window_used_bytes": 464
     },
@@ -169,8 +169,8 @@
       "owned_ram_bytes": 234,
       "file_bytes": 5738,
       "stripped_bytes": 4646,
-      "gz_bytes": 2086,
-      "br_bytes": 1846,
+      "gz_bytes": 2087,
+      "br_bytes": 1854,
       "window_bytes": 1024,
       "window_used_bytes": 496
     },
@@ -181,7 +181,7 @@
       "file_bytes": 9389,
       "stripped_bytes": 7768,
       "gz_bytes": 3229,
-      "br_bytes": 2908,
+      "br_bytes": 2899,
       "window_bytes": 1024,
       "window_used_bytes": 432
     },
@@ -192,7 +192,7 @@
       "file_bytes": 5659,
       "stripped_bytes": 4791,
       "gz_bytes": 2158,
-      "br_bytes": 1967,
+      "br_bytes": 1964,
       "window_bytes": 1024,
       "window_used_bytes": 368
     },
@@ -203,7 +203,7 @@
       "file_bytes": 9243,
       "stripped_bytes": 8078,
       "gz_bytes": 3202,
-      "br_bytes": 2874,
+      "br_bytes": 2875,
       "window_bytes": 2048,
       "window_used_bytes": 384
     },
@@ -223,15 +223,15 @@
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:wasm",
-      "owned_ram_bytes": 850103,
-      "file_bytes": 1073653,
-      "stripped_bytes": 1062409,
-      "gz_bytes": 92146,
-      "br_bytes": 77796,
+      "owned_ram_bytes": 850327,
+      "file_bytes": 1075622,
+      "stripped_bytes": 1064311,
+      "gz_bytes": 92842,
+      "br_bytes": 78396,
       "linear_memory_bytes": 983040,
       "js_bytes": 36749,
       "js_gz_bytes": 16110,
-      "total_gz_bytes": 108256
+      "total_gz_bytes": 108952
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
@@ -241,11 +241,11 @@
     "x86_64": {
       "platform": "toolchains//:linux_release",
       "artefact": "//core:core",
-      "owned_ram_bytes": 832561,
+      "owned_ram_bytes": 832785,
       "file_bytes": 26110,
       "stripped_bytes": 24974,
-      "gz_bytes": 6481,
-      "br_bytes": 5766,
+      "gz_bytes": 6479,
+      "br_bytes": 5745,
       "cpu_fallback_owned_ram_bytes": 1211372
     }
   }
