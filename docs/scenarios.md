@@ -103,7 +103,7 @@ input records: pointer down to up or cancel is one gesture, and an action sent t
 | `no_ghost_frame` | a frame with no record at all since the last one has the last one's digest, unless `jui_engine_animating` holds at either frame |
 | `input_reflected` | when only input records arrived since the last frame and they changed the data model (the values under the surface roots) or sent an action from a pointer press, the new frame's digest differs. Not checked at `cadence: checks`, where frames are sparse (the runner sets `invariant_sparse`) |
 | `settles` | 4 s (of record time) after the last input, `jui_engine_animating` is false: long-press timers, springs and glides end (an iOS momentum glide takes about 2.6 s) |
-| `focus_return` | when an overlay's focus scope closes with focus inside it, and no pointer press moved focus elsewhere, focus is on the scope's opener in the same frame (if the opener is still a target) |
+| `focus_return` | when an overlay's focus scope closes with focus inside it, and no pointer press or Tab moved focus elsewhere (Tab out of a Menu goes back to its opener and on from there, #363), focus is on the scope's opener in the same frame (if the opener is still a target) |
 
 The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The rules that no component
 breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.

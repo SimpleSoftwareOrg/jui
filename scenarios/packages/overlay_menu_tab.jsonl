@@ -1,4 +1,4 @@
-{"scenario": {"title": "Tab away from an open menu: once the focus leaves a Menu (its anchor and items) the Menu closes, and once it leaves a ContextMenu (its target and items) the ContextMenu closes, as Ant and Material close theirs. Tab from an item still steps to the next item first and leaves after the last one (to the page start, since overlays come after the page in Tab order); moving on straight from any item waits on the core (#363)", "matrix": ["ant-light-comfortable"], "known": ["focus_return:table#363"]}}
+{"scenario": {"title": "Tab away from an open menu (#363): Tab or Shift+Tab from an item of an open Menu or ContextMenu closes it, puts the focus back on its anchor or target and moves on from there in the key's direction, past the menu, as Ant and Material do", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [400, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": false}}}
@@ -9,17 +9,24 @@
 {"key": "Enter"}
 {"expect": {"data": {"/menu": true}}}
 {"key": "Tab"}
-{"expect": {"data": {"/menu": true}}}
-{"key": "Tab"}
 {"expect": {"data": {"/menu": false}}}
 {"key": "Enter"}
-{"expect": {"actions": [{"name": "before"}]}}
-{"key": "Tab"}
-{"key": "Tab"}
+{"expect": {"actions": [{"name": "after"}]}}
 {"key": "Tab"}
 {"key": "ContextMenu"}
 {"expect": {"golden": "context"}}
 {"key": "Tab"}
 {"expect": {"golden": "context-left"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "last"}]}}
+{"key": ["Tab", "shift"]}
+{"key": "ContextMenu"}
+{"key": ["Tab", "shift"]}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "after"}]}}
+{"key": ["Tab", "shift"]}
+{"key": "Enter"}
+{"key": ["Tab", "shift"]}
+{"expect": {"data": {"/menu": false}}}
 {"key": "Enter"}
 {"expect": {"actions": [{"name": "before"}]}}

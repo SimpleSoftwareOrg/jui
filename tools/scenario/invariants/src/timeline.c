@@ -104,6 +104,15 @@ static void note_pointer(InvariantTimeline *timeline, JuiBytes record) {
     }
 }
 
+static void note_key(InvariantTimeline *timeline, JuiBytes record) {
+    RecordsKey key;
+    if (record.length < sizeof key) {
+        return;
+    }
+    memcpy(&key, record.bytes, sizeof key);
+    timeline->tabs += key.phase == records_key_down && key.code == records_key_named_base + records_named_tab ? 1 : 0;
+}
+
 void timeline_note(InvariantTimeline *timeline, JuiBytes record) {
     RecordsHeader header;
     memcpy(&header, record.bytes, sizeof header);
@@ -124,6 +133,9 @@ void timeline_note(InvariantTimeline *timeline, JuiBytes record) {
     }
     if (header.kind == records_kind_pointer) {
         note_pointer(timeline, record);
+    }
+    if (header.kind == records_kind_key) {
+        note_key(timeline, record);
     }
 }
 
@@ -170,6 +182,7 @@ void rule_timeline(const Pass *pass) {
     timeline->records = 0;
     timeline->messages = 0;
     timeline->presses = 0;
+    timeline->tabs = 0;
     timeline->moves = 0;
     timeline->started = true;
 }
