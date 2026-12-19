@@ -196,6 +196,8 @@ struct render_list {
     uint32_t count;
     uint32_t capacity;
     uint32_t refused;
+    uint32_t first;
+    uint32_t total;
     struct render_surface surface;
     float clip[render_vector_size];
     int32_t shift_left;
@@ -205,6 +207,8 @@ struct render_list {
 };
 
 void render_list_reset(struct render_list *list, struct render_instance *storage, uint32_t capacity, const struct render_surface *surface);
+void render_list_window(struct render_list *list, uint32_t first);
+uint32_t render_list_after(const struct render_list *list);
 void render_list_clip(struct render_list *list, const struct render_area *area);
 void render_list_shift(struct render_list *list, int32_t left, int32_t top);
 struct render_area render_area_meet(const struct render_area *first, const struct render_area *second);

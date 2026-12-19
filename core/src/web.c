@@ -17,8 +17,11 @@ enum {
     red_shift = 24,
     green_shift = 16,
     blue_shift = 8,
-    byte_mask = 255
+    byte_mask = 255,
+    place_shift = 16
 };
+
+_Static_assert((uint64_t)jui_core_instance_cap * jui_draw_batch_limit < 1u << place_shift, "a draw part's place packs into one word");
 
 static _Alignas(8) uint8_t inbox[jui_core_inbox_bytes];
 static JuiEngine engine;
@@ -30,6 +33,8 @@ static JuiDrawing drawing;
 static float viewport[viewport_floats];
 static uint32_t outbox_taken;
 static bool changed = true;
+static uint32_t batch_next;
+static bool batch_drawn;
 
 const JuiReplay *jui_core_replay(void) {
     return &replay;
@@ -155,24 +160,45 @@ uint32_t jui_web_image_ready(uint32_t origin, uint32_t size, uint32_t loaded) {
     return known ? 1 : 0;
 }
 
+static bool send_part(void) {
+    uint32_t limit = jui_draw_batches(&drawing) * jui_core_instance_cap;
+    uint32_t total = drawing.total < limit ? drawing.total : limit;
+    return host_draw_part(instances, drawing.list.count, clear_colour(), drawing.list.first | total << place_shift);
+}
+
 static bool paint(void) {
     bool painted = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap) && request_images();
-    bool sent = core_atlas_announce() && send_viewport(&drawing.list.surface) && host_draw(instances, drawing.list.count, clear_colour());
+    bool sent = core_atlas_announce() && send_viewport(&drawing.list.surface) && send_part();
     return painted && sent;
 }
 
-uint32_t jui_web_frame(void) {
-    if (!changed) {
-        return 0;
-    }
-    changed = false;
-    jui_snapshot_frame(&engine, &replay);
-    bool drawn = paint() && core_publish_edit(&engine);
+static uint32_t finish(void) {
+    batch_next = 0;
+    bool drawn = batch_drawn && core_publish_edit(&engine);
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);
     changed = mirror.pending || !told || core_glyphs_step(drawing.missing) || jui_engine_animating(&engine);
     uint32_t again = changed ? jui_core_frame_again : 0;
     return (drawn ? jui_core_frame_drawn : 0) | again;
+}
+
+static uint32_t next_part(void) {
+    batch_next++;
+    return batch_next < jui_draw_batches(&drawing) ? jui_core_frame_batch : finish();
+}
+
+uint32_t jui_web_frame(void) {
+    if (batch_next != 0) {
+        batch_drawn = jui_draw_batch(&drawing, &engine, batch_next) && send_part() && batch_drawn;
+        return next_part();
+    }
+    if (!changed) {
+        return 0;
+    }
+    changed = false;
+    jui_snapshot_frame(&engine, &replay);
+    batch_drawn = paint();
+    return next_part();
 }
 
 uint32_t jui_web_outbox(void) {

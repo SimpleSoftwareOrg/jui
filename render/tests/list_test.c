@@ -39,14 +39,41 @@ static void box_without_border_uses_fill_as_edge(ctest_t *test) {
     CHECK_EQ_MEM(test, storage[0].edge, 4, storage[0].fill, 4);
 }
 
-static void full_list_refuses_and_counts(ctest_t *test) {
+static void full_list_counts_what_comes_after(ctest_t *test) {
     struct render_list list = fresh_list(1);
     struct render_area area = {0, 0, 640, 640};
     struct render_box_style style = {{0, 0, 0, 0}, 0, blue, grey};
     CHECK(test, render_list_box(&list, &area, &style));
-    CHECK(test, !render_list_box(&list, &area, &style));
+    CHECK(test, render_list_box(&list, &area, &style));
     CHECK_EQ_U64(test, list.refused, 1);
     CHECK_EQ_U64(test, list.count, 1);
+    CHECK_EQ_U64(test, list.total, 2);
+    CHECK_EQ_U64(test, render_list_after(&list), 1);
+}
+
+static void window_keeps_only_its_own_instances(ctest_t *test) {
+    struct render_list list = fresh_list(2);
+    render_list_window(&list, 1);
+    struct render_box_style style = {{0, 0, 0, 0}, 0, blue, grey};
+    for (int32_t index = 0; index < 4; index++) {
+        struct render_area area = {index * 64, 0, 64, 64};
+        CHECK(test, render_list_box(&list, &area, &style));
+    }
+    CHECK_EQ_U64(test, list.count, 2);
+    CHECK_EQ_U64(test, list.total, 4);
+    CHECK_EQ_U64(test, render_list_after(&list), 1);
+    CHECK(test, storage[0].rect[0] == 1.0f && storage[1].rect[0] == 2.0f);
+}
+
+static void window_past_the_end_stores_nothing(ctest_t *test) {
+    struct render_list list = fresh_list(2);
+    render_list_window(&list, 3);
+    struct render_area area = {0, 0, 64, 64};
+    struct render_box_style style = {{0, 0, 0, 0}, 0, blue, grey};
+    CHECK(test, render_list_box(&list, &area, &style));
+    CHECK_EQ_U64(test, list.count, 0);
+    CHECK_EQ_U64(test, list.total, 1);
+    CHECK_EQ_U64(test, render_list_after(&list), 0);
 }
 
 static void empty_area_adds_nothing(ctest_t *test) {
@@ -181,7 +208,9 @@ CTEST_SUITE("render_list",
             { "box_converts_subpixels_to_pixels", box_converts_subpixels_to_pixels },
             { "radii_clamp_to_half_the_shorter_side", radii_clamp_to_half_the_shorter_side },
             { "box_without_border_uses_fill_as_edge", box_without_border_uses_fill_as_edge },
-            { "full_list_refuses_and_counts", full_list_refuses_and_counts },
+            { "full_list_counts_what_comes_after", full_list_counts_what_comes_after },
+            { "window_keeps_only_its_own_instances", window_keeps_only_its_own_instances },
+            { "window_past_the_end_stores_nothing", window_past_the_end_stores_nothing },
             { "empty_area_adds_nothing", empty_area_adds_nothing },
             { "clip_applies_until_reset", clip_applies_until_reset },
             { "shift_moves_quads_but_not_the_clip", shift_moves_quads_but_not_the_clip },

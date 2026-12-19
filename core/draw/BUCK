@@ -19,6 +19,9 @@ c_library(
     name = "cpu",
     srcs = ["src/cpu.c"],
     headers = ["cpu.h"],
-    exported_deps = [":draw"],
+    exported_deps = [
+        ":draw",
+        "//render/raster:raster",
+    ],
     visibility = ["PUBLIC"],
 )

@@ -31,6 +31,7 @@ bool host_atlas_tile(const uint8_t *texels, uint32_t position, uint32_t size);
 bool host_atlas_image(const char *url, uint32_t length, uint32_t position, uint32_t size);
 bool host_viewport(const float *size_and_inverse);
 bool host_draw(const void *instances, uint32_t count, uint32_t clear);
+bool host_draw_part(const void *instances, uint32_t count, uint32_t clear, uint32_t place);
 bool host_ime_area(int32_t left, int32_t top, int32_t width, int32_t height);
 bool host_selection(const char *text, uint32_t length);
 bool host_cursor(uint32_t code);

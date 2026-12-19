@@ -13,6 +13,7 @@ struct raster_rows {
 };
 
 void raster_rows(const struct render_list *list, const struct render_atlas *atlas, struct raster_rows *rows);
+void raster_over(const struct render_list *list, const struct render_atlas *atlas, struct raster_rows *rows);
 uint64_t raster_frame_digest(const struct render_list *list, const struct render_atlas *atlas);
 
 #endif

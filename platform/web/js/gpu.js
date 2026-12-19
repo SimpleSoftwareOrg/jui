@@ -88,23 +88,29 @@ function bindGroupOf(gpu) {
   return gpu.bindGroup;
 }
 
-function upload(gpu, instances) {
-  const size = Math.max(instances.byteLength, instanceStride);
+function reserve(gpu, count) {
+  const size = Math.max(count, 1) * instanceStride;
   if (!gpu.instances || gpu.instances.size < size) {
+    if (gpu.instances) gpu.instances.destroy();
     gpu.instances = gpu.device.createBuffer({ size, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
   }
-  gpu.device.queue.writeBuffer(gpu.instances, 0, instances);
 }
 
 export function writeViewport(gpu, bytes) {
   gpu.device.queue.writeBuffer(gpu.viewport, 0, bytes);
 }
 
-export function draw(gpu, instances, count, clear) {
-  upload(gpu, instances);
-  gpu.count = count;
+const placeShift = 16;
+const placeMask = 0xffff;
+
+export function draw(gpu, instances, count, clear, place = 0) {
+  const first = place & placeMask;
+  const total = Math.max(place >>> placeShift, first + count);
+  if (first === 0) reserve(gpu, total);
+  gpu.device.queue.writeBuffer(gpu.instances, first * instanceStride, instances);
+  gpu.count = first + count;
   gpu.clear = clear;
-  encode(gpu);
+  if (gpu.count >= total) encode(gpu);
 }
 
 export function encode(gpu, afterPass) {

@@ -24,6 +24,16 @@ static void draw_carries_count_and_clear_colour(ctest_t *test) {
     CHECK_EQ_U64(test, rows[3], 0xff00ff00u);
 }
 
+static void a_draw_part_carries_its_place_in_the_frame(ctest_t *test) {
+    host_commands_clear();
+    static const uint8_t instances[8] = {0};
+    CHECK(test, host_draw_part(instances, 2, 7, 256u | 300u << host_half_bits));
+    const uint32_t *rows = host_commands();
+    CHECK_EQ_U64(test, rows[0], host_op_draw);
+    CHECK_EQ_U64(test, rows[2], 2);
+    CHECK_EQ_U64(test, rows[4], 256u | 300u << host_half_bits);
+}
+
 static void an_accessibility_update_carries_its_address_and_length(ctest_t *test) {
     host_commands_clear();
     static const uint8_t update[16] = {0};
@@ -77,6 +87,7 @@ CTEST_SUITE("web_host",
             { "an_atlas_tile_packs_its_place_and_size", an_atlas_tile_packs_its_place_and_size },
             { "commands_are_fixed_rows_in_order", commands_are_fixed_rows_in_order },
             { "draw_carries_count_and_clear_colour", draw_carries_count_and_clear_colour },
+            { "a_draw_part_carries_its_place_in_the_frame", a_draw_part_carries_its_place_in_the_frame },
             { "an_accessibility_update_carries_its_address_and_length", an_accessibility_update_carries_its_address_and_length },
             { "a_catalog_request_carries_its_identifier", a_catalog_request_carries_its_identifier },
             { "a_full_buffer_refuses_and_clears", a_full_buffer_refuses_and_clears },

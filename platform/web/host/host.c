@@ -43,7 +43,11 @@ bool host_viewport(const float *size_and_inverse) {
 }
 
 bool host_draw(const void *instances, uint32_t count, uint32_t clear) {
-    return push(host_op_draw, address(instances), count, clear, 0);
+    return host_draw_part(instances, count, clear, 0);
+}
+
+bool host_draw_part(const void *instances, uint32_t count, uint32_t clear, uint32_t place) {
+    return push(host_op_draw, address(instances), count, clear, place);
 }
 
 bool host_ime_area(int32_t left, int32_t top, int32_t width, int32_t height) {

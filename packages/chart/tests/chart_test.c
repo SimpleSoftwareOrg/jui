@@ -34,7 +34,7 @@ typedef struct {
 static JuiEngine engine;
 static JuiDrawing drawing;
 static bool opened;
-static uint8_t strip[(size_t)raster_strip_rows * view_width * raster_pixel_bytes];
+static uint8_t frame[(size_t)view_height * view_width * raster_pixel_bytes];
 static const char chart_id[] = "io.github.simplesoftwareorg.jui.chart.v1";
 
 static void numbers(const char *path, const int32_t *values, uint32_t count) {
@@ -207,7 +207,7 @@ static FILE *open_picture(const char *name, const char *theme) {
 
 static void write_rows(FILE *file, uint32_t count) {
     for (uint32_t pixel = 0; file != NULL && pixel < count * view_width; pixel++) {
-        fwrite(strip + (size_t)pixel * raster_pixel_bytes, 1, 3, file);
+        fwrite(frame + (size_t)pixel * raster_pixel_bytes, 1, 3, file);
     }
 }
 
@@ -216,16 +216,13 @@ static uint64_t picture(const char *name, const char *theme) {
     if (!opened || !jui_draw_cpu_settle(&drawing, &engine)) {
         return 0;
     }
-    uint64_t hash = 14695981039346656037u;
-    FILE *file = open_picture(name, theme);
-    struct render_atlas view = jui_draw_cpu_view();
-    for (uint32_t first = 0; first < view_height; first += raster_strip_rows) {
-        uint32_t count = view_height - first < raster_strip_rows ? view_height - first : raster_strip_rows;
-        struct raster_rows rows = {strip, view_width, first, count};
-        raster_rows(&drawing.list, &view, &rows);
-        hash = mix(hash, strip, (size_t)count * view_width * raster_pixel_bytes);
-        write_rows(file, count);
+    struct raster_rows rows = {frame, view_width, 0, view_height};
+    if (!jui_draw_cpu_raster(&drawing, &engine, &rows)) {
+        return 0;
     }
+    FILE *file = open_picture(name, theme);
+    uint64_t hash = mix(14695981039346656037u, frame, sizeof frame);
+    write_rows(file, view_height);
     if (file != NULL) {
         fclose(file);
     }

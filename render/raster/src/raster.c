@@ -58,14 +58,18 @@ static void raster_instance(const struct render_instance *instance, const struct
     }
 }
 
+void raster_over(const struct render_list *list, const struct render_atlas *atlas, struct raster_rows *rows) {
+    for (uint32_t index = 0; index < list->count; index++) {
+        raster_instance(&list->items[index], atlas, rows);
+    }
+}
+
 void raster_rows(const struct render_list *list, const struct render_atlas *atlas, struct raster_rows *rows) {
     size_t bytes = (size_t)rows->width * rows->count * raster_pixel_bytes;
     for (size_t index = 0; index < bytes; index++) {
         rows->pixels[index] = 0;
     }
-    for (uint32_t index = 0; index < list->count; index++) {
-        raster_instance(&list->items[index], atlas, rows);
-    }
+    raster_over(list, atlas, rows);
 }
 
 uint64_t raster_frame_digest(const struct render_list *list, const struct render_atlas *atlas) {
