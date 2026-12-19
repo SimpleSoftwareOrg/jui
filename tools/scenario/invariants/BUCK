@@ -9,6 +9,7 @@ c_library(
         "src/gesture.c",
         "src/invariants.c",
         "src/names.c",
+        "src/press.c",
         "src/reach.c",
         "src/reachable.c",
         "src/states.c",

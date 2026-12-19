@@ -45,5 +45,6 @@ void rule_timeline(const Pass *pass);
 void timeline_states(const Pass *pass);
 void timeline_scopes(const Pass *pass);
 void timeline_note(InvariantTimeline *timeline, JuiBytes record);
+void rule_press(const Pass *pass);
 
 #endif

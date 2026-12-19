@@ -32,6 +32,7 @@ const details = {
   settles: (detail) => `still animating ${detail} s after the last input`,
   focus_return: () => 'an overlay closed with focus inside it, and focus did not return to its opener',
   target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
+  press_feedback: (detail) => `pressed ${roles[detail] ?? detail} shows no pressed look or feedback`,
 };
 
 export const invariantRules = Object.keys(details);

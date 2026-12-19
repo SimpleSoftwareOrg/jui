@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 1750812070
+    sdk_abi_hash = 248422867
 };
 
 typedef uint32_t SdkNode;
@@ -100,7 +100,9 @@ enum {
     sdk_token_scrollbar_size = 50,
     sdk_token_scrollbar_hover_size = 51,
     sdk_token_color_scrollbar_track = 52,
-    sdk_token_count = 53,
+    sdk_token_press_effect = 53,
+    sdk_token_press_opacity = 54,
+    sdk_token_count = 55,
     sdk_role_none = 0,
     sdk_role_text = 1,
     sdk_role_button = 2,
@@ -304,6 +306,7 @@ void sdk_focus_scope(SdkNode node, uint32_t trap);
 SdkNode sdk_parent(SdkNode node);
 uint32_t sdk_now_ms(void);
 void sdk_wake_after(SdkNode node, uint32_t delay);
+void sdk_feedback(SdkNode node, SdkPoint point, SdkSize size, uint32_t ink);
 void sdk_a11y_description(SdkNode node, uint32_t slot);
 enum {
     sdk_path_unit = 4,
