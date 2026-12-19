@@ -17,5 +17,5 @@ static const char protocol_catalog_edit_strings[] =
     "HistoryButton" "\000"
     "";
 const ProtocolCatalog protocol_catalog_edit = {"io.github.simplesoftwareorg.jui.edit.v1", "1.0", protocol_catalog_edit_strings,
-    protocol_catalog_edit_names, protocol_catalog_edit_types, protocol_catalog_edit_properties, protocol_catalog_edit_functions, 1, 2, 0,
+    protocol_catalog_edit_names, protocol_catalog_edit_types, protocol_catalog_edit_properties, protocol_catalog_edit_functions, 1, 2, 4,
     protocol_catalog_edit_locations, 0x8a70c29d09153bbeu, NULL};

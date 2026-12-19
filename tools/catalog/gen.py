@@ -8,7 +8,8 @@ each component's properties (name, value kind, enum values, required, slot: the 
 whether its schema is closed and checkable, its allowedParents and allowedChildren, its Child-typed locations (property-relative
 pointer patterns, `*` for an array index), and each function's arguments, return kind and callers. LAYOUT, for a JUI package
 catalog, is the output of `tools/packages/catalog.sh json SCHEMA` (docs/packages.md): a component property's slot is then the
-layout's slot, `weight` 7, any other property (the Child-typed ones) none, 255.
+layout's slot, `weight` 7, any other property (the Child-typed ones) none, 255, and the catalog's flags carry
+catalog_package_layout (the protocol then sends a listed enumeration value as its index plus one, a number).
 The catalog lane may regenerate the protocol's package tables (protocol/catalogs/<name>.c, the known.c listing) with this
 command in the pull request that edits a schema: python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json
 protocol/catalogs/<name>.c <name> <(tools/packages/catalog.sh json catalogs/<name>/catalog.json). This generator stays the protocol
@@ -48,7 +49,7 @@ CALLERS = {"rendererOnly": 1, "agentOnly": 2, "rendererOrAgent": 3}
 PROPERTY_REQUIRED = 1
 TYPE_DECLARED, TYPE_CLOSED, TYPE_CHECKABLE = 1, 2, 4
 FUNCTION_CLOSED = 4
-OPEN_COMPONENTS, OPEN_FUNCTIONS = 1, 2
+OPEN_COMPONENTS, OPEN_FUNCTIONS, PACKAGE_LAYOUT = 1, 2, 4
 WRAP = 150
 REFERENCE_KINDS = ("component_id", "component_list", "child_list")
 LOCATION_DEPTH = 8
@@ -283,7 +284,7 @@ def catalog_tables(document, catalog_id=None, version=None, digest=0, layout=Non
     else:
         types = [component_entry(name, schema, document, slots) for name, schema in (components or {}).items()]
     calls = [function_entry(name, schema, document) for name, schema in (functions or {}).items()] if isinstance(functions, dict) else []
-    flags = (OPEN_COMPONENTS if components is None else 0) | (OPEN_FUNCTIONS if functions is None else 0)
+    flags = (OPEN_COMPONENTS if components is None else 0) | (OPEN_FUNCTIONS if functions is None else 0) | (PACKAGE_LAYOUT if layout else 0)
     return {"id": catalog_id or document.get("catalogId"), "version": normalize_version(version or document.get("protocolVersion") or "1.0"),
             "types": types, "functions": calls, "flags": flags, "hash": digest}
 

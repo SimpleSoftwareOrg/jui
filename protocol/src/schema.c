@@ -134,6 +134,31 @@ static void store_key(Protocol *protocol, uint32_t place, uint32_t index) {
     memcpy(outbox_bytes(&protocol->outbox) + place + offset, &index, sizeof index);
 }
 
+static bool numbered(const Protocol *protocol, uint32_t place, const SchemaScope *scope, const CatalogProperty *property) {
+    bool listed = property->kind == catalog_kind_enum || property->kind == catalog_kind_dynamic_enum;
+    bool package = (scope->catalog->flags & catalog_package_layout) != 0;
+    return package && listed && outbox_record_kind(&protocol->outbox, place) == records_kind_property;
+}
+
+static void number_enum(Protocol *protocol, uint32_t place, const SchemaScope *scope, const CatalogProperty *property) {
+    if (!numbered(protocol, place, scope, property)) {
+        return;
+    }
+    uint8_t *bytes = outbox_bytes(&protocol->outbox) + place;
+    RecordsProperty record;
+    memcpy(&record, bytes, sizeof record);
+    ProtocolText literal = {bytes + record.text.offset, record.text.length};
+    bool named = record.value == records_value_string;
+    uint32_t index = named ? catalog_listed_at(scope->catalog, property->first, property->count, &literal) : RECORDS_NONE;
+    if (index == RECORDS_NONE) {
+        return;
+    }
+    record.value = records_value_number;
+    record.number = index + 1;
+    record.text = (RecordsSpan){0, 0};
+    memcpy(bytes, &record, sizeof record);
+}
+
 static void check_envelope(const ProtocolText *key, const CatalogType *entry, SchemaFindings *findings) {
     if (text_is(key, "@checks") && (entry->flags & catalog_type_checkable) == 0) {
         note(findings, "Component type is not checkable", key);
@@ -152,9 +177,12 @@ static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *
     }
     store_key(protocol, place, catalog_slot(scope->catalog, scope->entry->first, index));
     uint32_t shape = record_shape(protocol, place, &literal);
-    if (!kind_takes(scope->catalog, &scope->catalog->properties[scope->entry->first + index], shape, &literal)) {
+    const CatalogProperty *property = &scope->catalog->properties[scope->entry->first + index];
+    if (!kind_takes(scope->catalog, property, shape, &literal)) {
         note(findings, "Property value does not match its schema", &key);
+        return;
     }
+    number_enum(protocol, place, scope, property);
 }
 
 static void check_entry(Protocol *protocol, uint32_t place, const SchemaScope *scope, SchemaFindings *findings) {

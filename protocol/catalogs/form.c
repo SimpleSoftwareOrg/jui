@@ -70,5 +70,5 @@ static const char protocol_catalog_form_strings[] =
     "FormItem" "\000"
     "";
 const ProtocolCatalog protocol_catalog_form = {"io.github.simplesoftwareorg.jui.form.v1", "1.0", protocol_catalog_form_strings,
-    protocol_catalog_form_names, protocol_catalog_form_types, protocol_catalog_form_properties, NULL, 8, 0, 0, protocol_catalog_form_locations,
+    protocol_catalog_form_names, protocol_catalog_form_types, protocol_catalog_form_properties, NULL, 8, 0, 4, protocol_catalog_form_locations,
     0x231140194bea407du, NULL};
