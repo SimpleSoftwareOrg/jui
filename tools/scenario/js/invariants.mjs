@@ -4,10 +4,10 @@ import { encodePng, readPpm } from './png.mjs';
 
 const tapBase = 2147483647;
 const none = 4294967295;
-const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 'textbox', 'list', 'listitem', 'separator', 'status', 'alert',
+export const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 'textbox', 'list', 'listitem', 'separator', 'status', 'alert',
   'dialog', 'tablist', 'tab', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar', 'tooltip',
   'date_time'];
-const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
+export const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
   'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline'];
 const oneLine = ['', 'text takes more than one line or leaves the field', 'caret outside the field', 'caret outside the clip',
   'caret outside the viewport', 'IME caret differs from the drawn caret'];
