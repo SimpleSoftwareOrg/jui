@@ -32,6 +32,7 @@ public final class JuiInput extends View {
 
     private static final int MASKED = 1;
     private static final int LOCKED = 6;
+    private static final int NUMBER = 8;
     private static final int NONE = -1;
     private static final int HEADER = 32;
     private static final int PASTE_BYTES = 4096;
@@ -239,6 +240,9 @@ public final class JuiInput extends View {
         }
         if ((flags & MASKED) != 0) {
             return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        }
+        if ((flags & NUMBER) != 0) {
+            return InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
         }
         return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
     }

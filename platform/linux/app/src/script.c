@@ -83,7 +83,7 @@ static void fail(const struct app_state *app, const char *why) {
     fprintf(stderr, "script: line %u: %s %s: %s\n", script.line, script.command, script.argument, why);
     for (uint32_t i = 0; i < app->access.count; i++) {
         const AccessNode *node = &app->access.nodes[i];
-        fprintf(stderr, "script:   node %u role %u at %d,%d %dx%d name \"%s\" value \"%s\"\n", node->identity, node->role, node->left, node->top, node->width,
+        fprintf(stderr, "script:   node %u role %u flags %x at %d,%d %dx%d name \"%s\" value \"%s\"\n", node->identity, node->role, node->flags, node->left, node->top, node->width,
                 node->height, access_name(&app->access, node), access_value(&app->access, node));
     }
     script.failed = true;

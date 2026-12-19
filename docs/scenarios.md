@@ -308,7 +308,7 @@ The flow for a bug report with a session attached:
 
 Tests: `self_test.sh` converts the till scenario's own ring and runs the result, then flips one frame digest and expects a replay gap at that
 frame. The live web test (`platform/web/tests/scenario_live.mjs`) saves each live scenario's ring from headless Chrome as a session (touch and
-mouse input, real times) and requires the same digests natively. It skips the scenarios whose packages load while the page draws (#336) and
+mouse input, real times) and requires the same digests natively. It skips the scenarios whose packages load while the page draws (#449: the converter and ring_check bind them at the first frame) and
 those whose `cadence.every` variant is opted out, since a session draws a frame after every record and meets the same bug.
 
 ## Browser rings under the native invariants

@@ -57,6 +57,10 @@ static bool step(const JuiReplayEntry *entry, ReplayVerdict *verdict) {
         (void)driver_records(entry->bytes.bytes, entry->bytes.length);
     } else if (entry->kind == jui_replay_message && entry->bytes.length >= sizeof(JuiReplayMessage)) {
         apply_message(entry);
+    } else if (entry->kind == jui_replay_package && entry->bytes.length >= sizeof(JuiReplayPackages)) {
+        JuiReplayPackages packages;
+        memcpy(&packages, entry->bytes.bytes, sizeof packages);
+        driver_bind(packages.bound);
     } else if (entry->kind == jui_replay_frame && entry->bytes.length >= sizeof(JuiReplayFrame)) {
         return same_frame(entry, verdict);
     }
@@ -74,7 +78,9 @@ static bool restore(JuiBytes log, uint32_t *offset) {
     while (applied && entry.kind == jui_replay_snapshot) {
         applied = driver_snapshot(&entry) && jui_replay_next(log, offset, &entry);
     }
-    return applied && driver_snapshot(&entry);
+    applied = applied && driver_snapshot(&entry);
+    driver_bind(chosen.state.packages);
+    return applied;
 }
 
 static uint32_t opening(JuiBytes log, const JuiReplayHeader *header, uint32_t *offset) {
@@ -88,6 +94,7 @@ static uint32_t opening(JuiBytes log, const JuiReplayHeader *header, uint32_t *o
     if (!driver_start(chosen.list, chosen.theme)) {
         return replay_unreadable;
     }
+    driver_bind(0);
     return header->dropped > 0 && !restore(log, offset) ? (uint32_t)replay_no_snapshot : (uint32_t)replay_same;
 }
 

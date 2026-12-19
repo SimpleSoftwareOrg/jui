@@ -95,3 +95,13 @@ PackagesVerdict packages_settle(JuiEngine *engine, const PackagesList *list, Rec
     }
     return refuse(errors, *name) ? packages_refused : packages_unsent;
 }
+
+uint32_t packages_bind(JuiEngine *engine, const PackagesList *list, uint32_t mask) {
+    uint32_t count = 0;
+    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
+        JuiBytes name = {engine->catalog_name[slot], engine->catalog_name_length[slot]};
+        bool wanted = (mask >> slot & 1u) != 0 && engine->packages[slot] == NULL;
+        count += wanted && bound(engine, packages_find(list, name)) ? 1u : 0u;
+    }
+    return count;
+}

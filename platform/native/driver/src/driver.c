@@ -35,6 +35,7 @@ struct driver_state {
     bool errors_out;
     bool editing;
     bool tapped;
+    bool replaying;
     _Alignas(records_align) uint8_t error_bytes[driver_error_bytes];
     _Alignas(records_align) uint8_t key_bytes[driver_key_bytes];
     struct render_instance storage[driver_part_capacity];
@@ -56,6 +57,7 @@ bool driver_start(const PackagesList *list, DriverTheme theme) {
     driver.errors_out = false;
     driver.editing = false;
     driver.tapped = false;
+    driver.replaying = false;
     return jui_host_theme(theme.theme, theme.mode, theme.density);
 }
 
@@ -154,6 +156,7 @@ uint32_t driver_records(const uint8_t *bytes, uint32_t length) {
 
 static void settle(void) {
     JuiBytes name = {0, 0};
+    uint32_t before = driver.report.registered;
     for (PackagesVerdict verdict = packages_settle(&driver.engine, driver.packages, &driver.errors, &name); verdict != packages_idle;
          verdict = packages_settle(&driver.engine, driver.packages, &driver.errors, &name)) {
         uint32_t kept = name.length < driver_name_bytes ? name.length : driver_name_bytes - 1u;
@@ -162,10 +165,15 @@ static void settle(void) {
         driver.report.registered += verdict == packages_registered ? 1u : 0u;
         driver.report.unlinked += verdict == packages_registered ? 0u : 1u;
     }
+    if (driver.report.registered != before) {
+        (void)jui_snapshot_note_packages(&driver.engine, &driver.replay);
+    }
 }
 
 void driver_frame(void) {
-    settle();
+    if (!driver.replaying) {
+        settle();
+    }
     jui_snapshot_frame(&driver.engine, &driver.replay);
     driver.frames++;
 }
@@ -178,6 +186,13 @@ void driver_font_noted(uint32_t file, const uint8_t *bytes, uint32_t size) {
 
 const JuiReplay *driver_replay(void) {
     return &driver.replay;
+}
+
+void driver_bind(uint32_t mask) {
+    driver.replaying = true;
+    if (packages_bind(&driver.engine, driver.packages, mask) > 0) {
+        (void)jui_snapshot_note_packages(&driver.engine, &driver.replay);
+    }
 }
 
 bool driver_snapshot(const JuiReplayEntry *entry) {

@@ -86,10 +86,12 @@ async function live() {
   controlClock();
   const jui = await open(plan, base);
   await hold(jui, null);
+  if (plan.late) await jui.debug({ command: 'packages', hold: true });
   let streams = 0;
   return {
     hold: (elapsed) => hold(jui, elapsed),
     frame: async () => (await jui.debug({ command: 'frame' })).framed,
+    packages: async () => (await jui.debug({ command: 'packages', hold: false })).loaded,
     messages: async (name) => {
       const tag = `group-${++streams}`;
       jui.protocol.postMessage({ type: 'stream', url: new URL(name, base).href, tag });
