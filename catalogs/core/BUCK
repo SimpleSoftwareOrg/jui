@@ -112,6 +112,12 @@ window_module(
         "sdk_scratch_put",
         "sdk_row_key",
         "sdk_row_field",
+        "sdk_list_has",
+        "sdk_list_flip",
+        "sdk_list_pick",
+        "sdk_visible_range",
+        "sdk_modifiers",
+        "sdk_escape_target",
     ],
     visibility = ["PUBLIC"],
 )

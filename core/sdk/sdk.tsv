@@ -363,3 +363,14 @@ fn	void	sdk_scratch_clear	void
 fn	uint32_t	sdk_scratch_put	uint32_t byte
 fn	void	sdk_row_key	SdkNode key_node, uint32_t key_slot
 fn	uint32_t	sdk_row_field	SdkNode node, uint32_t slot, uint32_t row
+fn	uint32_t	sdk_list_has	SdkNode item, SdkNode owner, uint32_t target, uint32_t source
+fn	void	sdk_list_flip	SdkNode item, SdkNode owner, uint32_t target, uint32_t source
+fn	void	sdk_list_pick	SdkNode item, SdkNode owner, uint32_t target, uint32_t source
+fn	void	sdk_visible_range	SdkNode node, uint32_t slot, uint32_t first, uint32_t count
+enum	sdk_modifier	shift	1
+enum	sdk_modifier	control	2
+enum	sdk_modifier	alt	4
+enum	sdk_modifier	meta	8
+enum	sdk_modifier	primary	16
+fn	uint32_t	sdk_modifiers	void
+fn	void	sdk_escape_target	SdkNode node
