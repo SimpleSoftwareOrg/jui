@@ -1,4 +1,4 @@
-{"scenario": {"title": "Interaction states, form (#128): Select, AutoComplete and MoneyInput fields at rest, hovered and pressed (held), then each focus stop from the keyboard", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Interaction states, form (#128): Select, AutoComplete and MoneyInput fields at rest, hovered and pressed (held), then each focus stop from the keyboard", "matrix": ["ant-light-comfortable"], "known": ["accessible_name:amount#294"]}}
 {"viewport": [400, 760]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drink": [], "open": false, "guest": "", "range": false, "start": "2026-12-24", "end": "2026-12-27", "day": "2026-12-19", "amount": 0}}}

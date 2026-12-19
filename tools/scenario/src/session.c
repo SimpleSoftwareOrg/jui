@@ -13,6 +13,7 @@ enum {
 };
 
 static JuiEngine engine;
+static Invariants checks;
 static JuiEngine twin;
 static JuiReplay replay;
 static uint8_t log_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
@@ -36,31 +37,28 @@ void session_start(const Theme *theme) {
     jui_engine_init(&engine);
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     scenario_fonts_note(&replay, theme->theme);
+    invariants_start(&checks, 0);
     unrecorded = 0;
 }
 
+void session_options(uint32_t options) {
+    checks.options = options;
+}
+
 JuiApplyStatus session_apply(JuiBytes record) {
+    invariants_note(&checks, record);
     unrecorded += jui_replay_note_record(&replay, record) ? 0 : 1;
     unsettled = true;
     return jui_engine_apply(&engine, record);
 }
 
-static uint32_t broken;
-
 void session_frame(void) {
     packages_load(&engine);
     jui_snapshot_frame(&engine, &replay);
     unsettled = false;
-    uint32_t now = invariants_broken(&engine);
-    if (now != 0 && broken == 0) {
-        int told = fprintf(stderr, "invariant broken in the frame after input record %u: %s\n", engine.input_cause, invariants_name(now));
-        (void)told;
+    if (invariants_frame(&checks, &engine) > 0) {
+        runner_found(&checks, &engine);
     }
-    broken |= now;
-}
-
-bool session_sound(void) {
-    return broken == 0;
 }
 
 void session_settle(void) {

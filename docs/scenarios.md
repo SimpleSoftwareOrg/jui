@@ -13,7 +13,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
@@ -69,11 +69,38 @@ A frame that hits a cap (`frame.refused`) always fails the check.
 
 ### Invariants on every frame
 
-The runner builds a frame before every pointer, key and text record (as a host draws between inputs) and at every check, and
-checks each frame against `tools/scenario/invariants` (a small library other harnesses can link): at most one component draws
-pressed, at most one draws focused, a single-selection list shows at most one selected item, and the text of a one-line editor
-(`sdk_text_one_line`) takes one line inside its field with the caret inside the field. The first broken frame is printed with the
-input record before it and fails the scenario.
+*Epic #265 · tickets #264, #267*
+
+The runner builds a frame before every pointer, key and text record (as a host draws between inputs) and at every check, and checks
+each frame against `tools/scenario/invariants` (a small library other harnesses can link, never shipped). Instances are keyed by
+(component, template item), since node ids are not stable across frames.
+
+| Rule | Assertion on every frame |
+|---|---|
+| `pressed_exclusive` | at most one instance (component, item) draws a rect with the pressed variant |
+| `focused_exclusive` | at most one instance draws the focused variant, and at most one a11y node is focused (focus derived as `core/a11y` does: the node is a target and its row and item are the focus) |
+| `single_select` | a single-selection list has at most one item with `sdk_a11y_selected`; at most one selected `tab` per `tablist`; at most one checked `radio` per parent |
+| `one_line` | the text of a one-line editor (`sdk_text_one_line`) takes one line inside its field; its caret lies inside the field, inside the field's clip, and (while the field is on screen) inside the viewport; the IME caret of `jui_frame_edit_state` equals the drawn caret with the scroll's sub-row rest taken off |
+| `paint_semantics` | a `listitem` with `sdk_a11y_has_selected` is `selected` exactly when a `sdk_box_selection` rect of its own covers it |
+| `focus_visible_after_move` | after a focus-moving input (Tab, Shift+Tab, arrows, Home, End, PageUp, PageDown, an a11y `focus` action) that changed the focus, the focused node is not hidden and meets the viewport and every enclosing scroll container. Not checked after wheel or drag scrolls, which may leave focus off screen |
+| `hover_exclusive` | per component, at most one template item draws the hover variant; in a touch run (`"device": "phone"` or `"pointer": "touch"`) nothing draws hover |
+| `accessible_name` | every visible `button`, `checkbox`, `textbox`, `link`, `tab`, `menuitem`, `radio`, `switch`, `slider` and `image` has a name: its own text, a description (`@accessibility`), or for the name-from-content roles of the web mirror (`button`, `tab`, `menuitem`, `link`) the text of a descendant a11y node |
+
+The runner writes each first occurrence of a (rule, component, item) to `invariants.txt` beside the checks, with the frame, the input
+record before it and a rule detail, and the CPU raster of that frame as `invariant-<frame>.png` (at most 16 per run). A failure names
+the scenario, the theme, the frame, the scenario line of the input before it, the rule and the instance:
+
+```
+FAIL tools/scenario/tests/invariants/unnamed_button.jsonl (1 checks)
+  unnamed_button [ant-light-comfortable] frame 1 (after line 5): accessible_name: close: button without an accessible name; see .../invariant-1.png
+```
+
+**Known violations.** The scenario line may list violations that have an open issue: `"known": ["accessible_name#292"]` excuses the
+rule in that scenario, `"known": ["accessible_name:amount#294"]` only for one component. A listed violation passes, an unlisted one
+fails, and a listed one that occurs in none of the scenario's theme entries fails with `fixed: remove accessible_name#292 from known`, so
+the list cannot go stale. `tools/scenario/tests/self_test.sh` runs the cases in `tools/scenario/tests/invariants`;
+`//tools/scenario/invariants:invariants_test` covers the rules no component can break on purpose (two radios checked, a selected item
+without its box).
 
 ## Goldens
 

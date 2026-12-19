@@ -7,11 +7,13 @@
 
 #include "core/draw/draw.h"
 #include "core/engine/engine.h"
+#include "tools/scenario/invariants/invariants.h"
 
 enum {
     step_records = 1,
     step_check = 2,
     step_tap = 3,
+    step_options = 4,
     check_raster = 1,
     step_header_bytes = 8,
     step_align = 8,
@@ -49,9 +51,12 @@ typedef struct {
 bool session_theme(const Theme *theme);
 void session_start(const Theme *theme);
 JuiApplyStatus session_apply(JuiBytes record);
+void session_options(uint32_t options);
 void session_frame(void);
 void session_settle(void);
-bool session_sound(void);
+bool runner_found_open(const char *directory);
+void runner_found(const Invariants *checks, const JuiEngine *engine);
+bool runner_found_close(void);
 bool session_verify(JuiBytes steps, const char *directory);
 bool runner_hex(FILE *file, const uint8_t *bytes, uint32_t length);
 

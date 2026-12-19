@@ -98,6 +98,10 @@ static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
     if (payload.length < step_header_bytes) {
         return false;
     }
+    if (tag == step_options) {
+        session_options(read_word(payload.bytes));
+        return true;
+    }
     if (tag == step_tap) {
         return runner_tap(read_word(payload.bytes), read_word(payload.bytes + sizeof(uint32_t)));
     }
@@ -143,8 +147,8 @@ int main(int count, char **arguments) {
     Theme theme = {number_of(arguments[argument_theme]), number_of(arguments[argument_mode]), number_of(arguments[argument_density])};
     bool themed = runner_fonts() && session_theme(&theme);
     session_start(&theme);
-    bool done = length > 0 && themed && run_steps(arguments[argument_out], length);
+    bool done = length > 0 && themed && runner_found_open(arguments[argument_out]) && run_steps(arguments[argument_out], length);
     JuiBytes recorded = {steps, length};
-    done = done && session_verify(recorded, arguments[argument_out]) && session_sound();
+    done = runner_found_close() && done && session_verify(recorded, arguments[argument_out]);
     return done ? EXIT_SUCCESS : EXIT_FAILURE;
 }

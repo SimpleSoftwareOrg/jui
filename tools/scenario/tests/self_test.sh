@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # tools/scenario/tests/self_test.sh: a scenario that must fail does, and its report shows the first differing display-list record,
-# the expected, actual and diff images, and the expected and actual action. RUNNER as for run.sh.
+# the expected, actual and diff images, and the expected and actual action; the invariant cases (tests/invariants) fail with the frame, the
+# line, the rule and the instance, a violation listed in "known" passes and a listed one that no longer occurs fails. RUNNER as for run.sh.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="${OUT:-$root/buck-out/scenarios}/self_test"
@@ -30,5 +31,18 @@ for image in expected actual diff; do
 done
 grep -q 'actions: expected \[{"name":"refund"' "$work/report" || fail "no expected action"
 grep -q 'got \[{"name":"pay"' "$work/report" || fail "no actual action"
+cases="$root/tools/scenario/tests/invariants"
+code=0
+OUT="$work/invariants" "$root/tools/scenario/run.sh" "$cases"/*.jsonl > "$work/invariants.report" || code=$?
+report="$work/invariants.report"
+broken() { echo "self_test: $1" >&2; cat "$report" >&2; exit 1; }
+[ "$code" = 1 ] || broken "the invariant cases exited $code, not 1"
+grep -q '^ok   tools/scenario/tests/invariants/known_listed.jsonl' "$report" || broken "a listed known violation fails"
+grep -q 'unnamed_button \[ant-light-comfortable\] frame 1 (after line 5): accessible_name: close: button without an accessible name; see .*/invariant-1.png' \
+  "$report" || broken "an unlisted violation passes, or its report lacks the frame, line, rule, instance or image"
+[ -s "$work/invariants/invariants/unnamed_button/ant-light-comfortable/invariant-1.png" ] || broken "no image of the failing frame"
+grep -q 'known_stale: fixed: remove accessible_name:close#1 from known' "$report" || broken "a stale known entry passes"
+grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focus_visible_after_move: four: focused node is off the viewport' \
+  "$report" || broken "Tab onto a node off the viewport passes"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
 echo "self_test: ok"

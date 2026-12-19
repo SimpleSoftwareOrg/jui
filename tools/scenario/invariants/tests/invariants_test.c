@@ -1,0 +1,165 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "tools/scenario/invariants/invariants.h"
+
+enum {
+    root_node = 0,
+    first_node = 1,
+    second_node = 2,
+    third_node = 3,
+    node_count = 4,
+    side = 40,
+    view_side = 100,
+    far_down = 300,
+    focus_row = 7
+};
+
+static JuiEngine engine;
+static Invariants checks;
+
+static void fresh(uint32_t options) {
+    jui_engine_init(&engine);
+    invariants_start(&checks, options);
+    JuiFrame *frame = &engine.frame;
+    frame->nodes = node_count;
+    engine.viewport = sdk_size(view_side, view_side);
+    for (uint32_t node = 0; node < node_count; node++) {
+        frame->row[node] = jui_row_none;
+        frame->item[node] = jui_row_none;
+        frame->parent[node] = node == root_node ? jui_row_none : root_node;
+        frame->point[node] = sdk_point(0, node * side);
+        frame->size[node] = sdk_size(side, side);
+    }
+    frame->editor_node = jui_row_none;
+}
+
+static void entry(uint32_t node, uint32_t role, uint32_t flags) {
+    JuiA11y *added = &engine.frame.a11y[engine.frame.a11y_count++];
+    memset(added, 0, sizeof *added);
+    added->node = node;
+    added->role = role;
+    added->flags = flags;
+    added->text_length = 1;
+}
+
+static void rect(uint32_t node, uint32_t style) {
+    JuiDraw *draw = &engine.frame.draws[engine.frame.draw_count++];
+    memset(draw, 0, sizeof *draw);
+    draw->kind = jui_draw_rect;
+    draw->node = node;
+    draw->point = engine.frame.point[node];
+    draw->size = engine.frame.size[node];
+    draw->style = style;
+}
+
+static bool broke(uint32_t rule) {
+    uint32_t found = invariants_frame(&checks, &engine);
+    return found > 0 && checks.found[0].rule == rule;
+}
+
+static void two_radios_checked_in_one_group(ctest_t *test) {
+    fresh(0);
+    entry(first_node, sdk_role_radio, sdk_a11y_checked);
+    entry(second_node, sdk_role_radio, sdk_a11y_checked);
+    CHECK(test, broke(invariant_single_select));
+    fresh(0);
+    entry(first_node, sdk_role_radio, sdk_a11y_checked);
+    entry(second_node, sdk_role_radio, 0);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void two_tabs_selected_in_one_tablist(ctest_t *test) {
+    fresh(0);
+    engine.frame.parent[third_node] = first_node;
+    engine.frame.parent[second_node] = first_node;
+    entry(first_node, sdk_role_tablist, 0);
+    entry(second_node, sdk_role_tab, sdk_a11y_selected);
+    entry(third_node, sdk_role_tab, sdk_a11y_selected);
+    CHECK(test, broke(invariant_single_select));
+}
+
+static void selected_item_without_its_box(ctest_t *test) {
+    fresh(0);
+    entry(first_node, sdk_role_listitem, sdk_a11y_has_selected | sdk_a11y_selected);
+    CHECK(test, broke(invariant_paint_semantics));
+    CHECK_EQ_U64(test, checks.found[0].detail, 1);
+    fresh(0);
+    entry(first_node, sdk_role_listitem, sdk_a11y_has_selected | sdk_a11y_selected);
+    rect(first_node, sdk_box_selection);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    entry(first_node, sdk_role_listitem, sdk_a11y_has_selected);
+    rect(first_node, sdk_box_selection);
+    CHECK(test, broke(invariant_paint_semantics));
+}
+
+static void pressed_and_hover_are_exclusive(ctest_t *test) {
+    fresh(0);
+    engine.frame.row[first_node] = focus_row;
+    engine.frame.row[second_node] = focus_row;
+    engine.frame.item[second_node] = 1;
+    rect(first_node, sdk_box_button | sdk_variant_pressed << sdk_variant_shift);
+    rect(second_node, sdk_box_button | sdk_variant_pressed << sdk_variant_shift);
+    CHECK(test, broke(invariant_pressed_exclusive));
+    fresh(0);
+    rect(first_node, sdk_box_button | sdk_variant_hover << sdk_variant_shift);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(invariant_touch);
+    rect(first_node, sdk_box_button | sdk_variant_hover << sdk_variant_shift);
+    CHECK(test, broke(invariant_hover_exclusive));
+}
+
+static void tab_key(void) {
+    RecordsKey key;
+    memset(&key, 0, sizeof key);
+    key.header.length = sizeof key;
+    key.header.kind = records_kind_key;
+    key.phase = records_key_down;
+    key.code = records_key_named_base + records_named_tab;
+    JuiBytes bytes = {(const uint8_t *)&key, sizeof key};
+    invariants_note(&checks, bytes);
+}
+
+static void focus_moved_off_the_viewport(ctest_t *test) {
+    fresh(0);
+    engine.frame.row[second_node] = focus_row;
+    engine.frame.point[second_node] = sdk_point(0, far_down);
+    engine.frame.targets[engine.frame.target_count++].node = second_node;
+    entry(second_node, sdk_role_button, 0);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.focus.row = focus_row;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.focus.row = jui_row_none;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    tab_key();
+    engine.focus.row = focus_row;
+    CHECK(test, broke(invariant_focus_visible));
+}
+
+static void unnamed_controls(ctest_t *test) {
+    fresh(0);
+    entry(first_node, sdk_role_button, 0);
+    engine.frame.a11y[0].text_length = 0;
+    CHECK(test, broke(invariant_accessible_name));
+    fresh(0);
+    entry(first_node, sdk_role_button, 0);
+    engine.frame.a11y[0].text_length = 0;
+    engine.frame.parent[second_node] = first_node;
+    entry(second_node, sdk_role_text, 0);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    entry(first_node, sdk_role_checkbox, 0);
+    engine.frame.a11y[0].text_length = 0;
+    engine.frame.parent[second_node] = first_node;
+    entry(second_node, sdk_role_text, 0);
+    CHECK(test, broke(invariant_accessible_name));
+}
+
+CTEST_SUITE("invariants",
+            { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
+            { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
+            { "selected_item_without_its_box", selected_item_without_its_box },
+            { "pressed_and_hover_are_exclusive", pressed_and_hover_are_exclusive },
+            { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
+            { "unnamed_controls", unnamed_controls })

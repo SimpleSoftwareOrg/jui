@@ -3,7 +3,8 @@ import { Compiler, Interner } from './a2ui.mjs';
 import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits } from './keys.mjs';
 
-export const step = { records: 1, check: 2, tap: 3 };
+export const step = { records: 1, check: 2, tap: 3, options: 4 };
+const option = { touch: 1, phone: 2 };
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const rightButton = 2;
@@ -28,8 +29,14 @@ export function compileScenario(table, entries, createAgent = null) {
   let batch = [];
   let sequence = 1;
   let time = 0;
+  let current = 0;
+  const lines = [];
+  const taps = [];
   const interner = new Interner(table);
-  const record = (kind, values) => batch.push(encodeRecord(table, kind, values, sequence++));
+  const record = (kind, values) => {
+    lines[sequence] = current;
+    batch.push(encodeRecord(table, kind, values, sequence++));
+  };
   const flush = () => {
     if (batch.length === 0) return;
     steps.push({ tag: step.records, payload: concat(batch) });
@@ -40,7 +47,10 @@ export function compileScenario(table, entries, createAgent = null) {
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;
   let lastActions = [];
+  const options = checkOptions(header);
+  if (options) steps.push({ tag: step.options, payload: words([options, 0]) });
   for (const { line, value } of entries) {
+    current = line;
     try {
       if (value.version !== undefined) compiler.message(value);
       else if (value.agent !== undefined) {
@@ -55,13 +65,19 @@ export function compileScenario(table, entries, createAgent = null) {
       } else if (value.tap !== undefined) {
         flush();
         steps.push(tapStep(interner, value.tap));
+        taps.push(line);
       } else if (value.scenario === undefined) inputRecord(input, value);
     } catch (error) {
       throw new Error(`line ${line}: ${error.message}`);
     }
   }
   flush();
-  return { steps: encodeSteps(steps), checks, names: interner.names() };
+  return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps };
+}
+
+function checkOptions(header) {
+  const phone = header.device === 'phone';
+  return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0);
 }
 
 function inputRecord(input, entry) {

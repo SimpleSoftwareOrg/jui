@@ -28,21 +28,11 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_library(
-    name = "invariants",
-    srcs = ["invariants/invariants.c"],
-    headers = ["invariants/invariants.h"],
-    exported_deps = ["//core/engine:engine"],
-    deps = [
-        "//core/host:host",
-        "//core/host:text",
-    ],
-)
-
 c_binary(
     name = "runner",
     srcs = [
         "src/dump.c",
+        "src/found.c",
         "src/main.c",
         "src/raster.c",
         "src/packages.c",
@@ -52,7 +42,7 @@ c_binary(
     ],
     deps = [
         ":fonts",
-        ":invariants",
+        "//tools/scenario/invariants:invariants",
         "//core/draw:cpu",
         "//core/engine:engine",
         "//core/host:host",

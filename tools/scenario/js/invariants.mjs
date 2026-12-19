@@ -1,0 +1,85 @@
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { encodePng, readPpm } from './png.mjs';
+
+const tapBase = 2147483647;
+const none = 4294967295;
+const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 'textbox', 'list', 'listitem', 'separator', 'status', 'alert',
+  'dialog', 'tablist', 'tab', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar', 'tooltip',
+  'date_time'];
+const oneLine = ['', 'text takes more than one line or leaves the field', 'caret outside the field', 'caret outside the clip',
+  'caret outside the viewport', 'IME caret differs from the drawn caret'];
+const reach = ['', 'focused node is hidden', 'focused node is off the viewport', 'focused node is outside its scroll container'];
+
+const details = {
+  pressed_exclusive: (detail) => `${detail} instances draw pressed`,
+  focused_exclusive: (detail) => `${detail} instances draw or hold focus`,
+  hover_exclusive: (detail) => (detail > 1 ? `${detail} instances of one row draw hover` : 'draws hover in a touch run'),
+  single_select: (detail) => `${detail} items selected in a single-selection group`,
+  one_line: (detail) => oneLine[detail] ?? `detail ${detail}`,
+  paint_semantics: (detail) => (detail ? 'selected but drawn without the selection box' : 'drawn selected but not selected'),
+  focus_visible_after_move: (detail) => reach[detail] ?? `detail ${detail}`,
+  accessible_name: (detail) => `${roles[detail] ?? detail} without an accessible name`,
+};
+
+export const invariantRules = Object.keys(details);
+
+export function readFindings(out) {
+  const path = join(out, 'invariants.txt');
+  if (!existsSync(path)) return [];
+  return readFileSync(path, 'utf8').split('\n').filter((line) => line.startsWith('found ')).map((line) => {
+    const [, rule, slot, item, frame, cause, detail, image] = line.split(' ');
+    return { rule, slot: Number(slot), item: Number(item), frame: Number(frame), cause: Number(cause), detail: Number(detail), image: image === '1' };
+  });
+}
+
+export function savePictures(out) {
+  for (const name of readdirSync(out)) {
+    if (!/^invariant-\d+\.ppm$/.test(name)) continue;
+    writeFileSync(join(out, name.replace(/\.ppm$/, '.png')), encodePng(readPpm(readFileSync(join(out, name)))));
+  }
+}
+
+function parseKnown(entry) {
+  const match = /^([a-z_]+)(?::([^#]+))?#(\d+)$/.exec(entry);
+  if (!match || !details[match[1]]) throw new Error(`known: "${entry}" is not "rule#issue" or "rule:componentId#issue" with a rule of ${invariantRules.join(', ')}`);
+  return { entry, rule: match[1], component: match[2] ?? null, used: false };
+}
+
+export class KnownViolations {
+  constructor(header) {
+    this.entries = (header.known ?? []).map(parseKnown);
+  }
+
+  excuse(finding, componentId) {
+    const hit = this.entries.find((known) => known.rule === finding.rule && (known.component === null || known.component === componentId));
+    if (hit) hit.used = true;
+    return Boolean(hit);
+  }
+
+  stale() {
+    return this.entries.filter((known) => !known.used).map((known) => `fixed: remove ${known.entry} from known`);
+  }
+}
+
+function lineOf(compiled, cause) {
+  if (cause >= tapBase) return compiled.taps[Math.floor((cause - tapBase) / 2)];
+  return compiled.lines[cause];
+}
+
+function instance(compiled, finding) {
+  const id = compiled.names.components[finding.slot]?.componentId ?? (finding.slot === none ? '(no component)' : `slot ${finding.slot}`);
+  return { id, text: finding.item === none ? id : `${id} item ${finding.item}` };
+}
+
+export function invariantFailures({ compiled, known, out, label, findings }) {
+  const failures = [];
+  for (const finding of findings) {
+    const { id, text } = instance(compiled, finding);
+    if (known.excuse(finding, id)) continue;
+    const line = lineOf(compiled, finding.cause);
+    const picture = finding.image ? `; see ${join(out, `invariant-${finding.frame}.png`)}` : '';
+    failures.push(`${label} frame ${finding.frame}${line ? ` (after line ${line})` : ''}: ${finding.rule}: ${text}: ${details[finding.rule](finding.detail)}${picture}`);
+  }
+  return failures;
+}

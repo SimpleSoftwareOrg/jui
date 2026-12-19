@@ -1,0 +1,41 @@
+#ifndef JUI_TOOLS_SCENARIO_INVARIANTS_SRC_PASS_H
+#define JUI_TOOLS_SCENARIO_INVARIANTS_SRC_PASS_H
+
+#include "tools/scenario/invariants/invariants.h"
+
+enum {
+    pass_keys_cap = 16
+};
+
+typedef struct {
+    Invariants *checks;
+    JuiEngine *engine;
+    const JuiFrame *frame;
+} Pass;
+
+typedef struct {
+    uint32_t nodes[pass_keys_cap];
+    uint32_t count;
+} PassKeys;
+
+void pass_found(const Pass *pass, uint32_t rule, uint32_t node, uint32_t detail);
+bool pass_node(const JuiFrame *frame, uint32_t node);
+JuiRect pass_node_rect(const JuiFrame *frame, uint32_t node);
+JuiRect pass_shown(const JuiFrame *frame, uint32_t node, JuiRect rect);
+JuiRect pass_viewport(const JuiEngine *engine);
+bool pass_meets(JuiRect one, JuiRect two);
+bool pass_holds(JuiRect outer, JuiRect inner);
+bool pass_clip(const JuiFrame *frame, uint32_t node, JuiRect *clip);
+uint32_t pass_box(const JuiDraw *draw);
+uint32_t pass_variant(const JuiDraw *draw);
+bool pass_target(const JuiFrame *frame, uint32_t node);
+uint32_t pass_focused(const JuiEngine *engine);
+void pass_keep(PassKeys *keys, const JuiFrame *frame, uint32_t node);
+
+void rule_states(const Pass *pass);
+void rule_choice(const Pass *pass);
+void rule_editor(const Pass *pass);
+void rule_reach(const Pass *pass);
+void rule_names(const Pass *pass);
+
+#endif
