@@ -62,7 +62,7 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
 Measured totals (`tools/budget/measure.sh`): x86_64 977,203 and wasm32 993,073 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 998,400 bytes (the window less its stack and the null guard): 5,327 bytes are left, less than a new 8 KiB pool, so the next pool takes its bytes from another (or a package window shrinks).
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 1,002,496 bytes (its window, `catalogs/windows.tsv`, less its stack): 9,423 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
 
 ## CPU fallback (`//core/draw:cpu`, its own budget line)
 

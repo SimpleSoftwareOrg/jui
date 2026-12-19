@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tools/sdk/check.sh: core/sdk/sdk.h is what tools/sdk/gen.sh makes of core/sdk/sdk.tsv. Exit 0: it is; 1: it is not (the diff follows).
+# tools/sdk/check.sh: core/sdk/sdk.h is what tools/sdk/gen.sh makes of core/sdk/sdk.tsv, and core/BUCK :wasm exports every SDK function. Exit 0: both hold; 1: they do not.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$here/../.."
@@ -9,3 +9,9 @@ else
   echo "sdk: core/sdk/sdk.h differs from tools/sdk/gen.sh core/sdk/sdk.tsv; regenerate it" >&2
   exit 1
 fi
+missing="$(awk -F '\t' '$1 == "fn" { print $3 }' "$root/core/sdk/sdk.tsv" | while read -r name; do grep -q "\"$name\"," "$root/core/BUCK" || echo "$name"; done)"
+if [ -n "$missing" ]; then
+  echo "sdk: core/BUCK :wasm does not export $(echo $missing)" >&2
+  exit 1
+fi
+echo "sdk: core/BUCK :wasm exports every SDK function"
