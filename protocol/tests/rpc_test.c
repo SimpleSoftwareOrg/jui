@@ -7,6 +7,7 @@
 
 static Protocol protocol;
 static Capture capture;
+static Capture other;
 static uint64_t inbound[256];
 static uint8_t program[512];
 static RecordsProgramWriter writer_program;
@@ -120,6 +121,37 @@ static void batches_hold_messages(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 3);
 }
 
+static void feed_in_pieces(const uint8_t *bytes, uint32_t length, uint32_t piece, Capture *into) {
+    harness_open(&protocol, false, open_list, 1);
+    harness_reset(into);
+    for (uint32_t done = 0; done < length; done += piece) {
+        harness_feed(&protocol, bytes + done, length - done < piece ? length - done : piece, into);
+    }
+    harness_finish(&protocol, into);
+}
+
+static bool pieces_agree(const char *input, uint32_t length) {
+    const uint8_t *bytes = (const uint8_t *)input;
+    bool agree = true;
+    for (uint32_t piece = 1; piece < 8; piece++) {
+        feed_in_pieces(bytes, length, piece, &other);
+        feed_in_pieces(bytes, length, length, &capture);
+        agree = agree && capture.records_used == other.records_used && capture.json_used == other.json_used &&
+                memcmp(capture.records, other.records, capture.records_used) == 0 && memcmp(capture.json, other.json, capture.json_used) == 0;
+    }
+    return agree;
+}
+
+static void chunks_never_split_a_batch(ctest_t *test) {
+    static const char reproducer[] = {'[', 0};
+    CHECK(test, pieces_agree(reproducer, sizeof reproducer));
+    CHECK(test, capture_has(&capture, "\"message\":\"Malformed JSON or a string over the string cap\""));
+    static const char deferred[] = "[" CALL "\"callFunction\":7,\"functionCallId\":\"c8\"}}]\n" CALL "\"callFunction\":7,\"functionCallId\":\"c9\"}}\n";
+    CHECK(test, pieces_agree(deferred, (uint32_t)strlen(deferred)));
+    CHECK(test, capture_has(&capture, "\"functionCallId\":\"c8\""));
+    CHECK(test, capture_has(&capture, "\"functionCallId\":\"c9\""));
+}
+
 static void surface_metadata_is_a_record(ctest_t *test) {
     run_open(true, "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"m\",\"catalogId\":\"open\","
                    "\"metadata\":{\"extensions\":{\"trace\":\"t1\"}}}}\n");
@@ -154,6 +186,7 @@ CTEST_SUITE("rpc",
             {"malformed_calls_are_errors", malformed_calls_are_errors},
             {"results_become_responses", results_become_responses},
             {"batches_hold_messages", batches_hold_messages},
+            {"chunks_never_split_a_batch", chunks_never_split_a_batch},
             {"surface_metadata_is_a_record", surface_metadata_is_a_record},
             {"allowances_relax_the_topology", allowances_relax_the_topology},
             {"inline_catalogs_are_announced", inline_catalogs_are_announced})

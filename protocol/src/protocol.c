@@ -195,9 +195,9 @@ static void message_event(Protocol *protocol, const JsonEvent *event) {
         accept_key(protocol, event);
     } else if (kind == json_event_object_end || kind == json_event_array_end) {
         close_frame(protocol);
-    } else if (kind != json_event_none && protocol->message.depth > protocol_depth_cap) {
+    } else if (protocol->message.depth > protocol_depth_cap) {
         protocol_fail(protocol, records_code_recursion_limit_exceeded, "Global recursion limit exceeded");
-    } else if (kind != json_event_none) {
+    } else {
         accept_value(protocol, event);
     }
 }
@@ -216,7 +216,7 @@ static void handle_event(Protocol *protocol, const JsonEvent *event) {
         protocol->start_pending = true;
     } else if (event->kind == json_event_end || event->kind == json_event_error) {
         finish_document(protocol, event);
-    } else {
+    } else if (event->kind != json_event_none) {
         if (!batch_event(protocol, event)) {
             route_event(protocol, event);
         }
