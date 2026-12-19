@@ -3,7 +3,7 @@ import { Compiler, Interner } from './a2ui.mjs';
 import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits } from './keys.mjs';
 
-export const step = { records: 1, check: 2, tap: 3, options: 4 };
+export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5 };
 const option = { touch: 1, phone: 2 };
 const pointerUnit = 64;
 const scaleUnit = 1024;
@@ -62,6 +62,11 @@ export function compileScenario(table, entries, createAgent = null) {
         flush();
         steps.push(checkStep(checks.length, value.expect));
         checks.push({ line, expect: value.expect });
+      } else if (value.burst !== undefined) {
+        flush();
+        for (const entry of value.burst) inputRecord(input, entry);
+        steps.push({ tag: step.burst, payload: concat(batch) });
+        batch = [];
       } else if (value.tap !== undefined) {
         flush();
         steps.push(tapStep(interner, value.tap));

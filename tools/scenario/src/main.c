@@ -52,8 +52,11 @@ static uint32_t narrow(size_t value) {
     return value <= UINT32_MAX ? result : 0;
 }
 
-static void apply_batch(JuiBytes batch) {
+static void apply_batch(JuiBytes batch, bool burst) {
     uint32_t offset = 0;
+    if (burst) {
+        session_settle();
+    }
     while (offset + records_header_bytes <= batch.length) {
         uint32_t length = read_word(batch.bytes + offset);
         if (length < records_header_bytes || length > batch.length - offset) {
@@ -61,7 +64,7 @@ static void apply_batch(JuiBytes batch) {
         }
         JuiBytes record = {batch.bytes + offset, length};
         uint32_t kind = read_word(batch.bytes + offset + sizeof(uint32_t));
-        if (kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text) {
+        if (!burst && (kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text)) {
             session_settle();
         }
         JuiApplyStatus status = session_apply(record);
@@ -91,8 +94,8 @@ static bool run_check(const Check *check) {
 }
 
 static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
-    if (tag == step_records) {
-        apply_batch(payload);
+    if (tag == step_records || tag == step_burst) {
+        apply_batch(payload, tag == step_burst);
         return true;
     }
     if (payload.length < step_header_bytes) {

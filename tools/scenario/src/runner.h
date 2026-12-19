@@ -14,6 +14,7 @@ enum {
     step_check = 2,
     step_tap = 3,
     step_options = 4,
+    step_burst = 5,
     check_raster = 1,
     step_header_bytes = 8,
     step_align = 8,

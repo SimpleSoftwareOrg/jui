@@ -382,6 +382,7 @@ typedef struct {
     uint32_t scale;
     uint64_t wall;
     uint32_t input_cause;
+    bool input_unsettled;
     uint8_t edit[jui_edit_bytes];
     _Alignas(8) uint8_t local[jui_local_bytes];
     uint8_t payload[jui_payload_bytes];

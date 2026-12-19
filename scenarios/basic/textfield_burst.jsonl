@@ -1,0 +1,12 @@
+{"scenario": {"title": "Keys that arrive before the field's first frame reach its editor: Tab then Home in one frame collapses Tab's select-all to the start, typing then inserts; Tab then typing in one frame replaces the selected text", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"first": "one", "second": "two", "third": "three"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["first", "second", "third"]}, {"id": "first", "component": "TextField", "label": "First", "value": {"@path": "/first"}}, {"id": "second", "component": "TextField", "label": "Second", "value": {"@path": "/second"}}, {"id": "third", "component": "TextField", "label": "Third", "value": {"@path": "/third"}}]}}
+{"tap": "first"}
+{"burst": [{"key": "Tab"}, {"key": "Home"}, {"type": "X"}]}
+{"expect": {"golden": "home", "data": {"/first": "one", "/second": "Xtwo"}}}
+{"burst": [{"key": "Tab"}, {"type": "Y"}]}
+{"expect": {"data": {"/second": "Xtwo", "/third": "Y"}}}
+{"burst": [{"key": ["Tab", "shift"]}, {"key": "End"}, {"key": "Backspace"}]}
+{"expect": {"data": {"/second": "Xtw", "/third": "Y"}}}

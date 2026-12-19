@@ -167,6 +167,10 @@ static JuiApplyStatus protocol_record(JuiEngine *engine, const void *view, uint3
     }
 }
 
+static bool user_input(uint32_t kind) {
+    return kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text;
+}
+
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     uint32_t length = records_check(record.bytes, record.length);
     if (length == 0 || length != record.length) {
@@ -174,12 +178,17 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     }
     const void *view = record.bytes;
     const RecordsHeader *header = view;
+    bool user = user_input(header->kind);
+    if (user && engine->input_unsettled) {
+        jui_engine_frame(engine);
+    }
     if (header->kind >= records_kind_pointer) {
         engine->input_cause = header->sequence;
     } else {
         engine->protocol_sequence = header->sequence;
     }
     jui_frame_enter(engine);
+    engine->input_unsettled = engine->input_unsettled || user;
     return protocol_record(engine, view, header->kind);
 }
 
@@ -221,6 +230,7 @@ uint32_t jui_engine_take_requests(JuiEngine *engine) {
 
 void jui_engine_frame(JuiEngine *engine) {
     jui_frame_enter(engine);
+    engine->input_unsettled = false;
     build_frame(engine);
     passes_run(engine);
     scopes_settle(engine);
