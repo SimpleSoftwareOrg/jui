@@ -3,7 +3,6 @@
 
 #include "platform/android/agent/src/internal.h"
 #include "platform/android/fetch/fetch.h"
-#include "platform/native/link/link.h"
 
 enum agent_constants { agent_retry_rounds = 500 };
 
@@ -213,7 +212,6 @@ uint32_t agent_send(const uint8_t *bytes, uint32_t length) {
     lock();
     uint32_t taken = fitting(bytes, length, agent_action_bytes - agent.actions_used);
     memcpy(agent.actions + agent.actions_used, bytes, taken);
-    agent.report.unwrapped += link_unwrap_all(agent.actions + agent.actions_used, taken);
     agent.actions_used += taken;
     (void)receive();
     uint32_t skipped = taken == 0 && agent.actions_used == 0 ? oversized(bytes, length) : 0u;

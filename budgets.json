@@ -22,7 +22,7 @@
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
         "gz_bytes": 153600,
-        "js_gz_bytes": 15104,
+        "js_gz_bytes": 15360,
         "total_gz_bytes": 153600
       }
     },
@@ -109,7 +109,7 @@
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android/agent:agent",
-      "ram_from": ["//platform/android/agent:agent", "//platform/native/apps:gallery", "//platform/android/fetch:fetch", "//platform/native/link:link", "//platform/native/packages:packages", "//protocol:protocol", "//protocol/json:json", "//records:records"],
+      "ram_from": ["//platform/android/agent:agent", "//platform/native/apps:gallery", "//platform/android/fetch:fetch", "//platform/native/packages:packages", "//protocol:protocol", "//protocol/json:json", "//records:records"],
       "budgets": {
         "owned_ram_bytes": 1048576
       }

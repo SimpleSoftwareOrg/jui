@@ -10,10 +10,10 @@ the Buck2 libraries below build and test.
 |---|---|---|
 | window | `platform/linux/wayland` | its own Wayland wire client (no libwayland): xdg-shell, fractional scale, pointer, keyboard through xkbcommon (compose for dead keys), IME through text-input-v3 |
 | input | `platform/linux/input` (Buck2, tested) | Wayland input to platform records: positions in 1/64 device pixel below the title bar, keysyms to USB HID usages, typed text and IME preedit as `text` records, the viewport without the title bar |
-| client | `platform/linux/client` (Buck2, tested against a loopback agent) | the session: `platform/linux/transport` and the protocol in, the render core (`platform/native/driver`) in the middle, action records out (the `event` wrapper taken off by `platform/native/link`) |
+| client | `platform/linux/client` (Buck2, tested against a loopback agent) | the session: `platform/linux/transport` and the protocol in, the render core (`platform/native/driver`) in the middle, action records out |
 | access | `platform/linux/access` (Buck2, tested) | the accessibility tree the core's semantic updates describe; the IME cursor follows the focused text box, and the test script finds nodes by name |
 | app | `platform/linux/app` | decorations (title bar, minimise, maximise, close, resize edges) drawn by the CPU rasteriser with their own small atlas; the content through Vulkan on lavapipe or the CPU rasteriser |
-| native | `platform/native` | shared with Android: the driver around the core, the package list of the app (Basic), the event unwrap |
+| native | `platform/native` | shared with Android: the driver around the core, the package list of the app (Basic) |
 
 ## Running it
 

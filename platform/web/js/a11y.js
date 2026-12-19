@@ -1,7 +1,13 @@
 const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly', 'required',
   'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive'];
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
-const action = { focus: 1, activate: 2 };
+const action = { focus: 1, activate: 2, longPress: 9 };
+const textboxRole = 6;
+const sliderRole = 23;
+const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
+const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
+
+export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]) || keyActions[key] || 0;
 
 const nodeWords = 11;
 const decoder = new TextDecoder();
@@ -39,7 +45,8 @@ function applyState(element, { flags, name, value, role }) {
   toggle(element, 'aria-live', flags & (flag.livePolite | flag.liveAssertive) ? (flags & flag.liveAssertive ? 'assertive' : 'polite') : null);
   toggle(element, 'tabindex', flags & flag.focusable ? '-1' : null);
   const labelled = !nameFromContent.has(role);
-  element.textContent = role === 6 ? value : labelled ? '' : name;
+  const shown = role === textboxRole ? value : labelled ? '' : name;
+  if (element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
   toggle(element, 'aria-label', labelled && name ? name : null);
   toggle(element, 'aria-valuetext', value && role !== 6 ? value : null);
 }
@@ -51,11 +58,12 @@ function place(element, [x, y, width, height], scale) {
 function createElement(role) {
   const element = document.createElement(role === 1 ? 'span' : 'div');
   if (roles[role]) element.setAttribute('role', roles[role]);
+  if (role === textboxRole) element.setAttribute('contenteditable', 'plaintext-only');
   Object.assign(element.style, boxStyle);
   return element;
 }
 
-export function createA11y(canvas, send, textarea) {
+export function createA11y(canvas, send, textarea, setValue) {
   const host = document.createElement('div');
   host.setAttribute('data-jui-a11y', '');
   Object.assign(host.style, { position: 'fixed', margin: '0', padding: '0', border: '0', overflow: 'hidden', pointerEvents: 'none' });
@@ -71,6 +79,12 @@ export function createA11y(canvas, send, textarea) {
     element.id = `jui-node-${id}`;
     element.addEventListener('click', (event) => { event.preventDefault(); send(id, action.activate, 0); });
     element.addEventListener('focus', () => send(id, action.focus, 0));
+    element.addEventListener('contextmenu', (event) => { event.preventDefault(); send(id, action.longPress, 0); });
+    element.addEventListener('keydown', (event) => {
+      const kindOfAction = actionForKey(entries.get(id)?.node.role, event.key);
+      if (kindOfAction) { event.preventDefault(); send(id, kindOfAction, 0); }
+    });
+    element.addEventListener('input', () => setValue?.(id, element.textContent));
   };
   const parentElement = (node) => (node.parent && entries.has(node.parent) ? entries.get(node.parent).element : host);
   const reorder = (parent) => {

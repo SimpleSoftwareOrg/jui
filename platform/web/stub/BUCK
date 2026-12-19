@@ -6,7 +6,7 @@ c_library(
     name = "stub_core",
     srcs = ["stub_core.c"],
     headers = ["stub_core.h"],
-    deps = [":stub_shader", "//platform/web/host:host", "//theme:theme"],
+    deps = [":stub_shader", "//platform/web/host:host", "//records:records", "//theme:theme"],
     visibility = ["PUBLIC"],
 )
 

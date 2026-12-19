@@ -5,6 +5,7 @@
 
 #include "platform/web/host/host.h"
 #include "platform/web/stub/stub_shader.h"
+#include "records/records.h"
 #include "theme/theme.h"
 
 enum {
@@ -48,7 +49,7 @@ enum {
     gap = 16,
     glyph_width = 8,
     bar_height = 4,
-    action_bytes = 48
+    action_bytes = (int)sizeof(RecordsAction)
 };
 
 enum stat {

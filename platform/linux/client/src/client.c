@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "core/host/fonts.h"
-#include "platform/native/link/link.h"
 
 struct client_font_file {
     const uint8_t *bytes;
@@ -18,7 +17,6 @@ struct client_state {
     struct client_font_file files[jui_font_file_count];
     uint32_t frames;
     uint32_t fonts;
-    uint32_t unwrapped;
     _Alignas(records_align) uint8_t outgoing[client_outgoing_bytes];
 };
 
@@ -28,7 +26,6 @@ bool client_open(const ClientConfig *config) {
     memset(client.files, 0, sizeof client.files);
     client.frames = 0;
     client.fonts = 0;
-    client.unwrapped = 0;
     if (!packages_protocol(&packages_of_app, &client.linked) || !driver_start(&packages_of_app, config->theme)) {
         return false;
     }
@@ -98,7 +95,6 @@ static void hand_on(void) {
     for (JuiBytes bytes = driver_outgoing(); bytes.length > 0; bytes = driver_outgoing()) {
         uint32_t length = fitting(bytes);
         memcpy(client.outgoing, bytes.bytes, length);
-        client.unwrapped += link_unwrap_all(client.outgoing, length);
         uint32_t taken = transport_send(&client.transport, client.outgoing, length);
         driver_sent(taken);
         if (taken < bytes.length || length == 0) {

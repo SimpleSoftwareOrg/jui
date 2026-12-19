@@ -36,6 +36,8 @@ enum key_ranges {
     keycode_letter_z = 54,
     keycode_function_one = 131,
     keycode_function_twelve = 142,
+    keycode_back = 4,
+    usage_escape = 0x29,
     letter_case_step = 32
 };
 
@@ -91,6 +93,9 @@ static uint32_t printable(uint32_t keycode, uint32_t meta) {
 }
 
 uint32_t input_key_code(uint32_t keycode, uint32_t meta) {
+    if (keycode == keycode_back) {
+        return usage_escape;
+    }
     uint32_t code = named(keycode);
     return code != input_unidentified ? code : printable(keycode, meta);
 }

@@ -109,7 +109,7 @@ export async function startJui(canvas, options = {}) {
   }
   session.input.hello();
   session.input.viewport(width, height);
-  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.textarea);
+  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.textarea, session.input.setValue);
   session.a11y.scale(self.devicePixelRatio || 1);
   const preferences = watchPreferences((prefs) => session.input.preferences(prefs));
   const observer = watchSize(canvas, session, resize);

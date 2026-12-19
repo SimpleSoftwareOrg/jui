@@ -43,7 +43,6 @@ typedef struct {
     uint32_t answered;
     uint32_t refused;
     uint32_t errors;
-    uint32_t unwrapped;
     uint32_t dropped;
     uint32_t catalogs;
     uint32_t faults;
