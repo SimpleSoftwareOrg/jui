@@ -90,7 +90,8 @@ enum	sdk_token	motion_ease_y2	49
 enum	sdk_token	scrollbar_size	50
 enum	sdk_token	scrollbar_hover_size	51
 enum	sdk_token	color_scrollbar_track	52
-enum	sdk_token	count	53
+enum	sdk_token	color_link	53
+enum	sdk_token	count	54
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2
