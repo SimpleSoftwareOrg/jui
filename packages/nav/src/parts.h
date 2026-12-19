@@ -28,6 +28,7 @@ uint32_t nav_more(uint32_t first, uint32_t second);
 uint32_t nav_centered(uint32_t outer, uint32_t inner);
 uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align);
 bool nav_item_selected(SdkNode node);
+void nav_host_history(SdkNode node);
 void nav_go(SdkNode item);
 void nav_host_constrain(SdkNode node, SdkSize max);
 void nav_drawer_constrain(SdkNode node, SdkSize max);
