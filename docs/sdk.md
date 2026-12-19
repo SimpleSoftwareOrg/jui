@@ -51,13 +51,13 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_write_text(node, target, source)` | write the text of `source` (a slot, option or reference) to `target`: a slot bound to a path, or `sdk_model` |
 | | `sdk_write_to(node, owner, target, source)` | write the value of the node's `source` (kept a boolean, number or text) into `target` of another node, `owner`: a TreeItem or SelectOption setting its Tree's or Select's bound `selected`/`value`; recorded in the undo history like other writes |
 | | `sdk_list_push(node, target, source)`, `sdk_list_pop(node, target, into)` | append the text of `source` to the string list at `target` (an absent list becomes one), and move its last item to `into` (1 when there was one). Each is one batch of local writes |
-| state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node |
+| state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node; each instance of a List template has its own (up to `jui_item_state_cap`, 32, non-zero words at once; a pressed Button in a list is that one item, not every item) |
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
 | | `sdk_place(child, point, size)` | pass 3, top-down: the child's place and final size |
 | | `sdk_stack_measure(node, max, layout)`, `sdk_stack_place(node, point, size, layout)` | the core's row/column algorithm (justify, align, gap, weights), so packages need no flex code of their own |
 | text | `sdk_text_size(node, slot, style, max_width)` | the size of the slot's text, wrapped at `max_width` |
-| | `sdk_text_draw(node, slot, point, style)` | draw it; `style \| sdk_text_masked` draws a bullet per code point (obscured fields), and the offset and index calls measure the bullets |
+| | `sdk_text_draw(node, slot, point, style)` | draw it; `style \| sdk_text_masked` draws a bullet per code point (obscured fields), and the offset and index calls measure the bullets; `style \| sdk_text_one_line` never wraps: the text is cut at the node's width (less the inset on both sides), and in the focused editor it scrolls by whole code points so the caret stays inside, with `sdk_text_offset` and `sdk_text_index` (and the core's pointer picks and IME underline) measured in the scrolled view |
 | | `sdk_ink(node, style)` | body text in the subtree of `node` is drawn in `style` (a primary Button inks its label inverse) |
 | | `sdk_text_length(node, slot)`, `sdk_text_offset(node, slot, style, index)`, `sdk_text_index(node, slot, style, offset)` | code points, caret x of an index, index at an x |
 | | `sdk_value_size(value, format, style)`, `sdk_value_draw(value, format, point, style)` | an integer as text (axis ticks, KPI values): `format` holds the decimals (`sdk_format_decimals_mask`: 1234 with 2 is "12.34"), `sdk_format_compact` ("12.3k", "4.5M") and `sdk_format_percent`; locale-neutral digits for now |

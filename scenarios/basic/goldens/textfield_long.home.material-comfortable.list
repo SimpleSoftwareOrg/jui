@@ -1,0 +1,7 @@
+2 0 0 26 16 1 0 "Note"
+1 0 24 240 40 1030 0 ""
+2 15 34 210 20 0 0 "Window table, please, the one by t"
+1 15 34 1 20 10 0 ""
+2 0 72 28 16 1 0 "Code"
+1 0 96 240 40 6 0 ""
+2 15 106 178 20 0 0 "A long value that does not fit"

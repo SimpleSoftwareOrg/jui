@@ -36,6 +36,7 @@ enum	sdk_variant	pressed	2
 enum	sdk_variant	focused	4
 enum	sdk_variant	disabled	8
 enum	sdk_text	masked	256
+enum	sdk_text	one_line	512
 enum	sdk_token	gap	0
 enum	sdk_token	padding	1
 enum	sdk_token	control_height	2

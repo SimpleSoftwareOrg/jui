@@ -48,7 +48,8 @@ static SdkPoint text_origin(SdkPoint field) {
 }
 
 static uint32_t value_style(SdkNode node) {
-    return obscured(node) ? sdk_style_body | sdk_text_masked : sdk_style_body;
+    uint32_t line = sdk_number(node, jui_basic_field_variant) == jui_basic_field_long ? 0 : sdk_text_one_line;
+    return (obscured(node) ? sdk_style_body | sdk_text_masked : sdk_style_body) | line;
 }
 
 static void paint_caret(SdkNode node, SdkPoint origin) {
@@ -70,7 +71,7 @@ static void paint_value(SdkNode node, SdkPoint origin) {
     if (sdk_text_length(node, value_slot(node)) > 0) {
         sdk_text_draw(node, value_slot(node), origin, value_style(node));
     } else if (!is_date(node)) {
-        sdk_text_draw(node, jui_basic_field_placeholder, origin, sdk_style_placeholder);
+        sdk_text_draw(node, jui_basic_field_placeholder, origin, sdk_style_placeholder | sdk_text_one_line);
     }
 }
 

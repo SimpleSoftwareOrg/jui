@@ -67,6 +67,14 @@ All keys are optional; `{"expect": {}}` still checks the defaults.
 
 A frame that hits a cap (`frame.refused`) always fails the check.
 
+### Invariants on every frame
+
+The runner builds a frame before every pointer, key and text record (as a host draws between inputs) and at every check, and
+checks each frame against `tools/scenario/invariants` (a small library other harnesses can link): at most one component draws
+pressed, at most one draws focused, a single-selection list shows at most one selected item, and the text of a one-line editor
+(`sdk_text_one_line`) takes one line inside its field with the caret inside the field. The first broken frame is printed with the
+input record before it and fails the scenario.
+
 ## Goldens
 
 Next to the scenarios, in `goldens/`. The display list is text, one draw per line (`kind x y width height style clip "text"`), the same

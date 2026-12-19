@@ -60,7 +60,8 @@ static void apply_batch(JuiBytes batch) {
             break;
         }
         JuiBytes record = {batch.bytes + offset, length};
-        if (read_word(batch.bytes + offset + sizeof(uint32_t)) == records_kind_pointer) {
+        uint32_t kind = read_word(batch.bytes + offset + sizeof(uint32_t));
+        if (kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text) {
             session_settle();
         }
         JuiApplyStatus status = session_apply(record);
@@ -144,6 +145,6 @@ int main(int count, char **arguments) {
     session_start(&theme);
     bool done = length > 0 && themed && run_steps(arguments[argument_out], length);
     JuiBytes recorded = {steps, length};
-    done = done && session_verify(recorded, arguments[argument_out]);
+    done = done && session_verify(recorded, arguments[argument_out]) && session_sound();
     return done ? EXIT_SUCCESS : EXIT_FAILURE;
 }

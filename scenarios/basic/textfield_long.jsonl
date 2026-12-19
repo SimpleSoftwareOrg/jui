@@ -1,0 +1,25 @@
+{"scenario": {"title": "A one-line TextField never wraps: typing past its width scrolls the text so the caret stays inside the field, Home and End and a press move the caret and the view follows (checked on every frame by the runner's invariants)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [240, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "", "code": "A long value that does not fit"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "code"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}, {"id": "code", "component": "TextField", "label": "Code", "value": {"@path": "/code"}}]}}
+{"expect": {"golden": "start"}}
+{"tap": "note"}
+{"type": "W"}
+{"type": "i"}
+{"type": "n"}
+{"type": "d"}
+{"type": "o"}
+{"type": "w"}
+{"type": " "}
+{"type": "table, please, the one by the window"}
+{"expect": {"golden": "typed", "data": {"/note": "Window table, please, the one by the window"}}}
+{"key": "Home"}
+{"expect": {"golden": "home"}}
+{"key": "End"}
+{"type": "!"}
+{"expect": {"golden": "end", "data": {"/note": "Window table, please, the one by the window!"}}}
+{"pointer": ["down", 30, 51]}
+{"pointer": ["up", 30, 51]}
+{"type": "X"}
+{"expect": {"golden": "pressed"}}

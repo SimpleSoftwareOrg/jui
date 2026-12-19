@@ -101,7 +101,8 @@ static uint32_t index_at(SdkPoint point) {
     uint32_t left = sdk_left(inner);
     uint32_t origin = sdk_left(frame->editor_point);
     JuiBytes shown = edit_shown(frame->editor_node, engine->focus.slot, frame->editor_style);
-    return jui_host_text_index(shown, edit_plain(frame->editor_style), left > origin ? left - origin : 0);
+    uint32_t shift = edit_shift(frame->editor_node, engine->focus.slot, frame->editor_style);
+    return jui_host_text_index(shown, edit_plain(frame->editor_style), (left > origin ? left - origin : 0) + shift);
 }
 
 static void pick_word(const Edit *edit, uint32_t index) {
