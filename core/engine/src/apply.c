@@ -177,6 +177,7 @@ void jui_engine_init(JuiEngine *engine) {
     engine->viewport = 0;
     engine->scale = jui_scale_unit;
     engine->wall = 0;
+    overlays_reset(engine);
     engine->input_cause = 0;
     engine->protocol_sequence = 0;
     memset(&engine->viewport_record, 0, sizeof engine->viewport_record);
@@ -188,6 +189,7 @@ void jui_engine_frame(JuiEngine *engine) {
     jui_frame_enter(engine);
     build_frame(engine);
     passes_run(engine);
+    scopes_settle(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);
     window_report(engine);
     jui_tables_clean(&engine->tables);

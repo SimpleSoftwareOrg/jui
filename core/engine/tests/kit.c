@@ -198,6 +198,12 @@ JuiApplyStatus kit_data_container(JuiEngine *engine, const char *path, uint32_t 
     return finish(engine);
 }
 
+JuiApplyStatus kit_data_flag(JuiEngine *engine, const char *path, uint32_t flag) {
+    RecordsDataWrite *record = data_write(path, records_value_boolean);
+    record->number = flag != 0 ? 1 : 0;
+    return finish(engine);
+}
+
 JuiApplyStatus kit_data_length(JuiEngine *engine, const char *path, uint32_t length) {
     RecordsDataWrite *record = data_write(path, records_value_array);
     record->number = length;
@@ -230,6 +236,15 @@ JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uin
 JuiApplyStatus kit_pointer_at(JuiEngine *engine, uint32_t phase, KitPlace place) {
     Pointer pointer = {phase, place.left, place.top, 0, place.time};
     return pointer_record(engine, pointer);
+}
+
+JuiApplyStatus kit_right_press(JuiEngine *engine, uint32_t left, uint32_t top) {
+    RecordsPointer *record = begin(records_kind_pointer);
+    record->phase = records_pointer_down;
+    record->pos_x = (int32_t)left * jui_pointer_unit;
+    record->pos_y = (int32_t)top * jui_pointer_unit;
+    record->buttons = 2;
+    return finish(engine);
 }
 
 JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta) {

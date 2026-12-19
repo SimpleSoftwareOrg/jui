@@ -35,6 +35,7 @@ static void constrain_pass(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
     for (uint32_t node = 0; node < frame->nodes; node++) {
         default_constraints(frame, node);
+        frame->current = node;
         if (!hidden_now(frame, node)) {
             parts_constrain(engine, node, frame->max[node]);
         }
@@ -53,10 +54,21 @@ static void measure_pass(JuiEngine *engine) {
     }
 }
 
+static void lift(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    uint32_t overlay = jui_frame_overlay_of(frame, node);
+    if (overlay < jui_overlay_cap && frame->overlays[overlay].placed == 0) {
+        frame->point[node] = 0;
+        frame->size[node] = engine->viewport;
+    }
+}
+
 static void paint_node(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     uint32_t parent = frame->parent[node];
-    frame->clip[node] = parent == jui_row_none ? 0 : frame->inner[parent];
+    bool root = parent == jui_row_none || jui_frame_overlay_of(frame, node) < jui_overlay_cap;
+    lift(engine, node);
+    frame->clip[node] = root ? 0 : frame->inner[parent];
     frame->inner[node] = frame->clip[node];
     frame->current = node;
     if (hidden_now(frame, node)) {
@@ -66,6 +78,15 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
     }
     list_scroll(engine, node);
+}
+
+static void paint_layer(JuiEngine *engine, uint32_t overlay) {
+    JuiFrame *frame = &engine->frame;
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        if (jui_frame_owner(frame, node) == overlay) {
+            paint_node(engine, node);
+        }
+    }
 }
 
 void passes_run(JuiEngine *engine) {
@@ -78,7 +99,12 @@ void passes_run(JuiEngine *engine) {
     measure_pass(engine);
     frame->point[0] = 0;
     frame->size[0] = engine->viewport;
-    for (uint32_t node = 0; node < frame->nodes; node++) {
-        paint_node(engine, node);
+    overlays_open(engine);
+    paint_layer(engine, jui_overlay_cap);
+    uint32_t order[jui_overlay_cap];
+    uint32_t count = overlays_order(engine, order);
+    for (uint32_t i = 0; i < count; i++) {
+        overlays_scrim(engine, order[i], !overlays_modal_above(engine, order, i + 1, count));
+        paint_layer(engine, order[i]);
     }
 }

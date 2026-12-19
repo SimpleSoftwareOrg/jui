@@ -32,7 +32,13 @@ enum {
     jui_action_digest_cap = 64,
     jui_scroll_cap = 32,
     jui_scroll_slop = 8,
-    jui_scroll_line = 40
+    jui_scroll_line = 40,
+    jui_overlay_cap = 8,
+    jui_scope_cap = 8,
+    jui_description_cap = 32,
+    jui_long_press_us = 500000,
+    jui_us_per_ms = 1000,
+    jui_bits_per_byte = 8
 };
 
 typedef enum {
@@ -58,7 +64,8 @@ typedef enum {
     jui_draw_rect = 1,
     jui_draw_text = 2,
     jui_draw_icon = 3,
-    jui_draw_image = 8
+    jui_draw_image = 8,
+    jui_draw_scrim = 9
 } JuiDrawKind;
 
 typedef struct {
@@ -103,6 +110,24 @@ typedef struct {
 } JuiScroll;
 
 typedef struct {
+    uint32_t node;
+    uint32_t caller;
+    uint32_t layer;
+    uint32_t placed;
+} JuiOverlay;
+
+typedef struct {
+    uint32_t node;
+    uint32_t trap;
+} JuiScopeMark;
+
+typedef struct {
+    uint32_t node;
+    uint32_t offset;
+    uint32_t length;
+} JuiDescription;
+
+typedef struct {
     uint32_t row[jui_frame_node_cap];
     uint32_t context[jui_frame_node_cap];
     uint32_t parent[jui_frame_node_cap];
@@ -134,6 +159,13 @@ typedef struct {
     uint32_t ink_node[jui_ink_cap];
     uint32_t ink_style[jui_ink_cap];
     uint32_t ink_count;
+    JuiOverlay overlays[jui_overlay_cap];
+    uint32_t overlay_count;
+    uint32_t modal_first;
+    JuiScopeMark scope_marks[jui_scope_cap];
+    uint32_t scope_mark_count;
+    JuiDescription descriptions[jui_description_cap];
+    uint32_t description_count;
     uint32_t refused;
     uint64_t digest;
 } JuiFrame;
@@ -171,6 +203,29 @@ typedef struct {
 } JuiDrag;
 
 typedef struct {
+    uint32_t row;
+    uint32_t item;
+    uint32_t layer;
+    uint32_t sequence;
+} JuiOpenOverlay;
+
+typedef struct {
+    uint32_t row;
+    uint32_t item;
+    uint32_t opener_row;
+    uint32_t opener_item;
+    uint32_t trap;
+} JuiScope;
+
+typedef struct {
+    uint64_t down;
+    SdkPoint point;
+    uint32_t row;
+    uint32_t item;
+    bool armed;
+} JuiLongPress;
+
+typedef struct {
     JuiTables tables;
     JuiData data;
     JuiExpr expr;
@@ -204,6 +259,13 @@ typedef struct {
     const SdkPackage *call_package;
     uint32_t call_node;
     uint32_t call_slot;
+    JuiOpenOverlay open[jui_overlay_cap];
+    uint32_t open_count;
+    uint32_t open_sequence;
+    JuiScope scopes[jui_scope_cap];
+    uint32_t scope_count;
+    JuiLongPress long_press;
+    uint64_t wake_at;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
@@ -215,6 +277,10 @@ JuiBytes jui_engine_outbox(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
+uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);
+void jui_frame_scrim(JuiEngine *engine, uint32_t node);
+uint32_t jui_frame_owner(const JuiFrame *frame, uint32_t node);
+bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 uint32_t jui_scroll_limit(const JuiScroll *scroll);

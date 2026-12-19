@@ -8,9 +8,11 @@ c_library(
         "src/catalogs.c",
         "src/convert.c",
         "src/input.c",
+        "src/overlay.c",
         "src/packages.c",
         "src/passes.c",
         "src/property.c",
+        "src/scopes.c",
         "src/scroll.c",
         "src/window.c",
     ],
@@ -107,6 +109,18 @@ c_test(
     deps = [
         ":engine",
         "//core/draw:draw",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "overlay_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/overlay_test.c",
+    ],
+    deps = [
+        ":engine",
         "//core/host:text",
     ],
 )

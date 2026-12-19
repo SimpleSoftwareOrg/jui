@@ -24,6 +24,7 @@ static const Words words[sdk_style_count] = {
     [sdk_style_inverse] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
     [sdk_style_placeholder] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
     [sdk_style_link] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
+    [sdk_style_error] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
 };
 
 static struct text_line line_storage[line_capacity];

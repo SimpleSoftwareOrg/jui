@@ -31,9 +31,18 @@ SdkSize sdk_child_size(SdkNode child) {
 
 void sdk_place(SdkNode child, SdkPoint point, SdkSize size) {
     if (context_node(child)) {
-        context_engine()->frame.point[child] = point;
-        context_engine()->frame.size[child] = size;
+        JuiFrame *frame = &context_engine()->frame;
+        uint32_t overlay = jui_frame_overlay_of(frame, child);
+        frame->point[child] = point;
+        frame->size[child] = size;
+        if (overlay < jui_overlay_cap) {
+            frame->overlays[overlay].placed = 1;
+        }
     }
+}
+
+static bool in_flow(SdkNode child) {
+    return !context_node(child) || jui_frame_overlay_of(&context_engine()->frame, child) == jui_overlay_cap;
 }
 
 void sdk_clip(SdkNode node, SdkPoint point, SdkSize size) {
@@ -80,10 +89,14 @@ static uint32_t weight_of(SdkNode child) {
 static Content content_of(SdkNode node, Stack stack) {
     Content content = {0, 0, 0};
     uint32_t count = sdk_child_count(node);
-    for (uint32_t i = 0; i < count; i++) {
+    for (uint32_t i = 0, placed = 0; i < count; i++) {
         SdkNode child = sdk_child(node, i);
+        if (!in_flow(child)) {
+            continue;
+        }
         SdkSize size = sdk_child_size(child);
-        content.main += (weight_of(child) > 0 ? 0 : main_of(size, stack.axis)) + (i > 0 ? stack.gap : 0);
+        content.main += (weight_of(child) > 0 ? 0 : main_of(size, stack.axis)) + (placed > 0 ? stack.gap : 0);
+        placed++;
         content.cross = cross_of(size, stack.axis) > content.cross ? cross_of(size, stack.axis) : content.cross;
         content.weights += weight_of(child);
     }
@@ -171,15 +184,16 @@ void sdk_stack_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t layout
     uint32_t free = main_of(size, stack.axis) > content.main ? main_of(size, stack.axis) - content.main : 0;
     Spread spread = content.weights > 0 ? (Spread){0, stack.gap, 0} : spread_of(stack, free, count);
     uint32_t cursor = main_of(point, stack.axis) + spread.lead;
-    uint32_t start_cross = cross_of(point, stack.axis);
     for (uint32_t i = 0; i < count; i++) {
         SdkNode child = sdk_child(node, i);
-        SdkSize own = sdk_child_size(child);
+        SdkSize own = in_flow(child) ? sdk_child_size(child) : sdk_pack_mask;
         bool weighted = weight_of(child) > 0;
         uint32_t extent = weighted ? weighted_extra(child, free, content.weights) : main_of(own, stack.axis) + spread.stretch;
         uint32_t cross = stack.align == sdk_align_stretch ? cross_of(size, stack.axis) : cross_of(own, stack.axis);
         uint32_t offset = cross_offset(stack.align, cross_of(size, stack.axis), cross);
-        sdk_place(child, oriented(cursor, start_cross + offset, stack.axis), oriented(extent, cross, stack.axis));
-        cursor += extent + spread.between;
+        if (own != sdk_pack_mask) {
+            sdk_place(child, oriented(cursor, cross_of(point, stack.axis) + offset, stack.axis), oriented(extent, cross, stack.axis));
+            cursor += extent + spread.between;
+        }
     }
 }

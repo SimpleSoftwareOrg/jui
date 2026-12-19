@@ -10,6 +10,7 @@ c_library(
         "src/sdk_draw.c",
         "src/sdk_layout.c",
         "src/sdk_option.c",
+        "src/sdk_overlay.c",
         "src/sdk_scroll.c",
         "src/sdk_text.c",
         "src/sdk_tree.c",

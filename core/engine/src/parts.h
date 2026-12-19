@@ -34,6 +34,7 @@ typedef struct {
     SdkPoint point;
     uint32_t amount;
     uint64_t time;
+    uint32_t buttons;
 } PointerInput;
 
 void input_pointer(JuiEngine *engine, const PointerInput *pointer);
@@ -49,5 +50,19 @@ bool scroll_key(JuiEngine *engine, uint32_t key);
 void scroll_reveal(JuiEngine *engine, uint32_t index);
 void input_key(JuiEngine *engine, uint32_t key);
 void input_text(JuiEngine *engine, uint32_t code_point);
+void input_context(JuiEngine *engine);
+void input_tick(JuiEngine *engine);
+uint32_t parts_bubble(const JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
+void overlays_open(JuiEngine *engine);
+void overlays_reset(JuiEngine *engine);
+uint32_t overlays_order(const JuiEngine *engine, uint32_t *order);
+bool overlays_modal_above(const JuiEngine *engine, const uint32_t *order, uint32_t from, uint32_t count);
+void overlays_scrim(JuiEngine *engine, uint32_t overlay, bool top);
+void overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
+uint32_t overlays_top_caller(const JuiEngine *engine);
+void scopes_settle(JuiEngine *engine);
+bool scopes_allow(const JuiEngine *engine, uint32_t node);
+uint32_t input_first_within(const JuiEngine *engine, uint32_t node);
+void input_focus_target(JuiEngine *engine, uint32_t index);
 
 #endif

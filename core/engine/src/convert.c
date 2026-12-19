@@ -29,7 +29,10 @@ enum {
     lead_three = 0xe0,
     lead_four = 0xf0,
     scroll_back = 1 << sdk_pack_shift,
-    key_pair = 2
+    key_pair = 2,
+    usage_escape = 0x29,
+    usage_f10 = 0x43,
+    usage_application = 0x65
 };
 
 static uint32_t device(uint32_t pixels, uint32_t scale) {
@@ -63,7 +66,7 @@ static uint32_t phase_of(uint32_t phase) {
 
 static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
-                          scroll_of(engine, record->delta_y), record->time};
+                          scroll_of(engine, record->delta_y), record->time, record->buttons};
     input_pointer(engine, &input);
     return jui_apply_ok;
 }
@@ -73,7 +76,7 @@ static const uint32_t key_usages[][key_pair] = {
     {usage_delete, sdk_key_delete}, {usage_left, sdk_key_left}, {usage_right, sdk_key_right},
     {usage_home, sdk_key_home}, {usage_end, sdk_key_end}, {usage_tab, sdk_key_tab},
     {usage_page_up, sdk_key_page_up}, {usage_page_down, sdk_key_page_down}, {usage_up, sdk_key_up},
-    {usage_down, sdk_key_down},
+    {usage_down, sdk_key_down}, {usage_escape, sdk_key_escape},
 };
 
 static uint32_t plain_key(uint32_t code) {
@@ -83,6 +86,10 @@ static uint32_t plain_key(uint32_t code) {
         }
     }
     return 0;
+}
+
+static bool context_key(uint32_t code, uint32_t modifiers) {
+    return code == usage_application || (code == usage_f10 && (modifiers & records_modifier_shift) != 0);
 }
 
 static uint32_t key_of(uint32_t code, uint32_t modifiers) {
@@ -100,7 +107,9 @@ static uint32_t key_of(uint32_t code, uint32_t modifiers) {
 
 static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
     uint32_t mapped = key_of(record->code, record->modifiers);
-    if (record->phase == records_key_down && mapped != 0) {
+    if (record->phase == records_key_down && context_key(record->code, record->modifiers)) {
+        input_context(engine);
+    } else if (record->phase == records_key_down && mapped != 0) {
         input_key(engine, mapped);
     }
     return jui_apply_ok;
@@ -151,6 +160,7 @@ JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind)
     case records_kind_frame:
         engine->wall = tick->wall;
         scroll_tick(engine, tick->time);
+        input_tick(engine);
         return jui_apply_ok;
     default: return jui_apply_unknown_kind;
     }

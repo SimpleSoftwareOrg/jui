@@ -42,6 +42,10 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 | Scroll containers per frame (#129, extent and offset for wheel, drag, keys and `paint_scrollbar`) | `jui_scroll_cap` | 32 containers | 772 | 3 |
 | Hidden subtrees this frame (`sdk_hide`), a bit per frame node | `jui_frame_hidden_bits` | 1,024 nodes | 128 | |
 | Option text and item path of one `sdk_list_toggle` (static in `core/frame`) | `option_text_cap`, `path_cap` | 128 B, 160 B | 292 | |
+| Overlays this frame (`sdk_overlay`) and open overlays across frames | `core/frame/frame.h` `jui_overlay_cap` | 8 + 8 | 256 | |
+| Focus scopes this frame (`sdk_focus_scope`) and open scopes with their openers | `jui_scope_cap` | 8 + 8 | 224 | |
+| Accessible descriptions this frame (`sdk_a11y_description`; text in the frame text) | `jui_description_cap` | 32 | 388 | |
+| Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag and inertia state (one pointer) and the frame clock | `JuiDrag` | 1 | 56 | 1 |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
 
@@ -61,8 +65,8 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
-Measured totals (`tools/budget/measure.sh`): x86_64 977,203 and wasm32 993,073 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 1,002,496 bytes (its window, `catalogs/windows.tsv`, less its stack): 9,423 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
+Measured totals (`tools/budget/measure.sh`): x86_64 978,131 and wasm32 994,025 bytes of owned RAM against 1,048,576. The wasm module
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 1,002,496 bytes (its window, `catalogs/windows.tsv`, less its stack): 8,471 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
 
 ## CPU fallback (`//core/draw:cpu`, its own budget line)
 

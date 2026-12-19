@@ -149,7 +149,7 @@ void scroll_tick(JuiEngine *engine, uint64_t time) {
 }
 
 bool jui_engine_animating(const JuiEngine *engine) {
-    return engine->drag.gliding;
+    return engine->drag.gliding || engine->long_press.armed || engine->wake_at != 0;
 }
 
 static const JuiScroll *container_of(const JuiFrame *frame, uint32_t node) {

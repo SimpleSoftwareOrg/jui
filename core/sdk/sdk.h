@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 1766797652
+    sdk_abi_hash = 1591013746
 };
 
 typedef uint32_t SdkNode;
@@ -33,7 +33,8 @@ enum {
     sdk_style_inverse = 3,
     sdk_style_placeholder = 4,
     sdk_style_link = 5,
-    sdk_style_count = 6,
+    sdk_style_error = 6,
+    sdk_style_count = 7,
 };
 
 enum {
@@ -96,7 +97,8 @@ enum {
     sdk_token_color_divider = 27,
     sdk_token_color_focus = 28,
     sdk_token_color_selection = 29,
-    sdk_token_count = 30,
+    sdk_token_color_error = 30,
+    sdk_token_count = 31,
 };
 
 enum {
@@ -168,6 +170,12 @@ enum {
 };
 
 enum {
+    sdk_overlay_modal = 1,
+    sdk_overlay_anchored = 2,
+    sdk_overlay_toast = 3,
+};
+
+enum {
     sdk_event_press = 0,
     sdk_event_release = 1,
     sdk_event_key = 2,
@@ -175,7 +183,9 @@ enum {
     sdk_event_focus = 4,
     sdk_event_blur = 5,
     sdk_event_scroll = 6,
-    sdk_event_count = 7,
+    sdk_event_context = 7,
+    sdk_event_dismiss = 8,
+    sdk_event_count = 9,
 };
 
 enum {
@@ -196,6 +206,7 @@ enum {
     sdk_key_page_down = 15,
     sdk_key_up = 16,
     sdk_key_down = 17,
+    sdk_key_escape = 18,
 };
 
 enum {
@@ -316,6 +327,12 @@ void sdk_write_text(SdkNode node, uint32_t target, uint32_t source);
 void sdk_list_push(SdkNode node, uint32_t target, uint32_t source);
 uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into);
 void sdk_image(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size);
+void sdk_overlay(SdkNode node, uint32_t layer);
+void sdk_focus_scope(SdkNode node, uint32_t trap);
+SdkNode sdk_parent(SdkNode node);
+uint32_t sdk_now_ms(void);
+void sdk_wake_after(SdkNode node, uint32_t delay);
+void sdk_a11y_description(SdkNode node, uint32_t slot);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
