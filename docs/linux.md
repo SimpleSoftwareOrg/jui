@@ -85,13 +85,18 @@ to the agent, and `jui-replay` must reproduce every recorded digest of it.
 
 ## Budget
 
-`platform/linux/budget.sh` (CI, job `vulkan`) measures jui-linux for `budgets.json` target `jui_linux`: owned RAM is the data and bss of
-the binary (system libraries are linked dynamically, so everything counted is JUI's). The Vulkan path keeps the text atlas in the GPU
-image (`client_atlas(NULL)`, the GPU atlas form); the CPU rasteriser's 512-texel atlas (`cpu_texels`, 1 MiB) is counted only in the
-CPU-fallback line. Measured 2026-12-19: 2,147,823 B on the Vulkan path, 3,196,399 B with the CPU fallback. Most of it is the render core
-in the driver (728 KB, the engine's tables and the 64 KiB replay ring), the client (782 KB: the protocol and the transport's buffers),
-the app (259 KB: input, the accessibility tree) and the decorations' own CPU atlas (256 KiB). The budgets hold these numbers; bringing
-the window under the 1 MiB of J19 needs the protocol and the core's tables trimmed (the RAM reviews of those lanes) and is not done here.
+`platform/linux/budget.sh` (CI, job `vulkan`) measures jui-linux as the two sides of J19, as on Android: `budgets.json` target
+`jui_linux` is the render side (the window, the driver around the render core, the core, render and text), `jui_linux_protocol` the
+protocol side (`platform/linux/client` with the transport's buffers, the protocol and its catalogs, the app's package list), each against
+1 MiB. Owned RAM is the data and bss of the binary (system libraries are linked dynamically, so everything counted is JUI's); `build.sh`
+compiles every source to its own object under `obj/` and links with a link map, which names the library each symbol comes from. The
+Vulkan path keeps the text atlas in the GPU image (`client_atlas(NULL)`, the GPU atlas form); the CPU rasteriser's 512-texel atlas
+(`cpu_texels`, 1 MiB) is counted only in the render side's CPU-fallback line (2 MiB). The script prints every pool of 4 KiB or more.
+
+Measured 2026-12-19: render side 942,267 B (CPU fallback 1,990,843 B), protocol side 782,976 B. The render side is the driver
+(639,024 B: the core's engine, drawing, accessibility mirror, glyph table, the 64 KiB replay ring, 1,024 render instances), the app
+(130,152 B: the accessibility tree with a 32 KiB shared text pool, input, decorations), the decorations' own 128-texel atlas (64 KiB) and
+the Wayland window (58,864 B). The title bar fits in that atlas: each run reports `title glyphs missing` and fails unless it is 0.
 
 ## Not covered here
 

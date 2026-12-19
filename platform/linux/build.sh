@@ -7,8 +7,10 @@
 # builtins) against libxkbcommon.so.0 and libvulkan.so.1, from the sources of the libraries the Buck2 targets //platform/linux/client,
 # //platform/linux/input and //platform/linux/access build and test. The xkbcommon headers and the protocol XML that
 # wayland/src/opcodes.h is generated from come from pinned upstream tags into JUI_RENDER_CACHE (XKBCOMMON_INCLUDE overrides), checked
-# by SHA-256. Needs the gate submodule (gate/rt). Output: JUI_RENDER_CACHE/linux/jui-linux, jui-replay (#26: replays an uploaded replay
-# ring against the session's messages, no window) and the font chunks beside them in fonts/.
+# by SHA-256. Needs the gate submodule (gate/rt). Every source compiles to its own object under JUI_RENDER_CACHE/linux/obj (JOBS at a
+# time, default 8) and each binary links with a link map beside it (OUTPUT.map, read by budget.sh). Output: JUI_RENDER_CACHE/linux/
+# jui-linux, jui-replay (#26: replays an uploaded replay ring against the session's messages, no window) and the font chunks beside them
+# in fonts/.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -60,12 +62,27 @@ sources=("$root/platform/native/apps/gallery.c" "$root/protocol/catalogs/"*.c "$
 for library in "${libraries[@]}"; do sources+=("$root/$library/src/"*.c); done
 window=() replay=()
 for file in "$here/app/src/"*.c; do case "$file" in */replay.c) replay+=("$file") ;; */fonts.c) window+=("$file"); replay+=("$file") ;; *) window+=("$file") ;; esac; done
-compile() { # compile OUTPUT SOURCES...
-  local output="$1"; shift
-  "${CC:-clang}" -std=c17 -O2 -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings \
-    -I "$root" -I "$root/gate" -I "$here/wayland" -I "$here/wayland/src" -I "$here/vulkan" -I "$here/vulkan/src" -I "$out/gen" \
-    -I "$vulkan_include" "$@" -o "$output" -Wl,--gc-sections -l:libxkbcommon.so.0 -l:libvulkan.so.1 -lm
+flags=(-std=c17 -O2 -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings
+  -I "$root" -I "$root/gate" -I "$here/wayland" -I "$here/wayland/src" -I "$here/vulkan" -I "$here/vulkan/src" -I "$out/gen"
+  -I "$vulkan_include")
+object() { echo "$out/obj/${1#"$root/"}.o"; }
+compile() { # compile SOURCE: its object under obj/ by its path in the tree, so the link map names the library each byte comes from
+  local target; target="$(object "$1")"
+  mkdir -p "$(dirname "$target")" && "${CC:-clang}" "${flags[@]}" -c "$1" -o "$target"
 }
-compile "$out/jui-linux" "${sources[@]}" "${window[@]}"
-compile "$out/jui-replay" "${sources[@]}" "${replay[@]}"
+link() { # link OUTPUT SOURCES...: OUTPUT and its link map OUTPUT.map (platform/linux/budget.sh reads it)
+  local output="$1" objects=() file; shift
+  for file in "$@"; do objects+=("$(object "$file")"); done
+  "${CC:-clang}" "${objects[@]}" -o "$output" -Wl,--gc-sections -Wl,-Map="$output.map" -l:libxkbcommon.so.0 -l:libvulkan.so.1 -lm
+}
+rm -rf "$out/obj"
+running=0
+for file in "${sources[@]}" "$here/app/src/"*.c; do
+  compile "$file" &
+  running=$((running + 1))
+  if [ "$running" -ge "${JOBS:-8}" ]; then wait -n; running=$((running - 1)); fi
+done
+while [ "$running" -gt 0 ]; do wait -n; running=$((running - 1)); done
+link "$out/jui-linux" "${sources[@]}" "${window[@]}"
+link "$out/jui-replay" "${sources[@]}" "${replay[@]}"
 echo "build: $out/jui-linux $out/jui-replay"

@@ -83,7 +83,7 @@ static void fail(const struct app_state *app, const char *why) {
     for (uint32_t i = 0; i < app->access.count; i++) {
         const AccessNode *node = &app->access.nodes[i];
         fprintf(stderr, "script:   node %u role %u at %d,%d %dx%d name \"%s\" value \"%s\"\n", node->identity, node->role, node->left, node->top, node->width,
-                node->height, node->name, node->value);
+                node->height, access_name(&app->access, node), access_value(&app->access, node));
     }
     script.failed = true;
     script.done = true;
@@ -153,7 +153,7 @@ static bool value_matches(const struct app_state *app) {
     }
     *space = 0;
     const AccessNode *node = access_named(&app->access, script.argument, false);
-    bool same = node != NULL && strcmp(node->value, space + 3) == 0;
+    bool same = node != NULL && strcmp(access_value(&app->access, node), space + 3) == 0;
     *space = ' ';
     return same;
 }

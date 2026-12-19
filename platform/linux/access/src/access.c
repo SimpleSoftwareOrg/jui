@@ -7,9 +7,11 @@
 enum { word_bytes = 4, node_words = 11, header_words = 1, field_name = 9, field_value = 10 };
 
 void access_reset(AccessTree *tree) {
+    tree->text_used = 0;
     tree->count = 0;
     tree->updates = 0;
     tree->refused = 0;
+    tree->clipped = 0;
 }
 
 static uint32_t word_at(const uint8_t *bytes, uint32_t index) {
@@ -34,11 +36,57 @@ static void remove_slot(AccessTree *tree, uint32_t slot) {
     }
 }
 
-static uint32_t copy_text(char *target, const uint8_t *source, uint32_t length) {
-    uint32_t kept = length < access_text_bytes - 1 ? length : access_text_bytes - 1u;
-    memcpy(target, source, kept);
-    target[kept] = 0;
-    return kept;
+static uint32_t text_size(const AccessNode *node) {
+    return node->name_length + node->value_length + 2u;
+}
+
+static uint32_t lowest_from(const AccessTree *tree, uint32_t cursor) {
+    uint32_t lowest = tree->count;
+    for (uint32_t i = 0; i < tree->count; i++) {
+        bool after = tree->nodes[i].text_at >= cursor;
+        lowest = after && (lowest == tree->count || tree->nodes[i].text_at < tree->nodes[lowest].text_at) ? i : lowest;
+    }
+    return lowest;
+}
+
+static void compact(AccessTree *tree) {
+    uint32_t cursor = 0;
+    for (uint32_t slot = lowest_from(tree, cursor); slot < tree->count; slot = lowest_from(tree, cursor)) {
+        AccessNode *node = &tree->nodes[slot];
+        memmove(tree->text + cursor, tree->text + node->text_at, text_size(node));
+        node->text_at = cursor;
+        cursor += text_size(node);
+    }
+    tree->text_used = cursor;
+}
+
+static uint32_t room_for(AccessTree *tree, uint64_t wanted) {
+    if (tree->text_used + wanted > access_text_bytes) {
+        compact(tree);
+    }
+    return access_text_bytes - tree->text_used;
+}
+
+static uint32_t kept_of(uint32_t length, uint32_t room) {
+    return length < room ? length : room;
+}
+
+static bool place_text(AccessTree *tree, AccessNode *node, const uint8_t *text, uint32_t name, uint32_t value) {
+    uint32_t room = room_for(tree, (uint64_t)name + value + 2u);
+    if (room < 2u) {
+        return false;
+    }
+    node->name_length = kept_of(name, room - 2u);
+    node->value_length = kept_of(value, room - 2u - node->name_length);
+    tree->clipped += node->name_length < name || node->value_length < value ? 1u : 0u;
+    node->text_at = tree->text_used;
+    char *target = tree->text + node->text_at;
+    memcpy(target, text, node->name_length);
+    target[node->name_length] = 0;
+    memcpy(target + node->name_length + 1, text + name, node->value_length);
+    target[node->name_length + 1 + node->value_length] = 0;
+    tree->text_used += text_size(node);
+    return true;
 }
 
 static void fill(AccessNode *node, const uint8_t *bytes) {
@@ -52,24 +100,22 @@ static void fill(AccessNode *node, const uint8_t *bytes) {
     node->top = (int32_t)word_at(bytes, 6);
     node->width = (int32_t)word_at(bytes, 7);
     node->height = (int32_t)word_at(bytes, 8);
-    const uint8_t *text = bytes + node_words * word_bytes;
-    uint32_t name = word_at(bytes, field_name);
-    node->name_length = copy_text(node->name, text, name);
-    node->value_length = copy_text(node->value, text + name, word_at(bytes, field_value));
 }
 
 static bool store(AccessTree *tree, const uint8_t *bytes) {
-    uint32_t identity = word_at(bytes, 0);
-    uint32_t slot = slot_of(tree, identity);
+    remove_slot(tree, slot_of(tree, word_at(bytes, 0)));
     if ((word_at(bytes, 4) & sdk_a11y_removed) != 0) {
-        remove_slot(tree, slot);
         return true;
     }
-    if (slot == tree->count && tree->count == access_node_cap) {
+    if (tree->count == access_node_cap) {
         return false;
     }
-    tree->count += slot == tree->count ? 1u : 0u;
-    fill(&tree->nodes[slot], bytes);
+    AccessNode *node = &tree->nodes[tree->count];
+    fill(node, bytes);
+    if (!place_text(tree, node, bytes + node_words * word_bytes, word_at(bytes, field_name), word_at(bytes, field_value))) {
+        return false;
+    }
+    tree->count++;
     return true;
 }
 
@@ -99,9 +145,9 @@ bool access_apply(AccessTree *tree, const uint8_t *bytes, uint32_t length) {
     return good;
 }
 
-static bool matches(const AccessNode *node, const char *name, size_t length, bool prefix) {
+static bool matches(const AccessNode *node, const char *text, const char *name, size_t length, bool prefix) {
     bool long_enough = prefix ? node->name_length >= length : node->name_length == length;
-    return long_enough && memcmp(node->name, name, length) == 0;
+    return long_enough && memcmp(text, name, length) == 0;
 }
 
 const AccessNode *access_named(const AccessTree *tree, const char *name, bool prefix) {
@@ -110,7 +156,7 @@ const AccessNode *access_named(const AccessTree *tree, const char *name, bool pr
     for (uint32_t i = 0; i < tree->count; i++) {
         const AccessNode *node = &tree->nodes[i];
         bool earlier = best == NULL || node->order < best->order;
-        best = matches(node, name, length, prefix) && earlier ? node : best;
+        best = matches(node, access_name(tree, node), name, length, prefix) && earlier ? node : best;
     }
     return best;
 }
@@ -127,4 +173,12 @@ const AccessNode *access_focused(const AccessTree *tree) {
         }
     }
     return NULL;
+}
+
+const char *access_name(const AccessTree *tree, const AccessNode *node) {
+    return tree->text + node->text_at;
+}
+
+const char *access_value(const AccessTree *tree, const AccessNode *node) {
+    return tree->text + node->text_at + node->name_length + 1;
 }
