@@ -3,7 +3,7 @@
 
 #include "render/paint/paint.h"
 
-enum { paint_none = sdk_token_count, paint_keep = sdk_token_count + 1 };
+enum { paint_none = sdk_token_count, paint_keep = sdk_token_count + 1, paint_variant_error = 16 };
 
 struct paint_look {
     uint8_t fill;
@@ -15,6 +15,7 @@ struct paint_look {
     uint8_t focus_border;
     uint8_t width;
     bool rounded;
+    bool presses;
 };
 
 struct paint_words {
@@ -30,6 +31,7 @@ extern const struct paint_words paint_styles[sdk_style_count];
 int32_t paint_scaled(uint32_t pixels, int32_t scale);
 bool paint_outline(uint32_t box, int32_t scale, struct render_area *area, struct render_box_style *style);
 struct render_colour paint_rgba(uint32_t value);
+struct render_colour paint_over(struct render_colour top, struct render_colour bottom);
 void paint_shape(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw);
 void paint_picture(struct paint_target *target, const JuiDraw *draw, uint32_t index);
 void paint_scrim(struct paint_target *target);

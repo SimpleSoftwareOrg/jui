@@ -72,6 +72,10 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_color_scrollbar_track] = {source_colour, JUI_THEME_COLOUR_SCROLLBAR_TRACK},
     [sdk_token_press_effect] = {source_metric, JUI_THEME_METRIC_PRESS_EFFECT},
     [sdk_token_press_opacity] = {source_metric, JUI_THEME_METRIC_PRESS_OPACITY},
+    [sdk_token_color_state_hover] = {source_colour, JUI_THEME_COLOUR_FILL_SECONDARY},
+    [sdk_token_color_state_pressed] = {source_colour, JUI_THEME_COLOUR_FILL},
+    [sdk_token_color_fill_disabled] = {source_colour, JUI_THEME_COLOUR_BG_CONTAINER_DISABLED},
+    [sdk_token_color_text_disabled] = {source_colour, JUI_THEME_COLOUR_TEXT_DISABLED},
 };
 
 enum {

@@ -11,6 +11,8 @@ enum {
     background = sdk_token_color_background,
     container = sdk_token_color_container,
     fill = sdk_token_color_fill_hover,
+    hovering = sdk_token_color_state_hover,
+    pressing = sdk_token_color_state_pressed,
     divider = sdk_token_color_divider,
     focus = sdk_token_color_focus,
     selection = sdk_token_color_selection,
@@ -19,19 +21,19 @@ enum {
 };
 
 const struct paint_look paint_looks[sdk_box_count] = {
-    [sdk_box_surface] = {background, none, keep, keep, keep, keep, keep, line, false},
-    [sdk_box_card] = {container, divider, keep, keep, keep, keep, keep, line, true},
-    [sdk_box_divider] = {divider, none, keep, keep, keep, keep, keep, line, false},
-    [sdk_box_button] = {container, border, keep, hover, keep, active, primary, line, true},
-    [sdk_box_button_primary] = {primary, none, hover, keep, active, keep, keep, line, true},
-    [sdk_box_button_borderless] = {none, none, fill, keep, fill, keep, keep, line, true},
-    [sdk_box_field] = {container, border, keep, hover, keep, keep, primary, line, true},
-    [sdk_box_check_off] = {container, border, keep, hover, keep, active, primary, line, true},
-    [sdk_box_check_on] = {primary, primary, hover, hover, active, active, keep, line, true},
-    [sdk_box_focus_ring] = {none, focus, keep, keep, keep, keep, keep, ring, true},
-    [sdk_box_caret] = {text, none, keep, keep, keep, keep, keep, line, false},
-    [sdk_box_selection] = {selection, none, keep, keep, keep, keep, keep, line, false},
-    [sdk_box_placeholder] = {fill, none, keep, keep, keep, keep, keep, line, true},
+    [sdk_box_surface] = {background, none, keep, keep, keep, keep, keep, line, false, false},
+    [sdk_box_card] = {container, divider, keep, keep, keep, keep, keep, line, true, false},
+    [sdk_box_divider] = {divider, none, keep, keep, keep, keep, keep, line, false, false},
+    [sdk_box_button] = {container, border, keep, hover, keep, active, primary, line, true, true},
+    [sdk_box_button_primary] = {primary, none, hover, keep, active, keep, keep, line, true, true},
+    [sdk_box_button_borderless] = {none, none, hovering, keep, pressing, keep, keep, line, true, false},
+    [sdk_box_field] = {container, border, keep, hover, keep, keep, primary, line, true, false},
+    [sdk_box_check_off] = {container, border, keep, hover, keep, active, primary, line, true, true},
+    [sdk_box_check_on] = {primary, primary, hover, hover, active, active, keep, line, true, true},
+    [sdk_box_focus_ring] = {none, focus, keep, keep, keep, keep, keep, ring, true, false},
+    [sdk_box_caret] = {text, none, keep, keep, keep, keep, keep, line, false, false},
+    [sdk_box_selection] = {selection, none, hovering, keep, pressing, keep, keep, line, false, false},
+    [sdk_box_placeholder] = {fill, none, keep, keep, keep, keep, keep, line, true, false},
 };
 
 const struct paint_words paint_styles[sdk_style_count] = {

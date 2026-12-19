@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 248422867
+    sdk_abi_hash = 1113814353
 };
 
 typedef uint32_t SdkNode;
@@ -47,6 +47,7 @@ enum {
     sdk_variant_disabled = 8,
     sdk_text_masked = 256,
     sdk_text_one_line = 512,
+    sdk_text_disabled = 1024,
     sdk_token_gap = 0,
     sdk_token_padding = 1,
     sdk_token_control_height = 2,
@@ -102,7 +103,11 @@ enum {
     sdk_token_color_scrollbar_track = 52,
     sdk_token_press_effect = 53,
     sdk_token_press_opacity = 54,
-    sdk_token_count = 55,
+    sdk_token_color_state_hover = 55,
+    sdk_token_color_state_pressed = 56,
+    sdk_token_color_fill_disabled = 57,
+    sdk_token_color_text_disabled = 58,
+    sdk_token_count = 59,
     sdk_role_none = 0,
     sdk_role_text = 1,
     sdk_role_button = 2,

@@ -3,7 +3,7 @@
 #include "core/host/host.h"
 #include "render/paint/src/internal.h"
 
-enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF };
+enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, channel_full = 255 };
 
 struct render_colour paint_colour(uint32_t token) {
     if (token >= sdk_token_count) {
@@ -27,33 +27,49 @@ static uint8_t chosen(uint8_t base, uint8_t variant) {
     return variant == paint_keep ? base : variant;
 }
 
-static void pick(const struct paint_look *look, uint32_t variants, uint8_t *fill, uint8_t *border) {
-    *fill = look->fill;
-    *border = look->border;
-    if ((variants & sdk_variant_hover) != 0) {
-        *fill = chosen(*fill, look->hover_fill);
-        *border = chosen(*border, look->hover_border);
+static uint8_t pick_border(const struct paint_look *look, uint32_t variants) {
+    uint8_t border = look->border;
+    border = (variants & sdk_variant_hover) != 0 ? chosen(border, look->hover_border) : border;
+    border = (variants & sdk_variant_pressed) != 0 ? chosen(border, look->pressed_border) : border;
+    border = (variants & sdk_variant_focused) != 0 ? chosen(border, look->focus_border) : border;
+    border = (variants & paint_variant_error) != 0 && border != paint_none ? sdk_token_color_error : border;
+    return (variants & sdk_variant_disabled) != 0 && border != paint_none ? sdk_token_color_border : border;
+}
+
+static uint8_t pick_layer(const struct paint_look *look, uint32_t variants) {
+    uint8_t layer = (variants & sdk_variant_hover) != 0 ? chosen(paint_none, look->hover_fill) : paint_none;
+    layer = (variants & sdk_variant_pressed) != 0 ? chosen(layer, look->pressed_fill) : layer;
+    return (variants & sdk_variant_disabled) != 0 ? paint_none : layer;
+}
+
+static uint8_t blend(uint32_t top, uint32_t bottom, uint32_t alpha) {
+    return (uint8_t)((top * alpha + bottom * (channel_full - alpha)) / channel_full);
+}
+
+struct render_colour paint_over(struct render_colour top, struct render_colour bottom) {
+    if (bottom.alpha == 0) {
+        return top;
     }
-    if ((variants & sdk_variant_pressed) != 0) {
-        *fill = chosen(*fill, look->pressed_fill);
-        *border = chosen(*border, look->pressed_border);
-    }
-    if ((variants & sdk_variant_focused) != 0) {
-        *border = chosen(*border, look->focus_border);
-    }
+    uint32_t alpha = top.alpha + bottom.alpha * (channel_full - top.alpha) / channel_full;
+    return (struct render_colour){blend(top.red, bottom.red, top.alpha), blend(top.green, bottom.green, top.alpha),
+                                  blend(top.blue, bottom.blue, top.alpha), (uint8_t)alpha};
+}
+
+static struct render_colour pick_fill(const struct paint_look *look, uint32_t variants) {
     if ((variants & sdk_variant_disabled) != 0) {
-        *fill = look->fill == paint_none ? paint_none : sdk_token_color_fill_hover;
-        *border = look->border == paint_none ? paint_none : sdk_token_color_border;
+        return paint_colour(look->fill == paint_none ? paint_none : sdk_token_color_fill_disabled);
     }
+    struct render_colour fill = paint_over(paint_colour(pick_layer(look, variants)), paint_colour(look->fill));
+    bool pressed = (variants & sdk_variant_pressed) != 0 && look->fill != paint_none && look->presses;
+    return pressed ? paint_over(paint_colour(sdk_token_color_fill_hover), fill) : fill;
 }
 
 struct render_box_style paint_box_style(uint32_t box, int32_t scale) {
     const struct paint_look *look = &paint_looks[(box & variant_mask) < sdk_box_count ? box & variant_mask : sdk_box_placeholder];
-    uint8_t fill = 0;
-    uint8_t border = 0;
-    pick(look, (box >> sdk_variant_shift) & variant_mask, &fill, &border);
+    uint32_t variants = (box >> sdk_variant_shift) & variant_mask;
+    uint8_t border = pick_border(look, variants);
     int32_t radius = look->rounded ? paint_scaled(jui_host_token(sdk_token_radius), scale) : 0;
-    struct render_box_style style = {{radius, radius, radius, radius}, 0, paint_colour(fill), paint_colour(border)};
+    struct render_box_style style = {{radius, radius, radius, radius}, 0, pick_fill(look, variants), paint_colour(border)};
     style.border_width = border == paint_none ? 0 : paint_scaled(jui_host_token(look->width), scale);
     return style;
 }
