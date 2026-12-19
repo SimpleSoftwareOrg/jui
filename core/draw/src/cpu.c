@@ -26,6 +26,17 @@ bool jui_draw_cpu_raster(JuiDrawing *drawing, const JuiEngine *engine, struct ra
     return drawn;
 }
 
+enum { half_bits = 16, half_mask = 65535 };
+
+bool jui_draw_cpu_image(JuiDrawing *drawing, const JuiImageRequest *request, const uint8_t *pixels) {
+    struct render_area area = {(int32_t)(request->origin & half_mask), (int32_t)(request->origin >> half_bits), (int32_t)(request->size & half_mask),
+                                 (int32_t)(request->size >> half_bits)};
+    struct images_page page = {texels, jui_draw_cpu_atlas_side};
+    struct images_pixels source = {pixels, {area.width, area.height}, area.width * images_texel_bytes};
+    struct render_area written = images_write(&area, page, source);
+    return written.width > 0 && jui_draw_image_ready(drawing, request->origin, request->size, 1);
+}
+
 struct render_atlas jui_draw_cpu_view(void) {
     return text_atlas_view(&atlas);
 }

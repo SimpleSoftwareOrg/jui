@@ -167,12 +167,13 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
   (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` (a pointer cancel), `preferences`, and the clipboard
   chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
-  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 17 of `scenarios/basic` (the text-editing and undo scenarios of
+  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 18 of `scenarios/basic` (the text-editing and undo scenarios of
   #126 and #127 among them) and the demo agent's gallery, rows and till. Not live: `scroll` (fling physics from input times a few
   milliseconds apart); `textedit_pointer`, where a drag right after the tap that focuses the field selects up to the glyph under the
   pointer in Chrome, which draws a frame after every input, but two letters further in the native runner, which draws only at checks (with
   a check after each input the native runner agrees with Chrome); `icon` and `layout`, whose messages the protocol wasm refuses
-  (`VALIDATION_FAILED`: an unknown icon name, a Button without `action`) while the scenario compiler takes them.
+  (`VALIDATION_FAILED`: an unknown icon name, a Button without `action`) while the scenario compiler takes them; `image_loaded`, whose
+  `pattern:` and `broken:` URLs only the native runner answers (with a test pattern written into the CPU atlas, and a failed load).
 - **Record scripts** (`tests/scenario_run.mjs`, `tests/scenarios/*.json`): the stub core with an input script replayed as records (the
   `time` of each entry is the record time), reported as `{digest, canvas: {hash}, actions, errors}` in `window.scenarioResult` and checked
   against `expect` (`actionCount`, `actions`, `digest`, `canvasHash`); `SCENARIOS="a.json b.json" tests/run.sh` picks them. Input entries:

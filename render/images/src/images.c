@@ -37,6 +37,9 @@ static uint32_t shelf_for(struct images_pool *pool, struct images_size slot) {
     if (shelf == images_no_shelf) {
         shelf = images_new_shelf(pool, slot);
     }
+    if (shelf == images_no_shelf && images_trim(pool)) {
+        shelf = images_new_shelf(pool, slot);
+    }
     return shelf == images_no_shelf ? images_evict_shelf(pool, slot) : shelf;
 }
 

@@ -35,6 +35,7 @@ c_binary(
         "src/main.c",
         "src/raster.c",
         "src/packages.c",
+        "src/pictures.c",
         "src/session.c",
         "src/tap.c",
     ],

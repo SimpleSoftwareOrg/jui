@@ -45,7 +45,9 @@ bool runner_raster(const JuiEngine *engine, const char *path) {
         return false;
     }
     struct raster_rows rows = {frame, surface.width, 0, surface.height};
-    if (!jui_draw_cpu_settle(&drawing, engine) || !jui_draw_cpu_raster(&drawing, engine, &rows)) {
+    bool settled = jui_draw_cpu_settle(&drawing, engine);
+    settled = settled && (!runner_pictures(&drawing, engine) || jui_draw_cpu_settle(&drawing, engine));
+    if (!settled || !jui_draw_cpu_raster(&drawing, engine, &rows)) {
         return false;
     }
     FILE *file = fopen(path, "wb");

@@ -6,11 +6,11 @@
 # toy for the package loader tests (packages/).
 # scenario_live.mjs then plays A2UI scenarios through the driver as a user meets it; the ones left out stay native only
 # (docs/web-driver.md, Scenarios and the gallery, says why).
-# JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default under XDG_CACHE_HOME). Exit 0: every check holds.
+# JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build). Exit 0: every check holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-cache="${JUI_WEB_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/jui-web}"
+cache="${JUI_WEB_CACHE:-$root/buck-out/jui-web}"
 buck2="${BUCK2:-gate/tools/buck2}"
 icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -f "$icd" ] || icd=""
@@ -58,7 +58,7 @@ node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cach
   "$root/scenarios/demo/gallery.jsonl"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 live=()
-for name in button card checkbox choicepicker datetime image keyboard_reach list nested_focus preferences slider tabs text textedit \
+for name in button card checkbox choicepicker datetime image keyboard_reach list modal nested_focus preferences slider tabs text textedit \
   textedit_ime textedit_undo textfield ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done

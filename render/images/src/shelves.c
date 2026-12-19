@@ -55,6 +55,18 @@ static uint32_t stalest(const struct images_pool *pool, struct images_size slot)
     return found;
 }
 
+bool images_trim(struct images_pool *pool) {
+    bool trimmed = false;
+    while (pool->shelf_count > 0 && pool->shelves[pool->shelf_count - 1].used < pool->frame) {
+        uint32_t last = pool->shelf_count - 1;
+        empty_shelf(pool, last);
+        pool->bottom -= pool->shelves[last].height;
+        pool->shelf_count = last;
+        trimmed = true;
+    }
+    return trimmed;
+}
+
 uint32_t images_evict_shelf(struct images_pool *pool, struct images_size slot) {
     uint32_t shelf = stalest(pool, slot);
     if (shelf != images_no_shelf) {
