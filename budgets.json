@@ -148,6 +148,18 @@
         "window_used_bytes": 2048
       }
     },
+    "package_edit": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/edit:wasm",
+      "ram_from": ["//packages/edit:edit"],
+      "window": "edit",
+      "budgets": {
+        "owned_ram_bytes": 1024,
+        "gz_bytes": 6144,
+        "window_bytes": 2048,
+        "window_used_bytes": 2048
+      }
+    },
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
