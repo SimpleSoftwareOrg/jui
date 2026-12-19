@@ -1,4 +1,4 @@
-{"scenario": {"title": "Shortcuts (JUI extension juiShortcut on Button): Mod is Ctrl here, a shortcut presses its Button wherever the focus is; a focused text editor keeps its editing keys (Delete, Ctrl+A) and plain keys, only chords with Ctrl, Alt or Meta reach shortcuts from it; an open modal scope hides the page's shortcuts and its own win", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Shortcuts (JUI extension juiShortcut on Button): Mod is Ctrl here, a shortcut presses its Button wherever the focus is; a focused text editor keeps its editing keys (Delete, Ctrl+A) and plain keys, only chords with Ctrl, Alt or Meta reach shortcuts from it; an open modal scope hides the page's shortcuts and its own win", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [360, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "abc"}}}
