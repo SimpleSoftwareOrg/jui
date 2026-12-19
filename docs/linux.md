@@ -25,7 +25,8 @@ $JUI_RENDER_CACHE/linux/jui-linux --agent http://127.0.0.1:8040/till.jsonl --act
 ```
 
 Options: `--agent URL` (the A2UI stream), `--actions URL` (where actions are posted), `--fonts DIR` (the font chunks, default `fonts/`
-beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`, `--frames N`, `--shot FILE.ppm`, `--script FILE`.
+beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`, `--frames N`, `--shot FILE.ppm`, `--script FILE`,
+`--replay-upload URL|none` (where the replay ring goes, below; default the actions URL with `/actions` replaced by `/replay`).
 `JUI_RASTER=cpu` draws with the CPU rasteriser, `JUI_VALIDATE=1` turns on the Khronos validation layer. The Vulkan loader is pinned to
 lavapipe unless `VK_DRIVER_FILES` is set.
 
@@ -46,14 +47,30 @@ rasteriser keeps them in memory.
 | `key NAME` | `Tab`, `Return`, `BackSpace`, `Left`, `Right`, `Up`, `Down`, `Home`, `End`, `Delete`, `Escape`, `space` |
 | `value NAME = TEXT` | until the node named `NAME` has the value `TEXT` |
 | `shot [FILE]` | saves the next settled frame (default `--shot`) |
+| `upload` | uploads the replay ring now (fails the script when the agent does not take it) |
 
 A command that waits gives up after 30 s; the run then prints the tree and exits 1.
+
+## Replay (#26)
+
+The driver (`platform/native/driver`, shared with Android) keeps the core's replay ring (`core/replay`, [scenarios.md](scenarios.md#replay-logs)):
+every record it applies, a snapshot after each surface or action boundary, every frame's digest, and the digests of the font chunks in the
+order they were handed. The window uploads the ring (`jui_replay_export`, header plus at most 64 KiB) with an HTTP POST at the end of the
+session and on request: `SIGUSR1`, or the test script's `upload`. The demo agent takes it at `POST /<screen>/replay` and, with
+`--replays DIR`, keeps it as `DIR/<screen>-<n>.log` next to the session's messages so far, `DIR/<screen>-<n>.jsonl`.
+
+`jui-linux --replay LOG --session FILE.jsonl [--theme ...] [--dark] [--fonts DIR]` replays without a window: `platform/native/replay` runs
+the messages through the protocol (the same sequences the session had), applies the ring's input records and the protocol records of each
+message it names, lays out a frame for each frame entry and compares the digest. A ring that dropped its oldest entries replays from its
+newest whole snapshot. It prints `jui: replay same after N frames` and exits 0, or names the first frame whose digest differs and exits 1;
+a log of another build (records layout hash xor SDK ABI hash) is refused.
 
 ## CI
 
 `platform/linux/smoke.sh` runs [`gallery.script`](../platform/linux/gallery.script) against the demo agent on a headless Weston, once on
 Vulkan (lavapipe, validation layer) and once on the CPU rasteriser. Both must finish the script, the agent must log both Primary actions,
-the runs must end on the same display-list digest and the two frames must agree within 8 steps per channel.
+the runs must end on the same display-list digest and the two frames must agree within 8 steps per channel. Each run uploads its ring
+to the agent, and `jui-linux --replay` must reproduce every recorded digest of it.
 
 ## Not covered here
 

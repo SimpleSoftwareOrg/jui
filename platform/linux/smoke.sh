@@ -3,8 +3,11 @@
 # under the validation layer and once through the CPU rasteriser. Each run follows platform/linux/gallery.script: it waits for the
 # gallery, taps the Primary button (the action goes to the agent through platform/linux/transport and the protocol, and the agent's
 # answer is applied and drawn), types Cyrillic into a text field and checks its value, moves the focus and saves the frame.
+# At the end of each run the window uploads its replay ring to the agent (#26), which keeps it with the session's messages; jui-linux
+# --replay then replays the ring into a fresh core and must reach every recorded frame digest.
 # Exit 0: both runs finished the script, zero validation messages, the agent received both actions, the two frames agree (no channel
-# more than eight 8-bit steps apart and fewer than 0.1% more than two apart) and both runs ended on the same display-list digest.
+# more than eight 8-bit steps apart and fewer than 0.1% more than two apart), both runs ended on the same display-list digest and both
+# replays reproduced every digest.
 # Needs weston (WESTON overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -13,9 +16,10 @@ cache="${JUI_RENDER_CACHE:?set JUI_RENDER_CACHE to a cache directory}"
 out="$cache/linux"
 runtime="$out/runtime"
 port="${JUI_AGENT_PORT:-8147}"
-mkdir -p "$runtime" && chmod 700 "$runtime"
+replays="$out/replays"
+mkdir -p "$runtime" "$replays" && chmod 700 "$runtime"
 export XDG_RUNTIME_DIR="$runtime"
-node "$root/demo/agent/server.mjs" --port "$port" > "$out/agent.log" 2>&1 &
+node "$root/demo/agent/server.mjs" --port "$port" --replays "$replays" > "$out/agent.log" 2>&1 &
 agent=$!
 "${WESTON:-weston}" --backend=headless --socket=jui-smoke --width=1024 --height=768 --idle-time=0 > "$out/weston.log" 2>&1 &
 compositor=$!
@@ -24,10 +28,17 @@ for _ in $(seq 50); do [ -S "$runtime/jui-smoke" ] && grep -q "demo agent on" "$
 [ -S "$runtime/jui-smoke" ] || { echo "smoke: weston did not start" >&2; cat "$out/weston.log" >&2; exit 1; }
 grep -q "demo agent on" "$out/agent.log" || { echo "smoke: the demo agent did not start" >&2; cat "$out/agent.log" >&2; exit 1; }
 export WAYLAND_DISPLAY=jui-smoke
+replay() { # replay MODE: the ring the MODE run uploaded, replayed against the session's messages
+  "$out/jui-linux" --replay "$replays/gallery-1.log" --session "$replays/gallery-1.jsonl" 2> "$out/$1-replay.log" \
+    || { cat "$out/$1-replay.log" >&2; echo "smoke: the $1 run's replay diverged" >&2; exit 1; }
+  grep -E "^jui: replay" "$out/$1-replay.log"
+}
 gallery() { # gallery MODE: one scripted run, its stderr in MODE.log
+  rm -f "$replays"/gallery-*
   timeout 180 "$out/jui-linux" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" \
     --script "$here/gallery.script" --shot "$out/$1.ppm" 2> "$out/$1.log" || { cat "$out/$1.log" >&2; echo "smoke: the $1 run failed" >&2; exit 1; }
-  grep -E "^jui: (Vulkan|agent|[0-9]+ frames)" "$out/$1.log"
+  grep -E "^jui: (Vulkan|agent|[0-9]+ frames|replay ring)" "$out/$1.log"
+  replay "$1"
 }
 JUI_VALIDATE=1 gallery vulkan
 JUI_RASTER=cpu gallery cpu

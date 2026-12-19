@@ -21,6 +21,7 @@ enum app_limits {
     app_font_files = 13,
     app_chrome_faces = 2,
     app_line_bytes = 512,
+    app_url_bytes = 1024,
     app_scale_unit = 120,
     app_subpixel = 64
 };
@@ -65,6 +66,9 @@ struct app_options {
     const char *fonts;
     const char *script;
     const char *shot;
+    const char *replay;
+    const char *session;
+    const char *upload;
     uint32_t frame_limit;
     uint32_t theme;
     uint32_t mode;
@@ -87,6 +91,7 @@ struct app_state {
     bool again;
     bool running;
     bool cpu;
+    char upload_url[app_url_bytes];
 };
 
 int32_t app_device(const struct app_state *app, int32_t logical);
@@ -105,6 +110,8 @@ bool app_script_step(struct app_state *app);
 void app_script_capture(const struct app_state *app, const uint8_t *pixels);
 bool app_script_done(void);
 bool app_script_failed(void);
+bool app_upload_replay(const char *url);
+int app_replay(struct app_state *app);
 void app_save(const char *path, const uint8_t *pixels, struct wayland_size size);
 
 #endif

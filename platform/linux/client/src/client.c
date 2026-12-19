@@ -41,6 +41,7 @@ bool client_font(uint32_t file, const uint8_t *bytes, uint32_t size) {
     if (file >= jui_font_file_count || !jui_fonts_add(file, bytes, size)) {
         return false;
     }
+    driver_font_noted(bytes, size);
     client.files[file] = (struct client_font_file){bytes, size};
     client.fonts++;
     return true;

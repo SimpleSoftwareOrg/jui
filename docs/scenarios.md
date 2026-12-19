@@ -149,6 +149,7 @@ the top) and `rows` (100,000 rows sent a window at a time, [windowing.md](window
 
 ```sh
 node demo/agent/server.mjs --port 8040      # GET /till.jsonl or /gallery.jsonl starts a session; POST /till/actions answers an action
+node demo/agent/server.mjs --replays DIR    # also keeps each client's replay ring (POST /till/replay) with the session's messages
 node demo/agent/server.mjs --stdio till     # the messages on stdout, then one answer per action line read on stdin
 ```
 

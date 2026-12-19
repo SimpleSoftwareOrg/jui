@@ -5,6 +5,8 @@
 #include "core/draw/draw.h"
 #include "core/engine/engine.h"
 #include "core/host/host.h"
+#include "core/sdk/sdk.h"
+#include "core/snapshot/snapshot.h"
 #include "platform/native/driver/driver.h"
 #include "platform/native/keys/keys.h"
 #include "records/records.h"
@@ -25,6 +27,8 @@ struct driver_state {
     RecordsWriter errors;
     DriverReport report;
     const PackagesList *packages;
+    JuiReplay replay;
+    uint32_t fonts_noted;
     uint32_t outbox_sent;
     uint32_t frames;
     uint32_t tiles;
@@ -41,6 +45,8 @@ static struct driver_state driver;
 bool driver_start(const PackagesList *list, DriverTheme theme) {
     jui_engine_init(&driver.engine);
     jui_a11y_reset(&driver.mirror);
+    jui_replay_init(&driver.replay, records_layout_hash ^ sdk_abi_hash);
+    driver.fonts_noted = 0;
     records_writer_open(&driver.errors, driver.error_bytes, sizeof driver.error_bytes, 0);
     driver.packages = list;
     driver.report = (DriverReport){0};
@@ -70,6 +76,7 @@ struct render_list *driver_list(const struct render_surface *surface) {
 
 static void apply_record(const uint8_t *bytes, uint32_t length) {
     JuiBytes record = {bytes, length};
+    (void)jui_replay_note_record(&driver.replay, record);
     JuiApplyStatus status = jui_engine_apply(&driver.engine, record);
     if (status != jui_apply_ok) {
         RecordsHeader header;
@@ -156,8 +163,21 @@ static void settle(void) {
 
 void driver_frame(void) {
     settle();
-    jui_engine_frame(&driver.engine);
+    jui_snapshot_frame(&driver.engine, &driver.replay);
     driver.frames++;
+}
+
+void driver_font_noted(const uint8_t *bytes, uint32_t size) {
+    jui_replay_set_font(&driver.replay, driver.fonts_noted, render_digest(0, bytes, size));
+    driver.fonts_noted++;
+}
+
+const JuiReplay *driver_replay(void) {
+    return &driver.replay;
+}
+
+bool driver_snapshot(const JuiReplayEntry *entry) {
+    return jui_snapshot_apply(&driver.engine, entry);
 }
 
 JuiBytes driver_outgoing(void) {
