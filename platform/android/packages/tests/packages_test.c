@@ -29,7 +29,7 @@ static void extra_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static const SdkComponent extra_components[] = {{0, extra_measure, extra_paint, 0}};
-static const SdkPackage extra_package = {sdk_abi_hash, 0, 1, extra_components};
+static const SdkPackage extra_package = {.abi_hash = sdk_abi_hash, .component_count = 1, .components = extra_components};
 
 static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_text] = "Text",       [jui_basic_row] = "Row",         [jui_basic_column] = "Column",       [jui_basic_list] = "List",
