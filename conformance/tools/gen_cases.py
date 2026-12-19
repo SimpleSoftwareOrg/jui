@@ -1019,18 +1019,19 @@ ROUTE_REASONS = {
         "JUI refuses a context value with an unknown @ key when the message carrying the action arrives (strict schema), so it never "
         "reaches evaluation",
 }
-ROUTE_EARLY = ("JUI checks a call when the message carrying it arrives: an unknown @ function, a declared function the renderer may "
-               "not call (agentOnly) and arguments that do not fit a declared schema refuse the message with VALIDATION_FAILED, so "
-               "the call never reaches evaluation and no EXPRESSION_ERROR follows")
-for early in ("test_agent_routing_system_function_is_not_routed", "test_agent_routing_schema_only_function_with_invalid_arguments_is_not_sent",
-              "test_agent_routing_failed_schema_only_argument_stops_enclosing_function", "test_agent_routing_agent_only_function_is_refused",
-              "test_agent_routing_refused_call_in_action_is_expression_error"):
-    ROUTE_REASONS[early] = ROUTE_EARLY
+ROUTE_STATIC = ("not applicable: the call is a static reference in the message, which a2ui_protocol.md (Execution boundary "
+                "verification) has refused at message validation with VALIDATION_FAILED; the routing steps' EXPRESSION_ERROR is for "
+                "dynamic references. The specification says both for this call, JUI follows the static rule (lead decision, as for "
+                "functions evaluate_function)")
 ROUTE_NOT_APPLICABLE = {
     "test_agent_routing_non_json_argument_fails_locally":
         "not applicable: JUI receives a FunctionCall only as JSON text and its data model holds JSON values, so no argument can be "
         "NaN or an infinity",
 }
+for static in ("test_agent_routing_system_function_is_not_routed", "test_agent_routing_schema_only_function_with_invalid_arguments_is_not_sent",
+               "test_agent_routing_failed_schema_only_argument_stops_enclosing_function", "test_agent_routing_agent_only_function_is_refused",
+               "test_agent_routing_refused_call_in_action_is_expression_error"):
+    ROUTE_NOT_APPLICABLE[static] = ROUTE_STATIC
 
 
 def route_catalog(catalogs, entry):
