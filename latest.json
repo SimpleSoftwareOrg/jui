@@ -1,5 +1,5 @@
 {
-  "commit": "e2a534417e6120032b53eb8874426a7124707e46",
+  "commit": "bcf5188f14140903e95a531cf4cff5ac8bea04bd",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -229,9 +229,9 @@
       "gz_bytes": 115624,
       "br_bytes": 96392,
       "linear_memory_bytes": 983040,
-      "js_bytes": 37613,
-      "js_gz_bytes": 15682,
-      "total_gz_bytes": 131306
+      "js_bytes": 37789,
+      "js_gz_bytes": 15789,
+      "total_gz_bytes": 131413
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
