@@ -8,6 +8,8 @@
 
 enum input_limits { input_inbox_bytes = 16384, input_unidentified = 0, input_subpixels = 64, input_key_repeated = 1 };
 
+enum input_route_limits { input_route_depth = 8, input_route_bytes = 256 };
+
 enum input_android_action {
     input_action_down = 0,
     input_action_up = 1,
@@ -97,6 +99,14 @@ struct input_inbox {
     uint32_t dropped;
 };
 
+struct input_routes {
+    uint8_t text[input_route_depth][input_route_bytes];
+    uint32_t lengths[input_route_depth];
+    uint32_t count;
+    uint8_t base[input_route_bytes];
+    uint32_t base_length;
+};
+
 uint32_t input_key_code(uint32_t keycode, uint32_t meta);
 uint32_t input_modifiers(uint32_t meta);
 uint32_t input_pointer_phase(uint32_t action);
@@ -109,5 +119,8 @@ bool input_write_ime(struct input_inbox *inbox, const struct input_text *text);
 uint32_t input_edit_pack(const struct input_edit *edit, uint8_t *bytes, uint32_t capacity);
 bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport *viewport);
 uint32_t input_inbox_used(const struct input_inbox *inbox);
+bool input_write_route(struct input_inbox *inbox, uint64_t time, const uint8_t *text, uint32_t length);
+void input_route_changed(struct input_routes *routes, uint32_t how, const uint8_t *text, uint32_t length);
+bool input_route_back(struct input_routes *routes, struct input_inbox *inbox, uint64_t time);
 
 #endif

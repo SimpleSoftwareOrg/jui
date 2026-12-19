@@ -182,6 +182,10 @@ public final class JuiInput extends View {
         return text.subSequence(0, end).toString().getBytes(StandardCharsets.UTF_8);
     }
 
+    public void save(byte[] packed) {
+        JuiSave.publish(getContext(), packed);
+    }
+
     public void paste() {
         ClipboardManager board = clipboard();
         ClipData clip = board == null ? null : board.getPrimaryClip();
