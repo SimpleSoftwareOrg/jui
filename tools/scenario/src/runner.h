@@ -46,6 +46,9 @@ bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes
 bool runner_raster(const JuiEngine *engine, const char *path);
 uint32_t runner_contrast(Invariants *checks, JuiEngine *engine);
 bool runner_contrast_open(void);
+struct raster_rows;
+bool runner_frames_wanted(void);
+bool runner_frame_write(JuiDrawing *drawing, const JuiEngine *engine, struct raster_rows *rows, const char *image_path);
 bool runner_fonts(void);
 bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine);
 bool runner_tap(uint32_t slot, uint32_t item);

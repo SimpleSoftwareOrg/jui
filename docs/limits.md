@@ -113,6 +113,16 @@ web path, plus:
 A 256-texel atlas holds too few glyphs for the gallery (two weights at 1x), so the CPU fallback uses 512. Measured: 1,280,994 bytes;
 its budget line is that plus 10 % (1,409,093).
 
+## Frame time and draw batches (#79, `scenario_frames`)
+
+`render/tests/frames.sh` (vulkan job) runs the gallery, the till, 100,000 rows and five state scenarios with `JUI_FRAMES=1`: the
+scenario runner writes each golden frame (its batches of `jui_draw_cpu_instance_cap` instances, the CPU atlas and the CPU raster's
+pixels) beside the golden, with the CPU raster's time (paint and raster, median of five). `platform/linux/vulkan/build.sh frames`
+then draws every frame on lavapipe in parts, as the native driver does, times it (median of five) and fails when a pixel is more than
+three 8-bit steps from the CPU raster. Per scenario the budget line holds the largest of its frames over every theme:
+`<scenario>_batches` (exact: one more batch is a regression to look at), `<scenario>_cpu_us` and `<scenario>_lavapipe_us` (about
+three and four times the measured time, guards against regressions on the free runner rather than targets; no real GPU is measured).
+
 ## Not yet bounded by a cap here
 
 - A List of 100,000 items (#15) is laid out a window at a time (`jui_list_window`) and its data come a window at a time into an array with a

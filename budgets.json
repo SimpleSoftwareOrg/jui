@@ -38,6 +38,35 @@
         "frame_us_median": 16667
       }
     },
+    "scenario_frames": {
+      "measured_by": "render/tests/frames.sh in the vulkan job (#79): per scenario, the largest over its golden frames in every theme of the draw batches, the CPU raster's frame time (paint and raster) and lavapipe's (median of five each); times are regression guards for the free runner, not targets",
+      "budgets": {
+        "form_states_material_batches": 1,
+        "form_states_material_cpu_us": 43000,
+        "form_states_material_lavapipe_us": 2500,
+        "gallery_batches": 4,
+        "gallery_cpu_us": 66000,
+        "gallery_lavapipe_us": 3000,
+        "nav_states_batches": 1,
+        "nav_states_cpu_us": 32000,
+        "nav_states_lavapipe_us": 3500,
+        "rows_batches": 2,
+        "rows_cpu_us": 14000,
+        "rows_lavapipe_us": 1500,
+        "states_batches": 1,
+        "states_cpu_us": 25000,
+        "states_lavapipe_us": 4500,
+        "states_material_batches": 1,
+        "states_material_cpu_us": 26000,
+        "states_material_lavapipe_us": 6000,
+        "table_states_batches": 1,
+        "table_states_cpu_us": 20000,
+        "table_states_lavapipe_us": 1500,
+        "till_batches": 1,
+        "till_cpu_us": 42000,
+        "till_lavapipe_us": 2500
+      }
+    },
     "jui_linux": {
       "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the render side",
       "budgets": {
