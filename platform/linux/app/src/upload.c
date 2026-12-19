@@ -17,8 +17,6 @@ struct upload_target {
     const char *path;
 };
 
-static _Alignas(8) uint8_t exported[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
-
 static bool parse_url(const char *url, struct upload_target *target) {
     static const char scheme[] = "http://";
     if (strncmp(url, scheme, sizeof scheme - 1) != 0) {
@@ -71,7 +69,13 @@ static bool send_all(int link, const void *bytes, size_t length) {
     return true;
 }
 
-static uint32_t post(const struct upload_target *target, const uint8_t *body, uint32_t length) {
+static bool send_ring(int link, const JuiReplay *ring) {
+    uint32_t first = ring->used < jui_replay_ring_bytes - ring->start ? ring->used : jui_replay_ring_bytes - ring->start;
+    return send_all(link, &ring->header, sizeof ring->header) && send_all(link, ring->ring + ring->start, first) &&
+           send_all(link, ring->ring, ring->used - first);
+}
+
+static uint32_t post(const struct upload_target *target, const JuiReplay *ring, uint32_t length) {
     int link = connect_to(target);
     if (link < 0) {
         return 0;
@@ -80,7 +84,7 @@ static uint32_t post(const struct upload_target *target, const uint8_t *body, ui
     int written = snprintf(head, sizeof head, "POST %s HTTP/1.1\r\nHost: %s:%s\r\nContent-Type: application/octet-stream\r\nContent-Length: %u\r\n"
                            "Connection: close\r\n\r\n", target->path, target->host, target->port, length);
     char answer[answer_bytes] = {0};
-    bool sent = written > 0 && written < (int)sizeof head && send_all(link, head, (size_t)written) && send_all(link, body, length);
+    bool sent = written > 0 && written < (int)sizeof head && send_all(link, head, (size_t)written) && send_ring(link, ring);
     ssize_t read = sent ? recv(link, answer, sizeof answer - 1, 0) : -1;
     close(link);
     unsigned status = 0;
@@ -92,8 +96,9 @@ bool app_upload_replay(const char *url) {
     if (url == NULL || !parse_url(url, &target)) {
         return false;
     }
-    uint32_t length = jui_replay_export(driver_replay(), exported, sizeof exported);
-    uint32_t status = length > 0 ? post(&target, exported, length) : 0u;
+    const JuiReplay *ring = driver_replay();
+    uint32_t length = (uint32_t)sizeof ring->header + ring->used;
+    uint32_t status = post(&target, ring, length);
     fprintf(stderr, "jui: replay ring of %u bytes to %s: HTTP %u\n", length, url, status);
     return status >= http_ok_low && status <= http_ok_high;
 }

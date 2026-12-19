@@ -111,7 +111,6 @@ void app_script_capture(const struct app_state *app, const uint8_t *pixels);
 bool app_script_done(void);
 bool app_script_failed(void);
 bool app_upload_replay(const char *url);
-int app_replay(struct app_state *app);
 void app_save(const char *path, const uint8_t *pixels, struct wayland_size size);
 
 #endif

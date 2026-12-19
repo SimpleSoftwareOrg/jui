@@ -137,15 +137,11 @@ static void run(void) {
 }
 
 static const char usage[] = "usage: jui-linux [--agent URL] [--actions URL] [--fonts DIR] [--theme ant|material] [--dark] [--frames N] [--shot FILE.ppm] "
-                            "[--script FILE] [--replay-upload URL|none]\n       jui-linux --replay LOG --session FILE.jsonl [--fonts DIR] [--theme ant|material] [--dark]\n";
+                            "[--script FILE] [--replay-upload URL|none]\n";
 
 static bool replay_option(const char *name, const char *value) {
     struct app_options *options = &app.options;
-    if (strcmp(name, "--replay") == 0) {
-        options->replay = value;
-    } else if (strcmp(name, "--session") == 0) {
-        options->session = value;
-    } else if (strcmp(name, "--replay-upload") == 0) {
+    if (strcmp(name, "--replay-upload") == 0) {
         options->upload = value;
     } else {
         return false;
@@ -242,9 +238,6 @@ int main(int argc, char **argv) {
     if (!parse(argc, argv)) {
         fputs(usage, stderr);
         return 2;
-    }
-    if (app.options.replay != NULL) {
-        return app_replay(&app);
     }
     app_pin_lavapipe();
     signal(SIGUSR1, want_upload);

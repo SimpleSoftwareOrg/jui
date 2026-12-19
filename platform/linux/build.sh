@@ -7,7 +7,8 @@
 # builtins) against libxkbcommon.so.0 and libvulkan.so.1, from the sources of the libraries the Buck2 targets //platform/linux/client,
 # //platform/linux/input and //platform/linux/access build and test. The xkbcommon headers and the protocol XML that
 # wayland/src/opcodes.h is generated from come from pinned upstream tags into JUI_RENDER_CACHE (XKBCOMMON_INCLUDE overrides), checked
-# by SHA-256. Needs the gate submodule (gate/rt). Output: JUI_RENDER_CACHE/linux/jui-linux and the font chunks beside it in fonts/.
+# by SHA-256. Needs the gate submodule (gate/rt). Output: JUI_RENDER_CACHE/linux/jui-linux, jui-replay (#26: replays an uploaded replay
+# ring against the session's messages, no window) and the font chunks beside them in fonts/.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -53,11 +54,18 @@ libraries=(records protocol protocol/json core/a11y core/arena core/components/b
   core/host core/replay core/snapshot core/tables icons render render/paint render/shade render/raster render/images theme text/atlas
   text/breaks text/edit text/font text/glyph text/layout text/msdf platform/native/driver platform/native/packages platform/native/replay
   platform/linux/transport platform/linux/input platform/linux/access platform/linux/client)
-sources=("$root/platform/native/apps/gallery.c" "$root/protocol/catalogs/"*.c "$here/wayland/src/"*.c "$here/app/src/"*.c "$here/vulkan/src/device.c"
+sources=("$root/platform/native/apps/gallery.c" "$root/protocol/catalogs/"*.c "$here/wayland/src/"*.c "$here/vulkan/src/device.c"
   "$here/vulkan/src/resources.c" "$here/vulkan/src/pipeline.c" "$here/vulkan/src/frame.c" "$here/vulkan/src/tiles.c"
   "$here/vulkan/src/variant_plain.c")
 for library in "${libraries[@]}"; do sources+=("$root/$library/src/"*.c); done
-"${CC:-clang}" -std=c17 -O2 -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings \
-  -I "$root" -I "$root/gate" -I "$here/wayland" -I "$here/wayland/src" -I "$here/vulkan" -I "$here/vulkan/src" -I "$out/gen" \
-  -I "$vulkan_include" "${sources[@]}" -o "$out/jui-linux" -Wl,--gc-sections -l:libxkbcommon.so.0 -l:libvulkan.so.1 -lm
-echo "build: $out/jui-linux"
+window=() replay=()
+for file in "$here/app/src/"*.c; do case "$file" in */replay.c) replay+=("$file") ;; */fonts.c) window+=("$file"); replay+=("$file") ;; *) window+=("$file") ;; esac; done
+compile() { # compile OUTPUT SOURCES...
+  local output="$1"; shift
+  "${CC:-clang}" -std=c17 -O2 -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings \
+    -I "$root" -I "$root/gate" -I "$here/wayland" -I "$here/wayland/src" -I "$here/vulkan" -I "$here/vulkan/src" -I "$out/gen" \
+    -I "$vulkan_include" "$@" -o "$output" -Wl,--gc-sections -l:libxkbcommon.so.0 -l:libvulkan.so.1 -lm
+}
+compile "$out/jui-linux" "${sources[@]}" "${window[@]}"
+compile "$out/jui-replay" "${sources[@]}" "${replay[@]}"
+echo "build: $out/jui-linux $out/jui-replay"

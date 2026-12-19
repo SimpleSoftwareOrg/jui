@@ -24,7 +24,7 @@ static bool read_whole(const char *path, uint8_t *out, uint32_t capacity, uint32
 
 static const char *const verdicts[] = {"same", "unreadable", "another build", "diverged", "no whole snapshot", "session refused"};
 
-int app_replay(struct app_state *app) {
+static int replay(struct app_state *app) {
     JuiBytes log = {log_bytes, 0};
     JuiBytes session = {session_bytes, 0};
     DriverTheme theme = {app->options.theme, app->options.mode, JUI_THEME_DENSITY_COMFORTABLE};
@@ -41,4 +41,37 @@ int app_replay(struct app_state *app) {
             verdict.from_snapshot != 0 ? " from the newest snapshot" : " from the start", (unsigned long long)verdict.found,
             (unsigned long long)verdict.expected);
     return verdict.status == replay_same && verdict.frames > 0 ? 0 : 1;
+}
+
+static struct app_state app;
+
+static bool option(const char *name, const char *value) {
+    struct app_options *options = &app.options;
+    if (strcmp(name, "--replay") == 0) {
+        options->replay = value;
+    } else if (strcmp(name, "--session") == 0) {
+        options->session = value;
+    } else if (strcmp(name, "--fonts") == 0) {
+        options->fonts = value;
+    } else if (strcmp(name, "--theme") == 0) {
+        options->theme = strcmp(value, "material") == 0 ? JUI_THEME_ID_MATERIAL : JUI_THEME_ID_ANT;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+int main(int argc, char **argv) {
+    app.options.theme = JUI_THEME_ID_ANT;
+    app.options.mode = JUI_THEME_MODE_LIGHT;
+    for (int index = 1; index < argc; index++) {
+        bool dark = strcmp(argv[index], "--dark") == 0;
+        app.options.mode = dark ? JUI_THEME_MODE_DARK : app.options.mode;
+        if (!dark && (index + 1 >= argc || !option(argv[index], argv[index + 1]))) {
+            fputs("usage: jui-replay --replay LOG --session FILE.jsonl [--fonts DIR] [--theme ant|material] [--dark]\n", stderr);
+            return 2;
+        }
+        index += dark ? 0 : 1;
+    }
+    return replay(&app);
 }

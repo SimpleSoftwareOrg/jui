@@ -59,7 +59,8 @@ order they were handed. The window uploads the ring (`jui_replay_export`, header
 session and on request: `SIGUSR1`, or the test script's `upload`. The demo agent takes it at `POST /<screen>/replay` and, with
 `--replays DIR`, keeps it as `DIR/<screen>-<n>.log` next to the session's messages so far, `DIR/<screen>-<n>.jsonl`.
 
-`jui-linux --replay LOG --session FILE.jsonl [--theme ...] [--dark] [--fonts DIR]` replays without a window: `platform/native/replay` runs
+`jui-replay --replay LOG --session FILE.jsonl [--theme ...] [--dark] [--fonts DIR]` (built beside `jui-linux` by `build.sh`) replays
+without a window: `platform/native/replay` runs
 the messages through the protocol (the same sequences the session had), applies the ring's input records and the protocol records of each
 message it names, lays out a frame for each frame entry and compares the digest. A ring that dropped its oldest entries replays from its
 newest whole snapshot. It prints `jui: replay same after N frames` and exits 0, or names the first frame whose digest differs and exits 1;
@@ -70,7 +71,7 @@ a log of another build (records layout hash xor SDK ABI hash) is refused.
 `platform/linux/smoke.sh` runs [`gallery.script`](../platform/linux/gallery.script) against the demo agent on a headless Weston, once on
 Vulkan (lavapipe, validation layer) and once on the CPU rasteriser. Both must finish the script, the agent must log both Primary actions,
 the runs must end on the same display-list digest and the two frames must agree within 8 steps per channel. Each run uploads its ring
-to the agent, and `jui-linux --replay` must reproduce every recorded digest of it.
+to the agent, and `jui-replay` must reproduce every recorded digest of it.
 
 ## Not covered here
 
