@@ -6,11 +6,11 @@
 # toy for the package loader tests (packages/).
 # scenario_live.mjs then plays A2UI scenarios through the driver as a user meets it; the ones left out stay native only
 # (docs/web-driver.md, Scenarios and the gallery, says why).
-# JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default under XDG_CACHE_HOME). Exit 0: every check holds.
+# JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build). Exit 0: every check holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-cache="${JUI_WEB_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/jui-web}"
+cache="${JUI_WEB_CACHE:-$root/buck-out/jui-web}"
 buck2="${BUCK2:-gate/tools/buck2}"
 icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -f "$icd" ] || icd=""
