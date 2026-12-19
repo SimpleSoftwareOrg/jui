@@ -26,6 +26,7 @@ import { compileScenario, readScenario } from '../../../tools/scenario/js/compil
 import { parseResult } from '../../../tools/scenario/js/check.mjs';
 import { loadTable } from '../../../tools/scenario/js/records.mjs';
 import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
+import { convertSession } from '../../../tools/scenario/js/from_replay.mjs';
 import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
 
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
@@ -403,6 +404,25 @@ async function checkRing(live, server, name) {
     web.dropped === 0 && live.native.digests.some((digest) => !web.frames.includes(digest)) && 'a checked frame is not in the ring',
   ].filter(Boolean);
   if (problems.length) live.failures.push(`replay ring: ${problems.join(', ')}`);
+  else if (web.dropped === 0 && !sessionGap(live)) sessionToScenario(live, body, name);
+}
+
+function sessionGap(live) {
+  const header = readScenario(live.path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  const packaged = readScenario(live.path).some((entry) => /"@?catalogId":"(?!https:\/\/a2ui\.org\/)/.test(JSON.stringify(entry.value)));
+  return header.variants?.['cadence.every'] ?? (packaged ? '#336: package registration is not in the ring' : null);
+}
+
+function sessionToScenario(live, body, name) {
+  const folder = join(stage, 'live', name);
+  const read = (file) => readFileSync(join(folder, file), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+  const messages = live.steps.filter((step) => step.messages).flatMap((step) => read(step.messages));
+  const { theme, mode, density } = liveTheme(live.path);
+  const matrix = `${theme}-${mode}-${density}`;
+  const bytes = new Uint8Array(Buffer.concat([body, Buffer.from(JSON.stringify({ version: 'live', screen: name, matrix, device: 'desktop' }))]));
+  writeFileSync(join(folder, 'session.bin'), bytes);
+  const { gaps, frames } = convertSession(table, bytes, { messages, matrix, ids: themeIds(liveTheme(live.path)), runner, out: join(folder, 'from_replay') });
+  if (gaps.length) live.failures.push(`session to scenario (#278): replay gap at ${gaps[0]}; ${gaps.length} of ${frames} frames differ`);
 }
 
 async function runOne(session, server, path) {
@@ -427,6 +447,7 @@ async function runOne(session, server, path) {
     if (!step.expect && !step.messages && step.frame === undefined) await live.keyboardFollows(step.line, false);
     await trace(live, step, name);
   }
+  Object.assign(live, { steps, path });
   await checkRing(live, server, name);
   const errors = await live.page('errors()');
   if (errors.length) live.failures.push(`the driver reported ${JSON.stringify(errors)}`);
