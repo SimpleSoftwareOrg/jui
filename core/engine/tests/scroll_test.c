@@ -6,7 +6,7 @@
 enum {
     slot_root,
     slot_item,
-    item_total = 40,
+    item_total = 200,
     key_home = records_key_named_base + 9,
     key_end = records_key_named_base + 10,
     key_page_down = records_key_named_base + 12,
@@ -163,6 +163,21 @@ static uint32_t glide_speed_after(uint32_t flicks) {
     return engine.drag.gliding ? engine.drag.speed : 0;
 }
 
+static void a_fling_glides_like_ios(ctest_t *test) {
+    ios_screen(records_motion_full);
+    flick(150, 118);
+    CHECK_EQ_U64(test, engine.drag.speed, 2000000);
+    uint32_t released = offset_now();
+    uint32_t ticks = 0;
+    while (jui_engine_animating(&engine) && ticks < 1000) {
+        run_for(1);
+        ticks++;
+    }
+    uint32_t glided = offset_now() - released;
+    CHECK(test, glided > 950 && glided < 1010);
+    CHECK(test, ticks * 8 > 2300 && ticks * 8 < 2800);
+}
+
 static void two_flicks_go_further(ctest_t *test) {
     ios_screen(records_motion_full);
     flick(140, 100);
@@ -267,6 +282,7 @@ CTEST_SUITE("scroll",
            { "ios_fling_slows_down_and_stops", ios_fling_slows_down_and_stops },
            { "repeated_flicks_speed_up", repeated_flicks_speed_up },
            { "two_flicks_go_further", two_flicks_go_further },
+           { "a_fling_glides_like_ios", a_fling_glides_like_ios },
            { "pull_past_the_top_is_bounded_and_springs_back", pull_past_the_top_is_bounded_and_springs_back },
            { "a_fling_into_the_end_bounces", a_fling_into_the_end_bounces },
            { "reduced_motion_never_overscrolls", reduced_motion_never_overscrolls },
