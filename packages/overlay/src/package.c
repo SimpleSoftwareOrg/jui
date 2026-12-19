@@ -87,14 +87,6 @@ bool overlay_live(SdkNode node, uint32_t slot, SdkSize max) {
     return max != 0 && overlay_shown(node, slot);
 }
 
-bool overlay_focus_within(SdkNode node) {
-    bool within = sdk_focused(node) != 0;
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        within = within || sdk_focused(sdk_child(node, i)) != 0;
-    }
-    return within;
-}
-
 void overlay_settle(SdkNode node, uint32_t state) {
     if (sdk_state(node) != state) {
         sdk_set_state(node, state);
