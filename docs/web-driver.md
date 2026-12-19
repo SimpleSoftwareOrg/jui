@@ -203,7 +203,8 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
   (ant-light-comfortable, the web core's default theme). The page (`scenario.html?plan=...`) starts the real core with the Ant fonts, and
   the test then plays the file through the driver as a user meets it: each run of A2UI messages is a JSONL stream the protocol worker
   reads (`{type: 'stream'}`) and the protocol wasm turns into records; input lines are DOM events that Chrome dispatches over CDP (mouse
-  presses, moves and wheels with their modifiers, keys, typed text through `Input.insertText`, IME composition through
+  presses, moves and wheels with their modifiers, keys, typed text through `Input.insertText` while the textarea has focus and otherwise as key presses with text, as a
+  hardware keyboard types into a control that takes digits without an editor (MoneyInput), IME composition through
   `Input.imeSetComposition`) to the canvas and the hidden textarea; a `tap` presses where the native runner pressed. At every `expect` the
   page must reach the native frame digest within 5 s, and the `action` messages the protocol wasm wrote since the last check must match
   the expected ones. Lines that no DOM event produces go in as platform records through `inject`: `ime` phases other than `preedit`
