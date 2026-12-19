@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "display",
+    srcs = [
+        "src/package.c",
+        "src/qr.c",
+        "src/qr_code.c",
+        "src/qr_grid.c",
+        "src/qr_mask.c",
+        "src/qrcode.c",
+        "src/sdk_next.c",
+        "src/timeline.c",
+        "src/tree.c",
+    ],
+    headers = ["display.h"],
+    deps = [
+        "//core/frame:frame",
+    ],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "display_test",
+    srcs = ["tests/display_test.c"],
+    deps = [
+        ":display",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

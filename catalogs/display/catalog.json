@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.display.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Display Catalog",
+  "description": "Read-only structure: a Tree with expandable items, a Timeline of events, and a QRCode encoded on the client.",
+  "catalogId": "io.github.simplesoftwareorg.jui.display.v1",
+  "instructions": "Use Tree for hierarchies (folders, menu categories) with a stable `key` per item and the selection bound in the data model. Use Timeline for events in order (order status, shift log). Use QRCode for a link or payment text the user scans with a phone; keep `value` short (at most 180 bytes at level M).",
+  "components": {
+    "Tree": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Tree"
+        },
+        "selection": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `key` of the selected TreeItem, written by the tree."
+        },
+        "lines": {
+          "type": "boolean",
+          "description": "Draws guide lines from each parent to its children.",
+          "default": false
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after the user selects an item; put the bound selection in its context."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The top-level TreeItem components."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "TreeItem": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "TreeItem"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The item text."
+        },
+        "key": {
+          "type": "string",
+          "description": "A stable key, written to the tree's `selection` when the item is chosen."
+        },
+        "icon": {
+          "type": "string",
+          "description": "An icon before the label.",
+          "enum": [
+            "accountCircle",
+            "add",
+            "arrowBack",
+            "arrowForward",
+            "attachFile",
+            "calendarToday",
+            "call",
+            "camera",
+            "check",
+            "close",
+            "delete",
+            "download",
+            "edit",
+            "event",
+            "error",
+            "fastForward",
+            "favorite",
+            "favoriteOff",
+            "folder",
+            "help",
+            "home",
+            "info",
+            "locationOn",
+            "lock",
+            "lockOpen",
+            "mail",
+            "menu",
+            "moreVert",
+            "moreHoriz",
+            "notificationsOff",
+            "notifications",
+            "pause",
+            "payment",
+            "person",
+            "phone",
+            "photo",
+            "play",
+            "print",
+            "refresh",
+            "rewind",
+            "search",
+            "send",
+            "settings",
+            "share",
+            "shoppingCart",
+            "skipNext",
+            "skipPrevious",
+            "star",
+            "starHalf",
+            "starOff",
+            "stop",
+            "upload",
+            "visibility",
+            "visibilityOff",
+            "volumeDown",
+            "volumeMute",
+            "volumeOff",
+            "volumeUp",
+            "warning"
+          ],
+          "default": "folder"
+        },
+        "expanded": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the children show; a tap on the chevron, ArrowRight or ArrowLeft writes it."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Nested TreeItem components."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "key"
+      ]
+    },
+    "Timeline": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Timeline"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Content beside the line on the end side, or alternating sides.",
+          "enum": [
+            "start",
+            "alternate"
+          ],
+          "default": "start"
+        },
+        "pending": {
+          "type": "boolean",
+          "description": "Draws a dashed tail after the last item: more is coming.",
+          "default": false
+        },
+        "reverse": {
+          "type": "boolean",
+          "description": "Newest first.",
+          "default": false
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "TimelineItem components, oldest first."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "TimelineItem": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "TimelineItem"
+        },
+        "time": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The time or date label shown beside the dot."
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A short heading."
+        },
+        "variant": {
+          "type": "string",
+          "description": "The dot's meaning.",
+          "enum": [
+            "default",
+            "success",
+            "warning",
+            "error"
+          ],
+          "default": "default"
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "Optional body content under the title."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "QRCode": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "QRCode"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The text to encode (byte mode, UTF-8), up to 180 bytes at level M (QR versions 1-9)."
+        },
+        "level": {
+          "type": "string",
+          "description": "Error correction: L 7%, M 15%, Q 25%, H 30% of the symbol can be restored.",
+          "enum": [
+            "L",
+            "M",
+            "Q",
+            "H"
+          ],
+          "default": "M"
+        },
+        "size": {
+          "type": "integer",
+          "description": "The symbol's width and height in pixels, quiet zone included.",
+          "minimum": 21,
+          "default": 160
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The accessible name, for example what scanning it does."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "value"
+      ]
+    }
+  },
+  "functions": {},
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Tree"
+        },
+        {
+          "$ref": "#/components/TreeItem"
+        },
+        {
+          "$ref": "#/components/Timeline"
+        },
+        {
+          "$ref": "#/components/TimelineItem"
+        },
+        {
+          "$ref": "#/components/QRCode"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
+    }
+  }
+}

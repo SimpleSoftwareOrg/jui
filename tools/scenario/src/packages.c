@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "packages/nav/nav.h"
+#include "packages/display/display.h"
 #include "packages/form/form.h"
 #include "packages/overlay/overlay.h"
 #include "packages/table/table.h"
@@ -17,6 +18,7 @@ static const NativePackage natives[] = {
     {"io.github.simplesoftwareorg.jui.overlay.v1", overlay_package},
     {"io.github.simplesoftwareorg.jui.table.v1", table_package},
     {"io.github.simplesoftwareorg.jui.form.v1", form_package},
+    {"io.github.simplesoftwareorg.jui.display.v1", display_package},
 };
 
 static const SdkPackage *native_package(JuiBytes name) {
