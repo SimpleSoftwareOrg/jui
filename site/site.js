@@ -1,5 +1,4 @@
-import { scrollProfile, startJui } from './js/main.js';
-import { keyCode } from './js/input.js';
+import { keyCode, scrollProfile, startJui } from './js/main.js';
 import { contrast, keyPhase, modifier, motion, pointerPhase, scheme, textPhase } from './js/records.js';
 import { createAgent, respond } from './agent/agent.js';
 

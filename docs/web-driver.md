@@ -9,7 +9,7 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 
 | Party | Files | Does |
 |---|---|---|
-| main thread | `main.js`, `input.js`, `records.js` | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
+| main thread | `main.js` (input, the hidden textarea and the accessibility mirror too), `records.js` | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
 | render worker | `render_host.js` (also the worker entry), `gpu.js` | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
 | protocol worker | `protocol_worker.js` | the only party that touches JSON: streams a source into binary records, turns action records back out |
 
@@ -144,7 +144,7 @@ table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds
   nothing edits the textarea is also read-only. Read-only, disabled and unfocused editors count as not editing; a masked one edits.
   The live scenarios check this after every input step and at every `expect`.
 - **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
-  the index of a named key in `input.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
+  the index of a named key in `main.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
 - **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end as UTF-8 byte
   offsets into it). IME: the textarea sits
@@ -243,12 +243,12 @@ advertised), and the actions reach the page as `{type: 'action', json}` because 
 ## Accessibility (#46)
 
 The core pushes a semantic update to the host as the `host_a11y(bytes, length)` command (op 9); the worker posts it to the page and
-`createA11y` in `js/input.js` keeps a parallel DOM from it, in a fixed host element over the canvas (the canvas and the IME textarea, whichever
+`createA11y` in `js/main.js` keeps a parallel DOM from it, in a fixed host element over the canvas (the canvas and the IME textarea, whichever
 has the focus, take the focused node's name as their label; the canvas is not `aria-hidden`, since it holds the focus while nothing edits). Update format, little endian, 32-bit words: `count`, then per node `id`, `parent`
 (0 = root), `order`, `role`, `flags`, `x`, `y`, `width`, `height` (device pixels), `name_length`, `value_length`, `description_length`, then name,
 value and description bytes padded to a word (the description is the component's `@accessibility` description; the mirror sets it as
 `aria-description`). A node is created or changed by an update that carries it and removed by one with the `removed` flag; unchanged nodes are not sent (#45).
-All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/input.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
+All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/main.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
 menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) and 26 `date_time`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, `current` (`sdk_a11y_current`, aria-current: the
 selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline: a TextField of the `longText` variant; Android
