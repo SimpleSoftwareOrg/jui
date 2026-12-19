@@ -14,7 +14,8 @@ enum {
     context_value = 5,
     context_data = 6,
     context_skip = 9,
-    context_window = 10
+    context_window = 10,
+    context_accessibility = 11
 };
 
 enum {
@@ -71,7 +72,8 @@ enum {
     role_child = 1,
     role_children = 2,
     role_action = 3,
-    role_metadata = 4
+    role_metadata = 4,
+    role_accessibility = 5
 };
 
 enum {
@@ -298,6 +300,7 @@ uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *mess
 uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *path);
 uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field);
 uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place);
+void place_path(Protocol *protocol, const ProtocolPlace *place);
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 bool json_room(Protocol *protocol, uint32_t needed);
 bool json_error_text(Protocol *protocol, const ProtocolError *error);
@@ -325,6 +328,15 @@ uint32_t property_plain(Protocol *protocol, const JsonEvent *event);
 uint32_t children_convert(Protocol *protocol, bool *converted);
 uint32_t children_single(Protocol *protocol, const ProtocolText *text);
 uint32_t component_intern(Protocol *protocol, const ProtocolText *text, uint32_t *slot);
+bool component_key_taken(const Protocol *protocol, const ProtocolText *key);
+RecordsProperty *property_start(Protocol *protocol, uint32_t value);
+uint32_t property_done(Protocol *protocol);
+
+uint32_t accessibility_claim(Protocol *protocol);
+uint32_t accessibility_begin(Protocol *protocol, const JsonEvent *event);
+uint32_t accessibility_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+uint32_t accessibility_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+uint32_t accessibility_finish(Protocol *protocol);
 
 uint32_t program_begin(Protocol *protocol, const JsonEvent *event);
 uint32_t program_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
@@ -349,6 +361,7 @@ uint32_t metadata_check(Protocol *protocol);
 uint32_t metadata_finish(Protocol *protocol);
 uint32_t program_store(Protocol *protocol, RecordsSpan *span);
 uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t count, RecordsOp *call);
+uint32_t late_calls(Protocol *protocol);
 uint32_t references_convert(Protocol *protocol);
 uint32_t references_nested(Protocol *protocol, uint32_t place, const CatalogScope *scope, uint32_t key);
 bool template_wanted(const ProtocolText *text);

@@ -104,6 +104,13 @@ enum	named	f9	28
 enum	named	f10	29
 enum	named	f11	30
 enum	named	f12	31
+enum	accessibility	label	248
+enum	accessibility	description	249
+enum	accessibility	live	250
+enum	accessibility	hidden	251
+enum	live	off	0
+enum	live	polite	1
+enum	live	assertive	2
 
 code	validation_failed	1
 code	unallowed_parent	2

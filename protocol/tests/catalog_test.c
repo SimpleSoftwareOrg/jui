@@ -103,6 +103,42 @@ static void unknown_functions_in_strict_mode(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
+#define LATE "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"components\":["
+#define LATE_END "],\"catalogId\":\"" BASIC "\"}}\n"
+#define NUMBER_TEXT "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"formatNumber\",\"args\":{\"value\":"
+
+static void calls_resolve_in_either_key_order(ctest_t *test) {
+    run_default(true, SURFACE NUMBER_TEXT "3}}}]}}\n");
+    CHECK(test, described("property 0 0 'text'#0 [ s:value n:3 object:1 call:formatNumber/1.6 ]"));
+    run_default(true, LATE NUMBER_TEXT "3}}}" LATE_END);
+    CHECK(test, described("property 0 0 'text'#0 [ s:value n:3 object:1 call:formatNumber/1.6 ]"));
+    CHECK_EQ_U64(test, protocol.errors, 0);
+}
+
+static void calls_are_checked_when_the_catalog_comes_last(ctest_t *test) {
+    static const char input[] = LATE NUMBER_TEXT "true}}}" LATE_END LATE "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"shout\"}}" LATE_END
+        LATE "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"@accessibility\":{\"label\":{\"@call\":\"formatNumber\"}}}" LATE_END;
+    run_default(true, input);
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/value\",\"message\":\"Argument does not match the function's schema\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"Unrecognized function\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/@accessibility/label/args/value\",\"message\":\"Function call is missing a required"));
+    CHECK_EQ_U64(test, protocol.errors, 3);
+    CHECK_EQ_STR(test, harness_describe(&capture), "hello\n");
+}
+
+static void calls_need_a_default_catalog(ctest_t *test) {
+    static const char component[] = "{\"id\":\"root\",\"component\":\"Text\",\"@catalogId\":\"" BASIC "\",\"text\":{\"@call\":\"formatNumber\","
+                                    "\"args\":{\"value\":3}}}";
+    input_start();
+    input_put(LATE);
+    input_put(component);
+    input_put("]}}\n");
+    run_default(false, input_text());
+    CHECK(test, capture_has(&capture, "\"code\":\"CATALOG_NOT_FOUND\",\"surfaceId\":\"s\",\"path\":\"/components/0/text\","
+                                      "\"message\":\"Surface has no default catalogId\""));
+    CHECK_EQ_U64(test, protocol.errors, 1);
+}
+
 static void legacy_envelope_keys(ctest_t *test) {
     static const char input[] = SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\","
                                         "\"metadata\":{\"extensions\":{\"com_example_x\":1}},\"catalogId\":\"" BASIC "\"}]}}\n" SURFACE
@@ -194,6 +230,9 @@ CTEST_SUITE("catalog",
             {"calls_are_checked", calls_are_checked},
             {"call_names_are_identifiers", call_names_are_identifiers},
             {"unknown_functions_in_strict_mode", unknown_functions_in_strict_mode},
+            {"calls_resolve_in_either_key_order", calls_resolve_in_either_key_order},
+            {"calls_are_checked_when_the_catalog_comes_last", calls_are_checked_when_the_catalog_comes_last},
+            {"calls_need_a_default_catalog", calls_need_a_default_catalog},
             {"legacy_envelope_keys", legacy_envelope_keys},
             {"templates_need_a_path", templates_need_a_path},
             {"catalog_records_carry_the_hash", catalog_records_carry_the_hash},

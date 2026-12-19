@@ -73,6 +73,7 @@ typedef struct {
     int32_t component_count;
     const char *data_model;
     const char *metadata;
+    bool accessibility;
 } ConformanceSurface;
 
 typedef struct {
