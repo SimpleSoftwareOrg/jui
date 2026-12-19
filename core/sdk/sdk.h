@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 1653708452
+    sdk_abi_hash = 1640365300
 };
 
 typedef uint32_t SdkNode;
@@ -171,6 +171,7 @@ enum {
     sdk_a11y_live_polite = 65536,
     sdk_a11y_live_assertive = 131072,
     sdk_a11y_current = 262144,
+    sdk_a11y_multiline = 524288,
 };
 
 enum {

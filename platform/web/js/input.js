@@ -199,7 +199,7 @@ function listenClipboard(target, input) {
 }
 
 const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly', 'required',
-  'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current'];
+  'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline'];
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
 const action = { focus: 1, activate: 2, longPress: 9 };
 const textboxRole = 6;
@@ -214,8 +214,7 @@ const roles = [0, 0, 'button', 'group', 'img', 'checkbox', 'textbox', 'list', 'l
   'tabpanel', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar', 'tooltip', 'textbox'];
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'hidden', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
-const attributes = [['aria-disabled', flag.disabled], ['aria-readonly', flag.readOnly], ['aria-required', flag.required], ['aria-invalid', flag.invalid],
-  ['aria-busy', flag.busy], ['aria-hidden', flag.hidden], ['aria-current', flag.current]];
+const attributes = ['disabled', 'readOnly', 'required', 'invalid', 'busy', 'hidden', 'current', 'multiline'].map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
 const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expanded', flag.expanded, flag.hasExpanded], ['aria-selected', flag.selected, flag.hasSelected]];
 
 export function decodeUpdate(bytes) {

@@ -7,6 +7,8 @@ const none = 4294967295;
 const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 'textbox', 'list', 'listitem', 'separator', 'status', 'alert',
   'dialog', 'tablist', 'tab', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar', 'tooltip',
   'date_time'];
+const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
+  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline'];
 const oneLine = ['', 'text takes more than one line or leaves the field', 'caret outside the field', 'caret outside the clip',
   'caret outside the viewport', 'IME caret differs from the drawn caret'];
 const reach = ['', 'focused node is hidden', 'focused node is off the viewport', 'focused node is outside its scroll container'];
@@ -82,4 +84,17 @@ export function invariantFailures({ compiled, known, out, label, findings }) {
     failures.push(`${label} frame ${finding.frame}${line ? ` (after line ${line})` : ''}: ${finding.rule}: ${text}: ${details[finding.rule](finding.detail)}${picture}`);
   }
   return failures;
+}
+
+export function a11yMismatch(names, entries, componentId, wanted) {
+  const found = entries.filter(([slot]) => names.components[slot]?.componentId === componentId);
+  if (!found.length) return 'no a11y node';
+  const [, , role, flags] = found[0];
+  if (wanted.role !== undefined && roles[role] !== wanted.role) return `role ${roles[role] ?? role}, expected ${wanted.role}`;
+  for (const [name, on] of Object.entries(wanted.flags ?? {})) {
+    const bit = flagNames.indexOf(name);
+    if (bit < 0) return `unknown flag ${name}`;
+    if (Boolean(flags & (2 ** bit)) !== on) return `flag ${name} is ${!on}, expected ${on}`;
+  }
+  return null;
 }

@@ -105,6 +105,19 @@ static void a_full_update_is_finished_later(ctest_t *test) {
     CHECK_EQ_U64(test, jui_a11y_update(&mirror, &engine), 0);
 }
 
+static void multiline_textboxes_are_sent_as_such(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    engine.frame.a11y[1].role = sdk_role_textbox;
+    engine.frame.a11y[2].role = sdk_role_textbox;
+    engine.frame.a11y[2].flags = sdk_a11y_multiline;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    uint32_t first = 1 + jui_a11y_node_words;
+    uint32_t second = first + jui_a11y_node_words + 1;
+    CHECK_EQ_U64(test, word_at(first + 4) & sdk_a11y_multiline, 0);
+    CHECK_EQ_U64(test, word_at(second + 4) & sdk_a11y_multiline, sdk_a11y_multiline);
+}
+
 static void same_row_in_other_contexts_gets_other_ids(ctest_t *test) {
     screen("Pay");
     add_node(2, 0, 2, sdk_point(10, 50));
@@ -150,4 +163,5 @@ CTEST_SUITE("a11y",
             { "first_update_sends_every_node", first_update_sends_every_node },
             { "unchanged_nodes_are_not_sent", unchanged_nodes_are_not_sent },
             { "focus_and_removal_are_sent", focus_and_removal_are_sent },
-            { "a_full_update_is_finished_later", a_full_update_is_finished_later })
+            { "a_full_update_is_finished_later", a_full_update_is_finished_later },
+            { "multiline_textboxes_are_sent_as_such", multiline_textboxes_are_sent_as_such })

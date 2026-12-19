@@ -35,6 +35,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private static final int HAS_CHECKED = 32768;
     private static final int LIVE_POLITE = 65536;
     private static final int LIVE_ASSERTIVE = 131072;
+    private static final int MULTI_LINE = 524288;
     private static final int ROLE_TEXT = 1;
     private static final int ROLE_GROUP = 3;
     private static final int ROLE_IMAGE = 4;
@@ -248,6 +249,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         info.setCheckable(node.has(HAS_CHECKED));
         info.setChecked(node.has(CHECKED));
         info.setSelected(node.has(HAS_SELECTED) && node.has(SELECTED));
+        info.setMultiLine(node.has(MULTI_LINE));
         info.setAccessibilityFocused(node.id == focused);
         if (actionable) {
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);

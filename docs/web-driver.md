@@ -236,8 +236,9 @@ value and description bytes padded to a word (the description is the component's
 `aria-description`). A node is created or changed by an update that carries it and removed by one with the `removed` flag; unchanged nodes are not sent (#45).
 All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/input.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
 menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) and 26 `date_time`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
-read-only, required, invalid, busy, hidden, removed, polite and assertive live region, and `current` (`sdk_a11y_current`, aria-current: the
-selected NavItem or step).
+read-only, required, invalid, busy, hidden, removed, polite and assertive live region, `current` (`sdk_a11y_current`, aria-current: the
+selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline: a TextField of the `longText` variant; Android
+`setMultiLine`).
 
 A click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action,
 argument; the actions are `records_a11y_*`, [docs/records.md](records.md#accessibility-actions)), so the core handles it as it handles a pointer
