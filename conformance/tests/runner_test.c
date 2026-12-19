@@ -7,7 +7,7 @@ static ConformanceVerdict verdict;
 
 static const char strings[] = "Text\000Column\000text";
 static const CatalogType types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
-static const CatalogProperty properties[] = {{12, catalog_kind_dynamic_string, catalog_property_required, 0, 0}};
+static const CatalogProperty properties[] = {{12, catalog_kind_dynamic_string, catalog_property_required, 0, 0, 0}};
 static const ProtocolCatalog basic = {"basic", "1.0", strings, NULL, types, properties, NULL, 2, 0, catalog_open_functions, NULL, 0};
 static const ProtocolCatalog *const catalogs[] = {&basic};
 

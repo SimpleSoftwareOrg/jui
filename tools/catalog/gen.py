@@ -1,12 +1,18 @@
-"""tools/catalog/gen.py SCHEMA OUT [SYMBOL]: the validation tables of an A2UI catalog's JSON Schema as C data.
+"""tools/catalog/gen.py SCHEMA OUT [SYMBOL [LAYOUT]]: the validation tables of an A2UI catalog's JSON Schema as C data.
 
 Reads the catalog definition SCHEMA (the basic catalog: catalogs/basic/v1/catalog.json of an a2ui checkout; a JUI package catalog:
 catalogs/<name>/catalog.json) with the standard library only and writes OUT (protocol/catalogs/basic.c,
 protocol/catalogs/<name>.c), const tables of protocol/catalogs/catalogs.h named after SYMBOL (default basic; a package: its name):
 the catalog id and protocol version, the catalog hash (the first 8 bytes, big-endian, of the SHA-256 of SCHEMA's bytes as read),
-each component's properties (name, value kind, enum values, required), whether its schema is closed and checkable, its
-allowedParents and allowedChildren, its Child-typed locations (property-relative pointer patterns, `*` for an array index), and
-each function's arguments, return kind and callers.
+each component's properties (name, value kind, enum values, required, slot: the `key` of its records, its position in the list),
+whether its schema is closed and checkable, its allowedParents and allowedChildren, its Child-typed locations (property-relative
+pointer patterns, `*` for an array index), and each function's arguments, return kind and callers. LAYOUT, for a JUI package
+catalog, is the output of `tools/packages/catalog.sh json SCHEMA` (docs/packages.md): a component property's slot is then the
+layout's slot, `weight` 7, any other property (the Child-typed ones) none, 255.
+The catalog lane may regenerate the protocol's package tables (protocol/catalogs/<name>.c, the known.c listing) with this
+command in the pull request that edits a schema: python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json
+protocol/catalogs/<name>.c <name> <(tools/packages/catalog.sh json catalogs/<name>/catalog.json). This generator stays the protocol
+lane's.
 conformance/tools/gen_cases.py imports this file to write the tables of the suites' own catalogs the same way.
 Run with python3 -I. Exit 0: OUT written.
 """
@@ -49,6 +55,9 @@ LOCATION_DEPTH = 8
 LOCATION_KEYS = 256
 ANY_INDEX = None
 PATTERN_BYTES = 128
+WEIGHT_SLOT = 7
+SLOT_NONE = 255
+VALUE_CAP = 255
 
 
 def local(schema, document):
@@ -212,12 +221,28 @@ def child_locations(schema, document, rows):
     return locations
 
 
-def component_entry(name, schema, document):
+def schema_slots(rows):
+    if len(rows) > SLOT_NONE:
+        raise ValueError(f"more than {SLOT_NONE} properties in one list, past the slots a property can hold")
+    return list(range(len(rows)))
+
+
+def layout_slots(name, rows, layout):
+    listed = {item["name"]: item["slot"] for item in layout.get(name, [])}
+    names = [row[0] for row in rows]
+    unknown = [key for key in listed if key not in names]
+    if unknown:
+        raise ValueError(f"the package layout gives {name} properties its schema does not declare: {unknown}")
+    return [listed.get(row_name, WEIGHT_SLOT if row_name == "weight" else SLOT_NONE) for row_name in names]
+
+
+def component_entry(name, schema, document, layout=None):
     if not isinstance(schema, dict):
-        return {"name": name, "flags": 0, "properties": [], "parents": [], "children": [], "locations": []}
+        return {"name": name, "flags": 0, "properties": [], "slots": [], "parents": [], "children": [], "locations": []}
     rows, declared, closed = object_table(schema, document, ENVELOPE)
     flags = (TYPE_DECLARED if declared else 0) | (TYPE_CLOSED if closed else 0) | (TYPE_CHECKABLE if is_checkable(schema, document) else 0)
-    return {"name": name, "flags": flags, "properties": rows, "parents": names_of(schema, "allowedParents"),
+    slots = schema_slots(rows) if layout is None else layout_slots(name, rows, layout)
+    return {"name": name, "flags": flags, "properties": rows, "slots": slots, "parents": names_of(schema, "allowedParents"),
             "children": names_of(schema, "allowedChildren"), "locations": child_locations(schema, document, rows)}
 
 
@@ -227,7 +252,8 @@ def function_entry(name, schema, document):
     rows, _, closed = object_table(arguments, document, set()) if isinstance(arguments, dict) else ([], False, False)
     callers = CALLERS.get(schema.get("allowedCallers"), CALLERS["rendererOnly"])
     returns = RETURN_KINDS.get(schema.get("returnType"), "any")
-    return {"name": name, "flags": callers | (FUNCTION_CLOSED if closed else 0), "returns": returns, "arguments": rows}
+    return {"name": name, "flags": callers | (FUNCTION_CLOSED if closed else 0), "returns": returns, "arguments": rows,
+            "slots": schema_slots(rows)}
 
 
 def normalize_version(version):
@@ -239,13 +265,23 @@ def catalog_hash(data):
     return int.from_bytes(hashlib.sha256(data).digest()[:8], "big")
 
 
-def catalog_tables(document, catalog_id=None, version=None, digest=0):
+def package_slots(document, layout):
+    if layout is None:
+        return None
+    names = [item["name"] for item in layout["components"]]
+    if layout.get("catalogId") != document.get("catalogId") or names != list((document.get("components") or {}).keys()):
+        raise ValueError("the package layout is not that of this catalog: another catalogId or other components")
+    return {item["name"]: item["properties"] for item in layout["components"]}
+
+
+def catalog_tables(document, catalog_id=None, version=None, digest=0, layout=None):
     components = document.get("components")
     functions = document.get("functions")
+    slots = package_slots(document, layout)
     if isinstance(components, list):
         types = [component_entry(item if isinstance(item, str) else item.get("name"), None, document) for item in components]
     else:
-        types = [component_entry(name, schema, document) for name, schema in (components or {}).items()]
+        types = [component_entry(name, schema, document, slots) for name, schema in (components or {}).items()]
     calls = [function_entry(name, schema, document) for name, schema in (functions or {}).items()] if isinstance(functions, dict) else []
     flags = (OPEN_COMPONENTS if components is None else 0) | (OPEN_FUNCTIONS if functions is None else 0)
     return {"id": catalog_id or document.get("catalogId"), "version": normalize_version(version or document.get("protocolVersion") or "1.0"),
@@ -302,11 +338,13 @@ def wrapped(prefix, items, suffix):
     return lines
 
 
-def property_rows(rows, pool):
+def property_rows(rows, slots, pool):
     out = []
-    for name, kind, values, required in rows:
+    for (name, kind, values, required), slot in zip(rows, slots):
+        if len(values or []) > VALUE_CAP:
+            raise ValueError(f"property {name} has more than {VALUE_CAP} enum values")
         first = pool.name_list(values or [])
-        out.append(f"{{{pool.text(name)}, catalog_kind_{kind}, {PROPERTY_REQUIRED if required else 0}, {first}, {len(values or [])}}}")
+        out.append(f"{{{pool.text(name)}, catalog_kind_{kind}, {PROPERTY_REQUIRED if required else 0}, {first}, {len(values or [])}, {slot}}}")
     return out
 
 
@@ -314,14 +352,14 @@ def table_rows(tables, pool, locations):
     properties, types, functions = [], [], []
     for entry in tables["types"]:
         first, place = len(properties), len(locations)
-        properties.extend(property_rows(entry["properties"], pool))
+        properties.extend(property_rows(entry["properties"], entry["slots"], pool))
         locations.extend(f"{{{pool.text(pattern)}, catalog_kind_{kind}, {key}}}" for pattern, kind, key in entry["locations"])
         parents, children = pool.name_list(entry["parents"]), pool.name_list(entry["children"])
         types.append(f"{{{pool.text(entry['name'])}, {entry['flags']}, {first}, {len(entry['properties'])}, {parents}, "
                      f"{len(entry['parents'])}, {children}, {len(entry['children'])}, {place}, {len(entry['locations'])}}}")
     for entry in tables["functions"]:
         first = len(properties)
-        properties.extend(property_rows(entry["arguments"], pool))
+        properties.extend(property_rows(entry["arguments"], entry["slots"], pool))
         functions.append(f"{{{pool.text(entry['name'])}, catalog_kind_{entry['returns']}, {entry['flags']}, {first}, {len(entry['arguments'])}}}")
     return properties, types, functions
 
@@ -363,13 +401,14 @@ def byte_count(tables):
 
 
 def main():
-    if len(sys.argv) not in (3, 4):
-        sys.exit("usage: gen.py SCHEMA OUT [SYMBOL]")
+    if len(sys.argv) not in (3, 4, 5):
+        sys.exit("usage: gen.py SCHEMA OUT [SYMBOL [LAYOUT]]")
     data = pathlib.Path(sys.argv[1]).read_bytes()
-    symbol = sys.argv[3] if len(sys.argv) == 4 else "basic"
+    symbol = sys.argv[3] if len(sys.argv) >= 4 else "basic"
     try:
-        tables = catalog_tables(json.loads(data), digest=catalog_hash(data))
-    except ValueError as error:
+        layout = json.loads(pathlib.Path(sys.argv[4]).read_bytes()) if len(sys.argv) == 5 else None
+        tables = catalog_tables(json.loads(data), digest=catalog_hash(data), layout=layout)
+    except (ValueError, KeyError, TypeError, OSError) as error:
         sys.exit(f"gen.py: {error}")
     lines, _ = emit_catalog(tables, f"protocol_catalog_{symbol}", "static ", "")
     header = ["#include <stddef.h>", "", '#include "protocol/catalogs/catalogs.h"', ""]

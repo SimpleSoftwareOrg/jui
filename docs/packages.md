@@ -31,6 +31,13 @@ package is its own `.wasm`, loaded into a fixed window of the render worker's on
   and put it in the `catalog` record; the package descriptor carries its low 32 bits (`<name>_catalog_hash`); the core binds a package
   only to a catalog whose hash has the same low word, so a package built for another version of the schema is never bound.
 
+The protocol's validation tables of each catalog are generated from `catalogs/<name>/catalog.json` with this layout's slots
+([records.md](records.md#catalog-tables)): `python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json protocol/catalogs/<name>.c
+<name> <(tools/packages/catalog.sh json catalogs/<name>/catalog.json)`. A pull request of the catalog lane that edits a schema
+regenerates them with that command (the `<name>.c` file, and the `&protocol_catalog_<name>` entry of `protocol/catalogs/known.c`);
+that covers generated output only, the generator stays the protocol lane's. `tools/catalog/tests/gen_test.sh` (CI `gate` job) fails
+on a stale table and prints the command.
+
 `catalog.sh header catalogs/<name>/catalog.json <name>` writes `packages/<name>/src/catalog.h` (kinds, slots, enumeration values,
 the hash); `catalog.sh json` gives the same model as JSON for the protocol's validation tables and the scenario compiler.
 

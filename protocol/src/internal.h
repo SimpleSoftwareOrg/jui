@@ -209,6 +209,7 @@ bool catalog_usable(const Protocol *protocol, uint32_t slot);
 uint32_t catalog_type(const ProtocolCatalog *catalog, const ProtocolText *type);
 uint32_t catalog_function(const ProtocolCatalog *catalog, const ProtocolText *name);
 uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *key);
+uint32_t catalog_slot(const ProtocolCatalog *catalog, uint32_t first, uint32_t index);
 bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text);
 bool catalog_announce(Protocol *protocol);
 uint32_t location_kind(const CatalogScope *scope, const ProtocolText *pointer);

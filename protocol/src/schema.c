@@ -150,7 +150,7 @@ static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *
         }
         return;
     }
-    store_key(protocol, place, index);
+    store_key(protocol, place, catalog_slot(scope->catalog, scope->entry->first, index));
     uint32_t shape = record_shape(protocol, place, &literal);
     if (!kind_takes(scope->catalog, &scope->catalog->properties[scope->entry->first + index], shape, &literal)) {
         note(findings, "Property value does not match its schema", &key);

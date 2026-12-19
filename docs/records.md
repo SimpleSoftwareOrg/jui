@@ -128,12 +128,12 @@ always carry the names.
 |---|---|---|---|
 | `hello` (1) | any | `layout_hash`, `version`, `role` | opens a channel |
 | `commit` (2) | P | `message`, `flags` | end of one A2UI message: everything before it is one atomic step; render may draw after it |
-| `catalog` (3) | P | `catalog` slot, `type_count`, `catalog_hash`, span `catalog_id` | names a catalog slot before first use; render prefetches its package. `catalog_hash` is the hash of the catalog's tables ([below](#catalog-tables)); 0 means unknown: a catalog the protocol knows only by its id, without tables, or tables generated without a schema file |
+| `catalog` (3) | P | `catalog` slot, `type_count`, `catalog_hash`, span `catalog_id` | names a catalog slot before first use; render prefetches its package. `catalog_hash` is the hash of the catalog's tables, for every catalog the first 8 bytes of the SHA-256 of its schema file ([below](#catalog-tables)); 0 means unknown: a catalog the protocol knows only by its id, without tables, or tables generated without a schema file |
 | `surface_create` (4) | P | `surface`, `catalog`, `flags` (`records_surface_send_data_model`), spans `surface_id`, `catalog_id` | a new surface with its default catalog |
 | `surface_delete` (5) | P | `surface` | drop the surface, its components and its data model |
 | `component` (6) | P | `surface`, `component`, `catalog`, `type`, `property_count`, `flags`, spans `component_id`, `type_name` | (re)defines a component: clears its old properties and children. `property_count` `property` records and its `children` records follow before the `commit` |
-| `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below) |
-| `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | one Child-typed location ([below](#child-locations)): `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
+| `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below). `key` is the property's slot in its catalog's tables: for a catalog with a package layout (the JUI packages, `tools/packages/catalog.sh`) the layout's slot, `weight` 7; otherwise its position in the schema's property list; `RECORDS_NONE` when the catalog does not declare it |
+| `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | one Child-typed location ([below](#child-locations)); `key` as for `property`, the slot of the location's top-level property, so `RECORDS_NONE` in a catalog with a package layout (which gives Child-typed properties no slot): `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
 | `data_write` (9) | P | `surface`, `value`, `flags`, `number`, spans `path`, `text` | sets the value at a JSON Pointer `path` (empty path: the root) |
 | `data_delete` (10) | P | `surface`, `flags`, span `path` | removes the value at `path` |
 | `action` (11) | R | `surface`, `component`, `input`, `flags`, `time`, span `payload`, `digest` | the user triggered `component`'s action; `payload` is the evaluated action as a constant program; `time` is Unix ms from the `frame` record; `digest` is the 64-bit digest of the display list the user saw, or 0 for none (#16); the header's `cause` names the input record |
@@ -337,12 +337,16 @@ is closed and checkable, its allowed parents and children, its [Child-typed loca
 arguments, return kind and callers; and the catalog's `hash`. The hash is the first 8 bytes, read as a big-endian `uint64_t`, of
 the SHA-256 of the catalog's JSON Schema file, its bytes as read; the `catalog` record carries it. The basic catalog's is
 `0x4d625000da803693`. A property's
-slot is its position in its type's list, a function's slot its position in the catalog's list. `tools/catalog/gen.py` writes
+slot (`CatalogProperty.slot`, the `key` of its records) is kept apart from its index in the tables, the position the validator uses.
+For a catalog with a package layout (`tools/packages/catalog.sh json`, [packages.md](packages.md#catalogs)) the slot is the layout's:
+the place among the properties without `component`, `weight` and the Child-typed ones, `weight` 7, the Child-typed ones none
+(`catalog_slot_none`, sent as `RECORDS_NONE`). Otherwise (Basic, which the core resolves by name, and the conformance suites' catalogs)
+it is the position in the type's list. A function's slot is its position in the catalog's list, an argument's its position. `tools/catalog/gen.py` writes
 the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
 the committed file is stale. The protocol registers the basic catalog by default (`protocol_config_default`, relaxed mode).
 
 The JUI package catalogs have tables too, generated the same way from `catalogs/<name>/catalog.json`: `protocol/catalogs/nav.c`,
-`overlay.c` and `table.c`, each its own library (`//protocol/catalogs:nav`, `:overlay`, `:table`), each with the SHA-256 hash of
+`overlay.c` and `table.c`, with the package layout, each its own library (`//protocol/catalogs:nav`, `:overlay`, `:table`), each with the SHA-256 hash of
 its file (nav `0x765eb70eb1d6c3de`, overlay `0x894573672fc7c500`, table `0x06f812174c9923e0`). They are not defaults: a platform
 links the ones it can render. `//protocol/catalogs:known` (`protocol/catalogs/known.h`) lists every generated table,
 `protocol_catalog_known[]` and `protocol_catalog_known_count` (basic first), and finds one by id, `protocol_catalog_find(catalog_id)`
@@ -351,6 +355,11 @@ Android registers each catalog the app links (`packages_protocol`), with its tab
 open catalog (no table: components and functions unchecked) when not. A surface or `@catalogId` naming a catalog that is not
 registered is refused with `CATALOG_NOT_FOUND`. Without an a2ui checkout, `tools/catalog/tests/gen_test.sh` checks every
 `catalogs/*/catalog.json` against its table and `known.c` (the CI `gate` job); with one it checks `basic.c` too (the `conformance` job).
+The catalog lane may regenerate these generated tables (the `<name>.c` files and the `known.c` listing) in the same pull request
+that edits a schema, with `python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json protocol/catalogs/<name>.c <name>
+<(tools/packages/catalog.sh json catalogs/<name>/catalog.json)`; the generator stays the protocol lane's, and a new catalog's
+library (`protocol/catalogs/BUCK`) and declaration (`catalogs.h`) are added by the protocol lane. `gen_test.sh` prints that command
+when a table is stale, and checks each package's slots against `packages/<name>/src/catalog.h` (`tools/catalog/tests/slots.py`).
 Table bytes (strings, names, types, properties, functions, locations, as `gen.py` prints them): basic 2,876, nav 1,321, overlay
 1,349, table 917; on wasm32 the libraries own 3,008, 1,420, 1,452 and 1,018 bytes (`catalog_<name>_wasm32` in `budgets.json`).
 

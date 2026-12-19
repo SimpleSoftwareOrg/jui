@@ -68,7 +68,7 @@ static const char table_surface[] =
                    "{\"id\":\"item\",\"component\":\"DescriptionItem\",\"label\":\"Rows\",\"span\":2,\"child\":\"grid\"},"
                    "{\"id\":\"grid\",\"component\":\"DataGrid\",\"rows\":{\"@path\":\"/rows\"},\"rowKey\":\"id\",\"sort\":\"name\",\"filter\":\"\","
                    "\"selection\":{\"@path\":\"/selected\"},\"selectionMode\":\"multiple\",\"action\":{\"event\":{\"name\":\"open\"}},"
-                   "\"children\":[\"name\"]},"
+                   "\"children\":[\"name\"],\"weight\":1},"
                    "{\"id\":\"name\",\"component\":\"DataColumn\",\"field\":\"name\",\"title\":\"Name\",\"type\":\"money\",\"width\":120,"
                    "\"align\":\"end\",\"pinned\":\"start\",\"editable\":false},"
                    "{\"id\":\"total\",\"component\":\"Statistic\",\"title\":\"Total\",\"value\":{\"@path\":\"/total\"},\"precision\":2,"
@@ -92,6 +92,12 @@ static void package_catalogs_are_known(ctest_t *test) {
     CHECK_EQ_U64(test, protocol_catalog_table.function_count, 1);
 }
 
+static void package_hashes_are_their_schema_hashes(ctest_t *test) {
+    CHECK_EQ_U64(test, protocol_catalog_nav.hash, 0x765eb70eb1d6c3deu);
+    CHECK_EQ_U64(test, protocol_catalog_overlay.hash, 0x894573672fc7c500u);
+    CHECK_EQ_U64(test, protocol_catalog_table.hash, 0x06f812174c9923e0u);
+}
+
 static void package_catalogs_are_not_defaults(ctest_t *test) {
     ProtocolConfig config = protocol_config_default();
     harness_open(&protocol, false, config.catalogs, config.catalog_count);
@@ -108,12 +114,14 @@ static void nav_surface_passes(ctest_t *test) {
     CHECK(test, described("catalog 1 7 '" NAV "'\n"));
     CHECK(test, described("component 0 0 1 0 4 'root' 'NavHost'\nproperty 0 0 'route'#0 [ path:/nav/route ]\n"
                           "property 0 0 'routes'#1 [ s:home s:form list:2 ]\nproperty 0 0 'stack'#2 [ path:/nav/stack ]\n"
-                          "children 0 0 'children'#3 list 1 2\nproperty 0 0 'weight'#4 1\n"));
-    CHECK(test, described("'home' 'Breadcrumb'\nproperty 0 1 'separator'#0 'chevron'\nchildren 0 1 'children'#1 list 3 4 5\n"));
-    CHECK(test, described("children 0 5 'children'#3 list 8\ncomponent 0 8 0 0 1 'crumb' 'Text'\n"));
+                          "children 0 0 'children' list 1 2\nproperty 0 0 'weight'#7 1\n"));
+    CHECK(test, described("'home' 'Breadcrumb'\nproperty 0 1 'separator'#0 'chevron'\nchildren 0 1 'children' list 3 4 5\n"));
+    CHECK(test, described("children 0 5 'children' list 8\ncomponent 0 8 0 0 1 'crumb' 'Text'\n"));
     CHECK(test, described("object:2 call:navigate/2.0 object:1 ] action\n"));
     CHECK(test, described("call:back/2.1 object:1 ] action\n"));
-    CHECK(test, described("children 0 2 'children'#3 list 9\n"));
+    CHECK(test, described("'form' 'Steps'\nproperty 0 2 'current'#0 1\nproperty 0 2 'direction'#1 'vertical'\n"
+                          "property 0 2 'status'#2 'error'\nchildren 0 2 'children' list 9\n"));
+    CHECK(test, described("property 0 6 'badge'#3 '3'\nproperty 0 6 'action'#4 "));
 }
 
 static void nav_refusals(ctest_t *test) {
@@ -144,11 +152,11 @@ static void overlay_surface_passes(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 0);
     CHECK(test, described("catalog 2 8 '" OVERLAY "'\n"));
     CHECK(test, described("component 0 0 2 0 3 'root' 'Dialog'\nproperty 0 0 'title'#0 'Edit'\nproperty 0 0 'open'#1 [ path:/dialog ]\n"
-                          "property 0 0 'persistent'#2 true\nchildren 0 0 'children'#3 list 1 2 3 4\n"));
-    CHECK(test, described("'tip' 'Tooltip'\nproperty 0 5 'text'#0 'Hint'\nproperty 0 5 'placement'#1 'above'\nchildren 0 5 'child'#2 list 6\n"));
-    CHECK(test, described("'menu' 'Menu'\nproperty 0 7 'open'#0 [ path:/menu ]\nproperty 0 7 'placement'#1 'end'\nchildren 0 7 'children'#2 list 8\n"));
+                          "property 0 0 'persistent'#2 true\nchildren 0 0 'children' list 1 2 3 4\n"));
+    CHECK(test, described("'tip' 'Tooltip'\nproperty 0 5 'text'#0 'Hint'\nproperty 0 5 'placement'#1 'above'\nchildren 0 5 'child' list 6\n"));
+    CHECK(test, described("'menu' 'Menu'\nproperty 0 7 'open'#0 [ path:/menu ]\nproperty 0 7 'placement'#1 'end'\nchildren 0 7 'children' list 8\n"));
     CHECK(test, described("property 0 3 'duration'#3 2000\n"));
-    CHECK(test, described("'ctx' 'ContextMenu'\nchildren 0 4 'children'#0 list 9\n"));
+    CHECK(test, described("'ctx' 'ContextMenu'\nchildren 0 4 'children' list 9\n"));
 }
 
 static void overlay_refusals(ctest_t *test) {
@@ -167,9 +175,9 @@ static void table_surface_passes(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 0);
     CHECK(test, described("catalog 3 6 '" TABLE "'\n"));
     CHECK(test, described("'root' 'Descriptions'\n"));
-    CHECK(test, described("children 0 0 'children'#4 list 1 2 3\n"));
-    CHECK(test, described("'item' 'DescriptionItem'\nproperty 0 1 'label'#0 'Rows'\nproperty 0 1 'span'#1 2\nchildren 0 1 'child'#2 list 4\n"));
-    CHECK(test, described("children 0 4 'children'#7 list 5\n"));
+    CHECK(test, described("children 0 0 'children' list 1 2 3\n"));
+    CHECK(test, described("'item' 'DescriptionItem'\nproperty 0 1 'label'#0 'Rows'\nproperty 0 1 'span'#1 2\nchildren 0 1 'child' list 4\n"));
+    CHECK(test, described("children 0 4 'children' list 5\nproperty 0 4 'weight'#7 1\n"));
     CHECK(test, described("property 0 5 'width'#3 120\n"));
     CHECK(test, described("s:fileName s:sales object:2 call:exportCsv/4.0 object:1 ] action\n"));
 }
@@ -188,6 +196,7 @@ static void table_refusals(ctest_t *test) {
 }
 
 CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known},
+            {"package_hashes_are_their_schema_hashes", package_hashes_are_their_schema_hashes},
             {"package_catalogs_are_not_defaults", package_catalogs_are_not_defaults}, {"nav_surface_passes", nav_surface_passes},
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},
             {"overlay_surface_passes", overlay_surface_passes}, {"overlay_refusals", overlay_refusals},

@@ -8,19 +8,19 @@ static const uint16_t protocol_catalog_overlay_names[] = {45, 52, 67, 73, 79, 52
 static const CatalogType protocol_catalog_overlay_types[] = {{38, 1, 0, 5, 0, 0, 0, 0, 0, 1}, {61, 1, 5, 5, 0, 0, 0, 0, 1, 1},
     {95, 1, 10, 4, 0, 0, 0, 0, 2, 1}, {114, 1, 14, 4, 0, 0, 0, 0, 3, 1}, {193, 1, 18, 7, 0, 0, 0, 0, 4, 0}, {199, 1, 25, 4, 0, 0, 0, 0, 4, 1},
     {709, 1, 29, 6, 0, 0, 0, 0, 5, 0}, {718, 1, 35, 2, 0, 0, 0, 0, 5, 1}};
-static const CatalogProperty protocol_catalog_overlay_properties[] = {{0, catalog_kind_dynamic_string, 0, 0, 0},
-    {6, catalog_kind_dynamic_boolean, 1, 0, 0}, {11, catalog_kind_boolean, 0, 0, 0}, {22, catalog_kind_child_list, 1, 0, 0},
-    {31, catalog_kind_number, 0, 0, 0}, {0, catalog_kind_dynamic_string, 0, 0, 0}, {6, catalog_kind_dynamic_boolean, 1, 0, 0},
-    {56, catalog_kind_enum, 0, 0, 2}, {22, catalog_kind_child_list, 1, 0, 0}, {31, catalog_kind_number, 0, 0, 0},
-    {6, catalog_kind_dynamic_boolean, 0, 0, 0}, {85, catalog_kind_enum, 0, 2, 4}, {22, catalog_kind_child_list, 1, 0, 0},
-    {31, catalog_kind_number, 0, 0, 0}, {103, catalog_kind_dynamic_string, 1, 0, 0}, {85, catalog_kind_enum, 0, 2, 4},
-    {108, catalog_kind_component_id, 1, 0, 0}, {31, catalog_kind_number, 0, 0, 0}, {122, catalog_kind_dynamic_string, 1, 0, 0},
-    {157, catalog_kind_enum, 0, 6, 4}, {6, catalog_kind_dynamic_boolean, 1, 0, 0}, {165, catalog_kind_number, 0, 0, 0},
-    {174, catalog_kind_dynamic_string, 0, 0, 0}, {186, catalog_kind_action, 0, 0, 0}, {31, catalog_kind_number, 0, 0, 0},
-    {6, catalog_kind_dynamic_boolean, 0, 0, 0}, {85, catalog_kind_enum, 0, 2, 4}, {22, catalog_kind_child_list, 1, 0, 0},
-    {31, catalog_kind_number, 0, 0, 0}, {204, catalog_kind_dynamic_string, 1, 0, 0}, {683, catalog_kind_enum, 0, 10, 59},
-    {688, catalog_kind_dynamic_string, 0, 0, 0}, {697, catalog_kind_boolean, 0, 0, 0}, {186, catalog_kind_action, 1, 0, 0},
-    {31, catalog_kind_number, 0, 0, 0}, {22, catalog_kind_child_list, 1, 0, 0}, {31, catalog_kind_number, 0, 0, 0}};
+static const CatalogProperty protocol_catalog_overlay_properties[] = {{0, catalog_kind_dynamic_string, 0, 0, 0, 0},
+    {6, catalog_kind_dynamic_boolean, 1, 0, 0, 1}, {11, catalog_kind_boolean, 0, 0, 0, 2}, {22, catalog_kind_child_list, 1, 0, 0, 255},
+    {31, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {6, catalog_kind_dynamic_boolean, 1, 0, 0, 1},
+    {56, catalog_kind_enum, 0, 0, 2, 2}, {22, catalog_kind_child_list, 1, 0, 0, 255}, {31, catalog_kind_number, 0, 0, 0, 7},
+    {6, catalog_kind_dynamic_boolean, 0, 0, 0, 0}, {85, catalog_kind_enum, 0, 2, 4, 1}, {22, catalog_kind_child_list, 1, 0, 0, 255},
+    {31, catalog_kind_number, 0, 0, 0, 7}, {103, catalog_kind_dynamic_string, 1, 0, 0, 0}, {85, catalog_kind_enum, 0, 2, 4, 1},
+    {108, catalog_kind_component_id, 1, 0, 0, 255}, {31, catalog_kind_number, 0, 0, 0, 7}, {122, catalog_kind_dynamic_string, 1, 0, 0, 0},
+    {157, catalog_kind_enum, 0, 6, 4, 1}, {6, catalog_kind_dynamic_boolean, 1, 0, 0, 2}, {165, catalog_kind_number, 0, 0, 0, 3},
+    {174, catalog_kind_dynamic_string, 0, 0, 0, 4}, {186, catalog_kind_action, 0, 0, 0, 5}, {31, catalog_kind_number, 0, 0, 0, 7},
+    {6, catalog_kind_dynamic_boolean, 0, 0, 0, 0}, {85, catalog_kind_enum, 0, 2, 4, 1}, {22, catalog_kind_child_list, 1, 0, 0, 255},
+    {31, catalog_kind_number, 0, 0, 0, 7}, {204, catalog_kind_dynamic_string, 1, 0, 0, 0}, {683, catalog_kind_enum, 0, 10, 59, 1},
+    {688, catalog_kind_dynamic_string, 0, 0, 0, 2}, {697, catalog_kind_boolean, 0, 0, 0, 3}, {186, catalog_kind_action, 1, 0, 0, 4},
+    {31, catalog_kind_number, 0, 0, 0, 7}, {22, catalog_kind_child_list, 1, 0, 0, 255}, {31, catalog_kind_number, 0, 0, 0, 7}};
 static const CatalogLocation protocol_catalog_overlay_locations[] = {{22, catalog_kind_child_list, 3}, {22, catalog_kind_child_list, 3},
     {22, catalog_kind_child_list, 2}, {108, catalog_kind_component_id, 2}, {22, catalog_kind_child_list, 2}, {22, catalog_kind_child_list, 0}};
 static const char protocol_catalog_overlay_strings[] =
