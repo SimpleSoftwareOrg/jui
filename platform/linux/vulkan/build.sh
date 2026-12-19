@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # platform/linux/vulkan/build.sh MODE: builds the Vulkan renderer with its golden test and runs it on lavapipe only. Modes `headers`
 # (print the include directory of the pinned Vulkan-Headers) and `spirv DIR` (write quad_spirv.h) serve platform/linux/build.sh.
+#   frames FILE...  draws frames the scenario runner wrote (JUI_FRAMES=1, tools/budget/frames.sh) on lavapipe without validation:
+#          per frame a line of path, batches, instances, CPU microseconds, Vulkan microseconds, largest channel difference, messages
 #   plain  Vulkan 1.2 through the system loader (libvulkan.so.1), the Khronos validation layer with synchronization validation
 #          (VkValidationFeaturesEXT)
 #   sc     Vulkan SC 1.0 through the Khronos SC loader, SC validation layer and SC emulation ICD over lavapipe (VKSC_ROOT: a stack
@@ -62,5 +64,13 @@ case "$mode" in
       timeout 300 "$out/golden" "${JUI_GOLDEN_IMAGES:-}"
     )
     ;;
-  *) echo "build: unknown mode $mode (plain or sc)" >&2; exit 2 ;;
+  frames)
+    include="${VULKAN_INCLUDE:-$(fetch_headers)}"
+    spirv_header "$out/gen"
+    "${CC:-cc}" "${flags[@]}" -I "$include" "${sources[@]/#*golden.c/$here/tests/frames.c}" "$here/src/variant_plain.c" -o "$out/frames" -l:libvulkan.so.1
+    shift
+    env VK_DRIVER_FILES="$lavapipe" VK_ICD_FILENAMES="$lavapipe" NODEVICE_SELECT=1 DISABLE_LAYER_MESA_ANTI_LAG=1 JUI_NO_VALIDATION=1 \
+      timeout 600 "$out/frames" "$@"
+    ;;
+  *) echo "build: unknown mode $mode (plain, sc or frames)" >&2; exit 2 ;;
 esac

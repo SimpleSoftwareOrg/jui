@@ -232,6 +232,20 @@ jobs:
           .github/ci/setup.sh
           platform/linux/build.sh
           platform/linux/smoke.sh
+      - name: Frame time and draw batches per scenario on lavapipe and the CPU raster, every frame on Vulkan against the CPU raster (render/tests/frames.sh, #79)
+        env:
+          JUI_RENDER_CACHE: ${{ runner.temp }}/render
+          VULKAN_INCLUDE: /usr/include
+        run: |
+          mkdir -p "$RUNNER_TEMP/budget"
+          render/tests/frames.sh "$RUNNER_TEMP/budget/scenario_frames.json"
+          cat "$RUNNER_TEMP/budget/scenario_frames.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: budget-scenario-frames
+          path: ${{ runner.temp }}/budget/scenario_frames.json
+          retention-days: 90
+          if-no-files-found: error
       - name: Budget numbers of jui-linux (platform/linux/budget.sh)
         run: |
           mkdir -p "$RUNNER_TEMP/budget"

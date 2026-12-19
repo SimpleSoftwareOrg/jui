@@ -58,5 +58,6 @@ bool runner_raster(const JuiEngine *engine, const char *path) {
     }
     FILE *file = fopen(path, "wb");
     bool done = file != 0 && write_image(file, &rows);
-    return file != 0 && fclose(file) == 0 && done;
+    done = file != 0 && fclose(file) == 0 && done;
+    return done && (!runner_frames_wanted() || runner_frame_write(&drawing, engine, &rows, path));
 }
