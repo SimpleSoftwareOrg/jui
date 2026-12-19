@@ -57,12 +57,28 @@ enum input_text_phase {
     input_text_phase_limit = 6
 };
 
+enum input_ime_phase { input_ime_key_down = 6, input_ime_key_up = 7 };
+
+enum input_edit_limits { input_edit_header_bytes = 32 };
+
 struct input_text {
     uint64_t time;
     uint32_t phase;
     uint32_t first;
     uint32_t second;
     const uint8_t *bytes;
+    uint32_t length;
+};
+
+struct input_edit {
+    uint32_t edits;
+    uint32_t field;
+    uint32_t flags;
+    uint32_t selection_start;
+    uint32_t selection_end;
+    uint32_t compose_start;
+    uint32_t compose_end;
+    const uint8_t *text;
     uint32_t length;
 };
 
@@ -87,6 +103,9 @@ void input_inbox_reset(struct input_inbox *inbox, uint32_t first_sequence);
 bool input_write_pointer(struct input_inbox *inbox, const struct input_pointer *pointer);
 bool input_write_key(struct input_inbox *inbox, const struct input_key *key);
 bool input_write_text(struct input_inbox *inbox, const struct input_text *text);
+bool input_write_press(struct input_inbox *inbox, const struct input_key *key);
+bool input_write_ime(struct input_inbox *inbox, const struct input_text *text);
+uint32_t input_edit_pack(const struct input_edit *edit, uint8_t *bytes, uint32_t capacity);
 bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport *viewport);
 uint32_t input_inbox_used(const struct input_inbox *inbox);
 

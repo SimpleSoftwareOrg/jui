@@ -147,6 +147,67 @@ static void full_inbox_drops_and_recovers(ctest_t *test) {
     CHECK_EQ_U64(test, inbox.sequence, written + 1u);
 }
 
+static void ime_keys_become_key_records(ctest_t *test) {
+    input_inbox_reset(&inbox, 0);
+    struct input_text erase = {3, input_ime_key_down, keycode_del, 0, NULL, 0};
+    CHECK(test, input_write_ime(&inbox, &erase));
+    RecordsKey record;
+    CHECK(test, first_record(records_kind_key, &record, sizeof record));
+    CHECK(test, record.code == records_key_named_base + platform_key_backspace && record.phase == records_key_down && record.time == 3);
+    input_inbox_reset(&inbox, 0);
+    struct input_text copy = {4, input_ime_key_up, keycode_a, input_meta_control, NULL, 0};
+    CHECK(test, input_write_ime(&inbox, &copy));
+    CHECK(test, first_record(records_kind_key, &record, sizeof record));
+    CHECK(test, record.code == 'a' && record.phase == records_key_up && record.modifiers == records_modifier_control);
+    struct input_text loud = {5, input_ime_key_down, keycode_volume_up, 0, NULL, 0};
+    CHECK(test, !input_write_ime(&inbox, &loud));
+}
+
+static void printable_presses_also_type_their_character(ctest_t *test) {
+    input_inbox_reset(&inbox, 0);
+    struct input_key five = {8, true, keycode_digit_seven, 0, 0};
+    CHECK(test, input_write_press(&inbox, &five));
+    uint8_t bytes[sizeof(RecordsText) + 8];
+    CHECK(test, first_record(records_kind_text, bytes, sizeof bytes));
+    RecordsText record;
+    memcpy(&record, bytes, sizeof record);
+    CHECK(test, record.phase == records_text_commit && record.text.length == 1 && bytes[record.text.offset] == '7');
+    input_inbox_reset(&inbox, 0);
+    struct input_key command = {8, true, keycode_a, input_meta_control, 0};
+    CHECK(test, input_write_press(&inbox, &command));
+    CHECK(test, !first_record(records_kind_text, &record, sizeof record));
+    struct input_key released = {8, false, keycode_a, 0, 0};
+    CHECK(test, input_write_press(&inbox, &released));
+    CHECK(test, !first_record(records_kind_text, &record, sizeof record));
+    struct input_key enter = {8, true, keycode_enter, 0, 0};
+    CHECK(test, input_write_press(&inbox, &enter));
+    CHECK(test, !first_record(records_kind_text, &record, sizeof record));
+}
+
+static void ime_text_phases_stay_text_records(ctest_t *test) {
+    input_inbox_reset(&inbox, 0);
+    static const uint8_t word[] = "\xd0\xb4\xd0\xb0";
+    struct input_text commit = {6, input_text_commit, 0, 0, word, sizeof word - 1u};
+    CHECK(test, input_write_ime(&inbox, &commit));
+    RecordsText record;
+    CHECK(test, first_record(records_kind_text, &record, sizeof record));
+    CHECK(test, record.phase == records_text_commit && record.text.length == sizeof word - 1u);
+}
+
+static void edit_state_packs_eight_words_then_the_text(ctest_t *test) {
+    static const uint8_t word[] = "\xd0\xbf\xd1\x80\xd0\xb8";
+    struct input_edit edit = {9, 4, 0, 2, 6, 0, 6, word, sizeof word - 1u};
+    uint8_t bytes[input_edit_header_bytes + 8];
+    uint32_t length = input_edit_pack(&edit, bytes, sizeof bytes);
+    CHECK_EQ_U64(test, length, input_edit_header_bytes + sizeof word - 1u);
+    uint32_t words[input_edit_header_bytes / sizeof(uint32_t)];
+    memcpy(words, bytes, sizeof words);
+    CHECK(test, words[0] == 9 && words[1] == 4 && words[3] == 2 && words[4] == 6 && words[6] == 6 && words[7] == sizeof word - 1u);
+    CHECK(test, memcmp(bytes + input_edit_header_bytes, word, sizeof word - 1u) == 0);
+    CHECK_EQ_U64(test, input_edit_pack(&edit, bytes, input_edit_header_bytes + 2), 0);
+    CHECK_EQ_U64(test, input_edit_pack(&edit, bytes, 4), 0);
+}
+
 CTEST_SUITE("input", {"named_keys_follow_the_shared_table", named_keys_follow_the_shared_table},
             {"letters_follow_shift_and_caps_lock", letters_follow_shift_and_caps_lock},
             {"digits_and_punctuation_are_unshifted_only", digits_and_punctuation_are_unshifted_only},
@@ -156,4 +217,7 @@ CTEST_SUITE("input", {"named_keys_follow_the_shared_table", named_keys_follow_th
             {"viewport_scale_follows_density", viewport_scale_follows_density},
             {"text_record_carries_utf8_and_cursor", text_record_carries_utf8_and_cursor},
             {"text_phases_outside_the_stub_are_refused", text_phases_outside_the_stub_are_refused},
-            {"full_inbox_drops_and_recovers", full_inbox_drops_and_recovers})
+            {"full_inbox_drops_and_recovers", full_inbox_drops_and_recovers}, {"ime_keys_become_key_records", ime_keys_become_key_records},
+            {"ime_text_phases_stay_text_records", ime_text_phases_stay_text_records},
+            {"printable_presses_also_type_their_character", printable_presses_also_type_their_character},
+            {"edit_state_packs_eight_words_then_the_text", edit_state_packs_eight_words_then_the_text})

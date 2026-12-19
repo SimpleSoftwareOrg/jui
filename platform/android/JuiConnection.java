@@ -3,22 +3,35 @@ package dev.jui.platform;
 import android.text.Editable;
 import android.text.Selection;
 import android.view.KeyEvent;
-import android.view.View;
 import android.view.inputmethod.BaseInputConnection;
-import android.view.inputmethod.InputMethodManager;
 import java.nio.charset.StandardCharsets;
 
 final class JuiConnection extends BaseInputConnection {
     private static final byte[] NOTHING = new byte[0];
 
-    private final View view;
-    private final InputMethodManager manager;
+    private final JuiInput input;
+    private final Editable mirror;
     private int depth;
 
-    JuiConnection(View view, InputMethodManager manager) {
-        super(view, true);
-        this.view = view;
-        this.manager = manager;
+    JuiConnection(JuiInput input, Editable mirror) {
+        super(input, true);
+        this.input = input;
+        this.mirror = mirror;
+    }
+
+    @Override
+    public Editable getEditable() {
+        return mirror;
+    }
+
+    void compose(int start, int end) {
+        depth++;
+        super.setComposingRegion(start, end);
+        depth--;
+    }
+
+    boolean batching() {
+        return depth > 0;
     }
 
     private static byte[] utf8(CharSequence text) {
@@ -26,24 +39,22 @@ final class JuiConnection extends BaseInputConnection {
     }
 
     private int bytes(int from, int to) {
-        Editable editable = getEditable();
-        int start = Math.max(0, Math.min(from, editable.length()));
-        int end = Math.max(start, Math.min(to, editable.length()));
-        return utf8(editable.subSequence(start, end)).length;
+        int start = Math.max(0, Math.min(from, mirror.length()));
+        int end = Math.max(start, Math.min(to, mirror.length()));
+        return utf8(mirror.subSequence(start, end)).length;
     }
 
     private int selectionStart() {
-        return Math.max(0, Selection.getSelectionStart(getEditable()));
+        return Math.max(0, Math.min(Selection.getSelectionStart(mirror), Selection.getSelectionEnd(mirror)));
     }
 
     private int selectionEnd() {
-        return Math.max(selectionStart(), Selection.getSelectionEnd(getEditable()));
+        return Math.max(selectionStart(), Math.max(Selection.getSelectionStart(mirror), Selection.getSelectionEnd(mirror)));
     }
 
     private void report() {
-        Editable editable = getEditable();
-        if (depth == 0 && manager != null) {
-            manager.updateSelection(view, selectionStart(), selectionEnd(), getComposingSpanStart(editable), getComposingSpanEnd(editable));
+        if (depth == 0) {
+            input.report();
         }
     }
 
@@ -56,6 +67,9 @@ final class JuiConnection extends BaseInputConnection {
     @Override
     public boolean endBatchEdit() {
         depth = Math.max(0, depth - 1);
+        if (depth == 0) {
+            input.release();
+        }
         report();
         return depth > 0;
     }
@@ -63,7 +77,7 @@ final class JuiConnection extends BaseInputConnection {
     @Override
     public boolean setComposingText(CharSequence text, int position) {
         boolean done = super.setComposingText(text, position);
-        int start = Math.max(0, getComposingSpanStart(getEditable()));
+        int start = Math.max(0, getComposingSpanStart(mirror));
         int caret = bytes(start, Math.max(start, selectionStart()));
         JuiInput.send(JuiInput.PREEDIT, utf8(text), caret, caret);
         report();
@@ -80,10 +94,9 @@ final class JuiConnection extends BaseInputConnection {
 
     @Override
     public boolean finishComposingText() {
-        Editable editable = getEditable();
-        int start = getComposingSpanStart(editable);
-        int end = getComposingSpanEnd(editable);
-        CharSequence composed = start >= 0 && end > start ? editable.subSequence(start, end).toString() : "";
+        int start = getComposingSpanStart(mirror);
+        int end = getComposingSpanEnd(mirror);
+        CharSequence composed = start >= 0 && end > start ? mirror.subSequence(start, end).toString() : "";
         boolean done = super.finishComposingText();
         if (composed.length() > 0) {
             JuiInput.send(JuiInput.COMMIT, utf8(composed), 0, 0);
@@ -116,8 +129,7 @@ final class JuiConnection extends BaseInputConnection {
 
     @Override
     public boolean deleteSurroundingTextInCodePoints(int before, int after) {
-        Editable editable = getEditable();
-        return deleteSurroundingText(units(editable, selectionStart(), before, -1), units(editable, selectionEnd(), after, 1));
+        return deleteSurroundingText(units(mirror, selectionStart(), before, -1), units(mirror, selectionEnd(), after, 1));
     }
 
     @Override
@@ -136,14 +148,57 @@ final class JuiConnection extends BaseInputConnection {
         return done;
     }
 
-    @Override
-    public boolean sendKeyEvent(KeyEvent event) {
-        boolean erase = event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_DEL;
+    private void erase() {
         int start = selectionStart();
         int end = selectionEnd();
-        if (erase && (end > start || start > 0)) {
-            getEditable().delete(end > start ? start : start - units(getEditable(), start, 1, -1), end);
+        if (end > start || start > 0) {
+            mirror.delete(end > start ? start : start - units(mirror, start, 1, -1), end);
         }
-        return super.sendKeyEvent(event);
+    }
+
+    private static void press(int code, int meta) {
+        JuiInput.send(JuiInput.KEY_DOWN, NOTHING, code, meta);
+        JuiInput.send(JuiInput.KEY_UP, NOTHING, code, meta);
+    }
+
+    @Override
+    public boolean sendKeyEvent(KeyEvent event) {
+        int action = event.getAction();
+        if (action != KeyEvent.ACTION_DOWN && action != KeyEvent.ACTION_UP) {
+            return false;
+        }
+        boolean down = action == KeyEvent.ACTION_DOWN;
+        if (down && event.getKeyCode() == KeyEvent.KEYCODE_DEL) {
+            erase();
+        }
+        JuiInput.send(down ? JuiInput.KEY_DOWN : JuiInput.KEY_UP, NOTHING, event.getKeyCode(), event.getMetaState());
+        report();
+        return true;
+    }
+
+    private static int letter(int id) {
+        switch (id) {
+            case android.R.id.selectAll:
+                return KeyEvent.KEYCODE_A;
+            case android.R.id.cut:
+                return KeyEvent.KEYCODE_X;
+            case android.R.id.copy:
+                return KeyEvent.KEYCODE_C;
+            case android.R.id.paste:
+            case android.R.id.pasteAsPlainText:
+                return KeyEvent.KEYCODE_V;
+            default:
+                return 0;
+        }
+    }
+
+    @Override
+    public boolean performContextMenuAction(int id) {
+        int code = letter(id);
+        if (code == 0) {
+            return false;
+        }
+        press(code, KeyEvent.META_CTRL_ON);
+        return true;
     }
 }

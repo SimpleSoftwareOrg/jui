@@ -1,14 +1,25 @@
 package dev.jui.platform;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.Build;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.Selection;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeProvider;
+import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 public final class JuiInput extends View {
     static final int COMMIT = 1;
@@ -16,9 +27,26 @@ public final class JuiInput extends View {
     static final int DELETE_SURROUNDING = 3;
     static final int SELECTION = 4;
     static final int COMPOSE_REGION = 5;
+    static final int KEY_DOWN = 6;
+    static final int KEY_UP = 7;
+
+    private static final int MASKED = 1;
+    private static final int LOCKED = 6;
+    private static final int NONE = -1;
+    private static final int HEADER = 32;
+    private static final int PASTE_BYTES = 4096;
+    private static final char HIDDEN = '*';
+    private static int sent;
 
     private final InputMethodManager manager;
     private final JuiAccess access;
+    private final Editable mirror = Editable.Factory.getInstance().newEditable("");
+    private JuiConnection connection;
+    private byte[] held;
+    private int accepted;
+    private int field = NONE;
+    private int flags;
+    private int[] told = {NONE, NONE, NONE, NONE};
 
     static native void deliver(int[] numbers, byte[] text);
 
@@ -40,7 +68,132 @@ public final class JuiInput extends View {
     }
 
     static void send(int phase, byte[] text, int first, int second) {
+        sent++;
         deliver(new int[] {phase, first, second}, text);
+    }
+
+    Editable mirror() {
+        return mirror;
+    }
+
+    void report() {
+        int start = Selection.getSelectionStart(mirror);
+        int end = Selection.getSelectionEnd(mirror);
+        int[] now = {Math.min(start, end), Math.max(start, end), BaseInputConnection.getComposingSpanStart(mirror),
+            BaseInputConnection.getComposingSpanEnd(mirror)};
+        if (manager != null && !Arrays.equals(now, told)) {
+            told = now;
+            manager.updateSelection(this, now[0], now[1], now[2], now[3]);
+        }
+    }
+
+    public void edit(byte[] state) {
+        if (connection != null && connection.batching()) {
+            held = state;
+            return;
+        }
+        apply(state);
+    }
+
+    void release() {
+        byte[] state = held;
+        held = null;
+        if (state != null) {
+            apply(state);
+        }
+    }
+
+    private static int chars(byte[] utf8, int offset) {
+        return new String(utf8, 0, Math.max(0, Math.min(offset, utf8.length)), StandardCharsets.UTF_8).length();
+    }
+
+    private static String hidden(int length) {
+        char[] stars = new char[Math.max(0, length)];
+        Arrays.fill(stars, HIDDEN);
+        return new String(stars);
+    }
+
+    private boolean mirror(byte[] utf8, int[] bytes) {
+        String text = new String(utf8, StandardCharsets.UTF_8);
+        boolean changed = !TextUtils.equals(mirror, text);
+        if (changed) {
+            mirror.replace(0, mirror.length(), text);
+        }
+        Selection.setSelection(mirror, chars(utf8, bytes[0]), chars(utf8, bytes[1]));
+        BaseInputConnection.removeComposingSpans(mirror);
+        int start = chars(utf8, bytes[2]);
+        int end = chars(utf8, bytes[3]);
+        if (start < end && connection != null) {
+            connection.compose(start, end);
+        }
+        return changed;
+    }
+
+    private void apply(byte[] state) {
+        ByteBuffer words = ByteBuffer.wrap(state).order(ByteOrder.LITTLE_ENDIAN);
+        int edits = words.getInt(0);
+        int length = words.getInt(28);
+        if (edits - sent < 0 || state.length < HEADER || length < 0 || length > state.length - HEADER) {
+            return;
+        }
+        int[] bytes = {words.getInt(12), words.getInt(16), words.getInt(20), words.getInt(24)};
+        int nextField = words.getInt(4);
+        int nextFlags = words.getInt(8);
+        boolean masked = (nextFlags & MASKED) != 0;
+        byte[] utf8 = masked ? hidden(Math.max(bytes[0], bytes[1])).getBytes(StandardCharsets.UTF_8) : Arrays.copyOfRange(state, HEADER, HEADER + length);
+        boolean moved = nextField != field || nextFlags != flags;
+        boolean outside = edits == accepted;
+        accepted = edits;
+        field = nextField;
+        flags = nextFlags;
+        boolean changed = mirror(utf8, bytes);
+        if ((moved || (changed && outside)) && field != NONE && hasFocus() && manager != null) {
+            told = new int[] {NONE, NONE, NONE, NONE};
+            manager.restartInput(this);
+        } else {
+            report();
+        }
+    }
+
+    private ClipboardManager clipboard() {
+        return (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+    }
+
+    public void copy(byte[] text) {
+        ClipboardManager board = clipboard();
+        if (board != null) {
+            board.setPrimaryClip(ClipData.newPlainText("JUI", new String(text, StandardCharsets.UTF_8)));
+        }
+    }
+
+    private static byte[] fit(CharSequence text) {
+        int end = 0;
+        int bytes = 0;
+        while (end < text.length()) {
+            int point = Character.codePointAt(text, end);
+            int size = point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4;
+            if (bytes + size > PASTE_BYTES) {
+                break;
+            }
+            bytes += size;
+            end += Character.charCount(point);
+        }
+        return text.subSequence(0, end).toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    public void paste() {
+        ClipboardManager board = clipboard();
+        ClipData clip = board == null ? null : board.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) {
+            return;
+        }
+        CharSequence text = clip.getItemAt(0).coerceToText(getContext());
+        if (connection != null) {
+            connection.finishComposingText();
+        }
+        if (text != null && text.length() > 0) {
+            send(COMMIT, fit(text), 0, 0);
+        }
     }
 
     public void show(boolean shown) {
@@ -80,12 +233,29 @@ public final class JuiInput extends View {
         return true;
     }
 
+    private int inputType() {
+        if ((flags & LOCKED) != 0) {
+            return InputType.TYPE_NULL;
+        }
+        if ((flags & MASKED) != 0) {
+            return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        }
+        return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
+    }
+
     @Override
     public InputConnection onCreateInputConnection(EditorInfo info) {
-        info.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
+        int start = Selection.getSelectionStart(mirror);
+        int end = Selection.getSelectionEnd(mirror);
+        info.inputType = inputType();
         info.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_ACTION_DONE;
-        info.initialSelStart = 0;
-        info.initialSelEnd = 0;
-        return new JuiConnection(this, manager);
+        info.initialSelStart = Math.max(0, Math.min(start, end));
+        info.initialSelEnd = Math.max(0, Math.max(start, end));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            info.setInitialSurroundingText(mirror);
+        }
+        told = new int[] {info.initialSelStart, info.initialSelEnd, NONE, NONE};
+        connection = new JuiConnection(this, mirror);
+        return connection;
     }
 }

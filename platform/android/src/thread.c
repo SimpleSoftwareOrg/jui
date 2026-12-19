@@ -18,6 +18,7 @@ struct shared_state {
     uint32_t taken;
     uint32_t handled;
     uint32_t density;
+    uint32_t edits;
     struct android_content content;
     bool running;
     bool input_pending;
@@ -32,6 +33,7 @@ struct worker_state {
     struct android_origin origin;
     uint32_t epoch;
     uint32_t frames;
+    uint32_t edits;
     bool again;
     bool demo;
 };
@@ -115,6 +117,15 @@ void android_inbox_close(bool wrote) {
         post_locked(&event);
     }
     unlock();
+}
+
+void android_inbox_close_edit(bool wrote) {
+    shared.edits++;
+    android_inbox_close(wrote);
+}
+
+uint32_t android_thread_edits(void) {
+    return worker.edits;
 }
 
 void android_thread_wake(void) {
@@ -318,6 +329,7 @@ static void consume_inbox(void) {
         offset += length;
     }
     input_inbox_reset(&shared.inbox, shared.inbox.sequence);
+    worker.edits = shared.edits;
     shared.input_pending = false;
     unlock();
 }

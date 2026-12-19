@@ -74,9 +74,14 @@ void android_thread_set_content(const struct android_content *content);
 bool android_window_insets(ANativeActivity *activity, struct android_content *margins);
 struct input_inbox *android_inbox_open(void);
 void android_inbox_close(bool wrote);
+void android_inbox_close_edit(bool wrote);
+uint32_t android_thread_edits(void);
 
 bool android_ime_start(ANativeActivity *activity);
 void android_ime_request(bool shown);
+void android_ime_edit(const uint8_t *bytes, uint32_t length);
+void android_ime_copy(const uint8_t *bytes, uint32_t length);
+void android_ime_paste(void);
 void android_ime_stop(void);
 
 bool android_access_start(JNIEnv *env, jclass view_class, jobject view);

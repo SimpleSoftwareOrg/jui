@@ -58,6 +58,7 @@ uint64_t driver_digest(void);
 JuiBytes driver_text(void);
 uint32_t driver_requests(void);
 JuiBytes driver_clip(void);
+bool driver_edit_state(JuiEditState *state, uint32_t *field);
 void driver_font_noted(uint32_t file, const uint8_t *bytes, uint32_t size);
 const JuiReplay *driver_replay(void);
 bool driver_snapshot(const JuiReplayEntry *entry);

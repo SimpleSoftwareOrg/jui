@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "input",
-    srcs = ["src/inbox.c", "src/keys.c"],
+    srcs = ["src/edit.c", "src/inbox.c", "src/keys.c"],
     headers = ["input.h"],
     deps = ["//platform/native/keys:keys"],
     exported_deps = ["//records:records"],
