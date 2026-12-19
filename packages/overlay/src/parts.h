@@ -16,9 +16,7 @@ enum {
     overlay_icon_check = 8,
     overlay_icon_error = 14,
     overlay_icon_info = 21,
-    overlay_layer_modal = 1,
-    overlay_layer_anchored = 2,
-    overlay_layer_toast = 3
+    overlay_icon_warning = 58
 };
 
 uint32_t overlay_choice(SdkNode node, uint32_t slot, uint32_t count);
@@ -33,12 +31,17 @@ uint32_t overlay_heading(SdkNode node, uint32_t slot);
 bool overlay_activates(SdkNode node, uint32_t kind, uint32_t argument);
 uint32_t overlay_states(SdkNode node);
 
-void overlay_layer(SdkNode node, uint32_t layer);
-void overlay_trap(SdkNode node);
-bool overlay_escape(uint32_t kind, uint32_t argument);
-bool overlay_context(uint32_t kind, uint32_t argument);
-uint32_t overlay_elapsed(SdkNode node);
+bool overlay_closing(uint32_t kind, uint32_t argument);
+bool overlay_live(SdkNode node, uint32_t slot, SdkSize max);
+bool overlay_focus_within(SdkNode node);
+void overlay_settle(SdkNode node, uint32_t state);
 
+void overlay_dialog_constrain(SdkNode node, SdkSize max);
+void overlay_sheet_constrain(SdkNode node, SdkSize max);
+void overlay_popover_constrain(SdkNode node, SdkSize max);
+void overlay_menu_constrain(SdkNode node, SdkSize max);
+void overlay_context_constrain(SdkNode node, SdkSize max);
+void overlay_toast_constrain(SdkNode node, SdkSize max);
 SdkSize overlay_dialog_measure(SdkNode node, SdkSize max);
 void overlay_dialog_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t overlay_dialog_event(SdkNode node, uint32_t kind, uint32_t argument);

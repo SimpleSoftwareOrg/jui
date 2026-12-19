@@ -1,0 +1,28 @@
+{"scenario": {"title": "Dialog and Sheet on the modal layer: opening the Dialog moves the focus into it over a scrim, Tab stays inside it, Escape closes it and the focus goes back to the button that had it; a press on the scrim closes it without reaching the page; a bottom Sheet opens over the page and Escape closes it", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [400, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dialog": false, "sheet": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["under", "other", "dialog", "sheet"]}, {"id": "under", "component": "Button", "child": "under_t", "action": {"event": {"name": "under"}}}, {"id": "under_t", "component": "Text", "text": "Under"}, {"id": "other", "component": "Button", "child": "other_t", "action": {"event": {"name": "other"}}}, {"id": "other_t", "component": "Text", "text": "Other"}, {"id": "dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Close the tab?", "open": {"@path": "/dialog"}, "children": ["dialog_text", "cancel", "ok"]}, {"id": "dialog_text", "component": "Text", "text": "Table 7 still owes 12,40 and the kitchen has two open tickets."}, {"id": "cancel", "component": "Button", "child": "cancel_t", "action": {"event": {"name": "cancel"}}}, {"id": "cancel_t", "component": "Text", "text": "Keep open"}, {"id": "ok", "component": "Button", "child": "ok_t", "action": {"event": {"name": "ok"}}}, {"id": "ok_t", "component": "Text", "text": "Close anyway"}, {"id": "sheet", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Sheet", "title": "Split the bill", "open": {"@path": "/sheet"}, "children": ["sheet_text", "sheet_go"]}, {"id": "sheet_text", "component": "Text", "text": "Pick the items for the second bill."}, {"id": "sheet_go", "component": "Button", "child": "sheet_go_t", "action": {"event": {"name": "split"}}}, {"id": "sheet_go_t", "component": "Text", "text": "Split"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {"golden": "page"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dialog": true, "sheet": false}}}
+{"expect": {"data": {"/dialog": true}}}
+{"expect": {"golden": "open"}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "ok"}]}}
+{"key": "Escape"}
+{"expect": {"data": {"/dialog": false}}}
+{"key": "Enter"}
+{"expect": {"golden": "closed", "actions": [{"name": "under"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dialog": true, "sheet": false}}}
+{"expect": {"data": {"/dialog": true}}}
+{"tap": "other"}
+{"expect": {"data": {"/dialog": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dialog": false, "sheet": true}}}
+{"expect": {"golden": "sheet", "data": {"/sheet": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/sheet": false}}}
