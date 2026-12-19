@@ -15,9 +15,11 @@ enum {
     step_tap = 3,
     step_options = 4,
     step_burst = 5,
+    step_packages = 6,
     option_check_mask = 255,
     option_checks_only = 256,
     option_extra_frames = 512,
+    option_packages_late = 1024,
     option_seed_shift = 16,
     check_raster = 1,
     step_header_bytes = 8,
@@ -59,6 +61,7 @@ void session_start(const Theme *theme);
 JuiApplyStatus session_apply(JuiBytes record);
 void session_options(uint32_t options);
 void session_frame(void);
+void session_packages(void);
 void session_settle(void);
 bool runner_found_open(const char *directory);
 void runner_found(const Invariants *checks, const JuiEngine *engine);

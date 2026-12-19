@@ -3,8 +3,8 @@ import { Compiler, Interner } from './a2ui.mjs';
 import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits } from './keys.mjs';
 
-export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5 };
-const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, seedShift: 16 };
+export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6 };
+const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, seedShift: 16 };
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const rightButton = 2;
@@ -69,6 +69,9 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         for (const entry of value.burst) inputRecord(input, entry);
         steps.push({ tag: step.burst, payload: concat(batch) });
         batch = [];
+      } else if (value.packages === 'load') {
+        flush();
+        steps.push({ tag: step.packages, payload: words([0, 0]) });
       } else if (value.tap !== undefined) {
         flush();
         steps.push(tapStep(interner, value.tap));
@@ -90,7 +93,8 @@ function cadenceOptions({ cadence, seed = 0, reach = false }) {
 
 function checkOptions(header) {
   const phone = header.device === 'phone';
-  return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0);
+  const late = header.packages === 'late' ? option.packagesLate : 0;
+  return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0) | late;
 }
 
 function inputRecord(input, entry) {

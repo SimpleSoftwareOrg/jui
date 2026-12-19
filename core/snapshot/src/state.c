@@ -90,10 +90,25 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->clock = engine->clock;
 }
 
+uint32_t jui_snapshot_bound(const JuiEngine *engine) {
+    uint32_t bound = 0;
+    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
+        bound |= engine->packages[slot] != 0 ? 1u << slot : 0;
+    }
+    return bound;
+}
+
+bool jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay) {
+    bool noted = jui_replay_note_packages(replay, jui_snapshot_bound(engine));
+    replay->lost = replay->lost || !noted;
+    return noted;
+}
+
 void snapshot_state(Sink *sink, const JuiEngine *engine) {
     JuiSnapshotState state;
     fill_state(engine, &state);
     state.records = sink->records;
+    state.packages = jui_snapshot_bound(engine);
     if (!jui_replay_open(sink->replay, jui_replay_state, scopes_end + state.rows * sizeof(JuiSnapshotRow))) {
         sink->whole = false;
         return;

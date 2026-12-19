@@ -3,6 +3,7 @@
 
 #include "core/engine/engine.h"
 
-void packages_load(JuiEngine *engine);
+uint32_t packages_load(JuiEngine *engine);
+void packages_bind(JuiEngine *engine, uint32_t bound);
 
 #endif

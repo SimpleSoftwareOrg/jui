@@ -51,7 +51,12 @@ SdkSize parts_measure(const JuiEngine *engine, uint32_t node, SdkSize max) {
     if (part != 0) {
         return part->measure(node, max);
     }
-    return sdk_size(jui_placeholder_width, sdk_token(sdk_token_control_height));
+    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : jui_placeholder_width;
+    return sdk_size(width, sdk_token(sdk_token_control_height));
+}
+
+bool parts_unbound(const JuiEngine *engine, uint32_t node) {
+    return kind_of(engine, node) == jui_basic_kind_count && loaded_part(engine, node) == 0;
 }
 
 bool parts_paint(const JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size) {

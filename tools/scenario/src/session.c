@@ -20,6 +20,7 @@ static uint8_t log_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
 static uint32_t twin_refused;
 static uint32_t unrecorded;
 static bool unsettled;
+static bool late;
 
 JuiEngine *session_engine(void) {
     return &engine;
@@ -39,10 +40,25 @@ void session_start(const Theme *theme) {
     scenario_fonts_note(&replay, theme->theme);
     invariants_start(&checks, 0);
     unrecorded = 0;
+    late = false;
 }
 
 void session_options(uint32_t options) {
-    checks.options = options;
+    bool sparse = (options & option_checks_only) != 0;
+    checks.options = (options & option_check_mask) | (sparse ? invariant_sparse : 0);
+    late = (options & option_packages_late) != 0;
+}
+
+static void load_packages(void) {
+    if (!late && packages_load(&engine) > 0) {
+        bool noted = jui_snapshot_note_packages(&engine, &replay);
+        (void)noted;
+    }
+}
+
+void session_packages(void) {
+    late = false;
+    load_packages();
 }
 
 JuiApplyStatus session_apply(JuiBytes record) {
@@ -53,7 +69,7 @@ JuiApplyStatus session_apply(JuiBytes record) {
 }
 
 void session_frame(void) {
-    packages_load(&engine);
+    load_packages();
     jui_snapshot_frame(&engine, &replay);
     unsettled = false;
     if (invariants_frame(&checks, &engine) > 0) {
@@ -127,23 +143,31 @@ static void apply_message(JuiBytes steps, const JuiReplayMessage *message) {
     }
 }
 
-static bool replay_entry(JuiBytes steps, const JuiReplayEntry *entry, uint32_t *frames) {
+static void bind_noted(const JuiReplayEntry *entry) {
+    JuiReplayPackages packages;
+    memcpy(&packages, entry->bytes.bytes, sizeof packages);
+    packages_bind(&twin, packages.bound);
+}
+
+static bool replay_aside(JuiBytes steps, const JuiReplayEntry *entry) {
     if (entry->kind == jui_replay_input) {
         twin_refused += jui_engine_apply(&twin, entry->bytes) != jui_apply_ok ? 1 : 0;
-        return true;
-    }
-    if (entry->kind == jui_replay_message) {
+    } else if (entry->kind == jui_replay_message) {
         JuiReplayMessage message;
         memcpy(&message, entry->bytes.bytes, sizeof message);
         apply_message(steps, &message);
-        return true;
+    } else if (entry->kind == jui_replay_package && entry->bytes.length >= sizeof(JuiReplayPackages)) {
+        bind_noted(entry);
     }
-    if (entry->kind == jui_replay_snapshot || entry->kind == jui_replay_state) {
+    return entry->kind != jui_replay_frame;
+}
+
+static bool replay_entry(JuiBytes steps, const JuiReplayEntry *entry, uint32_t *frames) {
+    if (replay_aside(steps, entry)) {
         return true;
     }
     JuiReplayFrame frame;
     memcpy(&frame, entry->bytes.bytes, sizeof frame);
-    packages_load(&twin);
     jui_engine_frame(&twin);
     *frames += 1;
     if (twin.frame.digest != frame.digest) {
@@ -178,7 +202,9 @@ static bool restore_snapshot(JuiBytes steps, JuiBytes log, uint32_t *offset, con
     while (applied && entry.kind == jui_replay_snapshot) {
         applied = jui_snapshot_apply(&twin, &entry) && jui_replay_next(log, offset, &entry);
     }
-    return applied && jui_snapshot_apply(&twin, &entry);
+    applied = applied && jui_snapshot_apply(&twin, &entry);
+    packages_bind(&twin, state->packages);
+    return applied;
 }
 
 static JuiSnapshotState found_state;
