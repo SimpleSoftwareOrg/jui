@@ -6,15 +6,14 @@
 #include "core/engine/engine.h"
 #include "core/host/host.h"
 #include "platform/native/driver/driver.h"
+#include "platform/native/keys/keys.h"
 #include "records/records.h"
 #include "theme/theme_axes.h"
 
 enum driver_constants {
     driver_error_bytes = 2048,
     driver_key_bytes = 128,
-    driver_key_limit = 64,
-    driver_usage_backspace = 0x2a,
-    driver_usage_delete = 0x4c
+    driver_key_limit = 64
 };
 
 struct driver_state {
@@ -100,7 +99,7 @@ void driver_begin(uint64_t micros, uint64_t wall) {
     }
 }
 
-static void press_keys(uint32_t usage, uint32_t count) {
+static void press_keys(uint32_t code, uint32_t count) {
     for (uint32_t i = 0; i < count && i < driver_key_limit; i++) {
         RecordsWriter writer;
         records_writer_open(&writer, driver.key_bytes, sizeof driver.key_bytes, 0);
@@ -109,7 +108,7 @@ static void press_keys(uint32_t usage, uint32_t count) {
             return;
         }
         record->phase = records_key_down;
-        record->code = usage;
+        record->code = code;
         apply_written(&writer);
     }
 }
@@ -121,8 +120,8 @@ void driver_input(const uint8_t *bytes, uint32_t length) {
         RecordsText text;
         memcpy(&text, bytes, sizeof text);
         if (text.phase == records_text_delete_surrounding) {
-            press_keys(driver_usage_backspace, text.cursor_start);
-            press_keys(driver_usage_delete, text.cursor_end);
+            press_keys(records_key_named_base + platform_key_backspace, text.cursor_start);
+            press_keys(records_key_named_base + platform_key_delete, text.cursor_end);
             return;
         }
     } else if (header.kind == records_kind_pointer && length >= sizeof(RecordsPointer)) {
