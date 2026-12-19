@@ -4,6 +4,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import { Checker, parseResult } from './check.mjs';
 import { compileScenario, readScenario } from './compile.mjs';
 import { loadTable } from './records.mjs';
+import { loadCatalogs } from './catalogs.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 
 const density = 'comfortable';
@@ -61,7 +62,7 @@ function runOne(context, path) {
 
 const [root, runner, out, ...picked] = process.argv.slice(2);
 const context = {
-  root, runner, out, table: loadTable(join(root, 'records/records.tsv')), matrix: matrixOf(root),
+  root, runner, out, table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) }, matrix: matrixOf(root),
   update: process.env.UPDATE === '1', tolerance: Number(process.env.TOLERANCE ?? 0),
 };
 let failed = 0;
