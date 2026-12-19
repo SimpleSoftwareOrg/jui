@@ -87,6 +87,8 @@ static const SdkPackage wrong_catalog = {.abi_hash = sdk_abi_hash, .catalog_hash
 static const SdkPackage empty = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .component_count = 0, .components = chart_components};
 static const SdkPackage unnamed = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .component_count = 1, .components = chart_components,
                                    .function_count = 1, .functions = nameless, .text_count = text_count, .texts = chart_texts};
+static const SdkPackage functions_only = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .function_count = 2, .functions = chart_functions,
+                                         .text_count = text_count, .texts = chart_texts};
 static const char chart_id[] = "https://example.org/chart.json";
 
 static void screen(void) {
@@ -225,6 +227,13 @@ static void package_functions_write_the_data_model(ctest_t *test) {
     CHECK(test, data_is("/nav/route", "/home"));
 }
 
+static void a_package_may_bring_only_functions(ctest_t *test) {
+    call_screen();
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &functions_only), jui_package_ok);
+    press_button(slot_one);
+    CHECK(test, data_is("/nav/route", "/orders"));
+}
+
 static void calls_without_a_package_send_nothing(ctest_t *test) {
     call_screen();
     press_button(slot_one);
@@ -232,7 +241,44 @@ static void calls_without_a_package_send_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
 }
 
+static void owned_screen(void) {
+    static const uint32_t root[] = {slot_pages};
+    static const uint32_t pages[] = {slot_one};
+    screen();
+    kit_children(&engine, slot_root, root, 1);
+    kit_typed(&engine, slot_pages, chart_catalog, 1);
+    kit_children(&engine, slot_pages, pages, 1);
+    kit_slot_bound(&engine, slot_pages, 0, "/picked");
+    kit_typed(&engine, slot_one, chart_catalog, 0);
+    kit_slot_bound(&engine, slot_one, 1, "/source/count");
+    kit_slot_bound(&engine, slot_one, 2, "/source/name");
+    kit_slot_bound(&engine, slot_one, 3, "/source/open");
+    kit_data_number(&engine, "/source/count", 7);
+    kit_data_text(&engine, "/source/name", "Tea");
+    kit_data_flag(&engine, "/source/open", 1);
+    kit_data_text(&engine, "/picked", "");
+    jui_engine_register(&engine, &chart);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+}
+
+static void a_node_writes_into_its_owners_binding(ctest_t *test) {
+    owned_screen();
+    SdkNode option = kit_node_of(&engine, slot_one);
+    SdkNode owner = kit_node_of(&engine, slot_pages);
+    sdk_write_to(option, owner, 0, 2);
+    CHECK(test, data_is("/picked", "Tea"));
+    sdk_write_to(option, owner, 0, 1);
+    CHECK_EQ_U64(test, (uint64_t)jui_data_number(&engine.data, data_at("/picked")).mantissa, 7);
+    sdk_write_to(option, owner, 0, 3);
+    CHECK(test, jui_data_flag(&engine.data, data_at("/picked")));
+    sdk_write_to(option, owner, 1, 2);
+    CHECK_EQ_U64(test, (uint64_t)jui_data_number(&engine.data, data_at("/source/count")).mantissa, 7);
+}
+
 CTEST_SUITE("packages",
+            { "a_node_writes_into_its_owners_binding", a_node_writes_into_its_owners_binding },
+            { "a_package_may_bring_only_functions", a_package_may_bring_only_functions },
             { "package_functions_write_the_data_model", package_functions_write_the_data_model },
             { "calls_without_a_package_send_nothing", calls_without_a_package_send_nothing },
             { "packages_constrain_hide_and_take_events", packages_constrain_hide_and_take_events },

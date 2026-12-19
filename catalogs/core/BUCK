@@ -103,6 +103,7 @@ window_module(
         "sdk_select",
         "sdk_shortcut",
         "sdk_focus_move",
+        "sdk_write_to",
     ],
     visibility = ["PUBLIC"],
 )

@@ -67,7 +67,8 @@ static bool callable(const SdkPackage *package) {
 }
 
 static bool shaped(const SdkPackage *package) {
-    if (package->component_count == 0 || package->components == 0 || !callable(package)) {
+    bool parts = package->component_count > 0;
+    if ((parts && package->components == 0) || (!parts && package->function_count == 0) || !callable(package)) {
         return false;
     }
     for (uint32_t i = 0; i < package->component_count; i++) {

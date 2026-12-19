@@ -49,6 +49,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_check_failed(node, slot)` | A2UI `checks`: the list of rules in the slot, each `{condition, message}`; 0 when every condition is true, else the 1-based index of the first false one, whose message is `sdk_option(slot, index - 1, sdk_option_message)`. A component with a failing check is disabled |
 | package texts | `sdk_model(text)`, `sdk_argument(text)` | references, taken by every call that takes a slot: the data-model value at the absolute path `texts[text]` of the package (in the node's surface), and the argument named `texts[text]` of the package function that is running |
 | | `sdk_write_text(node, target, source)` | write the text of `source` (a slot, option or reference) to `target`: a slot bound to a path, or `sdk_model` |
+| | `sdk_write_to(node, owner, target, source)` | write the value of the node's `source` (kept a boolean, number or text) into `target` of another node, `owner`: a TreeItem or SelectOption setting its Tree's or Select's bound `selected`/`value`; recorded in the undo history like other writes |
 | | `sdk_list_push(node, target, source)`, `sdk_list_pop(node, target, into)` | append the text of `source` to the string list at `target` (an absent list becomes one), and move its last item to `into` (1 when there was one). Each is one batch of local writes |
 | state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node |
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
@@ -74,7 +75,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_fill(first, count, colour)` | a closed polygon, even-odd, up to 32 points; two points fill the axis-aligned rectangle they span (a bar, a heat-map cell) |
 | | `sdk_area(first, count, baseline, colour)` | the area between a left-to-right line and the horizontal `baseline` (quarter pixels), in `colour` at the line's top fading to the alpha at `sdk_area_fade_shift` at the baseline (the colour's own alpha there: solid) |
 | | `sdk_arc(centre, radii, turns, colour)` | a sector or ring: `centre` in quarter pixels; `radii` = `sdk_point(outer, inner)` in quarter pixels (inner 0: a sector); `turns` = `sdk_point(start, sweep)` in `sdk_turn_whole` (4,096) per turn, clockwise from 3 o'clock; a sweep of a whole turn is a disc or ring |
-| | `sdk_layer(node)` | the rest of the node's paint and all of its subtree go on the overlay layer: drawn after every other draw of the frame and unclipped (tooltips, popovers) |
+| | `sdk_layer(node)` | the rest of the node's paint and all of its subtree go on the overlay layer: drawn after every other draw of the frame and unclipped. No package uses it today: Tooltip and Popover are `sdk_overlay` layers, and the chart tooltip draws with its chart so a modal's scrim covers it |
 | theme | `sdk_token(token)` | a theme token (`sdk_token_*`): sizes in pixels, colours as 0xRRGGBBAA |
 | focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
@@ -106,6 +107,9 @@ typedef struct {
 
 Write descriptors with designated initializers (`{.abi_hash = sdk_abi_hash, .components = ...}`): fields appended later then stay zero
 instead of failing `-Wmissing-field-initializers`.
+
+A package brings components, functions or both: one with no components (`component_count` 0) is accepted when it has functions
+(a functions-only catalog such as `edit`); one with neither is refused (`jui_package_shape`).
 
 A frame runs three passes over the layout tree, level by level, with no recursion:
 
