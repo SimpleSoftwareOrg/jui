@@ -16,8 +16,20 @@ components in `core/components/basic/`; this page lists only where JUI goes past
 - JUI extensions, not in the A2UI schema:
   - `readOnly` (boolean) sets `sdk_editor_read_only`. The text can still be selected and copied, but never changed.
   - `maxLength` (number of code points, 1 to 65,535) sets the editor's limit, so typing and pasting stop there.
-- The protocol's Basic table (`protocol/catalogs/basic.c`) is generated from the upstream schema. It must list the two extension
-  properties before an agent's message can use them; until then a strict surface rejects them as unknown properties.
+
+## JUI extension properties
+
+Every JUI extension of Basic, on its own component type only (strict mode too). The protocol's Basic table adds them after each
+type's upstream properties (`tools/catalog/basic_extensions.json`, [records.md](../records.md#catalog-tables)), and the capabilities
+advertise them as `org_simplesoftware_jui_basic`.
+
+| Component | Property | Type | What it does |
+|---|---|---|---|
+| TextField | `readOnly` | DynamicBoolean | the text can be selected and copied, never changed (`sdk_editor_read_only`) |
+| TextField | `maxLength` | DynamicNumber | the most code points the field takes, 1 to 65,535; typing and pasting stop there |
+| Button | `juiShortcut` | DynamicString | a keyboard shortcut of the Button (`"Mod+S"`, `"Ctrl+Shift+P"`, `"Delete"`, `"F2"`): pressing it activates the Button without moving the focus (`sdk_shortcut`, [sdk.md](../sdk.md)) |
+| List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
+| List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
 
 ## Video and AudioPlayer
 
