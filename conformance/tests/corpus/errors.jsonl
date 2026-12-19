@@ -1,0 +1,7 @@
+{"version":"2.0","deleteSurface":{"surfaceId":"s"}}
+{"version":"1.0","createSurface":{"surfaceId":"s","components":[{"id":"a","component":"T","@bad":1}]}}
+{"version":"1.0","createSurface":{"surfaceId":"s","components":[{"id":"a"},{"id":"a","component":"T"}]}}
+not json
+{"version":"1.0","x":"\ud800"}
+[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+{"version":"1.0","updateComponents":{"surfaceId":"zz","components":[]}}

@@ -61,7 +61,7 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build or
 
 | Job | What |
 |---|---|
-| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
+| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`); budget numbers of x86_64 |
 | `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |
 | `gate` | house rules, the tests of `tools/`, the gate's structure check |
