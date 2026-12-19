@@ -8,7 +8,8 @@
 #   hash     the catalog hash: the first 8 bytes of the SHA-256 of the catalog file, its bytes as read, as 0x and 16 hex digits
 #            (docs/records.md). The protocol's `catalog` record carries it; the package descriptor carries its low 32 bits, and the
 #            core binds a package only to a catalog whose hash has the same low word
-#   json     {catalogId, hash, components: [{name, kind, properties: [{name, slot, values}]}]}, for the protocol and the scenario compiler
+#   json     {catalogId, hash, components: [{name, kind, properties: [{name, slot, values}]}]}, for the protocol and the scenario compiler;
+#            every component's properties end with `weight` at slot 7, so a weighted package component keeps its weight in a Row or Column
 #   header   the package's C header of kinds, slots, enumeration values (index + 1, as sdk_number reads them; none for a list of more
 #            than 16, such as icon names) and the hash, every name under PREFIX (packages/<name>/src/catalog.h)
 # Exit 0: done; 1: the catalog breaks a rule above.
@@ -29,7 +30,7 @@ hash="0x$(sha256sum < "$catalog" | cut -c1-16)"
 case "$mode" in
   layout) layout ;;
   hash) echo "$hash" ;;
-  json) jq --arg hash "$hash" '{catalogId, hash: $hash, components}' <<< "$model" ;;
+  json) jq --arg hash "$hash" '{catalogId, hash: $hash, components: [.components[] | .properties += [{name: "weight", slot: 7, values: []}]]}' <<< "$model" ;;
   header)
     [[ "$prefix" =~ ^[a-z][a-z0-9_]*$ ]] || { echo "catalog: header needs a lower-case PREFIX" >&2; exit 1; }
     guard="$(tr '[:lower:]' '[:upper:]' <<< "JUI_PACKAGES_${prefix}_SRC_CATALOG_H")"
