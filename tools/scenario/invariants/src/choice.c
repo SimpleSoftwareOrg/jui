@@ -82,12 +82,32 @@ static void single_marks(const Pass *pass, const Exclusive *kind) {
     }
 }
 
+static bool nested_item(const JuiFrame *frame, const JuiA11y *entry, uint32_t node) {
+    bool item = entry->role == sdk_role_listitem && (entry->flags & sdk_a11y_has_selected) != 0;
+    return item && entry->node != node && pass_node(frame, entry->node) && !jui_frame_hidden(frame, entry->node)
+        && pass_encloses(frame, node, entry->node);
+}
+
+static JuiRect own_row(const JuiFrame *frame, uint32_t node) {
+    JuiRect rect = pass_node_rect(frame, node);
+    uint32_t top = sdk_top(rect.point);
+    uint32_t bottom = top + sdk_height(rect.size);
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        uint32_t nested = sdk_top(pass_node_rect(frame, frame->a11y[i].node).point);
+        bool below = nested_item(frame, &frame->a11y[i], node) && nested > top && nested < bottom;
+        bottom = below ? nested : bottom;
+    }
+    rect.size = sdk_size(sdk_width(rect.size), bottom - top);
+    return rect;
+}
+
 static bool painted_selected(const JuiFrame *frame, uint32_t node) {
+    JuiRect row = own_row(frame, node);
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
         JuiRect rect = {draw->point, draw->size};
         bool box = draw->kind == jui_draw_rect && pass_box(draw) == sdk_box_selection && draw->node == node;
-        if (box && pass_holds(rect, pass_node_rect(frame, node))) {
+        if (box && pass_holds(rect, row)) {
             return true;
         }
     }

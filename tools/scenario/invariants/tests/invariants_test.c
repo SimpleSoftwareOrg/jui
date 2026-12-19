@@ -146,6 +146,23 @@ static void selected_item_without_its_box(ctest_t *test) {
     CHECK(test, broke(invariant_paint_semantics));
 }
 
+static void open_folder(uint32_t box_height) {
+    fresh(0);
+    engine.frame.parent[second_node] = first_node;
+    engine.frame.size[first_node] = sdk_size(side, side * 2);
+    entry(first_node, sdk_role_listitem, sdk_a11y_has_selected | sdk_a11y_selected);
+    entry(second_node, sdk_role_listitem, sdk_a11y_has_selected);
+    rect(first_node, sdk_box_selection);
+    engine.frame.draws[0].size = sdk_size(side, box_height);
+}
+
+static void open_folder_selection_covers_its_own_row(ctest_t *test) {
+    open_folder(side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    open_folder(side / 2);
+    CHECK(test, broke(invariant_paint_semantics));
+}
+
 static void pressed_and_hover_are_exclusive(ctest_t *test) {
     fresh(0);
     engine.frame.row[first_node] = focus_row;
@@ -271,6 +288,7 @@ CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
             { "selected_item_without_its_box", selected_item_without_its_box },
+            { "open_folder_selection_covers_its_own_row", open_folder_selection_covers_its_own_row },
             { "pressed_and_hover_are_exclusive", pressed_and_hover_are_exclusive },
             { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
             { "unnamed_controls", unnamed_controls },
