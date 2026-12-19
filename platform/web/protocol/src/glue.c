@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "protocol/catalogs/known.h"
 #include "protocol/protocol.h"
 
 typedef struct {
@@ -21,7 +22,7 @@ typedef struct {
 static Glue glue;
 
 void proto_start(void) {
-    ProtocolConfig config = protocol_config_default();
+    ProtocolConfig config = {false, protocol_catalog_known, protocol_catalog_known_count};
     protocol_open(&glue.protocol, &config);
     glue.pending_used = 0;
     glue.records_returned = 0;

@@ -131,6 +131,12 @@ transport.close();
 | `onStatus(event)` | `{type: 'state', state, error, failures, sessions, retryIn, actionsSent, actionsFailed, linesDropped}` on every change (`connecting`, `open`, `waiting`, `ended`, `closed`); `{type: 'error', json}` per error line the protocol wrote about the agent's input (that line also goes to the agent); `{type: 'actions', json}` with the JSON of each `sendActions` |
 | `retryFirst`, `retryCap`, `openTimeout` | milliseconds: 250, 8000, 5000, as natively |
 
+`proto_start()` opens the protocol with every catalog it has a table for (`protocol_catalog_known`, [records.md](records.md#catalog-tables)):
+Basic and every JUI package under `catalogs/`, relaxed mode. The page advertises the release's `supportedCatalogIds`
+([web-driver.md](web-driver.md)), which are Basic and the packages of `catalogs/`, so the protocol type-checks every surface the page can
+render and refuses (`CATALOG_NOT_FOUND`) only catalogs it has no table for; a package surface without its package loaded is accepted and
+the core draws placeholders. `tools/catalog/tests/gen_test.sh` fails when a catalog under `catalogs/` has no table.
+
 `transport.status()` is the last state. The glue exports the transport uses besides `proto_feed`, `proto_json_take` and `proto_actions`:
 
 | Export | |
@@ -165,5 +171,5 @@ cut inside UTF-8 sequences and fragments around a ping give the records of a one
 line; a 1.5 MB stream while `send` refuses for 400 ms (whole records within `sendLimit`, nothing fed while refused, nothing lost); an
 action round trip over HTTP (one `POST` per line, after the stream ended) and over a WebSocket; an action answer that waits for the
 message the stream left half-read; a disconnect inside a message over HTTP and over a WebSocket (no partial records, the delete batch,
-then the new session); the capped backoff, `close`, and the open timeout. `glue_test` covers the three exports.
+then the new session); the capped backoff, `close`, and the open timeout. `glue_test` covers the three exports and the package catalogs `proto_start` registers.
 

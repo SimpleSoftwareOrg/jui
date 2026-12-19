@@ -335,6 +335,26 @@ static void discard_drops_a_partial_message(ctest_t *test) {
     CHECK_EQ_U64(test, proto_failures(), 0);
 }
 
+static const char package_text[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"nav\",\"catalogId\":\"io.github.simplesoftwareorg.jui.nav.v1\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"NavBar\",\"children\":[]}]}}\n"
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"overlay\",\"catalogId\":\"io.github.simplesoftwareorg.jui.overlay.v1\"}}\n"
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"table\",\"catalogId\":\"io.github.simplesoftwareorg.jui.table.v1\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"table\",\"components\":[{\"id\":\"root\",\"component\":\"Statistic\"}]}}\n";
+
+static void package_catalogs_are_linked(ctest_t *test) {
+    proto_start();
+    capture_reset(&first);
+    feed_text(&first, package_text);
+    CHECK(test, describe(&first));
+    CHECK_EQ_STR(test, first.text, "hello catalog create component:root children commit catalog create commit catalog create commit ");
+    CHECK_EQ_U64(test, proto_failures(), 1);
+    uint32_t length = proto_json_take();
+    static const char expected[] = "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"table\","
+                                   "\"path\":\"/components/0/value\",\"message\":\"Component is missing a required property\"}}\n";
+    CHECK_EQ_MEM(test, proto_json_outbox_address(), length, expected, strlen(expected));
+}
+
 CTEST_SUITE("glue",
             {"odd_chunks_give_the_records", odd_chunks_give_the_records},
             {"actions_give_json", actions_give_json},
@@ -344,4 +364,5 @@ CTEST_SUITE("glue",
             {"refusal_when_never_drained", refusal_when_never_drained},
             {"restart_deletes_the_open_surfaces", restart_deletes_the_open_surfaces},
             {"restart_without_surfaces_gives_nothing", restart_without_surfaces_gives_nothing},
-            {"discard_drops_a_partial_message", discard_drops_a_partial_message})
+            {"discard_drops_a_partial_message", discard_drops_a_partial_message},
+            {"package_catalogs_are_linked", package_catalogs_are_linked})

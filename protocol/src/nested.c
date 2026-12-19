@@ -107,8 +107,9 @@ static uint32_t emit_reference(Protocol *protocol, const NestedWalk *walk, uint3
     uint32_t place = protocol->outbox.used;
     ProtocolText text = op_text(protocol, entry);
     uint32_t code = children_single(protocol, &text);
+    uint32_t slot = catalog_slot(walk->scope->catalog, walk->scope->entry->first, walk->key);
     if (code == 0) {
-        memcpy(outbox_bytes(&protocol->outbox) + place + offsetof(RecordsChildren, key), &walk->key, sizeof walk->key);
+        memcpy(outbox_bytes(&protocol->outbox) + place + offsetof(RecordsChildren, key), &slot, sizeof slot);
     }
     return code;
 }

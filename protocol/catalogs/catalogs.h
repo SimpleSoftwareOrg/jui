@@ -28,6 +28,8 @@ enum {
 
 enum { catalog_property_required = 1 };
 
+enum { catalog_slot_none = 255 };
+
 enum { catalog_type_declared = 1, catalog_type_closed = 2, catalog_type_checkable = 4 };
 
 enum { catalog_function_renderer = 1, catalog_function_agent = 2, catalog_function_closed = 4 };
@@ -39,7 +41,8 @@ typedef struct {
     uint8_t kind;
     uint8_t flags;
     uint16_t first;
-    uint16_t count;
+    uint8_t count;
+    uint8_t slot;
 } CatalogProperty;
 
 typedef struct {
@@ -85,6 +88,14 @@ typedef struct {
 } ProtocolCatalog;
 
 extern const ProtocolCatalog protocol_catalog_basic;
+extern const ProtocolCatalog protocol_catalog_nav;
+extern const ProtocolCatalog protocol_catalog_overlay;
+extern const ProtocolCatalog protocol_catalog_table;
+extern const ProtocolCatalog protocol_catalog_form;
+extern const ProtocolCatalog protocol_catalog_display;
+extern const ProtocolCatalog protocol_catalog_pos;
+extern const ProtocolCatalog protocol_catalog_chart;
+extern const ProtocolCatalog protocol_catalog_edit;
 extern const ProtocolCatalog *const protocol_catalog_defaults[];
 extern const uint32_t protocol_catalog_default_count;
 
