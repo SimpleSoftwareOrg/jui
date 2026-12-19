@@ -138,7 +138,7 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved_state, size
         android_note("no text input, keys only", 0, 0);
     }
     android_fonts_start(activity);
-    if (!android_agent_start(!android_property_on("debug.jui.demo"))) {
+    if (!android_agent_start(true)) {
         android_note("agent link failed to start", 0, 0);
     }
     if (!android_thread_start()) {

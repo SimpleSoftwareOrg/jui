@@ -52,7 +52,7 @@ static bool key(struct input_inbox *inbox, const AInputEvent *event) {
         .meta = (uint32_t)AKeyEvent_getMetaState(event),
         .repeat = (uint32_t)AKeyEvent_getRepeatCount(event),
     };
-    return input_key_code(pressed.keycode, pressed.meta) != input_unidentified && input_write_key(inbox, &pressed);
+    return input_write_press(inbox, &pressed);
 }
 
 static bool translate(const AInputEvent *event) {

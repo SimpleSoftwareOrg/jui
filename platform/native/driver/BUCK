@@ -34,6 +34,7 @@ c_test(
         ":driver",
         "//core/components/basic:basic",
         "//core/host:text",
+        "//platform/native/keys:keys",
         "//platform/native/packages:packages",
         "//protocol:protocol",
         "//records:records",

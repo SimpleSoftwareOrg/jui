@@ -314,3 +314,9 @@ JuiBytes driver_clip(void) {
     JuiBytes clip = {driver.engine.clip, driver.engine.clip_length};
     return clip;
 }
+
+bool driver_edit_state(JuiEditState *state, uint32_t *field) {
+    bool focused = jui_frame_edit_state(&driver.engine, state);
+    *field = focused ? driver.engine.focus.row : jui_row_none;
+    return focused;
+}

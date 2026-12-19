@@ -6,8 +6,9 @@
 // screen `scripts` shows Basic text in Hebrew, which no chunk covers, so the app's AFontMatcher fallback reaches the core (J17, #181).
 // Every answer has Content-Length and Connection: close; everything else is 404. Default 127.0.0.1:8040, which the emulator reaches as
 // 10.0.2.2:8040 (the app's default; a phone needs `adb reverse tcp:8040 tcp:8040` and `adb shell setprop debug.jui.server 127.0.0.1:8040`).
+// The extra screen `scenario_<name>` plays the A2UI messages of scenarios/basic/<name>.jsonl (its input steps are done by hand or adb).
 // The app picks the screen with `adb shell setprop debug.jui.screen <screen>` (default gallery). Node, no dependencies.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +65,14 @@ function createScripts(surfaceId = 'scripts') {
   };
 }
 
+function createScenario(screen) {
+  const name = screen.slice('scenario_'.length);
+  const path = join(root, 'scenarios', 'basic', `${name}.jsonl`);
+  if (!/^[a-z0-9_]+$/.test(name) || !existsSync(path)) return null;
+  const messages = readFileSync(path, 'utf8').trim().split('\n').map((line) => JSON.parse(line)).filter((message) => message.version);
+  return () => ({ start: () => messages, act: () => [] });
+}
+
 const names = pinnedNames();
 const host = option('--host', '127.0.0.1');
 const port = Number(option('--port', '8040'));
@@ -85,8 +94,9 @@ function font(request, response, name) {
 }
 
 function start(request, response, screen) {
-  if (!screens[screen] && !extraScreens[screen]) return false;
-  const agent = extraScreens[screen] ? extraScreens[screen]() : createAgent(screen);
+  const scenario = screen.startsWith('scenario_') ? createScenario(screen) : null;
+  if (!screens[screen] && !extraScreens[screen] && !scenario) return false;
+  const agent = scenario ? scenario() : extraScreens[screen] ? extraScreens[screen]() : createAgent(screen);
   sessions.set(screen, agent);
   const body = Buffer.from(lines(agent.start()));
   console.log(`${request.method} ${request.url} 200 session started, ${body.length} bytes`);

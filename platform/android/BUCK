@@ -8,7 +8,6 @@ c_android_so(
         "src/agent.c",
         "src/cache.c",
         "src/chunks.c",
-        "src/demo.c",
         "src/events.c",
         "src/fonts.c",
         "src/frame.c",

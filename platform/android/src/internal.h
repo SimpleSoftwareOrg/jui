@@ -47,14 +47,6 @@ struct android_origin {
     uint32_t top;
 };
 
-struct android_touch {
-    bool seen;
-    bool pressed;
-    float across;
-    float down;
-    uint32_t records;
-};
-
 void android_note(const char *what, int64_t first, int64_t second);
 void android_note_text(const char *what, const uint8_t *bytes, uint32_t length, int64_t number);
 void android_note_codepoint(const char *what, uint32_t codepoint);
@@ -74,9 +66,14 @@ void android_thread_set_content(const struct android_content *content);
 bool android_window_insets(ANativeActivity *activity, struct android_content *margins);
 struct input_inbox *android_inbox_open(void);
 void android_inbox_close(bool wrote);
+void android_inbox_close_edit(bool wrote);
+uint32_t android_thread_edits(void);
 
 bool android_ime_start(ANativeActivity *activity);
 void android_ime_request(bool shown);
+void android_ime_edit(const uint8_t *bytes, uint32_t length);
+void android_ime_copy(const uint8_t *bytes, uint32_t length);
+void android_ime_paste(void);
 void android_ime_stop(void);
 
 bool android_access_start(JNIEnv *env, jclass view_class, jobject view);
@@ -107,9 +104,6 @@ bool android_vulkan_draw(const struct render_list *list);
 const uint8_t *android_vulkan_pixels(void);
 void android_vulkan_stop(void);
 
-void demo_build(struct render_list *list, const struct android_touch *touch, uint32_t density);
-void demo_type(const struct input_text *text);
-bool demo_waiting(void);
 
 extern const struct android_chunk android_chunks[android_chunk_count];
 bool android_cache_start(ANativeActivity *activity);

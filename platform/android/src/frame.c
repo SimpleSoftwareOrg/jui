@@ -12,6 +12,7 @@ _Static_assert((uint32_t)input_text_delete_surrounding == (uint32_t)records_text
 
 struct frame_state {
     DriverReport seen;
+    uint8_t edit[input_edit_header_bytes + jui_edit_bytes];
     bool gpu;
     bool fonts_given;
     bool fallback_given;
@@ -132,6 +133,29 @@ static void follow_keyboard(void) {
     }
 }
 
+static void follow_edit(void) {
+    JuiEditState state;
+    uint32_t field = jui_row_none;
+    (void)driver_edit_state(&state, &field);
+    struct input_edit edit = {android_thread_edits(), field,         state.flags,      state.selection_start, state.selection_end,
+                              state.compose_start,   state.compose_end, state.text.bytes, state.text.length};
+    uint32_t length = input_edit_pack(&edit, frame.edit, sizeof frame.edit);
+    if (length > 0) {
+        android_ime_edit(frame.edit, length);
+    }
+}
+
+static void follow_clipboard(void) {
+    uint32_t requests = driver_requests();
+    JuiBytes clip = driver_clip();
+    if ((requests & jui_request_copy) != 0 && clip.length > 0) {
+        android_ime_copy(clip.bytes, clip.length);
+    }
+    if ((requests & jui_request_paste) != 0) {
+        android_ime_paste();
+    }
+}
+
 static void tell_catalogs(const DriverReport *report) {
     const uint8_t *name = (const uint8_t *)report->catalog;
     if (report->registered != frame.seen.registered) {
@@ -170,7 +194,9 @@ const struct render_list *frame_build(bool *again) {
     const struct render_list *list = frame.gpu ? store_parts(first) : first;
     bool streaming = frame.gpu && upload_tiles();
     tell_access();
+    follow_edit();
     follow_keyboard();
+    follow_clipboard();
     tell_report(list);
     *again = streaming || refreshed || driver_access_pending();
     return list;

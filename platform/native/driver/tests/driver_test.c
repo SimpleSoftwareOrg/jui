@@ -4,6 +4,7 @@
 #include "core/host/fonts.h"
 #include "ctest/ctest.h"
 #include "platform/native/driver/driver.h"
+#include "platform/native/keys/keys.h"
 #include "theme/theme_axes.h"
 #include "tools/fonts/chunks/roboto_regular_latin.h"
 
@@ -16,6 +17,11 @@ static const char button_surface[] =
 static const char other_surface[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"https://example.org/other\"}}\n"
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"x\"}]}}\n";
+static const char field_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"f\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"f\",\"components\":[{\"id\":\"root\",\"component\":\"TextField\",\"label\":\"Name\","
+    "\"value\":{\"@path\":\"/name\"}}]}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"f\",\"value\":{\"name\":\"\xd0\xbf\xd1\x80\"}}}\n";
 static const char other_id[] = "https://example.org/other";
 static const char long_surface[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"l\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
@@ -185,7 +191,70 @@ static void frame_text_holds_the_labels(ctest_t *test) {
     CHECK(test, found);
 }
 
+static void press(uint32_t code, uint32_t modifiers) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsKey *key = records_writer_start(&writer, records_kind_key, RECORDS_NONE);
+    key->phase = records_key_down;
+    key->code = code;
+    key->modifiers = modifiers;
+    driver_input(scratch, records_writer_finish(&writer));
+    driver_frame();
+    (void)driver_paint(false);
+}
+
+static void commit(const char *text) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsText *record = records_writer_start(&writer, records_kind_text, RECORDS_NONE);
+    record->phase = records_text_commit;
+    record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    driver_input(scratch, records_writer_finish(&writer));
+    driver_frame();
+    (void)driver_paint(false);
+}
+
+static bool focus_field(void) {
+    bool shown = show(field_surface) && with_font(NULL);
+    driver_frame();
+    (void)driver_paint(false);
+    press(records_key_named_base + platform_key_tab, 0);
+    return shown;
+}
+
+static void edit_state_follows_the_focused_field(ctest_t *test) {
+    JuiEditState state;
+    uint32_t field = 0;
+    CHECK(test, show(field_surface));
+    CHECK(test, !driver_edit_state(&state, &field));
+    CHECK_EQ_U64(test, field, jui_row_none);
+    CHECK(test, focus_field());
+    press(records_key_named_base + platform_key_end, 0);
+    commit("\xd0\xb8");
+    CHECK(test, driver_edit_state(&state, &field));
+    CHECK(test, field != jui_row_none);
+    static const char word[] = "\xd0\xbf\xd1\x80\xd0\xb8";
+    CHECK_EQ_U64(test, state.text.length, sizeof word - 1u);
+    CHECK(test, memcmp(state.text.bytes, word, sizeof word - 1u) == 0);
+    CHECK(test, state.selection_start == sizeof word - 1u && state.selection_end == sizeof word - 1u);
+    CHECK(test, state.compose_start == state.compose_end);
+}
+
+static void copy_and_paste_raise_requests(ctest_t *test) {
+    CHECK(test, focus_field());
+    (void)driver_requests();
+    press('a', records_modifier_control);
+    press('c', records_modifier_control);
+    CHECK_EQ_U64(test, driver_requests() & jui_request_copy, jui_request_copy);
+    JuiBytes clip = driver_clip();
+    CHECK(test, clip.length == 4 && memcmp(clip.bytes, "\xd0\xbf\xd1\x80", 4) == 0);
+    press('v', records_modifier_control);
+    CHECK_EQ_U64(test, driver_requests() & jui_request_paste, jui_request_paste);
+    CHECK_EQ_U64(test, driver_requests(), 0);
+}
+
 CTEST_SUITE("driver", {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"cpu_atlas_settles_in_one_frame", cpu_atlas_settles_in_one_frame},
             {"long_frames_draw_in_parts", long_frames_draw_in_parts},
             {"refusals_leave_before_the_outbox", refusals_leave_before_the_outbox},
-            {"accessibility_mirror_lists_the_nodes", accessibility_mirror_lists_the_nodes}, {"frame_text_holds_the_labels", frame_text_holds_the_labels})
+            {"accessibility_mirror_lists_the_nodes", accessibility_mirror_lists_the_nodes}, {"frame_text_holds_the_labels", frame_text_holds_the_labels},
+            {"edit_state_follows_the_focused_field", edit_state_follows_the_focused_field}, {"copy_and_paste_raise_requests", copy_and_paste_raise_requests})
