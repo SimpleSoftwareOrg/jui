@@ -1,9 +1,9 @@
 #include "parts.h"
 
 static const SdkComponent form_components[form_kind_count] = {
-    [form_select] = {0, form_select_measure, form_select_paint, form_select_event},
+    [form_select] = {form_select_constrain, form_select_measure, form_select_paint, form_select_event},
     [form_select_option] = {0, form_option_measure, form_option_paint, form_option_event},
-    [form_auto_complete] = {0, form_suggest_measure, form_suggest_paint, form_suggest_event},
+    [form_auto_complete] = {form_suggest_constrain, form_suggest_measure, form_suggest_paint, form_suggest_event},
     [form_date_range_picker] = {0, form_range_measure, form_range_paint, form_range_event},
     [form_calendar] = {0, form_calendar_measure, form_calendar_paint, form_calendar_event},
     [form_money_input] = {0, form_money_measure, form_money_paint, form_money_event},

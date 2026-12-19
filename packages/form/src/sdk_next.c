@@ -31,15 +31,6 @@ void form_draw_bytes(SdkNode node, const uint8_t *text, uint32_t length, SdkPoin
     sdk_text_draw(node, sdk_ref_scratch, point, sdk_style_body);
 }
 
-void form_choose(SdkNode option) {
-    (void)option;
-}
-
-bool form_chosen(SdkNode option) {
-    (void)option;
-    return false;
-}
-
 FormDate form_today(void) {
     return (FormDate){stub_year, stub_month, stub_day};
 }

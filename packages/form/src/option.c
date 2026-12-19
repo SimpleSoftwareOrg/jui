@@ -1,0 +1,67 @@
+#include "parts.h"
+
+SdkSize form_option_measure(SdkNode node, SdkSize max) {
+    SdkSize label = sdk_text_size(node, form_select_option_label, sdk_style_body, 0);
+    uint32_t padding = sdk_token(sdk_token_control_padding) * form_halves;
+    return sdk_size(form_fill(max, sdk_width(label) + padding), sdk_token(sdk_token_control_height));
+}
+
+void form_option_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    bool chosen = form_chosen(node);
+    uint32_t box = chosen ? sdk_box_selection : sdk_box_button_borderless;
+    uint32_t top = form_centered(sdk_height(size), sdk_token(sdk_token_line_height_body));
+    sdk_rect(point, size, box | form_states(node) << sdk_variant_shift);
+    SdkPoint text = sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point) + top);
+    sdk_text_draw(node, form_select_option_label, text, sdk_style_body | sdk_text_one_line);
+    sdk_focus(node, point, size);
+    sdk_a11y(node, sdk_role_listitem, form_select_option_label);
+    sdk_a11y_state(node, sdk_a11y_has_selected | (chosen ? sdk_a11y_selected : 0), sdk_slot_count);
+}
+
+static uint32_t index_of(SdkNode select, SdkNode option) {
+    uint32_t index = 0;
+    while (index < sdk_child_count(select) && sdk_child(select, index) != option) {
+        index++;
+    }
+    return index;
+}
+
+static uint32_t target_of(SdkNode select, uint32_t index, uint32_t key) {
+    uint32_t last = sdk_child_count(select) - 1;
+    switch (key) {
+    case sdk_key_up: return index > 0 ? index - 1 : 0;
+    case sdk_key_down: return form_less(index + 1, last);
+    case sdk_key_home: return 0;
+    default: return last;
+    }
+}
+
+static uint32_t moved(SdkNode node, uint32_t key) {
+    SdkNode select = sdk_parent(node);
+    if (key == sdk_key_escape) {
+        sdk_write_flag(select, form_select_open, 0);
+        sdk_focus_move(select);
+        return 1;
+    }
+    bool walks = key == sdk_key_up || key == sdk_key_down || key == sdk_key_home || key == sdk_key_end;
+    if (!walks) {
+        return 0;
+    }
+    sdk_focus_move(sdk_child(select, target_of(select, index_of(select, node), key)));
+    return 1;
+}
+
+uint32_t form_option_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_key && moved(node, argument) != 0) {
+        return 1;
+    }
+    if (!form_activates(kind, argument)) {
+        return form_held(kind);
+    }
+    if (sdk_kind(sdk_parent(node)) == form_auto_complete) {
+        form_suggest_take(node);
+    } else {
+        form_choose(node);
+    }
+    return 1;
+}

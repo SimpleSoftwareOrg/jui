@@ -40,12 +40,15 @@ void form_choose(SdkNode option);
 bool form_chosen(SdkNode option);
 FormDate form_today(void);
 
+void form_select_constrain(SdkNode node, SdkSize max);
 SdkSize form_select_measure(SdkNode node, SdkSize max);
 void form_select_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_select_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize form_option_measure(SdkNode node, SdkSize max);
 void form_option_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_option_event(SdkNode node, uint32_t kind, uint32_t argument);
+void form_suggest_constrain(SdkNode node, SdkSize max);
+void form_suggest_take(SdkNode option);
 SdkSize form_suggest_measure(SdkNode node, SdkSize max);
 void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_suggest_event(SdkNode node, uint32_t kind, uint32_t argument);
