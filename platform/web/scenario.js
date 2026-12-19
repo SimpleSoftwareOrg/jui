@@ -82,7 +82,7 @@ async function live() {
     focus: () => {
       const ime = messages.filter((message) => message.type === 'ime').at(-1);
       const textarea = document.querySelector('textarea');
-      return { editing: Boolean(ime && ime.edit), textarea: document.activeElement === textarea && !textarea.readOnly };
+      return { editing: Boolean(ime && ime.edit), textarea: document.activeElement === textarea };
     },
   };
 }

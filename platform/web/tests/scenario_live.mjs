@@ -3,9 +3,9 @@
 // dispatches (CDP Input: mouse with modifiers, keys, typed text, IME composition) to the driver's canvas and hidden textarea, and the
 // real core (//catalogs/core:wasm) with the Ant fonts. The native runner plays the same file first (ant-light-comfortable, the web
 // core's default theme); at every `expect` the page must reach the native frame digest, and the actions the protocol worker sends must
-// match the expected ones, and the hidden textarea must be focused and editable exactly while a text field edits (the driver's edit
-// state): a phone opens its on-screen keyboard for a focused editable textarea, so a tap on a Button or any other control must leave it
-// read-only. A `tap` presses where the native runner pressed. Lines a browser cannot produce from DOM events go in as
+// match the expected ones. After every input step and at every `expect` the hidden textarea must be the focused element exactly while
+// the core's focused node edits text (the driver's edit state): iOS opens the on-screen keyboard whenever a textarea takes focus in a
+// gesture, so a tap on a Button, a list item or any other control must leave it unfocused. A `tap` presses where the native runner pressed. Lines a browser cannot produce from DOM events go in as
 // platform records through the driver's inject: `ime` phases other than preedit (delete_surrounding, selection, compose_region),
 // `leave` (a pointer cancel), `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the scenario's clipboard is the native one).
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
@@ -34,8 +34,8 @@ const stepMicroseconds = 16000;
 const offsite = /https?:\/\/(?!127\.0\.0\.1[:/])/;
 const ring = { magic: 0x5249554a, headerBytes: 160, fontsAt: 88, fontSlots: 8, droppedAt: 156, frame: 3 };
 const settleWait = 2000;
-const settleReads = 3;
 const digestWait = 5000;
+const settleReads = 3;
 const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
 const cdpModifier = { alt: 1, control: 2, meta: 4, shift: 8 };
 const recordModifier = { shift: 1, control: 2, alt: 4, meta: 8 };
@@ -218,15 +218,27 @@ class Live {
     }
   }
 
-  async keyboardFollows(line) {
+  async settle() {
+    const deadline = Date.now() + digestWait;
+    let [last, same] = [await this.page('digest()'), 0];
+    while (same < settleReads && Date.now() < deadline) {
+      await sleep(25);
+      const digest = await this.page('digest()');
+      same = digest === last ? same + 1 : 0;
+      last = digest;
+    }
+  }
+
+  async keyboardFollows(line, counted = true) {
+    if (!counted) await this.settle();
     const deadline = Date.now() + digestWait;
     let focus = await this.page('focus()');
     while (focus.editing !== focus.textarea && Date.now() < deadline) {
       await sleep(25);
       focus = await this.page('focus()');
     }
-    this.edited += focus.textarea ? 1 : 0;
-    if (focus.editing !== focus.textarea) this.failures.push(`line ${line}: the hidden textarea ${focus.textarea ? 'takes' : 'refuses'} typing while a text field ${focus.editing ? 'edits' : 'does not edit'}`);
+    this.edited += counted && focus.textarea ? 1 : 0;
+    if (focus.editing !== focus.textarea) this.failures.push(`line ${line}: the hidden textarea ${focus.textarea ? 'has' : 'lacks'} focus while a text field ${focus.editing ? 'edits' : 'does not edit'}`);
   }
 
   async messages(file) {
@@ -336,6 +348,7 @@ async function runOne(session, server, path) {
   const first = steps.find((step) => step.viewport);
   for (const step of steps.filter((item) => item !== first)) {
     await live.step(step);
+    if (!step.expect && !step.messages && step.frame === undefined) await live.keyboardFollows(step.line, false);
     await trace(live, step, name);
   }
   await checkRing(live, server, name);
@@ -360,7 +373,7 @@ async function main() {
         outcome = { name: basename(path), checks: 0, failures: [String(error.stack || error)] };
       }
       failed += outcome.failures.length ? 1 : 0;
-      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in Chrome (${outcome.checks} checks, ${outcome.edited} with the textarea editable)`);
+      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in Chrome (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
     }
   } finally {

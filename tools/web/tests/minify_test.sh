@@ -17,7 +17,7 @@ for file in "$root"/platform/web/js/*.js; do
   if [ "$(wc -c < "$work/first/$name")" -lt "$(wc -c < "$file")" ]; then ok "$name shrinks"; else bad "$name does not shrink"; fi
 done
 exports() { node --input-type=module -e "const m = await import('$1'); console.log(Object.keys(m).sort().join(' '))"; }
-for name in records.js keys.js channel.js input.js a11y.js; do
+for name in records.js keys.js channel.js input.js; do
   if [ "$(exports "$root/platform/web/js/$name")" = "$(exports "$work/first/$name")" ]; then ok "$name keeps its exports"; else bad "$name changes its exports"; fi
 done
 exit "$failed"

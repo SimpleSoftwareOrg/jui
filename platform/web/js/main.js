@@ -1,6 +1,5 @@
 import { canShare, link, now, openWriter, transferables } from './channel.js';
-import { createA11y } from './a11y.js';
-import { createInput } from './input.js';
+import { createA11y, createInput } from './input.js';
 import { contrast, motion, RecordBatch, role, scheme } from './records.js';
 
 const defaults = { core: 'jui.wasm', renderIn: 'auto' };
