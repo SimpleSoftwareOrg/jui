@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "platform/linux/fallback/fallback.h"
+#include "app.h"
 
 enum { fontconfig_match_pattern = 0, fontconfig_result_match = 0 };
 

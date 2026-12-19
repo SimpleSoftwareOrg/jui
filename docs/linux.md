@@ -69,7 +69,7 @@ a log of another build (records layout hash xor SDK ABI hash) is refused.
 ## System font fallback (#106)
 
 After each frame jui-linux scans the frame's text for codepoints that no font chunk covers. For the first one it asks fontconfig
-(`libfontconfig.so.1`, opened at run time; [`platform/linux/fallback`](../platform/linux/fallback)) for a face that has it, skips
+(`libfontconfig.so.1`, opened at run time by `app/src/fontconfig.c`; the face checks are [`platform/linux/fallback`](../platform/linux/fallback)) for a face that has it, skips
 collections, colour fonts and faces whose glyph stb-style outlines cannot read (CFF and CFF2), and hands the face to the core as the
 theme's fallback file (`jui_font_noto_fallback` for Ant, `jui_font_roboto_fallback` for Material). One system face per session, like
 Android's `AFontMatcher`; other codepoints it lacks stay tofu, and each decision is logged (`jui: font fallback FILE for U+XXXX, not
