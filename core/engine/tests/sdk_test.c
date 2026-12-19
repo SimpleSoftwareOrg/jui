@@ -308,9 +308,30 @@ static void composing_only_on_the_focused_editor(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_composing(kit_node_of(&engine, slot_hidden)), 0);
 }
 
+static void package_rows_enter_the_a11y_table(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_hidden);
+    uint32_t entry = sdk_a11y_row(node, 3, 0, sdk_role_row, sdk_point(0, 40), sdk_size(200, 32));
+    CHECK_EQ_U64(test, entry, engine.frame.a11y_rows.count - 1);
+    sdk_a11y_row_text(entry, jui_basic_text_text);
+    sdk_a11y_row_position(entry, 4, 100000, 0, 3);
+    sdk_a11y_row_state(entry, sdk_a11y_active);
+    const JuiA11yRow *kept = &engine.frame.a11y_rows.rows[entry];
+    CHECK_EQ_U64(test, kept->text_length, 4);
+    CHECK_EQ_U64(test, kept->position[1], 100000);
+    CHECK_EQ_U64(test, kept->flags, sdk_a11y_active);
+    uint32_t refused = engine.frame.refused;
+    while (sdk_a11y_row(node, 4, 1, sdk_role_cell, 0, 0) != sdk_node_none) {
+    }
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, jui_a11y_row_cap);
+    CHECK_EQ_U64(test, engine.frame.refused, refused + 1);
+    sdk_a11y_row_state(jui_a11y_row_cap, sdk_a11y_selected);
+}
+
 CTEST_SUITE("sdk",
            { "composing_only_on_the_focused_editor", composing_only_on_the_focused_editor },
            { "a_node_found_by_its_id", a_node_found_by_its_id },
+           { "package_rows_enter_the_a11y_table", package_rows_enter_the_a11y_table },
            { "packages_read_bytes_and_row_fields", packages_read_bytes_and_row_fields },
            { "packages_build_text_to_draw_and_write", packages_build_text_to_draw_and_write },
            { "packages_write_a_row_field", packages_write_a_row_field },

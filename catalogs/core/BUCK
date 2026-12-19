@@ -132,6 +132,10 @@ window_module(
         "sdk_save_end",
         "sdk_route_changed",
         "sdk_node_named",
+        "sdk_a11y_row",
+        "sdk_a11y_row_text",
+        "sdk_a11y_row_position",
+        "sdk_a11y_row_state",
     ],
     visibility = ["PUBLIC"],
 )

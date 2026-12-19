@@ -157,7 +157,43 @@ static void a_description_follows_name_and_value(ctest_t *test) {
     CHECK_EQ_U64(test, word_at(1 + 11), 6);
 }
 
+static void add_row(uint32_t row, uint32_t column, uint32_t role, const char *name) {
+    JuiFrame *frame = &engine.frame;
+    JuiA11yRow *entry = &frame->a11y_rows.rows[frame->a11y_rows.count++];
+    uint32_t length = (uint32_t)strlen(name);
+    memcpy(frame->text + frame->text_used, name, length);
+    *entry = (JuiA11yRow){2, row, column, role, 0, sdk_point(10, 50), sdk_size(100, 20), frame->text_used, length, {6, 100000, column, 3}};
+    frame->text_used += length;
+}
+
+static void package_rows_and_cells_are_sent(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    add_row(5, 0, sdk_role_row, "");
+    add_row(5, 1, sdk_role_cell, "Latte");
+    engine.frame.a11y_rows.rows[1].flags = sdk_a11y_active;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(0), 5);
+    uint32_t row = 1 + jui_a11y_node_words * 3 + 1 + 2;
+    uint32_t cell = row + jui_a11y_node_words + jui_a11y_row_positions;
+    CHECK_EQ_U64(test, word_at(row + 1), word_at(row - jui_a11y_node_words - 2));
+    CHECK_EQ_U64(test, word_at(row + 3), sdk_role_row);
+    CHECK_EQ_U64(test, word_at(row + 4), sdk_a11y_positioned);
+    CHECK_EQ_U64(test, word_at(cell + 1), word_at(row));
+    CHECK_EQ_U64(test, word_at(cell + 3), sdk_role_cell);
+    CHECK_EQ_U64(test, word_at(cell + 4), sdk_a11y_positioned | sdk_a11y_active);
+    CHECK_EQ_U64(test, word_at(cell + jui_a11y_node_words + 1), 100000);
+    CHECK_EQ_U64(test, word_at(cell + jui_a11y_node_words + 2), 1);
+    CHECK(test, memcmp(mirror.bytes + (cell + jui_a11y_node_words + jui_a11y_row_positions) * 4, "Latte", 5) == 0);
+    CHECK_EQ_U64(test, jui_a11y_update(&mirror, &engine), 0);
+    engine.frame.a11y_rows.count = 1;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(0), 1);
+    CHECK_EQ_U64(test, word_at(1 + 4), sdk_a11y_removed);
+}
+
 CTEST_SUITE("a11y",
+            { "package_rows_and_cells_are_sent", package_rows_and_cells_are_sent },
             { "a_description_follows_name_and_value", a_description_follows_name_and_value },
             { "same_row_in_other_contexts_gets_other_ids", same_row_in_other_contexts_gets_other_ids },
             { "first_update_sends_every_node", first_update_sends_every_node },

@@ -2,10 +2,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { decodeRecord, evaluateConstant, loadTable } from './records.mjs';
 import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
-import { a11yMismatch } from './invariants.mjs';
+import { a11yMismatch, roles } from './invariants.mjs';
+
+const rowRoles = [...roles, 'grid', 'row', 'cell', 'columnheader'];
+const rowActive = 1048576;
 
 export function parseResult(text) {
-  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], targets: [], places: [] };
+  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [] };
   for (const line of text.split('\n')) {
     const [word, ...rest] = line.split(' ');
     if (word === 'digest') result.digest = rest[0];
@@ -16,6 +19,7 @@ export function parseResult(text) {
     else if (word === 'data') result.data[rest[0]] = { kind: rest[1], value: rest[2] };
     else if (word === 'draw') result.draws.push(rest.join(' '));
     else if (word === 'a11y') result.a11y.push(rest.map(Number));
+    else if (word === 'a11y_row') result.a11yRows.push({ numbers: rest.slice(0, 9).map(Number), name: rest[9] === '-' ? '' : Buffer.from(rest[9], 'hex').toString() });
     else if (word === 'target') result.targets.push(rest.map(Number));
     else if (word === 'place') result.places.push(rest.map(Number));
     else if (word === 'focus') result.focus = rest.map(Number);
@@ -92,6 +96,10 @@ export class Checker {
       const mismatch = a11yMismatch(this.names, result.a11y, componentId, wanted);
       if (mismatch) this.fail(check, `a11y ${componentId}: ${mismatch}`);
     }
+    for (const [componentId, wanted] of Object.entries(expect.a11yRows ?? {})) {
+      const mismatch = rowsMismatch(this.names, result.a11yRows, componentId, wanted);
+      if (mismatch) this.fail(check, `a11yRows ${componentId}: ${mismatch}`);
+    }
     if (expect.golden !== undefined) this.checkGolden(check, result);
   }
 
@@ -158,3 +166,24 @@ export class Checker {
   }
 }
 
+
+function rowMismatch(found, wanted) {
+  const entry = found.find(({ numbers }) => numbers[1] === wanted.row && numbers[2] === (wanted.column ?? 0));
+  if (!entry) return `no entry for row ${wanted.row} column ${wanted.column ?? 0}`;
+  const [, , , role, flags, ...position] = entry.numbers;
+  if (wanted.role !== undefined && rowRoles[role] !== wanted.role) return `row ${wanted.row}: role ${rowRoles[role] ?? role}, expected ${wanted.role}`;
+  if (wanted.name !== undefined && entry.name !== wanted.name) return `row ${wanted.row}: name ${JSON.stringify(entry.name)}, expected ${JSON.stringify(wanted.name)}`;
+  if (wanted.position !== undefined && position.join() !== wanted.position.join()) return `row ${wanted.row}: position ${position}, expected ${wanted.position}`;
+  if (wanted.active !== undefined && Boolean(flags & rowActive) !== wanted.active) return `row ${wanted.row}: active is ${!wanted.active}`;
+  return null;
+}
+
+function rowsMismatch(names, rows, componentId, wanted) {
+  const found = rows.filter(({ numbers }) => names.components[numbers[0]]?.componentId === componentId);
+  if (wanted.count !== undefined && found.length !== wanted.count) return `${found.length} row entries, expected ${wanted.count}`;
+  for (const entry of wanted.entries ?? []) {
+    const mismatch = rowMismatch(found, entry);
+    if (mismatch) return mismatch;
+  }
+  return null;
+}

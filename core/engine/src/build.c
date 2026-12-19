@@ -150,6 +150,12 @@ static void reset_marks(JuiFrame *frame) {
     memset(&frame->marks, 0, sizeof frame->marks);
 }
 
+static void reset_semantics(JuiFrame *frame) {
+    frame->a11y_count = 0;
+    frame->a11y_rows.count = 0;
+    frame->description_count = 0;
+}
+
 static void reset_frame(JuiFrame *frame) {
     frame->nodes = 0;
     frame->draw_count = 0;
@@ -157,14 +163,13 @@ static void reset_frame(JuiFrame *frame) {
     frame->text_used = 0;
     frame->clip_count = 0;
     frame->target_count = 0;
-    frame->a11y_count = 0;
+    reset_semantics(frame);
     frame->scroll_count = 0;
     reset_marks(frame);
     frame->ink_count = 0;
     frame->overlay_count = 0;
     frame->modal_first = jui_row_none;
     frame->scope_mark_count = 0;
-    frame->description_count = 0;
     frame->refused = 0;
     frame->current = 0;
     frame->shift_node = jui_row_none;
