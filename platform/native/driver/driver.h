@@ -10,7 +10,14 @@
 #include "render/render.h"
 #include "text/atlas/atlas.h"
 
-enum driver_limits { driver_instance_capacity = 1024, driver_atlas_side = 256, driver_tiles_per_frame = 16, driver_name_bytes = 96 };
+enum driver_limits {
+    driver_part_capacity = 256,
+    driver_part_limit = 64,
+    driver_frame_capacity = driver_part_capacity * driver_part_limit,
+    driver_atlas_side = 256,
+    driver_tiles_per_frame = 16,
+    driver_name_bytes = 96
+};
 
 enum driver_keyboard { driver_keyboard_keep = 0, driver_keyboard_show = 1, driver_keyboard_hide = 2 };
 
@@ -48,6 +55,8 @@ void driver_frame(void);
 JuiBytes driver_outgoing(void);
 void driver_sent(uint32_t used);
 const struct render_list *driver_paint(bool settle);
+uint32_t driver_parts(void);
+const struct render_list *driver_part(uint32_t part);
 bool driver_tile(struct text_atlas_upload *tile);
 bool driver_tiles_done(void);
 const uint8_t *driver_access(uint32_t *length);

@@ -56,7 +56,7 @@ spirv_header() {
 compile() {
   local vulkan="$root/platform/linux/vulkan"
   export LD_LIBRARY_PATH="${JUI_HOST_LIBS:+$JUI_HOST_LIBS:}${LD_LIBRARY_PATH:-}"
-  printf '{\n  global:\n    juivk_start;\n    juivk_atlas;\n    juivk_tile;\n    juivk_draw;\n    juivk_pixels;\n    juivk_messages;\n    juivk_stop;\n  local:\n    *;\n};\n' > "$work/exports.map"
+  printf '{\n  global:\n    juivk_start;\n    juivk_atlas;\n    juivk_tile;\n    juivk_draw;\n    juivk_part;\n    juivk_pixels;\n    juivk_messages;\n    juivk_stop;\n  local:\n    *;\n};\n' > "$work/exports.map"
   "$ndk/bin/clang-21" --target=aarch64-linux-android28 --sysroot="$ndk/sysroot" -std=c17 -O2 -fPIC -ffp-contract=off \
     -Wall -Wextra -Werror -Wno-unused-parameter -I "$root" -I "$vulkan" -I "$vulkan/src" -I "$here" -I "$work" -I "$(headers)" \
     "$vulkan/src/device.c" "$vulkan/src/resources.c" "$vulkan/src/pipeline.c" "$vulkan/src/frame.c" "$vulkan/src/variant_plain.c" \

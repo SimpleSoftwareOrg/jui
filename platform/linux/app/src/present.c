@@ -18,6 +18,7 @@ struct present_state {
     bool atlas_ready;
     uint32_t width;
     uint32_t height;
+    uint32_t parts_most;
 };
 
 static struct present_state present;
@@ -42,7 +43,7 @@ static uint32_t content_height(const struct app_state *app) {
 }
 
 static bool start_vulkan(struct app_state *app) {
-    struct vulkan_renderer_config config = {(uint32_t)app->size.buffer_width, content_height(app), driver_instance_capacity, client_atlas_side,
+    struct vulkan_renderer_config config = {(uint32_t)app->size.buffer_width, content_height(app), driver_frame_capacity, client_atlas_side,
                                             getenv("JUI_VALIDATE") != NULL, false};
     if (present.started) {
         vulkan_renderer_stop();
@@ -73,16 +74,43 @@ static void copy_rows(const struct app_state *app, uint8_t *pixels, const uint8_
     memcpy(target, source, row_bytes * rows);
 }
 
+static struct render_list framed(const struct render_list *list) {
+    struct render_list sized = *list;
+    sized.surface.width = present.width;
+    sized.surface.height = present.height;
+    return sized;
+}
+
+static void count_parts(uint32_t parts) {
+    present.parts_most = parts > present.parts_most ? parts : present.parts_most;
+}
+
+uint32_t app_parts_most(void) {
+    return present.parts_most;
+}
+
+static const struct render_list *store_parts(const struct render_list *first) {
+    const struct render_list *list = first;
+    uint32_t parts = driver_parts();
+    count_parts(parts);
+    for (uint32_t index = 1; index < parts && list != NULL; index++) {
+        struct render_list part = framed(list);
+        list = vulkan_renderer_part(&part) ? driver_part(index) : NULL;
+    }
+    return list;
+}
+
 static bool content_vulkan(struct app_state *app, uint8_t *pixels) {
     bool resized = !present.started || present.width != (uint32_t)app->size.buffer_width || present.height != content_height(app);
     if (resized && !start_vulkan(app)) {
         return false;
     }
-    struct render_list framed = *client_frame(app->now, app->wall, false);
-    bool uploaded = upload_tiles(app);
-    framed.surface.width = present.width;
-    framed.surface.height = present.height;
-    if (!uploaded || !vulkan_renderer_draw(&framed)) {
+    const struct render_list *last = store_parts(client_frame(app->now, app->wall, false));
+    if (last == NULL || !upload_tiles(app)) {
+        return false;
+    }
+    struct render_list part = framed(last);
+    if (!vulkan_renderer_draw(&part)) {
         return false;
     }
     copy_rows(app, pixels, vulkan_renderer_pixels(), present.height);
@@ -99,6 +127,14 @@ static void content_cpu(struct app_state *app, uint8_t *pixels) {
     size_t offset = (size_t)app_title_pixels(app) * (size_t)app->size.buffer_width * raster_pixel_bytes;
     struct raster_rows target = {pixels + offset, (uint32_t)app->size.buffer_width, 0, rows};
     raster_rows(list, &view, &target);
+    uint32_t parts = driver_parts();
+    count_parts(parts);
+    for (uint32_t index = 1; index < parts && list != NULL; index++) {
+        list = driver_part(index);
+        if (list != NULL) {
+            raster_over(list, &view, &target);
+        }
+    }
 }
 
 static void chrome(struct app_state *app, uint8_t *pixels) {

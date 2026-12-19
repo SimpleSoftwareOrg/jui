@@ -36,10 +36,12 @@ struct driver_state {
     bool tapped;
     _Alignas(records_align) uint8_t error_bytes[driver_error_bytes];
     _Alignas(records_align) uint8_t key_bytes[driver_key_bytes];
-    struct render_instance storage[driver_instance_capacity];
+    struct render_instance storage[driver_part_capacity];
 };
 
 static struct driver_state driver;
+
+_Static_assert(driver_part_limit == jui_draw_batch_limit, "the driver draws as many parts as the core counts");
 
 bool driver_start(const PackagesList *list, DriverTheme theme) {
     jui_engine_init(&driver.engine);
@@ -68,7 +70,8 @@ struct text_atlas *driver_text_atlas(void) {
 }
 
 struct render_list *driver_list(const struct render_surface *surface) {
-    render_list_reset(&driver.list, driver.storage, driver_instance_capacity, surface);
+    render_list_reset(&driver.list, driver.storage, driver_part_capacity, surface);
+    driver.drawing.total = 0;
     return &driver.list;
 }
 
@@ -211,12 +214,27 @@ void driver_sent(uint32_t used) {
 
 const struct render_list *driver_paint(bool settle_glyphs) {
     if (settle_glyphs) {
-        (void)jui_draw_settle(&driver.drawing, &driver.engine, driver.storage, driver_instance_capacity);
+        (void)jui_draw_settle(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity);
     } else {
-        (void)jui_draw_frame(&driver.drawing, &driver.engine, driver.storage, driver_instance_capacity);
+        (void)jui_draw_frame(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity);
     }
+    uint32_t total = driver.drawing.total;
     driver.report.missing = driver.drawing.missing;
-    driver.report.dropped = driver.drawing.list.refused;
+    driver.report.dropped = total > driver_frame_capacity ? total - driver_frame_capacity : 0;
+    driver.list = driver.drawing.list;
+    return &driver.list;
+}
+
+uint32_t driver_parts(void) {
+    uint32_t parts = jui_draw_batches(&driver.drawing);
+    return parts > 0 ? parts : 1;
+}
+
+const struct render_list *driver_part(uint32_t part) {
+    bool painted = part == 0 && driver.drawing.list.first == 0;
+    if (part >= driver_parts() || (!painted && !jui_draw_batch(&driver.drawing, &driver.engine, part))) {
+        return NULL;
+    }
     driver.list = driver.drawing.list;
     return &driver.list;
 }

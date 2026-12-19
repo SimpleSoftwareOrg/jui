@@ -114,17 +114,23 @@ static void record_readback(void) {
     vkCmdPipelineBarrier(vulkan.commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &to_host, 0, NULL, 0, NULL);
 }
 
-bool vulkan_renderer_draw(const struct render_list *list) {
-    if (vulkan.failed || list->count > vulkan.config.instance_capacity || list->surface.width != vulkan.config.width ||
+bool vulkan_renderer_part(const struct render_list *list) {
+    uint64_t end = (uint64_t)list->first + list->count;
+    if (vulkan.failed || end > vulkan.config.instance_capacity || list->surface.width != vulkan.config.width ||
         list->surface.height != vulkan.config.height) {
         return false;
     }
-    memcpy(vulkan.instances.mapped, list->items, (size_t)list->count * sizeof(struct render_instance));
-    if (!begin_commands()) {
+    uint8_t *place = (uint8_t *)vulkan.instances.mapped + (size_t)list->first * sizeof(struct render_instance);
+    memcpy(place, list->items, (size_t)list->count * sizeof(struct render_instance));
+    return true;
+}
+
+bool vulkan_renderer_draw(const struct render_list *list) {
+    if (!vulkan_renderer_part(list) || !begin_commands()) {
         return false;
     }
     record_uploads();
-    record_pass(list->count);
+    record_pass(list->first + list->count);
     record_readback();
     return vulkan_check(vkEndCommandBuffer(vulkan.commands), "vkEndCommandBuffer") && submit_and_wait();
 }

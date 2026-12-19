@@ -233,8 +233,8 @@ static bool start(void) {
 
 static void report(uint32_t messages) {
     ClientReport seen = client_report();
-    fprintf(stderr, "jui: %u frames, last %dx%d at %u/120, %s, title glyphs missing %u\n", app.frames, app.size.buffer_width,
-            app.size.buffer_height, app.size.scale, app.cpu ? "CPU rasteriser" : "Vulkan", app.chrome.missing);
+    fprintf(stderr, "jui: %u frames, last %dx%d at %u/120, %s, title glyphs missing %u, frame parts up to %u\n", app.frames, app.size.buffer_width,
+            app.size.buffer_height, app.size.scale, app.cpu ? "CPU rasteriser" : "Vulkan", app.chrome.missing, app_parts_most());
     fprintf(stderr, "jui: agent sessions %u, records applied %u, refused %u, actions sent %u, failed %u, digest %016llx, validation %u\n",
             seen.transport.sessions, seen.driver.applied, seen.driver.refused, seen.transport.actions_sent, seen.transport.actions_failed,
             (unsigned long long)seen.digest, messages);

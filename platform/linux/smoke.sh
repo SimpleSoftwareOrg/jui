@@ -8,7 +8,8 @@
 # jui-replay then replays the ring into a fresh core and must reach every recorded frame digest.
 # Exit 0: both runs finished the script, zero validation messages, the agent received both actions, the two frames agree (no channel
 # more than eight 8-bit steps apart and fewer than 0.1% more than two apart), both runs ended on the same display-list digest and both
-# replays reproduced every digest, and each run cut once and pasted twice.
+# replays reproduced every digest, each run cut once and pasted twice, and a frame went to Vulkan in more than one part (the driver
+# draws 256 instances at a time).
 # Needs weston (WESTON overrides), Xvfb (XVFB overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -51,6 +52,7 @@ gallery() { # gallery MODE: one scripted run, its stderr in MODE.log
 JUI_VALIDATE=1 gallery vulkan
 JUI_RASTER=cpu gallery cpu
 grep -q "Vulkan on" "$out/vulkan.log" || { echo "smoke: the Vulkan run fell back to the CPU rasteriser" >&2; exit 1; }
+grep -qE "frame parts up to ([2-9]|[1-9][0-9])$" "$out/vulkan.log" || { echo "smoke: the gallery did not draw a frame in more than one part" >&2; exit 1; }
 digest() { sed -n 's/.*digest \([0-9a-f]*\).*/\1/p' "$out/$1.log"; }
 [ "$(digest vulkan)" = "$(digest cpu)" ] || { echo "smoke: the runs ended on different digests: $(digest vulkan) $(digest cpu)" >&2; exit 1; }
 actions="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"

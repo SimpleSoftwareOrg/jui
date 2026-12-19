@@ -118,6 +118,7 @@ void app_clipboard(struct app_state *app);
 void app_viewport(struct app_state *app);
 void app_pin_lavapipe(void);
 bool app_present(struct app_state *app, uint8_t *pixels);
+uint32_t app_parts_most(void);
 uint32_t app_render_stop(void);
 bool app_script_open(const char *path);
 bool app_script_step(struct app_state *app);

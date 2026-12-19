@@ -106,10 +106,10 @@ compiles every source to its own object under `obj/` and links with a link map, 
 Vulkan path keeps the text atlas in the GPU image (`client_atlas(NULL)`, the GPU atlas form); the CPU rasteriser's 512-texel atlas
 (`cpu_texels`, 1 MiB) is counted only in the render side's CPU-fallback line (2 MiB). The script prints every pool of 4 KiB or more.
 
-Measured 2026-12-19: render side 942,267 B (CPU fallback 1,990,843 B), protocol side 782,976 B. The render side is the driver
-(639,024 B: the core's engine, drawing, accessibility mirror, glyph table, the 64 KiB replay ring, 1,024 render instances), the app
-(130,152 B: the accessibility tree with a 32 KiB shared text pool, input, decorations), the decorations' own 128-texel atlas (64 KiB) and
-the Wayland window (58,864 B). The title bar fits in that atlas: each run reports `title glyphs missing` and fails unless it is 0.
+Measured 2026-12-19 after the driver went to parts of 256 instances (#241): render side 878,123 B (CPU fallback 1,926,699 B), protocol side
+782,992 B. The render side is the driver (571,696 B: the core's engine, drawing, accessibility mirror, glyph table, the 64 KiB replay ring,
+256 render instances; a frame of more instances is drawn in parts), the app (130,216 B: the accessibility tree with a 32 KiB shared text
+pool, input, decorations), the decorations' own 128-texel atlas (64 KiB) and the Wayland window (58,864 B). The title bar fits in that atlas: each run reports `title glyphs missing` and fails unless it is 0.
 
 ## Not covered here
 
