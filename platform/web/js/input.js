@@ -115,7 +115,7 @@ function createTextarea(canvas) {
 
 function placeTextarea(textarea, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
-  const field = textarea.editing && textarea.field && matchMedia('(pointer: coarse)').matches;
+  const field = matchMedia('(pointer: coarse)').matches && textarea.editing && textarea.field;
   Object.assign(textarea.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + y / scale}px`,
     width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${Math.max(1, height / scale)}px`, pointerEvents: field ? 'auto' : 'none',
     zIndex: field ? '1' : '-1' });
