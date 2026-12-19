@@ -15,6 +15,7 @@ import importlib.util
 import json
 import re
 import pathlib
+import posixpath
 import sys
 
 import yaml
@@ -60,7 +61,8 @@ SUITES = [
 
 SUPPORTED_ACTIONS = {"route_agent_function", "validate", "parse_expression_template", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
                      "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive",
-                     "evaluate_function", "accessibility_check", "dispatch_action"}
+                     "evaluate_function", "accessibility_check", "dispatch_action", "resolve_nodes",
+                     "render_surface"}
 CHECK_EXPECT_KEYS = ("isValid", "validationErrors", "validationResults", "validationResult")
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata", *CHECK_EXPECT_KEYS}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
@@ -1197,6 +1199,274 @@ def build_dispatch_case(case, record, catalogs):
     return record
 
 
+NODE_SURFACE = "s"
+NODE_OPS = {"update_components", "set_data", "process_messages", "write"}
+NODE_REASONS = {
+    "invoke": DISPATCH_REASONS["metadata"],
+    "remove_component": "A2UI v1.0 has no message that removes one component definition",
+    "dispose": "disposing a resolver is an SDK call; JUI's tree lives as long as its surface",
+}
+
+
+def node_component(component):
+    item = dict(component)
+    if "metadata" in item:
+        item["@metadata"] = item.pop("metadata")
+    return item
+
+
+def node_fixture(case, catalogs):
+    fixture = yaml.safe_load((catalogs.a2ui_dir / "conformance" / case["fixture"]).read_text()) or {}
+    path = posixpath.normpath(posixpath.join("conformance", fixture.get("catalog") or BASIC_PATH))
+    catalog = catalogs.from_path(path, "1.0")[0]
+    return fixture, catalog
+
+
+def node_setup(fixture, catalog_id):
+    if fixture.get("surface") is False:
+        return []
+    body = {"surfaceId": NODE_SURFACE, "catalogId": catalog_id}
+    if fixture.get("data"):
+        body["dataModel"] = fixture["data"]
+    if fixture.get("components"):
+        body["components"] = [node_component(component) for component in fixture["components"]]
+    return [{"version": "1.0", "createSurface": body}]
+
+
+def node_parent(position):
+    parts = position.split("/")
+    if len(parts) > 1 and parts[-1].isdigit():
+        parts = parts[:-1]
+    return "/".join(parts[:-1]) if len(parts) > 1 else None
+
+
+def node_order(positions):
+    order = [position for position in positions if node_parent(position) is None]
+    for position in order:
+        below = [item for item in positions if node_parent(item) == position]
+        order.extend(sorted(below, key=lambda item: int(item.rsplit("/", 1)[1]) if item.rsplit("/", 1)[1].isdigit() else 0))
+    return order
+
+
+def node_reference(value):
+    if isinstance(value, list):
+        return len(value) > 0 and all(node_reference(item) for item in value)
+    return isinstance(value, dict) and set(value) == {"node"}
+
+
+def node_props(props):
+    values, actions = [], []
+    for name, value in (props or {}).items():
+        if isinstance(value, dict) and set(value) == {"action"}:
+            actions.append(name)
+        elif node_reference(value):
+            continue
+        elif isinstance(value, dict) and set(value) == {"value", "writable"}:
+            values.append({"name": name, "value": value["value"], "bound": value["writable"]})
+        else:
+            values.append({"name": name, "value": value})
+    return values, actions
+
+
+def node_entry(spec, parent):
+    values, actions = node_props(spec.get("props"))
+    entry = {"parent": parent, "props": values, "actions": actions}
+    for key, name in (("component_id", "id"), ("type", "type"), ("data_path", "data")):
+        if key in spec:
+            entry[name] = spec[key]
+    if "metadata" in spec:
+        entry["metadata"] = spec["metadata"]
+    return entry
+
+
+def node_counts(order, counts):
+    return [counts.get(position) for position in order]
+
+
+def node_expect(expect):
+    nodes = expect.get("nodes") or {}
+    order = node_order(list(nodes))
+    index = {position: i for i, position in enumerate(order)}
+    entries = [node_entry(nodes[position] or {}, index.get(node_parent(position), -1)) for position in order]
+    emitted = expect.get("emissions") or {}
+    spec = {"nodes": entries, "emissions": [emitted.get(position, 0) for position in order],
+            "metadata": [(expect.get("metadata_emissions") or {}).get(position, 0) for position in order],
+            "same": [index[position] for position in expect.get("same_nodes") or [] if position in index],
+            "data": [{"path": path, "value": value} for path, value in (expect.get("data") or {}).items()]}
+    if "created_emissions" in expect:
+        spec["created"] = node_counts(order, expect["created_emissions"])
+    return spec, index
+
+
+def node_messages(step):
+    if step["op"] == "update_components":
+        return [{"version": "1.0", "updateComponents": {"surfaceId": NODE_SURFACE,
+                                                         "components": [node_component(item) for item in step["components"]]}}]
+    if step["op"] == "set_data":
+        body = {"surfaceId": NODE_SURFACE, "value": step.get("value")}
+        if step.get("path") is not None:
+            body["path"] = step["path"]
+        return [{"version": "1.0", "updateDataModel": body}]
+    return list(step.get("messages") or []) if step["op"] == "process_messages" else []
+
+
+def node_step(messages, spec):
+    return ({"messages": [to_json(message) for message in messages], "error": None, "surfaces": [], "allowed": -1, "catalogs": None,
+             "values": []}, spec)
+
+
+def node_write(step, before):
+    return {"node": before.get(step["node"], -1), "property": step["property"], "value": to_json(step.get("value"))}
+
+
+def node_reason(case):
+    for step in case.get("steps") or []:
+        if step.get("op") not in NODE_OPS:
+            return NODE_REASONS.get(step.get("op"), f"operation {step.get('op')}")
+    return None
+
+
+def boolean_schema(schema):
+    if not isinstance(schema, dict):
+        return False
+    if schema.get("type") == "boolean" or str(schema.get("$ref", "")).endswith("/DynamicBoolean"):
+        return True
+    return any(boolean_schema(item) for key in ("oneOf", "anyOf") for item in schema.get(key) or [])
+
+
+def node_booleans(catalog):
+    components = (catalog.get("document") or {}).get("components") or {}
+    found = {name: [key for key, schema in (spec.get("properties") or {}).items() if boolean_schema(schema)]
+             for name, spec in components.items() if isinstance(spec, dict)}
+    return {name: keys for name, keys in found.items() if keys}
+
+
+def build_nodes_case(case, record, catalogs):
+    reason = node_reason(case)
+    if reason is not None:
+        record.update(status="notimpl", reason=reason)
+        return record
+    fixture, catalog = node_fixture(case, catalogs)
+    first, index = node_expect(case.get("expect") or {})
+    steps = [node_step(node_setup(fixture, catalog["id"]), first)]
+    for step in case.get("steps") or []:
+        spec, after = node_expect(step.get("expect") or {})
+        if step["op"] == "write":
+            spec["write"] = node_write(step, index)
+        steps.append(node_step(node_messages(step), spec))
+        index = after
+    expected = {"surface": NODE_SURFACE, "booleans": node_booleans(catalog), "steps": [spec for _, spec in steps]}
+    record.update(action="nodes", catalogs=[catalog], steps=[step for step, _ in steps], strict=True, expected=to_json(expected))
+    return record
+
+
+VIEW_KEYS = {"id", "type", "children", "state"}
+VIEW_EXPECTS = {"expectViewTree", "expectDataModel", "expectOutbound", "expectSameViewIdentity", "expectNewViewIdentity"}
+VIEW_REASONS = {
+    "user_gesture": "a gesture on a Button runs its action through the render core's input path, which the runner does not drive",
+    "programmatic_invoke": "a programmatic invoke is an SDK call; JUI runs an action only from user input",
+    "unmount_surface": "unmounting a view is a UI framework call; JUI's tree lives as long as its surface",
+    "expectErrors": "the runner does not yet judge the errors a rendered surface reports",
+    "expectAccessibilityTree": "the role and state mapping and inferred labels are core/a11y's (see accessibility)",
+    "expectActiveSubscriptions": "binding subscriptions are an SDK's reactive bookkeeping; the core re-reads bindings each frame",
+    "expectDisposedNodes": "binding subscriptions are an SDK's reactive bookkeeping; the core re-reads bindings each frame",
+    "expectSurfaceRemoved": "the runner does not yet judge a removed view",
+    "expectThemeAbsent": "a theme is the host's (theme/), not a rendered node's",
+    "pending": "the core mounts no placeholder node for a child that is not defined yet; it draws nothing in its place",
+    "checks": "a node's validation state (isValid, validationErrors) is the component's, read through @checks, which the "
+              "runner does not yet expose per node",
+}
+VIEW_CHECKS = {"isValid", "validationErrors", "validationResults"}
+VIEW_CORE = {
+    "two_way_binding_inputs_checkbox_choice_slider_datetime": "formatString interpolates a list as JSON (a2ui_protocol.md, type "
+                                                              "conversion); core/expr does not stringify lists and objects yet "
+                                                              "(core lane)",
+}
+VIEW_LOCAL = ("the input changes the component's own state (a selected tab), not a bound value; the runner writes inputs through "
+              "a value binding only")
+
+
+def view_flat(tree):
+    order, positions = [(tree, -1, "root")], {}
+    for index, (node, _, position) in enumerate(order):
+        positions[position] = index
+        children = node.get("children") or []
+        for child_index, child in enumerate(children):
+            order.append((child, index, f"{position}/children/{child_index}"))
+            if len(children) == 1:
+                positions[f"{position}/child"] = len(order) - 1
+    return order, positions
+
+
+def view_entry(node, parent):
+    entry = {"parent": parent, "props": [{"name": key, "value": value} for key, value in node.items() if key not in VIEW_KEYS],
+             "actions": []}
+    entry.update({name: node[key] for key, name in (("id", "id"), ("type", "type")) if key in node})
+    return entry
+
+
+def view_target(case, ident):
+    components = [item for message in all_messages(case) if isinstance(message, dict)
+                  for body in (message.get("createSurface"), message.get("updateComponents")) if isinstance(body, dict)
+                  for item in body.get("components") or []]
+    return next((item for item in components if item.get("id") == ident), {})
+
+
+def view_reason(case):
+    if case.get("name") in VIEW_CORE:
+        return VIEW_CORE[case["name"]]
+    for step in case.get("steps") or []:
+        if step.get("op") == "user_input" and "value" not in view_target(case, step.get("targetNode")):
+            return VIEW_LOCAL
+        for key in [step.get("op")] + [key for key in step if key.startswith("expect") and key not in VIEW_EXPECTS]:
+            if key in VIEW_REASONS:
+                return VIEW_REASONS[key]
+        flat, _ = view_flat(step.get("expectViewTree") or {})
+        if any(node.get("state") == "pending" for node, _, _ in flat):
+            return VIEW_REASONS["pending"]
+        if any(VIEW_CHECKS & set(node) for node, _, _ in flat):
+            return VIEW_REASONS["checks"]
+        if step.get("expectOutbound"):
+            return VIEW_REASONS["user_gesture"]
+    return None
+
+
+def view_expect(step):
+    flat, positions = view_flat(step.get("expectViewTree") or {})
+    spec = {"nodes": [view_entry(node, parent) for node, parent, _ in flat] if "expectViewTree" in step else None,
+            "same": [positions[item] for item in step.get("expectSameViewIdentity") or [] if item in positions],
+            "fresh": [positions[item] for item in step.get("expectNewViewIdentity") or [] if item in positions],
+            "data": [{"path": "", "value": step["expectDataModel"]}] if "expectDataModel" in step else [],
+            "silent": step.get("expectOutbound") == []}
+    if step.get("op") == "user_input":
+        spec["input"] = {"id": step.get("targetNode"), "property": "value", "value": to_json(step.get("inputValue"))}
+    return spec
+
+
+def view_surface(case):
+    for message in all_messages(case):
+        body = message.get("createSurface") if isinstance(message, dict) else None
+        if isinstance(body, dict):
+            return body.get("surfaceId")
+    return "main"
+
+
+def build_view_case(case, record, catalogs):
+    reason = view_reason(case)
+    if reason is not None:
+        record.update(status="notimpl", reason=reason)
+        return record
+    catalog_list = catalogs.for_case(case)
+    steps = [node_step(node_messages(step), view_expect(step)) for step in case.get("steps") or []]
+    booleans = {}
+    for catalog in catalog_list:
+        booleans.update(node_booleans(catalog))
+    expected = {"surface": view_surface(case), "booleans": booleans, "steps": [spec for _, spec in steps]}
+    record.update(action="nodes", catalogs=catalog_list, steps=[step for step, _ in steps], strict=case.get("strictMode", True),
+                  expected=to_json(expected))
+    return record
+
+
 def build_case(suite, case, catalogs):
     action = case.get("action")
     version = case_version(case) or fixture_version(case, catalogs)
@@ -1217,6 +1487,10 @@ def build_case(suite, case, catalogs):
         return build_evaluate_case(case, record, catalogs)
     if action == "dispatch_action":
         return build_dispatch_case(case, record, catalogs)
+    if action == "resolve_nodes":
+        return build_nodes_case(case, record, catalogs)
+    if action == "render_surface":
+        return build_view_case(case, record, catalogs)
     if action == "route_agent_function":
         return build_route_case(case, record, catalogs)
     if action == "parse_expression_template":
@@ -1470,7 +1744,8 @@ class Emitter:
         status = {"run": "case_run", "skip": "case_skipped", "notimpl": "case_not_implemented"}[record["status"]]
         actions = {"data_model": "action_data", "get_renderer_capabilities": "action_capabilities",
                    "get_renderer_data_model": "action_renderer_data_model", "rpc": "action_rpc", "scaling": "action_scaling",
-                   "catalog": "action_catalog", "route": "action_route", "dispatch": "action_dispatch"}
+                   "catalog": "action_catalog", "route": "action_route", "dispatch": "action_dispatch",
+                   "nodes": "action_nodes"}
         action = actions.get(record["action"], "action_messages")
         catalogs, catalog_count, steps, data_steps, step_count, watch, watch_count = "NULL", 0, "NULL", "NULL", 0, "NULL", 0
         initial = "NULL"

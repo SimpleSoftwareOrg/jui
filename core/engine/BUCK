@@ -30,6 +30,15 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "walk",
+    srcs = ["src/walk.c"],
+    headers = ["walk.h"],
+    deps = ["//core/components/basic:basic"],
+    exported_deps = [":engine"],
+    visibility = ["PUBLIC"],
+)
+
 c_test(
     name = "engine_test",
     srcs = [

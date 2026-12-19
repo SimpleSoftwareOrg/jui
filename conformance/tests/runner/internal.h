@@ -62,6 +62,8 @@ uint32_t runner_dispatch_case(const ConformanceCase *test_case);
 uint32_t runner_payload(const RunnerScope *scope, JuiBytes *payload);
 void runner_shadow_open(void);
 void runner_shadow_fold(const uint8_t *records, uint32_t length);
+void runner_nodes_fold(const uint8_t *records, uint32_t length);
+uint32_t runner_nodes_case(const ConformanceCase *test_case);
 uint32_t runner_evaluate(uint32_t surface, uint32_t expression, uint32_t *value);
 uint32_t runner_match_checks(uint32_t surface, const char *expected);
 bool runner_expression(uint32_t node);

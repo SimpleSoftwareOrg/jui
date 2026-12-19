@@ -1,0 +1,281 @@
+#include <string.h>
+
+#include "conformance/tests/runner/nodes.h"
+
+enum { nodes_message_bytes = 8192, nodes_whole_cap = 65536 };
+
+static const char digit_chars[] = "0123456789";
+
+static const uint32_t nodes_unchecked = UINT32_MAX;
+
+static char message_text[nodes_message_bytes];
+static uint32_t message_length;
+static VText surface_ident;
+
+static VTree *tree_of(void) {
+    return &runner.model.tree;
+}
+
+static uint32_t member(uint32_t object, const char *key) {
+    return object == 0 ? 0 : vtree_member(tree_of(), object, vtree_cstring(key));
+}
+
+static uint32_t whole(uint32_t node) {
+    if (node == 0 || tree_of()->kind[node] != vtree_number) {
+        return nodes_unchecked;
+    }
+    for (uint32_t value = 0; value < nodes_whole_cap; value++) {
+        if ((double)value == tree_of()->number[node]) {
+            return value;
+        }
+    }
+    return nodes_unchecked;
+}
+
+static uint32_t count_at(uint32_t list, uint32_t index) {
+    return whole(list == 0 ? 0 : vtree_item(tree_of(), list, index));
+}
+
+static uint32_t length_of(uint32_t list) {
+    uint32_t length = 0;
+    for (uint32_t item = list == 0 ? 0 : tree_of()->first[list]; item != 0; item = tree_of()->next[item]) {
+        length++;
+    }
+    return length;
+}
+
+static uint32_t node_fail(const char *text, uint32_t node, VText detail) {
+    char place[] = {'n', 'o', 'd', 'e', ' ', digit_chars[node / 10 % 10], digit_chars[node % 10], ':', ' ', 0};
+    runner_say(place);
+    runner_say(text);
+    runner_say_text(detail);
+    return outcome_fail;
+}
+
+static uint32_t judge_member(uint32_t node, uint32_t spec, const char *key, const char *model_key) {
+    uint32_t wanted = member(spec, key);
+    uint32_t actual = member(nodes_model(node), model_key);
+    if (wanted == 0 || (actual != 0 && vtree_equal(tree_of(), actual, wanted))) {
+        return outcome_pass;
+    }
+    return node_fail(key, node, actual != 0 ? vtree_text(tree_of(), actual) : vtree_cstring(" absent"));
+}
+
+static uint32_t judge_pointer(uint32_t node, uint32_t spec) {
+    uint32_t wanted = member(spec, "data");
+    VText actual = nodes_pointer(node);
+    VText root = vtree_cstring("/");
+    actual = actual.length == 0 ? root : actual;
+    bool same = wanted == 0 || vtree_same_text(vtree_text(tree_of(), wanted), actual);
+    return same ? outcome_pass : node_fail("data path ", node, actual);
+}
+
+static uint32_t judge_prop(uint32_t node, uint32_t prop) {
+    VText name = vtree_text(tree_of(), member(prop, "name"));
+    uint32_t value = 0;
+    if (nodes_value(node, name, &value) != outcome_pass || !vtree_equal(tree_of(), value, member(prop, "value"))) {
+        return node_fail("resolved value of ", node, name);
+    }
+    uint32_t bound = member(prop, "bound");
+    VText path;
+    bool writable = nodes_binding(node, name, &path);
+    if (bound != 0 && (tree_of()->kind[bound] == vtree_true) != writable) {
+        return node_fail("writable differs for ", node, name);
+    }
+    return outcome_pass;
+}
+
+static uint32_t judge_props(uint32_t node, uint32_t spec) {
+    uint32_t outcome = outcome_pass;
+    for (uint32_t prop = tree_of()->first[member(spec, "props")]; prop != 0 && outcome == outcome_pass; prop = tree_of()->next[prop]) {
+        outcome = judge_prop(node, prop);
+    }
+    for (uint32_t name = tree_of()->first[member(spec, "actions")]; name != 0 && outcome == outcome_pass; name = tree_of()->next[name]) {
+        bool present = vtree_member(tree_of(), nodes_model(node), vtree_text(tree_of(), name)) != 0;
+        outcome = present ? outcome_pass : node_fail("no action ", node, vtree_text(tree_of(), name));
+    }
+    return outcome;
+}
+
+static uint32_t judge_metadata(uint32_t node, uint32_t spec) {
+    VTree *tree = tree_of();
+    uint32_t wanted = member(spec, "metadata");
+    if (wanted == 0) {
+        return outcome_pass;
+    }
+    uint32_t actual = member(nodes_model(node), "@metadata");
+    bool absent = tree->kind[wanted] == vtree_null;
+    bool same = absent ? actual == 0 : actual != 0 && vtree_equal(tree, actual, wanted);
+    return same ? outcome_pass : node_fail("metadata differs", node, vtree_cstring(""));
+}
+
+static uint32_t judge_node(uint32_t node, uint32_t spec) {
+    uint32_t parent = whole(member(spec, "parent"));
+    if (parent != nodes_unchecked && nodes_frame()->shots[node].parent != parent) {
+        return node_fail("parent differs", node, vtree_cstring(""));
+    }
+    uint32_t outcome = judge_member(node, spec, "id", "id");
+    outcome = outcome == outcome_pass ? judge_member(node, spec, "type", "component") : outcome;
+    outcome = outcome == outcome_pass ? judge_pointer(node, spec) : outcome;
+    outcome = outcome == outcome_pass ? judge_props(node, spec) : outcome;
+    return outcome == outcome_pass ? judge_metadata(node, spec) : outcome;
+}
+
+static uint32_t judge_nodes(uint32_t list) {
+    uint32_t count = nodes_frame()->count;
+    if (list == 0 || tree_of()->kind[list] == vtree_null) {
+        return outcome_pass;
+    }
+    if (length_of(list) != count) {
+        char counts[] = {digit_chars[count / 10 % 10], digit_chars[count % 10], 0};
+        return runner_fail("mounted node count differs: ", counts);
+    }
+    uint32_t outcome = outcome_pass;
+    for (uint32_t node = 0; node < count && outcome == outcome_pass; node++) {
+        outcome = judge_node(node, vtree_item(tree_of(), list, node));
+    }
+    return outcome;
+}
+
+static uint32_t judge_counts(uint32_t list, bool created, bool metadata, const char *what) {
+    const NodeFrame *frame = nodes_frame();
+    for (uint32_t node = 0; list != 0 && node < frame->count; node++) {
+        const NodeShot *shot = &frame->shots[node];
+        uint32_t wanted = count_at(list, node);
+        uint32_t actual = metadata ? shot->marked : shot->emitted;
+        if (shot->created == created && wanted != nodes_unchecked && wanted != actual) {
+            return node_fail(what, node, vtree_cstring(" count differs"));
+        }
+    }
+    return outcome_pass;
+}
+
+static uint32_t judge_same(uint32_t list, bool created) {
+    for (uint32_t item = list == 0 ? 0 : tree_of()->first[list]; item != 0; item = tree_of()->next[item]) {
+        uint32_t node = whole(item);
+        if (node >= nodes_frame()->count || nodes_frame()->shots[node].created != created) {
+            return node_fail(created ? "not a new node" : "not the same node", node, vtree_cstring(""));
+        }
+    }
+    return outcome_pass;
+}
+
+static uint32_t judge_silent(uint32_t silent) {
+    uint32_t length = 0;
+    (void)protocol_json(&runner.protocol, &length);
+    bool quiet = silent == 0 || tree_of()->kind[silent] != vtree_true || length == 0;
+    return quiet ? outcome_pass : runner_fail("the renderer sent a message to the agent", "");
+}
+
+static uint32_t judge_data(uint32_t list) {
+    uint32_t surface = model_surface(&runner.model, surface_ident);
+    for (uint32_t item = list == 0 ? 0 : tree_of()->first[list]; item != 0; item = tree_of()->next[item]) {
+        VText pointer = vtree_text(tree_of(), member(item, "path"));
+        uint32_t node = 0;
+        (void)model_data(&runner.model, surface, pointer, &node);
+        if (node == 0 || !vtree_equal(tree_of(), node, member(item, "value"))) {
+            runner_say("data differs at ");
+            runner_say_text(pointer);
+            return outcome_fail;
+        }
+    }
+    return outcome_pass;
+}
+
+static uint32_t judge_step(uint32_t spec) {
+    uint32_t outcome = judge_nodes(member(spec, "nodes"));
+    outcome = outcome == outcome_pass ? judge_counts(member(spec, "emissions"), false, false, "emissions") : outcome;
+    outcome = outcome == outcome_pass ? judge_counts(member(spec, "created"), true, false, "created emissions") : outcome;
+    outcome = outcome == outcome_pass ? judge_counts(member(spec, "metadata"), false, true, "metadata emissions") : outcome;
+    outcome = outcome == outcome_pass ? judge_same(member(spec, "same"), false) : outcome;
+    outcome = outcome == outcome_pass ? judge_same(member(spec, "fresh"), true) : outcome;
+    outcome = outcome == outcome_pass ? judge_silent(member(spec, "silent")) : outcome;
+    return outcome == outcome_pass ? judge_data(member(spec, "data")) : outcome;
+}
+
+static void put(VText text) {
+    uint32_t room = nodes_message_bytes - 1 - message_length;
+    uint32_t length = text.length < room ? text.length : room;
+    memcpy(message_text + message_length, text.bytes, length);
+    message_length += length;
+    message_text[message_length] = 0;
+}
+
+static uint32_t node_named(VText ident) {
+    for (uint32_t node = 0; node < nodes_frame()->count; node++) {
+        if (vtree_same_text(vtree_text(tree_of(), member(nodes_model(node), "id")), ident)) {
+            return node;
+        }
+    }
+    return UINT32_MAX;
+}
+
+static bool compose_write(uint32_t write) {
+    VTree *tree = tree_of();
+    uint32_t ident = member(write, "id");
+    uint32_t node = ident != 0 ? node_named(vtree_text(tree, ident)) : whole(member(write, "node"));
+    VText path;
+    if (node >= nodes_frame()->count || !nodes_binding(node, vtree_text(tree, member(write, "property")), &path)) {
+        return false;
+    }
+    message_length = 0;
+    put(vtree_cstring("{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\""));
+    put(surface_ident);
+    put(vtree_cstring("\",\"path\":\""));
+    put(path.length > 0 && path.bytes[0] == '/' ? vtree_cstring("") : nodes_pointer(node));
+    put(path.length > 0 && path.bytes[0] == '/' ? vtree_cstring("") : vtree_cstring("/"));
+    put(path);
+    put(vtree_cstring("\",\"value\":"));
+    put(vtree_text(tree, member(write, "value")));
+    put(vtree_cstring("}}"));
+    return message_length + 1 < nodes_message_bytes;
+}
+
+static uint32_t feed_one(const char *message) {
+    if (runner_feed(message)) {
+        return runner_fail_node("unexpected error ", runner.error.code);
+    }
+    nodes_settle();
+    return outcome_pass;
+}
+
+static uint32_t run_step(const ConformanceStep *step, uint32_t spec) {
+    uint32_t write = member(spec, "write") != 0 ? member(spec, "write") : member(spec, "input");
+    uint32_t outcome = outcome_pass;
+    uint32_t length = 0;
+    (void)protocol_json(&runner.protocol, &length);
+    protocol_json_drained(&runner.protocol, length);
+    nodes_step();
+    if (write != 0) {
+        outcome = compose_write(write) ? feed_one(message_text) : runner_fail("no binding to write through", "");
+    }
+    for (uint32_t i = 0; i < step->message_count && outcome == outcome_pass; i++) {
+        outcome = feed_one(step->messages[i]);
+    }
+    return outcome == outcome_pass ? judge_step(spec) : outcome;
+}
+
+static uint32_t run_steps(const ConformanceCase *test_case, uint32_t spec) {
+    uint32_t steps = member(spec, "steps");
+    uint32_t outcome = outcome_pass;
+    surface_ident = vtree_text(tree_of(), member(spec, "surface"));
+    nodes_typed(member(spec, "booleans"));
+    nodes_settle();
+    for (uint32_t i = 0; i < test_case->step_count && outcome == outcome_pass; i++) {
+        outcome = run_step(&test_case->steps[i], vtree_item(tree_of(), steps, i));
+        runner_say(outcome == outcome_pass ? "" : " (step ");
+        char index[] = {digit_chars[i % 10], ')', 0};
+        runner_say(outcome == outcome_pass ? "" : index);
+    }
+    return outcome;
+}
+
+uint32_t runner_nodes_case(const ConformanceCase *test_case) {
+    nodes_begin();
+    runner_open(test_case);
+    const char *expected = test_case->expected != NULL ? test_case->expected : "";
+    uint32_t spec = vtree_parse(tree_of(), (const uint8_t *)expected, strlen(expected) & UINT32_MAX);
+    uint32_t outcome = spec == 0 ? runner_fail("unreadable node expectation", "") : run_steps(test_case, spec);
+    nodes_end();
+    return outcome;
+}
