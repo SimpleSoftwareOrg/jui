@@ -144,7 +144,7 @@ uint32_t jui_web_frame(void) {
     bool drawn = paint();
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);
-    changed = mirror.pending || !told || core_glyphs_step(drawing.missing);
+    changed = mirror.pending || !told || core_glyphs_step(drawing.missing) || jui_engine_animating(&engine);
     uint32_t again = changed ? jui_core_frame_again : 0;
     return (drawn ? jui_core_frame_drawn : 0) | again;
 }

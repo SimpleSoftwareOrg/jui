@@ -33,6 +33,20 @@ static void background(JuiDrawing *drawing, const struct render_surface *surface
     drawing->missing += drawn ? 0 : 1;
 }
 
+static uint32_t bar_variants(const JuiEngine *engine, const JuiScroll *scroll) {
+    bool held = engine->drag.dragging && engine->drag.row == engine->frame.row[scroll->node];
+    return held ? sdk_variant_pressed : 0;
+}
+
+static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
+    for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
+        const JuiScroll *scroll = &engine->frame.scrolls[i];
+        struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll)};
+        bool drawn = paint_scrollbar(target, &bar);
+        (void)drawn;
+    }
+}
+
 bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity) {
     struct render_surface surface = jui_draw_surface(engine, drawing->atlas != NULL ? drawing->atlas->side : 1);
     render_list_reset(&drawing->list, storage, capacity, &surface);
@@ -41,6 +55,7 @@ bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_
     background(drawing, &surface, scale);
     struct paint_target target = {{&drawing->list, drawing->atlas}, jui_fonts_current(), scale};
     drawing->missing += paint_frame(&target, &engine->frame);
+    scrollbars(&target, engine);
     return drawing->list.refused == 0;
 }
 

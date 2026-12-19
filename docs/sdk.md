@@ -53,6 +53,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
 | | `sdk_icon(point, size, icon, style)` | an icon by id, coloured as the text style |
 | | `sdk_clip(node, point, size)` | clip the draws of the node's descendants to this rectangle (intersected with the clips above it) |
+| | `sdk_scroll(node, point, size, axis)` | clip like `sdk_clip` and make the node a scroll container along `axis`: the engine measures the content (template rows × the row extent, or the listed children), clamps the offset kept in the node's state, routes wheel, drag with inertia, paging keys and focus reveal to it, and the draw path paints its scrollbar. A Basic List that does not call it is registered by the engine after its paint until the package switches |
 | theme | `sdk_token(token)` | a theme token (`sdk_token_*`): sizes in pixels, colours as 0xRRGGBBAA |
 | focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
@@ -86,6 +87,12 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 | `scroll` | the distance in pixels in the low 16 bits; a non-zero high half scrolls back. Unused scrolls go to the parent |
 
 Tab and back-tab move the focus between the `sdk_focus` targets in reading order (top, then left); they never reach a package.
+After a Tab the engine scrolls the focused target's nearest scroll container so the target is in view, in whole target steps.
+Wheel input goes to the innermost scroll container under the pointer that can move, and what it cannot use goes to the containers
+around it; only then does `sdk_event_scroll` reach the packages. A pointer that moves more than `jui_scroll_slop` pixels after a press
+in a scroll container drags it and cancels the press (`release` with 0); on release the speed from the pointer records' times keeps
+it gliding on later frame records, so replay gives the same offsets. Page up and down, arrow up and down, Home and End that the
+focused package does not use scroll the focused target's container, or the first container when nothing has the focus.
 
 **Packages other than Basic.** A `catalog` record whose id is not Basic gives its catalog slot its own catalog index, and the
 core asks the driver for the package once (`jui_engine_wanted_catalog`; on the web the `host_catalog` command). Components of

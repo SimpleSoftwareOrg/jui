@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include <string.h>
+
 static const uint8_t range_name[] = "jui.visibleRange";
 static const uint8_t key_name[] = "name";
 static const uint8_t key_context[] = "context";
@@ -129,4 +131,7 @@ void window_reset(JuiEngine *engine) {
     }
     engine->window_next = 0;
     engine->action_count = 0;
+    memset(&engine->drag, 0, sizeof engine->drag);
+    engine->drag.row = jui_row_none;
+    engine->clock = 0;
 }

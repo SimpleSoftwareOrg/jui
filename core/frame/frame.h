@@ -28,7 +28,10 @@ enum {
     jui_scale_unit = 1024,
     jui_catalog_name_bytes = 256,
     jui_window_cap = 8,
-    jui_action_digest_cap = 64
+    jui_action_digest_cap = 64,
+    jui_scroll_cap = 32,
+    jui_scroll_slop = 8,
+    jui_scroll_line = 40
 };
 
 typedef enum {
@@ -89,6 +92,14 @@ typedef struct {
 } JuiA11y;
 
 typedef struct {
+    uint32_t node;
+    JuiRect rect;
+    uint32_t content;
+    uint32_t offset;
+    uint32_t axis;
+} JuiScroll;
+
+typedef struct {
     uint32_t row[jui_frame_node_cap];
     uint32_t context[jui_frame_node_cap];
     uint32_t parent[jui_frame_node_cap];
@@ -114,6 +125,8 @@ typedef struct {
     uint32_t target_count;
     JuiA11y a11y[jui_a11y_cap];
     uint32_t a11y_count;
+    JuiScroll scrolls[jui_scroll_cap];
+    uint32_t scroll_count;
     uint32_t ink_node[jui_ink_cap];
     uint32_t ink_style[jui_ink_cap];
     uint32_t ink_count;
@@ -134,6 +147,21 @@ typedef struct {
     uint32_t first;
     uint32_t count;
 } JuiWindowReport;
+
+typedef struct {
+    uint32_t row;
+    uint32_t axis;
+    uint32_t start;
+    uint32_t start_offset;
+    uint32_t last;
+    uint64_t last_time;
+    uint32_t velocity;
+    uint32_t remainder;
+    bool forward;
+    bool pressed;
+    bool dragging;
+    bool gliding;
+} JuiDrag;
 
 typedef struct {
     JuiTables tables;
@@ -164,6 +192,8 @@ typedef struct {
     uint32_t protocol_sequence;
     RecordsViewport viewport_record;
     RecordsPreferences preferences_record;
+    JuiDrag drag;
+    uint64_t clock;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
@@ -173,6 +203,9 @@ uint64_t jui_frame_digest(const JuiFrame *frame);
 bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
+const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
+void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
+uint32_t jui_scroll_limit(const JuiScroll *scroll);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 

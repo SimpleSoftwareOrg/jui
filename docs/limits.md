@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any 0.1 scenario needs at any check (`scenarios/`, the gallery and the till of the demo agent included), so each
 cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 468,544 bytes on x86-64, 466,152 on wasm32)
+## Engine (`JuiEngine`, 469,368 bytes on x86-64, 467,000 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -39,6 +39,8 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 | Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 8 × 256 B | 2,048 | |
 | Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists | 96 | 1 |
 | Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
+| Scroll containers per frame (#129, extent and offset for wheel, drag, keys and `paint_scrollbar`) | `jui_scroll_cap` | 32 containers | 772 | 3 |
+| Drag and inertia state (one pointer) and the frame clock | `JuiDrag` | 1 | 56 | 1 |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
 
 ## Web path (`//core:core`)
@@ -56,7 +58,7 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
-Measured totals (`tools/budget/measure.sh`): x86_64 972,691 and wasm32 988,417 bytes of owned RAM against 1,048,576. The wasm module
+Measured totals (`tools/budget/measure.sh`): x86_64 973,121 and wasm32 988,947 bytes of owned RAM against 1,048,576. The wasm module
 fits 16 pages of linear memory (1 MiB) with a 32 KiB stack.
 
 ## CPU fallback (`//core/draw:cpu`, its own budget line)

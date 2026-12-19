@@ -197,6 +197,7 @@ typedef struct {
     uint32_t left;
     uint32_t top;
     int32_t delta;
+    uint64_t time;
 } Pointer;
 
 static JuiApplyStatus pointer_record(JuiEngine *engine, Pointer pointer) {
@@ -205,16 +206,22 @@ static JuiApplyStatus pointer_record(JuiEngine *engine, Pointer pointer) {
     record->pos_x = (int32_t)pointer.left * jui_pointer_unit;
     record->pos_y = (int32_t)pointer.top * jui_pointer_unit;
     record->delta_y = pointer.delta * jui_pointer_unit;
+    record->time = pointer.time;
     return finish(engine);
 }
 
 JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top) {
-    Pointer pointer = {phase, left, top, 0};
+    Pointer pointer = {phase, left, top, 0, 0};
+    return pointer_record(engine, pointer);
+}
+
+JuiApplyStatus kit_pointer_at(JuiEngine *engine, uint32_t phase, KitPlace place) {
+    Pointer pointer = {phase, place.left, place.top, 0, place.time};
     return pointer_record(engine, pointer);
 }
 
 JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta) {
-    Pointer pointer = {records_pointer_scroll, left, top, delta};
+    Pointer pointer = {records_pointer_scroll, left, top, delta, 0};
     return pointer_record(engine, pointer);
 }
 
@@ -249,6 +256,12 @@ JuiApplyStatus kit_type(JuiEngine *engine, const char *text) {
 JuiApplyStatus kit_frame(JuiEngine *engine, uint64_t wall) {
     RecordsFrame *record = begin(records_kind_frame);
     record->wall = wall;
+    return finish(engine);
+}
+
+JuiApplyStatus kit_tick(JuiEngine *engine, uint64_t time) {
+    RecordsFrame *record = begin(records_kind_frame);
+    record->time = time;
     return finish(engine);
 }
 

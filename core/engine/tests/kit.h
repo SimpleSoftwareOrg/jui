@@ -23,12 +23,20 @@ JuiApplyStatus kit_data_number(JuiEngine *engine, const char *path, double numbe
 JuiApplyStatus kit_data_length(JuiEngine *engine, const char *path, uint32_t length);
 JuiApplyStatus kit_data_container(JuiEngine *engine, const char *path, uint32_t value);
 JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top);
+typedef struct {
+    uint32_t left;
+    uint32_t top;
+    uint64_t time;
+} KitPlace;
+
+JuiApplyStatus kit_pointer_at(JuiEngine *engine, uint32_t phase, KitPlace place);
 JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta);
 JuiApplyStatus kit_click(JuiEngine *engine, uint32_t left, uint32_t top);
 JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height);
 JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers);
 JuiApplyStatus kit_type(JuiEngine *engine, const char *text);
 JuiApplyStatus kit_frame(JuiEngine *engine, uint64_t wall);
+JuiApplyStatus kit_tick(JuiEngine *engine, uint64_t time);
 JuiApplyStatus kit_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, uint64_t hash);
 JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type);
 JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length);

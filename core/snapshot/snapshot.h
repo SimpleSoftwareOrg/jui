@@ -27,6 +27,8 @@ typedef struct {
     uint32_t window_next;
     uint32_t rows;
     JuiSnapshotWindow windows[jui_window_cap];
+    JuiDrag drag;
+    uint64_t clock;
 } JuiSnapshotState;
 
 typedef struct {

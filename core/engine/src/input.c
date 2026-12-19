@@ -1,6 +1,6 @@
 #include "parts.h"
 
-static bool inside(JuiRect rect, SdkPoint point) {
+bool parts_inside(JuiRect rect, SdkPoint point) {
     uint32_t left = sdk_left(point);
     uint32_t top = sdk_top(point);
     return left >= sdk_left(rect.point) && top >= sdk_top(rect.point) && left - sdk_left(rect.point) < sdk_width(rect.size) &&
@@ -9,7 +9,7 @@ static bool inside(JuiRect rect, SdkPoint point) {
 
 static uint32_t target_at(const JuiFrame *frame, SdkPoint point) {
     for (uint32_t i = frame->target_count; i > 0; i--) {
-        if (inside(frame->targets[i - 1].rect, point)) {
+        if (parts_inside(frame->targets[i - 1].rect, point)) {
             return i - 1;
         }
     }
@@ -57,7 +57,16 @@ static void release(JuiEngine *engine, SdkPoint point) {
     engine->focus.pressed_row = jui_row_none;
     if (index != jui_row_none) {
         const JuiTarget *target = &engine->frame.targets[index];
-        uint32_t handled = parts_event(engine, target->node, sdk_event_release, inside(target->rect, point) ? 1 : 0);
+        uint32_t handled = parts_event(engine, target->node, sdk_event_release, parts_inside(target->rect, point) ? 1 : 0);
+        (void)handled;
+    }
+}
+
+void parts_cancel_press(JuiEngine *engine) {
+    uint32_t index = target_of(&engine->frame, engine->focus.pressed_row, engine->focus.item);
+    engine->focus.pressed_row = jui_row_none;
+    if (index != jui_row_none) {
+        uint32_t handled = parts_event(engine, engine->frame.targets[index].node, sdk_event_release, 0);
         (void)handled;
     }
 }
@@ -65,7 +74,7 @@ static void release(JuiEngine *engine, SdkPoint point) {
 static uint32_t deepest_at(const JuiFrame *frame, SdkPoint point) {
     for (uint32_t node = frame->nodes; node > 0; node--) {
         JuiRect rect = {frame->point[node - 1], frame->size[node - 1]};
-        if (inside(rect, point)) {
+        if (parts_inside(rect, point)) {
             return node - 1;
         }
     }
@@ -73,20 +82,26 @@ static uint32_t deepest_at(const JuiFrame *frame, SdkPoint point) {
 }
 
 static void scroll(JuiEngine *engine, SdkPoint point, uint32_t amount) {
-    uint32_t node = deepest_at(&engine->frame, point);
+    uint32_t node = scroll_wheel(engine, point, amount) ? jui_row_none : deepest_at(&engine->frame, point);
     while (node != jui_row_none && parts_event(engine, node, sdk_event_scroll, amount) == 0) {
         node = engine->frame.parent[node];
     }
 }
 
-void input_pointer(JuiEngine *engine, uint32_t phase, SdkPoint point, uint32_t amount) {
+void input_pointer(JuiEngine *engine, const PointerInput *pointer) {
     jui_frame_enter(engine);
-    if (phase == jui_pointer_down) {
-        press(engine, point);
-    } else if (phase == jui_pointer_up) {
-        release(engine, point);
-    } else if (phase == jui_pointer_scroll) {
-        scroll(engine, point, amount);
+    if (pointer->phase == jui_pointer_down) {
+        scroll_press(engine, pointer->point, pointer->time);
+        press(engine, pointer->point);
+    } else if (pointer->phase == jui_pointer_up) {
+        bool dragged = scroll_release(engine);
+        engine->focus.pressed_row = dragged ? jui_row_none : engine->focus.pressed_row;
+        release(engine, pointer->point);
+    } else if (pointer->phase == jui_pointer_scroll) {
+        scroll(engine, pointer->point, pointer->amount);
+    } else {
+        bool dragging = scroll_move(engine, pointer->point, pointer->time);
+        (void)dragging;
     }
 }
 
@@ -126,6 +141,7 @@ static void move_focus(JuiEngine *engine, bool backward) {
     }
     if (next != jui_row_none) {
         focus_on(engine, &frame->targets[next]);
+        scroll_reveal(engine, next);
     }
 }
 
@@ -136,10 +152,15 @@ void input_key(JuiEngine *engine, uint32_t key) {
         return;
     }
     uint32_t index = target_of(&engine->frame, engine->focus.row, engine->focus.item);
-    if (index != jui_row_none) {
-        uint32_t handled = parts_event(engine, engine->frame.targets[index].node, sdk_event_key, key);
-        (void)handled;
+    uint32_t handled = index != jui_row_none ? parts_event(engine, engine->frame.targets[index].node, sdk_event_key, key) : 0;
+    if (handled == 0) {
+        bool scrolled = scroll_key(engine, key);
+        (void)scrolled;
     }
+}
+
+uint32_t parts_focused_target(const JuiEngine *engine) {
+    return target_of(&engine->frame, engine->focus.row, engine->focus.item);
 }
 
 void input_text(JuiEngine *engine, uint32_t code_point) {
