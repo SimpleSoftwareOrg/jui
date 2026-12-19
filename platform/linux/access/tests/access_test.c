@@ -96,7 +96,7 @@ static void cut_updates_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, tree.refused, 1);
 }
 
-enum { raw_words = 12, raw_text_bytes = 40960 };
+enum { raw_words = 13, raw_text_bytes = 40960 };
 
 static _Alignas(4) uint8_t raw[raw_words * 4 + raw_text_bytes * 2];
 static char long_text[raw_text_bytes];
@@ -104,7 +104,7 @@ static char long_text[raw_text_bytes];
 static uint32_t raw_entry(uint32_t identity, const char *name, const char *value) {
     uint32_t name_length = (uint32_t)strlen(name);
     uint32_t value_length = (uint32_t)strlen(value);
-    uint32_t words[raw_words] = {1, identity, 0, identity, sdk_role_text, 0, 0, 0, 10, 10, name_length, value_length};
+    uint32_t words[raw_words] = {1, identity, 0, identity, sdk_role_text, 0, 0, 0, 10, 10, name_length, value_length, 0};
     memcpy(raw, words, sizeof words);
     memcpy(raw + sizeof words, name, name_length);
     memcpy(raw + sizeof words + name_length, value, value_length);

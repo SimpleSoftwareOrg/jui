@@ -23,7 +23,7 @@ import java.util.List;
 @SuppressWarnings("deprecation")
 final class JuiAccess extends AccessibilityNodeProvider {
     private static final int WORD = 4;
-    private static final int NODE_WORDS = 11;
+    private static final int NODE_WORDS = 12;
     private static final int DISABLED = 1;
     private static final int CHECKED = 2;
     private static final int SELECTED = 32;
@@ -110,6 +110,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         int text = at + NODE_WORDS * WORD;
         int nameLength = Math.max(0, Math.min(words.getInt(at + 9 * WORD), update.length - text));
         int valueLength = Math.max(0, Math.min(words.getInt(at + 10 * WORD), update.length - text - nameLength));
+        int describedLength = Math.max(0, Math.min(words.getInt(at + 11 * WORD), update.length - text - nameLength - valueLength));
         if ((flags & REMOVED) != 0) {
             nodes.remove(id);
         } else {
@@ -126,7 +127,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
             node.name = name;
             node.value = value;
         }
-        return text + ((nameLength + valueLength + WORD - 1) & -WORD);
+        return text + ((nameLength + valueLength + describedLength + WORD - 1) & -WORD);
     }
 
     private void speak(Node node, boolean changed) {

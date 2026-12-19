@@ -120,7 +120,32 @@ static void same_row_in_other_contexts_gets_other_ids(ctest_t *test) {
     CHECK(test, first != second);
 }
 
+static void describe(uint32_t node, const char *text) {
+    JuiFrame *frame = &engine.frame;
+    uint32_t length = (uint32_t)strlen(text);
+    memcpy(frame->text + frame->text_used, text, length);
+    frame->descriptions[frame->description_count++] = (JuiDescription){node, frame->text_used, length};
+    frame->text_used += length;
+}
+
+static void a_description_follows_name_and_value(ctest_t *test) {
+    screen("Pay");
+    describe(1, "Closes the order");
+    jui_a11y_reset(&mirror);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    uint32_t button = 1 + jui_a11y_node_words;
+    CHECK_EQ_U64(test, word_at(button + 9), 3);
+    CHECK_EQ_U64(test, word_at(button + 11), 16);
+    CHECK(test, memcmp(mirror.bytes + (button + jui_a11y_node_words) * 4, "PayCloses the order", 19) == 0);
+    CHECK_EQ_U64(test, word_at(button + jui_a11y_node_words + 5 + 11), 0);
+    engine.frame.descriptions[0].length = 6;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(0), 1);
+    CHECK_EQ_U64(test, word_at(1 + 11), 6);
+}
+
 CTEST_SUITE("a11y",
+            { "a_description_follows_name_and_value", a_description_follows_name_and_value },
             { "same_row_in_other_contexts_gets_other_ids", same_row_in_other_contexts_gets_other_ids },
             { "first_update_sends_every_node", first_update_sends_every_node },
             { "unchanged_nodes_are_not_sent", unchanged_nodes_are_not_sent },

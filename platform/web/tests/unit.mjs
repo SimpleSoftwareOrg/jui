@@ -64,11 +64,13 @@ function encodeNodes(nodes) {
   const parts = nodes.map((node) => {
     const name = text.encode(node.name);
     const value = text.encode(node.value || '');
-    const bytes = new Uint8Array(11 * 4 + Math.ceil((name.length + value.length) / 4) * 4);
+    const description = text.encode(node.description || '');
+    const bytes = new Uint8Array(12 * 4 + Math.ceil((name.length + value.length + description.length) / 4) * 4);
     const view = new DataView(bytes.buffer);
-    [node.id, node.parent, node.order, node.role, node.flags, ...node.rect, name.length, value.length].forEach((word, index) => view.setInt32(index * 4, word, true));
-    bytes.set(name, 44);
-    bytes.set(value, 44 + name.length);
+    [node.id, node.parent, node.order, node.role, node.flags, ...node.rect, name.length, value.length, description.length].forEach((word, index) => view.setInt32(index * 4, word, true));
+    bytes.set(name, 48);
+    bytes.set(value, 48 + name.length);
+    bytes.set(description, 48 + name.length + value.length);
     return bytes;
   });
   const out = new Uint8Array(4 + parts.reduce((sum, part) => sum + part.length, 0));
@@ -79,9 +81,11 @@ function encodeNodes(nodes) {
 
 const decoded = decodeUpdate(encodeNodes([
   { id: 1, parent: 0, order: 0, role: 3, flags: 0, rect: [0, 0, 100, 50], name: 'Demo' },
-  { id: 2, parent: 1, order: 1, role: 6, flags: flag.focusable | flag.required, rect: [5, -6, 7, 8], name: 'Mail', value: 'a@b.c' },
+  { id: 2, parent: 1, order: 1, role: 6, flags: flag.focusable | flag.required, rect: [5, -6, 7, 8], name: 'Mail', value: 'a@b.c', description: 'For the receipt' },
+  { id: 3, parent: 1, order: 2, role: 2, flags: 0, rect: [0, 0, 1, 1], name: 'Pay' },
 ]));
-assert.equal(decoded.length, 2);
+assert.equal(decoded.length, 3);
+assert.deepEqual([decoded[1].description, decoded[2].name, decoded[2].description], ['For the receipt', 'Pay', '']);
 assert.deepEqual([decoded[0].id, decoded[0].role, decoded[0].name, decoded[0].value], [1, 3, 'Demo', '']);
 assert.deepEqual([decoded[1].parent, decoded[1].flags, decoded[1].rect, decoded[1].name, decoded[1].value], [1, flag.focusable | flag.required, [5, -6, 7, 8], 'Mail', 'a@b.c']);
 assert.equal(flag.current, 262144);

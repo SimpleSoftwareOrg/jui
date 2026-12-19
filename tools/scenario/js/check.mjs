@@ -15,6 +15,7 @@ export function parseResult(text) {
     else if (word === 'data') result.data[rest[0]] = { kind: rest[1], value: rest[2] };
     else if (word === 'draw') result.draws.push(rest.join(' '));
     else if (word === 'caret') result.caret = rest[0] === 'none' ? null : rest.map(Number);
+    else if (word === 'edit') result.edit = rest[0] === 'none' ? null : { selection: rest.slice(0, 2).map(Number), compose: rest.slice(2).map(Number) };
   }
   return result;
 }
@@ -77,6 +78,9 @@ export class Checker {
     if (expect.digest !== undefined && expect.digest !== result.digest) this.fail(check, `digest: expected ${expect.digest}, got ${result.digest}`);
     if (expect.caret !== undefined && !matches(expect.caret, result.caret)) {
       this.fail(check, `caret: expected ${JSON.stringify(expect.caret)}, got ${JSON.stringify(result.caret)}`);
+    }
+    if (expect.edit !== undefined && !matches(expect.edit, result.edit)) {
+      this.fail(check, `edit: expected ${JSON.stringify(expect.edit)}, got ${JSON.stringify(result.edit)}`);
     }
     if (expect.golden !== undefined) this.checkGolden(check, result);
   }
