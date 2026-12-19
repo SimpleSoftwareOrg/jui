@@ -12,7 +12,7 @@ c_library(
 c_test(
     name = "paint_test",
     srcs = ["tests/paint_test.c"],
-    deps = [":paint", "//core/host:text"],
+    deps = [":paint", "//core/host:host", "//core/host:text", "//theme:theme"],
 )
 
 c_test(

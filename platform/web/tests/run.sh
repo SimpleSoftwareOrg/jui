@@ -65,7 +65,7 @@ node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cach
 node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-profile-resize" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 live=()
-for name in button card checkbox choicepicker datetime icon image keyboard_reach layout list modal nested_focus preferences slider tabs \
+for name in button card checkbox choicepicker datetime icon image keyboard_reach layout list modal nested_focus preferences scrollbar slider tabs \
   text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline theme_family ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done

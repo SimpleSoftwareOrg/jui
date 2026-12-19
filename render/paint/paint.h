@@ -40,6 +40,7 @@ struct paint_scroll {
     uint32_t offset;
     uint32_t axis;
     uint32_t variants;
+    uint32_t shown;
 };
 
 struct render_colour paint_colour(uint32_t token);

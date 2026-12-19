@@ -52,7 +52,14 @@ enum {
     jui_selection_keys = 256,
     jui_shortcut_cap = 32,
     jui_shortcut_primary = 256,
-    jui_clip_layer = 1073741824
+    jui_clip_layer = 1073741824,
+    jui_scroll_bar_inset = 2,
+    jui_scroll_bar_least = 24,
+    jui_scroll_bar_opaque = 255,
+    jui_scroll_bar_hold_us = 250000,
+    jui_scroll_bar_appear_us = 100000,
+    jui_scroll_bar_still_us = 500000,
+    jui_scroll_bar_fade_us = 300000
 };
 
 typedef enum {
@@ -133,6 +140,14 @@ typedef struct {
     int32_t across;
     int32_t down;
 } JuiShift;
+
+typedef struct {
+    uint32_t track_start;
+    uint32_t track;
+    uint32_t start;
+    uint32_t length;
+    uint32_t edge;
+} JuiThumb;
 
 typedef struct {
     uint32_t node;
@@ -304,6 +319,15 @@ typedef struct {
     uint32_t spring_age;
     int64_t spring_place;
     int64_t spring_speed;
+    bool thumb;
+    uint32_t grab;
+    uint32_t bar_row;
+    bool bar_hold;
+    uint64_t bar_hold_at;
+    bool bar_seen;
+    uint32_t moved_row;
+    uint64_t moved_at;
+    uint64_t shown_at;
 } JuiDrag;
 
 typedef struct {
@@ -425,6 +449,7 @@ const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
 JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node);
 int32_t jui_signed_part(int64_t value);
 uint32_t jui_unsigned_part(int64_t value);
+uint32_t jui_unsigned_of(uint64_t value);
 bool jui_frame_content_point(const JuiFrame *frame, uint32_t node, SdkPoint point, SdkPoint *inner);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);
@@ -435,6 +460,9 @@ bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 uint32_t jui_scroll_limit(const JuiScroll *scroll);
+bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb);
+uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll);
+bool jui_scroll_bar_fading(const JuiEngine *engine);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node);

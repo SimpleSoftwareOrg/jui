@@ -295,6 +295,7 @@ function states() {
   T["stateOpacityPressed"] = alpha(T["colorStatePressed"]); T["stateOpacityDragged"] = alpha(T["colorStatePressed"])
   T["stateOpacityDisabledContent"] = alpha(T["colorTextDisabled"]); T["stateOpacityDisabledContainer"] = alpha(T["colorBgContainerDisabled"])
   T["controlHitSize"] = T["controlHeight"] < 24 ? 24 : T["controlHeight"]
+  T["scrollbarSize"] = 6; T["scrollbarHoverSize"] = 10
 }
 
 function contrastratio(first, second,    bright, dim) {
@@ -338,6 +339,7 @@ function charts(    names, count, i, ratio) {
   T["chartDivergingLow"] = T["chartCategory4"]
   T["chartDivergingMiddle"] = mix(T["colorBgContainer"], T["colorTextBase"], 8)
   T["chartDivergingHigh"] = T["chartCategory1"]
+  T["scrollbarTrack"] = setalpha(T["colorTextBase"], 0)
 }
 
 function shadows() {

@@ -35,14 +35,19 @@ static void background(JuiDrawing *drawing, const struct render_surface *surface
 }
 
 static uint32_t bar_variants(const JuiEngine *engine, const JuiScroll *scroll) {
-    bool held = engine->drag.dragging && engine->drag.row == engine->frame.row[scroll->node];
-    return held ? sdk_variant_pressed : 0;
+    const JuiDrag *drag = &engine->drag;
+    uint32_t row = engine->frame.row[scroll->node];
+    bool grabbed = drag->thumb && drag->row == row;
+    bool held = grabbed || (drag->dragging && drag->row == row);
+    bool hovered = grabbed || drag->bar_row == row;
+    return (held ? sdk_variant_pressed : 0) | (hovered ? sdk_variant_hover : 0);
 }
 
 static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
     for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
         const JuiScroll *scroll = &engine->frame.scrolls[i];
-        struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll)};
+        struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
+                                   jui_scroll_bar_shown(engine, scroll)};
         bool drawn = paint_scrollbar(target, &bar);
         (void)drawn;
     }

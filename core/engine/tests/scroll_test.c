@@ -36,6 +36,10 @@ static const JuiScroll *only_scroll(void) {
     return engine.frame.scroll_count == 1 ? &engine.frame.scrolls[0] : 0;
 }
 
+static bool in_motion(void) {
+    return engine.drag.gliding || engine.drag.springing;
+}
+
 static uint32_t offset_now(void) {
     jui_engine_frame(&engine);
     const JuiScroll *scroll = only_scroll();
@@ -93,7 +97,7 @@ static void drag_follows_the_pointer_after_the_slop(ctest_t *test) {
     kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 60, start_time + 3 * move_time});
     CHECK_EQ_U64(test, offset_now(), 90);
     kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 60, start_time + 4 * move_time});
-    CHECK(test, jui_engine_animating(&engine));
+    CHECK(test, in_motion());
     CHECK_EQ_U64(test, offset_now(), 90);
 }
 
@@ -108,10 +112,10 @@ static void inertia_glides_and_stops(ctest_t *test) {
     kit_tick(&engine, start_time + 5 * move_time);
     uint32_t glided = offset_now();
     CHECK(test, glided > released);
-    for (uint32_t i = 0; i < 100 && jui_engine_animating(&engine); i++) {
+    for (uint32_t i = 0; i < 100 && in_motion(); i++) {
         kit_tick(&engine, start_time + (6 + 4 * i) * move_time);
     }
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK(test, !in_motion());
     CHECK(test, offset_now() > glided);
 }
 
@@ -150,7 +154,7 @@ static void ios_fling_slows_down_and_stops(ctest_t *test) {
     uint32_t second = run_for(4) - after;
     CHECK(test, first > second && second > 0);
     run_for(400);
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK(test, !in_motion());
 }
 
 static uint32_t glide_speed_after(uint32_t flicks) {
@@ -169,7 +173,7 @@ static void a_fling_glides_like_ios(ctest_t *test) {
     CHECK_EQ_U64(test, engine.drag.speed, 2000000);
     uint32_t released = offset_now();
     uint32_t ticks = 0;
-    while (jui_engine_animating(&engine) && ticks < 1000) {
+    while (in_motion() && ticks < 1000) {
         run_for(1);
         ticks++;
     }
@@ -211,11 +215,11 @@ static void pull_past_the_top_is_bounded_and_springs_back(ctest_t *test) {
     kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + 2 * move_time});
     kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + 2 * move_time});
     clock_now += 2 * move_time;
-    CHECK(test, jui_engine_animating(&engine));
+    CHECK(test, in_motion());
     run_for(4);
     CHECK(test, engine.drag.over > pulled && engine.drag.over <= 0);
     run_for(200);
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK(test, !in_motion());
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     CHECK_EQ_U64(test, offset_now(), 0);
 }
@@ -234,7 +238,7 @@ static void a_fling_into_the_end_bounces(ctest_t *test) {
         most = engine.drag.over > most ? engine.drag.over : most;
     }
     CHECK(test, most > 0 && most <= 60);
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK(test, !in_motion());
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     CHECK_EQ_U64(test, offset_now(), limit);
 }
@@ -246,10 +250,10 @@ static void reduced_motion_never_overscrolls(ctest_t *test) {
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + move_time});
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK(test, !in_motion());
     flick(150, 100);
     uint32_t released = offset_now();
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK(test, !in_motion());
     CHECK_EQ_U64(test, run_for(10), released);
 }
 
@@ -275,7 +279,7 @@ static void desktop_drag_follows_but_never_flings(ctest_t *test) {
     flick(150, 100);
     uint32_t released = offset_now();
     CHECK_EQ_U64(test, released, 50);
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK(test, !in_motion());
     CHECK_EQ_U64(test, run_for(10), released);
 }
 
@@ -287,14 +291,14 @@ static void desktop_has_no_rubber_band(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     CHECK_EQ_U64(test, offset_now(), 0);
     kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + move_time});
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK(test, !in_motion());
 }
 
 static void desktop_wheel_moves_at_once(ctest_t *test) {
     desktop_screen();
     kit_scroll(&engine, 50, 50, 120);
     CHECK_EQ_U64(test, offset_now(), 120);
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK(test, !in_motion());
     kit_scroll(&engine, 50, 50, -500);
     CHECK_EQ_U64(test, offset_now(), 0);
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);

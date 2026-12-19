@@ -40,7 +40,7 @@
 {"frame": 1766000002120, "time": 3120000}
 {"frame": 1766000002170, "time": 3170000}
 {"frame": 1766000002200, "time": 3200000}
-{"expect": {"golden": "top"}}
+{"expect": {"golden": "rested"}}
 {"pointer": ["down", 100, 140], "time": 3000000}
 {"pointer": ["move", 100, 120], "time": 3008000}
 {"pointer": ["move", 100, 100], "time": 3016000}

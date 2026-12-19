@@ -11,6 +11,7 @@ c_library(
         "src/reach.c",
         "src/states.c",
         "src/targets.c",
+        "src/thumb.c",
     ],
     headers = ["invariants.h"],
     exported_deps = ["//core/engine:engine"],
