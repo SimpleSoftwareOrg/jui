@@ -53,7 +53,7 @@ void sdk_clip(SdkNode node, SdkPoint point, SdkSize size) {
     frame->clips[frame->clip_count].point = point;
     frame->clips[frame->clip_count].size = size;
     frame->clip_count++;
-    frame->inner[node] = frame->clip_count;
+    frame->inner[node] = frame->clip_count | (frame->clip[node] & jui_clip_layer);
 }
 
 static Stack stack_of(uint32_t layout) {

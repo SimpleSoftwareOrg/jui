@@ -52,6 +52,20 @@ void list_set_paint(struct render_instance *instance, const struct render_list *
     list_set_colour(instance->edge, paint->toward);
 }
 
+static int32_t unpacked(uint32_t value, const struct render_packing *packing) {
+    int32_t whole = (int32_t)(value & render_packed_mask);
+    return packing->divisor > 0 ? whole * packing->multiplier / packing->divisor : 0;
+}
+
+struct render_point render_path_point(const struct render_path *path, uint32_t index) {
+    if (path->packed == NULL) {
+        return path->points[index];
+    }
+    uint32_t value = path->packed[index];
+    struct render_point point = {unpacked(value >> render_packed_shift, &path->packing), unpacked(value, &path->packing)};
+    return point;
+}
+
 struct render_paint render_paint_solid(struct render_colour colour) {
     struct render_paint paint = {colour, colour, {0, 0}, {0, 0}};
     return paint;

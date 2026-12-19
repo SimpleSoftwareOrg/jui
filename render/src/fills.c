@@ -83,8 +83,8 @@ static void add_crossing(struct fill_strip *strip, struct list_vector first, str
 static void collect_crossings(struct fill_strip *strip, const struct render_list *list, const struct render_path *path) {
     strip->count = 0;
     for (uint32_t index = 0; index < path->count; index++) {
-        struct list_vector first = list_point(list, path->points[index]);
-        struct list_vector second = list_point(list, path->points[(index + 1) % path->count]);
+        struct list_vector first = list_point(list, render_path_point(path, index));
+        struct list_vector second = list_point(list, render_path_point(path, (index + 1) % path->count));
         if (first.across > second.across) {
             struct list_vector swap = first;
             first = second;
@@ -107,7 +107,7 @@ static bool emit_strip(struct render_list *list, const struct fill_strip *strip,
 }
 
 static struct list_vector corner_of(const struct fill_job *job, uint32_t index) {
-    return list_point(job->list, job->path->points[index % job->path->count]);
+    return list_point(job->list, render_path_point(job->path, index % job->path->count));
 }
 
 static bool crossing_column(const struct fill_job *job, uint32_t first, uint32_t second, float *column) {
@@ -150,9 +150,9 @@ static bool next_column(const struct fill_job *job, float after, float *column) 
 }
 
 static float first_column(const struct fill_job *job) {
-    float column = list_point(job->list, job->path->points[0]).across;
+    float column = list_point(job->list, render_path_point(job->path, 0)).across;
     for (uint32_t index = 1; index < job->path->count; index++) {
-        column = lower(column, list_point(job->list, job->path->points[index]).across);
+        column = lower(column, list_point(job->list, render_path_point(job->path, index)).across);
     }
     return column;
 }
@@ -209,8 +209,8 @@ bool render_list_area(struct render_list *list, const struct render_path *path, 
     const struct area_job job = {list, paint, list_pixels(baseline + list->shift_top)};
     bool done = true;
     for (uint32_t index = 0; index + 1 < path->count && done; index++) {
-        struct list_vector first = list_point(list, path->points[index]);
-        struct list_vector second = list_point(list, path->points[index + 1]);
+        struct list_vector first = list_point(list, render_path_point(path, index));
+        struct list_vector second = list_point(list, render_path_point(path, index + 1));
         uint32_t sides = (index == 0 ? render_code_left_side : 0u) | (index + halves == path->count ? render_code_right_side : 0u);
         done = second.across > first.across ? area_span(&job, first, second, sides) : true;
     }

@@ -9,7 +9,10 @@ struct render_colour paint_colour(uint32_t token) {
     if (token >= sdk_token_count) {
         return (struct render_colour){0, 0, 0, 0};
     }
-    uint32_t value = jui_host_token(token);
+    return paint_rgba(jui_host_token(token));
+}
+
+struct render_colour paint_rgba(uint32_t value) {
     uint8_t bytes[word_bytes];
     memcpy(bytes, &value, sizeof bytes);
     return (struct render_colour){bytes[red_byte], bytes[green_byte], bytes[blue_byte], bytes[alpha_byte]};

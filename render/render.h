@@ -26,6 +26,8 @@ enum render_kind {
     render_kind_arc = 6
 };
 
+enum render_packed { render_packed_shift = 16, render_packed_mask = 65535 };
+
 enum render_cap { render_cap_butt = 0, render_cap_round = 1, render_cap_square = 2 };
 
 enum render_join { render_join_miter = 0, render_join_round = 1, render_join_bevel = 2 };
@@ -116,10 +118,17 @@ struct render_point {
     int32_t top;
 };
 
+struct render_packing {
+    int32_t multiplier;
+    int32_t divisor;
+};
+
 struct render_path {
     const struct render_point *points;
     uint32_t count;
     bool closed;
+    const uint32_t *packed;
+    struct render_packing packing;
 };
 
 struct render_stroke_style {
@@ -214,6 +223,7 @@ bool render_list_push_clip(struct render_list *list, const struct render_area *a
 bool render_list_push_layer(struct render_list *list);
 void render_list_pop_clip(struct render_list *list);
 struct render_paint render_paint_solid(struct render_colour colour);
+struct render_point render_path_point(const struct render_path *path, uint32_t index);
 uint64_t render_digest(uint64_t digest, const uint8_t *bytes, size_t count);
 uint64_t render_list_digest(const struct render_list *list);
 

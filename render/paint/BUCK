@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "paint",
-    srcs = ["src/boxes.c", "src/looks.c", "src/paint.c", "src/scroll.c", "src/words.c"],
+    srcs = ["src/boxes.c", "src/looks.c", "src/paint.c", "src/scroll.c", "src/shapes.c", "src/words.c"],
     headers = ["paint.h", "src/internal.h"],
     exported_deps = ["//core/frame:frame", "//render:render", "//text/layout:layout"],
     deps = ["//icons:icons", "//core/host:host"],
@@ -12,5 +12,11 @@ c_library(
 c_test(
     name = "paint_test",
     srcs = ["tests/paint_test.c"],
+    deps = [":paint", "//core/host:text"],
+)
+
+c_test(
+    name = "shapes_test",
+    srcs = ["tests/shapes_test.c"],
     deps = [":paint", "//core/host:text"],
 )

@@ -143,6 +143,13 @@ static uint64_t mix_draw(uint64_t hash, const JuiDraw *draw) {
     return mix(hash, draw->clip);
 }
 
+static uint64_t mix_points(uint64_t hash, const JuiFrame *frame) {
+    for (uint32_t i = 0; i < frame->point_count && i < jui_point_cap; i++) {
+        hash = mix(hash, frame->points[i]);
+    }
+    return hash;
+}
+
 uint64_t jui_frame_digest(const JuiFrame *frame) {
     uint64_t hash = digest_basis;
     for (uint32_t i = 0; i < frame->draw_count; i++) {
@@ -154,6 +161,7 @@ uint64_t jui_frame_digest(const JuiFrame *frame) {
     for (uint32_t i = 0; i < frame->target_count; i++) {
         hash = mix(mix(hash, frame->targets[i].rect.point), frame->targets[i].rect.size);
     }
+    hash = mix_points(hash, frame);
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         hash = mix(mix(mix(hash, frame->a11y[i].role), frame->a11y[i].flags), frame->a11y[i].text_length);
     }

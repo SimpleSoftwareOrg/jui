@@ -26,7 +26,7 @@ static struct list_vector difference(struct list_vector first, struct list_vecto
 }
 
 static struct list_vector point_of(const struct stroke_walk *walk, uint32_t index) {
-    return list_point(walk->list, walk->path->points[index % walk->path->count]);
+    return list_point(walk->list, render_path_point(walk->path, index % walk->path->count));
 }
 
 static struct list_vector direction_of(const struct stroke_walk *walk, uint32_t segment) {
@@ -83,8 +83,9 @@ static void fill_segment(struct render_instance *instance, const struct stroke_w
 }
 
 static struct render_instance *segment_instance(struct stroke_walk *walk, uint32_t segment, uint32_t code) {
-    const struct render_point *points = walk->path->points;
-    struct render_area bounds = list_bounds(points[segment], points[(segment + 1) % walk->path->count], reach_of(walk->style, code));
+    struct render_point start = render_path_point(walk->path, segment);
+    struct render_point end = render_path_point(walk->path, (segment + 1) % walk->path->count);
+    struct render_area bounds = list_bounds(start, end, reach_of(walk->style, code));
     return list_next(walk->list, &bounds);
 }
 

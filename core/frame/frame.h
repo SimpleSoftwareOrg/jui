@@ -38,7 +38,9 @@ enum {
     jui_description_cap = 32,
     jui_long_press_us = 500000,
     jui_us_per_ms = 1000,
-    jui_bits_per_byte = 8
+    jui_bits_per_byte = 8,
+    jui_point_cap = 1024,
+    jui_clip_layer = 1073741824
 };
 
 typedef enum {
@@ -64,6 +66,10 @@ typedef enum {
     jui_draw_rect = 1,
     jui_draw_text = 2,
     jui_draw_icon = 3,
+    jui_draw_stroke = 4,
+    jui_draw_fill = 5,
+    jui_draw_area = 6,
+    jui_draw_arc = 7,
     jui_draw_image = 8,
     jui_draw_scrim = 9
 } JuiDrawKind;
@@ -168,6 +174,8 @@ typedef struct {
     uint32_t description_count;
     uint32_t refused;
     uint64_t digest;
+    SdkPoint points[jui_point_cap];
+    uint32_t point_count;
 } JuiFrame;
 
 typedef struct {

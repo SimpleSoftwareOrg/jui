@@ -144,7 +144,7 @@ static struct render_point spot(int32_t left, int32_t top) {
 }
 
 static bool stroked(struct render_list *list, const struct render_point *points, uint32_t count, const struct render_stroke_style *style) {
-    struct render_path path = {points, count, false};
+    struct render_path path = {points, count, false, NULL, {0, 0}};
     return render_list_stroke(list, &path, style);
 }
 
@@ -158,25 +158,29 @@ static bool open_strokes(struct render_list *list) {
     return stroked(list, zigzag, 4, &miter) && stroked(list, bend, 4, &round) && stroked(list, flat, 3, &bevel);
 }
 
+static bool closed_stroke(struct render_list *list) {
+    const struct render_point triangle[] = {spot(124, 92), spot(150, 112), spot(110, 112)};
+    struct render_stroke_style closed = {pixels(2), 0, 0, 0, render_cap_butt, render_join_miter, {250, 140, 22, 255}};
+    struct render_path loop = {triangle, 3, true, NULL, {0, 0}};
+    return render_list_stroke(list, &loop, &closed);
+}
+
 static bool strokes(struct render_list *list) {
     const struct render_point dashed[] = {spot(112, 72), spot(188, 72), spot(188, 110)};
     const struct render_point dotted[] = {spot(112, 88), spot(176, 104)};
     const struct render_point hairline[] = {spot(8, 116), spot(104, 108)};
-    const struct render_point triangle[] = {spot(124, 92), spot(150, 112), spot(110, 112)};
     struct render_stroke_style dashes = {pixels(3), pixels(8), pixels(4), 0, render_cap_butt, render_join_miter, text};
     struct render_stroke_style dots = {pixels(4), 1, pixels(6), pixels(2), render_cap_round, render_join_round, primary};
     struct render_stroke_style thin = {pixels(1), 0, 0, 0, render_cap_butt, render_join_miter, text};
-    struct render_stroke_style closed = {pixels(2), 0, 0, 0, render_cap_butt, render_join_miter, {250, 140, 22, 255}};
-    struct render_path loop = {triangle, 3, true};
     bool done = background(list) && open_strokes(list) && stroked(list, dashed, 3, &dashes) && stroked(list, dotted, 2, &dots);
-    return done && stroked(list, hairline, 2, &thin) && render_list_stroke(list, &loop, &closed);
+    return done && stroked(list, hairline, 2, &thin) && closed_stroke(list);
 }
 
 static bool shapes_filled(struct render_list *list) {
     const struct render_point star[] = {spot(40, 8), spot(52, 48), spot(16, 22), spot(64, 22), spot(28, 48)};
     const struct render_point arrow[] = {spot(80, 20), spot(112, 20), spot(112, 8), spot(136, 30), spot(112, 52), spot(112, 40), spot(80, 40)};
-    struct render_path star_path = {star, 5, true};
-    struct render_path arrow_path = {arrow, 7, true};
+    struct render_path star_path = {star, 5, true, NULL, {0, 0}};
+    struct render_path arrow_path = {arrow, 7, true, NULL, {0, 0}};
     struct render_paint solid = render_paint_solid(primary);
     struct render_paint sweep = {primary, {255, 77, 79, 255}, spot(80, 0), spot(136, 0)};
     uint32_t sides = render_code_left_side | render_code_right_side;
@@ -186,7 +190,7 @@ static bool shapes_filled(struct render_list *list) {
 
 static bool fills(struct render_list *list) {
     const struct render_point series[] = {spot(8, 100), spot(36, 76), spot(64, 88), spot(92, 64), spot(120, 104), spot(148, 112), spot(176, 70), spot(192, 80)};
-    struct render_path line = {series, 8, false};
+    struct render_path line = {series, 8, false, NULL, {0, 0}};
     struct render_paint fade = {{22, 119, 255, 200}, {22, 119, 255, 0}, spot(0, 64), spot(0, 116)};
     struct render_stroke_style edge = {pixels(2), 0, 0, 0, render_cap_round, render_join_round, primary};
     bool done = background(list) && shapes_filled(list) && render_list_area(list, &line, pixels(96), &fade);

@@ -255,3 +255,36 @@ fn	SdkNode	sdk_parent	SdkNode node
 fn	uint32_t	sdk_now_ms	void
 fn	void	sdk_wake_after	SdkNode node, uint32_t delay
 fn	void	sdk_a11y_description	SdkNode node, uint32_t slot
+enum	sdk_path	unit	4
+enum	sdk_path	none	65535
+enum	sdk_pen	width_mask	255
+enum	sdk_pen	cap_shift	8
+enum	sdk_pen	join_shift	10
+enum	sdk_pen	style_mask	3
+enum	sdk_pen	closed	4096
+enum	sdk_pen	dash_shift	16
+enum	sdk_pen	gap_shift	24
+enum	sdk_pen	length_mask	255
+enum	sdk_cap	butt	0
+enum	sdk_cap	round	1
+enum	sdk_cap	square	2
+enum	sdk_join	miter	0
+enum	sdk_join	round	1
+enum	sdk_join	bevel	2
+enum	sdk_area	fade_shift	16
+enum	sdk_turn	whole	4096
+fn	uint32_t	sdk_path_point	SdkPoint point
+fn	void	sdk_stroke	uint32_t first, uint32_t count, uint32_t colour, uint32_t pen
+fn	void	sdk_fill	uint32_t first, uint32_t count, uint32_t colour
+fn	void	sdk_area	uint32_t first, uint32_t count, uint32_t baseline, uint32_t colour
+fn	void	sdk_arc	SdkPoint centre, uint32_t radii, uint32_t turns, uint32_t colour
+fn	void	sdk_layer	SdkNode node
+fn	uint32_t	sdk_list_count	SdkNode node, uint32_t slot
+fn	int32_t	sdk_list_value	SdkNode node, uint32_t slot, uint32_t index
+enum	sdk_format	decimals_mask	15
+enum	sdk_format	compact	16
+enum	sdk_format	percent	32
+fn	SdkSize	sdk_value_size	int32_t value, uint32_t format, uint32_t style
+fn	void	sdk_value_draw	int32_t value, uint32_t format, SdkPoint point, uint32_t style
+fn	SdkSize	sdk_item_size	SdkNode node, uint32_t item, uint32_t style
+fn	void	sdk_item_draw	SdkNode node, uint32_t item, SdkPoint point, uint32_t style

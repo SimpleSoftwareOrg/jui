@@ -39,6 +39,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_kind(node)` | the component's index in its package's `components` |
 | data | `sdk_number(node, slot)` | the slot's value as an integer: numbers rounded half away from zero, booleans 0 or 1, enumerations their index plus one (0: absent, the default) |
 | | `sdk_data_count(node)`, `sdk_data_value(node, index)` | the length and integer items of the list bound to the node (charts, Lists) |
+| | `sdk_list_count(node, slot)`, `sdk_list_value(node, slot, index)` | the length and integer items (rounded as `sdk_number` rounds) of the list in a slot: a literal list or a binding to a data-model array, so one component reads several series (charts) |
 | | `sdk_write_number(node, slot, value)`, `sdk_write_flag(node, slot, value)` | write a number or a boolean back through the slot's binding (CheckBox) |
 | | `sdk_number_scaled(node, slot, scale)`, `sdk_write_scaled(node, slot, value, scale)` | fixed point: the value times `scale`, rounded half away from zero, and the write of `value / scale` (a Slider over 0..1 with `scale` 1000) |
 | | `sdk_text_hash(node, slot)` | FNV-1a hash of the slot's text, to compare texts without copying them (NavHost route, NavItem selected) |
@@ -58,6 +59,8 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_text_draw(node, slot, point, style)` | draw it; `style \| sdk_text_masked` draws a bullet per code point (obscured fields), and the offset and index calls measure the bullets |
 | | `sdk_ink(node, style)` | body text in the subtree of `node` is drawn in `style` (a primary Button inks its label inverse) |
 | | `sdk_text_length(node, slot)`, `sdk_text_offset(node, slot, style, index)`, `sdk_text_index(node, slot, style, offset)` | code points, caret x of an index, index at an x |
+| | `sdk_value_size(value, format, style)`, `sdk_value_draw(value, format, point, style)` | an integer as text (axis ticks, KPI values): `format` holds the decimals (`sdk_format_decimals_mask`: 1234 with 2 is "12.34"), `sdk_format_compact` ("12.3k", "4.5M") and `sdk_format_percent`; locale-neutral digits for now |
+| | `sdk_item_size(node, item, style)`, `sdk_item_draw(node, item, point, style)` | one item of a slot's list as text (category labels); `item` = `sdk_point(slot, index)` |
 | | `sdk_text_edit(node, slot, edit, argument)` | edit the bound text (`sdk_edit_*`: insert a code point, erase, move caret, select); the core writes the data model |
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
 | | `sdk_icon(point, size, icon, style)` | an icon by id, coloured as the text style |
@@ -65,6 +68,12 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_clip(node, point, size)` | clip the draws of the node's descendants to this rectangle (intersected with the clips above it) |
 | | `sdk_hide(child)` | leave the child's subtree out of this frame: not constrained, measured (size 0), painted, hit or announced. Call it in `constrain` (or `paint`, which skips the paint only); NavHost pages, a closed Drawer, Tabs, Modal |
 | | `sdk_scroll(node, point, size, axis)` | clip like `sdk_clip` and make the node a scroll container along `axis`: the engine measures the content (template rows × the row extent, or the listed children), clamps the offset kept in the node's state, routes wheel, drag with inertia, paging keys and focus reveal to it, and the draw path paints its scrollbar. A Basic List that does not call it is registered by the engine after its paint until the package switches |
+| shapes | `sdk_path_point(point)` | append a point to the frame's point pool and return its index (`sdk_path_none` when the pool is full); path points are in quarter pixels (`sdk_path_unit`), packed as `sdk_point`. A path is a run `first, count` of points added in this frame |
+| | `sdk_stroke(first, count, colour, pen)` | an anti-aliased polyline in `colour` (0xRRGGBBAA). `pen`: width in quarter pixels (`sdk_pen_width_mask`), cap (`sdk_cap_*` at `sdk_pen_cap_shift`), join (`sdk_join_*` at `sdk_pen_join_shift`), `sdk_pen_closed`, and dash and gap lengths in pixels at `sdk_pen_dash_shift` and `sdk_pen_gap_shift` (0: solid) |
+| | `sdk_fill(first, count, colour)` | a closed polygon, even-odd, up to 32 points |
+| | `sdk_area(first, count, baseline, colour)` | the area between a left-to-right line and the horizontal `baseline` (quarter pixels), in `colour` at the line's top fading to the alpha at `sdk_area_fade_shift` at the baseline (the colour's own alpha there: solid) |
+| | `sdk_arc(centre, radii, turns, colour)` | a sector or ring: `centre` in quarter pixels; `radii` = `sdk_point(outer, inner)` in quarter pixels (inner 0: a sector); `turns` = `sdk_point(start, sweep)` in `sdk_turn_whole` (4,096) per turn, clockwise from 3 o'clock; a sweep of a whole turn is a disc or ring |
+| | `sdk_layer(node)` | the rest of the node's paint and all of its subtree go on the overlay layer: drawn after every other draw of the frame and unclipped (tooltips, popovers) |
 | theme | `sdk_token(token)` | a theme token (`sdk_token_*`): sizes in pixels, colours as 0xRRGGBBAA |
 | focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
