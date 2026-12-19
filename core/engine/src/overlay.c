@@ -3,7 +3,8 @@
 enum {
     layer_shift = 24,
     dismiss_outside = 0,
-    dismiss_evicted = 1
+    dismiss_evicted = 1,
+    dismiss_tab = 2
 };
 
 static uint32_t open_index(const JuiEngine *engine, uint32_t row, uint32_t item) {
@@ -167,6 +168,17 @@ void overlays_dismiss_outside(JuiEngine *engine, uint32_t node) {
         bool outside = node == jui_row_none || !jui_frame_within(frame, node, lifted->caller);
         if (lifted->layer == sdk_overlay_anchored && outside) {
             uint32_t used = parts_event(engine, lifted->caller, sdk_event_dismiss, dismiss_outside);
+            (void)used;
+        }
+    }
+}
+
+void overlays_dismiss_tab(JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    for (uint32_t i = 0; i < frame->overlay_count; i++) {
+        const JuiOverlay *lifted = &frame->overlays[i];
+        if (lifted->layer == sdk_overlay_anchored && jui_frame_within(frame, node, lifted->caller)) {
+            uint32_t used = parts_event(engine, lifted->caller, sdk_event_dismiss, dismiss_tab);
             (void)used;
         }
     }

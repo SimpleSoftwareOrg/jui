@@ -67,6 +67,18 @@ void scopes_settle(JuiEngine *engine) {
     }
 }
 
+uint32_t scopes_left_by_tab(const JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    for (uint32_t i = engine->scope_count; i > 0; i--) {
+        const JuiScope *scope = &engine->scopes[i - 1];
+        uint32_t mark = mark_of(frame, scope->row, scope->item);
+        if (mark < jui_scope_cap && jui_frame_within(frame, node, frame->scope_marks[mark].node)) {
+            return scope->trap == 0 ? i - 1 : jui_scope_cap;
+        }
+    }
+    return jui_scope_cap;
+}
+
 bool scopes_allow(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     for (uint32_t i = engine->scope_count; i > 0; i--) {

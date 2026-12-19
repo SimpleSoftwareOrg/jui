@@ -137,7 +137,7 @@ static void check_return(const Pass *pass, const InvariantScope *scope) {
 
 void timeline_scopes(const Pass *pass) {
     InvariantTimeline *timeline = &pass->checks->timeline;
-    for (uint32_t i = 0; i < timeline->scope_count && timeline->presses == 0; i++) {
+    for (uint32_t i = 0; i < timeline->scope_count && timeline->presses == 0 && timeline->tabs == 0; i++) {
         if (timeline->scopes[i].focus_inside && !scope_open(pass->engine, &timeline->scopes[i])) {
             check_return(pass, &timeline->scopes[i]);
         }

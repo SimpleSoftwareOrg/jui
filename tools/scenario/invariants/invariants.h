@@ -76,6 +76,7 @@ typedef struct {
     uint32_t records;
     uint32_t messages;
     uint32_t presses;
+    uint32_t tabs;
     uint32_t moves;
     bool started;
     bool animating;
