@@ -1,0 +1,21 @@
+{"scenario": {"title": "ContextMenu from the mouse and the keyboard: a right press opens it at the pointer, the context-menu key and Shift+F10 open it at the focused target; the focus moves into the menu, Enter chooses, Escape closes", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["other", "context"]}, {"id": "context", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "ContextMenu", "children": ["table", "c_move", "c_print", "c_close"]}, {"id": "table", "component": "Button", "child": "table_t", "action": {"event": {"name": "open"}}}, {"id": "table_t", "component": "Text", "text": "Table 7"}, {"id": "c_move", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Move table", "action": {"event": {"name": "move"}}, "icon": "arrowForward"}, {"id": "c_print", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print bill", "action": {"event": {"name": "printBill"}}, "icon": "download"}, {"id": "c_close", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Close table", "action": {"event": {"name": "close"}}, "icon": "close", "destructive": true}, {"id": "other", "component": "Button", "child": "other_t", "action": {"event": {"name": "other"}}}, {"id": "other_t", "component": "Text", "text": "Other"}]}}
+{"expect": {"golden": "closed"}}
+{"pointer": ["down", 40, 66, "right"]}
+{"pointer": ["up", 40, 66, "right"]}
+{"expect": {"golden": "right", "actions": []}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "move", "sourceComponentId": "c_move"}]}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "ContextMenu"}
+{"expect": {"golden": "menukey"}}
+{"key": "Escape"}
+{"expect": {"golden": "escaped"}}
+{"key": ["F10", "shift"]}
+{"expect": {}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "move", "sourceComponentId": "c_move"}]}}

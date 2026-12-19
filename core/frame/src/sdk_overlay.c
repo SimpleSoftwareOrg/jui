@@ -71,6 +71,18 @@ void sdk_focus_scope(SdkNode node, uint32_t trap) {
     frame->scope_mark_count++;
 }
 
+void sdk_focus_move(SdkNode node) {
+    if (!context_node(node)) {
+        return;
+    }
+    JuiEngine *engine = context_engine();
+    engine->focus.row = engine->frame.row[node];
+    engine->focus.item = engine->frame.item[node];
+    engine->focus.caret = 0;
+    engine->focus.anchor = 0;
+    engine->focus.keyboard = true;
+}
+
 SdkNode sdk_parent(SdkNode node) {
     if (!context_node(node)) {
         return sdk_node_none;

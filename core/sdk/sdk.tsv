@@ -339,3 +339,4 @@ fn	void	sdk_selection	SdkNode node, uint32_t slot, uint32_t flags
 fn	uint32_t	sdk_selected	SdkNode node, uint32_t item
 fn	uint32_t	sdk_select	SdkNode node, uint32_t item, uint32_t how
 fn	void	sdk_shortcut	SdkNode node, uint32_t slot
+fn	void	sdk_focus_move	SdkNode node

@@ -20,7 +20,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
 | `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150}}` | the user's display preferences (`preferences` record); missing keys are light, normal, full, 100 |
 | `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps) |
-| `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at CSS pixels, with modifiers (`shift`, ...) |
+| `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at CSS pixels, with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
 | `{"scroll": [x, y, delta]}` | a wheel at x, y: `delta` CSS pixels down (negative: up) |
 | `{"key": "Tab"}`, `{"key": ["a", "control"]}` | a key press with modifiers (`shift`, `control`, `alt`, `meta`); names below |
 | `{"type": "text"}` | committed text (typing, IME result, paste) |
