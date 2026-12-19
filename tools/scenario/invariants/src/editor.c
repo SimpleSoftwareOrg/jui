@@ -30,14 +30,52 @@ static bool one_line_box(const JuiFrame *frame, uint32_t node) {
     return false;
 }
 
-static bool lines_hold(const JuiFrame *frame, uint32_t node) {
-    JuiBytes letter = {tall_letter, sizeof tall_letter};
+static bool field_box(const JuiFrame *frame, uint32_t node, JuiRect *box) {
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
-        JuiRect rect = {draw->point, draw->size};
-        uint32_t line = sdk_height(jui_host_text_size(letter, draw->style & (sdk_text_masked - 1), 0));
-        bool text = draw->kind == jui_draw_text && draw->node == node;
-        if (text && (sdk_height(draw->size) > line || !pass_holds(pass_node_rect(frame, node), rect))) {
+        if (draw->kind == jui_draw_rect && draw->node == node && pass_box(draw) == sdk_box_field) {
+            box->point = draw->point;
+            box->size = draw->size;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool clipped_across(const JuiFrame *frame, const JuiDraw *draw, JuiRect box) {
+    uint32_t index = draw->clip & ~(uint32_t)jui_clip_layer;
+    if (index == 0 || index > frame->clip_count) {
+        return false;
+    }
+    JuiRect clip = frame->clips[index - 1];
+    int64_t left = sdk_left(clip.point);
+    int64_t right = left + sdk_width(clip.size);
+    return left >= sdk_left(box.point) && right <= (int64_t)sdk_left(box.point) + sdk_width(box.size);
+}
+
+static bool held_down(JuiRect outer, JuiRect inner) {
+    int64_t top = sdk_top(inner.point);
+    int64_t bottom = top + sdk_height(inner.size);
+    return top >= sdk_top(outer.point) && bottom <= (int64_t)sdk_top(outer.point) + sdk_height(outer.size);
+}
+
+static bool text_holds(const JuiFrame *frame, const JuiDraw *draw, JuiRect box, bool boxed) {
+    JuiBytes letter = {tall_letter, sizeof tall_letter};
+    JuiRect rect = {draw->point, draw->size};
+    uint32_t line = sdk_height(jui_host_text_size(letter, draw->style & (sdk_text_masked - 1), 0));
+    if (boxed && !pass_meets(box, rect)) {
+        return true;
+    }
+    bool across = pass_holds(box, rect) || (boxed && held_down(box, rect) && clipped_across(frame, draw, box));
+    return sdk_height(draw->size) <= line && across;
+}
+
+static bool lines_hold(const JuiFrame *frame, uint32_t node) {
+    JuiRect box = pass_node_rect(frame, node);
+    bool boxed = field_box(frame, node, &box);
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        const JuiDraw *draw = &frame->draws[i];
+        if (draw->kind == jui_draw_text && draw->node == node && !text_holds(frame, draw, box, boxed)) {
             return false;
         }
     }
