@@ -4,7 +4,9 @@
 #include "core/host/fonts.h"
 #include "ctest/ctest.h"
 #include "platform/native/driver/driver.h"
+#include "packages/nav/nav.h"
 #include "platform/native/keys/keys.h"
+#include "protocol/catalogs/catalogs.h"
 #include "theme/theme_axes.h"
 #include "tools/fonts/chunks/roboto_regular_latin.h"
 
@@ -23,6 +25,12 @@ static const char field_surface[] =
     "\"value\":{\"@path\":\"/name\"}}]}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"f\",\"value\":{\"name\":\"\xd0\xbf\xd1\x80\"}}}\n";
 static const char other_id[] = "https://example.org/other";
+static const char nav_id[] = "io.github.simplesoftwareorg.jui.nav.v1";
+static const char nav_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"n\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"n\",\"components\":[{\"id\":\"root\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.nav.v1\","
+    "\"component\":\"NavBar\",\"route\":\"inbox\",\"children\":[\"inbox\"]},{\"id\":\"inbox\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.nav.v1\","
+    "\"component\":\"NavItem\",\"label\":\"Inbox\",\"icon\":\"mail\",\"route\":\"inbox\"}]}}\n";
 static const char long_surface[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"l\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"l\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\""
@@ -42,6 +50,9 @@ static const PackagesList app_list = {app_entries, 1};
 static const char *const other_names[] = {"Text"};
 static const PackagesEntry known_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count, NULL}, {other_id, NULL, other_names, 1, NULL}};
 static const PackagesList known_list = {known_entries, 2};
+static const char *const nav_names[] = {"NavHost", "NavItem", "NavBar", "NavigationRail", "Drawer", "Breadcrumb", "Steps"};
+static PackagesEntry nav_entries[2];
+static const PackagesList nav_list = {nav_entries, 2};
 
 static const DriverTheme material = {JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE};
 static Protocol protocol;
@@ -49,8 +60,8 @@ static PackagesProtocol linked;
 static _Alignas(8) uint8_t scratch[1024];
 static uint8_t texels[(size_t)driver_atlas_side * driver_atlas_side * texel_bytes];
 
-static bool show(const char *jsonl) {
-    if (!packages_protocol(&known_list, &linked) || !driver_start(&app_list, material)) {
+static bool show_with(const PackagesList *protocol_list, const PackagesList *app, const char *jsonl) {
+    if (!packages_protocol(protocol_list, &linked) || !driver_start(app, material)) {
         return false;
     }
     protocol_open(&protocol, &linked.config);
@@ -69,6 +80,10 @@ static bool show(const char *jsonl) {
     viewport->scale = unit_scale;
     driver_input(scratch, records_writer_finish(&writer));
     return fed == length && used == size && size > 0;
+}
+
+static bool show(const char *jsonl) {
+    return show_with(&known_list, &app_list, jsonl);
 }
 
 static bool with_font(uint8_t *atlas_texels) {
@@ -164,6 +179,26 @@ static void refusals_leave_before_the_outbox(ctest_t *test) {
     CHECK_EQ_U64(test, driver_keyboard(), driver_keyboard_keep);
 }
 
+static DriverReport nav_shown(const ProtocolCatalog *table) {
+    nav_entries[0] = app_entries[0];
+    nav_entries[1] = (PackagesEntry){nav_id, nav_package(), nav_names, sizeof nav_names / sizeof nav_names[0], table};
+    bool shown = show_with(&nav_list, &nav_list, nav_surface) && with_font(NULL);
+    driver_frame();
+    DriverReport report = driver_report();
+    report.registered = shown ? report.registered : 0;
+    return report;
+}
+
+static void linked_package_binds_and_draws(ctest_t *test) {
+    DriverReport report = nav_shown(&protocol_catalog_nav);
+    CHECK_EQ_U64(test, report.registered, 1);
+    CHECK_EQ_U64(test, report.unlinked, 0);
+    CHECK_EQ_U64(test, report.refused, 0);
+    CHECK_EQ_U64(test, driver_outgoing().length, 0);
+    CHECK(test, driver_paint(false)->count > 0);
+    CHECK(test, nav_shown(NULL).registered == 0);
+}
+
 static void accessibility_mirror_lists_the_nodes(ctest_t *test) {
     CHECK(test, show(button_surface));
     CHECK(test, with_font(NULL));
@@ -256,5 +291,6 @@ static void copy_and_paste_raise_requests(ctest_t *test) {
 CTEST_SUITE("driver", {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"cpu_atlas_settles_in_one_frame", cpu_atlas_settles_in_one_frame},
             {"long_frames_draw_in_parts", long_frames_draw_in_parts},
             {"refusals_leave_before_the_outbox", refusals_leave_before_the_outbox},
+            {"linked_package_binds_and_draws", linked_package_binds_and_draws},
             {"accessibility_mirror_lists_the_nodes", accessibility_mirror_lists_the_nodes}, {"frame_text_holds_the_labels", frame_text_holds_the_labels},
             {"edit_state_follows_the_focused_field", edit_state_follows_the_focused_field}, {"copy_and_paste_raise_requests", copy_and_paste_raise_requests})
