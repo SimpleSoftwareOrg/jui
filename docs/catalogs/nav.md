@@ -21,7 +21,7 @@ A deep link is an agent message that writes `/nav/route` (and, if wanted, `/nav/
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
 | `NavHost` | `route`, `routes`, `stack` | one page per route | shows the child whose entry in `routes` equals `route` (the first for an unknown route); the others are not laid out |
-| `NavItem` | `label`, `icon`, `route`, `badge`, `action` | — | a destination: icon over label; selected while the enclosing bar, rail or drawer has its route; a press runs `action`, or `navigate` with its route |
+| `NavItem` | `label`, `icon`, `route`, `badge`, `action` | — | a destination: icon over label; current while the enclosing bar, rail or drawer has its route; a tap, Enter or Space navigates to its route (unless it is already current) and sends `action` if it has one |
 | `NavBar` | `route` | NavItems | bottom bar of touch layouts, items spread evenly |
 | `NavigationRail` | `route` | NavItems | a narrow column of items (80 px) |
 | `Drawer` | `route`, `variant`, `open` | NavItems, Text, Divider | a 256 px column; `modal` shows only while `open` and writes false when it closes |
@@ -47,21 +47,21 @@ NavItems are focus targets in reading order; Enter and Space activate them. Brea
 
 ## Status
 
-The package builds for the web and natively and registers with the core (#114); the core calls its `measure` and `paint`. Until the
-additions below land, nav components arriving by name draw as placeholders and NavItems take no input. Within the package today:
+The package builds for the web and natively, registers with the core, and runs in the scenario runner
+(`scenarios/packages/nav*.jsonl`, goldens in every theme and density of the matrix):
 
-- `NavHost` shows its first page: choosing the page by `route` needs a way to compare two texts (`sdk_text_hash` below), and hiding
-  the other pages needs the core to skip a subtree;
-- `NavItem` sends its `action`; the default `navigate` and the selected state need the same text comparison and the functions;
-- `Breadcrumb`, `Steps`, `NavBar`, `NavigationRail` and a permanent `Drawer` are complete.
+- `NavHost` lays out the page whose `routes` entry equals `route` (`sdk_text_hash`) and leaves the others out (`sdk_hide`);
+- `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (selection box, `aria-current`) and report the
+  navigation role; a closed modal `Drawer` leaves its items out;
+- `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`;
+- `navigate` and `back` are the package's functions (#188): a Basic Button whose action is `{"functionCall": {"@call": "back",
+  "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}` pops the stack with no round trip (`scenarios/packages/nav_host.jsonl`);
+- `Breadcrumb` (navigation role) and `Steps` are complete; Breadcrumb levels are the children's own Buttons, so they take keys.
 
 SDK additions this catalog needs (core lane, `core/sdk`):
 
 | Addition | For |
 |---|---|
-| package dispatch of `constrain` and `event` (measure and paint are called since #161) | NavItem input, Drawer dismissal |
-| type and property names of a package catalog (from the protocol's catalog tables or from `catalog.sh json`) | components arriving by name |
-| `sdk_text_hash(node, slot)`: a hash of the slot's text | NavHost page by route, NavItem selected state |
-| `sdk_hide(child)`: leave a child and its subtree out of this frame (no draws, no focus targets) | NavHost pages, a closed Drawer |
-| client-side functions from a package (`navigate`, `back`) with data-model writes (write a text, push and pop a list) | navigation without the agent |
-| a `current` accessibility state | the selected NavItem, the current Breadcrumb level and step |
+| events outside a component (a press beside an open modal Drawer, Escape) | Drawer dismissal |
+| the platform's back button and browser history as `back` | system back (#40) |
+| the accessibility state of a child set by its parent | the current Breadcrumb level and step |

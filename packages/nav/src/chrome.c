@@ -14,9 +14,26 @@ SdkSize nav_item_measure(SdkNode node, SdkSize max) {
 }
 
 static uint32_t item_box(SdkNode node) {
-    uint32_t state = sdk_state(node) != 0 ? sdk_variant_pressed : 0;
-    state |= sdk_focused(node) != 0 ? sdk_variant_focused : 0;
-    return sdk_box_button_borderless | state << sdk_variant_shift;
+    uint32_t state = sdk_hovered(node) != 0 ? sdk_variant_hover : 0;
+    state |= sdk_pressed(node) != 0 ? sdk_variant_pressed : 0;
+    state |= sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0;
+    return (nav_item_selected(node) ? sdk_box_selection : sdk_box_button_borderless) | state << sdk_variant_shift;
+}
+
+bool nav_item_selected(SdkNode node) {
+    return (sdk_state(node) & nav_item_current) != 0;
+}
+
+static void mark_items(SdkNode node, uint32_t slot) {
+    uint32_t route = sdk_text_hash(node, slot);
+    bool routed = sdk_text_length(node, slot) > 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode child = sdk_child(node, i);
+        bool current = routed && sdk_text_length(child, nav_nav_item_route) > 0 && sdk_text_hash(child, nav_nav_item_route) == route;
+        if (sdk_kind(child) == nav_nav_item) {
+            sdk_set_state(child, current ? nav_item_current : 0);
+        }
+    }
 }
 
 void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -31,20 +48,20 @@ void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), sdk_width(label));
     sdk_text_draw(node, nav_nav_item_label, sdk_point(left, top + icon), sdk_style_caption);
     sdk_focus(node, point, size);
-    sdk_a11y(node, sdk_role_button, nav_nav_item_label);
+    sdk_a11y(node, sdk_role_link, nav_nav_item_label);
+    sdk_a11y_state(node, nav_item_selected(node) ? sdk_a11y_current : 0, sdk_slot_count);
 }
 
 uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
     bool activate = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
     if (kind == sdk_event_press) {
-        sdk_set_state(node, 1);
         return 1;
     }
     if (kind == sdk_event_release) {
-        activate = sdk_state(node) != 0 && argument != 0;
-        sdk_set_state(node, 0);
+        activate = argument != 0;
     }
     if (activate) {
+        nav_go(node);
         sdk_action(node, nav_nav_item_action);
     }
     return activate ? 1 : 0;
@@ -61,8 +78,9 @@ SdkSize nav_bar_measure(SdkNode node, SdkSize max) {
 
 void nav_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_surface);
+    mark_items(node, nav_nav_bar_route);
     sdk_stack_place(node, point, size, bar_layout());
-    sdk_a11y(node, sdk_role_group, sdk_slot_count);
+    sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
 }
 
 static uint32_t column_layout(void) {
@@ -75,10 +93,11 @@ static SdkSize side_measure(SdkNode node, SdkSize max, uint32_t width) {
     return sdk_size(width, height);
 }
 
-static void side_paint(SdkNode node, SdkPoint point, SdkSize size) {
+static void side_paint(SdkNode node, uint32_t route, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_surface);
+    mark_items(node, route);
     sdk_stack_place(node, point, size, column_layout());
-    sdk_a11y(node, sdk_role_group, sdk_slot_count);
+    sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
 }
 
 SdkSize nav_rail_measure(SdkNode node, SdkSize max) {
@@ -86,7 +105,7 @@ SdkSize nav_rail_measure(SdkNode node, SdkSize max) {
 }
 
 void nav_rail_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    side_paint(node, point, size);
+    side_paint(node, nav_navigation_rail_route, point, size);
 }
 
 static bool drawer_shown(SdkNode node) {
@@ -97,12 +116,18 @@ SdkSize nav_drawer_measure(SdkNode node, SdkSize max) {
     return drawer_shown(node) ? side_measure(node, max, nav_drawer_width) : 0;
 }
 
+void nav_drawer_constrain(SdkNode node, SdkSize max) {
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        if (drawer_shown(node)) {
+            sdk_constrain(sdk_child(node, i), sdk_size(nav_drawer_width, sdk_height(max)));
+        } else {
+            sdk_hide(sdk_child(node, i));
+        }
+    }
+}
+
 void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (drawer_shown(node)) {
-        side_paint(node, point, size);
-        return;
-    }
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        nav_hide(sdk_child(node, i));
+        side_paint(node, nav_drawer_route, point, size);
     }
 }

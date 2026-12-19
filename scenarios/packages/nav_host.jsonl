@@ -1,0 +1,17 @@
+{"scenario": {"title": "NavHost and NavBar on the nav functions: a NavItem navigates by itself (pushing the route it leaves), a Button calls `back` and `navigate`, the host shows the page of /nav/route and the bar marks its item current"}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "home"}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["host", "bar", "tools"]}, {"id": "host", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavHost", "route": {"@path": "/nav/route"}, "routes": ["home", "orders", "staff"], "children": ["page_home", "page_orders", "page_staff"]}, {"id": "page_home", "component": "Text", "text": "Welcome back"}, {"id": "page_orders", "component": "Text", "text": "Three open orders"}, {"id": "page_staff", "component": "Text", "text": "Two on shift"}, {"id": "bar", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavBar", "route": {"@path": "/nav/route"}, "children": ["home", "orders", "staff"]}, {"id": "tools", "component": "Row", "children": ["back", "jump"]}, {"id": "back", "component": "Button", "child": "back_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back_t", "component": "Text", "text": "Back"}, {"id": "jump", "component": "Button", "child": "jump_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "staff", "replace": true}}}}, {"id": "jump_t", "component": "Text", "text": "Staff, no history"}, {"id": "home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Home", "icon": "home", "route": "home"}, {"id": "orders", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Orders", "icon": "shoppingCart", "route": "orders"}, {"id": "staff", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Staff", "icon": "person", "route": "staff", "action": {"event": {"name": "opened", "context": {"page": "staff"}}}}]}}
+{"expect": {"golden": "home"}}
+{"tap": "orders"}
+{"expect": {"golden": "orders", "data": {"/nav/route": "orders", "/nav/stack": {"$count": 1}, "/nav/stack/0": "home"}}}
+{"tap": "staff"}
+{"expect": {"data": {"/nav/route": "staff", "/nav/stack": {"$count": 2}, "/nav/stack/1": "orders"}, "actions": [{"name": "opened", "context": {"page": "staff"}}]}}
+{"tap": "back"}
+{"expect": {"data": {"/nav/route": "orders", "/nav/stack": {"$count": 1}}}}
+{"tap": "jump"}
+{"expect": {"golden": "staff", "data": {"/nav/route": "staff", "/nav/stack": {"$count": 1}}}}
+{"tap": "back"}
+{"tap": "back"}
+{"expect": {"data": {"/nav/route": "home", "/nav/stack": {"$count": 0}}}}

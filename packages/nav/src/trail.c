@@ -44,7 +44,7 @@ void nav_crumbs_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_place(child, sdk_point(left, top + nav_centered(sdk_height(size), sdk_height(measured))), measured);
         left += sdk_width(measured);
     }
-    sdk_a11y(node, sdk_role_list, sdk_slot_count);
+    sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
 }
 
 static bool steps_vertical(SdkNode node) {
