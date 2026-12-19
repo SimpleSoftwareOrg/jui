@@ -4,7 +4,7 @@
 
 #include "core/sdk/sdk.h"
 
-enum { word_bytes = 4, node_words = 11, header_words = 1, field_name = 9, field_value = 10 };
+enum { word_bytes = 4, node_words = 12, header_words = 1, field_name = 9, field_value = 10, field_description = 11 };
 
 void access_reset(AccessTree *tree) {
     tree->text_used = 0;
@@ -123,7 +123,7 @@ static uint32_t entry_bytes(const uint8_t *bytes, uint32_t room) {
     if (room < node_words * word_bytes) {
         return 0;
     }
-    uint64_t text = (uint64_t)word_at(bytes, field_name) + word_at(bytes, field_value);
+    uint64_t text = (uint64_t)word_at(bytes, field_name) + word_at(bytes, field_value) + word_at(bytes, field_description);
     uint64_t size = node_words * word_bytes + (text + word_bytes - 1) / word_bytes * word_bytes;
     return size <= room ? (uint32_t)size : 0u;
 }

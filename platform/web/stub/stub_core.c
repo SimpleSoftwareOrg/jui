@@ -26,7 +26,7 @@ enum {
     kind_a11y_action = 19,
     a11y_activate = 2,
     a11y_capacity = 1024,
-    a11y_node_words = 11,
+    a11y_node_words = 12,
     role_group = 3,
     role_button = 2,
     role_textbox = 6,

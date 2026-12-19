@@ -121,10 +121,11 @@ bool runner_save(const char *directory, const char *name, JuiBytes bytes) {
 static bool dump_caret(FILE *file, JuiEngine *engine) {
     JuiEditState state;
     if (!jui_frame_edit_state(engine, &state)) {
-        return fprintf(file, "caret none\n") > 0;
+        return fprintf(file, "caret none\nedit none\n") > 0;
     }
     JuiRect caret = state.caret;
-    return fprintf(file, "caret %u %u %u %u\n", sdk_left(caret.point), sdk_top(caret.point), sdk_width(caret.size), sdk_height(caret.size)) > 0;
+    bool done = fprintf(file, "caret %u %u %u %u\n", sdk_left(caret.point), sdk_top(caret.point), sdk_width(caret.size), sdk_height(caret.size)) > 0;
+    return done && fprintf(file, "edit %u %u %u %u\n", state.selection_start, state.selection_end, state.compose_start, state.compose_end) > 0;
 }
 
 bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes paths) {

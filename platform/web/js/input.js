@@ -209,7 +209,7 @@ const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
 
 export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]) || keyActions[key] || 0;
 
-const nodeWords = 11;
+const nodeWords = 12;
 const roles = [0, 0, 'button', 'group', 'img', 'checkbox', 'textbox', 'list', 'listitem', 'separator', 'status', 'alert', 'dialog', 'tablist', 'tab',
   'tabpanel', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar', 'tooltip', 'textbox'];
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
@@ -225,10 +225,11 @@ export function decodeUpdate(bytes) {
   for (let index = 0; index < words[0] && at + nodeWords <= words.length; index++) {
     const [id, parent, order, role, flags, ...rect] = words.subarray(at, at + 9);
     const text = (at + nodeWords) * 4;
-    const [nameLength, valueLength] = words.subarray(at + 9, at + nodeWords);
+    const [nameLength, valueLength, describedLength] = words.subarray(at + 9, at + nodeWords);
+    const valueEnd = text + nameLength + valueLength;
     nodes.push({ id, parent, order, role, flags, rect, name: decoder.decode(bytes.subarray(text, text + nameLength)),
-      value: decoder.decode(bytes.subarray(text + nameLength, text + nameLength + valueLength)) });
-    at += nodeWords + Math.ceil((nameLength + valueLength) / 4);
+      value: decoder.decode(bytes.subarray(text + nameLength, valueEnd)), description: decoder.decode(bytes.subarray(valueEnd, valueEnd + describedLength)) });
+    at += nodeWords + Math.ceil((nameLength + valueLength + describedLength) / 4);
   }
   return nodes;
 }
@@ -237,7 +238,8 @@ function toggle(element, name, value) {
   if (value === null) element.removeAttribute(name); else element.setAttribute(name, value);
 }
 
-function applyState(element, { flags, name, value, role }) {
+function applyState(element, { flags, name, value, role, description }) {
+  toggle(element, 'aria-description', description || null);
   attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit ? 'true' : null));
   tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has || (attribute === 'aria-checked' && flags & flag.mixed) ? String(!!(flags & on)) : null));
   if (flags & flag.mixed) element.setAttribute('aria-checked', 'mixed');

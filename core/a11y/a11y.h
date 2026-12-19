@@ -8,7 +8,7 @@
 
 enum {
     jui_a11y_update_bytes = 4096,
-    jui_a11y_node_words = 11,
+    jui_a11y_node_words = 12,
     jui_a11y_none = 0x7fffffff
 };
 

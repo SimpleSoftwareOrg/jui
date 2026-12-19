@@ -193,6 +193,8 @@ static void replay_change(JuiEngine *engine, uint32_t start, uint32_t length) {
     if (editing) {
         edit_follow(&edit);
     }
+    engine->focus.compose_start = 0;
+    engine->focus.compose_end = 0;
     engine->history.caret = history_none;
 }
 
