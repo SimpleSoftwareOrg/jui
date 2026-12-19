@@ -1,16 +1,16 @@
 {
-  "commit": "8b1126592fb0e277b485b4678de1e9e9bd04bf0d",
+  "commit": "5cd18cd68a83a0000c2674dc437b9c2249fb7ba0",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
-      "owned_ram_bytes": 605716,
-      "file_bytes": 435240,
-      "stripped_bytes": 359240,
-      "gz_bytes": 178909,
-      "br_bytes": 151762,
-      "apk_bytes": 475413,
-      "cpu_fallback_owned_ram_bytes": 929300
+      "owned_ram_bytes": 671460,
+      "file_bytes": 446120,
+      "stripped_bytes": 367960,
+      "gz_bytes": 183842,
+      "br_bytes": 155526,
+      "apk_bytes": 483605,
+      "cpu_fallback_owned_ram_bytes": 995044
     },
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
