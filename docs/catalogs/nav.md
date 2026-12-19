@@ -47,21 +47,19 @@ NavItems are focus targets in reading order; Enter and Space activate them. Brea
 
 ## Status
 
-The package builds for the web and natively and registers with the core (#114); the core calls its `measure` and `paint`. Until the
-additions below land, nav components arriving by name draw as placeholders and NavItems take no input. Within the package today:
+The package builds for the web and natively, registers with the core, and runs in the scenario runner
+(`scenarios/packages/nav*.jsonl`, goldens in every theme and density of the matrix):
 
-- `NavHost` shows its first page: choosing the page by `route` needs a way to compare two texts (`sdk_text_hash` below), and hiding
-  the other pages needs the core to skip a subtree;
-- `NavItem` sends its `action`; the default `navigate` and the selected state need the same text comparison and the functions;
-- `Breadcrumb`, `Steps`, `NavBar`, `NavigationRail` and a permanent `Drawer` are complete.
+- `NavHost` lays out the page whose `routes` entry equals `route` (`sdk_text_hash`) and leaves the others out (`sdk_hide`);
+- `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (selection box, `aria-current`) and report the
+  navigation role; a closed modal `Drawer` leaves its items out;
+- `NavItem` draws hover, pressed and keyboard focus, and sends its `action` on a tap, Enter or Space;
+- `Breadcrumb` (navigation role) and `Steps` are complete; Breadcrumb levels are the children's own Buttons, so they take keys.
 
 SDK additions this catalog needs (core lane, `core/sdk`):
 
 | Addition | For |
 |---|---|
-| package dispatch of `constrain` and `event` (measure and paint are called since #161) | NavItem input, Drawer dismissal |
-| type and property names of a package catalog (from the protocol's catalog tables or from `catalog.sh json`) | components arriving by name |
-| `sdk_text_hash(node, slot)`: a hash of the slot's text | NavHost page by route, NavItem selected state |
-| `sdk_hide(child)`: leave a child and its subtree out of this frame (no draws, no focus targets) | NavHost pages, a closed Drawer |
+| events outside a component (a press beside an open modal Drawer, Escape) | Drawer dismissal |
 | client-side functions from a package (`navigate`, `back`) with data-model writes (write a text, push and pop a list) | navigation without the agent |
-| a `current` accessibility state | the selected NavItem, the current Breadcrumb level and step |
+| the accessibility state of a child set by its parent | the current Breadcrumb level and step |

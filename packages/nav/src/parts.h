@@ -13,7 +13,7 @@ enum {
     nav_icon_chevron = 3,
     nav_icon_check = 8,
     nav_icon_count = 59,
-    nav_hidden = 65535
+    nav_item_current = 2
 };
 
 uint32_t nav_choice(SdkNode node, uint32_t slot, uint32_t count);
@@ -21,7 +21,9 @@ uint32_t nav_less(uint32_t first, uint32_t second);
 uint32_t nav_more(uint32_t first, uint32_t second);
 uint32_t nav_centered(uint32_t outer, uint32_t inner);
 uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align);
-void nav_hide(SdkNode child);
+bool nav_item_selected(SdkNode node);
+void nav_host_constrain(SdkNode node, SdkSize max);
+void nav_drawer_constrain(SdkNode node, SdkSize max);
 
 SdkSize nav_host_measure(SdkNode node, SdkSize max);
 void nav_host_paint(SdkNode node, SdkPoint point, SdkSize size);
