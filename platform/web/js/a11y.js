@@ -1,17 +1,13 @@
 const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly', 'required',
   'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive'];
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
-const action = { focus: 1, activate: 2, increment: 4, decrement: 5, dismiss: 6, scrollForward: 7, scrollBackward: 8, longPress: 9 };
+const action = { focus: 1, activate: 2, longPress: 9 };
 const textboxRole = 6;
-const adjustable = new Set([23]);
-const stepKeys = { ArrowUp: action.increment, ArrowRight: action.increment, ArrowDown: action.decrement, ArrowLeft: action.decrement };
-const pageKeys = { PageDown: action.scrollForward, PageUp: action.scrollBackward };
+const sliderRole = 23;
+const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
+const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
 
-export function actionForKey(role, key) {
-  if (key === 'Escape') return action.dismiss;
-  if (adjustable.has(role) && stepKeys[key]) return stepKeys[key];
-  return pageKeys[key] || 0;
-}
+export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]) || keyActions[key] || 0;
 
 const nodeWords = 11;
 const decoder = new TextDecoder();
@@ -85,11 +81,8 @@ export function createA11y(canvas, send, textarea, setValue) {
     element.addEventListener('focus', () => send(id, action.focus, 0));
     element.addEventListener('contextmenu', (event) => { event.preventDefault(); send(id, action.longPress, 0); });
     element.addEventListener('keydown', (event) => {
-      const kindOfAction = actionForKey(entries.get(id)?.node.role ?? 0, event.key);
-      if (!kindOfAction) return;
-      event.preventDefault();
-      event.stopPropagation();
-      send(id, kindOfAction, 0);
+      const kindOfAction = actionForKey(entries.get(id)?.node.role, event.key);
+      if (kindOfAction) { event.preventDefault(); send(id, kindOfAction, 0); }
     });
     element.addEventListener('input', () => setValue?.(id, element.textContent));
   };
