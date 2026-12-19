@@ -49,6 +49,26 @@ void sdk_focus(SdkNode node, SdkPoint point, SdkSize size) {
     frame->target_count++;
 }
 
+static uint32_t marked(SdkNode node, uint32_t row, uint32_t item) {
+    if (!context_node(node)) {
+        return 0;
+    }
+    const JuiFrame *frame = &context_engine()->frame;
+    return row == frame->row[node] && item == frame->item[node] ? 1 : 0;
+}
+
+uint32_t sdk_hovered(SdkNode node) {
+    return marked(node, context_engine()->focus.hover_row, context_engine()->focus.hover_item);
+}
+
+uint32_t sdk_pressed(SdkNode node) {
+    return marked(node, context_engine()->focus.pressed_row, context_engine()->focus.item);
+}
+
+uint32_t sdk_focus_visible(SdkNode node) {
+    return context_node(node) && context_engine()->focus.keyboard ? sdk_focused(node) : 0;
+}
+
 uint32_t sdk_focused(SdkNode node) {
     if (!context_node(node)) {
         return 0;

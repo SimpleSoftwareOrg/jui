@@ -1,4 +1,5 @@
 # The gate's policy of JUI (gate/docs/debt.md, --policy). Lead decision 2026-12-19 (J18): the engine calls a registered
-# component package only through the measure and paint entries of its descriptor (core/engine/src/packages.c).
+# component package only through the entries of its descriptor (core/engine/src/packages.c); constrain and event were added
+# for the catalog lane's packages (#169).
 [module."//core/engine:engine"]
-callbacks = ["SdkComponent.measure", "SdkComponent.paint"]
+callbacks = ["SdkComponent.constrain", "SdkComponent.measure", "SdkComponent.paint", "SdkComponent.event"]

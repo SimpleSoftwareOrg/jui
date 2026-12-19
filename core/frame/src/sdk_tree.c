@@ -58,3 +58,19 @@ void sdk_set_state(SdkNode node, uint32_t value) {
         jui_component_set_state(&context_engine()->tables, context_engine()->frame.row[node], value);
     }
 }
+
+bool jui_frame_hidden(const JuiFrame *frame, uint32_t node) {
+    return node < frame->nodes && (frame->hidden[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
+}
+
+void jui_frame_hide(JuiFrame *frame, uint32_t node) {
+    if (node < frame->nodes) {
+        frame->hidden[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
+    }
+}
+
+void sdk_hide(SdkNode child) {
+    if (context_node(child)) {
+        jui_frame_hide(&context_engine()->frame, child);
+    }
+}

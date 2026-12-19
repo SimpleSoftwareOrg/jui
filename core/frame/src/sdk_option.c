@@ -1,0 +1,176 @@
+#include "context.h"
+
+#include <string.h>
+
+static const uint32_t fnv_basis = 2166136261u;
+static const uint8_t digit_glyphs[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
+
+enum {
+    fnv_prime = 16777619u,
+    option_text_cap = 128,
+    path_cap = 160,
+    decimal_base = 10,
+    digit_cap = 10
+};
+
+typedef struct {
+    uint8_t bytes[option_text_cap];
+    uint32_t length;
+} OptionText;
+
+static OptionText chosen;
+
+uint32_t sdk_option(uint32_t slot, uint32_t index, uint32_t field) {
+    return (slot & sdk_option_slot_mask) | ((field + 1) & sdk_option_field_mask) << sdk_option_field_shift | index << sdk_option_index_shift;
+}
+
+uint32_t sdk_option_count(SdkNode node, uint32_t slot) {
+    return context_node(node) ? jui_expr_length(&context_engine()->data, context_eval(node, slot)) : 0;
+}
+
+static uint32_t hash_of(JuiBytes text) {
+    uint32_t hash = fnv_basis;
+    for (uint32_t i = 0; i < text.length; i++) {
+        hash = (hash ^ text.bytes[i]) * fnv_prime;
+    }
+    return hash;
+}
+
+uint32_t sdk_text_hash(SdkNode node, uint32_t slot) {
+    return hash_of(context_text(node, slot));
+}
+
+static bool keep_option(SdkNode node, uint32_t option, OptionText *out) {
+    JuiBytes text = context_text(node, option);
+    out->length = text.length;
+    if (text.length > sizeof out->bytes) {
+        return false;
+    }
+    if (text.length > 0) {
+        memcpy(out->bytes, text.bytes, text.length);
+    }
+    return true;
+}
+
+static bool item_is(JuiEngine *engine, JuiValue list, uint32_t index, const OptionText *option) {
+    JuiBytes text = {0, 0};
+    JuiValue item = jui_expr_item(&engine->expr, &engine->data, list, index);
+    if (jui_expr_text(&engine->expr, item, &text) != jui_expr_ok || text.length != option->length) {
+        return false;
+    }
+    return text.length == 0 || memcmp(text.bytes, option->bytes, text.length) == 0;
+}
+
+static uint32_t position_of(SdkNode node, uint32_t slot, const OptionText *option) {
+    JuiEngine *engine = context_engine();
+    JuiValue list = context_eval(node, slot);
+    uint32_t count = jui_expr_length(&engine->data, list);
+    for (uint32_t i = 0; i < count; i++) {
+        if (item_is(engine, list, i, option)) {
+            return i;
+        }
+    }
+    return jui_row_none;
+}
+
+uint32_t sdk_list_contains(SdkNode node, uint32_t slot, uint32_t option) {
+    if (!context_node(node) || !keep_option(node, option, &chosen)) {
+        return 0;
+    }
+    return position_of(node, slot, &chosen) != jui_row_none ? 1 : 0;
+}
+
+typedef struct {
+    uint8_t bytes[path_cap];
+    uint32_t base;
+} ItemPath;
+
+static ItemPath item_path;
+
+static bool path_open(ItemPath *path, JuiBytes base) {
+    if (base.length + 1 + digit_cap > sizeof path->bytes) {
+        return false;
+    }
+    memcpy(path->bytes, base.bytes, base.length);
+    path->bytes[base.length] = '/';
+    path->base = base.length + 1;
+    return true;
+}
+
+static JuiBytes path_at(ItemPath *path, uint32_t index) {
+    uint8_t digits[digit_cap];
+    uint32_t count = 0;
+    do {
+        digits[count] = digit_glyphs[index % decimal_base];
+        index /= decimal_base;
+        count++;
+    } while (index > 0 && count < digit_cap);
+    for (uint32_t i = 0; i < count; i++) {
+        path->bytes[path->base + i] = digits[count - 1 - i];
+    }
+    JuiBytes bytes = {path->bytes, path->base + count};
+    return bytes;
+}
+
+static void put_text(LocalBatch *batch, JuiBytes path, JuiBytes text) {
+    LocalValue value = {records_value_string, 0, text};
+    context_batch_put(batch, path, &value);
+}
+
+static void put_array(LocalBatch *batch, JuiBytes path) {
+    LocalValue value = {records_value_array, 0, {0, 0}};
+    context_batch_put(batch, path, &value);
+}
+
+static void rewrite_without(LocalBatch *batch, ItemPath *path, JuiValue list, uint32_t skip) {
+    JuiEngine *engine = context_engine();
+    uint32_t count = jui_expr_length(&engine->data, list);
+    for (uint32_t i = 0, kept = 0; i < count; i++) {
+        JuiBytes text = {0, 0};
+        JuiValue item = jui_expr_item(&engine->expr, &engine->data, list, i);
+        if (i != skip && jui_expr_text(&engine->expr, item, &text) == jui_expr_ok) {
+            put_text(batch, path_at(path, kept), text);
+            kept++;
+        }
+    }
+}
+
+static void toggle_writes(LocalBatch *batch, ItemPath *path, SdkNode node, uint32_t slot) {
+    uint32_t found = position_of(node, slot, &chosen);
+    JuiBytes text = {chosen.bytes, chosen.length};
+    if (found == jui_row_none) {
+        put_text(batch, path_at(path, sdk_option_count(node, slot)), text);
+        return;
+    }
+    JuiBytes base = {path->bytes, path->base - 1};
+    put_array(batch, base);
+    rewrite_without(batch, path, context_eval(node, slot), found);
+}
+
+void sdk_list_toggle(SdkNode node, uint32_t slot, uint32_t option, uint32_t exclusive) {
+    ItemPath *path = &item_path;
+    JuiBytes base = {0, 0};
+    if (!context_node(node) || !keep_option(node, option, &chosen) || !context_slot_path(node, slot, &base) || !path_open(path, base)) {
+        return;
+    }
+    LocalBatch batch;
+    context_batch_open(&batch, node);
+    if (exclusive != 0) {
+        JuiBytes text = {chosen.bytes, chosen.length};
+        put_array(&batch, base);
+        put_text(&batch, path_at(path, 0), text);
+    } else {
+        toggle_writes(&batch, path, node, slot);
+    }
+    context_batch_apply(&batch);
+}
+
+uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
+    uint32_t count = sdk_option_count(node, slot);
+    for (uint32_t i = 0; i < count; i++) {
+        if (!jui_expr_truthy(context_eval(node, sdk_option(slot, i, sdk_option_condition)))) {
+            return i + 1;
+        }
+    }
+    return 0;
+}

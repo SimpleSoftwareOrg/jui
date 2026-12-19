@@ -22,6 +22,9 @@ typedef struct {
     uint32_t caret;
     uint32_t anchor;
     uint32_t pressed_slot;
+    uint32_t keyboard;
+    uint32_t hover_slot;
+    uint32_t hover_item;
     uint32_t input_cause;
     uint32_t outbox_sequence;
     uint32_t window_next;

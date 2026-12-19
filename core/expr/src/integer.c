@@ -45,3 +45,15 @@ int32_t jui_expr_integer(JuiValue value) {
     }
     return narrowed(rounded_whole(value.number));
 }
+
+int32_t jui_expr_scaled(JuiValue value, uint32_t factor) {
+    if (value.type != jui_type_number || value.number.scale > jui_data_scale_cap) {
+        return jui_expr_integer(value);
+    }
+    int64_t limit = INT64_MAX / (factor > 0 ? factor : 1);
+    if (value.number.mantissa > limit || value.number.mantissa < -limit) {
+        return value.number.mantissa < 0 ? -integer_limit : integer_limit;
+    }
+    value.number.mantissa *= factor;
+    return narrowed(rounded_whole(value.number));
+}

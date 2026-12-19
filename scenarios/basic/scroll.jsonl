@@ -48,5 +48,8 @@
 {"key": "Tab"}
 {"expect": {}}
 {"expect": {"golden": "tabbed"}}
+{"hover": [120, 60]}
+{"expect": {"golden": "tabbed"}}
+{"leave": true}
 {"key": "Enter"}
 {"expect": {"actions": [{"name": "pick", "context": {"index": 14}}]}}

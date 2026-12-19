@@ -41,6 +41,9 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->caret = engine->focus.caret;
     state->anchor = engine->focus.anchor;
     state->pressed_slot = slot_of(engine, engine->focus.pressed_row);
+    state->keyboard = engine->focus.keyboard ? 1 : 0;
+    state->hover_slot = slot_of(engine, engine->focus.hover_row);
+    state->hover_item = engine->focus.hover_item;
     state->input_cause = engine->input_cause;
     state->outbox_sequence = engine->writer.sequence;
     fill_windows(engine, state);
@@ -74,6 +77,9 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.caret = state->caret;
     engine->focus.anchor = state->anchor;
     engine->focus.pressed_row = row_of(engine, state->pressed_slot);
+    engine->focus.keyboard = state->keyboard != 0;
+    engine->focus.hover_row = row_of(engine, state->hover_slot);
+    engine->focus.hover_item = state->hover_item;
     engine->input_cause = state->input_cause;
     engine->protocol_sequence = state->sequence;
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, state->outbox_sequence);

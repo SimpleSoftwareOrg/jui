@@ -40,6 +40,12 @@ data binding or a function call); the core evaluates it against the node's data 
 | data | `sdk_number(node, slot)` | the slot's value as an integer: numbers rounded half away from zero, booleans 0 or 1, enumerations their index plus one (0: absent, the default) |
 | | `sdk_data_count(node)`, `sdk_data_value(node, index)` | the length and integer items of the list bound to the node (charts, Lists) |
 | | `sdk_write_number(node, slot, value)`, `sdk_write_flag(node, slot, value)` | write a number or a boolean back through the slot's binding (CheckBox) |
+| | `sdk_number_scaled(node, slot, scale)`, `sdk_write_scaled(node, slot, value, scale)` | fixed point: the value times `scale`, rounded half away from zero, and the write of `value / scale` (a Slider over 0..1 with `scale` 1000) |
+| | `sdk_text_hash(node, slot)` | FNV-1a hash of the slot's text, to compare texts without copying them (NavHost route, NavItem selected) |
+| options | `sdk_option(slot, index, field)` | a reference to one field (`sdk_option_label`, `value`, `message`, `condition`) of item `index` of the list in `slot`, a literal list of objects or a bound array. Every call that takes a text slot takes it: `sdk_text_size`, `sdk_text_draw`, `sdk_text_length`, `sdk_a11y`, `sdk_text_hash`. An item that is not an object is its own field |
+| | `sdk_option_count(node, slot)` | the length of the list in the slot (literal or bound) |
+| | `sdk_list_contains(node, slot, option)`, `sdk_list_toggle(node, slot, option, exclusive)` | whether the bound string list in `slot` holds the option's text, and add or remove it (`exclusive`: the list becomes just that text). One toggle is one batch of local writes (ChoicePicker) |
+| | `sdk_check_failed(node, slot)` | A2UI `checks`: the list of rules in the slot, each `{condition, message}`; 0 when every condition is true, else the 1-based index of the first false one, whose message is `sdk_option(slot, index - 1, sdk_option_message)`. A component with a failing check is disabled |
 | state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node |
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
@@ -53,10 +59,13 @@ data binding or a function call); the core evaluates it against the node's data 
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
 | | `sdk_icon(point, size, icon, style)` | an icon by id, coloured as the text style |
 | | `sdk_clip(node, point, size)` | clip the draws of the node's descendants to this rectangle (intersected with the clips above it) |
+| | `sdk_hide(child)` | leave the child's subtree out of this frame: not constrained, measured (size 0), painted, hit or announced. Call it in `constrain` (or `paint`, which skips the paint only); NavHost pages, a closed Drawer, Tabs, Modal |
 | | `sdk_scroll(node, point, size, axis)` | clip like `sdk_clip` and make the node a scroll container along `axis`: the engine measures the content (template rows × the row extent, or the listed children), clamps the offset kept in the node's state, routes wheel, drag with inertia, paging keys and focus reveal to it, and the draw path paints its scrollbar. A Basic List that does not call it is registered by the engine after its paint until the package switches |
 | theme | `sdk_token(token)` | a theme token (`sdk_token_*`): sizes in pixels, colours as 0xRRGGBBAA |
 | focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
+| | `sdk_focus_visible(node)` | 1 when the node has the focus and the last input was a key (draw the focus ring only then) |
+| | `sdk_hovered(node)`, `sdk_pressed(node)` | 1 when the pointer is over the node's target, or the node's target took the press that is still down |
 | a11y | `sdk_a11y(node, role, slot)` | the node's accessibility role (`sdk_role_*`) and the slot of its name |
 | | `sdk_a11y_state(node, flags, value_slot)` | after `sdk_a11y`: state flags (`sdk_a11y_*`: checked, disabled, expanded, live region...) and the slot of its value text (`sdk_slot_count`: none). The core adds `focusable`, `focused`, the rectangle, the parent and the order |
 | action | `sdk_action(node, slot)` | send the action in the slot (A2UI `event` or `functionCall`) with the digest of the frame the user saw |
@@ -86,6 +95,7 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 | `text` | one Unicode code point |
 | `scroll` | the distance in pixels in the low 16 bits; a non-zero high half scrolls back. Unused scrolls go to the parent |
 
+Hover follows pointer moves over `sdk_focus` targets; a pointer cancel (the pointer left the surface) clears hover and cancels a press.
 Tab and back-tab move the focus between the `sdk_focus` targets in reading order (top, then left); they never reach a package.
 After a Tab the engine scrolls the focused target's nearest scroll container so the target is in view, in whole target steps.
 Wheel input goes to the innermost scroll container under the pointer that can move, and what it cannot use goes to the containers
@@ -125,8 +135,8 @@ both weights of that family after its chunks, so the driver logs and adds it lik
 library (`theme/`: Ant or Material, light or dark, touch, comfortable or compact, contrast, motion and text scale from the
 preferences record). `core/draw` turns a frame into the render lane's `render_list` through `render/paint`, the one path from frame
 to display list (the web driver and the scenario runner both use it), and grows the glyph atlas until no glyph is missing. A
-registered component package (J18) is called only through its descriptor's `measure` and `paint` (the gate's policy declares
-exactly those two, `.github/ci/policy.toml`); a package component gets no `constrain` or `event` calls yet. A
+registered component package (J18) is called only through its descriptor's `constrain`, `measure`, `paint` and `event` (the
+gate's policy declares exactly those four, `.github/ci/policy.toml`); `constrain` and `event` may be null. A
 component marks the text style of its subtree with `sdk_ink` (a primary Button inks its label `sdk_style_inverse`); body text below
 it is drawn in that style.
 

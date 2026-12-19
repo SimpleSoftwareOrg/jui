@@ -20,12 +20,9 @@ uint32_t context_min(uint32_t first, uint32_t second) {
     return first < second ? first : second;
 }
 
-JuiValue context_eval(uint32_t node, uint32_t slot) {
+static JuiValue slot_eval(uint32_t node, uint32_t slot) {
     JuiValue value;
     memset(&value, 0, sizeof value);
-    if (!context_node(node)) {
-        return value;
-    }
     uint32_t item = active_engine->frame.item[node];
     JuiExprInput input = {jui_component_field(&active_engine->tables, active_engine->frame.row[node], slot), &active_engine->data,
                           active_engine->frame.context[node], item == jui_row_none ? 0 : item};
@@ -33,6 +30,38 @@ JuiValue context_eval(uint32_t node, uint32_t slot) {
         memset(&value, 0, sizeof value);
     }
     return value;
+}
+
+static const uint8_t field_label[] = {'l', 'a', 'b', 'e', 'l'};
+static const uint8_t field_value[] = {'v', 'a', 'l', 'u', 'e'};
+static const uint8_t field_message[] = {'m', 'e', 's', 's', 'a', 'g', 'e'};
+static const uint8_t field_condition[] = {'c', 'o', 'n', 'd', 'i', 't', 'i', 'o', 'n'};
+
+static JuiBytes field_key(uint32_t field) {
+    switch (field) {
+    case sdk_option_label: return (JuiBytes){field_label, sizeof field_label};
+    case sdk_option_message: return (JuiBytes){field_message, sizeof field_message};
+    case sdk_option_condition: return (JuiBytes){field_condition, sizeof field_condition};
+    default: return (JuiBytes){field_value, sizeof field_value};
+    }
+}
+
+static JuiValue option_eval(uint32_t node, uint32_t option) {
+    uint32_t field = (option >> sdk_option_field_shift & sdk_option_field_mask) - 1;
+    JuiValue list = slot_eval(node, option & sdk_option_slot_mask);
+    JuiValue item = jui_expr_item(&active_engine->expr, &active_engine->data, list, option >> sdk_option_index_shift);
+    JuiBytes key = field_key(field);
+    bool keyed = item.type == jui_type_object || item.type == jui_type_node;
+    return keyed ? jui_expr_key(&active_engine->expr, &active_engine->data, item, key) : item;
+}
+
+JuiValue context_eval(uint32_t node, uint32_t slot) {
+    JuiValue value;
+    memset(&value, 0, sizeof value);
+    if (!context_node(node)) {
+        return value;
+    }
+    return (slot >> sdk_option_field_shift & sdk_option_field_mask) != 0 ? option_eval(node, slot) : slot_eval(node, slot);
 }
 
 JuiBytes context_text(uint32_t node, uint32_t slot) {

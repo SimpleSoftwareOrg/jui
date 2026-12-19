@@ -71,6 +71,11 @@ function inputRecord(input, entry) {
     record('viewport', { time, width: width * scale, height: height * scale, scale: Math.round(scale * scaleUnit) });
   } else if (entry.frame !== undefined) {
     record('frame', { time, wall: entry.frame, frame: 0 });
+  } else if (entry.hover) {
+    const [x, y] = entry.hover;
+    record('pointer', { time, phase: table.enums.pointer_move, pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit });
+  } else if (entry.leave) {
+    record('pointer', { time, phase: table.enums.pointer_cancel, pointer: 0, pos_x: 0, pos_y: 0 });
   } else if (entry.pointer) {
     const [phase, x, y] = entry.pointer;
     record('pointer', { time, phase: table.enums[`pointer_${phase}`], pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit });

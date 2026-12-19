@@ -14,7 +14,15 @@ typedef struct {
     JuiBytes text;
 } LocalValue;
 
+typedef struct {
+    RecordsWriter writer;
+    uint32_t surface;
+} LocalBatch;
+
 JuiEngine *context_engine(void);
+void context_batch_open(LocalBatch *batch, uint32_t node);
+void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value);
+void context_batch_apply(const LocalBatch *batch);
 bool context_node(uint32_t node);
 JuiValue context_eval(uint32_t node, uint32_t slot);
 JuiBytes context_text(uint32_t node, uint32_t slot);

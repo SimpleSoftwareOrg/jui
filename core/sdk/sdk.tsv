@@ -76,6 +76,23 @@ enum	sdk_role	textbox	6
 enum	sdk_role	list	7
 enum	sdk_role	listitem	8
 enum	sdk_role	separator	9
+enum	sdk_role	status	10
+enum	sdk_role	alert	11
+enum	sdk_role	dialog	12
+enum	sdk_role	tablist	13
+enum	sdk_role	tab	14
+enum	sdk_role	tabpanel	15
+enum	sdk_role	menu	16
+enum	sdk_role	menuitem	17
+enum	sdk_role	navigation	18
+enum	sdk_role	heading	19
+enum	sdk_role	link	20
+enum	sdk_role	radio	21
+enum	sdk_role	switch	22
+enum	sdk_role	slider	23
+enum	sdk_role	progressbar	24
+enum	sdk_role	tooltip	25
+enum	sdk_role	date_time	26
 enum	sdk_a11y	disabled	1
 enum	sdk_a11y	checked	2
 enum	sdk_a11y	mixed	4
@@ -94,6 +111,15 @@ enum	sdk_a11y	removed	16384
 enum	sdk_a11y	has_checked	32768
 enum	sdk_a11y	live_polite	65536
 enum	sdk_a11y	live_assertive	131072
+enum	sdk_a11y	current	262144
+enum	sdk_option	label	0
+enum	sdk_option	value	1
+enum	sdk_option	message	2
+enum	sdk_option	condition	3
+enum	sdk_option	slot_mask	255
+enum	sdk_option	field_shift	8
+enum	sdk_option	field_mask	15
+enum	sdk_option	index_shift	12
 enum	sdk_event	press	0
 enum	sdk_event	release	1
 enum	sdk_event	key	2
@@ -188,3 +214,15 @@ fn	void	sdk_a11y	SdkNode node, uint32_t role, uint32_t slot
 fn	void	sdk_a11y_state	SdkNode node, uint32_t flags, uint32_t value_slot
 fn	void	sdk_action	SdkNode node, uint32_t slot
 fn	void	sdk_scroll	SdkNode node, SdkPoint point, SdkSize size, uint32_t axis
+fn	void	sdk_hide	SdkNode child
+fn	uint32_t	sdk_text_hash	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_option	uint32_t slot, uint32_t index, uint32_t field
+fn	uint32_t	sdk_option_count	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_list_contains	SdkNode node, uint32_t slot, uint32_t option
+fn	void	sdk_list_toggle	SdkNode node, uint32_t slot, uint32_t option, uint32_t exclusive
+fn	int32_t	sdk_number_scaled	SdkNode node, uint32_t slot, uint32_t scale
+fn	void	sdk_write_scaled	SdkNode node, uint32_t slot, int32_t value, uint32_t scale
+fn	uint32_t	sdk_focus_visible	SdkNode node
+fn	uint32_t	sdk_hovered	SdkNode node
+fn	uint32_t	sdk_pressed	SdkNode node
+fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot

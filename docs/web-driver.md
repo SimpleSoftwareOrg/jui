@@ -166,9 +166,10 @@ The core pushes a semantic update to the host as the `host_a11y(bytes, length)` 
 focus target and takes the focused node's name as its label). Update format, little endian, 32-bit words: `count`, then per node `id`, `parent`
 (0 = root), `order`, `role`, `flags`, `x`, `y`, `width`, `height` (device pixels), `name_length`, `value_length`, then name and value bytes padded to
 a word. A node is created or changed by an update that carries it and removed by one with the `removed` flag; unchanged nodes are not sent (#45).
-Roles 0 to 9 are the SDK's `sdk_role_*`; 10 and up (status, alert, dialog, tabs, menu, heading, link, radio, switch, slider, progressbar, tooltip) are
-the web driver's extension for the components of the later milestones. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
-read-only, required, invalid, busy, hidden, removed, polite and assertive live region.
+All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/a11y.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
+menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) and 26 `date_time`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
+read-only, required, invalid, busy, hidden, removed, polite and assertive live region, and `current` (`sdk_a11y_current`, aria-current: the
+selected NavItem or step).
 
 A click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action 1 focus
 2 activate 3 set value, argument), so the core handles it as it handles a pointer or key.

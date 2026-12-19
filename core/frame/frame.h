@@ -11,6 +11,7 @@
 
 enum {
     jui_frame_node_cap = 1024,
+    jui_frame_hidden_bits = 32,
     jui_frame_level_cap = 64,
     jui_draw_cap = 1024,
     jui_frame_text_bytes = 8192,
@@ -38,6 +39,7 @@ typedef enum {
     jui_pointer_down,
     jui_pointer_up,
     jui_pointer_move,
+    jui_pointer_leave,
     jui_pointer_scroll
 } JuiPointerPhase;
 
@@ -113,6 +115,7 @@ typedef struct {
     SdkSize size[jui_frame_node_cap];
     SdkPoint point[jui_frame_node_cap];
     uint32_t depth[jui_frame_node_cap];
+    uint32_t hidden[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t current;
     uint32_t nodes;
     JuiDraw draws[jui_draw_cap];
@@ -140,6 +143,9 @@ typedef struct {
     uint32_t caret;
     uint32_t anchor;
     uint32_t pressed_row;
+    uint32_t hover_row;
+    uint32_t hover_item;
+    bool keyboard;
 } JuiFocus;
 
 typedef struct {
@@ -204,6 +210,8 @@ bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
+bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
+void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 uint32_t jui_scroll_limit(const JuiScroll *scroll);
 void jui_engine_outbox_clear(JuiEngine *engine);
