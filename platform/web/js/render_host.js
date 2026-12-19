@@ -1,7 +1,63 @@
 import { now, openReader, openWriter } from './channel.js';
 import * as webgpu from './gpu.js';
-import { createPackageLoader, createWindows } from './packages.js';
 import { RecordBatch, wholePrefix } from './records.js';
+
+// Package windows and the package loader (docs/web-driver.md, Packages).
+export const registerStatus = ['ok', 'slot', 'abi', 'catalog', 'bounds', 'shape'];
+
+export function createWindows({ memoryPages, tableSlots }) {
+  const memory = new WebAssembly.Memory({ initial: memoryPages, maximum: memoryPages });
+  const table = new WebAssembly.Table({ initial: tableSlots, maximum: tableSlots, element: 'anyfunc' });
+  return { memory, table, imports: { env: { memory, __indirect_function_table: table } } };
+}
+
+const fail = (reason, error) => Object.assign(error instanceof Error ? error : new Error(String(error)), { reason });
+
+async function download(url, expected) {
+  const response = await fetch(url, { cache: 'force-cache' }).catch((error) => { throw fail('fetch', error); });
+  if (!response.ok) throw fail('fetch', response.status);
+  try {
+    if (!expected) return await WebAssembly.compileStreaming(response);
+    const bytes = await response.arrayBuffer();
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    if (!hash.reduce((text, byte) => text + byte.toString(16).padStart(2, '0'), '').startsWith(expected)) throw fail('integrity', 'digest');
+    return await WebAssembly.compile(bytes);
+  } catch (error) {
+    throw error.reason ? error : fail('compile', error);
+  }
+}
+
+export function createPackageLoader({ manifest, base, windows, core, register, report = () => {} }) {
+  const compiled = new Map();
+  const loaded = new Map();
+  const prefetch = (catalog) => {
+    const entry = manifest.catalogs[catalog];
+    if (!entry || !manifest.packages[entry.package] || compiled.has(catalog)) return;
+    const module = download(new URL(manifest.packages[entry.package], base), manifest.sha256 && manifest.sha256[entry.package]);
+    module.catch(() => {});
+    compiled.set(catalog, module);
+  };
+  const run = async (catalog) => {
+    const startedAt = performance.now();
+    const entry = manifest.catalogs[catalog];
+    let reason = entry ? 'no-package' : 'unknown-catalog';
+    prefetch(catalog);
+    try {
+      if (compiled.has(catalog)) {
+        const { exports } = await WebAssembly.instantiate(await compiled.get(catalog), { env: { ...core.exports, ...windows.imports.env } });
+        const code = register(entry.slot, exports[`${entry.package}_package`]());
+        reason = code === 0 ? 'ok' : registerStatus[code] || 'register';
+      }
+    } catch (error) {
+      reason = error.reason || 'instantiate';
+    }
+    const result = { catalog, loaded: reason === 'ok', reason, milliseconds: performance.now() - startedAt };
+    report(result);
+    return result;
+  };
+  const load = (catalog) => loaded.get(catalog) || loaded.set(catalog, run(catalog)).get(catalog);
+  return { prefetch: (catalogs) => catalogs.forEach(prefetch), load, loadAll: (catalogs) => Promise.all(catalogs.map(load)) };
+}
 
 const acceptFailed = 0x80000000;
 const frameDrew = 1;
@@ -36,6 +92,7 @@ const commandTable = [
   (state, [pointer, length]) => requestCatalog(state, decoder.decode(bytesOf(state, pointer, length))),
   (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
   (state, [pointer, length, origin, size]) => loadImage(state, decoder.decode(bytesOf(state, pointer, length)), origin, size),
+  (state, [requests, pointer, length]) => state.post({ type: 'clipboard', requests, text: decoder.decode(bytesOf(state, pointer, length)) }),
 ];
 
 const editWords = 11;
@@ -283,3 +340,31 @@ export async function startRender(message, post, raf) {
   wake(state);
   return state;
 }
+
+// The render worker (main.js starts this module as one): probe, start, resize, debug and replay messages. On the main thread
+// (renderIn 'main') the module is imported for startRender only.
+let worker = null;
+let canvas = null;
+async function probe() {
+  const adapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null;
+  postMessage({ type: 'probe', gpu: adapter !== null });
+}
+
+async function debugCommand(message) {
+  postMessage(await (await import('./debug.js')).run(worker, message));
+}
+
+if (!self.document) onmessage = ({ data }) => {
+  if (data.type === 'probe') probe();
+  if (data.type === 'start') {
+    canvas = data.canvas;
+    startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => { worker = started; })
+      .catch((error) => postMessage({ type: 'error', error: String(error.stack || error) }));
+  }
+  if (data.type === 'resize' && canvas) {
+    canvas.width = data.width;
+    canvas.height = data.height;
+  }
+  if (data.type === 'debug') debugCommand(data);
+  if (data.type === 'replay' && worker) uploadReplay(worker, data.url, data.keepalive).then((result) => postMessage({ ...result, id: data.id }));
+};

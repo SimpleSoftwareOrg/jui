@@ -48,12 +48,12 @@ static int32_t signed_of(uint32_t value) {
 bool core_publish_edit(JuiEngine *engine) {
     JuiEditState state;
     uint32_t requests = jui_engine_take_requests(engine);
+    bool asked = requests == 0 || host_clipboard(requests, engine->clip, engine->clip_length);
     bool focused = jui_frame_edit_state(engine, &state);
-    (void)requests;
     fill(engine, &state);
     words[word_text] = focused ? words[word_text] : 0;
     if (published && memcmp(words, shown, sizeof words) == 0) {
-        return true;
+        return asked;
     }
     memcpy(shown, words, sizeof words);
     published = true;
@@ -61,7 +61,7 @@ bool core_publish_edit(JuiEngine *engine) {
     const char *text = 0;
     memcpy(&text, &selected.bytes, sizeof text);
     bool placed = host_ime_area(signed_of(words[word_left]), signed_of(words[word_top]), signed_of(words[word_width]), signed_of(words[word_height]));
-    return host_selection(text, selected.length) && placed;
+    return host_selection(text, selected.length) && placed && asked;
 }
 
 void core_edit_reset(void) {

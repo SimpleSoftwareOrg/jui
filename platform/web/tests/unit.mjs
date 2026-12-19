@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { keyCode, keyName } from '../js/keys.js';
+import { keyCode, keyName } from '../js/main.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/records.js';
-import { actionForKey, decodeUpdate, flag } from '../js/input.js';
+import { actionForKey, decodeUpdate, flag } from '../js/main.js';
 
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);

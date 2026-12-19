@@ -4,7 +4,7 @@
 
 Every JUI catalog but Basic ships as a package: one C library under `packages/<name>/`, written against the component SDK
 ([sdk.md](sdk.md)), and its catalog under `catalogs/<name>/`. Natively an app links the packages it needs statically. On the web each
-package is its own `.wasm`, loaded into a fixed window of the render worker's one linear memory (the web loader, `platform/web/js/packages.js`).
+package is its own `.wasm`, loaded into a fixed window of the render worker's one linear memory (the web loader, `createPackageLoader` in `platform/web/js/render_host.js`).
 
 | Path | What |
 |---|---|
