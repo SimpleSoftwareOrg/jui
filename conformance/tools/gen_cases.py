@@ -3,8 +3,13 @@
 Reads conformance/core/<suite>.yaml and the basic catalog of the checkout at A2UI_DIR and writes OUT (conformance/generated/cases.c,
 git-ignored): one ConformanceCase per case (conformance/tests/runner/runner.h) and the ProtocolCatalog tables each case opens the
 protocol with. YAML is read here only, never at run time; nothing of the checkout is committed.
+Then JUI's own suites, conformance/jui/<name>.yaml, as suite jui_<name>: the same case format, but the basic catalog (its catalogId,
+v1.0, or catalogPaths catalogs/basic/v1/catalog.json) is the protocol's own table, &protocol_catalog_basic, with JUI's Basic
+extensions (tools/catalog/basic_extensions.json). A get_renderer_capabilities case expects each root member it lists, null for
+a member that must be absent.
 """
 
+import copy
 import importlib.util
 import json
 import pathlib
@@ -14,6 +19,9 @@ import yaml
 
 sys.dont_write_bytecode = True
 GENERATOR = pathlib.Path(__file__).resolve().parents[2] / "tools" / "catalog" / "gen.py"
+JUI_SUITES = pathlib.Path(__file__).resolve().parents[1] / "jui"
+JUI_PREFIX = "jui_"
+BUILTIN_BASIC = "protocol_catalog_basic"
 spec = importlib.util.spec_from_file_location("catalog_gen", GENERATOR)
 catalog_gen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(catalog_gen)
@@ -47,7 +55,9 @@ SUITES = [
     "url_security_policy",
 ]
 
-SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc"}
+SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
+                     "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive",
+                     "evaluate_function", "accessibility_check"}
 EVALUATION_SUITES = {"expressions", "functions", "index_function"}
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata"}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
@@ -70,13 +80,32 @@ RPC_REASONS = {
     "uiActionFallbackScenario": "an action pipeline is evaluated by the core, which then sends agent_call records (core lane)",
 }
 NOT_IMPLEMENTED_ACTIONS = {
+    "select_catalog": "select_catalog asks an SDK surface model (defaultCatalogId, supportedCatalogIds) which catalog a component "
+                      "or call resolves to; JUI resolves the same with @catalogId and catalogId in messages, and the runner does "
+                      "not yet read a component's resolved catalog to compare with expectSelected",
     "route_agent_function": "route_agent_function evaluates FunctionCalls (bindings, check rules, actions, local functions, "
                             "sharing and caching) in the core, which then sends agent_call records (core lane)",
-    "agent_to_renderer_schema": "agent_to_renderer_schema compares schemas generated from an SDK's models; JUI has no such models",
+}
+URL_POLICY = ("the URL security policy is a proposal (specification/proposals/url_security_policy.md), not part of A2UI v1.0; "
+              "the suite's own README says no core harness runs it yet (#4045)")
+NOT_APPLICABLE_ACTIONS = {
+    "url_policy_check": URL_POLICY,
+    "url_policy_resolution": URL_POLICY,
+    "url_policy_entries": URL_POLICY,
+    "url_policy_catalog": URL_POLICY,
+    "url_redact": URL_POLICY,
+    "agent_to_renderer_schema": "the case compares the schema an SDK generates from its own message models with the published one; "
+                                "JUI generates no schema, it parses the wire format directly",
+    "common_types_schema": "the case compares the schema an SDK generates from its own models with common_types.json; JUI generates "
+                           "no schema (validate_common_type checks the same rules on JUI's own parser)",
 }
 OPS = {"null": "records_op_null", "true": "records_op_true", "false": "records_op_false", "number": "records_op_number",
        "string": "records_op_string", "list": "records_op_list", "object": "records_op_object"}
 LITERAL_CAP = 4000
+VALUE_OPS_CAP = 256
+PROBE_CATALOG = "probe"
+UNIONS = ("anyComponent", "anyFunction")
+ACCESSIBILITY_ATTRIBUTES = {"label", "description", "live", "hidden"}
 
 
 def to_json(value):
@@ -121,29 +150,40 @@ def path_version(path):
 
 
 class CatalogSet:
-    def __init__(self, a2ui_dir):
+    def __init__(self, a2ui_dir, own_basic=False):
         self.a2ui_dir = a2ui_dir
         self.basic_document = json.loads((a2ui_dir / BASIC_PATH).read_text())
         self.basic_id = self.basic_document["catalogId"]
+        self.own_basic = own_basic
 
     def basic(self, catalog_id, version="1.0"):
+        if self.own_basic and catalog_id == self.basic_id and version == "1.0":
+            return {"id": catalog_id, "version": version, "document": None, "builtin": BUILTIN_BASIC}
         return {"id": catalog_id, "version": version, "document": self.basic_document}
 
     def from_path(self, path, version):
-        document = json.loads((self.a2ui_dir / path).read_text())
+        if self.own_basic and path == BASIC_PATH:
+            return [self.basic(self.basic_id)]
+        data = (self.a2ui_dir / path).read_bytes()
+        document = json.loads(data)
         catalog_id = document.get("catalogId") or document.get("id") or "test-catalog"
         own_version = normalize_version(document.get("protocolVersion")) or path_version(path) or version
-        found = [{"id": catalog_id, "version": own_version, "document": document}]
+        found = [{"id": catalog_id, "version": own_version, "document": document, "hash": catalog_gen.catalog_hash(data)}]
         if catalog_id != "test-catalog":
-            found.append({"id": "test-catalog", "version": own_version, "document": document})
+            found.append({"id": "test-catalog", "version": own_version, "document": document, "hash": catalog_gen.catalog_hash(data)})
         return found
 
     def inline(self, spec, catalog_id, version):
         own_version = normalize_version(spec.get("protocolVersion")) or version
         return {"id": catalog_id, "version": own_version, "document": spec}
 
+    def added_later(self, case):
+        version = case_version(case) or "1.0"
+        return [self.from_path(path, version)[0] for step in case.get("steps") or [] for path in step.get("addCatalogPaths") or []]
+
     def for_case(self, case):
         version = case_version(case) or "1.0"
+        later = {catalog["id"] for catalog in self.added_later(case)}
         registry = {self.basic_id: self.basic(self.basic_id)}
         explicit = set()
         for alias in BASIC_ALIASES:
@@ -174,7 +214,8 @@ class CatalogSet:
         if not expects_catalog_error:
             for message in all_messages(case):
                 body = message.get("createSurface") if isinstance(message, dict) else None
-                if isinstance(body, dict) and isinstance(body.get("catalogId"), str) and body["catalogId"] not in registry:
+                named = body.get("catalogId") if isinstance(body, dict) else None
+                if isinstance(named, str) and named not in registry and named not in later:
                     message_version = normalize_version(message.get("version")) or version
                     registry[body["catalogId"]] = self.basic(body["catalogId"], message_version)
         texts = [to_json(message) for message in all_messages(case)]
@@ -268,18 +309,22 @@ def step_allowed(step):
     return sum(bit for key, bit in ALLOWANCES.items() if config.get(key))
 
 
-def build_message_case(case):
+def build_message_case(case, catalogs=None, held=None):
     steps = []
     for step in message_steps(case):
+        added = None
         if "addCatalogPaths" in step:
-            return None, "step adds catalogs"
+            version = case_version(case) or "1.0"
+            held = held + [catalogs.from_path(path, version)[0] for path in step["addCatalogPaths"]]
+            added = list(held)
         raw = step.get("messages") or step.get("payload") or ([step["message"]] if "message" in step else [])
         raw = raw if isinstance(raw, list) else [raw]
         error = expected_error(step.get("expectError") or step.get("expect_error"))
         surfaces, reason = expected_surfaces(step.get("expect"))
         if reason:
             return None, reason
-        steps.append({"messages": [to_json(message) for message in raw], "error": error, "surfaces": surfaces, "allowed": step_allowed(step)})
+        steps.append({"messages": [to_json(message) for message in raw], "error": error, "surfaces": surfaces, "allowed": step_allowed(step),
+                      "catalogs": added})
     return steps, None
 
 
@@ -333,14 +378,13 @@ def strict_for(case):
 def build_capabilities_case(case, record, catalogs):
     args = case.get("args") or {}
     expect = case.get("expect") or {}
-    if normalize_version(args.get("version", "1.0")) != "1.0" or set(expect) != {"1.0"}:
+    if normalize_version(args.get("version", "1.0")) != "1.0" or "1.0" not in expect:
         record.update(status="skip", reason=f"protocol version {args.get('version')}")
         return record
     found = catalogs.for_case(case)
     if args.get("includeInlineCatalogs"):
         found = [dict(catalog, definition=to_json(catalog["document"])) if catalog.get("inline") else catalog for catalog in found]
-    prefix = '{"1.0":' + json.dumps(expect["1.0"], separators=(",", ":"), ensure_ascii=False) + ","
-    record.update(catalogs=found, expected=prefix, steps=[], strict=False)
+    record.update(catalogs=found, expected=to_json(expect), steps=[], strict=False)
     return record
 
 
@@ -402,7 +446,9 @@ def rpc_catalogs(case, catalogs, primary, version):
     found = []
     for catalog_id, functions in groups.items():
         basic = catalogs.basic_document.get("functions") or {} if catalog_id == "basic" else {}
-        document = {**catalogs.basic_document, "catalogId": catalog_id, "components": [], "functions": {**basic, **functions}}
+        unions = {key: value for key, value in (catalogs.basic_document.get("$defs") or {}).items() if key not in UNIONS}
+        document = {**catalogs.basic_document, "catalogId": catalog_id, "components": [], "functions": {**basic, **functions},
+                    "$defs": unions}
         found.append({"id": catalog_id, "version": version, "document": document})
     return found
 
@@ -476,6 +522,326 @@ def build_rpc_case(case, record, catalogs):
     return record
 
 
+def written_payload(pieces, size):
+    out = []
+    for text, repeat, separator in pieces:
+        out.append(separator.join(text.replace("{i}", str(i)) for i in range(size)) if repeat else text)
+    return "".join(out)
+
+
+def longest_list(messages):
+    longest = 0
+    for message in messages:
+        for component in (message.get("updateComponents") or {}).get("components") or []:
+            longest = max([longest] + [len(value) for value in component.values() if isinstance(value, list)])
+    return longest
+
+
+def build_scaling_case(case, record, catalogs):
+    if case.get("operation") != "process_messages":
+        record.update(status="notimpl", reason=f"timed operation {case.get('operation')}")
+        return record
+    pieces = []
+    for piece in case["payload"]:
+        if isinstance(piece, str):
+            pieces.append((piece, False, ""))
+        else:
+            pieces.append((piece["repeat"], True, piece.get("separator", "")))
+    longest = longest_list(json.loads(written_payload(pieces, max(case["sizes"]))))
+    if longest >= VALUE_OPS_CAP:
+        record.update(status="notimpl", reason=f"a static child list of {longest} ids is one property value of {longest + 1} ops, past the "
+                                               f"declared valueOps cap of {VALUE_OPS_CAP} (docs/limits.md, records_cap_program_ops)")
+        return record
+    relaxed = (case.get("args") or {}).get("validation_config") == "relaxed"
+    found = [entry for path in case.get("catalogPaths") or [] for entry in catalogs.from_path(path, "1.0")]
+    record.update(action="scaling", catalogs=found, strict=relaxed, steps=[],
+                  scaling={"pieces": pieces, "sizes": case["sizes"], "max_ratio": case["max_ratio"], "allowed": 7 if relaxed else -1})
+    return record
+
+
+def probe_catalog(kind):
+    schema = {"catalogId": PROBE_CATALOG, "protocolVersion": "1.0",
+              "components": {"Probe": {"type": "object", "properties": {"value": {"$ref": f"common_types.json#/$defs/{kind}"}}}}}
+    return [{"id": PROBE_CATALOG, "version": "1.0", "document": schema},
+            {"id": "c", "version": "1.0", "document": {"catalogId": "c", "protocolVersion": "1.0", "components": {}}}]
+
+
+def surface_message(surface, catalog, components=None, **extra):
+    body = {"surfaceId": surface, "catalogId": catalog, **extra}
+    if components is not None:
+        body["components"] = components
+    return {"version": "1.0", "createSurface": body}
+
+
+def common_extensions(surface, value):
+    message = surface_message(surface, "basic", metadata={"extensions": value})
+    return [message], {"id": surface, "exists": True, "metadata": {"extensions": value}}
+
+
+def common_component_id(surface, value):
+    component = {"id": value, "component": "Text", "text": "x"}
+    return [surface_message(surface, "basic", [component])], {"id": surface, "exists": True, "components": [component]}
+
+
+def common_component(surface, value):
+    component = {**value, "component": "Text", "text": "x"} if isinstance(value, dict) else value
+    expected = {key: item for key, item in component.items() if key != "@metadata"} if isinstance(value, dict) else None
+    return [surface_message(surface, "basic", [component])], {"id": surface, "exists": True, "components": [expected]}
+
+
+def common_response(surface, value):
+    return [{"version": "1.0", "agentFunctionResponse": value}], None
+
+
+def common_index(surface, value):
+    components = [{"id": "root", "component": "List", "children": {"componentId": "row", "path": "/items"}},
+                  {"id": "row", "component": "Text", "text": value}]
+    return [surface_message(surface, "basic", components, dataModel={"items": [1]})], {"id": surface, "exists": True}
+
+
+def held_form(value, catalog):
+    if isinstance(value, list):
+        return [held_form(item, catalog) for item in value]
+    if not isinstance(value, dict):
+        return value
+    if isinstance(value.get("@call"), str) and value["@call"] != "@index":
+        return {"@call": value["@call"], "args": held_form(value.get("args") or {}, catalog), "catalogId": value.get("catalogId", catalog)}
+    if "@path" in value:
+        return value
+    return {(key[1:] if key.startswith("@@") else key): held_form(item, catalog) for key, item in value.items()}
+
+
+def referenced_ids(value):
+    if isinstance(value, list):
+        return [item for item in value if isinstance(item, str)]
+    return [value["componentId"]] if isinstance(value, dict) and isinstance(value.get("componentId"), str) else []
+
+
+def common_probe(surface, value):
+    others = [{"id": ident, "component": "Probe"} for ident in referenced_ids(value)]
+    components = [{"id": "root", "component": "Probe", "value": value}] + others
+    expected = [{"id": "root", "component": "Probe", "value": held_form(value, PROBE_CATALOG)}] + others
+    return [surface_message(surface, PROBE_CATALOG, components)], {"id": surface, "exists": True, "components": expected}
+
+
+COMMON_CONTEXTS = {"Extensions": common_extensions, "ComponentId": common_component_id, "ComponentCommon": common_component,
+                   "FunctionResponse": common_response, "IndexSystemFunction": common_index, "DynamicValue": common_probe,
+                   "FunctionCall": common_probe, "ChildList": common_probe}
+NOT_APPLICABLE_TYPES = {"Surface": "the Surface container is never sent: createSurface instantiates it and agent_to_renderer.json "
+                                   "forbids the component type Surface, so JUI holds no Surface value to validate"}
+
+
+def build_common_type_case(case, record):
+    definition = case.get("definition")
+    if definition in NOT_APPLICABLE_TYPES:
+        record.update(status="skip", reason="not applicable: " + NOT_APPLICABLE_TYPES[definition])
+        return record
+    if definition not in COMMON_CONTEXTS:
+        record.update(status="notimpl", reason=f"common type {definition}")
+        return record
+    steps = []
+    for index, step in enumerate(case.get("steps") or []):
+        messages, surface = COMMON_CONTEXTS[definition](f"s{index}", step["value"])
+        error = expected_error(step.get("expectError"))
+        expected = [] if error or surface is None else [expected_surface(surface)]
+        steps.append({"messages": [to_json(message) for message in messages], "error": error, "surfaces": expected,
+                      "allowed": 7, "catalogs": None})
+    catalogs = [{"id": "basic", "version": "1.0", "document": None}] + probe_catalog(definition)
+    record.update(catalogs=catalogs, steps=steps, strict=True)
+    return record
+
+
+def expected_surface(surface):
+    return {"id": surface["id"], "exists": surface.get("exists"), "send_data_model": None, "components": surface.get("components"),
+            "data_model": None, "metadata": surface.get("metadata")}
+
+
+CATALOG_NOT_APPLICABLE = {
+    "to_json": "JUI never writes a catalog back out: its tables are compiled from the catalog file by tools/catalog/gen.py and keep "
+               "only what validation needs; inline catalogs are sent as the host's own text",
+    "round_trip": "JUI has no Catalog.toJson: its tables are compiled from the catalog file and keep only what validation needs",
+    "validation_schema": "JUI generates no validation schema: tools/catalog/gen.py compiles the catalog into tables "
+                         "(conformance/README.md lets an SDK of another shape list the case as a divergence)",
+    "derive": "deriving a catalog is an agent SDK call (catalog pruning); a JUI renderer registers whole catalogs",
+}
+CATALOG_EXPECT_KEYS = {"catalogId", "protocolVersion", "components", "functions", "matchesBuiltinCatalog", "selfContained",
+                       "validComponents", "invalidComponents"}
+CATALOG_REASONS = {
+    "test_v10_catalog_from_json_leaf_defs": "the tables keep a value's kind only: no pattern, minimum or nested object schema of a "
+                                            "leaf $def is checked (catalog_kind_object and catalog_kind_array take any value)",
+}
+OTHER_CATALOG = "other-catalog"
+
+
+def catalog_document(case, a2ui_dir):
+    if "catalogPath" in case:
+        data = (a2ui_dir / case["catalogPath"]).read_bytes()
+        return json.loads(data), catalog_gen.catalog_hash(data)
+    return case.get("catalog"), 0
+
+
+def entry_names(listing):
+    return list(listing.keys()) if isinstance(listing, dict) else list(listing or [])
+
+
+def function_expectations(listing):
+    rows = []
+    for name in entry_names(listing):
+        meta = listing[name] if isinstance(listing, dict) and isinstance(listing[name], dict) else {}
+        returns = catalog_gen.KINDS.index(catalog_gen.RETURN_KINDS[meta["returnType"]]) if "returnType" in meta else -1
+        callers = catalog_gen.CALLERS[meta["allowedCallers"]] if "allowedCallers" in meta else -1
+        rows.append((name, returns, callers))
+    return rows
+
+
+def component_steps(expect, catalog_id):
+    steps = []
+    for valid, key in ((True, "validComponents"), (False, "invalidComponents")):
+        for index, component in enumerate(expect.get(key) or []):
+            surface = f"{'valid' if valid else 'invalid'}_{index}"
+            message = surface_message(surface, catalog_id, [component])
+            error = None if valid else {"category": "ValidationError", "code": None, "surface_id": surface, "path": None,
+                                        "function_call_id": None}
+            steps.append({"messages": [to_json(message)], "error": error, "surfaces": [], "allowed": 7, "catalogs": None})
+    return steps
+
+
+def catalog_check(case, document, catalog_id, a2ui_dir):
+    expect = case.get("expect") or {}
+    error = case.get("expectError")
+    try:
+        catalog_gen.check_catalog(document, catalog_id, "1.0")
+        refusal = None
+    except catalog_gen.CatalogError as problem:
+        refusal = str(problem)
+    return {"refusal": refusal, "refused": error is not None, "message": (error or {}).get("message"),
+            "catalog_id": expect.get("catalogId"), "version": normalize_version(expect.get("protocolVersion")),
+            "components": entry_names(expect["components"]) if "components" in expect else None,
+            "functions": function_expectations(expect["functions"]) if "functions" in expect else None,
+            "builtin": bool(expect.get("matchesBuiltinCatalog")),
+            "contained": -1 if "selfContained" not in expect else int(catalog_gen.is_self_contained(document) == expect["selfContained"])}
+
+
+def build_catalog_case(case, record, catalogs):
+    if case["action"] in CATALOG_NOT_APPLICABLE:
+        record.update(status="skip", reason="not applicable: " + CATALOG_NOT_APPLICABLE[case["action"]])
+        return record
+    expect = case.get("expect") or {}
+    extra = sorted(set(expect) - CATALOG_EXPECT_KEYS)
+    version = normalize_version(expect.get("protocolVersion"))
+    if version not in (None, "1.0"):
+        record.update(status="skip", reason=f"protocol version {version} (the version the case expects the catalog to load with)")
+        return record
+    if extra or case["name"] in CATALOG_REASONS:
+        record.update(status="notimpl", reason=CATALOG_REASONS.get(case["name"]) or f"expect key {extra[0]}: the tables keep no "
+                                                                                    f"component metadata")
+        return record
+    document, digest = catalog_document(case, catalogs.a2ui_dir)
+    catalog_id = case.get("catalogId") or (document or {}).get("catalogId")
+    check = catalog_check(case, document, catalog_id, catalogs.a2ui_dir)
+    found = []
+    if check["refusal"] is None:
+        loaded = catalog_gen.extend(copy.deepcopy(document)) if check["builtin"] else document
+        found = [{"id": catalog_id, "version": "1.0", "document": loaded, "hash": digest},
+                 {"id": OTHER_CATALOG, "version": "1.0", "document": {"catalogId": OTHER_CATALOG, "components": {}}}]
+    record.update(action="catalog", catalogs=found, strict=True, catalog=check,
+                  steps=component_steps(expect, catalog_id) if check["refusal"] is None else [])
+    return record
+
+
+EVALUATION_REASONS = {
+    "ExpressionError": "an ExpressionError is the evaluator's report of a call as it runs (core lane); the protocol refuses a static "
+                       "call that breaks its schema earlier, at message validation, with VALIDATION_FAILED",
+}
+VALIDATION_REASONS = {
+    "test_expression_parser_syntax_error_unclosed_brace": "the protocol compiles a static formatString template at message time and "
+        "reports its parse error as EXPRESSION_ERROR (the code the specification gives expression parsing errors); the case "
+        "expects a ValidationError",
+    "test_expression_parser_max_depth_exceeded_error": "the protocol reports a static formatString template past templateDepth as "
+        "EXPRESSION_ERROR (docs/limits.md); the case expects a ValidationError",
+}
+
+
+def build_evaluate_case(case, record, catalogs):
+    category = (case.get("expectError") or {}).get("category")
+    if category != "CatalogError":
+        reason = EVALUATION_REASONS.get(category, "the case expects the function's value: function evaluation is the core's")
+        record.update(status="notimpl", reason=reason)
+        return record
+    call = {"@call": case["function"], "args": case.get("args") or {}}
+    if "catalogId" in case:
+        call["catalogId"] = case["catalogId"]
+    surface = {key: value for key, value in (case.get("surface") or {}).items() if key == "catalogId"}
+    component = {"id": "root", "component": "Probe", "@catalogId": PROBE_CATALOG, "value": call}
+    message = surface_message("main", surface.get("catalogId"), **({"dataModel": case["dataModel"]} if "dataModel" in case else {}))
+    if "catalogId" not in surface:
+        del message["createSurface"]["catalogId"]
+    update = {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [component]}}
+    found = [entry for path in case.get("catalogPaths") or [] for entry in catalogs.from_path(path, "1.0")[:1]]
+    step = {"messages": [to_json(message), to_json(update)], "error": expected_error(case["expectError"]), "surfaces": [], "allowed": 7,
+            "catalogs": None}
+    record.update(action="validate", catalogs=found + probe_catalog("DynamicValue")[:1], steps=[step], strict=True)
+    return record
+
+
+def declared_attributes(messages):
+    declared = {}
+    for message in messages:
+        body = message.get("createSurface") or message.get("updateComponents") if isinstance(message, dict) else None
+        for component in (body or {}).get("components") or []:
+            attributes = component.get("@accessibility", component.get("accessibility")) if isinstance(component, dict) else None
+            if isinstance(attributes, dict):
+                declared.setdefault(component.get("id"), set()).update(attributes)
+    return declared
+
+
+def created_surface(messages, known):
+    for message in messages:
+        body = message.get("createSurface") if isinstance(message, dict) else None
+        if isinstance(body, dict) and isinstance(body.get("surfaceId"), str):
+            return body["surfaceId"]
+    return known
+
+
+def accessibility_expectations(tree, declared):
+    components = []
+    for ident, expected in tree.items():
+        extra = sorted(set(expected) - ACCESSIBILITY_ATTRIBUTES)
+        if extra:
+            return None, f"the accessibility tree's {extra[0]} comes from the core's role and state mapping (core/a11y)"
+        inferred = sorted(set(expected) - declared.get(ident, set()))
+        if inferred:
+            return None, f"the {inferred[0]} of {ident} is inferred from its visible text by the core (core/a11y)"
+        components.append({"id": ident, "@accessibility": expected})
+    return components, None
+
+
+def build_accessibility_case(case, record, catalogs):
+    declared = declared_attributes(all_messages(case))
+    pairs = [(step.get("messages") or [], step.get("assertions") or {}) for step in case.get("steps") or []]
+    pairs = pairs or [(case.get("messages") or [], case.get("assertions") or {})]
+    steps, surface = [], None
+    for raw, assertions in pairs:
+        messages = unbatched(raw)
+        surface = created_surface(messages, surface)
+        components, reason = accessibility_expectations(assertions.get("accessibilityTree") or {}, declared)
+        if reason:
+            record.update(status="notimpl", reason=reason)
+            return record
+        expected = {"id": surface, "exists": True, "send_data_model": None, "components": components, "data_model": None,
+                    "metadata": None, "accessibility": True}
+        steps.append({"messages": [to_json(message) for message in messages], "error": None, "surfaces": [expected], "allowed": -1,
+                      "catalogs": None})
+    record.update(action="accessibility", catalogs=catalogs.for_case(case), steps=steps, strict=False)
+    return record
+
+
+def decided_by_validation(case):
+    steps = case.get("steps") or [case]
+    expected_errors = case.get("expectError") or (steps[-1].get("expectError") if isinstance(steps[-1], dict) else None)
+    return case.get("action") == "validate" and expected_errors is not None and not case.get("expect")
+
+
 def build_case(suite, case, catalogs):
     action = case.get("action")
     version = case_version(case)
@@ -483,14 +849,24 @@ def build_case(suite, case, catalogs):
     if version not in (None, "1.0") and action != "data_model":
         record.update(status="skip", reason=f"protocol version {version}")
         return record
+    if action in NOT_APPLICABLE_ACTIONS:
+        record.update(status="skip", reason="not applicable: " + NOT_APPLICABLE_ACTIONS[action])
+        return record
     if action in NOT_IMPLEMENTED_ACTIONS:
         record.update(status="notimpl", reason=NOT_IMPLEMENTED_ACTIONS[action])
         return record
     if action not in SUPPORTED_ACTIONS:
         record.update(status="notimpl", reason=f"action {action}")
         return record
-    if suite in EVALUATION_SUITES:
-        record.update(status="notimpl", reason="expression and function evaluation is outside the protocol layer")
+    if action == "evaluate_function":
+        return build_evaluate_case(case, record, catalogs)
+    if action == "accessibility_check":
+        return build_accessibility_case(case, record, catalogs)
+    if case.get("name") in VALIDATION_REASONS:
+        record.update(status="notimpl", reason=VALIDATION_REASONS[case["name"]])
+        return record
+    if suite in EVALUATION_SUITES and not decided_by_validation(case):
+        record.update(status="notimpl", reason="the case expects evaluated values: expression and function evaluation is the core's")
         return record
     if action == "get_renderer_capabilities":
         return build_capabilities_case(case, record, catalogs)
@@ -498,12 +874,21 @@ def build_case(suite, case, catalogs):
         return build_data_model_case(case, record, catalogs)
     if action == "handle_rpc":
         return build_rpc_case(case, record, catalogs)
+    if action == "measure_growth":
+        return build_scaling_case(case, record, catalogs)
+    if action in ("from_json", "to_json", "round_trip", "validation_schema", "derive"):
+        return build_catalog_case(case, record, catalogs)
+    if action == "validate_common_type":
+        record = build_common_type_case(case, record)
+        if record["status"] == "run":
+            record["catalogs"][0] = catalogs.basic("basic")
+        return record
     if action == "data_model":
         steps, reason = build_data_case(case)
         record.update(initial=initial_message(case.get("initial")), watch=case.get("watch") or [])
     else:
-        steps, reason = build_message_case(case)
         record["catalogs"] = catalogs.for_case(case)
+        steps, reason = build_message_case(case, catalogs, record["catalogs"])
     if reason:
         record.update(status="notimpl", reason=reason)
         return record
@@ -538,10 +923,12 @@ class Emitter:
         return name
 
     def catalog_entry(self, catalog):
+        if catalog.get("builtin"):
+            return "&" + catalog["builtin"]
         key = to_json(catalog)
         if key not in self.catalog_names:
             name = self.name("catalog")
-            tables = catalog_gen.catalog_tables(catalog["document"], catalog["id"], catalog["version"])
+            tables = catalog_gen.catalog_tables(catalog["document"], catalog["id"], catalog["version"], catalog.get("hash", 0))
             definition = self.text(catalog.get("definition"))
             lines, _ = catalog_gen.emit_catalog(tables, name, "static ", "static ", definition)
             self.lines.extend(lines)
@@ -591,19 +978,23 @@ class Emitter:
             send = -1 if surface["send_data_model"] is None else int(bool(surface["send_data_model"]))
             data = self.text(to_json(surface["data_model"])) if surface["data_model"] is not None else "NULL"
             metadata = self.text(to_json(surface["metadata"])) if surface["metadata"] is not None else "NULL"
-            entries.append(f"{{{c_string(surface['id'])}, {exists}, {send}, {components}, {count}, {data}, {metadata}}}")
+            attributes = "true" if surface.get("accessibility") else "false"
+            entries.append(f"{{{c_string(surface['id'])}, {exists}, {send}, {components}, {count}, {data}, {metadata}, {attributes}}}")
         name = self.name("surfaces")
         self.lines.append(f"static const ConformanceSurface {name}[] = {{{', '.join(entries)}}};")
         return name
 
     def message_steps(self, steps):
+        if not steps:
+            return "NULL"
         entries = []
         for step in steps:
             messages = self.string_array(step["messages"])
             surfaces = self.surfaces(step["surfaces"])
+            added = step.get("catalogs")
             entries.append(
                 f"{{{messages}, {len(step['messages'])}, {self.error(step['error'])}, {surfaces}, {len(step['surfaces'])}, "
-                f"{step['allowed']}}}"
+                f"{step['allowed']}, {self.catalogs(added)}, {len(added or [])}}}"
             )
         name = self.name("steps")
         self.lines.append(f"static const ConformanceStep {name}[] = {{{', '.join(entries)}}};")
@@ -649,10 +1040,42 @@ class Emitter:
         )
         return "&" + name
 
+    def scaling(self, scaling):
+        if scaling is None:
+            return "NULL"
+        pieces = ", ".join(f"{{{self.text(text)}, {'true' if repeat else 'false'}, {self.text(separator)}}}"
+                           for text, repeat, separator in scaling["pieces"])
+        table = self.name("pieces")
+        self.lines.append(f"static const ConformancePiece {table}[] = {{{pieces}}};")
+        name = self.name("scaling")
+        small, large = scaling["sizes"]
+        self.lines.append(f"static const ConformanceScaling {name} = {{{table}, {len(scaling['pieces'])}, {{{small}, {large}}}, "
+                          f"{float(scaling['max_ratio'])!r}, {scaling['allowed']}}};")
+        return "&" + name
+
+    def catalog_check(self, check):
+        if check is None:
+            return "NULL"
+        functions = check["functions"]
+        rows = "NULL"
+        if functions:
+            rows = self.name("functions")
+            body = ", ".join(f"{{{self.text(name)}, {returns}, {callers}}}" for name, returns, callers in functions)
+            self.lines.append(f"static const ConformanceFunction {rows}[] = {{{body}}};")
+        components = self.string_array(check["components"]) if check["components"] is not None else "NULL"
+        name = self.name("check")
+        self.lines.append(
+            f"static const ConformanceCatalogCheck {name} = {{{self.text(check['refusal'])}, {'true' if check['refused'] else 'false'}, "
+            f"{self.text(check['message'])}, {self.text(check['catalog_id'])}, {self.text(check['version'])}, {components}, "
+            f"{-1 if check['components'] is None else len(check['components'])}, {rows}, {-1 if functions is None else len(functions)}, "
+            f"{'true' if check['builtin'] else 'false'}, {check['contained']}}};")
+        return "&" + name
+
     def case(self, record):
         status = {"run": "case_run", "skip": "case_skipped", "notimpl": "case_not_implemented"}[record["status"]]
         actions = {"data_model": "action_data", "get_renderer_capabilities": "action_capabilities",
-                   "get_renderer_data_model": "action_renderer_data_model", "rpc": "action_rpc"}
+                   "get_renderer_data_model": "action_renderer_data_model", "rpc": "action_rpc", "scaling": "action_scaling",
+                   "catalog": "action_catalog"}
         action = actions.get(record["action"], "action_messages")
         catalogs, catalog_count, steps, data_steps, step_count, watch, watch_count = "NULL", 0, "NULL", "NULL", 0, "NULL", 0
         initial = "NULL"
@@ -662,7 +1085,7 @@ class Emitter:
             watch = self.string_array(record["watch"])
             watch_count = len(record["watch"])
             initial = self.text(record["initial"])
-        elif record["status"] == "run" and record["action"] == "get_renderer_capabilities":
+        elif record["status"] == "run" and record["action"] in ("get_renderer_capabilities", "scaling"):
             catalogs = self.catalogs(record["catalogs"])
             catalog_count = len(record["catalogs"])
         elif record["status"] == "run":
@@ -671,11 +1094,13 @@ class Emitter:
             steps = self.message_steps(record["steps"])
             step_count = len(record["steps"])
         rpc = self.rpc(record.get("rpc")) if record["status"] == "run" else "NULL"
+        scaling = self.scaling(record.get("scaling")) if record["status"] == "run" else "NULL"
+        check = self.catalog_check(record.get("catalog")) if record["status"] == "run" else "NULL"
         return (
             f"{{{c_string(record['suite'])}, {c_string(record['name'])}, {action}, {status}, {c_string(record['reason'])}, "
             f"{'true' if record.get('strict', False) else 'false'}, {catalogs}, {catalog_count}, {steps}, {data_steps}, "
             f"{step_count}, {initial}, {watch}, {watch_count}, {self.text(record.get('expected'))}, {c_string(record.get('version'))}, "
-            f"{rpc}}}"
+            f"{rpc}, {scaling}, {check}}}"
         )
 
 
@@ -696,6 +1121,10 @@ def main():
             if seen[key] > 1:
                 case = dict(case, name=f"{case.get('name')}#{seen[key]}")
             cases.append(emitter.case(build_case(suite, case, catalogs)))
+    own = CatalogSet(a2ui_dir, own_basic=True)
+    for path in sorted(JUI_SUITES.glob("*.yaml")):
+        for case in yaml.safe_load(path.read_text()) or []:
+            cases.append(emitter.case(build_case(JUI_PREFIX + path.stem, case, own)))
     header = ["#include <stddef.h>", "", '#include "conformance/tests/runner/runner.h"', '#include "rt/platform.h"', ""]
     footer = [
         f"static const ConformanceCase conformance_cases[] = {{{', '.join(cases)}}};",
@@ -707,7 +1136,7 @@ def main():
     ]
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text("\n".join(header + emitter.lines + footer))
-    print(f"generated {len(cases)} cases from {len(SUITES)} suites")
+    print(f"generated {len(cases)} cases from {len(SUITES)} suites and {len(list(JUI_SUITES.glob('*.yaml')))} JUI suites")
 
 
 if __name__ == "__main__":

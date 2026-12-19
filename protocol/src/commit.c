@@ -74,6 +74,7 @@ static uint32_t check_create(Protocol *protocol) {
 static uint32_t commit_create(Protocol *protocol) {
     uint32_t code = check_create(protocol);
     code = code != 0 ? code : check_create_catalog(protocol);
+    code = code != 0 ? code : late_calls(protocol);
     if (code != 0) {
         return code;
     }

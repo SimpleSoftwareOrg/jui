@@ -17,7 +17,9 @@ enum {
     action_data = 1,
     action_capabilities = 2,
     action_renderer_data_model = 3,
-    action_rpc = 4
+    action_rpc = 4,
+    action_scaling = 5,
+    action_catalog = 6
 };
 
 enum {
@@ -71,6 +73,7 @@ typedef struct {
     int32_t component_count;
     const char *data_model;
     const char *metadata;
+    bool accessibility;
 } ConformanceSurface;
 
 typedef struct {
@@ -80,6 +83,8 @@ typedef struct {
     const ConformanceSurface *surfaces;
     uint32_t surface_count;
     int32_t allowed;
+    const ProtocolCatalog *const *catalogs;
+    uint32_t catalog_count;
 } ConformanceStep;
 
 typedef struct {
@@ -127,6 +132,40 @@ typedef struct {
 } ConformanceRpc;
 
 typedef struct {
+    const char *text;
+    bool repeat;
+    const char *separator;
+} ConformancePiece;
+
+typedef struct {
+    const ConformancePiece *pieces;
+    uint32_t piece_count;
+    uint32_t sizes[2];
+    double max_ratio;
+    int32_t allowed;
+} ConformanceScaling;
+
+typedef struct {
+    const char *name;
+    int32_t returns;
+    int32_t callers;
+} ConformanceFunction;
+
+typedef struct {
+    const char *refusal;
+    bool refused;
+    const char *message;
+    const char *catalog_id;
+    const char *version;
+    const char *const *components;
+    int32_t component_count;
+    const ConformanceFunction *functions;
+    int32_t function_count;
+    bool builtin;
+    int32_t contained;
+} ConformanceCatalogCheck;
+
+typedef struct {
     const char *suite;
     const char *name;
     uint32_t action;
@@ -144,6 +183,8 @@ typedef struct {
     const char *expected;
     const char *version;
     const ConformanceRpc *rpc;
+    const ConformanceScaling *scaling;
+    const ConformanceCatalogCheck *catalog;
 } ConformanceCase;
 
 typedef struct {

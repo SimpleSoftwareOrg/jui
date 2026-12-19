@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 load(":defs.bzl", c_binary = "conformance_binary")
 
 c_library(
@@ -20,7 +20,8 @@ c_library(
 c_library(
     name = "runner",
     srcs = ["tests/runner/runner.c", "tests/runner/judge.c", "tests/runner/data.c", "tests/runner/cli.c", "tests/runner/renderer.c",
-            "tests/runner/rpc.c"],
+            "tests/runner/rpc.c", "tests/runner/scaling.c",
+            "tests/runner/catalog.c"],
     headers = ["tests/runner/runner.h", "tests/runner/internal.h"],
     deps = [":model"],
     exported_deps = ["//protocol:protocol"],
@@ -42,6 +43,13 @@ c_test(
     name = "runner_test",
     srcs = ["tests/runner_test.c"],
     deps = [":runner"],
+)
+
+c_fuzz(
+    name = "fold_fuzz",
+    srcs = ["tests/fold_fuzz.c"],
+    deps = [":model", "//protocol:protocol"],
+    corpus = glob(["tests/corpus/*"]),
 )
 
 c_binary(

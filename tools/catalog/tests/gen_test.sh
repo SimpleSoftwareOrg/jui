@@ -50,6 +50,8 @@ done
 if [ $# = 1 ]; then
   current "$1/catalogs/basic/v1/catalog.json" basic
   grep -q '"tabs/\*/child" "\\000"' "$root/protocol/catalogs/basic.c" || fail "Tabs has no Child-typed location tabs/*/child"
+  tr -d ' \n' < "$root/protocol/catalogs/basic.c" | grep -qF 'protocol_catalog_basic_extensions[]="{\"TextField\":[\"readOnly\"' ||
+    fail "protocol/catalogs/basic.c does not list the Basic extensions of tools/catalog/basic_extensions.json"
 fi
 
 cat > "$work/small.json" <<'JSON'
@@ -100,6 +102,15 @@ grep -q 'protocol_catalog_small_locations\[\] = {{[0-9]*, catalog_kind_component
   fail "Deck's locations are not cards/*/child on property 0 and cover on property 1"
 grep -q 'protocol_catalog_small_types\[\] = {{[0-9]*, 3, 0, 2, 0, 0, 0, 0, 0, 0}, {[0-9]*, 1, 2, 2, 0, 0, 0, 0, 0, 2}};' "$work/small.c" ||
   fail "Note has no location and Deck has two"
+cat > "$work/bound.json" <<'JSON'
+{"catalogId": "bound", "components": {"Pick": {"type": "object", "properties": {"component": {"const": "Pick"},
+  "selection": {"$ref": "common_types.json#/$defs/DataBinding"},
+  "either": {"oneOf": [{"type": "array"}, {"$ref": "common_types.json#/$defs/DataBinding"}]}}}}}
+JSON
+"$python" -I "$gen" "$work/bound.json" "$work/bound.c" bound > /dev/null || fail "a catalog with a DataBinding property does not generate"
+grep -q 'protocol_catalog_bound_properties\[\] = {{[0-9]*, catalog_kind_binding, 0, 0, 0, 0}, {[0-9]*, catalog_kind_any, 0, 0, 0, 1}};' "$work/bound.c" ||
+  fail "a DataBinding property is not of kind binding, or a DataBinding branch of a union is not widened"
+if grep -q '_extensions\[\]' "$work/bound.c"; then fail "a catalog other than basic lists the Basic extensions"; fi
 sed 's/"cards"/"a\/b"/' "$work/small.json" > "$work/slash.json"
 if "$python" -I "$gen" "$work/slash.json" "$work/slash.c" 2> /dev/null; then fail "a Child-typed location under a key with / generated"; fi
 if "$python" -I "$gen" "$work/missing.json" "$work/missing.c" 2> /dev/null; then fail "a missing schema generated"; fi

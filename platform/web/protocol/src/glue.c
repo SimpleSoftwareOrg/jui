@@ -21,8 +21,13 @@ typedef struct {
 
 static Glue glue;
 
-void proto_start(void) {
+static ProtocolConfig glue_config(void) {
     ProtocolConfig config = {false, protocol_catalog_known, protocol_catalog_known_count};
+    return config;
+}
+
+void proto_start(void) {
+    ProtocolConfig config = glue_config();
     protocol_open(&glue.protocol, &config);
     glue.pending_used = 0;
     glue.records_returned = 0;
@@ -148,6 +153,11 @@ uint32_t proto_restart(void) {
     glue.restarting = !protocol_close_surfaces(&glue.protocol);
     glue.records_returned = glue.restarting ? 0 : records_waiting();
     return glue.records_returned;
+}
+
+uint32_t proto_capabilities(void) {
+    ProtocolConfig config = glue_config();
+    return protocol_capabilities(&config, glue.json_inbox, glue_json_inbox_bytes);
 }
 
 uint32_t proto_idle(void) {

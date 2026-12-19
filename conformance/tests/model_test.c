@@ -142,6 +142,19 @@ static void actions_fold_back_wrapped(ctest_t *test) {
                                              "\"args\":{\"url\":\"x\"},\"catalogId\":\"basic\"}}}"));
 }
 
+#define ATTRIBUTES "{\"label\":{\"@path\":\"/name\"},\"description\":\"More\",\"live\":\"assertive\",\"hidden\":false}"
+
+static void accessibility_folds_into_its_envelope(ctest_t *test) {
+    open_both();
+    feed("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\",\"catalogId\":\"basic\",\"components\":["
+         "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"@accessibility\":" ATTRIBUTES "}]}}\n");
+    CHECK_EQ_U64(test, model.refused, 0);
+    CHECK(test, component_is("main", "root", "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"@accessibility\":" ATTRIBUTES "}"));
+    feed("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"main\",\"components\":["
+         "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"@accessibility\":{\"live\":\"off\"}}]}}\n");
+    CHECK(test, component_is("main", "root", "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"@accessibility\":{\"live\":\"off\"}}"));
+}
+
 static bool node_is(uint32_t node, const char *json) {
     uint32_t wanted = vtree_parse(&model.tree, (const uint8_t *)json, (uint32_t)strlen(json));
     return node != 0 && wanted != 0 && vtree_equal(&model.tree, node, wanted);
@@ -194,4 +207,5 @@ CTEST_SUITE("conformance_model",
             {"deleting_a_surface_drops_everything", deleting_a_surface_drops_everything},
             {"bad_records_are_refused", bad_records_are_refused},
             {"tab_children_fold_into_their_property", tab_children_fold_into_their_property},
-            {"actions_fold_back_wrapped", actions_fold_back_wrapped})
+            {"actions_fold_back_wrapped", actions_fold_back_wrapped},
+            {"accessibility_folds_into_its_envelope", accessibility_folds_into_its_envelope})

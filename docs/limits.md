@@ -170,7 +170,9 @@ How the caps meet:
 - **Data model.** A whole-value replacement needs room for the old and the new value at once (the old one is freed only on
   commit), so one surface can replace at most about half of the node cap in one message.
 - **List index.** The reference implementations cap a list index at 10,000; ours is bounded by the node cap because a sparse
-  write pads with nulls. `data_model/test_data_model_rejects_excessive_list_index` stays in the conformance baseline for this.
+  write pads with nulls. `data_model/test_data_model_rejects_excessive_list_index` stays in the conformance baseline for this:
+  passing it takes a node pool of at least 10,004 nodes, 27 bytes each, about 160 KB more owned RAM for one sparse write, and
+  the render core could not mirror such a list either (`jui_data_node_cap` is 2,048).
   An array with a declared length (`juiWindow`) takes indexes up to its length − 1 instead, from its window's offset on.
 - **Messages.** There is no cap on the size of a message as text: the tokenizer streams, its memory is the depth and the
   longest string. The records a message turns into are bounded by `messageRecordBytes`.
@@ -196,7 +198,8 @@ object of `specification/v1_0/json/renderer_capabilities.json`, with the catalog
 ```json
 {"1.0":{"supportedCatalogIds":["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]},
  "org_simplesoftware_jui_limits":{"messageDepth":50,"stringBytes":8192,"numberBytes":64, ...},
- "org_simplesoftware_jui_window":{}}
+ "org_simplesoftware_jui_window":{},
+ "org_simplesoftware_jui_basic":{"TextField":["readOnly","maxLength"],"Button":["juiShortcut"],"List":["juiSelection","juiSelectionMode"]}}
 ```
 
 The caps go under the key `org_simplesoftware_jui_limits` (`protocol_limits_key`). A2UI v1.0 asks third-party extensions to
@@ -204,14 +207,17 @@ use a UAX #31 identifier prefixed with the owner's reversed domain, joined with 
 object is closed (`additionalProperties: false`), and the capabilities object has no `metadata.extensions` container, so the
 key is a sibling of `"1.0"` at the root, which the schema leaves open. An agent that does not know the key ignores it. Each
 member is a capability name of the table above with its value as a JSON number. The other JUI extensions follow the same rule
-([records.md](records.md#jui-extensions)): `org_simplesoftware_jui_window` (`{}`, no parameters) says the protocol takes `juiWindow`.
+([records.md](records.md#jui-extensions)): `org_simplesoftware_jui_window` (`{}`, no parameters) says the protocol takes `juiWindow`;
+`org_simplesoftware_jui_basic`, written only when the configuration holds the protocol's basic table, names each Basic
+component's JUI extension properties, the text `protocol_catalog_basic_extensions` that `tools/catalog/gen.py` writes from
+`tools/catalog/basic_extensions.json`.
 
 ## RAM
 
 `sizeof(Protocol)` is 698,176 bytes on x86-64 and 698,120 bytes on wasm32, 8,580 of them the pending agent-call table. The
-protocol's wasm module (`protocol_wasm32` in `budgets.json`) owns 799,004 bytes of static data: the `Protocol` struct, the glue's
-inbox and outbox buffers and the 3,012 bytes of basic catalog tables. That is 244 KiB under the 1 MiB owned-RAM budget of J19
-(`docs/plan.md`); with the 64 KiB stack, 180 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
+protocol's wasm module (`protocol_wasm32` in `budgets.json`) owns 803,442 bytes of static data: the `Protocol` struct, the glue's
+inbox and outbox buffers and the 3,244 bytes of basic catalog tables (with the Basic extension listing). That is 239 KiB under the
+1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB stack, 175 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
 (204 KiB, 32 KiB of it the window offset and declared length of every node), the component slots with their id arena
 (156 KiB) and the record outbox (128 KiB).
 

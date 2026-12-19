@@ -3,6 +3,12 @@
 
 #include "conformance/tests/model/internal.h"
 
+enum { attribute_count = 4, live_count = 3 };
+
+static const char *const attribute_names[attribute_count] = {"label", "description", "live", "hidden"};
+static const char *const live_names[live_count] = {"off", "polite", "assertive"};
+static const double live_numbers[live_count] = {records_live_off, records_live_polite, records_live_assertive};
+
 uint32_t model_slot(Model *model, uint32_t slot) {
     uint32_t node = vtree_add(&model->tree, vtree_slot);
     if (node != 0) {
@@ -51,4 +57,32 @@ uint32_t model_component_count(const Model *model, uint32_t surface) {
         count += model->owner[slot] == surface ? 1 : 0;
     }
     return count;
+}
+
+bool model_attribute(uint32_t key) {
+    return key >= records_accessibility_label && key < records_accessibility_label + attribute_count;
+}
+
+static uint32_t live_text(Model *model, uint32_t value) {
+    VTree *tree = &model->tree;
+    for (uint32_t i = 0; i < live_count; i++) {
+        if (tree->kind[value] == vtree_number && tree->number[value] == live_numbers[i]) {
+            vtree_release(tree, value);
+            return vtree_add_text(tree, vtree_string, vtree_cstring(live_names[i]));
+        }
+    }
+    return value;
+}
+
+void model_accessibility(Model *model, uint32_t object, uint32_t key, uint32_t value) {
+    VTree *tree = &model->tree;
+    uint32_t holder = vtree_member(tree, object, vtree_cstring("@accessibility"));
+    holder = holder != 0 ? holder : model_member(model, object, "@accessibility", vtree_add(tree, vtree_object));
+    uint32_t attribute = key == records_accessibility_live ? live_text(model, value) : value;
+    if (holder == 0 || attribute == 0) {
+        model->refused++;
+        vtree_release(tree, attribute);
+        return;
+    }
+    model_member(model, holder, attribute_names[key - records_accessibility_label], attribute);
 }

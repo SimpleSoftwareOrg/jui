@@ -117,7 +117,28 @@ static uint32_t model_health(void) {
     return runner.model.refused > 0 ? runner_fail("the reference model refused a record", "") : outcome_pass;
 }
 
+static bool add_catalogs(const ConformanceStep *step) {
+    runner.error.present = false;
+    if (step->catalogs == NULL) {
+        return false;
+    }
+    uint32_t code = protocol_add_catalogs(&runner.protocol, step->catalogs, step->catalog_count);
+    if (code == 0) {
+        return false;
+    }
+    VText name = vtree_cstring(code < records_code_count ? records_code_names[code] : "");
+    runner.error.present = true;
+    runner.error.code = vtree_add_text(&runner.model.tree, vtree_string, name);
+    runner.error.surface = 0;
+    runner.error.path = 0;
+    runner.error.call = 0;
+    return true;
+}
+
 static bool run_messages(const ConformanceStep *step) {
+    if (add_catalogs(step)) {
+        return true;
+    }
     for (uint32_t i = 0; i < step->message_count; i++) {
         if (runner_feed(step->messages[i])) {
             return true;
@@ -159,35 +180,53 @@ uint32_t runner_message_case(const ConformanceCase *test_case) {
     return outcome;
 }
 
+static uint32_t match_capability(uint32_t actual, uint32_t wanted, const uint8_t *line) {
+    VTree *tree = &runner.model.tree;
+    VText key = vtree_key(tree, wanted);
+    uint32_t found = vtree_member(tree, actual, key);
+    bool absent = tree->kind[wanted] == vtree_null;
+    if (absent ? found == 0 : found != 0 && vtree_equal(tree, found, wanted)) {
+        return outcome_pass;
+    }
+    runner_say(absent ? "capabilities should not hold " : "capabilities mismatch at ");
+    runner_say_text(key);
+    return runner_fail(": ", (const char *)line);
+}
+
 static uint32_t run_capabilities_case(const ConformanceCase *test_case) {
     static uint8_t line[runner_capabilities_bytes];
     ProtocolConfig config = {test_case->strict, test_case->catalogs, test_case->catalog_count};
     uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
-    size_t expected = strlen(test_case->expected);
     line[length] = 0;
-    if (length < expected || memcmp(line, test_case->expected, expected) != 0) {
-        return runner_fail("capabilities mismatch: ", (const char *)line);
+    VTree *tree = &runner.model.tree;
+    model_open(&runner.model);
+    uint32_t actual = vtree_parse(tree, line, length);
+    uint32_t wanted = vtree_parse(tree, (const uint8_t *)test_case->expected, strlen(test_case->expected) & UINT32_MAX);
+    if (actual == 0 || wanted == 0 || tree->kind[actual] != vtree_object) {
+        return runner_fail("capabilities are not one JSON object: ", (const char *)line);
     }
-    return outcome_pass;
+    uint32_t outcome = outcome_pass;
+    for (uint32_t member = tree->first[wanted]; outcome == outcome_pass && member != 0; member = tree->next[member]) {
+        outcome = match_capability(actual, member, line);
+    }
+    return outcome;
 }
+
+typedef uint32_t (*CaseRunner)(const ConformanceCase *test_case);
+
+static const CaseRunner case_runners[] = {
+    [action_messages] = runner_message_case,     [action_data] = runner_data_case,       [action_capabilities] = run_capabilities_case,
+    [action_renderer_data_model] = runner_renderer_case, [action_rpc] = runner_rpc_case, [action_scaling] = runner_scaling_case,
+    [action_catalog] = runner_catalog_case,
+};
 
 static uint32_t run_case(const ConformanceCase *test_case) {
     if (test_case->status != case_run) {
         runner_say(test_case->reason != NULL ? test_case->reason : "");
         return test_case->status == case_skipped ? outcome_skipped : outcome_not_implemented;
     }
-    switch (test_case->action) {
-    case action_data:
-        return runner_data_case(test_case);
-    case action_capabilities:
-        return run_capabilities_case(test_case);
-    case action_renderer_data_model:
-        return runner_renderer_case(test_case);
-    case action_rpc:
-        return runner_rpc_case(test_case);
-    default:
-        return runner_message_case(test_case);
-    }
+    bool known = test_case->action < sizeof case_runners / sizeof case_runners[0] && case_runners[test_case->action] != NULL;
+    return known ? case_runners[test_case->action](test_case) : runner_message_case(test_case);
 }
 
 void runner_run(const ConformanceCase *test_case, ConformanceVerdict *verdict) {

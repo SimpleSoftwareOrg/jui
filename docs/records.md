@@ -104,11 +104,39 @@ byte rings such as JSON).
 `platform/linux/transport` ([transport.md](transport.md)) runs a `Protocol` on the window's own thread instead, fed from the
 agent's socket.
 
-**Fuzzing.** `records/tests/records_fuzz.c` (`c_fuzz`, seeds in `records/tests/corpus/`) walks every record the check accepts. It
-reads every span, every child entry and every program operand, and traps if a reference leaves its record or program. ASan
-catches any read outside the input. 2026-12-18: 40.5 million runs in 150 s (and 50.7 million on the format before);
-2026-12-19, with `action.digest`: 24.2 million runs in 90 s; no finding. In CI, `records_test` mutates every byte of a sample stream of 13 kinds to 7 values (7,672 walks)
-and `program_test` does the same for a program, in release and under ASan + UBSan.
+**Fuzzing.** Three `c_fuzz` targets, each built with ASan + UBSan as the gate builds them (`toolchains//:linux_fuzz`) and seeded
+from the `tests/corpus/` of its package:
+
+- `records/tests/records_fuzz.c` walks every record the check accepts. It reads every span, every child entry and every program
+  operand, and traps if a reference leaves its record or program. ASan catches any read outside the input.
+- `protocol/tests/protocol_fuzz.c` feeds the input to two protocols, whole and in random chunks of 1 to 97 bytes, and traps unless
+  both write the same records and the same JSON, every record checks and walks, and no feed stalls.
+- `conformance/tests/fold_fuzz.c` folds into the conformance model (`conformance/tests/model`), the reference fold of the records.
+  An input that starts with `{` or `[` goes through a protocol first, and the model must take every record the protocol writes,
+  as `conformance/run.sh` requires; any other input is a raw record stream, which the model checks record by record
+  (`records_check`) before it folds, as the core does.
+
+Findings: 2026-12-19 (#77), `[` then NUL gave "A message must be a JSON object" fed byte by byte and "Malformed JSON" fed whole. At
+the end of every chunk the tokenizer returns `json_event_none`, and an open batch took that for its next message; the same event
+cleared a deferred call's scan for `functionCallId`, so a chunk that ended right after that key lost the id of the answer.
+`handle_event` drops the event now (test `rpc/chunks_never_split_a_batch`, seeds `batch-nul.jsonl` and `deferred.jsonl`).
+Earlier runs: 2026-12-18, `records_fuzz` 40.5 million runs in 150 s; 2026-12-19, with `action.digest`, 24.2 million runs in 90 s.
+After the fix, 2026-12-19, 55 minutes each with 2 workers: `records_fuzz` 575 million runs (174,000 per s), `protocol_fuzz` 22.6
+million (6,800 per s), `fold_fuzz` 18.3 million (5,500 per s); no finding.
+
+In CI, `build linux` runs `.github/ci/fuzz.sh`: each target's run as the gate defines it (`gate/docs/fuzz.md`), a replay of every
+corpus file, then 200,000 runs at `-seed=1` (the merge tier) under a hang guard of 600 s. A crash, or a run cut short by the guard,
+fails the job, and the reproducer is the artifact `fuzz-reproducers`. The three take about 30 s on one machine. `records_test`
+also mutates every byte of a sample stream of 13 kinds to 7 values (7,672 walks), and `program_test` does the same for a program,
+in release and under ASan + UBSan.
+
+The long campaign (#77 is done after 24 h without a finding) runs on a workstation: `tools/records/fuzz.sh OUT SECONDS WORKERS`
+(BUCK2 names the Buck2 client) builds the three binaries and fuzzes them at once, each for SECONDS in libFuzzer's fork mode with
+WORKERS processes, inputs up to 16 KB, 2 GB of RSS and 10 s per input. For example `tools/records/fuzz.sh ../fuzz 86400 2`.
+OUT must be on a large disk: each target's grown corpus stays in `OUT/<target>/corpus`, and the next campaign resumes from it.
+Crashes go to `OUT/<target>/crashes`, and the first ten are minimised into `OUT/<target>/minimised`. The script prints runs, exec/s
+and crashes per target and exits 1 on any crash. A finding is fixed at its root; its minimised input joins the corpus of its
+target, where CI replays it, and a test named after the behaviour holds it.
 
 ## The handshake
 
@@ -134,7 +162,7 @@ always carry the names.
 | `surface_create` (4) | P | `surface`, `catalog`, `flags` (`records_surface_send_data_model`), spans `surface_id`, `catalog_id` | a new surface with its default catalog |
 | `surface_delete` (5) | P | `surface` | drop the surface, its components and its data model |
 | `component` (6) | P | `surface`, `component`, `catalog`, `type`, `property_count`, `flags`, spans `component_id`, `type_name` | (re)defines a component: clears its old properties and children. `property_count` `property` records and its `children` records follow before the `commit` |
-| `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below). `key` is the property's slot in its catalog's tables: for a catalog with a package layout (the JUI packages, `tools/packages/catalog.sh`) the layout's slot, `weight` 7; otherwise its position in the schema's property list; `RECORDS_NONE` when the catalog does not declare it. In a catalog with a package layout a literal enumeration value goes as a number, its index in the property's enumeration plus one ([packages.md](packages.md#catalogs)); other catalogs (Basic) keep the name |
+| `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below). `key` is the property's slot in its catalog's tables: for a catalog with a package layout (the JUI packages, `tools/packages/catalog.sh`) the layout's slot, `weight` 7; otherwise its position in the schema's property list; `RECORDS_NONE` when the catalog does not declare it. In a catalog with a package layout a literal enumeration value goes as a number, its index in the property's enumeration plus one ([packages.md](packages.md#catalogs)); other catalogs (Basic) keep the name; a key from 248 on is not a slot but a reserved key: 248–251 are the [accessibility attributes](#accessibility-attributes) |
 | `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | one Child-typed location ([below](#child-locations)); `key` as for `property`, the slot of the location's top-level property, so `RECORDS_NONE` in a catalog with a package layout (which gives Child-typed properties no slot): `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
 | `data_write` (9) | P | `surface`, `value`, `flags`, `number`, spans `path`, `text` | sets the value at a JSON Pointer `path` (empty path: the root) |
 | `data_delete` (10) | P | `surface`, `flags`, span `path` | removes the value at `path` |
@@ -196,6 +224,50 @@ child the container does not allow) has the location's path: `/components/0/tabs
 The catalog tables list each component type's Child-typed locations as data, written by `tools/catalog/gen.py` from the schema:
 property-relative pointer patterns with `*` for an array index (`tabs/*/child`), each with its kind and its top-level property's
 slot. The protocol matches every string inside a property's value against them; no code knows a component type.
+
+### Accessibility attributes
+
+A component's `@accessibility` (A2UI's `AccessibilityAttributes`; also the legacy bare `accessibility` of a type whose schema
+does not declare a property of that name) is sent as up to four more `property` records of the component, one per attribute it
+holds, among its other records where `@accessibility` stands in the JSON. Their `key` is a reserved key, never a catalog slot:
+
+| attribute | `key` | `key_name` | `value` |
+|---|---|---|---|
+| `label` | `records_accessibility_label` (248) | `@accessibility/label` | `string`, or `program` for a binding or a call |
+| `description` | `records_accessibility_description` (249) | `@accessibility/description` | `string`, or `program` for a binding or a call |
+| `live` | `records_accessibility_live` (250) | `@accessibility/live` | `number`: `records_live_off` (0), `records_live_polite` (1) or `records_live_assertive` (2) |
+| `hidden` | `records_accessibility_hidden` (251) | `@accessibility/hidden` | `boolean`, or `program` for a binding or a call |
+
+- **No collision.** A catalog slot is below 248: `tools/catalog/gen.py` refuses a property or argument list of more than 248
+  entries, the protocol sends a table slot from 248 on as `RECORDS_NONE`, and a package layout has at most 7 slots. Keys 252–254
+  stay reserved for later envelope attributes; 255 is `catalog_slot_none`. A reader tells an attribute by its `key` alone.
+- **Values.** A program is compiled like any dynamic property: its root op is `path` (a binding, relative inside a template
+  item), `call` (checked against the catalogs as anywhere else, `formatString` templates compiled) or `index`. `label` and
+  `description` evaluate to a string, `hidden` to a boolean (a call that returns a validation result counts as its `valid`).
+  `live` is never dynamic.
+- **Absent attributes** have no record: no `label` (the core infers the name from the component's visible text), no
+  `description`, `live` off, `hidden` false. An `@accessibility` of `{}` sends nothing.
+- **Updates.** `property_count` counts the attribute records, and a `component` record clears them with the component's other
+  properties, so a component that `updateComponents` sends again carries exactly the attributes of its new definition: different
+  ones replace the old, none clears them.
+- **Refusals** (`VALIDATION_FAILED`; the whole message is refused): `@accessibility` not an object (path
+  `/components/N/@accessibility`), a key other than the four (`additionalProperties: false`; `.../@accessibility/KEY`), the same
+  attribute twice, both `@accessibility` and the legacy bare key (`.../accessibility`, "Duplicate component property"), a
+  `label` or `description` that is not a string, a binding or a call, a `hidden` that is not a boolean, a binding or a call, and
+  a `live` other than the three strings (`.../@accessibility/live`). A call inside is refused as any call is (unknown function
+  in strict mode, arguments that do not fit, `.../@accessibility/label/args/ARG`). Strict and relaxed mode check the same:
+  the schema is closed.
+
+**What the core does.** In its property step, a `key` from 248 to 251 is an attribute of the component row, not a catalog
+slot: keep it per component (a plain value, or the program to evaluate in the node's data context, like any dynamic property,
+re-evaluated when its data changes), and clear it when the next `component` record for the slot arrives. `core/a11y` then maps
+it onto the node: `label` replaces the inferred name (the specification's "explicit attributes MUST override inferred
+defaults"), `description` is the node's description, `live` its live-region politeness, and `hidden` true leaves the node and
+its whole subtree out of the accessibility tree. A record with key 252–254 is ignored.
+
+Why property records and not a new kind: the attributes are component properties with the same value forms (literal or
+program), so the core reads them through the path it already has for properties and their bindings, `component` already
+clears them on an update, and the format adds two enum groups and no struct.
 
 `time` in input records is the platform's monotonic clock in µs. These units are format 0's choice: the render and platform
 lanes may need others, and changing them adds a kind rather than reinterpreting a field.
@@ -347,9 +419,23 @@ slot (`CatalogProperty.slot`, the `key` of its records) is kept apart from its i
 For a catalog with a package layout (`tools/packages/catalog.sh json`, [packages.md](packages.md#catalogs)) the slot is the layout's:
 the place among the properties without `component`, `weight` and the Child-typed ones, `weight` 7, the Child-typed ones none
 (`catalog_slot_none`, sent as `RECORDS_NONE`). Otherwise (Basic, which the core resolves by name, and the conformance suites' catalogs)
-it is the position in the type's list. A function's slot is its position in the catalog's list, an argument's its position. `tools/catalog/gen.py` writes
+it is the position in the type's list. A function's slot is its position in the catalog's list, an argument's its position.
+Slots are below 248, the first [reserved key](#accessibility-attributes). `tools/catalog/gen.py` writes
 the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
-the committed file is stale. The protocol registers the basic catalog by default (`protocol_config_default`, relaxed mode).
+the committed file is stale. `gen.py` loads a v1.0 catalog only if it keeps the
+catalog load rules of A2UI v1.0 (UAX #31 names for components, properties, functions, arguments and extension keys; metadata
+holding only `extensions`; `requiresUserActivation` only on `rendererOnly` functions; no `$ref` outside the file but to
+`common_types.json`), and leaves out the entries an `anyComponent` or `anyFunction` union does not list. In messages the
+protocol holds a call's function name and argument names to the same identifier rule (`VALIDATION_FAILED`, in a
+`callRendererFunction` `INVALID_FUNCTION_CALL`), as it does component ids and extension keys; a byte past ASCII counts as an
+identifier character (no Unicode tables). The protocol registers the basic catalog by default (`protocol_config_default`, relaxed mode). A
+host adds catalogs after `protocol_open` with `protocol_add_catalogs(protocol, catalogs, count)` (A2UI's `addCatalog`): `catalogs`
+is the whole new list in caller storage, the held list first and unchanged, the added tables after it. It returns 0, or
+`records_code_catalog_error` and changes nothing when the list does not extend the held one, an added id is already held or
+repeats, a message is half read, or no catalog was configured (a protocol without catalogs checks none). Registering is not taking
+a slot: the slots the connection already assigned stay as they are, an added catalog takes the next slot when a message first
+names it, and the list may be longer than `records_cap_catalog`, which caps the catalogs one connection names. An added catalog
+is usable from the next message on, by every surface whose protocol version it has.
 
 The JUI package catalogs have tables too, generated the same way from `catalogs/<name>/catalog.json`: `protocol/catalogs/nav.c`,
 `overlay.c` and `table.c`, with the package layout, each its own library (`//protocol/catalogs:nav`, `:overlay`, `:table`), each with the SHA-256 hash of
@@ -360,20 +446,32 @@ links the ones it can render. `//protocol/catalogs:known` (`protocol/catalogs/kn
 Native apps register each catalog they link (`packages_protocol`): Basic with its table, every other catalog as an open catalog
 (no table, hash 0), so the core refuses to bind a linked package until `platform/native/packages` takes its table from
 `protocol_catalog_find` (platform lane). A surface or `@catalogId` naming a catalog that is not
-registered is refused with `CATALOG_NOT_FOUND`. Without an a2ui checkout, `tools/catalog/tests/gen_test.sh` checks every
+registered is refused with `CATALOG_NOT_FOUND`. A call without its own `catalogId` resolves against the surface's default catalog
+in either key order of `createSurface`: when `components` comes before `catalogId`, or there is no `catalogId`, the protocol
+compiles the components first and resolves and checks their unresolved calls when the message ends (`protocol/src/late.c`),
+with the same codes ("Surface has no default catalogId" when there is none) at the path of the property that holds the call
+(`/components/N/KEY`, plus `/args/ARG` for an argument of a call at the property's root). Without an a2ui checkout, `tools/catalog/tests/gen_test.sh` checks every
 `catalogs/*/catalog.json` against its table and `known.c` (the CI `gate` job); with one it checks `basic.c` too (the `conformance` job).
 The catalog lane may regenerate these generated tables (the `<name>.c` files and the `known.c` listing) in the same pull request
 that edits a schema, with `python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json protocol/catalogs/<name>.c <name>
 <(tools/packages/catalog.sh json catalogs/<name>/catalog.json)`; the generator stays the protocol lane's, and a new catalog's
 library (`protocol/catalogs/BUCK`) and declaration (`catalogs.h`) are added by the protocol lane. `gen_test.sh` prints that command
 when a table is stale, and checks each package's slots against `packages/<name>/src/catalog.h` (`tools/catalog/tests/slots.py`).
-Table bytes (strings, names, types, properties, functions, locations, as `gen.py` prints them): basic 2,876, nav 1,321, overlay
-1,349, table 917; on wasm32 the libraries own 3,008, 1,420, 1,452 and 1,018 bytes (`catalog_<name>_wasm32` in `budgets.json`).
+Table bytes (strings, names, types, properties, functions, locations, as `gen.py` prints them): basic 2,997, nav 1,321, overlay
+1,349, table 917; on wasm32 the libraries own 3,244 (with the Basic extension listing), 1,420, 1,452 and 1,018 bytes (`catalog_<name>_wasm32` in `budgets.json`).
 
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
 the names, kinds and enum values of that schema as data, not its text. `gen.py` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
-(TextField `readOnly` and `maxLength`, [catalogs/basic.md](catalogs/basic.md)); the hash stays the upstream file's.
+(TextField `readOnly` and `maxLength`, Button `juiShortcut`, List `juiSelection` and `juiSelectionMode`,
+[catalogs/basic.md](catalogs/basic.md)) after each type's own properties, so their slots follow the upstream ones; the hash
+stays the upstream file's. Their schemas follow what the core reads: `readOnly` a DynamicBoolean, `maxLength` a DynamicNumber,
+`juiShortcut` a DynamicString (the core evaluates it each frame), `juiSelection` a DataBinding only (the List writes the
+selection to that path, so a literal or a call is refused: the value kind `binding` takes nothing but a `path` program;
+a DataBinding as one branch of a union stays `dynamic_value`), `juiSelectionMode` the static enum `"single"` | `"multiple"`
+(default single; the core maps a literal enum value only). Strict mode accepts them on their own component type only. `gen.py`
+also writes their names as JSON text, `protocol_catalog_basic_extensions`, which the capabilities advertise
+([JUI extensions](#jui-extensions)).
 
 ### Renderer function calls
 
@@ -486,6 +584,7 @@ is used wherever the extension shows:
 | `org_simplesoftware_jui_limits` | the caps of [limits.md](limits.md), name to number | — | — |
 | `org_simplesoftware_jui_window` | `{}` | `updateDataModel` may carry `"juiWindow": {"offset": O, "length": N}` (below) | — |
 | `org_simplesoftware_jui_digest` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_digest`: the action record's `digest` as 16 lowercase hex digits, only when it is not 0 |
+| `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"TextField": ["readOnly", "maxLength"], "Button": ["juiShortcut"], "List": ["juiSelection", "juiSelectionMode"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
 
 **Windows** ([windowing.md](windowing.md)). `updateDataModel` with `"juiWindow": {"offset": O, "length": N}` becomes, in one
 committed message, one `data_write {value: array, number: N}` at `path`, then the items of `value` at `path/(O + i)` as usual.

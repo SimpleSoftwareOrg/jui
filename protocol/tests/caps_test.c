@@ -414,15 +414,31 @@ static void capabilities_list_catalogs_and_limits(ctest_t *test) {
         input_number(protocol_limits[i].value);
         needle_put(input_text());
     }
-    needle_put("},\"org_simplesoftware_jui_window\":{}}\n");
+    needle_put("},\"org_simplesoftware_jui_window\":{},\"org_simplesoftware_jui_basic\":");
+    needle_put(protocol_catalog_basic_extensions);
+    needle_put("}\n");
     CHECK_EQ_MEM(test, line, length, needle, needle_used);
     CHECK_EQ_STR(test, protocol_limits_key, "org_simplesoftware_jui_limits");
     CHECK_EQ_U64(test, protocol_capabilities(&config, line, length - 1), 0);
 }
 
+static void capabilities_list_basic_extensions(ctest_t *test) {
+    static uint8_t line[2048];
+    ProtocolConfig config = protocol_config_default();
+    uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
+    line[length] = 0;
+    CHECK(test, strstr((const char *)line, "\"org_simplesoftware_jui_basic\":{\"TextField\":[\"readOnly\",\"maxLength\"],"
+                                           "\"Button\":[\"juiShortcut\"],\"List\":[\"juiSelection\",\"juiSelectionMode\"]}}\n") != NULL);
+    config.catalog_count = 0;
+    length = protocol_capabilities(&config, line, sizeof line - 1);
+    line[length] = 0;
+    CHECK(test, length > 0 && strstr((const char *)line, "org_simplesoftware_jui_basic") == NULL);
+}
+
 CTEST_SUITE("caps",
             {"every_cap_refuses", every_cap_refuses},
             {"capabilities_list_catalogs_and_limits", capabilities_list_catalogs_and_limits},
+            {"capabilities_list_basic_extensions", capabilities_list_basic_extensions},
             {"data_path_rules", data_path_rules},
             {"component_rules", component_rules},
             {"catalogs_validate", catalogs_validate})

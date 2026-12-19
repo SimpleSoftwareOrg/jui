@@ -24,20 +24,44 @@ static const ConformanceComponent right_components[] = {
     {"root", "{\"component\":\"Column\",\"children\":[\"t\"]}"}, {"t", "{\"component\":\"Text\",\"text\":\"hi\",\"extra\":null}"}};
 static const ConformanceComponent wrong_components[] = {
     {"root", "{\"component\":\"Column\",\"children\":[\"t\"]}"}, {"t", "{\"component\":\"Text\",\"text\":\"bye\"}"}};
-static const ConformanceSurface right_surface[] = {{"s", 1, 0, right_components, 2, "{\"n\":1}", NULL}};
-static const ConformanceSurface wrong_surface[] = {{"s", 1, -1, wrong_components, 2, NULL, NULL}};
-static const ConformanceSurface gone_surface[] = {{"other", 0, -1, NULL, -1, NULL, NULL}};
+static const ConformanceSurface right_surface[] = {{"s", 1, 0, right_components, 2, "{\"n\":1}", NULL, false}};
+static const ConformanceSurface wrong_surface[] = {{"s", 1, -1, wrong_components, 2, NULL, NULL, false}};
+static const ConformanceSurface gone_surface[] = {{"other", 0, -1, NULL, -1, NULL, NULL, false}};
 static const ConformanceError validation = {"ValidationError", "VALIDATION_FAILED", "s", NULL, NULL};
 static const ConformanceError catalog = {"CatalogError", NULL, NULL, NULL, NULL};
 
-static const ConformanceStep right_steps[] = {{create, 1, NULL, right_surface, 1, -1}, {create, 0, NULL, gone_surface, 1, -1}};
-static const ConformanceStep wrong_steps[] = {{create, 1, NULL, wrong_surface, 1, -1}};
-static const ConformanceStep error_steps[] = {{missing_text, 1, &validation, NULL, 0, -1}};
-static const ConformanceStep category_steps[] = {{missing_text, 1, &catalog, NULL, 0, -1}};
+static const ConformanceStep right_steps[] = {{create, 1, NULL, right_surface, 1, -1, NULL, 0}, {create, 0, NULL, gone_surface, 1, -1, NULL, 0}};
+static const ConformanceStep wrong_steps[] = {{create, 1, NULL, wrong_surface, 1, -1, NULL, 0}};
+static const ConformanceStep error_steps[] = {{missing_text, 1, &validation, NULL, 0, -1, NULL, 0}};
+static const ConformanceStep category_steps[] = {{missing_text, 1, &catalog, NULL, 0, -1, NULL, 0}};
+
+static const char *const labelled[] = {
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"dataModel\":{\"name\":\"Ann\"},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"t\"]},{\"id\":\"t\",\"component\":\"Text\",\"text\":\"hi\","
+    "\"@accessibility\":{\"label\":{\"@path\":\"/name\"},\"live\":\"polite\"}}]}}",
+    NULL};
+static const ConformanceComponent bound_attributes[] = {{"t", "{\"@accessibility\":{\"label\":\"Ann\",\"live\":\"polite\"}}"}};
+static const ConformanceComponent other_attributes[] = {{"t", "{\"@accessibility\":{\"label\":\"Bob\"}}"}};
+static const ConformanceSurface bound_surface[] = {{"s", 1, -1, bound_attributes, 1, NULL, NULL, true}};
+static const ConformanceSurface other_surface[] = {{"s", 1, -1, other_attributes, 1, NULL, NULL, true}};
+static const ConformanceStep bound_steps[] = {{labelled, 1, NULL, bound_surface, 1, -1, NULL, 0}};
+static const ConformanceStep other_steps[] = {{labelled, 1, NULL, other_surface, 1, -1, NULL, 0}};
 
 static ConformanceCase message_case(const ConformanceStep *steps, uint32_t count) {
-    ConformanceCase test_case = {"suite", "case", action_messages, case_run, NULL, true, catalogs, 1, steps, NULL, count, NULL, NULL, 0, NULL, NULL, NULL};
+    ConformanceCase test_case = {"suite", "case", action_messages, case_run, NULL, true, catalogs, 1, steps, NULL, count, NULL, NULL, 0,
+                                 NULL, NULL, NULL, NULL, NULL};
     return test_case;
+}
+
+static void accessibility_attributes_are_judged(ctest_t *test) {
+    ConformanceCase test_case = message_case(bound_steps, 1);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    test_case = message_case(other_steps, 1);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_fail);
+    CHECK(test, strstr(verdict.text, "accessibility attribute mismatch on component t: label") != NULL);
 }
 
 static void states_and_errors_are_judged(ctest_t *test) {
@@ -78,7 +102,7 @@ static void data_cases_watch_values(ctest_t *test) {
     ConformanceCase test_case = {"data", "case", action_data, case_run, NULL, false, NULL, 0, NULL, data_steps, 5,
                                  "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"data-model\",\"catalogId\":\"data-model\","
                                  "\"dataModel\":{\"a\":1,\"b\":true,\"l\":[]}}}",
-                                 watched, 2, NULL, NULL, NULL};
+                                 watched, 2, NULL, NULL, NULL, NULL, NULL};
     runner_run(&test_case, &verdict);
     CHECK_EQ_STR(test, verdict.text, "");
     CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
@@ -86,7 +110,7 @@ static void data_cases_watch_values(ctest_t *test) {
 
 static void skipped_cases_keep_their_reason(ctest_t *test) {
     ConformanceCase test_case = {"suite", "case", action_messages, case_skipped, "protocol version 0.9", false, NULL, 0, NULL, NULL, 0,
-                                 NULL, NULL, 0, NULL, NULL, NULL};
+                                 NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL};
     runner_run(&test_case, &verdict);
     CHECK_EQ_U64(test, verdict.outcome, outcome_skipped);
     CHECK_EQ_STR(test, verdict.text, "protocol version 0.9");
@@ -95,7 +119,7 @@ static void skipped_cases_keep_their_reason(ctest_t *test) {
 static const char *const create_sent[] = {"{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\","
                                           "\"sendDataModel\":true,\"dataModel\":{\"n\":1}}}",
                                           NULL};
-static const ConformanceStep sent_steps[] = {{create_sent, 1, NULL, NULL, 0, -1}};
+static const ConformanceStep sent_steps[] = {{create_sent, 1, NULL, NULL, 0, -1, NULL, 0}};
 
 static void renderer_data_model_is_judged(ctest_t *test) {
     ConformanceCase test_case = message_case(sent_steps, 1);
@@ -114,7 +138,7 @@ static void renderer_data_model_is_judged(ctest_t *test) {
 }
 
 static const char *const create_main[] = {"{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\",\"catalogId\":\"basic\"}}", NULL};
-static const ConformanceStep main_steps[] = {{create_main, 1, NULL, NULL, 0, -1}};
+static const ConformanceStep main_steps[] = {{create_main, 1, NULL, NULL, 0, -1, NULL, 0}};
 static const ConformanceOp sku_ops[] = {{records_op_string, "sku", 0, 0}, {records_op_string, "A-1", 0, 0}, {records_op_object, NULL, 0, 1}};
 
 static ConformanceRpc agent_rpc(void) {
@@ -149,9 +173,52 @@ static void agent_calls_are_judged(ctest_t *test) {
     CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
 }
 
+static const ProtocolCatalog *const doubled[] = {&basic, &basic};
+static const ConformanceStep doubled_steps[] = {{create, 0, &catalog, NULL, 0, -1, doubled, 2}};
+static const ConformanceStep doubled_quiet_steps[] = {{create, 0, NULL, NULL, 0, -1, doubled, 2}};
+
+static void added_catalogs_are_judged(ctest_t *test) {
+    ConformanceCase test_case = message_case(doubled_steps, 1);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    test_case.steps = doubled_quiet_steps;
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_fail);
+}
+
+static const ConformancePiece growth_pieces[] = {
+    {"[{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\"}},", false, ""},
+    {"{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"t{i}\",\"component\":\"Text\","
+     "\"text\":\"n{i}\"}]}}",
+     true, ","},
+    {"]", false, ""}};
+static const ConformancePiece broken_pieces[] = {{"[{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":7}}]", false, ""}};
+
+static void growth_is_timed(ctest_t *test) {
+    ConformanceScaling scaling = {growth_pieces, 3, {20, 80}, 1000.0, protocol_allow_all};
+    ConformanceCase test_case = message_case(NULL, 0);
+    test_case.action = action_scaling;
+    test_case.scaling = &scaling;
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    scaling.max_ratio = 1.0e-9;
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_fail);
+    scaling.pieces = broken_pieces;
+    scaling.piece_count = 1;
+    scaling.max_ratio = 1000.0;
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_fail);
+}
+
 CTEST_SUITE("conformance_runner",
+            {"growth_is_timed", growth_is_timed},
+            {"added_catalogs_are_judged", added_catalogs_are_judged},
             {"agent_calls_are_judged", agent_calls_are_judged},
             {"renderer_data_model_is_judged", renderer_data_model_is_judged},
             {"states_and_errors_are_judged", states_and_errors_are_judged},
+            {"accessibility_attributes_are_judged", accessibility_attributes_are_judged},
             {"data_cases_watch_values", data_cases_watch_values},
             {"skipped_cases_keep_their_reason", skipped_cases_keep_their_reason})

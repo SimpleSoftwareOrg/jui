@@ -23,7 +23,8 @@ enum {
     catalog_kind_array = 16,
     catalog_kind_void = 17,
     catalog_kind_validation = 18,
-    catalog_kind_count = 19
+    catalog_kind_binding = 19,
+    catalog_kind_count = 20
 };
 
 enum { catalog_property_required = 1 };
@@ -89,6 +90,7 @@ typedef struct {
 } ProtocolCatalog;
 
 extern const ProtocolCatalog protocol_catalog_basic;
+extern const char protocol_catalog_basic_extensions[];
 extern const ProtocolCatalog protocol_catalog_nav;
 extern const ProtocolCatalog protocol_catalog_overlay;
 extern const ProtocolCatalog protocol_catalog_table;

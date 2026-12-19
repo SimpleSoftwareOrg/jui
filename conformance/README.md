@@ -1,0 +1,48 @@
+# A2UI conformance
+
+`conformance/run.sh A2UI_DIR` runs the A2UI v1.0 conformance suites of an a2ui checkout (at the commit of `a2ui.version`) against
+`//protocol:protocol` and holds the result to the shrink-only `baseline.txt`; the header of `run.sh` says how, the CI job
+`conformance` runs it on every pull request. `tools/gen_cases.py` turns each case into C tables, `tests/runner` runs them and
+`tests/model` folds the records into a reference model the runner compares with the case's expectations.
+
+Each case ends in one of four columns: **pass**; **fail (baseline)**, which only `baseline.txt` may hold; **not implemented**,
+with the reason `run.sh --verbose --verbose` prints; **other**, a case of another protocol version or one the specification
+gives JUI nothing to answer (`not applicable: ...` in its reason).
+
+## JUI's own cases
+
+`conformance/jui/<name>.yaml` holds cases for what JUI adds to A2UI v1.0 ([records.md](../docs/records.md#jui-extensions)), in the
+format of the a2ui suites; `tools/gen_cases.py` turns them into suite `jui_<name>` after the a2ui suites, and they count and
+are held to the baseline like the others. Two differences: the basic catalog (its `catalogId` at v1.0, or `catalogPaths`
+`catalogs/basic/v1/catalog.json`) is the protocol's own table, `protocol_catalog_basic`, with JUI's Basic extensions; and a
+`get_renderer_capabilities` case compares each root member its `expect` lists (the a2ui cases list only `"1.0"`), `null` for a
+member that must be absent. `jui/basic_extensions.yaml`: the Basic extension properties (TextField `readOnly`, `maxLength`;
+Button `juiShortcut`; List `juiSelection`, `juiSelectionMode`) accepted in strict mode with the properties they fold to,
+wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the capabilities key `org_simplesoftware_jui_basic`.
+
+## What each suite needs
+
+| suite | needs | owner | today |
+|---|---|---|---|
+| validator_v1_0, message_processor_v1_0, data_model, data_model_pointers, data_deletion, error_responses, reserved_keys, composition_constraints | message parsing and validation, surface and data state | protocol | pass |
+| add_catalog | `protocol_add_catalogs` | protocol | pass |
+| catalog `from_json` | the v1.0 catalog load rules of `tools/catalog/gen.py`, its tables, components checked by the protocol | protocol | pass, but 2: a leaf `$def`'s pattern, minimum and nested object schema (the tables keep a value's kind only), component metadata (the tables keep none) |
+| catalog `to_json`, `round_trip`, `validation_schema`, `derive` | an SDK's catalog API: writing a catalog back out, generating a validation schema, pruning a catalog | none | other: JUI compiles catalogs into tables and never writes one out; `derive` is an agent SDK call |
+| common_types `validate_common_type` | each definition in its place in a message | protocol | pass; the 2 `Surface` cases other: the Surface container is never on the wire |
+| common_types `common_types_schema`, agent_to_renderer `agent_to_renderer_schema` | a schema generated from an SDK's own models | none | other: JUI generates no schema |
+| functions `validate`, index_function, expressions `validate` with an expected error | refusal at message validation | protocol | pass, but 2 expressions cases: the protocol reports a static template's parse error as `EXPRESSION_ERROR`, the cases expect a ValidationError (lead to decide) |
+| functions `evaluate_function` with a CatalogError | catalog resolution of a call | protocol | pass |
+| functions `evaluate_function` otherwise (141) and `validate` with values (4), index_function with values (3), expressions `parse_expression_template` (105) and `validate` with values (4), multi_catalog `validate` (2, baseline) | evaluating basic functions and formatString templates | core (`core/expr`) | not implemented |
+| validation_result | evaluating `@checks` rules: `ValidationResult` objects, severities, order, reactive recovery | core (`core/expr`, `core/engine`) | not implemented |
+| multi_catalog `select_catalog` | which catalog a component or call resolves to (an SDK surface model's `supportedCatalogIds`) | protocol | not implemented: maps onto `@catalogId` in messages once the runner reads a component's resolved catalog |
+| message_processor_scaling | time per message as a surface grows | protocol | not implemented: the root of each payload names 800 or 4000 children, one property value past the declared `valueOps` cap of 256 ops ([limits.md](../docs/limits.md)); the runner times such cases (`tests/runner/scaling.c`) |
+| rpc_functions | `callRendererFunction` answers | protocol, core | 23 pass; 15 need evaluation of arguments, bindings or actions (core) or a transport (timeouts, listener) |
+| agent_function_routing | routing calls to the agent from bindings, checks and actions | core, then protocol records | not implemented |
+| accessibility | `@accessibility` in the records ([records.md](../docs/records.md#accessibility-attributes)), folded back into each component's `@accessibility` by the model; the runner compares each attribute of `assertions.accessibilityTree` with it, a binding read from the surface's data model | protocol | 5 pass; 2 not implemented: a label inferred from visible text and the role and state mapping are core/a11y's. The `axeCore` rules need a rendered DOM (render and web lanes): not judged |
+| actions, node_resolution, adapter_conformance | node trees, action dispatch, a UI framework adapter's rendered views | core, render | not implemented |
+| url_security_policy | a URL policy for media, navigation and embeds | none yet | other: a proposal (`specification/proposals/url_security_policy.md`), not part of v1.0; no upstream core harness runs it (#4045) |
+| data_context | v0.9 | none | other |
+| jui_basic_extensions | JUI's Basic extension properties and their capabilities key ([above](#juis-own-cases)) | protocol | pass |
+
+The one baseline entry of the protocol, `data_model/test_data_model_rejects_excessive_list_index`, stays: the case writes index
+10,000 of a list, which pads 9,997 null nodes into a node pool of 4,096 ([limits.md](../docs/limits.md#how-the-caps-meet)).

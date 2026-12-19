@@ -164,7 +164,9 @@ uint32_t protocol_fail(Protocol *protocol, uint32_t code, const char *message) {
 uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *argument) {
     static const uint8_t arguments[] = "/args";
     ProtocolResult *result = &protocol->message.result;
-    format_levels(protocol, protocol->message.depth > 0 ? protocol->message.depth - 1 : 0);
+    if (!protocol->message.late_place) {
+        format_levels(protocol, protocol->message.depth > 0 ? protocol->message.depth - 1 : 0);
+    }
     if (argument != NULL) {
         result_bytes(result, arguments, sizeof arguments - 1);
         result_byte(result, '/');
@@ -204,7 +206,7 @@ static void result_component(ProtocolResult *result, const ProtocolPlace *place)
     result_bytes(result, place->component.bytes, place->component.length);
 }
 
-uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place) {
+void place_path(Protocol *protocol, const ProtocolPlace *place) {
     ProtocolResult *result = &protocol->message.result;
     result_component(result, place);
     if (place->key.length > 0) {
@@ -214,5 +216,9 @@ uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *mess
     if (place->item != RECORDS_NONE) {
         result_index(result, place->item);
     }
+}
+
+uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place) {
+    place_path(protocol, place);
     return report(protocol, code, message);
 }

@@ -91,6 +91,8 @@ static uint32_t value_inner(Protocol *protocol, ProtocolFrame *frame, const Json
         return data_value(protocol, frame, event);
     case context_window:
         return window_value(protocol, frame, event);
+    case context_accessibility:
+        return accessibility_value(protocol, frame, event);
     default:
         return skip_value(protocol, event->kind);
     }
@@ -121,6 +123,8 @@ static uint32_t key_inner(Protocol *protocol, ProtocolFrame *frame, const Protoc
         return data_key(protocol, frame, key);
     case context_window:
         return window_key(protocol, frame, key);
+    case context_accessibility:
+        return accessibility_key(protocol, frame, key);
     default:
         frame->current = slot_skip;
         return 0;
@@ -191,9 +195,9 @@ static void message_event(Protocol *protocol, const JsonEvent *event) {
         accept_key(protocol, event);
     } else if (kind == json_event_object_end || kind == json_event_array_end) {
         close_frame(protocol);
-    } else if (kind != json_event_none && protocol->message.depth > protocol_depth_cap) {
+    } else if (protocol->message.depth > protocol_depth_cap) {
         protocol_fail(protocol, records_code_recursion_limit_exceeded, "Global recursion limit exceeded");
-    } else if (kind != json_event_none) {
+    } else {
         accept_value(protocol, event);
     }
 }
@@ -212,7 +216,7 @@ static void handle_event(Protocol *protocol, const JsonEvent *event) {
         protocol->start_pending = true;
     } else if (event->kind == json_event_end || event->kind == json_event_error) {
         finish_document(protocol, event);
-    } else {
+    } else if (event->kind != json_event_none) {
         if (!batch_event(protocol, event)) {
             route_event(protocol, event);
         }

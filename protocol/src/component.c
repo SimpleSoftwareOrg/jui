@@ -23,6 +23,7 @@ uint32_t component_begin(Protocol *protocol, const JsonEvent *event) {
     component->slot = RECORDS_NONE;
     component->catalog_slot = RECORDS_NONE;
     component->key_role = role_plain;
+    component->accessibility = false;
     frame_push(protocol, context_component, false);
     return 0;
 }
@@ -53,7 +54,7 @@ static ProtocolText record_key(const ProtocolOutbox *outbox, uint32_t position) 
     return text;
 }
 
-static bool key_taken(const Protocol *protocol, const ProtocolText *key) {
+bool component_key_taken(const Protocol *protocol, const ProtocolText *key) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     for (uint32_t place = protocol->message.component.start; place < outbox->used; place += outbox_record_length(outbox, place)) {
         ProtocolText taken = record_key(outbox, place);
@@ -71,6 +72,9 @@ static uint32_t role_of(const ProtocolText *key) {
     if (text_is(key, "@metadata")) {
         return role_metadata;
     }
+    if (text_is(key, "@accessibility")) {
+        return role_accessibility;
+    }
     if (text_is(key, "children")) {
         return role_children;
     }
@@ -85,7 +89,7 @@ static uint32_t property_key(Protocol *protocol, ProtocolFrame *frame, const Pro
     if (!name_set(&protocol->message.key, key)) {
         return protocol_fail(protocol, records_code_validation_failed, "Property key exceeds the atom caps");
     }
-    if (key_taken(protocol, key)) {
+    if (component_key_taken(protocol, key)) {
         return protocol_fail(protocol, records_code_validation_failed, "Duplicate component property");
     }
     if (component->records >= protocol_property_cap) {
@@ -93,7 +97,7 @@ static uint32_t property_key(Protocol *protocol, ProtocolFrame *frame, const Pro
     }
     component->key_role = role_of(key);
     frame->current = slot_property;
-    return 0;
+    return component->key_role == role_accessibility ? accessibility_claim(protocol) : 0;
 }
 
 uint32_t component_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
@@ -187,6 +191,9 @@ uint32_t component_value(Protocol *protocol, ProtocolFrame *frame, const JsonEve
         return catalog_value(protocol, event);
     default:
         break;
+    }
+    if (protocol->message.component.key_role == role_accessibility) {
+        return accessibility_begin(protocol, event);
     }
     if (event->kind == json_event_object_begin || event->kind == json_event_array_begin) {
         return program_begin(protocol, event);
