@@ -74,6 +74,10 @@ bool host_catalog(const char *identifier, uint32_t length) {
     return push(host_op_catalog, address(identifier), length, 0, 0);
 }
 
+bool host_clipboard(uint32_t requests, const uint8_t *clip, uint32_t length) {
+    return push(host_op_clipboard, requests, address(clip), length, 0);
+}
+
 const uint32_t *host_commands(void) {
     return &commands[0][0];
 }

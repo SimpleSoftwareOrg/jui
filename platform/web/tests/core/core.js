@@ -3,7 +3,7 @@
 // next to the native CPU raster golden. platform/web/tests/core/core_test.mjs writes the log as ops and judges the result.
 // With ?gl the page draws through the WebGL2 fallback backend (js/gl.js, #73) instead.
 import * as webgpu from '../js/gpu.js';
-import { createWindows } from '../js/packages.js';
+import { createWindows } from '../js/render_host.js';
 import { handFonts, runCommands } from '../js/render_host.js';
 
 const params = new URLSearchParams(location.search);

@@ -96,6 +96,7 @@ function hostMessage(session, data) {
   const { input, listener } = session;
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
   else if (data.type === 'selection') input.selection(data.text);
+  else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
   else if (data.type === 'cursor') input.cursor(data.code === 0 ? 'default' : 'pointer');
   else if (data.type === 'a11y' && session.a11y) session.a11y.apply(data.bytes);
   listener('render', data);
@@ -135,7 +136,7 @@ export async function startJui(canvas, options = {}) {
   const listener = onMessage || (() => {});
   const session = connect(canvas, config, listener);
   const protocol = startProtocol(session);
-  const render = worker('render_worker.js');
+  const render = worker('render_host.js');
   const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render));
   const { inputIn, recordsIn, actionsOut } = session.ends;
   let resize = () => {};

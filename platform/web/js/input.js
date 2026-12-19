@@ -1,5 +1,23 @@
-import { keyCode } from './keys.js';
 import { keyPhase, modifier, pointerPhase, RecordBatch, role, textPhase } from './records.js';
+
+// Logical keys: a Unicode scalar, or 0x110000 plus the index of a named key (the table of platform/native/keys/keys.h).
+const namedBase = 0x110000;
+const named = ['Enter', 'Backspace', 'Delete', 'Tab', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
+  'PageUp', 'PageDown', 'Insert', 'CapsLock', 'Shift', 'Control', 'Alt', 'Meta', 'ContextMenu',
+  'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'];
+
+export const unidentified = 0;
+
+export function keyCode(key) {
+  const position = named.indexOf(key);
+  if (position >= 0) return namedBase + position;
+  const points = [...key];
+  return points.length === 1 ? points[0].codePointAt(0) : unidentified;
+}
+
+export function keyName(code) {
+  return code >= namedBase && code - namedBase < named.length ? named[code - namedBase] : String.fromCodePoint(code);
+}
 
 const batchCapacity = 65536;
 const wheelLineScale = 16;
@@ -62,9 +80,13 @@ export function createInput(canvas, send) {
     a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(now(), node, kindOfAction, argument)),
     setValue: (node, value) => add(() => batch.setValue(now(), node, value)),
     selection: (text) => { state.selection = text; },
+    clipboard: (requests, text) => {
+      if (requests & copyRequest) navigator.clipboard?.writeText(text).catch(() => {});
+      if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, now(), pasted))).catch(() => {});
+    },
     imeArea: (x, y, width, height, edit) => {
-      placeTextarea(textarea, canvas, dpr(), x, y, width, height);
       follow(canvas, textarea, edit);
+      placeTextarea(textarea, canvas, dpr(), x, y, width, height);
       if (edit.text !== undefined && !state.composing) mirror(textarea, state, edit);
     },
     cursor: (name) => { canvas.style.cursor = name; },
@@ -85,16 +107,18 @@ function createTextarea(canvas) {
   textarea.spellcheck = false;
   textarea.readOnly = true;
   textarea.tabIndex = -1;
-  Object.assign(textarea.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', opacity: '0', padding: '0',
-    border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
+  Object.assign(textarea.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', padding: '0',
+    color: 'transparent', background: 'transparent', caretColor: 'transparent', outline: 'none', fontSize: '16px', border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
   canvas.after(textarea);
   return textarea;
 }
 
 function placeTextarea(textarea, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
-  Object.assign(textarea.style, { left: `${box.left + x / scale}px`, top: `${box.top + y / scale}px`, width: `${Math.max(1, width / scale)}px`,
-    height: `${Math.max(1, height / scale)}px` });
+  const field = textarea.editing && textarea.field && matchMedia('(pointer: coarse)').matches;
+  Object.assign(textarea.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + y / scale}px`,
+    width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${Math.max(1, height / scale)}px`, pointerEvents: field ? 'auto' : 'none',
+    zIndex: field ? '1' : '-1' });
 }
 
 function mirror(textarea, state, edit) {
@@ -128,21 +152,23 @@ function listenPointer(canvas, input) {
 }
 
 const clipboardLetters = new Set(['c', 'v', 'x']);
+const copyRequest = 1;
+const pasteRequest = 2;
 
 function listenKeys(target, input) {
   const { batch, add, state } = input;
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
   const chord = (event) => event.ctrlKey || event.metaKey;
   const typed = (event) => !chord(event) && [...event.key].length === 1;
-  const browserOwns = (event) => (chord(event) && clipboardLetters.has(event.key.toLowerCase())) || (typed(event) && target === input.textarea);
+  const clip = (event) => chord(event) && clipboardLetters.has(event.key.toLowerCase());
   target.addEventListener('keydown', (event) => {
-    if (event.isComposing || state.composing) return;
-    if (!browserOwns(event)) event.preventDefault();
+    if (event.isComposing || state.composing || clip(event)) return;
+    if (!typed(event) || target !== input.textarea) event.preventDefault();
     send(keyPhase.down, event);
     if (typed(event) && target !== input.textarea) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
-    if (event.isComposing || state.composing) return;
+    if (event.isComposing || state.composing || clip(event)) return;
     send(keyPhase.up, event);
   });
 }
@@ -153,6 +179,17 @@ function listenText(textarea, input) {
     const kept = text.slice(0, longestText);
     if (kept) add(() => committed(batch, microseconds(event), kept));
   };
+  document.addEventListener('selectionchange', () => {
+    const { selectionStart, selectionEnd, selectionDirection } = textarea;
+    if (document.activeElement !== textarea || state.composing || (selectionStart === state.start && selectionEnd === state.end)) return;
+    [state.start, state.end] = [selectionStart, selectionEnd];
+    const [anchor, caret] = [selectionStart, selectionEnd].map((units) => bytesBefore(state.mirror, units));
+    add(() => batch.text(now(), textPhase.selection, ...(selectionDirection === 'backward' ? [caret, anchor] : [anchor, caret]), ''));
+  });
+  const restore = () => {
+    textarea.value = state.mirror;
+    textarea.setSelectionRange(state.start, state.end);
+  };
   textarea.addEventListener('compositionstart', () => {
     state.composing = true;
     state.base = textarea.selectionStart;
@@ -162,7 +199,7 @@ function listenText(textarea, input) {
     state.composing = false;
     add(() => batch.text(microseconds(event), textPhase.preedit, 0, 0, ''));
     commit(event, event.data);
-    textarea.value = state.mirror;
+    restore();
   });
   textarea.addEventListener('input', (event) => {
     const { value, selectionStart, selectionEnd } = textarea;
@@ -179,7 +216,7 @@ function listenText(textarea, input) {
       add(() => batch.text(microseconds(event), textPhase.selection, 0, encoder.encode(before).length, ''));
     }
     commit(event, value.slice(head, value.length - tail));
-    textarea.value = before;
+    restore();
   });
 }
 
@@ -190,7 +227,10 @@ function listenClipboard(target, input) {
     event.preventDefault();
   };
   target.addEventListener('copy', answer);
-  target.addEventListener('cut', answer);
+  target.addEventListener('cut', (event) => {
+    answer(event);
+    if (target === input.textarea) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
+  });
   target.addEventListener('paste', (event) => {
     event.preventDefault();
     const text = event.clipboardData.getData('text/plain').slice(0, longestText);
@@ -331,6 +371,7 @@ export function createA11y(canvas, send, textarea, setValue) {
       touched.forEach(reorder);
       const focused = nodes.find((node) => node.flags & flag.focused);
       if (focused) [textarea, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
+      if (focused) textarea.field = roles[focused.role] === 'textbox' && focused.rect;
     },
     destroy: () => host.remove(),
   };

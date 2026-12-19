@@ -14,6 +14,16 @@ static void commands_are_fixed_rows_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, rows[host_command_words + 4], 8);
 }
 
+static void clipboard_carries_requests_and_text(ctest_t *test) {
+    host_commands_clear();
+    static const uint8_t clip[4] = {'c', 'o', 'p', 'y'};
+    CHECK(test, host_clipboard(3, clip, 4));
+    const uint32_t *rows = host_commands();
+    CHECK_EQ_U64(test, rows[0], host_op_clipboard);
+    CHECK_EQ_U64(test, rows[1], 3);
+    CHECK_EQ_U64(test, rows[3], 4);
+}
+
 static void draw_carries_count_and_clear_colour(ctest_t *test) {
     host_commands_clear();
     static const uint8_t instances[8] = {0};
@@ -86,6 +96,7 @@ static void an_image_carries_its_url_and_packed_area(ctest_t *test) {
 CTEST_SUITE("web_host",
             { "an_atlas_tile_packs_its_place_and_size", an_atlas_tile_packs_its_place_and_size },
             { "commands_are_fixed_rows_in_order", commands_are_fixed_rows_in_order },
+            { "clipboard_carries_requests_and_text", clipboard_carries_requests_and_text },
             { "draw_carries_count_and_clear_colour", draw_carries_count_and_clear_colour },
             { "a_draw_part_carries_its_place_in_the_frame", a_draw_part_carries_its_place_in_the_frame },
             { "an_accessibility_update_carries_its_address_and_length", an_accessibility_update_carries_its_address_and_length },
