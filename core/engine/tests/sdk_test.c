@@ -322,6 +322,8 @@ static void package_rows_enter_the_a11y_table(ctest_t *test) {
     CHECK_EQ_U64(test, kept->text_length, 4);
     CHECK_EQ_U64(test, kept->position[1], 100000);
     CHECK_EQ_U64(test, kept->position[3], 3);
+    sdk_a11y_row_level(entry, 2);
+    CHECK_EQ_U64(test, kept->position[4], 2);
     CHECK_EQ_U64(test, kept->point, sdk_point(0, 40));
     CHECK_EQ_U64(test, kept->flags, sdk_a11y_active);
     uint32_t refused = engine.frame.refused;

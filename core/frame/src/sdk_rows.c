@@ -3,7 +3,8 @@
 #include <string.h>
 
 enum {
-    column_position = 2
+    column_position = 2,
+    level_position = 4
 };
 
 static JuiA11yRow *row_entry(uint32_t entry) {
@@ -62,5 +63,12 @@ void sdk_a11y_row_state(uint32_t entry, uint32_t flags) {
     JuiA11yRow *kept = row_entry(entry);
     if (kept != 0) {
         kept->flags |= flags;
+    }
+}
+
+void sdk_a11y_row_level(uint32_t entry, uint32_t level) {
+    JuiA11yRow *kept = row_entry(entry);
+    if (kept != 0) {
+        kept->position[level_position] = level;
     }
 }

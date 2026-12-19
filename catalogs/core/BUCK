@@ -137,6 +137,7 @@ window_module(
         "sdk_a11y_row_text",
         "sdk_a11y_row_position",
         "sdk_a11y_row_state",
+        "sdk_a11y_row_level",
     ],
     visibility = ["PUBLIC"],
 )

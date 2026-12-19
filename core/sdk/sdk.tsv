@@ -125,6 +125,11 @@ enum	sdk_role	grid	27
 enum	sdk_role	row	28
 enum	sdk_role	cell	29
 enum	sdk_role	columnheader	30
+enum	sdk_role	combobox	31
+enum	sdk_role	listbox	32
+enum	sdk_role	option	33
+enum	sdk_role	tree	34
+enum	sdk_role	treeitem	35
 enum	sdk_a11y	disabled	1
 enum	sdk_a11y	checked	2
 enum	sdk_a11y	mixed	4
@@ -414,3 +419,4 @@ fn	void	sdk_a11y_row_box	uint32_t entry, SdkPoint point, SdkSize size
 fn	void	sdk_a11y_row_text	uint32_t entry, uint32_t slot
 fn	void	sdk_a11y_row_position	uint32_t entry, uint32_t axis, uint32_t index, uint32_t count
 fn	void	sdk_a11y_row_state	uint32_t entry, uint32_t flags
+fn	void	sdk_a11y_row_level	uint32_t entry, uint32_t level

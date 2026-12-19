@@ -136,6 +136,11 @@ enum {
     sdk_role_row = 28,
     sdk_role_cell = 29,
     sdk_role_columnheader = 30,
+    sdk_role_combobox = 31,
+    sdk_role_listbox = 32,
+    sdk_role_option = 33,
+    sdk_role_tree = 34,
+    sdk_role_treeitem = 35,
     sdk_a11y_disabled = 1,
     sdk_a11y_checked = 2,
     sdk_a11y_mixed = 4,
@@ -444,6 +449,7 @@ void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size);
 void sdk_a11y_row_text(uint32_t entry, uint32_t slot);
 void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count);
 void sdk_a11y_row_state(uint32_t entry, uint32_t flags);
+void sdk_a11y_row_level(uint32_t entry, uint32_t level);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

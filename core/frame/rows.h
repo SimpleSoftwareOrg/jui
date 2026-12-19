@@ -5,7 +5,7 @@
 
 enum {
     jui_a11y_row_cap = 128,
-    jui_a11y_row_positions = 4
+    jui_a11y_row_positions = 5
 };
 
 typedef struct {

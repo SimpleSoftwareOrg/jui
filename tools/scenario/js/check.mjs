@@ -4,7 +4,7 @@ import { decodeRecord, evaluateConstant, loadTable } from './records.mjs';
 import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
 import { a11yMismatch, roles } from './invariants.mjs';
 
-const rowRoles = [...roles, 'grid', 'row', 'cell', 'columnheader'];
+const rowRoles = [...roles, 'grid', 'row', 'cell', 'columnheader', 'combobox', 'listbox', 'option', 'tree', 'treeitem'];
 const rowActive = 1048576;
 
 export function parseResult(text) {
@@ -19,7 +19,7 @@ export function parseResult(text) {
     else if (word === 'data') result.data[rest[0]] = { kind: rest[1], value: rest[2] };
     else if (word === 'draw') result.draws.push(rest.join(' '));
     else if (word === 'a11y') result.a11y.push(rest.map(Number));
-    else if (word === 'a11y_row') result.a11yRows.push({ numbers: rest.slice(0, 9).map(Number), name: rest[9] === '-' ? '' : Buffer.from(rest[9], 'hex').toString() });
+    else if (word === 'a11y_row') result.a11yRows.push({ numbers: rest.slice(0, 10).map(Number), name: rest[10] === '-' ? '' : Buffer.from(rest[10], 'hex').toString() });
     else if (word === 'target') result.targets.push(rest.map(Number));
     else if (word === 'place') result.places.push(rest.map(Number));
     else if (word === 'focus') result.focus = rest.map(Number);
@@ -170,7 +170,9 @@ export class Checker {
 function rowMismatch(found, wanted) {
   const entry = found.find(({ numbers }) => numbers[1] === wanted.row && numbers[2] === (wanted.column ?? 0));
   if (!entry) return `no entry for row ${wanted.row} column ${wanted.column ?? 0}`;
-  const [, , , role, flags, ...position] = entry.numbers;
+  const [, , , role, flags, ...rest] = entry.numbers;
+  const position = rest.slice(0, 4);
+  if (wanted.level !== undefined && rest[4] !== wanted.level) return `row ${wanted.row}: level ${rest[4]}, expected ${wanted.level}`;
   if (wanted.role !== undefined && rowRoles[role] !== wanted.role) return `row ${wanted.row}: role ${rowRoles[role] ?? role}, expected ${wanted.role}`;
   if (wanted.name !== undefined && entry.name !== wanted.name) return `row ${wanted.row}: name ${JSON.stringify(entry.name)}, expected ${JSON.stringify(wanted.name)}`;
   if (wanted.position !== undefined && position.join() !== wanted.position.join()) return `row ${wanted.row}: position ${position}, expected ${wanted.position}`;
