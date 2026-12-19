@@ -33,6 +33,8 @@ c_test(
     deps = [
         ":driver",
         "//core/components/basic:basic",
+        "//packages/nav:nav",
+        "//protocol/catalogs:nav",
         "//core/host:text",
         "//platform/native/keys:keys",
         "//platform/native/packages:packages",
