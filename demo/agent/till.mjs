@@ -13,16 +13,16 @@ const money = (path) => ({ '@call': 'formatNumber', args: { value: { '@path': pa
 
 function components() {
   return [
-    { id: 'root', component: 'Row', children: ['catalogue', 'order'] },
-    { id: 'catalogue', component: 'List', weight: 3, children: { path: '/products', componentId: 'product' } },
+    { id: 'root', component: 'Column', children: ['catalogue', 'order'] },
+    { id: 'catalogue', component: 'List', weight: 1, children: { path: '/products', componentId: 'product' } },
     { id: 'product', component: 'Button', child: 'product_body', action: { event: { name: 'add', context: { id: { '@path': 'id' } } } } },
     { id: 'product_body', component: 'Row', justify: 'spaceBetween', children: ['product_name', 'product_price'] },
     { id: 'product_name', component: 'Text', text: { '@path': 'name' } },
     { id: 'product_price', component: 'Text', text: money('price'), variant: 'caption' },
-    { id: 'order', component: 'Card', weight: 2, child: 'order_body' },
+    { id: 'order', component: 'Card', child: 'order_body' },
     { id: 'order_body', component: 'Column', children: ['order_title', 'lines', 'rule', 'total_row', 'status', 'actions'] },
     { id: 'order_title', component: 'Text', text: 'Order' },
-    { id: 'lines', component: 'List', children: { path: '/cart', componentId: 'line' } },
+    { id: 'lines', component: 'Column', children: { path: '/cart', componentId: 'line' } },
     { id: 'line', component: 'Row', justify: 'spaceBetween', children: ['line_name', 'line_amount'] },
     { id: 'line_name', component: 'Text', text: { '@call': 'formatString', args: { value: '${quantity} × ${name}' } } },
     { id: 'line_amount', component: 'Text', text: money('amount') },

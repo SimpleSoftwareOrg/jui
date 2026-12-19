@@ -1,5 +1,5 @@
-{"scenario": {"title": "The till screen of the demo agent: add products, the cart and total follow, pay clears it", "agent": "till"}}
-{"viewport": [640, 400]}
+{"scenario": {"title": "The till screen of the demo agent on a phone (360 px wide): add products, the cart and total follow, pay clears it; it still fits a wide window", "agent": "till"}}
+{"viewport": [360, 640]}
 {"frame": 1766000000000}
 {"agent": "start"}
 {"expect": {"golden": "empty", "data": {"/total": 0, "/status": "Ready", "/products": {"$count": 6}}}}
@@ -17,3 +17,5 @@
 {"expect": {"actions": [{"name": "pay", "sourceComponentId": "pay", "context": {"total": 19}}]}}
 {"agent": "respond"}
 {"expect": {"golden": "paid", "data": {"/total": 0, "/cart": {"$count": 0}, "/status": "Paid 19.00"}}}
+{"viewport": [640, 400]}
+{"expect": {"golden": "wide"}}
