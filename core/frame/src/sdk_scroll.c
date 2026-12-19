@@ -131,6 +131,9 @@ const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node) {
 
 static bool encloses(const JuiFrame *frame, uint32_t outer, uint32_t node) {
     for (uint32_t depth = 0; node < frame->nodes && depth < jui_frame_level_cap; depth++) {
+        if (jui_frame_overlay_of(frame, node) < jui_overlay_cap) {
+            return false;
+        }
         node = frame->parent[node];
         if (node == outer) {
             return true;

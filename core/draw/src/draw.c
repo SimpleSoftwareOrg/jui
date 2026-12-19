@@ -43,9 +43,26 @@ static uint32_t bar_variants(const JuiEngine *engine, const JuiScroll *scroll) {
     return (held ? sdk_variant_pressed : 0) | (hovered ? sdk_variant_hover : 0);
 }
 
+static bool under_modal(const JuiFrame *frame, uint32_t node) {
+    bool modal = false;
+    for (uint32_t i = 0; i < frame->overlay_count; i++) {
+        const JuiOverlay *overlay = &frame->overlays[i];
+        if (overlay->layer == sdk_overlay_modal && overlay->children == 0 && !jui_frame_hidden(frame, overlay->node)) {
+            modal = true;
+            if (jui_frame_within(frame, node, overlay->node)) {
+                return false;
+            }
+        }
+    }
+    return modal;
+}
+
 static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
     for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
         const JuiScroll *scroll = &engine->frame.scrolls[i];
+        if (under_modal(&engine->frame, scroll->node)) {
+            continue;
+        }
         struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
                                    jui_scroll_bar_shown(engine, scroll)};
         bool drawn = paint_scrollbar(target, &bar);
