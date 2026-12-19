@@ -1,0 +1,21 @@
+{"scenario": {"title": "DataGrid Shift ranges (core #431 sdk_anchor): Space selects a row and sets the anchor, Shift+Space selects every row from the anchor to the cursor, Shift-click a range to the clicked row, a plain Space toggles its row and moves the anchor there", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso"}, {"id": "r1", "name": "Americano"}, {"id": "r2", "name": "Cortado"}, {"id": "r3", "name": "Latte"}, {"id": "r4", "name": "Mocha"}], "grid": {"selection": []}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "children": ["name"]}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product", "width": 200}]}}
+{"tap": "root"}
+{"key": " "}
+{"expect": {"data": {"/grid/selection": {"$count": 1}, "/grid/selection/0": "r2"}}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": [" ", "shift"]}
+{"expect": {"golden": "range", "data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "r2", "/grid/selection/2": "r4"}}}
+{"pointer": ["down", 120, 48, "shift"]}
+{"pointer": ["up", 120, 48, "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "r2", "/grid/selection/1": "r0", "/grid/selection/2": "r1"}}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": " "}
+{"expect": {"data": {"/grid/selection": {"$count": 4}, "/grid/selection/3": "r4"}}}

@@ -93,24 +93,28 @@ static uint32_t select_cursor(SdkNode grid) {
     if (table_row_count(grid) == 0 || (mode != table_data_grid_selection_mode_single && mode != table_data_grid_selection_mode_multiple)) {
         return 0;
     }
-    table_select(grid, table_data_row(grid, table_cursor_row(grid)), multiple(grid));
+    uint32_t cursor = table_cursor_row(grid);
+    uint32_t anchor = sdk_anchor(grid);
+    if (multiple(grid) && table_shift_held() && anchor != 0 && anchor <= table_row_count(grid)) {
+        table_select_range(grid, anchor - 1, cursor);
+        return 1;
+    }
+    table_select(grid, table_data_row(grid, cursor), multiple(grid));
+    sdk_set_anchor(grid, cursor + 1);
     return 1;
 }
 
 static uint32_t select_all(SdkNode grid) {
     uint32_t count = multiple(grid) ? table_row_count(grid) : 0;
-    for (uint32_t i = 0; i < count; i++) {
-        uint32_t row = table_data_row(grid, i);
-        if (!table_selected(grid, row)) {
-            table_select(grid, row, true);
-        }
+    if (count > 0) {
+        table_select_range(grid, 0, count - 1);
     }
     return count > 0 ? 1 : 0;
 }
 
 static uint32_t pressed(SdkNode grid, SdkPoint point) {
     move_cursor(grid, table_first_row(grid) + sdk_top(point) / table_row_height());
-    bool check = multiple(grid) && sdk_left(point) < table_check_column;
+    bool check = multiple(grid) && (sdk_left(point) < table_check_column || table_shift_held());
     if (check || mode_of(grid) == table_data_grid_selection_mode_single) {
         (void)select_cursor(grid);
     }

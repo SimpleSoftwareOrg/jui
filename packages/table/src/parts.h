@@ -30,6 +30,7 @@ uint32_t table_sort_mark(SdkNode column);
 bool table_shift_held(void);
 bool table_selected(SdkNode grid, uint32_t row);
 void table_select(SdkNode grid, uint32_t row, bool toggles);
+void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor);
 uint32_t table_row_count(SdkNode grid);
 uint32_t table_first_row(SdkNode grid);
 uint32_t table_cursor_row(SdkNode grid);

@@ -24,3 +24,19 @@ void table_select(SdkNode grid, uint32_t row, bool toggles) {
         sdk_list_pick(grid, grid, table_data_grid_selection, key_ref(grid, row));
     }
 }
+
+static void add_row(SdkNode grid, uint32_t index) {
+    uint32_t row = table_data_row(grid, index);
+    if (!table_selected(grid, row)) {
+        table_select(grid, row, true);
+    }
+}
+
+void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor) {
+    uint32_t low = table_less(anchor, cursor);
+    uint32_t high = table_more(anchor, cursor);
+    table_select(grid, table_data_row(grid, anchor), false);
+    for (uint32_t index = low; index <= high && index < table_row_count(grid); index++) {
+        add_row(grid, index);
+    }
+}
