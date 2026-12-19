@@ -185,6 +185,7 @@ function javascript(   i, j, text, group) {
   printf "export const layoutVersion = %d;\nexport const layoutHash = @HASH@n;\nexport const headerBytes = 16;\nexport const alignment = 8;\n", format > js_file
   for (i = 1; i <= groups; i++) {
     group = group_order[i]; text = ""
+    if (index(" value surface property named accessibility live ", " " group " ")) continue
     for (j = 1; j <= enum_count[group]; j++) text = text enum_name[group, j] ": " enum_value[group, j] ", "
     js_object("enum_" group, text)
   }
