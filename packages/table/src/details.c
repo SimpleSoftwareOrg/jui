@@ -1,0 +1,154 @@
+#include "parts.h"
+
+enum {
+    default_columns = 3,
+    details_width = 480
+};
+
+static uint32_t column_count(SdkNode node) {
+    int32_t columns = sdk_number(node, table_descriptions_columns);
+    return columns > 0 ? (uint32_t)columns : default_columns;
+}
+
+static uint32_t span_of(SdkNode item, uint32_t columns) {
+    int32_t span = sdk_number(item, table_description_item_span);
+    return table_less(span > 0 ? (uint32_t)span : 1, columns);
+}
+
+static bool stacked(SdkNode node) {
+    return sdk_number(node, table_descriptions_layout) == table_descriptions_layout_vertical;
+}
+
+static uint32_t cell_height(SdkNode node, SdkNode item) {
+    uint32_t label = sdk_token(sdk_token_line_height_caption);
+    uint32_t value = table_more(sdk_height(sdk_child_size(item)), sdk_token(sdk_token_line_height_body));
+    uint32_t padding = sdk_token(sdk_token_gap) * table_halves;
+    return (stacked(node) ? label + value : table_more(label, value)) + padding;
+}
+
+static uint32_t heading(SdkNode node) {
+    if (sdk_text_length(node, table_descriptions_title) == 0) {
+        return 0;
+    }
+    return sdk_token(sdk_token_line_height_body) + sdk_token(sdk_token_gap) * table_halves;
+}
+
+SdkSize table_details_measure(SdkNode node, SdkSize max) {
+    uint32_t columns = column_count(node);
+    uint32_t used = 0;
+    uint32_t height = heading(node);
+    uint32_t row = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode item = sdk_child(node, i);
+        uint32_t span = span_of(item, columns);
+        if (used + span > columns) {
+            height += row;
+            used = 0;
+            row = 0;
+        }
+        used += span;
+        row = table_more(row, cell_height(node, item));
+    }
+    return sdk_size(table_fill(max, details_width), height + row);
+}
+
+static void paint_item(SdkNode node, SdkNode item, SdkPoint cell, SdkSize size) {
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t label = stacked(node) ? 0 : table_less(table_label_width, sdk_width(size) / table_halves);
+    uint32_t below = stacked(node) ? sdk_token(sdk_token_line_height_caption) : 0;
+    sdk_place(item, cell, size);
+    sdk_text_draw(item, table_description_item_label, sdk_point(sdk_left(cell), sdk_top(cell) + gap), sdk_style_caption);
+    if (sdk_child_count(item) > 0) {
+        SdkNode value = sdk_child(item, 0);
+        SdkPoint corner = sdk_point(sdk_left(cell) + label, sdk_top(cell) + gap + below);
+        sdk_place(value, corner, sdk_size(sdk_width(size) > label ? sdk_width(size) - label : 0, sdk_height(sdk_child_size(value))));
+    }
+    if (sdk_number(node, table_descriptions_bordered) != 0) {
+        uint32_t thin = sdk_token(sdk_token_divider_thickness);
+        sdk_rect(sdk_point(sdk_left(cell), sdk_top(cell) + sdk_height(size) - thin), sdk_size(sdk_width(size), thin), sdk_box_divider);
+    }
+}
+
+static uint32_t row_height(SdkNode node, uint32_t first, uint32_t columns) {
+    uint32_t used = 0;
+    uint32_t height = 0;
+    for (uint32_t i = first; i < sdk_child_count(node) && used + span_of(sdk_child(node, i), columns) <= columns; i++) {
+        used += span_of(sdk_child(node, i), columns);
+        height = table_more(height, cell_height(node, sdk_child(node, i)));
+    }
+    return height;
+}
+
+void table_details_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t columns = column_count(node);
+    uint32_t unit = sdk_width(size) / columns;
+    uint32_t used = 0;
+    uint32_t top = sdk_top(point) + heading(node);
+    uint32_t row = row_height(node, 0, columns);
+    sdk_text_draw(node, table_descriptions_title, point, sdk_style_strong);
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        uint32_t span = span_of(sdk_child(node, i), columns);
+        if (used + span > columns) {
+            top += row;
+            row = row_height(node, i, columns);
+            used = 0;
+        }
+        paint_item(node, sdk_child(node, i), sdk_point(sdk_left(point) + unit * used, top), sdk_size(unit * span, row));
+        used += span;
+    }
+    sdk_a11y(node, sdk_role_list, table_descriptions_title);
+}
+
+SdkSize table_item_measure(SdkNode node, SdkSize max) {
+    (void)max;
+    return sdk_child_count(node) > 0 ? sdk_child_size(sdk_child(node, 0)) : 0;
+}
+
+void table_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    (void)point;
+    (void)size;
+    sdk_a11y(node, sdk_role_listitem, table_description_item_label);
+}
+
+static uint32_t figure_text(SdkNode node, uint8_t *text) {
+    int32_t precision = sdk_number(node, table_statistic_precision);
+    return table_format_fixed(sdk_number(node, table_statistic_value), precision > 0 ? (uint32_t)precision : 0, text, table_fixed_bytes);
+}
+
+SdkSize table_figure_measure(SdkNode node, SdkSize max) {
+    uint8_t text[table_fixed_bytes];
+    uint32_t digit = sdk_token(sdk_token_font_size_body) * table_figure_scale / table_halves;
+    uint32_t value = figure_text(node, text) * digit;
+    uint32_t sides = sdk_width(sdk_text_size(node, table_statistic_prefix, sdk_style_strong, 0)) +
+                     sdk_width(sdk_text_size(node, table_statistic_suffix, sdk_style_strong, 0));
+    uint32_t title = sdk_width(sdk_text_size(node, table_statistic_title, sdk_style_caption, 0));
+    uint32_t height = sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_line_height_body) * table_figure_scale;
+    (void)max;
+    return sdk_size(table_more(title, value + sides), height);
+}
+
+static void paint_trend(SdkNode node, SdkPoint point, uint32_t line) {
+    int32_t trend = sdk_number(node, table_statistic_trend);
+    uint32_t mark = line / table_halves;
+    uint32_t thick = table_more(mark / table_mark_parts * table_halves, table_halves);
+    if (trend == table_statistic_trend_up || trend == table_statistic_trend_down) {
+        uint32_t top = trend == table_statistic_trend_up ? sdk_top(point) + mark / table_halves : sdk_top(point) + line - mark / table_halves - thick;
+        sdk_rect(sdk_point(sdk_left(point), top), sdk_size(mark, thick), sdk_box_button_primary);
+    }
+}
+
+void table_figure_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint8_t text[table_fixed_bytes];
+    uint32_t length = figure_text(node, text);
+    uint32_t line = sdk_token(sdk_token_line_height_body) * table_figure_scale;
+    uint32_t top = sdk_top(point) + sdk_token(sdk_token_line_height_caption);
+    uint32_t prefix = sdk_width(sdk_text_size(node, table_statistic_prefix, sdk_style_strong, 0));
+    uint32_t digits = length * sdk_token(sdk_token_font_size_body) * table_figure_scale / table_halves;
+    (void)size;
+    sdk_text_draw(node, table_statistic_title, point, sdk_style_caption);
+    sdk_text_draw(node, table_statistic_prefix, sdk_point(sdk_left(point), top), sdk_style_strong);
+    table_draw_digits(node, text, length, sdk_point(sdk_left(point) + prefix, top));
+    sdk_text_draw(node, table_statistic_suffix, sdk_point(sdk_left(point) + prefix + digits, top), sdk_style_strong);
+    paint_trend(node, sdk_point(sdk_left(point) + prefix + digits, top), line);
+    sdk_a11y(node, sdk_role_text, table_statistic_title);
+}

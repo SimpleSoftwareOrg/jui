@@ -52,10 +52,10 @@
       "ram_from": ["//packages/nav:nav"],
       "window": "nav",
       "budgets": {
-        "owned_ram_bytes": 8192,
+        "owned_ram_bytes": 4096,
         "gz_bytes": 12288,
-        "window_bytes": 8192,
-        "window_used_bytes": 8192
+        "window_bytes": 4096,
+        "window_used_bytes": 4096
       }
     },
     "package_overlay": {
@@ -64,10 +64,22 @@
       "ram_from": ["//packages/overlay:overlay"],
       "window": "overlay",
       "budgets": {
-        "owned_ram_bytes": 8192,
+        "owned_ram_bytes": 4096,
         "gz_bytes": 14336,
-        "window_bytes": 8192,
-        "window_used_bytes": 8192
+        "window_bytes": 4096,
+        "window_used_bytes": 4096
+      }
+    },
+    "package_table": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/table:wasm",
+      "ram_from": ["//packages/table:table"],
+      "window": "table",
+      "budgets": {
+        "owned_ram_bytes": 4096,
+        "gz_bytes": 49152,
+        "window_bytes": 4096,
+        "window_used_bytes": 4096
       }
     },
     "arm64_android": {

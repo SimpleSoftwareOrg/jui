@@ -1,0 +1,354 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.table.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Table Catalog",
+  "description": "Data tables and read-only detail views: a virtualised DataGrid with typed cells, sorting, filters, column resizing and pinning, row selection, paging and inline editing; Descriptions for label/value details and Statistic for key figures.",
+  "catalogId": "io.github.simplesoftwareorg.jui.table.v1",
+  "instructions": "Use a DataGrid for rows of records. Bind `rows` to an array of objects and give it one DataColumn per field in `children`. For large data declare the array's length (`juiWindow`) and send the rows near the view; answer the `jui.visibleRange` action with more. Bind `sort`, `filter`, `selection` to paths and give the grid an `action` whose context carries them when the agent sorts, filters and pages itself; leave `action` out to let the grid do it over the rows it holds. Put a DataPager under a grid that pages. Use Descriptions (DescriptionItem children) for the fields of one record and Statistic for a key figure; money values are integers in minor units with `precision` 2.",
+  "components": {
+    "DataGrid": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "DataGrid"
+        },
+        "rows": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "The rows: a data-model array of objects, one per row, usually with a declared length (the `jui.window` extension) so only the rows near the view are sent. Each column reads its `field` from a row."
+        },
+        "rowKey": {
+          "type": "string",
+          "description": "The row field that identifies a row, for selection and edits. Default `id`."
+        },
+        "sort": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The sort state, written by the grid: `field:asc` or `field:desc`, several separated by commas (multi-sort with Shift). Bind it to a data-model path."
+        },
+        "filter": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The filter state, written by the grid: `field:operator:value` clauses separated by commas; operators `contains`, `eq`, `ge`, `le`. Bind it to a data-model path."
+        },
+        "selection": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The keys (`rowKey` values) of the selected rows, written by the grid."
+        },
+        "selectionMode": {
+          "type": "string",
+          "description": "How rows are selected: not at all, one at a time, or several with checkboxes, Shift and Ctrl.",
+          "enum": [
+            "none",
+            "single",
+            "multiple"
+          ],
+          "default": "none"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after the grid changes `sort`, `filter`, `selection` or a cell. With an action the agent sorts, filters and pages (server side: put the bound paths in its context); without one the grid sorts and filters the rows it holds."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "DataColumn components, in display order."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "rows",
+        "children"
+      ]
+    },
+    "DataColumn": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "DataColumn"
+        },
+        "field": {
+          "type": "string",
+          "description": "The row field shown in this column."
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The header text."
+        },
+        "type": {
+          "type": "string",
+          "description": "How cells are shown, sorted, filtered and edited. `money` is an integer in minor units; `date` an ISO 8601 text; `enum` a text from a fixed set.",
+          "enum": [
+            "text",
+            "number",
+            "money",
+            "date",
+            "boolean",
+            "enum"
+          ],
+          "default": "text"
+        },
+        "width": {
+          "type": "integer",
+          "description": "The starting width in pixels; the user can resize the column (pointer drag or Alt+Left/Right). Default: fits the header and the first rows.",
+          "minimum": 24
+        },
+        "align": {
+          "type": "string",
+          "description": "Cell alignment; numbers and money default to `end`.",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ],
+          "default": "start"
+        },
+        "pinned": {
+          "type": "string",
+          "description": "Keep the column at an edge while the others scroll.",
+          "enum": [
+            "none",
+            "start",
+            "end"
+          ],
+          "default": "none"
+        },
+        "editable": {
+          "type": "boolean",
+          "description": "Cells can be edited in place (Enter or a double tap; Escape cancels). The edit is checked against `type` and written to the row only when valid.",
+          "default": false
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "field"
+      ]
+    },
+    "DataPager": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "DataPager"
+        },
+        "page": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The current page, from 0, written by the pager."
+        },
+        "pageSize": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Rows per page, written by the pager when the user picks another size."
+        },
+        "total": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The total number of rows, for the page count."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after the pager changes `page` or `pageSize`."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "page",
+        "total"
+      ]
+    },
+    "Descriptions": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Descriptions"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A heading over the list."
+        },
+        "columns": {
+          "type": "integer",
+          "description": "Items per row on a wide window; one per row on a narrow one.",
+          "minimum": 1,
+          "default": 3
+        },
+        "layout": {
+          "type": "string",
+          "description": "Label beside its value, or above it.",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        },
+        "bordered": {
+          "type": "boolean",
+          "description": "Draw a grid of cells instead of a plain list.",
+          "default": false
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "DescriptionItem components."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "DescriptionItem": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "DescriptionItem"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The label."
+        },
+        "span": {
+          "type": "integer",
+          "description": "How many of the row's columns the item takes.",
+          "minimum": 1,
+          "default": 1
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "The value: usually a Text, any component."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "child"
+      ]
+    },
+    "Statistic": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Statistic"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the number is."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The number as an integer; with `precision` > 0 it is in units of 10^-precision (for money, minor units), so no floating point is involved."
+        },
+        "precision": {
+          "type": "integer",
+          "description": "Digits after the decimal separator.",
+          "minimum": 0,
+          "default": 0
+        },
+        "prefix": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Text before the value, for example a currency sign."
+        },
+        "suffix": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Text after the value, for example %."
+        },
+        "trend": {
+          "type": "string",
+          "description": "An arrow and colour for the direction of change.",
+          "enum": [
+            "none",
+            "up",
+            "down"
+          ],
+          "default": "none"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "value"
+      ]
+    }
+  },
+  "functions": {
+    "exportCsv": {
+      "type": "object",
+      "description": "Exports the rows of a DataGrid as CSV (RFC 4180, UTF-8, header row from the column titles): a download on the web, the share sheet on Android, a save dialog on Linux. Only the rows the renderer holds are exported; the agent sends all rows first for a full export.",
+      "returnType": "void",
+      "properties": {
+        "@call": {
+          "const": "exportCsv"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "grid": {
+              "type": "string",
+              "description": "The id of the DataGrid."
+            },
+            "fileName": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "The file name, without the extension."
+            }
+          },
+          "required": [
+            "grid"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/DataGrid"
+        },
+        {
+          "$ref": "#/components/DataColumn"
+        },
+        {
+          "$ref": "#/components/DataPager"
+        },
+        {
+          "$ref": "#/components/Descriptions"
+        },
+        {
+          "$ref": "#/components/DescriptionItem"
+        },
+        {
+          "$ref": "#/components/Statistic"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "oneOf": [
+        {
+          "$ref": "#/functions/exportCsv"
+        }
+      ]
+    }
+  }
+}
