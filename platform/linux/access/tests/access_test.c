@@ -83,7 +83,7 @@ static void focus_is_found(ctest_t *test) {
     engine.focus.item = UINT32_MAX;
     CHECK(test, mirror_into_tree());
     const AccessNode *focused = access_focused(&tree);
-    CHECK(test, focused != NULL && strcmp(focused->name, "Pay now") == 0);
+    CHECK(test, focused != NULL && strcmp(access_name(&tree, focused), "Pay now") == 0);
 }
 
 static void cut_updates_are_refused(ctest_t *test) {
@@ -96,6 +96,57 @@ static void cut_updates_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, tree.refused, 1);
 }
 
+enum { raw_words = 12, raw_text_bytes = 40960 };
+
+static _Alignas(4) uint8_t raw[raw_words * 4 + raw_text_bytes * 2];
+static char long_text[raw_text_bytes];
+
+static uint32_t raw_entry(uint32_t identity, const char *name, const char *value) {
+    uint32_t name_length = (uint32_t)strlen(name);
+    uint32_t value_length = (uint32_t)strlen(value);
+    uint32_t words[raw_words] = {1, identity, 0, identity, sdk_role_text, 0, 0, 0, 10, 10, name_length, value_length};
+    memcpy(raw, words, sizeof words);
+    memcpy(raw + sizeof words, name, name_length);
+    memcpy(raw + sizeof words + name_length, value, value_length);
+    uint32_t text = (name_length + value_length + 3u) / 4u * 4u;
+    memset(raw + sizeof words + name_length + value_length, 0, text - name_length - value_length);
+    return (uint32_t)sizeof words + text;
+}
+
+static void text_survives_churn(ctest_t *test) {
+    access_reset(&tree);
+    CHECK(test, access_apply(&tree, raw, raw_entry(1, "Total", "12.50")));
+    memset(long_text, 'x', 300);
+    for (uint32_t round = 0; round < 400; round++) {
+        long_text[0] = (char)('a' + round % 26);
+        long_text[300] = 0;
+        CHECK(test, access_apply(&tree, raw, raw_entry(2, long_text, "")));
+    }
+    CHECK_EQ_U64(test, tree.count, 2);
+    CHECK_EQ_U64(test, tree.clipped, 0);
+    const AccessNode *total = access_named(&tree, "Total", false);
+    CHECK(test, total != NULL && strcmp(access_value(&tree, total), "12.50") == 0);
+    CHECK(test, access_named(&tree, long_text, false) != NULL);
+    CHECK(test, tree.text_used <= access_text_bytes);
+}
+
+static void long_text_is_clipped(ctest_t *test) {
+    access_reset(&tree);
+    CHECK(test, access_apply(&tree, raw, raw_entry(1, "Total", "12.50")));
+    memset(long_text, 'y', raw_text_bytes - 1);
+    long_text[raw_text_bytes - 1] = 0;
+    CHECK(test, access_apply(&tree, raw, raw_entry(2, long_text, "value")));
+    const AccessNode *clipped = access_node(&tree, 2);
+    CHECK(test, clipped != NULL && clipped->name_length + clipped->value_length + 2 + 12 == access_text_bytes);
+    CHECK(test, clipped != NULL && clipped->value_length == 0 && access_value(&tree, clipped)[0] == 0);
+    CHECK_EQ_U64(test, tree.clipped, 1);
+    CHECK(test, !access_apply(&tree, raw, raw_entry(3, "More", "")));
+    CHECK(test, access_apply(&tree, raw, raw_entry(2, "Short", "")));
+    CHECK(test, access_apply(&tree, raw, raw_entry(3, "More", "")));
+    CHECK(test, access_named(&tree, "More", false) != NULL && access_named(&tree, "Total", false) != NULL);
+}
+
 CTEST_SUITE("linux_access", {"first_update_fills_the_tree", first_update_fills_the_tree},
             {"changes_and_removals_follow", changes_and_removals_follow}, {"focus_is_found", focus_is_found},
-            {"cut_updates_are_refused", cut_updates_are_refused})
+            {"cut_updates_are_refused", cut_updates_are_refused}, {"text_survives_churn", text_survives_churn},
+            {"long_text_is_clipped", long_text_is_clipped})

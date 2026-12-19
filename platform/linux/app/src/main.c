@@ -228,8 +228,8 @@ static bool start(void) {
 
 static void report(uint32_t messages) {
     ClientReport seen = client_report();
-    fprintf(stderr, "jui: %u frames, last %dx%d at %u/120, %s\n", app.frames, app.size.buffer_width, app.size.buffer_height, app.size.scale,
-            app.cpu ? "CPU rasteriser" : "Vulkan");
+    fprintf(stderr, "jui: %u frames, last %dx%d at %u/120, %s, title glyphs missing %u\n", app.frames, app.size.buffer_width,
+            app.size.buffer_height, app.size.scale, app.cpu ? "CPU rasteriser" : "Vulkan", app.chrome.missing);
     fprintf(stderr, "jui: agent sessions %u, records applied %u, refused %u, actions sent %u, failed %u, digest %016llx, validation %u\n",
             seen.transport.sessions, seen.driver.applied, seen.driver.refused, seen.transport.actions_sent, seen.transport.actions_failed,
             (unsigned long long)seen.digest, messages);
@@ -255,5 +255,5 @@ int main(int argc, char **argv) {
     client_close();
     wayland_close(app.window);
     bool short_run = app.options.frame_limit > 0 && app.frames < app.options.frame_limit;
-    return messages > 0 || short_run || !uploaded || app_script_failed() || !app_script_done() ? 1 : 0;
+    return messages > 0 || short_run || app.chrome.missing > 0 || !uploaded || app_script_failed() || !app_script_done() ? 1 : 0;
 }

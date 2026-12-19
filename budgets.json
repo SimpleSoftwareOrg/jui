@@ -27,10 +27,16 @@
       }
     },
     "jui_linux": {
-      "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh",
+      "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the render side",
       "budgets": {
-        "owned_ram_bytes": 2228224,
-        "cpu_fallback_owned_ram_bytes": 3276800
+        "owned_ram_bytes": 1048576,
+        "cpu_fallback_owned_ram_bytes": 2097152
+      }
+    },
+    "jui_linux_protocol": {
+      "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the protocol side",
+      "budgets": {
+        "owned_ram_bytes": 1048576
       }
     },
     "fonts": {
