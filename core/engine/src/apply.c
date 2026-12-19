@@ -285,18 +285,31 @@ static void route_flush(JuiEngine *engine) {
     }
 }
 
+static bool focus_settled(JuiEngine *engine) {
+    uint32_t row = engine->focus.row;
+    uint32_t item = engine->focus.item;
+    scopes_settle(engine);
+    return engine->focus.row != row || engine->focus.item != item;
+}
+
+static void rebuild(JuiEngine *engine) {
+    build_frame(engine);
+    passes_run(engine);
+}
+
 void jui_engine_frame(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->input_unsettled = false;
-    build_frame(engine);
-    passes_run(engine);
+    rebuild(engine);
     if (engine->overlay_evicted) {
         engine->overlay_evicted = false;
-        build_frame(engine);
-        passes_run(engine);
+        rebuild(engine);
+    }
+    if (focus_settled(engine)) {
+        rebuild(engine);
+        scopes_settle(engine);
     }
     route_flush(engine);
-    scopes_settle(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);
     window_report(engine);
     jui_tables_clean(&engine->tables);

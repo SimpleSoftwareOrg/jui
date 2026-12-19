@@ -1,4 +1,4 @@
-{"scenario": {"title": "ContextMenu reach (lead bug): its target Button is the next Tab stop after the control before it (the ContextMenu adds no stop of its own); Enter on the target sends the target's action; the context-menu key and Shift+F10 on the focused target bubble up and open the menu at the target", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "variants": {"cadence.every": "#302: overlay focus lands one frame late", "cadence.random": "#302: overlay focus lands one frame late"}}}
+{"scenario": {"title": "ContextMenu reach (lead bug): its target Button is the next Tab stop after the control before it (the ContextMenu adds no stop of its own); Enter on the target sends the target's action; the context-menu key and Shift+F10 on the focused target bubble up and open the menu at the target", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [400, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
