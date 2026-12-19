@@ -62,6 +62,7 @@ typedef struct {
     bool moved;
     bool deleted;
     bool overflow;
+    bool inactive;
     const ConformanceRoute *route;
     JuiExpr machine;
 } RouteState;
@@ -70,8 +71,10 @@ extern RouteState route_state;
 
 void route_feed(const char *message);
 void route_pump(void);
+uint32_t route_doubles_take(uint8_t *records, uint32_t used);
 void route_report(const char *code, VText message);
 void route_evaluate_all(void);
+uint32_t route_data_node(void);
 void route_start_pipeline(const ConformanceRouteStep *step, uint32_t first, bool event);
 void route_add_binding(uint32_t probe, bool check, uint32_t rule);
 void route_drop_pipelines(void);

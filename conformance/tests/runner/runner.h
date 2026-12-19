@@ -222,7 +222,16 @@ typedef struct {
     const char *actions;
     const char *rule;
     const char *returns;
+    const char *data;
+    bool inactive;
 } ConformanceRouteStep;
+
+typedef struct {
+    const char *name;
+    const char *effect;
+    const char *code;
+    const char *message;
+} ConformanceRouteDouble;
 
 typedef struct {
     const ConformanceRouteStep *steps;
@@ -232,6 +241,8 @@ typedef struct {
     uint32_t setup_count;
     const char *const *locals;
     uint32_t local_count;
+    const ConformanceRouteDouble *doubles;
+    uint32_t double_count;
 } ConformanceRoute;
 
 typedef struct {

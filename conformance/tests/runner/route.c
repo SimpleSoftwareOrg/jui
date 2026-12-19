@@ -136,8 +136,9 @@ static bool error_matches(uint32_t actual, uint32_t wanted) {
     VText code = vtree_text(tree, vtree_member(tree, actual, vtree_cstring("code")));
     VText message = vtree_text(tree, vtree_member(tree, actual, vtree_cstring("message")));
     uint32_t expected_message = vtree_member(tree, wanted, vtree_cstring("message"));
-    VText expected_code = vtree_text(tree, vtree_member(tree, wanted, vtree_cstring("code")));
-    if (!same_code(code, expected_code) || !same_call(actual, wanted)) {
+    uint32_t expected_code = vtree_member(tree, wanted, vtree_cstring("code"));
+    bool coded = expected_code == 0 || same_code(code, vtree_text(tree, expected_code));
+    if (!coded || !same_call(actual, wanted)) {
         return false;
     }
     if (expected_message == 0) {
@@ -170,6 +171,10 @@ static bool same_values(const ConformanceRouteStep *step) {
     }
     bool returned = step->returns == NULL || same_list(route_state.returns, route_state.return_count, step->returns, false);
     return returned && (step->values == NULL || same_list(values, route_state.binding_count, step->values, false));
+}
+
+static bool same_data(const char *expected) {
+    return expected == NULL || runner_values_match(route_data_node(), expected);
 }
 
 static const char *const kind_names[] = {"free", "null", "true", "false", "number", "string", "object", "array", "slot"};
@@ -216,6 +221,9 @@ static uint32_t judge(const ConformanceRouteStep *step) {
     if (!same_list(route_state.actions, route_state.action_count, step->actions != NULL ? step->actions : "[]", false)) {
         say_list("actions differ: ", route_state.actions, route_state.action_count);
         return outcome_fail;
+    }
+    if (!same_data(step->data)) {
+        return runner_fail("the data model differs from the step's", "");
     }
     return route_state.overflow ? runner_fail("the route harness ran out of room", "") : outcome_pass;
 }

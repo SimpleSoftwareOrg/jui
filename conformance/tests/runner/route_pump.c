@@ -229,9 +229,10 @@ static bool send_calls(void) {
     records_writer_open(&writer, (uint8_t *)outbound, sizeof outbound, route_state.sequence + 1);
     uint32_t count = jui_eval_route_send(&writer, 0);
     route_state.sequence = writer.sequence;
+    uint32_t used = route_doubles_take((uint8_t *)outbound, writer.used);
     uint32_t done = 0;
-    for (uint32_t i = 0; done < writer.used && i < route_pump_rounds; i++) {
-        done += protocol_receive(&runner.protocol, (const uint8_t *)outbound + done, writer.used - done);
+    for (uint32_t i = 0; done < used && i < route_pump_rounds; i++) {
+        done += protocol_receive(&runner.protocol, (const uint8_t *)outbound + done, used - done);
         drain();
     }
     return count > 0;

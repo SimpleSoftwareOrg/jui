@@ -273,6 +273,16 @@ static void renderer_calls_are_answered(ctest_t *test) {
     CHECK_EQ_U64(test, result->code, records_code_invalid_function_call);
 }
 
+static void open_url_needs_activation(ctest_t *test) {
+    JuiValue result;
+    reset_all();
+    single("openUrl", "url", "https://example.com");
+    CHECK_EQ_U64(test, run(&result).state, jui_routed_failed);
+    route.activated = true;
+    CHECK_EQ_U64(test, run(&result).state, jui_routed_value);
+    CHECK_EQ_U64(test, sent(), 0);
+}
+
 CTEST_SUITE("route",
             {"undeclared_calls_wait_for_the_agent", undeclared_calls_wait_for_the_agent},
             {"argument_order_is_canonical", argument_order_is_canonical},
@@ -281,4 +291,5 @@ CTEST_SUITE("route",
             {"actions_never_share", actions_never_share},
             {"local_paths_feed_agent_arguments", local_paths_feed_agent_arguments},
             {"some_calls_never_route", some_calls_never_route},
-            {"renderer_calls_are_answered", renderer_calls_are_answered})
+            {"renderer_calls_are_answered", renderer_calls_are_answered},
+            {"open_url_needs_activation", open_url_needs_activation})

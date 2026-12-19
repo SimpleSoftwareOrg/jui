@@ -82,8 +82,6 @@ RPC_NOT_APPLICABLE = {
     "outboundListener": "not applicable: A2UI v1.0 has no NO_LISTENER error code, and a missing listener is a transport condition: "
                         "the protocol always writes callAgentFunction to its JSON outbox",
 }
-RPC_LOCAL_EFFECTS = ("the scenario's local functions write the data model (setData effects); the route harness has host doubles "
-                     "for the basic catalog's functions only")
 NOT_IMPLEMENTED_ACTIONS = {
     "select_catalog": "select_catalog asks an SDK surface model (defaultCatalogId, supportedCatalogIds) which catalog a component "
                       "or call resolves to; JUI resolves the same with @catalogId and catalogId in messages, and the runner does "
@@ -626,17 +624,24 @@ def rpc_binding_case(case, record, catalogs):
     return build_route_case(routed, record, catalogs)
 
 
+def rpc_double(name, spec):
+    written = (spec.get("effect") or {}).get("setData")
+    effect = {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": written["path"], "value": written.get("value")}}
+    return {"name": name, "effect": to_json(effect) if written else None, "code": None, "message": None}
+
+
 def rpc_action_case(case, record, catalogs):
     scenario = case["args"]["uiActionFallbackScenario"]
-    if scenario.get("localFunctions"):
-        record.update(status="notimpl", reason=RPC_LOCAL_EFFECTS)
-        return record
+    locals_ = scenario.get("localFunctions") or {}
     expect = case.get("expect") or {}
     outbound = expect["outboundCall"]["callAgentFunction"]["callFunction"]
     answer = {"value": scenario["inboundResponseValue"]} if "inboundResponseValue" in scenario else {"error": scenario["inboundResponseError"]}
     respond = {"respond": {"call": 0, **answer}, "expectReturns": [expect["result"]] if "result" in expect else []}
-    routed = {"name": case["name"], "catalogs": [{"catalogId": scenario["catalogId"], "localFunctions": []}],
-              "surface": {"catalogId": scenario["catalogId"]},
+    respond.update({"expectErrors": [expect["surfaceError"]]} if "surfaceError" in expect else {})
+    respond.update({"expectData": expect["dataModel"]} if "dataModel" in expect else {})
+    agents = {name: {"returnType": spec.get("returnType", "any")} for name, spec in locals_.items()}
+    routed = {"name": case["name"], "catalogs": [{"catalogId": scenario["catalogId"], "localFunctions": [], "agentFunctions": agents}],
+              "surface": {"catalogId": scenario["catalogId"]}, "doubles": [rpc_double(name, spec) for name, spec in locals_.items()],
               "steps": [{"evaluate": scenario["actionPayload"]["functionCall"], "as": "action", "expectOutbound": [outbound]}, respond]}
     record["action"] = "route_agent_function"
     return build_route_case(routed, record, catalogs)
@@ -1110,7 +1115,8 @@ def route_step(step, first, surface_catalog):
              "values": to_json(step["expectValues"]) if "expectValues" in step else None,
              "actions": to_json(step["expectActions"]) if "expectActions" in step else None,
              "rule": to_json(step["rule"]) if "rule" in step else None,
-             "returns": to_json(step["expectReturns"]) if "expectReturns" in step else None}
+             "returns": to_json(step["expectReturns"]) if "expectReturns" in step else None,
+             "data": to_json(step["expectData"]) if "expectData" in step else None, "inactive": bool(step.get("inactive"))}
     if "evaluate" in step:
         built.update(route_evaluate(step, first))
     elif "respond" in step:
@@ -1148,17 +1154,17 @@ def build_route_case(case, record, catalogs):
     locals_ = [f"{entry['catalogId']} {' '.join(entry.get('localFunctions') or [])}" for entry in case.get("catalogs") or []]
     found = [route_catalog(catalogs, entry) for entry in case.get("catalogs") or []] + probe_catalog("DynamicValue")[:1]
     record.update(action="route", catalogs=found, strict=False,
-                  route={"steps": steps, "listener": surface.get("outboundListener", True) is not False, "setup": setup, "locals": locals_})
+                  route={"steps": steps, "listener": surface.get("outboundListener", True) is not False, "setup": setup, "locals": locals_,
+                         "doubles": case.get("doubles") or []})
     return record
 
 
 DISPATCH_V09 = ("a v0.9 action: a bare name shorthand or a context value bound with a v0.9 path or call key, which A2UI v1.0 "
                 "reads as a literal object")
+DISPATCH_CATALOG = "dispatch_catalog"
 DISPATCH_REASONS = {
     "metadata": "dispatch metadata (ActionDispatchOptions) is an SDK call a host makes; a JUI action record carries only its "
                 "display-list digest as metadata (docs/records.md, JUI extensions)",
-    "functionCall": "a functionCall action runs locally in the render core (core/frame); the runner does not yet run local "
-                    "functions or user activation for an action",
     "invalid": "JUI checks an action against the catalog schema when the message carrying it arrives (VALIDATION_FAILED); the "
                "case dispatches an action no v1.0 message can carry and expects INVALID_ACTION",
 }
@@ -1175,8 +1181,6 @@ def dispatch_v09(payload):
 def dispatch_reason(case, payload):
     if "metadata" in case:
         return DISPATCH_REASONS["metadata"]
-    if "functionCall" in payload:
-        return DISPATCH_REASONS["functionCall"]
     event = payload.get("event") or {}
     if not isinstance(event.get("name"), str) or not isinstance(event.get("userMessage", ""), str):
         return DISPATCH_REASONS["invalid"]
@@ -1192,11 +1196,38 @@ def dispatch_components(source, action, scope):
     return [{"id": "root", "component": "Column", "children": {"componentId": source, "path": parent}}, button, label]
 
 
+def dispatch_doubles(case):
+    call = case["actionPayload"]["functionCall"]
+    args = call.get("args") or {}
+    if call.get("@call") == "incrementCounter":
+        path = args.get("path", "/count")
+        current = (case.get("dataModel") or {}).get(path.strip("/"), 0)
+        written = {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": path, "value": current + args.get("step", 1)}}
+        return [{"name": "incrementCounter", "effect": to_json(written), "code": None, "message": None}]
+    failing = {"name": "failingAction", "effect": None, "code": "EXECUTION_ERROR", "message": "Action execution failed."}
+    return [failing] if call.get("@call") == "failingAction" else []
+
+
+def dispatch_call_case(case, record, catalogs):
+    doubles = dispatch_doubles(case)
+    agents = {held["name"]: {"returnType": "void"} for held in doubles}
+    step = {"evaluate": case["actionPayload"]["functionCall"], "as": "action", "inactive": case.get("userActivation") is False,
+            "expectErrors": [{key: value for key, value in case["expectError"].items() if key != "surfaceId"}] if "expectError" in case else []}
+    step.update({"expectData": case["expectDataModel"]} if "expectDataModel" in case else {})
+    routed = {"name": case["name"], "catalogs": [{"catalogId": DISPATCH_CATALOG, "localFunctions": ["openUrl"], "agentFunctions": agents}],
+              "surface": {"catalogId": DISPATCH_CATALOG}, "doubles": doubles, "steps": [step]}
+    routed.update({"dataModel": case["dataModel"]} if "dataModel" in case else {})
+    record["action"] = "route_agent_function"
+    return build_route_case(routed, record, catalogs)
+
+
 def build_dispatch_case(case, record, catalogs):
     payload = case.get("actionPayload") or {}
     if case_version(case) is None and dispatch_v09(payload):
         record.update(status="skip", reason=f"protocol version 0.9: {DISPATCH_V09}")
         return record
+    if "functionCall" in payload and "metadata" not in case:
+        return dispatch_call_case(case, record, catalogs)
     reason = dispatch_reason(case, payload)
     if reason is not None:
         record.update(status="notimpl", reason=reason)
@@ -1699,6 +1730,15 @@ class Emitter:
         )
         return "&" + name
 
+    def doubles(self, doubles):
+        if not doubles:
+            return "NULL"
+        rows = ", ".join(f"{{{self.text(held['name'])}, {self.text(held['effect'])}, {self.text(held['code'])}, {self.text(held['message'])}}}"
+                         for held in doubles)
+        name = self.name("doubles")
+        self.lines.append(f"static const ConformanceRouteDouble {name}[] = {{{rows}}};")
+        return name
+
     def route(self, route):
         if route is None:
             return "NULL"
@@ -1709,13 +1749,15 @@ class Emitter:
                 f"{{{step['kind']}, {step['as']}, {self.text(step['message'])}, {step['count']}, {keys}, "
                 f"{'true' if step['has_message'] else 'false'}, {self.text(step['name'])}, {step['call']}, {self.text(step['answer'])}, "
                 f"{self.text(step['outbound'])}, {'true' if step['any_order'] else 'false'}, {self.text(step['errors'])}, "
-                f"{self.text(step['values'])}, {self.text(step['actions'])}, {self.text(step['rule'])}, {self.text(step['returns'])}}}")
+                f"{self.text(step['values'])}, {self.text(step['actions'])}, {self.text(step['rule'])}, {self.text(step['returns'])}, "
+                f"{self.text(step['data'])}, {'true' if step['inactive'] else 'false'}}}")
         steps_name = self.name("route_steps")
         self.lines.append(f"static const ConformanceRouteStep {steps_name}[] = {{{', '.join(steps)}}};")
         name = self.name("route")
         self.lines.append(
             f"static const ConformanceRoute {name} = {{{steps_name}, {len(steps)}, {'true' if route['listener'] else 'false'}, "
-            f"{self.string_array(route['setup'])}, {len(route['setup'])}, {self.string_array(route['locals'])}, {len(route['locals'])}}};")
+            f"{self.string_array(route['setup'])}, {len(route['setup'])}, {self.string_array(route['locals'])}, {len(route['locals'])}, "
+            f"{self.doubles(route['doubles'])}, {len(route['doubles'])}}};")
         return "&" + name
 
     def scaling(self, scaling):
