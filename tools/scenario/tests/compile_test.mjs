@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { Compiler, Interner } from '../js/a2ui.mjs';
+import { loadCatalogs } from '../js/catalogs.mjs';
+import { NONE, loadTable } from '../js/records.mjs';
+
+const root = join(fileURLToPath(import.meta.url), '../../../..');
+const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
+const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
+const records = [];
+const compiler = new Compiler(table, new Interner(table), (kind, values) => records.push({ kind, ...values }));
+
+compiler.message({ createSurface: { surfaceId: 'main', catalogId: basic } });
+compiler.message({
+  updateComponents: {
+    surfaceId: 'main',
+    components: [
+      { id: 'root', component: 'Modal', trigger: 'open', content: 'tabs' },
+      { id: 'tabs', component: 'Tabs', tabs: [{ title: 'One', child: 'one' }, { title: 'Two', child: 'two' }] },
+      { id: 'open', component: 'Button', child: 'label', variant: 'primary' },
+    ],
+  },
+});
+
+const kinds = (id) => {
+  const slot = records.find((record) => record.kind === 'component' && record.component_id === id).component;
+  return records.filter((record) => record.component === slot && record.kind !== 'component').map((record) => `${record.kind} ${record.key_name} ${record.key}`);
+};
+const catalog = records.find((record) => record.kind === 'catalog');
+assert.equal(catalog.catalog_hash, 0x4d625000da803693n);
+assert.equal(catalog.type_count, 18);
+const modal = records.find((record) => record.component_id === 'root');
+assert.equal(modal.type, 10);
+assert.equal(modal.property_count, 0);
+assert.deepEqual(kinds('root'), ['children trigger 0', 'children content 1']);
+assert.deepEqual(kinds('tabs'), ['property tabs 0', 'children tabs/0/child 0', 'children tabs/1/child 0']);
+assert.deepEqual(kinds('open'), ['children child 0', 'property variant 1']);
+assert.equal(records.find((record) => record.key_name === 'variant').key, 1);
+assert.notEqual(NONE, 0);
+console.log('compile_test: ok');

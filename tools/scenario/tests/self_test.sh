@@ -30,4 +30,5 @@ for image in expected actual diff; do
 done
 grep -q 'actions: expected \[{"name":"refund"' "$work/report" || fail "no expected action"
 grep -q 'got \[{"name":"pay"' "$work/report" || fail "no actual action"
+node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
 echo "self_test: ok"
