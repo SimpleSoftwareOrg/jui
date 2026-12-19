@@ -33,18 +33,36 @@ static bool add_names(const PackagesEntry *entry, PackagesProtocol *out, uint32_
     return true;
 }
 
+static const ProtocolCatalog *generated(const char *catalog_id) {
+    for (uint32_t i = 0; i < protocol_catalog_default_count; i++) {
+        if (strcmp(protocol_catalog_defaults[i]->catalog_id, catalog_id) == 0) {
+            return protocol_catalog_defaults[i];
+        }
+    }
+    return NULL;
+}
+
+static const ProtocolCatalog *link_catalog(const PackagesEntry *entry, ProtocolCatalog *open) {
+    const ProtocolCatalog *known = generated(entry->catalog_id);
+    ProtocolCatalog catalog = {0};
+    catalog.catalog_id = entry->catalog_id;
+    catalog.version = "1.0";
+    catalog.flags = catalog_open_components | catalog_open_functions;
+    *open = catalog;
+    return known != NULL ? known : open;
+}
+
 bool packages_protocol(const PackagesList *list, PackagesProtocol *out) {
     uint32_t used = 0;
     uint32_t count = 0;
     bool fits = list->count <= records_cap_catalog;
     for (uint32_t i = 0; fits && i < list->count; i++) {
         const PackagesEntry *entry = &list->entries[i];
-        ProtocolCatalog catalog = {entry->catalog_id, out->names + used, NULL, entry->type_count};
         fits = entry->type_names != NULL && add_names(entry, out, &used);
-        out->catalogs[i] = catalog;
+        out->linked[i] = link_catalog(entry, &out->catalogs[i]);
         count += fits ? 1 : 0;
     }
-    out->config = (ProtocolConfig){false, out->catalogs, count};
+    out->config = (ProtocolConfig){false, out->linked, count};
     return fits;
 }
 
