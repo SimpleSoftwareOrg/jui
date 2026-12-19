@@ -10,7 +10,9 @@ enum {
     first_line_end = 19,
     second_line_start = 20,
     text_end = 39,
-    above_end = 19
+    above_end = 19,
+    compose_from = 10,
+    compose_to = 30
 };
 
 static JuiEngine engine;
@@ -82,8 +84,31 @@ static void up_is_not_the_editors_on_one_line(ctest_t *test) {
     CHECK_EQ_U64(test, after_key(key_up), text_end);
 }
 
+static uint32_t underline_runs(void) {
+    uint32_t thickness = sdk_token(sdk_token_caret_width);
+    uint32_t runs = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        bool flat = sdk_height(draw->size) == thickness && sdk_width(draw->size) > thickness;
+        runs += draw->kind == jui_draw_rect && draw->style == sdk_box_caret && flat ? 1 : 0;
+    }
+    return runs;
+}
+
+static void a_composition_is_underlined_on_each_line(ctest_t *test) {
+    note_screen("longText");
+    engine.focus.compose_start = compose_from;
+    engine.focus.compose_end = compose_to;
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, underline_runs(), 2);
+    engine.focus.compose_end = first_line_end;
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, underline_runs(), 1);
+}
+
 CTEST_SUITE("lines",
             { "up_and_down_move_a_line_in_long_text", up_and_down_move_a_line_in_long_text },
             { "points_and_hits_follow_the_wrap", points_and_hits_follow_the_wrap },
-           { "wrapped_text_keeps_the_right_padding", wrapped_text_keeps_the_right_padding },
-            { "up_is_not_the_editors_on_one_line", up_is_not_the_editors_on_one_line })
+            { "wrapped_text_keeps_the_right_padding", wrapped_text_keeps_the_right_padding },
+            { "up_is_not_the_editors_on_one_line", up_is_not_the_editors_on_one_line },
+            { "a_composition_is_underlined_on_each_line", a_composition_is_underlined_on_each_line })
