@@ -54,20 +54,10 @@ SdkSize basic_list_measure(SdkNode node, SdkSize max) {
 }
 
 void basic_list_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_clip(node, point, size);
+    uint32_t axis = enum_slot(node, jui_basic_list_direction, 0) == 0 ? sdk_axis_vertical : sdk_axis_horizontal;
+    sdk_scroll(node, point, size, axis);
     sdk_stack_place(node, point, size, list_layout(node));
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
-}
-
-uint32_t basic_list_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (kind != sdk_event_scroll) {
-        return 0;
-    }
-    uint32_t offset = sdk_state(node);
-    uint32_t delta = argument & sdk_pack_mask;
-    bool upward = (argument >> sdk_pack_shift) != 0;
-    sdk_set_state(node, upward ? (offset > delta ? offset - delta : 0) : offset + delta);
-    return 1;
 }
 
 static uint32_t inset(SdkSize max, uint32_t padding) {

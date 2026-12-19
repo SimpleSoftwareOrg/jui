@@ -7,10 +7,12 @@
 
 enum {
     basic_halves = 2,
-    basic_field_width = 240
+    basic_field_width = 240,
+    basic_icon_unknown = 19
 };
 
 uint32_t basic_centered(uint32_t outer, uint32_t inner);
+uint32_t basic_states(SdkNode node);
 
 SdkSize basic_text_measure(SdkNode node, SdkSize max);
 void basic_text_paint(SdkNode node, SdkPoint point, SdkSize size);
@@ -20,7 +22,6 @@ SdkSize basic_column_measure(SdkNode node, SdkSize max);
 void basic_column_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize basic_list_measure(SdkNode node, SdkSize max);
 void basic_list_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t basic_list_event(SdkNode node, uint32_t kind, uint32_t argument);
 void basic_card_constrain(SdkNode node, SdkSize max);
 SdkSize basic_card_measure(SdkNode node, SdkSize max);
 void basic_card_paint(SdkNode node, SdkPoint point, SdkSize size);
@@ -43,5 +44,17 @@ void basic_image_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize basic_slider_measure(SdkNode node, SdkSize max);
 void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t basic_slider_event(SdkNode node, uint32_t kind, uint32_t argument);
+SdkSize basic_choice_measure(SdkNode node, SdkSize max);
+void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t basic_choice_event(SdkNode node, uint32_t kind, uint32_t argument);
+void basic_tabs_constrain(SdkNode node, SdkSize max);
+SdkSize basic_tabs_measure(SdkNode node, SdkSize max);
+void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t basic_tabs_event(SdkNode node, uint32_t kind, uint32_t argument);
+void basic_modal_constrain(SdkNode node, SdkSize max);
+SdkSize basic_modal_measure(SdkNode node, SdkSize max);
+void basic_modal_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t basic_modal_event(SdkNode node, uint32_t kind, uint32_t argument);
+uint32_t basic_tab_title(uint32_t slot, uint32_t index);
 
 #endif

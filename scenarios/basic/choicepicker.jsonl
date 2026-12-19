@@ -1,0 +1,21 @@
+{"scenario": {"title": "ChoicePicker: check boxes for one choice, chips for several, keys move and toggle, a failed check shows its message"}}
+{"viewport": [360, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"size": ["m"], "extras": [], "agreed": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["size", "extras"]}, {"id": "size", "component": "ChoicePicker", "label": "Size", "variant": "mutuallyExclusive", "value": {"@path": "/size"}, "options": [{"label": "Small", "value": "s"}, {"label": "Medium", "value": "m"}, {"label": "Large", "value": "l"}]}, {"id": "extras", "component": "ChoicePicker", "label": "Extras", "variant": "multipleSelection", "displayStyle": "chips", "value": {"@path": "/extras"}, "options": [{"label": "Oat milk", "value": "oat"}, {"label": "Extra shot", "value": "shot"}, {"label": "Syrup", "value": "syrup"}, {"label": "Ice", "value": "ice"}], "@checks": [{"condition": {"@path": "/agreed"}, "message": "Pick at least one extra"}]}]}}
+{"expect": {"golden": "start", "data": {"/size": {"$count": 1}, "/size/0": "m", "/extras": {"$count": 0}}}}
+{"pointer": ["down", 40, 44]}
+{"pointer": ["up", 40, 44]}
+{"expect": {"data": {"/size": {"$count": 1}, "/size/0": "s"}}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "Space"}
+{"expect": {"data": {"/size": {"$count": 1}, "/size/0": "l"}}}
+{"key": "Tab"}
+{"key": "Space"}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"expect": {"golden": "chosen", "data": {"/extras": {"$count": 2}, "/extras/0": "oat", "/extras/1": "shot"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/agreed", "value": true}}
+{"key": "Space"}
+{"expect": {"golden": "valid", "data": {"/extras": {"$count": 1}, "/extras/0": "oat"}}}

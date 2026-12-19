@@ -17,7 +17,10 @@ enum {
     jui_basic_image = 10,
     jui_basic_slider = 11,
     jui_basic_date_time = 12,
-    jui_basic_kind_count = 13
+    jui_basic_choice_picker = 13,
+    jui_basic_tabs = 14,
+    jui_basic_modal = 15,
+    jui_basic_kind_count = 16
 };
 
 enum {
@@ -52,7 +55,15 @@ enum {
     jui_basic_date_enable_time = 2,
     jui_basic_date_min = 3,
     jui_basic_date_max = 4,
-    jui_basic_date_label = 5
+    jui_basic_date_label = 5,
+    jui_basic_choice_label = 0,
+    jui_basic_choice_variant = 1,
+    jui_basic_choice_options = 2,
+    jui_basic_choice_value = 3,
+    jui_basic_choice_display = 4,
+    jui_basic_choice_filterable = 5,
+    jui_basic_choice_checks = 6,
+    jui_basic_tabs_tabs = 0
 };
 
 enum {
@@ -70,7 +81,11 @@ enum {
     jui_basic_image_small = 3,
     jui_basic_image_medium = 4,
     jui_basic_image_large = 5,
-    jui_basic_image_header = 6
+    jui_basic_image_header = 6,
+    jui_basic_choice_multiple = 1,
+    jui_basic_choice_exclusive = 2,
+    jui_basic_choice_checkbox = 1,
+    jui_basic_choice_chips = 2
 };
 
 typedef struct {
