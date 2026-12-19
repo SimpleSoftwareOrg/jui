@@ -10,9 +10,9 @@ const queries = {
   reduce: '(prefers-reduced-motion: reduce)',
 };
 
-const touchApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const touchApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-export const scrollProfile = () => (touchApple() ? scroll.ios : scroll.android);
+export const scrollProfile = () => (touchApple() ? scroll.ios : matchMedia('(pointer:fine)').matches ? scroll.desktop : scroll.android);
 
 function createProbe() {
   const probe = document.createElement('div');

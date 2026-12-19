@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { continuation_mask = 0xc0, continuation_bits = 0x80, records_scale_unit = 1024, first_byte_visible = 0x20, delete_byte = 0x7f, primary_button = 1, axis_vertical = 0, command_modifiers = wayland_control | wayland_alt | wayland_super };
+enum { text_scale_percent = 100, continuation_mask = 0xc0, continuation_bits = 0x80, records_scale_unit = 1024, first_byte_visible = 0x20, delete_byte = 0x7f, primary_button = 1, axis_vertical = 0, command_modifiers = wayland_control | wayland_alt | wayland_super };
 
 void linux_input_open(LinuxInput *input) {
     input->sequence = 0;
@@ -150,6 +150,19 @@ uint32_t linux_input_viewport(LinuxInput *input, const struct wayland_size *size
         record->width = size->buffer_width > 0 ? (uint32_t)size->buffer_width : 0u;
         record->height = height > 0 ? (uint32_t)height : 0u;
         record->scale = size->scale * records_scale_unit / linux_input_scale_unit;
+        (void)records_writer_finish(&input->writer);
+    }
+    return done(input);
+}
+
+uint32_t linux_input_preferences(LinuxInput *input, uint32_t scheme, uint64_t time) {
+    restart(input);
+    RecordsPreferences *record = records_writer_start(&input->writer, records_kind_preferences, RECORDS_NONE);
+    if (record != NULL) {
+        record->time = time;
+        record->scheme = scheme;
+        record->text_scale = text_scale_percent;
+        record->scroll = records_scroll_desktop;
         (void)records_writer_finish(&input->writer);
     }
     return done(input);

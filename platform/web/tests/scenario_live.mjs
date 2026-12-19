@@ -352,6 +352,7 @@ async function runOne(session, server, path) {
   if (webgl !== (adapter.vendor === 'webgl2') || !/swiftshader/i.test(adapter.architecture)) live.failures.push(`backend ${JSON.stringify(adapter)}`);
   await evaluate(session, 'document.getElementById("screen").focus()');
   if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
+  await live.preferences({});
   const first = steps.find((step) => step.viewport);
   for (const step of steps.filter((item) => item !== first)) {
     await live.step(step);

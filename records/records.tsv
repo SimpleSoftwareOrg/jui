@@ -65,6 +65,7 @@ enum	motion	full	0
 enum	motion	reduced	1
 enum	scroll	android	0
 enum	scroll	ios	1
+enum	scroll	desktop	2
 enum	a11y	focus	1
 enum	a11y	activate	2
 enum	a11y	set_value	3

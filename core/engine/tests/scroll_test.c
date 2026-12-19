@@ -262,6 +262,44 @@ static void android_has_no_rubber_band(ctest_t *test) {
     CHECK_EQ_U64(test, offset_now(), 0);
 }
 
+static void desktop_screen(void) {
+    items_screen();
+    clock_now = start_time;
+    kit_preferences(&engine, records_motion_full, records_scroll_desktop);
+    kit_tick(&engine, clock_now);
+    jui_engine_frame(&engine);
+}
+
+static void desktop_drag_follows_but_never_flings(ctest_t *test) {
+    desktop_screen();
+    flick(150, 100);
+    uint32_t released = offset_now();
+    CHECK_EQ_U64(test, released, 50);
+    CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, run_for(10), released);
+}
+
+static void desktop_has_no_rubber_band(ctest_t *test) {
+    desktop_screen();
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 20, clock_now});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + move_time});
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+    CHECK_EQ_U64(test, offset_now(), 0);
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + move_time});
+    CHECK(test, !jui_engine_animating(&engine));
+}
+
+static void desktop_wheel_moves_at_once(ctest_t *test) {
+    desktop_screen();
+    kit_scroll(&engine, 50, 50, 120);
+    CHECK_EQ_U64(test, offset_now(), 120);
+    CHECK(test, !jui_engine_animating(&engine));
+    kit_scroll(&engine, 50, 50, -500);
+    CHECK_EQ_U64(test, offset_now(), 0);
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+}
+
 static void keys_page_and_jump(ctest_t *test) {
     items_screen();
     uint32_t limit = jui_scroll_limit(only_scroll());
@@ -286,4 +324,7 @@ CTEST_SUITE("scroll",
            { "pull_past_the_top_is_bounded_and_springs_back", pull_past_the_top_is_bounded_and_springs_back },
            { "a_fling_into_the_end_bounces", a_fling_into_the_end_bounces },
            { "reduced_motion_never_overscrolls", reduced_motion_never_overscrolls },
-           { "android_has_no_rubber_band", android_has_no_rubber_band })
+           { "android_has_no_rubber_band", android_has_no_rubber_band },
+           { "desktop_drag_follows_but_never_flings", desktop_drag_follows_but_never_flings },
+           { "desktop_has_no_rubber_band", desktop_has_no_rubber_band },
+           { "desktop_wheel_moves_at_once", desktop_wheel_moves_at_once })

@@ -4,13 +4,12 @@ let state = null;
 let canvas = null;
 
 async function probe() {
-  const adapter = self.navigator && navigator.gpu ? await navigator.gpu.requestAdapter() : null;
+  const adapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null;
   postMessage({ type: 'probe', gpu: adapter !== null });
 }
 
 async function debugCommand(message) {
-  const debug = await import('./debug.js');
-  postMessage(await debug.run(state, message));
+  postMessage(await (await import('./debug.js')).run(state, message));
 }
 
 onmessage = ({ data }) => {

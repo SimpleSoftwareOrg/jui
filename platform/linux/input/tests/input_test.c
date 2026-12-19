@@ -125,6 +125,16 @@ static void viewport_leaves_out_the_title(ctest_t *test) {
     CHECK_EQ_U64(test, record->scale, 2048);
 }
 
+static void preferences_ask_for_the_desktop_profile(ctest_t *test) {
+    linux_input_open(&input);
+    const RecordsPreferences *record = (const RecordsPreferences *)(const void *)first(linux_input_preferences(&input, records_scheme_dark, 5));
+    CHECK(test, record != NULL && record->header.kind == records_kind_preferences);
+    CHECK_EQ_U64(test, record->scroll, records_scroll_desktop);
+    CHECK_EQ_U64(test, record->scheme, records_scheme_dark);
+    CHECK_EQ_U64(test, record->text_scale, 100);
+    CHECK_EQ_U64(test, record->motion, records_motion_full);
+}
+
 static void sequences_continue(ctest_t *test) {
     linux_input_open(&input);
     struct wayland_input move = {.kind = wayland_input_move};
@@ -161,4 +171,5 @@ CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_fol
             {"releases_are_keys_without_text", releases_are_keys_without_text},
             {"space_is_a_key_and_text", space_is_a_key_and_text}, {"control_a_is_a_key_with_its_modifier", control_a_is_a_key_with_its_modifier},
             {"preedit_keeps_its_caret", preedit_keeps_its_caret}, {"viewport_leaves_out_the_title", viewport_leaves_out_the_title},
+            {"preferences_ask_for_the_desktop_profile", preferences_ask_for_the_desktop_profile},
             {"sequences_continue", sequences_continue}, {"pastes_split_between_characters", pastes_split_between_characters})
