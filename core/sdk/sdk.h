@@ -14,19 +14,10 @@ typedef uint32_t SdkSize;
 enum {
     sdk_pack_shift = 16,
     sdk_pack_mask = 65535,
-};
-
-enum {
     sdk_node_none = 65535,
-};
-
-enum {
     sdk_slot_first = 0,
     sdk_slot_weight = 7,
     sdk_slot_count = 8,
-};
-
-enum {
     sdk_style_body = 0,
     sdk_style_caption = 1,
     sdk_style_strong = 2,
@@ -35,9 +26,6 @@ enum {
     sdk_style_link = 5,
     sdk_style_error = 6,
     sdk_style_count = 7,
-};
-
-enum {
     sdk_box_surface = 0,
     sdk_box_card = 1,
     sdk_box_divider = 2,
@@ -52,22 +40,13 @@ enum {
     sdk_box_selection = 11,
     sdk_box_placeholder = 12,
     sdk_box_count = 13,
-};
-
-enum {
     sdk_variant_shift = 8,
     sdk_variant_hover = 1,
     sdk_variant_pressed = 2,
     sdk_variant_focused = 4,
     sdk_variant_disabled = 8,
-};
-
-enum {
     sdk_text_masked = 256,
     sdk_text_one_line = 512,
-};
-
-enum {
     sdk_token_gap = 0,
     sdk_token_padding = 1,
     sdk_token_control_height = 2,
@@ -122,9 +101,6 @@ enum {
     sdk_token_scrollbar_hover_size = 51,
     sdk_token_color_scrollbar_track = 52,
     sdk_token_count = 53,
-};
-
-enum {
     sdk_role_none = 0,
     sdk_role_text = 1,
     sdk_role_button = 2,
@@ -152,9 +128,6 @@ enum {
     sdk_role_progressbar = 24,
     sdk_role_tooltip = 25,
     sdk_role_date_time = 26,
-};
-
-enum {
     sdk_a11y_disabled = 1,
     sdk_a11y_checked = 2,
     sdk_a11y_mixed = 4,
@@ -175,9 +148,6 @@ enum {
     sdk_a11y_live_assertive = 131072,
     sdk_a11y_current = 262144,
     sdk_a11y_multiline = 524288,
-};
-
-enum {
     sdk_option_label = 0,
     sdk_option_value = 1,
     sdk_option_message = 2,
@@ -187,26 +157,14 @@ enum {
     sdk_option_field_shift = 8,
     sdk_option_field_mask = 15,
     sdk_option_index_shift = 12,
-};
-
-enum {
     sdk_ref_model = 253,
     sdk_ref_argument = 254,
     sdk_ref_row = 251,
     sdk_ref_scratch = 252,
-};
-
-enum {
     sdk_byte_end = 256,
-};
-
-enum {
     sdk_overlay_modal = 1,
     sdk_overlay_anchored = 2,
     sdk_overlay_toast = 3,
-};
-
-enum {
     sdk_event_press = 0,
     sdk_event_release = 1,
     sdk_event_key = 2,
@@ -218,9 +176,6 @@ enum {
     sdk_event_dismiss = 8,
     sdk_event_change = 9,
     sdk_event_count = 10,
-};
-
-enum {
     sdk_key_enter = 1,
     sdk_key_space = 2,
     sdk_key_backspace = 3,
@@ -239,9 +194,6 @@ enum {
     sdk_key_up = 16,
     sdk_key_down = 17,
     sdk_key_escape = 18,
-};
-
-enum {
     sdk_edit_insert = 0,
     sdk_edit_erase_back = 1,
     sdk_edit_erase_forward = 2,
@@ -249,22 +201,13 @@ enum {
     sdk_edit_select_to = 4,
     sdk_edit_caret = 5,
     sdk_edit_anchor = 6,
-};
-
-enum {
     sdk_axis_horizontal = 0,
     sdk_axis_vertical = 1,
-};
-
-enum {
     sdk_stack_axis_shift = 0,
     sdk_stack_justify_shift = 1,
     sdk_stack_align_shift = 4,
     sdk_stack_gap_shift = 7,
     sdk_stack_field_mask = 7,
-};
-
-enum {
     sdk_justify_start = 0,
     sdk_justify_center = 1,
     sdk_justify_end = 2,
@@ -272,9 +215,6 @@ enum {
     sdk_justify_space_around = 4,
     sdk_justify_space_evenly = 5,
     sdk_justify_stretch = 6,
-};
-
-enum {
     sdk_align_start = 0,
     sdk_align_center = 1,
     sdk_align_end = 2,
@@ -368,9 +308,6 @@ void sdk_a11y_description(SdkNode node, uint32_t slot);
 enum {
     sdk_path_unit = 4,
     sdk_path_none = 65535,
-};
-
-enum {
     sdk_pen_width_mask = 255,
     sdk_pen_cap_shift = 8,
     sdk_pen_join_shift = 10,
@@ -379,25 +316,13 @@ enum {
     sdk_pen_dash_shift = 16,
     sdk_pen_gap_shift = 24,
     sdk_pen_length_mask = 255,
-};
-
-enum {
     sdk_cap_butt = 0,
     sdk_cap_round = 1,
     sdk_cap_square = 2,
-};
-
-enum {
     sdk_join_miter = 0,
     sdk_join_round = 1,
     sdk_join_bevel = 2,
-};
-
-enum {
     sdk_area_fade_shift = 16,
-};
-
-enum {
     sdk_turn_whole = 4096,
 };
 
@@ -437,9 +362,6 @@ enum {
     sdk_key_paste = 33,
     sdk_key_undo = 34,
     sdk_key_redo = 35,
-};
-
-enum {
     sdk_editor_masked = 1,
     sdk_editor_read_only = 2,
     sdk_editor_disabled = 4,
@@ -457,9 +379,6 @@ uint32_t sdk_redo(SdkNode node);
 uint32_t sdk_history(SdkNode node);
 enum {
     sdk_selection_multiple = 1,
-};
-
-enum {
     sdk_select_only = 1,
     sdk_select_toggle = 2,
     sdk_select_range = 3,

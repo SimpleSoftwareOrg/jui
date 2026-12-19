@@ -3,7 +3,7 @@
 # Table rows, tab-separated:
 #   abi      NAME VERSION                   the ABI's name and version
 #   type     NAME C-TYPE                    a typedef
-#   enum     GROUP NAME VALUE               an enumerator GROUP_NAME; consecutive rows of one group make one enum
+#   enum     GROUP NAME VALUE               an enumerator GROUP_NAME; consecutive enum rows make one enum
 #   callback RETURN NAME PARAMETERS         a function pointer type
 #   field    STRUCT C-TYPE NAME             a member; consecutive rows of one struct make one typedef'd struct
 #   fn       RETURN NAME PARAMETERS         a function the core exports to packages
@@ -37,7 +37,7 @@ $1 == "abi" {
   next
 }
 $1 == "type" { close_block(); print "typedef " $3 " " $2 ";"; next }
-$1 == "enum" { open_block("enum", $2); print "    " $2 "_" $3 " = " $4 ","; next }
+$1 == "enum" { open_block("enum", ""); print "    " $2 "_" $3 " = " $4 ","; next }
 $1 == "callback" { close_block(); print "typedef " $2 " (*" $3 ")(" $4 ");"; next }
 $1 == "field" { open_block("struct", $2); sep = $3 ~ /\*$/ ? "" : " "; print "    " $3 sep $4 ";"; next }
 $1 == "fn" { close_block(); print $2 " " $3 "(" $4 ");"; next }
