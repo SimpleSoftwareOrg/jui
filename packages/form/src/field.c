@@ -27,6 +27,9 @@ void form_money_paint(SdkNode node, SdkPoint point, SdkSize size) {
     } else {
         form_draw_bytes(node, text, form_money_format(value, money_style(node), text, form_money_bytes), inside);
     }
+    if (sdk_focused(node) != 0) {
+        sdk_key_editor(node, sdk_editor_number);
+    }
     sdk_a11y(node, sdk_role_textbox, form_money_input_label);
 }
 

@@ -10,7 +10,7 @@ Touch-first till components. Business rules stay in the agent: tiles and lines s
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `Keypad` | `value`, `keys`, `max`, `action`, `label` | none | a readout of `value` (end-aligned, `label` as its caption, #333) over a 3 by 4 grid in calculator order (7 8 9, 4 5 6, 1 2 3, 00 0 delete) over a full-width OK key; a digit appends to `value`, `00` appends two zeros, delete drops the last digit, nothing passes `max`; OK and Enter send `action`; typed digits and Backspace work as the keys |
+| `Keypad` | `value`, `keys`, `max`, `action`, `label` | none | a readout of `value` (end-aligned, `label` as its caption, #333) over a 3 by 4 grid in calculator order (7 8 9, 4 5 6, 1 2 3, 00 0 delete) over a full-width OK key; a digit appends to `value`, `00` appends two zeros, delete drops the last digit, nothing passes `max`; OK and Enter send `action`; typed digits and Backspace work as the keys; focused, it is a key editor (`sdk_key_editor`, `sdk_editor_number`), so a phone shows the number keyboard |
 | `ProductGrid` | `columns` | ProductTiles | tiles in `columns` equal columns (3 by default), rows as tall as the tallest tile |
 | `ProductTile` | `label`, `price`, `icon`, `badge`, `disabled`, `action` | none | a button: icon, name and price; `badge` in a pill in the corner; a tap, Enter or Space sends `action`; `disabled` dims it and takes no input |
 | `CartLine` | `label`, `quantity`, `price`, `note`, `min`, `action` | none | minus, the quantity, plus, then the name with its note and the line price at the end; minus and plus (and ArrowDown, ArrowUp) write `quantity` within `min` and send `action` |
