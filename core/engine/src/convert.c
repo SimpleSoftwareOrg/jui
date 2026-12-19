@@ -5,25 +5,31 @@
 #include <string.h>
 
 enum {
-    usage_a = 0x04,
-    usage_c = 0x06,
-    usage_v = 0x19,
-    usage_x = 0x1b,
-    usage_y = 0x1c,
-    usage_z = 0x1d,
-    usage_enter = 0x28,
-    usage_backspace = 0x2a,
-    usage_tab = 0x2b,
-    usage_space = 0x2c,
-    usage_home = 0x4a,
-    usage_delete = 0x4c,
-    usage_end = 0x4d,
-    usage_right = 0x4f,
-    usage_left = 0x50,
-    usage_page_up = 0x4b,
-    usage_page_down = 0x4e,
-    usage_down = 0x51,
-    usage_up = 0x52,
+    code_a = 'a',
+    code_c = 'c',
+    code_v = 'v',
+    code_x = 'x',
+    code_y = 'y',
+    code_z = 'z',
+    code_space = ' ',
+    upper_a = 'A',
+    upper_z = 'Z',
+    letter_case = 'a' - 'A',
+    code_enter = records_key_named_base,
+    code_backspace = records_key_named_base + 1,
+    code_delete = records_key_named_base + 2,
+    code_tab = records_key_named_base + 3,
+    code_escape = records_key_named_base + 4,
+    code_left = records_key_named_base + 5,
+    code_right = records_key_named_base + 6,
+    code_up = records_key_named_base + 7,
+    code_down = records_key_named_base + 8,
+    code_home = records_key_named_base + 9,
+    code_end = records_key_named_base + 10,
+    code_page_up = records_key_named_base + 11,
+    code_page_down = records_key_named_base + 12,
+    code_application = records_key_named_base + 19,
+    code_f10 = records_key_named_base + 29,
     continuation_mask = 0xc0,
     continuation_mark = 0x80,
     six_bits = 6,
@@ -34,10 +40,7 @@ enum {
     lead_three = 0xe0,
     lead_four = 0xf0,
     scroll_back = 1 << sdk_pack_shift,
-    key_pair = 2,
-    usage_escape = 0x29,
-    usage_f10 = 0x43,
-    usage_application = 0x65
+    key_pair = 2
 };
 
 static uint32_t device(uint32_t pixels, uint32_t scale) {
@@ -76,30 +79,30 @@ static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     return jui_apply_ok;
 }
 
-static const uint32_t key_usages[][key_pair] = {
-    {usage_enter, sdk_key_enter}, {usage_space, sdk_key_space}, {usage_backspace, sdk_key_backspace},
-    {usage_delete, sdk_key_delete}, {usage_left, sdk_key_left}, {usage_right, sdk_key_right},
-    {usage_home, sdk_key_home}, {usage_end, sdk_key_end}, {usage_tab, sdk_key_tab},
-    {usage_page_up, sdk_key_page_up}, {usage_page_down, sdk_key_page_down}, {usage_up, sdk_key_up},
-    {usage_down, sdk_key_down}, {usage_escape, sdk_key_escape},
+static const uint32_t key_codes[][key_pair] = {
+    {code_enter, sdk_key_enter}, {code_space, sdk_key_space}, {code_backspace, sdk_key_backspace},
+    {code_delete, sdk_key_delete}, {code_left, sdk_key_left}, {code_right, sdk_key_right},
+    {code_home, sdk_key_home}, {code_end, sdk_key_end}, {code_tab, sdk_key_tab},
+    {code_page_up, sdk_key_page_up}, {code_page_down, sdk_key_page_down}, {code_up, sdk_key_up},
+    {code_down, sdk_key_down}, {code_escape, sdk_key_escape},
 };
 
 static uint32_t plain_key(uint32_t code) {
-    for (uint32_t i = 0; i < sizeof key_usages / sizeof key_usages[0]; i++) {
-        if (key_usages[i][0] == code) {
-            return key_usages[i][1];
+    for (uint32_t i = 0; i < sizeof key_codes / sizeof key_codes[0]; i++) {
+        if (key_codes[i][0] == code) {
+            return key_codes[i][1];
         }
     }
     return 0;
 }
 
 static bool context_key(uint32_t code, uint32_t modifiers) {
-    return code == usage_application || (code == usage_f10 && (modifiers & records_modifier_shift) != 0);
+    return code == code_application || (code == code_f10 && (modifiers & records_modifier_shift) != 0);
 }
 
-static const uint32_t command_usages[][key_pair] = {
-    {usage_a, sdk_key_select_all}, {usage_c, sdk_key_copy}, {usage_x, sdk_key_cut}, {usage_v, sdk_key_paste},
-    {usage_z, sdk_key_undo}, {usage_y, sdk_key_redo},
+static const uint32_t command_codes[][key_pair] = {
+    {code_a, sdk_key_select_all}, {code_c, sdk_key_copy}, {code_x, sdk_key_cut}, {code_v, sdk_key_paste},
+    {code_z, sdk_key_undo}, {code_y, sdk_key_redo},
 };
 
 typedef struct {
@@ -129,10 +132,15 @@ static const Chord meta_chords[] = {
     {sdk_key_down, sdk_key_text_end, sdk_key_select_text_end, 0, 0},
 };
 
-static uint32_t command_key(uint32_t code, bool shift) {
-    for (uint32_t i = 0; i < sizeof command_usages / sizeof command_usages[0]; i++) {
-        if (command_usages[i][0] == code) {
-            return command_usages[i][1] == sdk_key_undo && shift ? sdk_key_redo : command_usages[i][1];
+static uint32_t lower_case(uint32_t code) {
+    return code >= upper_a && code <= upper_z ? code + letter_case : code;
+}
+
+static uint32_t command_key(uint32_t typed, bool shift) {
+    uint32_t code = lower_case(typed);
+    for (uint32_t i = 0; i < sizeof command_codes / sizeof command_codes[0]; i++) {
+        if (command_codes[i][0] == code) {
+            return command_codes[i][1] == sdk_key_undo && shift ? sdk_key_redo : command_codes[i][1];
         }
     }
     return 0;

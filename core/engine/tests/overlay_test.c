@@ -17,9 +17,9 @@ enum {
     slot_toast,
     catalog = 1,
     overlay_hash = 0x51a7e,
-    usage_tab = 0x2b,
-    usage_escape = 0x29,
-    usage_f10 = 0x43,
+    key_tab = records_key_named_base + 3,
+    key_escape = records_key_named_base + 4,
+    key_f10 = records_key_named_base + 29,
     panel_width = 200,
     panel_height = 100,
     toast_ms = 1000,
@@ -260,14 +260,14 @@ static void a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page(ctest_t 
 static void a_trapping_scope_takes_the_focus_and_gives_it_back(ctest_t *test) {
     screen();
     jui_engine_frame(&engine);
-    kit_key(&engine, usage_tab, 0);
+    kit_key(&engine, key_tab, 0);
     CHECK_EQ_U64(test, focused_row(), row_of(slot_under));
     set_flag("/dialog", 1);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, focused_row(), row_of(slot_ok));
-    kit_key(&engine, usage_tab, 0);
+    kit_key(&engine, key_tab, 0);
     CHECK_EQ_U64(test, focused_row(), row_of(slot_ok));
-    kit_key(&engine, usage_escape, 0);
+    kit_key(&engine, key_escape, 0);
     CHECK_EQ_U64(test, flag("/dialog"), 0);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, focused_row(), row_of(slot_under));
@@ -305,7 +305,7 @@ static void right_click_long_press_and_the_menu_key_send_context(ctest_t *test) 
     kit_tick(&engine, microseconds + jui_long_press_us);
     CHECK_EQ_U64(test, contexts, 2);
     CHECK(test, !jui_engine_animating(&engine));
-    kit_key(&engine, usage_f10, records_modifier_shift);
+    kit_key(&engine, key_f10, records_modifier_shift);
     CHECK_EQ_U64(test, contexts, 3);
 }
 

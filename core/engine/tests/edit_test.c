@@ -10,11 +10,11 @@ enum {
     editor_hash = 0x5eed,
     editor_width = 200,
     editor_height = 30,
-    usage_a = 0x04,
-    usage_c = 0x06,
-    usage_v = 0x19,
-    usage_x = 0x1b,
-    usage_backspace = 0x2a,
+    key_a = 'a',
+    key_c = 'c',
+    key_v = 'v',
+    key_x = 'x',
+    key_backspace = records_key_named_base + 1,
     caret_height = 20,
     limit = 3
 };
@@ -70,9 +70,9 @@ static bool text_is(const char *text) {
 static void read_only_fields_select_and_copy_but_never_change(ctest_t *test) {
     screen(sdk_editor_read_only, "abc");
     kit_type(&engine, "x");
-    kit_key(&engine, usage_backspace, 0);
-    kit_key(&engine, usage_a, records_modifier_control);
-    kit_key(&engine, usage_x, records_modifier_control);
+    kit_key(&engine, key_backspace, 0);
+    kit_key(&engine, key_a, records_modifier_control);
+    kit_key(&engine, key_x, records_modifier_control);
     CHECK(test, text_is("abc"));
     CHECK_EQ_U64(test, jui_engine_take_requests(&engine), jui_request_copy);
     CHECK(test, kit_text_is((JuiBytes){engine.clip, engine.clip_length}, "abc"));
@@ -82,7 +82,7 @@ static void read_only_fields_select_and_copy_but_never_change(ctest_t *test) {
 static void disabled_fields_neither_change_nor_select(ctest_t *test) {
     screen(sdk_editor_disabled, "abc");
     kit_type(&engine, "x");
-    kit_key(&engine, usage_a, records_modifier_control);
+    kit_key(&engine, key_a, records_modifier_control);
     CHECK(test, text_is("abc"));
     CHECK_EQ_U64(test, jui_frame_selection(&engine).length, 0);
 }
@@ -91,16 +91,16 @@ static void the_limit_stops_typing_and_pasting(ctest_t *test) {
     screen(limit << sdk_editor_limit_shift, "");
     kit_type(&engine, "abcd");
     CHECK(test, text_is("abc"));
-    kit_key(&engine, usage_backspace, 0);
+    kit_key(&engine, key_backspace, 0);
     CHECK(test, text_is("ab"));
-    kit_key(&engine, usage_v, records_modifier_control);
+    kit_key(&engine, key_v, records_modifier_control);
     CHECK_EQ_U64(test, jui_engine_take_requests(&engine), jui_request_paste);
 }
 
 static void masked_fields_hide_their_text_and_never_copy(ctest_t *test) {
     screen(sdk_editor_masked, "1234");
-    kit_key(&engine, usage_a, records_modifier_control);
-    kit_key(&engine, usage_c, records_modifier_control);
+    kit_key(&engine, key_a, records_modifier_control);
+    kit_key(&engine, key_c, records_modifier_control);
     CHECK_EQ_U64(test, jui_engine_take_requests(&engine), 0);
     JuiEditState state;
     CHECK(test, jui_frame_edit_state(&engine, &state));

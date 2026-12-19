@@ -123,6 +123,11 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 | `context` | the point, relative to the target: a right press, a long press (`jui_long_press_us`, 500 ms held within `jui_scroll_slop`, timed by the input records), or the context-menu key or Shift+F10 on the focused target (its middle) |
 | `dismiss` | 0: a press outside (outside the caller's subtree for an anchored overlay, on the scrim for the top modal one); 1: the overlay stack is full and this, the oldest non-modal overlay, should close. Sent to the node that called `sdk_overlay`, not passed on |
 
+**Key codes.** A key record's `code` is the logical key ([records.md](records.md)): a character's Unicode scalar (letters in either
+case), or `records_key_named_base` plus the index of a named key (Enter 0, Backspace 1, Delete 2, Tab 3, Escape 4, arrows 5–8, Home 9,
+End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31; the core keeps these indices until the protocol lane's generated table
+lands in `records/`). `core/engine/src/convert.c` turns code and modifiers into `sdk_key_*`.
+
 **Text editors (#126).** The core does the editing of the focused text editor itself, so every package gets the same behaviour:
 
 - Keys, before any package sees them: arrows step by grapheme cluster (and collapse a selection), Ctrl or Alt with an arrow by word,
