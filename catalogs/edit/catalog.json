@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.edit.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Edit Catalog",
+  "description": "Client-side undo and redo of the user's own edits on a surface (text typed in fields, values set by controls): two functions and a button that is enabled only when there is something to undo or redo. The history lives in the renderer; an agent update to a path clears it.",
+  "catalogId": "io.github.simplesoftwareorg.jui.edit.v1",
+  "instructions": "For an Undo and a Redo control, use a HistoryButton with `direction` undo or redo and a Text or Icon child as its label: it is disabled while there is nothing to undo or redo. Or use the functions `undo` and `redo` as the `action` of any Button. Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y do the same from the keyboard, so the buttons are for touch screens and discoverability.",
+  "components": {
+    "HistoryButton": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "HistoryButton"
+        },
+        "direction": {
+          "type": "string",
+          "description": "undo steps back through the user's edits on this surface; redo steps forward again.",
+          "enum": [
+            "undo",
+            "redo"
+          ]
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "The label: a Text or an Icon."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "direction",
+        "child"
+      ]
+    }
+  },
+  "functions": {
+    "undo": {
+      "type": "object",
+      "description": "Undoes the user's last edit on this surface (typing is undone a word at a time). Does nothing when there is nothing to undo.",
+      "returnType": "void",
+      "properties": {
+        "@call": {
+          "const": "undo"
+        },
+        "args": {
+          "type": "object",
+          "properties": {},
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call"
+      ]
+    },
+    "redo": {
+      "type": "object",
+      "description": "Redoes the last undone edit on this surface. Does nothing when there is nothing to redo; a new edit clears what could be redone.",
+      "returnType": "void",
+      "properties": {
+        "@call": {
+          "const": "redo"
+        },
+        "args": {
+          "type": "object",
+          "properties": {},
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/HistoryButton"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "oneOf": [
+        {
+          "$ref": "#/functions/undo"
+        },
+        {
+          "$ref": "#/functions/redo"
+        }
+      ]
+    }
+  }
+}

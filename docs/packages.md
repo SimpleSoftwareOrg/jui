@@ -48,21 +48,22 @@ from the core's.
 
 | window | slot | memory | bytes | table | stack |
 |---|---|---|---|---|---|
-| core | - | 1024..1032192 | 1031168 | 1..257 | 32768 |
-| nav | 0 | 1032192..1034240 | 2048 | 257..289 | 1024 |
-| overlay | 1 | 1034240..1036288 | 2048 | 289..321 | 1024 |
-| table | 2 | 1036288..1038336 | 2048 | 321..353 | 1024 |
-| form | 3 | 1038336..1040384 | 2048 | 353..385 | 1024 |
-| display | 4 | 1040384..1044480 | 4096 | 385..417 | 1024 |
-| pos | 5 | 1044480..1046528 | 2048 | 417..449 | 1024 |
-| chart | 6 | 1046528..1048576 | 2048 | 449..481 | 1024 |
-| total | | 0..1048576 | 1048576 of 1048576 (0 free) | 481 slots | |
+| core | - | 1024..1030144 | 1029120 | 1..257 | 32768 |
+| nav | 0 | 1030144..1032192 | 2048 | 257..289 | 1024 |
+| overlay | 1 | 1032192..1034240 | 2048 | 289..321 | 1024 |
+| table | 2 | 1034240..1036288 | 2048 | 321..353 | 1024 |
+| form | 3 | 1036288..1038336 | 2048 | 353..385 | 1024 |
+| display | 4 | 1038336..1042432 | 4096 | 385..417 | 1024 |
+| pos | 5 | 1042432..1044480 | 2048 | 417..449 | 1024 |
+| chart | 6 | 1044480..1046528 | 2048 | 449..481 | 1024 |
+| edit | 7 | 1046528..1048576 | 2048 | 481..513 | 1024 |
+| total | | 0..1048576 | 1048576 of 1048576 (0 free) | 513 slots | |
 
 The plan's window estimates (nav 16 KiB, overlay 32, table 64, form 32, display 32, pos 16: 192 KiB) do not fit beside the core in
-1 MiB. Measured, a package is code plus about 150 bytes of constants: nav, overlay, table, form and pos each use 1.2 KiB of their window
-(a 1 KiB stack and the data), so their windows are 2 KiB; display uses 3.3 KiB (the QR encoder's codeword buffers and symbol), so its
-window is 4 KiB. The six take 14 KiB and leave the core 1,033,216 bytes: 1,000,448 after its 32 KiB stack, against 990,245 bytes it
-owns on wasm32 today (10,203 to spare). The chart package (milestone 0.5, not among the six) uses 1.2 KiB and takes its own 2 KiB window (slot 6), which leaves the core 1,031,168 bytes. A package that grows past its window fails its link; widening a window takes the bytes from the core's row.
+1 MiB. Measured, a package is code plus about 150 bytes of constants: nav, overlay, table, form, pos, chart and edit each use 1.1 to 1.2
+KiB of their window (a 1 KiB stack and the data), so their windows are 2 KiB; display uses 3.3 KiB (the QR encoder's codeword buffers and
+symbol), so its window is 4 KiB. The eight take 18 KiB and leave the core 1,029,120 bytes: 996,352 after its 32 KiB stack, against
+899,913 bytes it owns on wasm32 today (96,439 to spare). A package that grows past its window fails its link; widening a window takes the bytes from the core's row.
 
 ## Build
 
@@ -111,6 +112,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 | form | 3,624 | 24,576 | 1,232 | 2,048 |
 | display | 5,514 | 22,528 | 3,328 | 4,096 |
 | pos | 2,154 | 14,336 | 1,136 | 2,048 |
+| edit | 799 | 6,144 | 1,120 | 2,048 |
 
 ## Not done yet
 

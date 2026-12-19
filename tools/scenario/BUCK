@@ -47,6 +47,7 @@ c_binary(
         "//core/snapshot:snapshot",
         "//packages/chart:chart",
         "//packages/display:display",
+        "//packages/edit:edit",
         "//packages/form:form",
         "//packages/nav:nav",
         "//packages/overlay:overlay",
