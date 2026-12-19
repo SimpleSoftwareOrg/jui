@@ -89,3 +89,28 @@ void jui_frame_accessibility(JuiEngine *engine, uint32_t node) {
     }
     describe(frame, node, member_text(engine, bytes_of(key_description, sizeof key_description)));
 }
+
+void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot) {
+    if (!context_node(node) || !context_node(source)) {
+        return;
+    }
+    JuiMarks *marks = &context_engine()->frame.marks;
+    if (marks->name_count >= jui_name_cap) {
+        context_engine()->frame.refused++;
+        return;
+    }
+    JuiNameFrom name = {node, source, slot};
+    marks->names[marks->name_count] = name;
+    marks->name_count++;
+}
+
+JuiBytes context_name_from(uint32_t node) {
+    const JuiMarks *marks = &context_engine()->frame.marks;
+    for (uint32_t i = marks->name_count; i > 0; i--) {
+        if (marks->names[i - 1].node == node) {
+            return context_text(marks->names[i - 1].source, marks->names[i - 1].slot);
+        }
+    }
+    JuiBytes none = {0, 0};
+    return none;
+}

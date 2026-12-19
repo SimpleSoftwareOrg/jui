@@ -34,7 +34,8 @@ void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     }
     uint32_t kind = box & ((1u << sdk_variant_shift) - 1);
     uint32_t count = engine->frame.draw_count;
-    context_draw(jui_draw_rect, rect, box, none);
+    bool dimmed = jui_frame_disabled(&engine->frame, engine->frame.current);
+    context_draw(jui_draw_rect, rect, box | (dimmed ? (uint32_t)sdk_variant_disabled << sdk_variant_shift : 0), none);
     engine->frame.caret_rect = kind == sdk_box_caret ? rect : engine->frame.caret_rect;
     if (kind == sdk_box_selection && engine->frame.draw_count > count) {
         under_text(&engine->frame);
@@ -61,7 +62,7 @@ uint32_t sdk_token(uint32_t token) {
 }
 
 void sdk_focus(SdkNode node, SdkPoint point, SdkSize size) {
-    if (!context_node(node)) {
+    if (!context_node(node) || jui_frame_disabled(&context_engine()->frame, node)) {
         return;
     }
     JuiFrame *frame = &context_engine()->frame;
@@ -115,12 +116,12 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
         frame->refused++;
         return;
     }
-    JuiBytes name = slot < sdk_slot_count ? context_text(node, slot) : (JuiBytes){0, 0};
+    JuiBytes name = slot != sdk_slot_count ? context_text(node, slot) : (JuiBytes){0, 0};
     JuiA11y *entry = &frame->a11y[frame->a11y_count];
     entry->node = node;
     entry->role = role;
-    entry->flags = 0;
-    entry->text_offset = context_keep_text(name);
+    entry->flags = jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0;
+    entry->text_offset = context_keep_text(name.length > 0 ? name : context_name_from(node));
     entry->text_length = frame->text_used - entry->text_offset;
     entry->value_offset = frame->text_used;
     entry->value_length = 0;
@@ -142,7 +143,7 @@ void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
         return;
     }
     entry->flags |= flags;
-    if (value_slot < sdk_slot_count) {
+    if (value_slot != sdk_slot_count) {
         JuiFrame *frame = &context_engine()->frame;
         entry->value_offset = context_keep_text(context_text(node, value_slot));
         entry->value_length = frame->text_used - entry->value_offset;

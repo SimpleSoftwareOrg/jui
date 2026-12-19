@@ -6,6 +6,7 @@
 
 #include "core/data/data.h"
 #include "core/expr/expr.h"
+#include "core/frame/marks.h"
 #include "core/frame/reads.h"
 #include "core/frame/states.h"
 #include "core/sdk/sdk.h"
@@ -202,6 +203,7 @@ typedef struct {
     SdkPoint point[jui_frame_node_cap];
     uint32_t depth[jui_frame_node_cap];
     uint32_t hidden[jui_frame_node_cap / jui_frame_hidden_bits];
+    JuiMarks marks;
     uint32_t current;
     uint32_t nodes;
     JuiDraw draws[jui_draw_cap];
@@ -453,6 +455,7 @@ uint32_t jui_unsigned_part(int64_t value);
 uint32_t jui_unsigned_of(uint64_t value);
 bool jui_frame_content_point(const JuiFrame *frame, uint32_t node, SdkPoint point, SdkPoint *inner);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
+bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);
 void jui_frame_scrim(JuiEngine *engine, uint32_t node);
 void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay);

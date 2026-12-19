@@ -119,6 +119,9 @@ window_module(
         "sdk_modifiers",
         "sdk_escape_target",
         "sdk_key_editor",
+        "sdk_disable",
+        "sdk_disabled",
+        "sdk_a11y_name_from",
     ],
     visibility = ["PUBLIC"],
 )
