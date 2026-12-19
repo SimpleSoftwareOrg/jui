@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any 0.1 scenario needs at any check (`scenarios/`, the gallery and the till of the demo agent included), so each
 cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 477,752 bytes on x86-64, 475,344 on wasm32)
+## Engine (`JuiEngine`, 474,584 bytes on x86-64, 472,168 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 | Program writer (constants back to programs) | `records_cap_program_ops` | 256 ops | 21,516 | |
 | Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 1,024 | 65,536 (16 columns) | 238 |
 | Draws | `jui_draw_cap` | 1,024 | 32,768 | 225 |
-| Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 2,048 | 8,192 | 0 (no chart yet). Sized for one dashboard: three line charts of three 120-point series with their areas (1,080) plus eight 30-point sparklines (240), with room to spare |
+| Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 1,024 | 4,096 | 0 (no chart yet). Sized for one dashboard: a line chart of three 120-point series with their areas (360), eight 30-point sparklines (240), a 7 by 24 heat map (336) and two 14-bar charts (56), 992 points; the core's wasm window leaves no room for more |
 | Frame text (labels, formatted values) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 1,427 |
 | Targets (hit test) | `jui_target_cap` | 512 | 10,240 | 60 |
 | Clips | `jui_clip_cap` | 128 | 1,024 | 7 |

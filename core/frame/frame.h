@@ -39,7 +39,7 @@ enum {
     jui_long_press_us = 500000,
     jui_us_per_ms = 1000,
     jui_bits_per_byte = 8,
-    jui_point_cap = 2048,
+    jui_point_cap = 1024,
     jui_clip_layer = 1073741824
 };
 
