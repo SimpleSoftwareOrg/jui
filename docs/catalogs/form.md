@@ -12,8 +12,8 @@ Inputs beyond Basic and the layout that holds them. Every value lives in the dat
 | `Select` | `label`, `value`, `mode`, `placeholder`, `open`, `searchable` | SelectOptions | a field that opens its options below it; a tap, Enter or Space opens and closes it, Escape and leaving it close it; while closed its options are hidden and out of the Tab order; `multiple` keeps it open and shows chips |
 | `SelectOption` | `label`, `value` | none | one option: a tap, Enter or Space chooses it (writes `value` into the select's `value`) |
 | `AutoComplete` | `label`, `value`, `placeholder`, `action` | SelectOptions (suggestions) | a text field; every edit writes `value` and sends `action`, and the agent answers with suggestions, shown while it has focus and text |
-| `DateRangePicker` | `label`, `start`, `end`, `min`, `max`, `open` | none | `start - end` in a field with a calendar icon; a tap opens a range Calendar |
-| `Calendar` | `value`, `rangeEnd`, `month`, `view`, `mode`, `marked`, `action` | none | a month grid starting on Monday; Left and Right move the day, Home and End go to the month's ends, Enter, Space or a tap chooses it (writes `value` as ISO 8601 and sends `action`) |
+| `DateRangePicker` | `label`, `start`, `end`, `min`, `max`, `open` | none | `start - end` in a field with a calendar icon; a tap, Enter or Space opens a month grid below the field (in the page flow, as the Select's options; `open` is written); the arrow keys, Home and End move a ringed cursor, and the first Enter, Space or tap on a day sets `start` and `end` to it, the second sets `end` (the two swap when the second is earlier) and closes the grid; Escape or a tap on the field closes it. Days from `start` to `end` are filled, the ends in the primary colour. One month, the one of `start` (else today) |
+| `Calendar` | `value`, `rangeEnd`, `month`, `view`, `mode`, `marked`, `action` | none | a month grid starting on Monday; the chosen day (`value`) is filled in the primary colour, and the keyboard cursor is a focus ring that starts on it; Left and Right move the cursor a day, Up and Down a week, Home and End go to the month's ends, Enter, Space or a tap chooses it (writes `value` as ISO 8601, moves the fill and sends `action`) |
 | `MoneyInput` | `label`, `value`, `currency`, `locale`, `min`, `max`, `placeholder` | none | an integer in minor units: a digit appends, Backspace removes the last, Delete clears; shown with the currency's minor digits (ISO 4217: EUR 2, JPY 0, KWD 3) and the locale's separators; kept within `min`..`max` |
 | `Form` | `layout`, `labelWidth`, `summary` | FormItems | label column and field column (`horizontal`), labels above (`vertical`) or one line (`inline`) |
 | `FormItem` | `label`, `required`, `help`, `error` | `child`: the field | a required mark, the label, the field and, under it, `error` if set, else `help` |
@@ -55,8 +55,8 @@ stubs (choosing, suggestions, the calendar month and keys, typing money); moving
 
 - Select opens with Enter; while it is open its options join the Tab order, and Escape closes it.
 - AutoComplete takes typing.
-- DateRangePicker opens and closes with Enter.
-- Calendar moves its day with the arrow keys, Home and End, and sends its action with Enter.
+- DateRangePicker opens with Enter; the arrow keys move its cursor, and two Enters choose the first and last day and close it (#349).
+- Calendar moves its cursor ring with the arrow keys, Home and End, keeps the chosen day filled, and Enter moves the fill and sends its action (#350).
 - MoneyInput takes digits and Backspace.
 
 The Calendar's title is its month as `YYYY-MM` (from `value`, else `form_today()`), drawn from the scratch text in the strong

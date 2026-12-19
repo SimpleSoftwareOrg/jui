@@ -13,6 +13,13 @@ enum {
     form_icon_down = 27
 };
 
+typedef struct {
+    uint32_t first;
+    uint32_t last;
+    uint32_t cursor;
+    bool ring;
+} FormDayMarks;
+
 uint32_t form_less(uint32_t first, uint32_t second);
 uint32_t form_more(uint32_t first, uint32_t second);
 uint32_t form_centered(uint32_t outer, uint32_t inner);
@@ -23,6 +30,7 @@ uint32_t form_held(uint32_t kind);
 SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max);
 uint32_t form_states(SdkNode node);
 SdkPoint form_field_box(SdkNode node, uint32_t label, SdkPoint point, SdkSize size);
+SdkPoint form_field_draw(SdkNode node, uint32_t label, SdkPoint point, SdkSize size);
 uint32_t form_field_line(SdkNode node, uint32_t label);
 
 uint32_t form_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
@@ -44,6 +52,13 @@ uint32_t form_suggest_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize form_range_measure(SdkNode node, SdkSize max);
 void form_range_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_range_event(SdkNode node, uint32_t kind, uint32_t argument);
+uint32_t form_calendar_cell(void);
+SdkSize form_month_size(void);
+FormDate form_month_of(SdkNode node, uint32_t slot);
+uint32_t form_day_in(SdkNode node, uint32_t slot, FormDate month);
+void form_month_paint(SdkNode node, FormDate month, SdkPoint point, FormDayMarks marks);
+uint32_t form_day_moved(uint32_t day, uint32_t key, uint32_t days);
+uint32_t form_day_at(FormDate month, SdkPoint where);
 SdkSize form_calendar_measure(SdkNode node, SdkSize max);
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument);
