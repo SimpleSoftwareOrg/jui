@@ -189,6 +189,22 @@ async function streamScenario(jui, base, server) {
     advertised && JSON.stringify(advertised['1.0'].supportedCatalogIds) === JSON.stringify(manifest.supportedCatalogIds), String(request));
 }
 
+async function advertisedExtensions(jui, base, server) {
+  await writeFile(join(stage, 'agent.jsonl'), '{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}\n');
+  await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm&protocol=protocol.wasm&stream=agent.jsonl`, 'protocol stream');
+  const manifest = JSON.parse(await readFile(join(stage, 'catalogs', 'manifest.json'), 'utf8'));
+  let request = null;
+  for (let tries = 0; !request && tries < 100; tries++) {
+    request = server.requests.find((url) => url.startsWith('/coi/agent.jsonl?'));
+    if (!request) await new Promise((done) => setTimeout(done, 100));
+  }
+  const advertised = request && JSON.parse(new URL(request, base).searchParams.get('a2uiRendererCapabilities'));
+  check('protocol stream: the request advertises the protocol wasm\'s capabilities (proto_capabilities) with the release\'s catalogs',
+    advertised && JSON.stringify(advertised['1.0'].supportedCatalogIds) === JSON.stringify(manifest.supportedCatalogIds)
+      && advertised.org_simplesoftware_jui_limits?.messageDepth > 0 && Array.isArray(advertised.org_simplesoftware_jui_basic?.TextField),
+    String(request));
+}
+
 async function demoPage(jui, base) {
   await jui.session.send('Page.navigate', { url: `${base}/index.html?debug&adapter=swiftshader` });
   await until(jui.session, 'window.juiReady ? "x" : null', 20000, 'page');
@@ -215,6 +231,7 @@ async function main() {
     await run(jui, `${origin}/plain`, '', 'transfer channel', true);
     await run(jui, `${origin}/coi`, '', 'ring channel', false);
     await streamScenario(jui, `${origin}/coi`, server);
+    await advertisedExtensions(jui, `${origin}/coi`, server);
     await demoPage(jui, `${origin}/coi`);
     check('ring channel page is cross-origin isolated', (await page(jui, 'window.jui.shared')) === true);
     await run(jui, `${origin}/plain`, '&render=main', 'render on the main thread', false);

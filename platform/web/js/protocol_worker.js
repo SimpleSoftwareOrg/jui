@@ -52,9 +52,9 @@ async function feedStream(reader) {
 }
 
 function advertise(url) {
-  if (!state.catalogs) return url;
+  if (!state.capabilities) return url;
   const target = new URL(url);
-  target.searchParams.set('a2uiRendererCapabilities', JSON.stringify({ '1.0': { supportedCatalogIds: state.catalogs } }));
+  target.searchParams.set('a2uiRendererCapabilities', state.capabilities);
   return target;
 }
 
@@ -104,6 +104,8 @@ async function start(message) {
     state.exports = instance.exports;
     state.exports.proto_start();
   }
+  const own = state.exports && JSON.parse(decoder.decode(view(state.exports.proto_json_inbox_address(), state.exports.proto_capabilities())));
+  state.capabilities = state.catalogs && JSON.stringify({ ...own, '1.0': { supportedCatalogIds: state.catalogs } });
   state.actions.arm(answerActions);
   postMessage({ type: 'ready', at: now(), json: state.exports !== undefined });
   if (message.config.stream) stream(message.config.stream, 'initial');
