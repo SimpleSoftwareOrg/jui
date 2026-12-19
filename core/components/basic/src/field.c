@@ -88,7 +88,7 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkSize box = sdk_size(sdk_width(size), sdk_token(sdk_token_control_height));
     bool focused = sdk_focused(node) != 0;
     if (above > 0) {
-        sdk_text_draw(node, label_slot(node), point, sdk_style_caption);
+        sdk_text_draw(node, label_slot(node), point, sdk_style_caption | sdk_text_one_line);
     }
     uint32_t state = (focused ? sdk_variant_focused : 0) | (sdk_hovered(node) != 0 ? sdk_variant_hover : 0);
     sdk_rect(field, box, sdk_box_field | state << sdk_variant_shift);
