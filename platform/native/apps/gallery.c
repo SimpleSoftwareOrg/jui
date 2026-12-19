@@ -17,6 +17,9 @@ static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_image] = "Image",
     [jui_basic_slider] = "Slider",
     [jui_basic_date_time] = "DateTimeInput",
+    [jui_basic_choice_picker] = "ChoicePicker",
+    [jui_basic_tabs] = "Tabs",
+    [jui_basic_modal] = "Modal",
 };
 
 static const PackagesEntry gallery_entries[] = {

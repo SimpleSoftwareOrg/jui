@@ -71,7 +71,7 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (above > 0) {
         sdk_text_draw(node, label_slot(node), point, sdk_style_caption);
     }
-    uint32_t state = focused ? sdk_variant_focused : 0;
+    uint32_t state = (focused ? sdk_variant_focused : 0) | (sdk_hovered(node) != 0 ? sdk_variant_hover : 0);
     sdk_rect(field, box, sdk_box_field | state << sdk_variant_shift);
     sdk_clip(node, field, box);
     paint_value(node, text_origin(field));
@@ -79,7 +79,7 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
         paint_caret(node, text_origin(field));
     }
     sdk_focus(node, field, box);
-    sdk_a11y(node, sdk_role_textbox, label_slot(node));
+    sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
     sdk_a11y_state(node, 0, obscured(node) ? sdk_slot_count : value_slot(node));
 }
 

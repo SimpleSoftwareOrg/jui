@@ -22,7 +22,7 @@ OUT="$work/out" "$root/tools/scenario/run.sh" "$work/case/wrong.jsonl" > "$work/
 fail() { echo "self_test: $1" >&2; cat "$work/report" >&2; exit 1; }
 [ "$code" = 1 ] || fail "the wrong scenario exited $code, not 1"
 grep -q 'display list differs at record 1:' "$work/report" || fail "no first differing record"
-grep -Eq '    expected: 1 0 0 [0-9]+ 80 1539 0 ""' "$work/report" || fail "no expected record"
+grep -Eq '    expected: 1 0 0 [0-9]+ 80 515 0 ""' "$work/report" || fail "no expected record"
 grep -Eq '    actual:   1 0 0 [0-9]+ 80 3 0 ""' "$work/report" || fail "no actual record"
 grep -q 'wrong.variants.ant-dark-comfortable.{expected,actual,diff}.png' "$work/report" || fail "no image paths"
 for image in expected actual diff; do

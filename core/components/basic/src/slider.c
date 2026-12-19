@@ -73,14 +73,13 @@ static uint32_t thumb_left(SdkNode node, uint32_t usable) {
 }
 
 static uint32_t thumb_box(SdkNode node) {
-    uint32_t state = sdk_state(node) != 0 ? sdk_variant_pressed : 0;
-    state |= sdk_focused(node) != 0 ? sdk_variant_focused : 0;
+    uint32_t state = basic_states(node) | (sdk_state(node) != 0 ? sdk_variant_pressed : 0);
     return sdk_box_check_on | state << sdk_variant_shift;
 }
 
 static void paint_thumb(SdkNode node, SdkPoint corner, uint32_t thumb) {
     sdk_rect(corner, sdk_size(thumb, thumb), thumb_box(node));
-    if (sdk_focused(node) == 0) {
+    if (sdk_focus_visible(node) == 0) {
         return;
     }
     uint32_t ring = sdk_token(sdk_token_focus_width) * basic_halves;

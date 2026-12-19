@@ -87,6 +87,23 @@ static const JuiBasicProperty date_properties[] = {
     {"label", jui_basic_date_label, 0, 0},
 };
 
+static const char *const choice_variants[] = {"multipleSelection", "mutuallyExclusive"};
+static const char *const choice_styles[] = {"checkbox", "chips"};
+
+static const JuiBasicProperty choice_properties[] = {
+    {"label", jui_basic_choice_label, 0, 0},
+    {"variant", jui_basic_choice_variant, choice_variants, COUNT_OF(choice_variants)},
+    {"options", jui_basic_choice_options, 0, 0},
+    {"value", jui_basic_choice_value, 0, 0},
+    {"displayStyle", jui_basic_choice_display, choice_styles, COUNT_OF(choice_styles)},
+    {"filterable", jui_basic_choice_filterable, 0, 0},
+    {"@checks", jui_basic_choice_checks, 0, 0},
+};
+
+static const JuiBasicProperty tabs_properties[] = {
+    {"tabs", jui_basic_tabs_tabs, 0, 0},
+};
+
 const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
     [jui_basic_text] = {"Text", text_properties, COUNT_OF(text_properties)},
     [jui_basic_row] = {"Row", stack_properties, COUNT_OF(stack_properties)},
@@ -101,4 +118,7 @@ const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
     [jui_basic_image] = {"Image", image_properties, COUNT_OF(image_properties)},
     [jui_basic_slider] = {"Slider", slider_properties, COUNT_OF(slider_properties)},
     [jui_basic_date_time] = {"DateTimeInput", date_properties, COUNT_OF(date_properties)},
+    [jui_basic_choice_picker] = {"ChoicePicker", choice_properties, COUNT_OF(choice_properties)},
+    [jui_basic_tabs] = {"Tabs", tabs_properties, COUNT_OF(tabs_properties)},
+    [jui_basic_modal] = {"Modal", 0, 0},
 };

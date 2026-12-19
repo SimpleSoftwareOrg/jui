@@ -19,6 +19,12 @@ uint32_t basic_centered(uint32_t outer, uint32_t inner) {
     return outer > inner ? (outer - inner) / basic_halves : 0;
 }
 
+uint32_t basic_states(SdkNode node) {
+    uint32_t states = sdk_hovered(node) != 0 ? sdk_variant_hover : 0;
+    states |= sdk_pressed(node) != 0 ? sdk_variant_pressed : 0;
+    return states | (sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0);
+}
+
 static uint32_t larger(uint32_t first, uint32_t second) {
     return first > second ? first : second;
 }
@@ -50,8 +56,7 @@ static uint32_t button_box(SdkNode node) {
     int32_t variant = sdk_number(node, jui_basic_button_variant);
     uint32_t box = variant == jui_basic_variant_primary ? sdk_box_button_primary : sdk_box_button;
     box = variant == jui_basic_variant_borderless ? sdk_box_button_borderless : box;
-    uint32_t state = sdk_state(node) != 0 ? sdk_variant_pressed : 0;
-    state |= sdk_focused(node) != 0 ? sdk_variant_focused : 0;
+    uint32_t state = basic_states(node) | (sdk_state(node) != 0 ? sdk_variant_pressed : 0);
     return box | state << sdk_variant_shift;
 }
 
@@ -100,8 +105,7 @@ void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), box);
     uint32_t style = sdk_number(node, jui_basic_check_value) != 0 ? sdk_box_check_on : sdk_box_check_off;
-    uint32_t state = sdk_focused(node) != 0 ? sdk_variant_focused : 0;
-    style |= state << sdk_variant_shift;
+    style |= basic_states(node) << sdk_variant_shift;
     sdk_rect(sdk_point(sdk_left(point), top), sdk_size(box, box), style);
     sdk_text_draw(node, jui_basic_check_label, sdk_point(sdk_left(point) + box + gap, sdk_top(point)), sdk_style_body);
     sdk_focus(node, point, size);
@@ -127,10 +131,7 @@ SdkSize basic_icon_measure(SdkNode node, SdkSize max) {
 
 void basic_icon_paint(SdkNode node, SdkPoint point, SdkSize size) {
     int32_t name = sdk_number(node, jui_basic_icon_name);
-    uint32_t icon = 0;
-    for (int32_t i = 0; i < name; i++) {
-        icon++;
-    }
+    uint32_t icon = name > 0 ? (uint32_t)name - 1 : basic_icon_unknown;
     sdk_icon(point, size, icon, sdk_style_body);
     sdk_a11y(node, sdk_role_image, sdk_slot_count);
 }

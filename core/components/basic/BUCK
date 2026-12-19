@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_library")
 c_library(
     name = "basic",
     srcs = [
+        "src/choice.c",
         "src/controls.c",
         "src/field.c",
         "src/layout.c",
@@ -10,6 +11,7 @@ c_library(
         "src/names.c",
         "src/package.c",
         "src/slider.c",
+        "src/tabs.c",
     ],
     headers = ["basic.h"],
     deps = ["//core/frame:frame"],
