@@ -105,7 +105,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 
 ## Not done yet
 
-- `//core:wasm` links the core into its window (`window_module(window = "core", closure = True)`), importing the shared memory and
+- `//catalogs/core:wasm` links the core into its window (`window_module(window = "core", closure = True)`), importing the shared memory and
   table, and exports the `jui_web_*` functions and every SDK function (`tools/sdk/check.sh` fails when one is missing). The page
   still loads `//platform/web:jui` (the gate's `c_wasm`, its own 16 pages) until the web lane switches it. The window module is
   71,786 B gz against 66,173 for `c_wasm`: with an imported memory wasm-ld writes `.bss` as zero bytes (1.1 MB raw). Dropping that
