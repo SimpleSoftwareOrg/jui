@@ -12,7 +12,9 @@ enum {
     jui_font_roboto_regular = 6,
     jui_font_roboto_strong = 9,
     jui_font_icons = 12,
-    jui_font_file_count = 13
+    jui_font_noto_fallback = 13,
+    jui_font_roboto_fallback = 14,
+    jui_font_file_count = 15
 };
 
 void jui_fonts_reset(struct text_atlas *atlas);

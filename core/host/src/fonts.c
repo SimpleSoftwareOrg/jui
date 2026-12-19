@@ -16,21 +16,25 @@ static uint32_t atlas_face[jui_font_file_count];
 static struct text_font fonts[icon_font + 1];
 static struct text_atlas *bound;
 
+static void add_face(struct text_font *target, uint32_t file) {
+    if (present[file] && target->count < text_face_capacity) {
+        target->faces[target->count] = &faces[file];
+        target->atlas_faces[target->count] = atlas_face[file];
+        target->count++;
+    }
+}
+
 static void build_font(uint32_t font, uint32_t first, uint32_t count) {
-    struct text_font *target = &fonts[font];
-    target->count = 0;
+    fonts[font].count = 0;
     for (uint32_t i = 0; i < count; i++) {
-        if (present[first + i]) {
-            target->faces[target->count] = &faces[first + i];
-            target->atlas_faces[target->count] = atlas_face[first + i];
-            target->count++;
-        }
+        add_face(&fonts[font], first + i);
     }
 }
 
 static void rebuild(void) {
     for (uint32_t font = 0; font < icon_font; font++) {
         build_font(font, font * scripts, scripts);
+        add_face(&fonts[font], font / weights == 0 ? jui_font_noto_fallback : jui_font_roboto_fallback);
     }
     build_font(icon_font, jui_font_icons, 1);
 }
