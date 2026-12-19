@@ -130,14 +130,16 @@ static void check_return(const Pass *pass, const InvariantScope *scope) {
     const JuiEngine *engine = pass->engine;
     uint32_t opener = scope->opener_row != jui_row_none ? node_at(pass->frame, scope->opener_row, scope->opener_item) : jui_row_none;
     bool returned = engine->focus.row == scope->opener_row && engine->focus.item == scope->opener_item;
-    if (opener != jui_row_none && pass_target(pass->frame, opener) && !returned) {
+    uint32_t focused = pass_focused(engine);
+    bool tabbed_out = pass->checks->timeline.tabs > 0 && focused != jui_row_none && pass_target(pass->frame, focused);
+    if (opener != jui_row_none && pass_target(pass->frame, opener) && !returned && !tabbed_out) {
         pass_found(pass, invariant_focus_return, opener, 0);
     }
 }
 
 void timeline_scopes(const Pass *pass) {
     InvariantTimeline *timeline = &pass->checks->timeline;
-    for (uint32_t i = 0; i < timeline->scope_count && timeline->presses == 0 && timeline->tabs == 0; i++) {
+    for (uint32_t i = 0; i < timeline->scope_count && timeline->presses == 0; i++) {
         if (timeline->scopes[i].focus_inside && !scope_open(pass->engine, &timeline->scopes[i])) {
             check_return(pass, &timeline->scopes[i]);
         }
