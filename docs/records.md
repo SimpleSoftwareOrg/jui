@@ -84,9 +84,25 @@ shared memory is a double fetch.
 **Between threads.** `records/ring` is the single-producer, single-consumer ring of one process: caller storage of a
 power-of-two size, `head` and `tail` on their own 64-byte lines. The writer publishes a whole batch with one release store, or
 nothing. The reader copies into its private buffer first, checks there with `records_check` and takes whole records only; bytes
-that fail the check are dropped and counted. `protocol/thread` runs a `Protocol` between four rings: JSON in, records out, action
-records in, JSON out. On Linux, `platform/linux/transport` ([transport.md](transport.md)) runs a `Protocol` on the window's own
-thread instead, fed from the agent's socket.
+that fail the check are dropped and counted.
+
+**Reading in place.** `records_ring_peek(ring, &length)` returns a pointer into the ring's storage to the longest run of whole
+records from the read position up to the end of the storage, and `records_ring_consume(ring, length)` releases them (at most
+what is readable). The writer does not pad: a record that crosses the end of the storage is never returned by `peek`, which then
+returns `NULL` with `length` 0, as it does for an empty ring and for bytes that fail the check. On `NULL` with bytes still
+readable the reader calls `records_ring_read`, which copies across the wrap and drops broken bytes; the next `peek` starts at
+the storage's start again. Each record is taken once, by `consume` after `peek` or by `records_ring_read`, and `consume` takes a
+prefix of what `peek` returned. Peeked bytes are checked once, by `peek` itself with `records_check` on every record it returns:
+the reader reads each record as its struct straight away and never checks or re-reads it from the ring a second time. This is
+sound only for the native ring, whose writer is a trusted thread of the same process that never touches the bytes between the
+read position and `head` until `consume` releases them; there the check is defence in depth against a writer bug, not a guard
+against a hostile writer. A ring in memory another process can write is read with `records_ring_read` only (copy, then check).
+The run starts 8-aligned when the storage is (only whole records go through a records ring; `records_ring_read_bytes` is for
+byte rings such as JSON).
+
+`protocol/thread` runs a `Protocol` between four rings: JSON in, records out, action records in, JSON out. On Linux,
+`platform/linux/transport` ([transport.md](transport.md)) runs a `Protocol` on the window's own thread instead, fed from the
+agent's socket.
 
 **Fuzzing.** `records/tests/records_fuzz.c` (`c_fuzz`, seeds in `records/tests/corpus/`) walks every record the check accepts. It
 reads every span, every child entry and every program operand, and traps if a reference leaves its record or program. ASan
@@ -128,7 +144,27 @@ always carry the names.
 | `viewport` (16) | I | `time`, `width`, `height`, `scale` | size in device pixels; `scale` is device pixels per CSS pixel × 1024 |
 | `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
 | `preferences` (18) | I | `time`, `scheme` (`records_scheme_*`), `contrast`, `motion`, `text_scale` (percent) | the user's display preferences, at start and on every change (docs/theme.md) |
-| `a11y_action` (19) | I | `time`, `node`, `action` (`records_a11y_*`: focus, activate, set value), `argument` | a screen reader's action on an accessibility node (docs/web-driver.md) |
+| `a11y_action` (19) | I | `time`, `node`, `action` (`records_a11y_*`, [below](#accessibility-actions)), `argument` | a screen reader's action on an accessibility node (docs/web-driver.md) |
+
+### Accessibility actions
+
+`a11y_action.action` is one of `records_a11y_*`, the semantic actions of the platforms' accessibility APIs (Android's
+`AccessibilityNodeInfo` actions, iOS's `UIAccessibility` actions, the web's ARIA mirror). The core handles each as it handles the
+pointer or key input with the same effect, on `node`.
+
+| action | value | what it does | `argument` |
+|---|---|---|---|
+| `focus` | 1 | moves the input focus to the node | 0 |
+| `activate` | 2 | the node's primary action: a click, a toggle | 0 |
+| `set_value` | 3 | sets the node's value | as before ([web-driver.md](web-driver.md)) |
+| `increment` | 4 | steps an adjustable node (slider, stepper) up | the number of steps; 0 means 1 |
+| `decrement` | 5 | steps an adjustable node down | the number of steps; 0 means 1 |
+| `dismiss` | 6 | closes a dismissable node (dialog, popup, menu): what Escape does | 0 |
+| `scroll_forward` | 7 | scrolls a scrollable node one page forward in reading order (down, or toward the end) | the number of pages; 0 means 1 |
+| `scroll_backward` | 8 | scrolls one page backward (up, or toward the start) | the number of pages; 0 means 1 |
+| `long_press` | 9 | the node's secondary action: what a long press or a context click does | 0 |
+
+A `0` in the last column is reserved: the writer sends 0, the receiver ignores it. An action a node does not support is ignored.
 
 ### Child locations
 
@@ -180,6 +216,16 @@ when it is any of these:
 - an action.
 
 `flags` carries `records_property_action` for action properties: the core evaluates those when the user acts, not when it draws.
+
+**Action programs.** An A2UI `action` is `{"event": {"name", "context"?, "userMessage"?}}` or `{"functionCall": {...}}`. The
+protocol unwraps the first form: the property's program is the event object itself, `{name, context?, userMessage?}` with
+bindings still in it, and `flags` also carries `records_property_event`. Its blob is the same as that of the event object
+written as a plain value: nothing of the wrapper is left in it. Evaluated when the user acts, it is the action record's payload
+(below) as it is, so neither the core nor a platform unwraps anything. Every other action value is compiled as written and has
+no `records_property_event`: the `functionCall` form is the object `{"functionCall": <call>}`, its call compiled to a `call`
+op like any other (`{"functionCall": {"@call": "openUrl", "args": {"url": "x"}}}` is `string functionCall`, the args object,
+`call openUrl`, `object 1`). So is anything else an action may hold: an event that is not an object literal
+(`{"event": {"@path": "/e"}}`), a wrapper with more keys. A reader tells the forms apart by `records_property_event` alone.
 
 **The action payload.** `action.payload` is a constant program. It evaluates to an object with these keys:
 

@@ -3,7 +3,7 @@
 
 #include "protocol/src/internal.h"
 
-enum { template_pairs_max = 2, ops_per_pair = 2 };
+enum { template_pairs_max = 2, ops_per_pair = 2, wrapped_event_min_ops = 3, event_wrapper_ops = 2 };
 
 static uint32_t outbox_full(Protocol *protocol) {
     return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
@@ -240,6 +240,29 @@ static uint32_t property_program(Protocol *protocol, RecordsProperty *record) {
     return property_done(protocol);
 }
 
+static bool event_wrapped(const Protocol *protocol) {
+    const RecordsProgramWriter *program = &protocol->program;
+    uint32_t last = program->op_count - 1;
+    if (program->failed || program->op_count < wrapped_event_min_ops || program->ops[last].code != records_op_object || program->ops[last].count != 1) {
+        return false;
+    }
+    ProtocolText key = op_text(protocol, 0);
+    bool keyed = program->ops[0].code == records_op_string && program->ops[0].offset == 0 && text_is(&key, "event");
+    return keyed && program->ops[last - 1].code == records_op_object;
+}
+
+static void unwrap_event(RecordsProgramWriter *program) {
+    uint32_t key_bytes = program->ops[0].length;
+    uint32_t inner = program->op_count - event_wrapper_ops;
+    memmove(program->ops, program->ops + 1, inner * sizeof program->ops[0]);
+    program->op_count = inner;
+    memmove(program->pool, program->pool + key_bytes, program->pool_used - key_bytes);
+    program->pool_used -= key_bytes;
+    for (uint32_t i = 0; i < inner; i++) {
+        program->ops[i].offset -= program->ops[i].length > 0 ? key_bytes : 0;
+    }
+}
+
 uint32_t property_finish(Protocol *protocol) {
     bool converted = false;
     uint32_t role = protocol->message.component.key_role;
@@ -248,6 +271,14 @@ uint32_t property_finish(Protocol *protocol) {
     if (code != 0 || converted) {
         return code;
     }
+    bool event = role == role_action && event_wrapped(protocol);
+    if (event) {
+        unwrap_event(&protocol->program);
+    }
     RecordsProperty *record = property_start(protocol, records_value_program);
-    return record == NULL ? outbox_full(protocol) : property_program(protocol, record);
+    if (record == NULL) {
+        return outbox_full(protocol);
+    }
+    record->flags |= event ? records_property_event : 0;
+    return property_program(protocol, record);
 }

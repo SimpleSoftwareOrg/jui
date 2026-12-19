@@ -101,11 +101,21 @@ static uint32_t plain_value(Model *model, uint32_t value, double number, VText t
     }
 }
 
+static uint32_t rewrap_event(Model *model, uint32_t event) {
+    if (event == 0) {
+        return 0;
+    }
+    uint32_t action = vtree_add(&model->tree, vtree_object);
+    model_member(model, action, "event", event);
+    return action;
+}
+
 static void property_record(Model *model, const RecordsProperty *record) {
     uint32_t object = model->component[record->component];
     uint32_t value = 0;
     if (record->value == records_value_program) {
         value = model_program(model, &record->header, record->text);
+        value = (record->flags & records_property_event) != 0 ? rewrap_event(model, value) : value;
     } else {
         value = plain_value(model, record->value, record->number, model_span(&record->header, record->text));
     }

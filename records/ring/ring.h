@@ -21,5 +21,7 @@ uint32_t records_ring_writable(const RecordsRing *ring);
 uint32_t records_ring_readable(const RecordsRing *ring);
 uint32_t records_ring_read(RecordsRing *ring, uint8_t *out, uint32_t capacity);
 uint32_t records_ring_read_bytes(RecordsRing *ring, uint8_t *out, uint32_t capacity);
+const uint8_t *records_ring_peek(const RecordsRing *ring, uint32_t *length);
+void records_ring_consume(RecordsRing *ring, uint32_t length);
 
 #endif

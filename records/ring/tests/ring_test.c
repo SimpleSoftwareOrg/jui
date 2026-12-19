@@ -17,6 +17,8 @@ typedef struct {
     uint64_t reader[reader_words];
     uint32_t next_expected;
     uint32_t wrong;
+    uint32_t peeked;
+    uint32_t copied;
 } Traffic;
 
 static Traffic traffic;
@@ -109,6 +111,65 @@ static void broken_records_are_dropped(ctest_t *test) {
     CHECK_EQ_U64(test, records_ring_read_bytes(&traffic.ring, reader, 8), 0);
 }
 
+static bool write_commits(uint32_t first, uint32_t count) {
+    uint8_t *batch = bytes_of(traffic.batch);
+    for (uint32_t i = 0; i < count; i++) {
+        put_commit(batch + i * record_bytes, first + i);
+    }
+    return records_ring_write(&traffic.ring, batch, count * record_bytes);
+}
+
+static void peek_reads_whole_records_in_place(ctest_t *test) {
+    uint32_t length = 7;
+    CHECK(test, records_ring_init(&traffic.ring, bytes_of(traffic.storage), 128));
+    CHECK(test, records_ring_peek(&traffic.ring, &length) == NULL);
+    CHECK_EQ_U64(test, length, 0);
+    CHECK(test, write_commits(5, 3));
+    const uint8_t *run = records_ring_peek(&traffic.ring, &length);
+    CHECK(test, run == bytes_of(traffic.storage));
+    CHECK_EQ_U64(test, length, 3 * record_bytes);
+    CHECK_EQ_U64(test, run == NULL ? 0 : commit_message(run + record_bytes), 6);
+    records_ring_consume(&traffic.ring, record_bytes);
+    run = records_ring_peek(&traffic.ring, &length);
+    CHECK_EQ_U64(test, length, 2 * record_bytes);
+    CHECK_EQ_U64(test, run == NULL ? 0 : commit_message(run), 6);
+    records_ring_consume(&traffic.ring, 1000);
+    CHECK_EQ_U64(test, records_ring_readable(&traffic.ring), 0);
+    CHECK_EQ_U64(test, records_ring_writable(&traffic.ring), 128);
+}
+
+static void peek_stops_before_a_record_across_the_wrap(ctest_t *test) {
+    uint32_t length = 0;
+    uint8_t *reader = bytes_of(traffic.reader);
+    CHECK(test, records_ring_init(&traffic.ring, bytes_of(traffic.storage), 128));
+    CHECK(test, write_commits(1, 4));
+    records_ring_consume(&traffic.ring, 4 * record_bytes);
+    CHECK(test, write_commits(5, 2));
+    const uint8_t *run = records_ring_peek(&traffic.ring, &length);
+    CHECK_EQ_U64(test, length, record_bytes);
+    CHECK_EQ_U64(test, run == NULL ? 0 : commit_message(run), 5);
+    records_ring_consume(&traffic.ring, length);
+    CHECK(test, records_ring_peek(&traffic.ring, &length) == NULL);
+    CHECK_EQ_U64(test, records_ring_read(&traffic.ring, reader, sizeof traffic.reader), record_bytes);
+    CHECK_EQ_U64(test, commit_message(reader), 6);
+    CHECK(test, write_commits(7, 1));
+    run = records_ring_peek(&traffic.ring, &length);
+    CHECK(test, run == bytes_of(traffic.storage) + 16);
+    CHECK_EQ_U64(test, run == NULL ? 0 : commit_message(run), 7);
+}
+
+static void peek_refuses_broken_bytes(ctest_t *test) {
+    uint32_t length = 0;
+    uint8_t *batch = bytes_of(traffic.batch);
+    uint8_t *reader = bytes_of(traffic.reader);
+    CHECK(test, records_ring_init(&traffic.ring, bytes_of(traffic.storage), 128));
+    memset(batch, 0x5a, 16);
+    CHECK(test, records_ring_write(&traffic.ring, batch, 16));
+    CHECK(test, records_ring_peek(&traffic.ring, &length) == NULL);
+    CHECK_EQ_U64(test, records_ring_read(&traffic.ring, reader, sizeof traffic.reader), 0);
+    CHECK_EQ_U64(test, traffic.ring.dropped, 16);
+}
+
 static void *produce(void *argument) {
     Traffic *shared = argument;
     uint8_t *batch = bytes_of(shared->batch);
@@ -126,18 +187,48 @@ static void *produce(void *argument) {
     return NULL;
 }
 
+static void tally(Traffic *shared, const uint8_t *run, uint32_t length) {
+    for (uint32_t offset = 0; offset < length; offset += record_bytes) {
+        shared->wrong += commit_message(run + offset) == shared->next_expected ? 0 : 1;
+        shared->next_expected++;
+    }
+}
+
 static void consume(Traffic *shared) {
     uint8_t *reader = bytes_of(shared->reader);
     while (shared->next_expected < million) {
         uint32_t length = records_ring_read(&shared->ring, reader, sizeof shared->reader);
-        for (uint32_t offset = 0; offset < length; offset += record_bytes) {
-            shared->wrong += commit_message(reader + offset) == shared->next_expected ? 0 : 1;
-            shared->next_expected++;
-        }
+        tally(shared, reader, length);
         if (length == 0) {
             (void)sched_yield();
         }
     }
+}
+
+static uint32_t take_in_place(Traffic *shared) {
+    uint32_t length = 0;
+    const uint8_t *run = records_ring_peek(&shared->ring, &length);
+    if (run != NULL) {
+        tally(shared, run, length);
+        records_ring_consume(&shared->ring, length);
+        shared->peeked += length;
+        return length;
+    }
+    uint8_t *reader = bytes_of(shared->reader);
+    length = records_ring_read(&shared->ring, reader, sizeof shared->reader);
+    tally(shared, reader, length);
+    shared->copied += length;
+    return length;
+}
+
+static void *peek_thread(void *argument) {
+    Traffic *shared = argument;
+    while (shared->next_expected < million) {
+        if (take_in_place(shared) == 0) {
+            (void)sched_yield();
+        }
+    }
+    return NULL;
 }
 
 static void *consume_thread(void *argument) {
@@ -145,14 +236,31 @@ static void *consume_thread(void *argument) {
     return NULL;
 }
 
-static void threads_move_a_million_records(ctest_t *test) {
-    CHECK(test, records_ring_init(&traffic.ring, bytes_of(traffic.storage), threaded_ring_bytes));
+static void start_traffic(void) {
     traffic.next_expected = 0;
     traffic.wrong = 0;
+    traffic.peeked = 0;
+    traffic.copied = 0;
+}
+
+static void threads_move_a_million_records(ctest_t *test) {
+    CHECK(test, records_ring_init(&traffic.ring, bytes_of(traffic.storage), threaded_ring_bytes));
+    start_traffic();
     CHECK(test, pair_run(produce, consume_thread, &traffic));
     CHECK_EQ_U64(test, traffic.next_expected, million);
     CHECK_EQ_U64(test, traffic.wrong, 0);
     CHECK_EQ_U64(test, traffic.ring.dropped, 0);
+}
+
+static void threads_peek_a_million_records(ctest_t *test) {
+    CHECK(test, records_ring_init(&traffic.ring, bytes_of(traffic.storage), threaded_ring_bytes));
+    start_traffic();
+    CHECK(test, pair_run(produce, peek_thread, &traffic));
+    CHECK_EQ_U64(test, traffic.next_expected, million);
+    CHECK_EQ_U64(test, traffic.wrong, 0);
+    CHECK_EQ_U64(test, traffic.ring.dropped, 0);
+    CHECK_EQ_U64(test, (uint64_t)traffic.peeked + traffic.copied, (uint64_t)million * record_bytes);
+    CHECK(test, traffic.peeked > traffic.copied);
 }
 
 CTEST_SUITE("ring",
@@ -161,4 +269,8 @@ CTEST_SUITE("ring",
             {"wrap_around_keeps_records", wrap_around_keeps_records},
             {"reads_stop_at_record_boundaries", reads_stop_at_record_boundaries},
             {"broken_records_are_dropped", broken_records_are_dropped},
-            {"threads_move_a_million_records", threads_move_a_million_records})
+            {"peek_reads_whole_records_in_place", peek_reads_whole_records_in_place},
+            {"peek_stops_before_a_record_across_the_wrap", peek_stops_before_a_record_across_the_wrap},
+            {"peek_refuses_broken_bytes", peek_refuses_broken_bytes},
+            {"threads_move_a_million_records", threads_move_a_million_records},
+            {"threads_peek_a_million_records", threads_peek_a_million_records})

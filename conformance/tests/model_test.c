@@ -128,9 +128,24 @@ static void tab_children_fold_into_their_property(ctest_t *test) {
                              "{\"title\":\"B\",\"child\":\"b\"}]}"));
 }
 
+#define EVENT_ACTION "{\"event\":{\"name\":\"go\",\"context\":{\"who\":{\"@path\":\"/user/name\"}}}}"
+#define CALL_ACTION "{\"functionCall\":{\"@call\":\"openUrl\",\"args\":{\"url\":\"x\"}}}"
+
+static void actions_fold_back_wrapped(ctest_t *test) {
+    open_both();
+    feed("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\",\"catalogId\":\"basic\",\"components\":["
+         "{\"id\":\"root\",\"component\":\"Text\",\"action\":" EVENT_ACTION "},"
+         "{\"id\":\"link\",\"component\":\"Text\",\"action\":" CALL_ACTION "}]}}\n");
+    CHECK_EQ_U64(test, model.refused, 0);
+    CHECK(test, component_is("main", "root", "{\"id\":\"root\",\"component\":\"Text\",\"action\":" EVENT_ACTION "}"));
+    CHECK(test, component_is("main", "link", "{\"id\":\"link\",\"component\":\"Text\",\"action\":{\"functionCall\":{\"@call\":\"openUrl\","
+                                             "\"args\":{\"url\":\"x\"},\"catalogId\":\"basic\"}}}"));
+}
+
 CTEST_SUITE("conformance_model",
             {"components_fold_back_to_json", components_fold_back_to_json},
             {"data_writes_and_deletes", data_writes_and_deletes},
             {"deleting_a_surface_drops_everything", deleting_a_surface_drops_everything},
             {"bad_records_are_refused", bad_records_are_refused},
-            {"tab_children_fold_into_their_property", tab_children_fold_into_their_property})
+            {"tab_children_fold_into_their_property", tab_children_fold_into_their_property},
+            {"actions_fold_back_wrapped", actions_fold_back_wrapped})

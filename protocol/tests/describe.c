@@ -183,7 +183,8 @@ static void put_property(Line *line, const RecordsProperty *property) {
     put_span(line, property->key_name);
     put_key(line, property->key);
     put_value(line, property->value, property->number, property->text);
-    put(line, property->flags == records_property_action ? " action" : "");
+    put(line, (property->flags & records_property_action) != 0 ? " action" : "");
+    put(line, (property->flags & records_property_event) != 0 ? " event" : "");
 }
 
 static void put_surface(Line *line, const RecordsSurfaceCreate *create) {

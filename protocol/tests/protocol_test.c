@@ -86,7 +86,7 @@ static void values_compile_to_programs(ctest_t *test) {
            "hello\ncatalog 0 0 'lib'\ncatalog 1 0 ''\ncreate 0 1 0 's' ''\ncomponent 0 0 1 - 4 'a' 'T'\n"
            "property 0 0 'l' [ n:1 s:x true list:1 list:3 ]\n"
            "property 0 0 'o' [ s:k path:p s:j s:v path:/q object:1 call:f/1 object:2 ]\n"
-           "property 0 0 'i' [ n:0 index ]\nproperty 0 0 'action' [ s:event s:name s:go object:1 object:1 ] action\n"
+           "property 0 0 'i' [ n:0 index ]\nproperty 0 0 'action' [ s:name s:go object:1 ] action event\n"
            "commit 0\n",
            "");
 }
