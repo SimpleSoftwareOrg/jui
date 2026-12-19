@@ -55,10 +55,16 @@ SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max) {
 
 SdkPoint form_field_box(SdkNode node, uint32_t label, SdkPoint point, SdkSize size) {
     uint32_t top = sdk_top(point) + form_field_line(node, label);
-    uint32_t state = sdk_focused(node) != 0 ? sdk_variant_focused : 0;
+    uint32_t state = (sdk_hovered(node) != 0 ? sdk_variant_hover : 0) | (sdk_focused(node) != 0 ? sdk_variant_focused : 0);
     sdk_text_draw(node, label, point, sdk_style_caption);
     sdk_rect(sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)), sdk_box_field | state << sdk_variant_shift);
     sdk_focus(node, sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)));
     uint32_t inner = form_centered(sdk_token(sdk_token_control_height), sdk_token(sdk_token_line_height_body));
     return sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), top + inner);
+}
+
+uint32_t form_states(SdkNode node) {
+    uint32_t states = sdk_hovered(node) != 0 ? sdk_variant_hover : 0;
+    states |= sdk_pressed(node) != 0 ? sdk_variant_pressed : 0;
+    return states | (sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0);
 }

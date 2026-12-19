@@ -68,7 +68,7 @@ SdkSize form_option_measure(SdkNode node, SdkSize max) {
 
 void form_option_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t box = form_chosen(node) ? sdk_box_selection : sdk_box_button_borderless;
-    uint32_t state = sdk_focused(node) != 0 ? sdk_variant_focused : 0;
+    uint32_t state = form_states(node);
     uint32_t top = form_centered(sdk_height(size), sdk_token(sdk_token_line_height_body));
     sdk_rect(point, size, box | state << sdk_variant_shift);
     sdk_text_draw(node, form_select_option_label, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point) + top), sdk_style_body);
