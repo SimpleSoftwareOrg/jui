@@ -76,6 +76,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private final AccessibilityManager manager;
     private final HashMap<Integer, Node> nodes = new HashMap<Integer, Node>();
     private final List<Node> roots = new ArrayList<Node>();
+    private final List<Integer> spoken = new ArrayList<Integer>();
     private final int[] origin = new int[2];
     private final int[] corner = new int[2];
     private int focused = NOBODY;
@@ -97,6 +98,10 @@ final class JuiAccess extends AccessibilityNodeProvider {
         }
         link();
         announce(HOST_VIEW_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        for (int id : spoken) {
+            announce(id, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        }
+        spoken.clear();
     }
 
     private int read(ByteBuffer words, byte[] update, int at) {
@@ -109,15 +114,25 @@ final class JuiAccess extends AccessibilityNodeProvider {
             nodes.remove(id);
         } else {
             Node node = nodes.get(id);
-            if (node == null) {
+            boolean known = node != null;
+            if (!known) {
                 node = new Node();
                 nodes.put(id, node);
             }
             fill(node, words, at);
-            node.name = new String(update, text, nameLength, StandardCharsets.UTF_8);
-            node.value = new String(update, text + nameLength, valueLength, StandardCharsets.UTF_8);
+            String name = new String(update, text, nameLength, StandardCharsets.UTF_8);
+            String value = new String(update, text + nameLength, valueLength, StandardCharsets.UTF_8);
+            speak(node, known && !(name.equals(node.name) && value.equals(node.value)));
+            node.name = name;
+            node.value = value;
         }
         return text + ((nameLength + valueLength + WORD - 1) & -WORD);
+    }
+
+    private void speak(Node node, boolean changed) {
+        if (changed && node.has(LIVE_POLITE | LIVE_ASSERTIVE) && !node.has(HIDDEN)) {
+            spoken.add(node.id);
+        }
     }
 
     void inset(int left, int top) {
@@ -146,7 +161,9 @@ final class JuiAccess extends AccessibilityNodeProvider {
         }
         for (Node node : nodes.values()) {
             Node parent = nodes.get(node.parent);
-            (parent == null ? roots : parent.children).add(node);
+            if (!node.has(HIDDEN)) {
+                (parent == null ? roots : parent.children).add(node);
+            }
         }
         Collections.sort(roots, BY_ORDER);
         for (Node node : nodes.values()) {
@@ -373,6 +390,9 @@ final class JuiAccess extends AccessibilityNodeProvider {
             event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
         } else {
             event.setSource(host, id);
+            if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+                event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT);
+            }
             event.setClassName(CLASSES[node != null && node.role >= 0 && node.role < CLASSES.length ? node.role : 0]);
             if (node != null && !node.name.isEmpty()) {
                 event.getText().add(node.name);
