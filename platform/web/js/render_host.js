@@ -1,6 +1,6 @@
 import { now, openReader, openWriter } from './channel.js';
 import { configure, createPipeline, decodeImage, draw, requestDevice, writeAtlas, writeAtlasImage, writeAtlasTile, writeViewport } from './gpu.js';
-import { createPackageLoader, createWindows, readManifest } from './packages.js';
+import { createPackageLoader, createWindows } from './packages.js';
 import { RecordBatch, wholePrefix } from './records.js';
 
 const acceptFailed = 0x80000000;
@@ -81,10 +81,8 @@ function requestCatalog(state, catalog) {
 }
 
 async function openPackages(state, config) {
-  if (!config.packages) return null;
-  const windowed = WebAssembly.Module.imports(await state.module).some((entry) => entry.kind === 'memory');
-  const manifest = windowed ? await readManifest(config.packages) : null;
-  if (!manifest || !manifest.layout) return null;
+  if (!config.packages || !WebAssembly.Module.imports(await state.module).some((entry) => entry.kind === 'memory')) return null;
+  const manifest = await (await fetch(config.packages)).json();
   state.windows = createWindows(manifest.layout);
   return manifest;
 }

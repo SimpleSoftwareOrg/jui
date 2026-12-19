@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { keyCode, keyName } from '../js/keys.js';
 import { kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/records.js';
 import { decodeUpdate, flag } from '../js/a11y.js';
-import { capabilitiesOf, capabilitiesParameter, withCapabilities } from '../js/packages.js';
 
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);
@@ -78,14 +77,3 @@ assert.equal(decoded.length, 2);
 assert.deepEqual([decoded[0].id, decoded[0].role, decoded[0].name, decoded[0].value], [1, 3, 'Demo', '']);
 assert.deepEqual([decoded[1].parent, decoded[1].flags, decoded[1].rect, decoded[1].name, decoded[1].value], [1, flag.focusable | flag.required, [5, -6, 7, 8], 'Mail', 'a@b.c']);
 console.log('ok   accessibility update decoding');
-
-const release = { supportedCatalogIds: ['https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json', 'io.github.simplesoftwareorg.jui.nav.v1'] };
-const capabilities = capabilitiesOf(release);
-assert.deepEqual(JSON.parse(capabilities), { '1.0': { supportedCatalogIds: release.supportedCatalogIds } });
-assert.equal(capabilitiesOf(null), null);
-assert.equal(capabilitiesOf({ catalogs: {} }), null);
-const advertised = new URL(withCapabilities('http://agent.test/gallery/actions?session=1', capabilities));
-assert.equal(advertised.searchParams.get('session'), '1');
-assert.deepEqual(JSON.parse(advertised.searchParams.get(capabilitiesParameter))['1.0'].supportedCatalogIds, release.supportedCatalogIds);
-assert.equal(withCapabilities('http://agent.test/gallery.jsonl', null), 'http://agent.test/gallery.jsonl');
-console.log('ok   renderer capabilities from the release manifest');

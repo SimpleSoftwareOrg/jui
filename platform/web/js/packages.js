@@ -6,25 +6,6 @@ export function createWindows({ memoryPages, tableSlots }) {
   return { memory, table, imports: { env: { memory, __indirect_function_table: table } } };
 }
 
-export const capabilitiesParameter = 'a2uiRendererCapabilities';
-
-export async function readManifest(url) {
-  const response = await fetch(url).catch(() => null);
-  return response && response.ok ? response.json().catch(() => null) : null;
-}
-
-export function capabilitiesOf(manifest) {
-  const ids = manifest && Array.isArray(manifest.supportedCatalogIds) ? manifest.supportedCatalogIds : null;
-  return ids ? JSON.stringify({ '1.0': { supportedCatalogIds: ids } }) : null;
-}
-
-export function withCapabilities(url, capabilities) {
-  if (!capabilities) return url;
-  const target = new URL(url, globalThis.location ? globalThis.location.href : undefined);
-  target.searchParams.set(capabilitiesParameter, capabilities);
-  return target.href;
-}
-
 const fail = (reason, error) => Object.assign(error instanceof Error ? error : new Error(String(error)), { reason });
 
 async function download(url, expected) {
