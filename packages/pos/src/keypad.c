@@ -18,10 +18,28 @@ static uint32_t limit(SdkNode node) {
     return max > 0 ? (uint32_t)max : default_max;
 }
 
+static uint32_t readout_height(void) {
+    return sdk_token(sdk_token_control_height) + sdk_token(sdk_token_gap);
+}
+
 SdkSize pos_keypad_measure(SdkNode node, SdkSize max) {
     uint32_t gap = sdk_token(sdk_token_gap);
     (void)node;
-    return sdk_size(pos_fill(max, pad_width), key_rows_total * key_height() + (key_rows_total - 1) * gap);
+    return sdk_size(pos_fill(max, pad_width), readout_height() + key_rows_total * key_height() + (key_rows_total - 1) * gap);
+}
+
+static void readout(SdkNode node, SdkPoint point, uint32_t width) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t height = sdk_token(sdk_token_control_height);
+    sdk_rect(point, sdk_size(width, height), sdk_box_field);
+    int32_t value = sdk_number(node, pos_keypad_value);
+    SdkSize digits = sdk_value_size(value, 0, sdk_style_strong);
+    uint32_t right = sdk_left(point) + width - padding;
+    uint32_t left = right > sdk_width(digits) ? right - sdk_width(digits) : sdk_left(point);
+    sdk_value_draw(value, 0, sdk_point(left, sdk_top(point) + pos_centered(height, sdk_height(digits))), sdk_style_strong);
+    SdkSize caption = sdk_text_size(node, pos_keypad_label, sdk_style_caption, pos_less(width, left - sdk_left(point)));
+    SdkPoint start = sdk_point(sdk_left(point) + padding, sdk_top(point) + pos_centered(height, sdk_height(caption)));
+    sdk_text_draw(node, pos_keypad_label, start, sdk_style_caption);
 }
 
 static SdkPoint key_corner(SdkPoint point, uint32_t cell, uint32_t key) {
@@ -51,7 +69,7 @@ static void ok_key(SdkNode node, SdkPoint corner, uint32_t width) {
     sdk_icon(middle, sdk_size(icon, icon), pos_icon_check, sdk_style_inverse);
 }
 
-void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
+static void paint_keys(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t cell = pos_grid_cell(sdk_width(size), pos_keypad_columns, sdk_token(sdk_token_gap));
     for (uint32_t key = 0; key < pos_keypad_keys_total; key++) {
         SdkPoint corner = key_corner(point, cell, key);
@@ -60,6 +78,11 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
         key_face(node, key, corner, cell);
     }
     ok_key(node, key_corner(point, cell, pos_key_ok), sdk_width(size));
+}
+
+void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    readout(node, point, sdk_width(size));
+    paint_keys(node, sdk_point(sdk_left(point), sdk_top(point) + readout_height()), size);
     if (sdk_focus_visible(node) != 0) {
         sdk_rect(point, size, sdk_box_focus_ring);
     }
@@ -70,7 +93,10 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
 static uint32_t key_at(SdkSize size, SdkPoint where) {
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t cell = pos_grid_cell(sdk_width(size), pos_keypad_columns, gap);
-    uint32_t row = sdk_top(where) / (key_height() + gap);
+    if (sdk_top(where) < readout_height()) {
+        return pos_key_none;
+    }
+    uint32_t row = (sdk_top(where) - readout_height()) / (key_height() + gap);
     if (row >= pos_keypad_rows) {
         return row == pos_keypad_rows ? pos_key_ok : pos_key_none;
     }
