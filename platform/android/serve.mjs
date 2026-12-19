@@ -1,13 +1,21 @@
-// platform/android/serve.mjs [--host ADDRESS] [--port PORT]: the development server the Android app fetches its font chunks from (J17,
-// #36). It answers GET /fonts/<name> only for the chunks tools/fonts/chunks/faces.tsv lists, from that directory, with Content-Length and
-// Connection: close; everything else is 404. Default 127.0.0.1:8040, which the emulator reaches as 10.0.2.2:8040 (the app's default; a
-// phone needs `adb reverse tcp:8040 tcp:8040` and `adb shell setprop debug.jui.server 127.0.0.1:8040`). Node, no dependencies.
+// platform/android/serve.mjs [--host ADDRESS] [--port PORT]: the development server of the Android app, one port for both of its needs.
+// Fonts (J17, #36): GET /fonts/<name> only for the chunks tools/fonts/chunks/faces.tsv lists, from that directory.
+// The demo agent (#125): GET /<screen>.jsonl starts a session of demo/agent/agent.mjs and answers its first messages as JSONL;
+// POST /<screen>/actions takes one A2UI message from the app: an action gets the agent's answer as JSONL, an error (for example
+// CATALOG_NOT_FOUND, #112) is logged and answered with nothing. The extra screen `unlinked` asks for a catalog no app links.
+// Every answer has Content-Length and Connection: close; everything else is 404. Default 127.0.0.1:8040, which the emulator reaches as
+// 10.0.2.2:8040 (the app's default; a phone needs `adb reverse tcp:8040 tcp:8040` and `adb shell setprop debug.jui.server 127.0.0.1:8040`).
+// The app picks the screen with `adb shell setprop debug.jui.screen <screen>` (default gallery). Node, no dependencies.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createAgent, respond, screens } from '../../demo/agent/agent.mjs';
 
-const chunks = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'tools', 'fonts', 'chunks');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const chunks = join(root, 'tools', 'fonts', 'chunks');
+const unlinkedCatalog = 'https://example.org/catalogs/unlinked/catalog.json';
+const bodyLimit = 65536;
 
 function option(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -19,27 +27,97 @@ function pinnedNames() {
   return new Set(rows.map((row) => row.split('\t')[0]).filter((name) => /^[a-z0-9-]+-[0-9a-f]{12}\.ttf$/.test(name)));
 }
 
+function createUnlinked(surfaceId = 'unlinked') {
+  return {
+    start() {
+      return [
+        { version: '1.0', createSurface: { surfaceId, catalogId: unlinkedCatalog } },
+        { version: '1.0', updateComponents: { surfaceId, components: [{ id: 'root', component: 'Text', text: 'not linked' }] } },
+      ];
+    },
+    act() {
+      return [];
+    },
+  };
+}
+
 const names = pinnedNames();
 const host = option('--host', '127.0.0.1');
 const port = Number(option('--port', '8040'));
+const sessions = new Map();
+const lines = (messages) => messages.map((message) => `${JSON.stringify(message)}\n`).join('');
 
 function answer(response, status, body, type) {
   response.writeHead(status, { 'Content-Type': type, 'Content-Length': body.length, Connection: 'close' });
   response.end(body);
 }
 
-const server = createServer((request, response) => {
-  const match = /^\/fonts\/([^/?#]+)$/.exec(request.url ?? '');
-  const name = match ? match[1] : '';
-  if (request.method !== 'GET' || !names.has(name)) {
-    console.log(`${request.method} ${request.url} 404`);
-    answer(response, 404, Buffer.from('not found\n'), 'text/plain; charset=utf-8');
-    return;
-  }
+function font(request, response, name) {
+  if (!names.has(name)) return false;
   const body = readFileSync(join(chunks, name));
   console.log(`${request.method} ${request.url} 200 ${body.length} bytes`);
   response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   answer(response, 200, body, 'font/ttf');
+  return true;
+}
+
+function start(request, response, screen) {
+  if (!screens[screen] && screen !== 'unlinked') return false;
+  const agent = screen === 'unlinked' ? createUnlinked() : createAgent(screen);
+  sessions.set(screen, agent);
+  const body = Buffer.from(lines(agent.start()));
+  console.log(`${request.method} ${request.url} 200 session started, ${body.length} bytes`);
+  answer(response, 200, body, 'application/jsonl');
+  return true;
+}
+
+function reply(response, screen, text) {
+  const message = JSON.parse(text);
+  if (message.error) {
+    console.log(`${screen}: error from the app ${JSON.stringify(message.error)}`);
+    answer(response, 200, Buffer.alloc(0), 'application/jsonl');
+    return;
+  }
+  const body = Buffer.from(lines(respond(sessions.get(screen), message)));
+  console.log(`${screen}: action ${text.trim()} answered with ${body.length} bytes`);
+  answer(response, 200, body, 'application/jsonl');
+}
+
+function act(request, response, screen) {
+  if (!sessions.has(screen)) return false;
+  let text = '';
+  request.on('data', (chunk) => {
+    text += chunk;
+    if (text.length > bodyLimit) request.destroy();
+  });
+  request.on('end', () => {
+    try {
+      reply(response, screen, text);
+    } catch (error) {
+      console.log(`${screen}: refused ${error.message}`);
+      answer(response, 400, Buffer.from(`${error.message}\n`), 'text/plain; charset=utf-8');
+    }
+  });
+  return true;
+}
+
+function route(request, response) {
+  const path = (request.url ?? '').split('?')[0];
+  const fonts = /^\/fonts\/([^/#]+)$/.exec(path);
+  const stream = /^\/(\w+)\.jsonl$/.exec(path);
+  const actions = /^\/(\w+)\/actions$/.exec(path);
+  if (request.method === 'GET' && fonts) return font(request, response, fonts[1]);
+  if (request.method === 'GET' && stream) return start(request, response, stream[1]);
+  if (request.method === 'POST' && actions) return act(request, response, actions[1]);
+  return false;
+}
+
+const server = createServer((request, response) => {
+  if (!route(request, response)) {
+    console.log(`${request.method} ${request.url} 404`);
+    answer(response, 404, Buffer.from('not found\n'), 'text/plain; charset=utf-8');
+  }
 });
 
-server.listen(port, host, () => console.log(`serve: ${names.size} font chunks on http://${host}:${port}/fonts/`));
+server.listen(port, host, () =>
+  console.log(`serve: ${names.size} font chunks on http://${host}:${port}/fonts/, agent screens ${[...Object.keys(screens), 'unlinked'].map((name) => `/${name}.jsonl`).join(', ')}`));

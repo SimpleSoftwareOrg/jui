@@ -1,0 +1,373 @@
+package dev.jui.platform;
+
+import android.content.Context;
+import android.graphics.Rect;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewParent;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+
+@SuppressWarnings("deprecation")
+final class JuiAccess extends AccessibilityNodeProvider {
+    private static final int WORD = 4;
+    private static final int NODE_WORDS = 11;
+    private static final int DISABLED = 1;
+    private static final int CHECKED = 2;
+    private static final int SELECTED = 32;
+    private static final int HAS_SELECTED = 64;
+    private static final int FOCUSED = 128;
+    private static final int FOCUSABLE = 256;
+    private static final int HIDDEN = 8192;
+    private static final int REMOVED = 16384;
+    private static final int HAS_CHECKED = 32768;
+    private static final int LIVE_POLITE = 65536;
+    private static final int LIVE_ASSERTIVE = 131072;
+    private static final int ROLE_TEXT = 1;
+    private static final int ROLE_GROUP = 3;
+    private static final int ROLE_IMAGE = 4;
+    private static final int ROLE_TEXTBOX = 6;
+    private static final int ROLE_LIST = 7;
+    private static final int NOBODY = 0;
+    private static final String TAG = "jui";
+    private static final String[] CLASSES = {
+        "android.view.View", "android.widget.TextView", "android.widget.Button", "android.view.ViewGroup", "android.widget.ImageView",
+        "android.widget.CheckBox", "android.widget.EditText", "android.widget.ListView", "android.view.View", "android.view.View",
+    };
+
+    static final class Node {
+        int id;
+        int parent;
+        int order;
+        int role;
+        int flags;
+        final Rect box = new Rect();
+        String name = "";
+        String value = "";
+        final List<Node> children = new ArrayList<Node>();
+
+        boolean has(int flag) {
+            return (flags & flag) != 0;
+        }
+    }
+
+    static final class ByOrder implements Comparator<Node> {
+        @Override
+        public int compare(Node first, Node second) {
+            return Integer.compare(first.order, second.order);
+        }
+    }
+
+    private static final ByOrder BY_ORDER = new ByOrder();
+
+    private final View host;
+    private final AccessibilityManager manager;
+    private final HashMap<Integer, Node> nodes = new HashMap<Integer, Node>();
+    private final List<Node> roots = new ArrayList<Node>();
+    private final int[] origin = new int[2];
+    private final int[] corner = new int[2];
+    private int focused = NOBODY;
+    private int hovered = NOBODY;
+
+    JuiAccess(View host) {
+        this.host = host;
+        manager = (AccessibilityManager) host.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+    }
+
+    void apply(byte[] update) {
+        ByteBuffer words = ByteBuffer.wrap(update).order(ByteOrder.LITTLE_ENDIAN);
+        int count = update.length >= WORD ? words.getInt(0) : 0;
+        int at = WORD;
+        for (int index = 0; index < count && at + NODE_WORDS * WORD <= update.length; index++) {
+            at = read(words, update, at);
+        }
+        link();
+        announce(HOST_VIEW_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+    }
+
+    private int read(ByteBuffer words, byte[] update, int at) {
+        int id = words.getInt(at);
+        int flags = words.getInt(at + 4 * WORD);
+        int text = at + NODE_WORDS * WORD;
+        int nameLength = Math.max(0, Math.min(words.getInt(at + 9 * WORD), update.length - text));
+        int valueLength = Math.max(0, Math.min(words.getInt(at + 10 * WORD), update.length - text - nameLength));
+        if ((flags & REMOVED) != 0) {
+            nodes.remove(id);
+        } else {
+            Node node = nodes.get(id);
+            if (node == null) {
+                node = new Node();
+                nodes.put(id, node);
+            }
+            fill(node, words, at);
+            node.name = new String(update, text, nameLength, StandardCharsets.UTF_8);
+            node.value = new String(update, text + nameLength, valueLength, StandardCharsets.UTF_8);
+        }
+        return text + ((nameLength + valueLength + WORD - 1) & -WORD);
+    }
+
+    private static void fill(Node node, ByteBuffer words, int at) {
+        node.id = words.getInt(at);
+        node.parent = words.getInt(at + WORD);
+        node.order = words.getInt(at + 2 * WORD);
+        node.role = words.getInt(at + 3 * WORD);
+        node.flags = words.getInt(at + 4 * WORD);
+        int left = words.getInt(at + 5 * WORD);
+        int top = words.getInt(at + 6 * WORD);
+        node.box.set(left, top, left + words.getInt(at + 7 * WORD), top + words.getInt(at + 8 * WORD));
+    }
+
+    private void link() {
+        roots.clear();
+        for (Node node : nodes.values()) {
+            node.children.clear();
+        }
+        for (Node node : nodes.values()) {
+            Node parent = nodes.get(node.parent);
+            (parent == null ? roots : parent.children).add(node);
+        }
+        Collections.sort(roots, BY_ORDER);
+        for (Node node : nodes.values()) {
+            Collections.sort(node.children, BY_ORDER);
+        }
+        if (!nodes.containsKey(focused)) {
+            focused = NOBODY;
+        }
+    }
+
+    @Override
+    public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
+        if (id == HOST_VIEW_ID) {
+            AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(host);
+            host.onInitializeAccessibilityNodeInfo(info);
+            for (Node root : roots) {
+                info.addChild(host, root.id);
+            }
+            return info;
+        }
+        Node node = nodes.get(id);
+        return node == null ? null : describe(node);
+    }
+
+    private AccessibilityNodeInfo describe(Node node) {
+        AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(host, node.id);
+        info.setPackageName(host.getContext().getPackageName());
+        info.setClassName(CLASSES[node.role >= 0 && node.role < CLASSES.length ? node.role : 0]);
+        Node parent = nodes.get(node.parent);
+        if (parent == null) {
+            info.setParent(host);
+        } else {
+            info.setParent(host, parent.id);
+        }
+        for (Node child : node.children) {
+            info.addChild(host, child.id);
+        }
+        place(info, node);
+        label(info, node);
+        state(info, node);
+        return info;
+    }
+
+    private void place(AccessibilityNodeInfo info, Node node) {
+        host.getRootView().getLocationOnScreen(origin);
+        host.getLocationOnScreen(corner);
+        Rect screen = new Rect(node.box);
+        screen.offset(origin[0], origin[1]);
+        info.setBoundsInScreen(screen);
+        Rect local = new Rect(screen);
+        local.offset(-corner[0], -corner[1]);
+        info.setBoundsInParent(local);
+        View root = host.getRootView();
+        Rect surface = new Rect(0, 0, root.getWidth(), root.getHeight());
+        info.setVisibleToUser(!node.has(HIDDEN) && Rect.intersects(node.box, surface));
+    }
+
+    private static void label(AccessibilityNodeInfo info, Node node) {
+        if (node.role == ROLE_TEXTBOX) {
+            info.setEditable(true);
+            info.setText(node.value);
+            info.setHintText(node.name);
+        } else if (node.role == ROLE_IMAGE) {
+            info.setContentDescription(node.name);
+        } else if (!node.name.isEmpty() || node.role == ROLE_TEXT) {
+            info.setText(node.value.isEmpty() ? node.name : node.name + ", " + node.value);
+        }
+        if (node.has(LIVE_POLITE) || node.has(LIVE_ASSERTIVE)) {
+            info.setLiveRegion(node.has(LIVE_ASSERTIVE) ? View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE : View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        }
+    }
+
+    private void state(AccessibilityNodeInfo info, Node node) {
+        boolean actionable = node.has(FOCUSABLE) && !node.has(DISABLED);
+        info.setImportantForAccessibility(actionable || node.role != ROLE_GROUP && node.role != ROLE_LIST);
+        info.setEnabled(!node.has(DISABLED));
+        info.setClickable(actionable);
+        info.setFocusable(actionable);
+        info.setFocused(node.has(FOCUSED));
+        info.setScreenReaderFocusable(actionable || speaks(node) && !insideAction(node));
+        info.setCheckable(node.has(HAS_CHECKED));
+        info.setChecked(node.has(CHECKED));
+        info.setSelected(node.has(HAS_SELECTED) && node.has(SELECTED));
+        info.setAccessibilityFocused(node.id == focused);
+        if (actionable) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+        }
+        info.addAction(node.id == focused ? AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS
+                                          : AccessibilityNodeInfo.AccessibilityAction.ACTION_ACCESSIBILITY_FOCUS);
+    }
+
+    private static boolean speaks(Node node) {
+        return !node.name.isEmpty() || !node.value.isEmpty();
+    }
+
+    private boolean insideAction(Node node) {
+        Node parent = nodes.get(node.parent);
+        for (int depth = 0; parent != null && depth < nodes.size(); depth++) {
+            if (parent.has(FOCUSABLE)) {
+                return true;
+            }
+            parent = nodes.get(parent.parent);
+        }
+        return false;
+    }
+
+    @Override
+    public boolean performAction(int id, int action, Bundle arguments) {
+        if (id == HOST_VIEW_ID) {
+            return host.performAccessibilityAction(action, arguments);
+        }
+        Node node = nodes.get(id);
+        if (node == null) {
+            return false;
+        }
+        switch (action) {
+            case AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS:
+                return focus(node);
+            case AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS:
+                return clear(node);
+            case AccessibilityNodeInfo.ACTION_CLICK:
+            case AccessibilityNodeInfo.ACTION_FOCUS:
+                return click(node);
+            default:
+                return false;
+        }
+    }
+
+    private boolean focus(Node node) {
+        if (focused == node.id) {
+            return false;
+        }
+        if (focused != NOBODY) {
+            announce(focused, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+        }
+        focused = node.id;
+        Log.i(TAG, "accessibility focus " + node.id + " role " + node.role + " [" + node.name + "] " + node.box.toShortString());
+        host.invalidate();
+        announce(node.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
+        return true;
+    }
+
+    private boolean clear(Node node) {
+        if (focused != node.id) {
+            return false;
+        }
+        focused = NOBODY;
+        host.invalidate();
+        announce(node.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+        return true;
+    }
+
+    private boolean click(Node node) {
+        if (!node.has(FOCUSABLE) || node.has(DISABLED)) {
+            return false;
+        }
+        Log.i(TAG, "accessibility click " + node.id + " role " + node.role + " [" + node.name + "]");
+        JuiInput.tap(node.box.exactCenterX(), node.box.exactCenterY());
+        announce(node.id, AccessibilityEvent.TYPE_VIEW_CLICKED);
+        return true;
+    }
+
+    @Override
+    public AccessibilityNodeInfo findFocus(int kind) {
+        if (kind == AccessibilityNodeInfo.FOCUS_ACCESSIBILITY) {
+            return focused == NOBODY ? null : createAccessibilityNodeInfo(focused);
+        }
+        for (Node node : nodes.values()) {
+            if (node.has(FOCUSED)) {
+                return describe(node);
+            }
+        }
+        return null;
+    }
+
+    boolean hover(int action, float across, float down) {
+        if (manager == null || !manager.isTouchExplorationEnabled()) {
+            return false;
+        }
+        Node found = action == MotionEvent.ACTION_HOVER_EXIT ? null : under(across, down);
+        int id = found == null ? NOBODY : found.id;
+        if (id != hovered) {
+            Log.i(TAG, "accessibility hover " + id + " at " + (int) across + "," + (int) down);
+            if (hovered != NOBODY) {
+                announce(hovered, AccessibilityEvent.TYPE_VIEW_HOVER_EXIT);
+            }
+            if (id != NOBODY) {
+                announce(id, AccessibilityEvent.TYPE_VIEW_HOVER_ENTER);
+            }
+            hovered = id;
+        }
+        return true;
+    }
+
+    private Node under(float across, float down) {
+        Node best = null;
+        for (Node node : nodes.values()) {
+            boolean inside = !node.has(HIDDEN) && node.box.contains((int) across, (int) down);
+            if (inside && (node.has(FOCUSABLE) || speaks(node)) && (best == null || better(node, best))) {
+                best = node;
+            }
+        }
+        return best;
+    }
+
+    private static boolean better(Node node, Node best) {
+        if (node.has(FOCUSABLE) != best.has(FOCUSABLE)) {
+            return node.has(FOCUSABLE);
+        }
+        return node.box.width() * (long) node.box.height() < best.box.width() * (long) best.box.height();
+    }
+
+    private void announce(int id, int type) {
+        ViewParent parent = host.getParent();
+        if (manager == null || !manager.isEnabled() || parent == null) {
+            return;
+        }
+        AccessibilityEvent event = AccessibilityEvent.obtain(type);
+        event.setPackageName(host.getContext().getPackageName());
+        event.setEnabled(true);
+        Node node = nodes.get(id);
+        if (id == HOST_VIEW_ID) {
+            event.setSource(host);
+            event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
+        } else {
+            event.setSource(host, id);
+            event.setClassName(CLASSES[node != null && node.role >= 0 && node.role < CLASSES.length ? node.role : 0]);
+            if (node != null && !node.name.isEmpty()) {
+                event.getText().add(node.name);
+            }
+        }
+        parent.requestSendAccessibilityEvent(host, event);
+    }
+}

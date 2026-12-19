@@ -16,8 +16,10 @@ struct shared_state {
     uint32_t taken;
     uint32_t handled;
     uint32_t density;
+    uint32_t content_bottom;
     bool running;
     bool input_pending;
+    bool viewport_due;
 };
 
 struct worker_state {
@@ -28,6 +30,7 @@ struct worker_state {
     struct android_touch touch;
     uint32_t frames;
     bool again;
+    bool demo;
 };
 
 static struct shared_state shared = {.lock = PTHREAD_MUTEX_INITIALIZER, .wake = PTHREAD_COND_INITIALIZER, .handled_signal = PTHREAD_COND_INITIALIZER};
@@ -111,6 +114,16 @@ void android_inbox_close(bool wrote) {
     unlock();
 }
 
+void android_thread_wake(void) {
+    struct lifecycle_event event = {lifecycle_redraw, 0, 0};
+    lock();
+    if (!shared.input_pending) {
+        shared.input_pending = true;
+        post_locked(&event);
+    }
+    unlock();
+}
+
 static bool take(struct lifecycle_event *event, bool block) {
     lock();
     while (block && shared.mailbox.count == 0) {
@@ -145,9 +158,20 @@ static void adopt_window(void) {
     unlock();
 }
 
+void android_thread_set_content(uint32_t bottom) {
+    struct lifecycle_event event = {lifecycle_redraw, 0, 0};
+    lock();
+    shared.content_bottom = bottom;
+    shared.viewport_due = true;
+    post_locked(&event);
+    unlock();
+}
+
 static void write_viewport(void) {
     lock();
-    struct input_viewport viewport = {android_now_micros(), worker.state.width, worker.state.height, shared.density};
+    bool inset = shared.content_bottom > 0 && shared.content_bottom < worker.state.height;
+    struct input_viewport viewport = {android_now_micros(), worker.state.width, inset ? shared.content_bottom : worker.state.height, shared.density};
+    shared.viewport_due = false;
     if (!input_write_viewport(&shared.inbox, &viewport)) {
         android_note("viewport record dropped", worker.state.width, worker.state.height);
     }
@@ -209,6 +233,16 @@ static void read_text(const uint8_t *record, uint32_t length) {
     demo_type(&typed);
 }
 
+static void read_demo(const uint8_t *record, uint32_t length) {
+    RecordsHeader header;
+    memcpy(&header, record, sizeof header);
+    if (header.kind == records_kind_pointer) {
+        read_pointer(record, length);
+    } else if (header.kind == records_kind_text) {
+        read_text(record, length);
+    }
+}
+
 static void consume_inbox(void) {
     lock();
     uint32_t used = input_inbox_used(&shared.inbox);
@@ -217,12 +251,10 @@ static void consume_inbox(void) {
         if (length == 0) {
             break;
         }
-        RecordsHeader header;
-        memcpy(&header, shared.inbox.bytes + offset, sizeof header);
-        if (header.kind == records_kind_pointer) {
-            read_pointer(shared.inbox.bytes + offset, length);
-        } else if (header.kind == records_kind_text) {
-            read_text(shared.inbox.bytes + offset, length);
+        if (worker.demo) {
+            read_demo(shared.inbox.bytes + offset, length);
+        } else {
+            driver_input(shared.inbox.bytes + offset, length);
         }
         worker.touch.records++;
         offset += length;
@@ -243,15 +275,32 @@ static void build(const struct render_atlas *atlas) {
     struct render_surface surface = {worker.state.width, worker.state.height, atlas->width, atlas->height};
     struct render_area dirty;
     render_list_reset(&worker.list, worker.storage, android_instance_capacity, &surface);
-    demo_build(&worker.list, &worker.touch, density());
-    if (demo_dirty(&dirty)) {
+    if (worker.demo) {
+        demo_build(&worker.list, &worker.touch, density());
+        worker.again = demo_waiting();
+    } else {
+        worker.again = driver_build(&worker.list);
+    }
+    if (text_atlas_take_dirty(android_atlas(), &dirty)) {
         present_atlas(atlas, &dirty);
     }
-    worker.again = demo_waiting();
+}
+
+static bool viewport_due(void) {
+    lock();
+    bool due = shared.viewport_due;
+    unlock();
+    return due;
 }
 
 static void draw(void) {
-    const struct render_atlas *atlas = demo_atlas();
+    const struct render_atlas *atlas = android_atlas_view();
+    if (viewport_due()) {
+        write_viewport();
+    }
+    if (!worker.demo) {
+        driver_begin();
+    }
     consume_inbox();
     build(atlas);
     if (!present_frame(&worker.list, atlas)) {
@@ -302,6 +351,8 @@ bool android_thread_start(void) {
     shared.taken = 0;
     shared.handled = 0;
     shared.input_pending = false;
+    shared.viewport_due = false;
+    shared.content_bottom = 0;
     shared.running = true;
     unlock();
     lifecycle_reset(&worker.state);
@@ -309,6 +360,11 @@ bool android_thread_start(void) {
     worker.frames = 0;
     worker.again = false;
     worker.touch = (struct android_touch){0};
+    worker.demo = android_property_on("debug.jui.demo");
+    android_note(worker.demo ? "content: the stand-in demo" : "content: the core", 0, 0);
+    if (!worker.demo) {
+        driver_start();
+    }
     return pthread_create(&shared.thread, NULL, render_main, NULL) == 0;
 }
 

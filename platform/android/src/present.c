@@ -24,7 +24,7 @@ static bool use_vulkan(uint32_t width, uint32_t height) {
     if (present.vulkan) {
         android_vulkan_stop();
     }
-    present.vulkan = android_vulkan_start(width, height, demo_atlas());
+    present.vulkan = android_vulkan_start(width, height, android_atlas_view());
     android_note(present.vulkan ? "frames through vulkan" : "frames through the cpu rasteriser", width, height);
     return present.vulkan;
 }

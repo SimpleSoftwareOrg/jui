@@ -5,7 +5,7 @@
 
 #include "internal.h"
 
-enum note_constants { micros_per_second = 1000000, nanos_per_micro = 1000 };
+enum note_constants { micros_per_second = 1000000, nanos_per_micro = 1000, millis_per_second = 1000, nanos_per_milli = 1000000 };
 
 static const char *const note_tag = "jui";
 
@@ -44,4 +44,12 @@ uint64_t android_now_micros(void) {
         return 0;
     }
     return (uint64_t)now.tv_sec * micros_per_second + (uint64_t)now.tv_nsec / nanos_per_micro;
+}
+
+uint64_t android_wall_millis(void) {
+    struct timespec now = {0, 0};
+    if (clock_gettime(CLOCK_REALTIME, &now) != 0) {
+        return 0;
+    }
+    return (uint64_t)now.tv_sec * millis_per_second + (uint64_t)now.tv_nsec / nanos_per_milli;
 }

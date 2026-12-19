@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "link",
+    srcs = ["src/link.c"],
+    headers = ["link.h"],
+    exported_deps = ["//records:records"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "link_test",
+    srcs = ["tests/link_test.c"],
+    deps = [
+        ":link",
+        "//core/components/basic:basic",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//platform/android/packages:packages",
+        "//protocol:protocol",
+        "//records:records",
+    ],
+)

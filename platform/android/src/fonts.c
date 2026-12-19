@@ -2,6 +2,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "core/host/fonts.h"
 #include "internal.h"
 
 enum fonts_constants { fonts_attempts = 3, fonts_pause_seconds = 2, fonts_decision_capacity = 64, fonts_visible_first = 0x20 };
@@ -11,6 +12,8 @@ enum fonts_directory { directory_count_offset = 4, directory_first_record = 12, 
 static const uint32_t colour_tags[colour_tag_count] = {0x434F4C52u, 0x43424454u, 0x73626978u, 0x53564720u};
 
 enum fonts_verdict { verdict_unknown = 0, verdict_system = 1, verdict_tofu = 2 };
+
+_Static_assert(jui_font_roboto_strong - jui_font_roboto_regular == android_script_count, "chunks follow the core's file order");
 
 static const uint8_t replacement[] = {0xEF, 0xBF, 0xBD};
 
@@ -136,6 +139,16 @@ bool android_fonts_attach(struct text_atlas *atlas) {
     fill_font(atlas, &fonts.medium, android_script_count);
     fonts.attached = true;
     return true;
+}
+
+uint32_t android_fonts_to_core(void) {
+    uint32_t given = 0;
+    for (uint32_t index = 0; index < android_chunk_count && android_fonts_ready(); index++) {
+        const struct android_mapped *file = &fonts.chunk_files[index];
+        bool open = fonts.chunk_open[index];
+        given += open && jui_fonts_add(jui_font_roboto_regular + index, file->bytes, file->size) ? 1u : 0u;
+    }
+    return given;
 }
 
 const struct text_font *android_font_regular(void) {

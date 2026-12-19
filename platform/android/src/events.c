@@ -56,6 +56,9 @@ static bool key(struct input_inbox *inbox, const AInputEvent *event) {
 }
 
 static bool translate(const AInputEvent *event) {
+    if (android_access_hover(event)) {
+        return true;
+    }
     struct input_inbox *inbox = android_inbox_open();
     bool handled = false;
     int32_t type = AInputEvent_getType(event);

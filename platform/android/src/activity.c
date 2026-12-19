@@ -41,12 +41,14 @@ static void on_stop(ANativeActivity *activity) {
 static void on_destroy(ANativeActivity *activity) {
     (void)activity;
     android_thread_stop();
+    android_agent_stop();
     android_ime_stop();
 }
 
 static void on_content_rect(ANativeActivity *activity, const ARect *rect) {
     (void)activity;
     android_note("content rect", rect->right - rect->left, rect->bottom - rect->top);
+    android_thread_set_content(rect->bottom > 0 ? (uint32_t)rect->bottom : 0u);
 }
 
 static void on_focus(ANativeActivity *activity, int focused) {
@@ -128,6 +130,9 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved_state, size
         android_note("no text input, keys only", 0, 0);
     }
     android_fonts_start(activity);
+    if (!android_property_on("debug.jui.demo") && !android_agent_start()) {
+        android_note("agent link failed to start", 0, 0);
+    }
     if (!android_thread_start()) {
         android_note("render thread failed to start", 0, 0);
         ANativeActivity_finish(activity);

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
@@ -17,14 +18,18 @@ public final class JuiInput extends View {
     static final int COMPOSE_REGION = 5;
 
     private final InputMethodManager manager;
+    private final JuiAccess access;
 
     static native void deliver(int[] numbers, byte[] text);
+
+    static native void tap(float across, float down);
 
     private JuiInput(Activity activity) {
         super(activity);
         manager = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
         setFocusable(true);
         setFocusableInTouchMode(true);
+        access = new JuiAccess(this);
     }
 
     public static JuiInput attach(Activity activity) {
@@ -51,6 +56,19 @@ public final class JuiInput extends View {
         } else {
             manager.hideSoftInputFromWindow(getWindowToken(), 0);
         }
+    }
+
+    public void access(byte[] update) {
+        access.apply(update);
+    }
+
+    public boolean hover(int action, float across, float down) {
+        return access.hover(action, across, down);
+    }
+
+    @Override
+    public AccessibilityNodeProvider getAccessibilityNodeProvider() {
+        return access;
     }
 
     @Override
