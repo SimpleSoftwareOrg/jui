@@ -5,8 +5,9 @@
 # `child`, `children` and every property of type Child or ChildList (children records, in order, not slots) and `weight` (slot 7 of
 # every component, the SDK's sdk_slot_weight). At most 7 slots per component.
 #   layout   the catalog's binary layout as text: the catalog id, then one line per component, `Name<TAB>property,property,...`
-#   hash     the catalog hash: POSIX cksum (CRC-32) of the layout, cut to 31 bits. It goes in the package descriptor and in the
-#            protocol's `catalog` record, and the core binds a package only to a catalog of the same hash
+#   hash     the catalog hash: the first 8 bytes of the SHA-256 of the catalog file, its bytes as read, as 0x and 16 hex digits
+#            (docs/records.md). The protocol's `catalog` record carries it; the package descriptor carries its low 32 bits, and the
+#            core binds a package only to a catalog whose hash has the same low word
 #   json     {catalogId, hash, components: [{name, kind, properties: [{name, slot, values}]}]}, for the protocol and the scenario compiler
 #   header   the package's C header of kinds, slots, enumeration values (index + 1, as sdk_number reads them; none for a list of more
 #            than 16, such as icon names) and the hash, every name under PREFIX (packages/<name>/src/catalog.h)
@@ -24,20 +25,20 @@ jq -e '.catalogId | type == "string" and length > 0' <<< "$model" > /dev/null ||
 wide="$(jq -r '.components[] | select((.properties | length) > 7) | .name' <<< "$model")"
 [ -z "$wide" ] || { echo "catalog: $catalog: more than 7 properties in $wide" >&2; exit 1; }
 layout() { jq -r '.catalogId, (.components[] | "\(.name)\t\(.properties | map(.name) | join(","))")' <<< "$model"; }
-hash="$(layout | cksum | awk '{ print $1 % 2147483648 }')"
+hash="0x$(sha256sum < "$catalog" | cut -c1-16)"
 case "$mode" in
   layout) layout ;;
   hash) echo "$hash" ;;
-  json) jq --argjson hash "$hash" '{catalogId, hash: $hash, components}' <<< "$model" ;;
+  json) jq --arg hash "$hash" '{catalogId, hash: $hash, components}' <<< "$model" ;;
   header)
     [[ "$prefix" =~ ^[a-z][a-z0-9_]*$ ]] || { echo "catalog: header needs a lower-case PREFIX" >&2; exit 1; }
     guard="$(tr '[:lower:]' '[:upper:]' <<< "JUI_PACKAGES_${prefix}_SRC_CATALOG_H")"
-    jq -r --arg prefix "$prefix" --arg guard "$guard" --argjson hash "$hash" '
+    jq -r --arg prefix "$prefix" --arg guard "$guard" --arg low "0x${hash:10:8}u" '
       def snake: gsub("(?<a>[a-z0-9])(?<b>[A-Z])"; "\(.a)_\(.b)") | ascii_downcase;
       def block(lines): if (lines | length) == 0 then empty else "enum {", (lines | .[]), "};", "" end;
       .components as $components
       | "#ifndef \($guard)", "#define \($guard)", "",
-        block(["    \($prefix)_catalog_hash = \($hash)"]),
+        "#define \($prefix)_catalog_hash \($low)", "",
         block([$components[] | "    \($prefix)_\(.name | snake) = \(.kind),"] + ["    \($prefix)_kind_count = \($components | length)"]),
         block([$components[] | (.name | snake) as $type | .properties[] | "    \($prefix)_\($type)_\(.name | snake) = \(.slot),"]),
         block([$components[] | (.name | snake) as $type | .properties[] | (.name | snake) as $property
