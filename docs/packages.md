@@ -129,7 +129,7 @@ stays the 0.1 exit number; packages are budgeted apart.
   71,786 B gz against 66,173 for `c_wasm`: with an imported memory wasm-ld writes `.bss` as zero bytes (1.1 MB raw). Dropping that
   segment after the link, with a start function that zero-fills the bss, would remove the difference.
 - The protocol's generated tables for the package catalogs (#39) send each catalog's SHA-256 hash in its `catalog` record, the
-  same hash `catalog.sh` derives, so the core binds nav, overlay, table, form and display to their packages over the real path.
+  same hash `catalog.sh` derives, so the core binds each package catalog to its package over the real path.
 
 ## Package scenarios
 

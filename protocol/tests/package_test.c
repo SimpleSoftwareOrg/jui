@@ -77,7 +77,7 @@ static const char table_surface[] =
                    "\"action\":{\"functionCall\":{\"@call\":\"exportCsv\",\"args\":{\"grid\":\"grid\",\"fileName\":\"sales\"}}}}" END;
 
 static void package_catalogs_are_known(ctest_t *test) {
-    CHECK_EQ_U64(test, protocol_catalog_known_count, 6);
+    CHECK_EQ_U64(test, protocol_catalog_known_count, 7);
     CHECK(test, protocol_catalog_known[0] == &protocol_catalog_basic);
     CHECK(test, protocol_catalog_find(BASIC) == &protocol_catalog_basic);
     CHECK(test, protocol_catalog_find(NAV) == &protocol_catalog_nav);
@@ -85,6 +85,7 @@ static void package_catalogs_are_known(ctest_t *test) {
     CHECK(test, protocol_catalog_find(TABLE) == &protocol_catalog_table);
     CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.form.v1") == &protocol_catalog_form);
     CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.display.v1") == &protocol_catalog_display);
+    CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.pos.v1") == &protocol_catalog_pos);
     CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.other.v1") == NULL);
     CHECK_EQ_U64(test, protocol_catalog_nav.type_count, 7);
     CHECK_EQ_U64(test, protocol_catalog_nav.function_count, 2);
@@ -96,6 +97,8 @@ static void package_catalogs_are_known(ctest_t *test) {
     CHECK_EQ_U64(test, protocol_catalog_form.function_count, 0);
     CHECK_EQ_U64(test, protocol_catalog_display.type_count, 5);
     CHECK_EQ_U64(test, protocol_catalog_display.function_count, 0);
+    CHECK_EQ_U64(test, protocol_catalog_pos.type_count, 4);
+    CHECK_EQ_U64(test, protocol_catalog_pos.function_count, 0);
 }
 
 static void package_hashes_are_their_schema_hashes(ctest_t *test) {
@@ -104,6 +107,7 @@ static void package_hashes_are_their_schema_hashes(ctest_t *test) {
     CHECK_EQ_U64(test, protocol_catalog_table.hash, 0x06f812174c9923e0u);
     CHECK_EQ_U64(test, protocol_catalog_form.hash, 0x231140194bea407du);
     CHECK_EQ_U64(test, protocol_catalog_display.hash, 0x2237c9d463b4dd8eu);
+    CHECK_EQ_U64(test, protocol_catalog_pos.hash, 0xb9090ec9fd0e55aau);
 }
 
 static void package_catalogs_are_not_defaults(ctest_t *test) {

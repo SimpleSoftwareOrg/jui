@@ -132,7 +132,7 @@ transport.close();
 | `retryFirst`, `retryCap`, `openTimeout` | milliseconds: 250, 8000, 5000, as natively |
 
 `proto_start()` opens the protocol with every catalog it has a table for (`protocol_catalog_known`, [records.md](records.md#catalog-tables)):
-Basic and the JUI packages nav, overlay, table, form and display, relaxed mode. The page advertises the release's `supportedCatalogIds`
+Basic and every JUI package under `catalogs/`, relaxed mode. The page advertises the release's `supportedCatalogIds`
 ([web-driver.md](web-driver.md)), which are Basic and the packages of `catalogs/`, so the protocol type-checks every surface the page can
 render and refuses (`CATALOG_NOT_FOUND`) only catalogs it has no table for; a package surface without its package loaded is accepted and
 the core draws placeholders. `tools/catalog/tests/gen_test.sh` fails when a catalog under `catalogs/` has no table.

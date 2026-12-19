@@ -52,7 +52,7 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/json:json", "//records:records"],
+      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/json:json", "//records:records"],
       "ships_dir": "platform/web/protocol",
       "ships_minified": true,
       "budgets": {
@@ -202,6 +202,14 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:display",
       "ram_from": ["//protocol/catalogs:display"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
+    "catalog_pos_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:pos",
+      "ram_from": ["//protocol/catalogs:pos"],
       "budgets": {
         "owned_ram_bytes": 2048
       }

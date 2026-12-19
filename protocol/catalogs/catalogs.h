@@ -93,6 +93,7 @@ extern const ProtocolCatalog protocol_catalog_overlay;
 extern const ProtocolCatalog protocol_catalog_table;
 extern const ProtocolCatalog protocol_catalog_form;
 extern const ProtocolCatalog protocol_catalog_display;
+extern const ProtocolCatalog protocol_catalog_pos;
 extern const ProtocolCatalog *const protocol_catalog_defaults[];
 extern const uint32_t protocol_catalog_default_count;
 
