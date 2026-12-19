@@ -247,6 +247,12 @@ static void fill_template_depth(uint32_t value) {
     input_put("\"}}}]}}\n");
 }
 
+static void fill_window_length(uint32_t value) {
+    input_put("{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"s\",\"path\":\"/l\",\"value\":[],\"juiWindow\":{\"length\":");
+    input_number(value + 1);
+    input_put("}}}\n");
+}
+
 typedef void (*CapFill)(uint32_t value);
 
 typedef struct {
@@ -281,6 +287,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_list_index, fill_list_index, "/path", true},
     {protocol_limit_flat_path_bytes, fill_flat_path_bytes, "/path", true},
     {protocol_limit_template_depth, fill_template_depth, "/components/0/t/args/value", true},
+    {protocol_limit_window_length, fill_window_length, "/juiWindow/length", true},
 };
 
 static char needle[2048];
@@ -403,7 +410,7 @@ static void capabilities_list_catalogs_and_limits(ctest_t *test) {
         input_number(protocol_limits[i].value);
         needle_put(input_text());
     }
-    needle_put("}}\n");
+    needle_put("},\"org_simplesoftware_jui_window\":{}}\n");
     CHECK_EQ_MEM(test, line, length, needle, needle_used);
     CHECK_EQ_STR(test, protocol_limits_key, "org_simplesoftware_jui_limits");
     CHECK_EQ_U64(test, protocol_capabilities(&config, line, length - 1), 0);

@@ -19,12 +19,18 @@ static void write_limits(ProtocolWriter *writer) {
         writer_member(writer, protocol_limits[i].name, i == 0);
         writer_unsigned(writer, protocol_limits[i].value, 1);
     }
-    writer_text(writer, "}}\n");
+    writer_text(writer, "}");
+}
+
+static void write_extensions(ProtocolWriter *writer) {
+    writer_member(writer, extension_window_key, false);
+    writer_text(writer, "{}}\n");
 }
 
 uint32_t protocol_capabilities(const ProtocolConfig *config, uint8_t *out, uint32_t capacity) {
     ProtocolWriter writer = {out, capacity, 0, false};
     write_catalogs(&writer, config);
     write_limits(&writer);
+    write_extensions(&writer);
     return writer.failed ? 0 : writer.used;
 }

@@ -30,6 +30,7 @@ enum {
     protocol_limb_cap = 96,
     protocol_depth_cap = 50,
     protocol_template_depth_cap = 16,
+    protocol_window_length_cap = 16777216,
     protocol_walk_cap = protocol_depth_cap + 2
 };
 
@@ -62,6 +63,7 @@ enum {
     protocol_limit_list_index,
     protocol_limit_flat_path_bytes,
     protocol_limit_template_depth,
+    protocol_limit_window_length,
     protocol_limit_count
 };
 
@@ -156,6 +158,8 @@ typedef struct {
     uint16_t child_count[protocol_node_cap + 1];
     uint32_t key_block[protocol_node_cap + 1];
     uint32_t value_block[protocol_node_cap + 1];
+    uint32_t window_base[protocol_node_cap + 1];
+    uint32_t window_length[protocol_node_cap + 1];
     uint32_t free_head;
     uint32_t high_water;
     uint32_t live;
@@ -224,6 +228,8 @@ typedef struct {
     uint32_t data_root;
     uint32_t key_path_length;
     uint32_t data_path_length;
+    uint32_t window_offset;
+    uint32_t window_length;
     bool active;
     bool failed;
     bool has_version;
@@ -231,6 +237,7 @@ typedef struct {
     bool has_value;
     bool send_data_model;
     bool flat_failed;
+    bool has_window;
     ProtocolName surface_id;
     ProtocolName key;
     ProtocolComponent component;

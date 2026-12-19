@@ -18,7 +18,7 @@ typedef struct {
 static uint32_t plan_step(Protocol *protocol, Plan *plan, uint32_t segment) {
     uint32_t index = 0;
     if (plan->kind == node_array) {
-        uint32_t code = array_index(protocol, segment, &index);
+        uint32_t code = array_index(protocol, plan->parent, segment, &index);
         plan->nodes += code == 0 ? padding_for(protocol, plan->parent, index) : 0;
         return code;
     }
@@ -70,7 +70,7 @@ static void attach_member(Protocol *protocol, uint32_t object, uint32_t segment,
 
 static void attach_element(Protocol *protocol, uint32_t array, uint32_t segment, uint32_t node) {
     uint32_t index = 0;
-    if (segment_index(protocol, segment, &index) != index_valid) {
+    if (segment_position(protocol, array, segment, &index) != index_valid) {
         return;
     }
     uint32_t existing = node_child_at(protocol, array, index);
@@ -163,12 +163,13 @@ static void drop_null_value(Protocol *protocol) {
 uint32_t commit_data(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     uint32_t root = protocol->surfaces.data_root[message->surface];
-    if (!message->has_value) {
-        return value_fail(protocol);
+    uint32_t code = message->has_value ? window_apply(protocol) : value_fail(protocol);
+    if (code != 0) {
+        return code;
     }
     drop_null_value(protocol);
     ProtocolText source = {message->data_path, message->data_path_length};
-    uint32_t code = path_parse(protocol, &source);
+    code = path_parse(protocol, &source);
     uint32_t cursor = root;
     uint32_t segment = 0;
     code = code == 0 ? walk_existing(protocol, &cursor, &segment) : code;

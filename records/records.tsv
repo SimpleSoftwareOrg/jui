@@ -1,6 +1,7 @@
 # The JUI record format: the one table both binaries are built from (docs/records.md).
 # tools/records/gen.sh turns it into records/records.h and records/src/layouts.c; never edit those two by hand.
-# Rows are tab-separated. Change the format only additively: new kinds, enum values and caps at the end of their group.
+# Rows are tab-separated. Change the format only additively: new kinds, enum values and caps at the end of their group; while format is 0
+# a field may also go at the end of a kind (docs/records.md, "Changing the format").
 #
 # format VERSION
 # cap NAME VALUE                         a bound every receiver checks; index:NAME fields must be below it
@@ -169,6 +170,7 @@ field	action	u32	input
 field	action	u32	flags
 field	action	u64	time
 field	action	span	payload
+field	action	u64	digest
 
 kind	error	12	any
 field	error	u32	code

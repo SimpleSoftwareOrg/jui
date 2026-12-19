@@ -201,6 +201,10 @@ static void put_data(Line *line, const RecordsHeader *header) {
         put_slot(line, write->surface);
         put_span(line, write->path);
         put_value(line, write->value, write->number, write->text);
+        if (write->value == records_value_array && write->number != 0) {
+            put(line, " ");
+            put_number(line, write->number);
+        }
         return;
     }
     const RecordsDataDelete *remove = view;

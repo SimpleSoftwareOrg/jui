@@ -84,6 +84,9 @@ static bool write_node(Protocol *protocol, uint32_t node, uint32_t path_length) 
                                      records_value_number, records_value_string, records_value_object, records_value_array};
     uint32_t kind = protocol->data.kind[node];
     FlatValue value = {kinds[kind], kind == node_true ? 1.0 : 0.0, {NULL, 0}};
+    if (kind == node_array) {
+        value.number = protocol->data.window_length[node];
+    }
     if (kind == node_number) {
         ProtocolText text = node_value(protocol, node);
         value.number = number_parse(&text);
@@ -98,7 +101,7 @@ static uint32_t segment_of(Protocol *protocol, const ProtocolWalk *walk, uint32_
     uint32_t parent = protocol->data.parent[node];
     uint32_t base = walk->lengths[walk->depth - 1];
     if (protocol->data.kind[parent] == node_array) {
-        return flat_index(protocol, base, walk->positions[walk->depth]);
+        return flat_index(protocol, base, protocol->data.window_base[parent] + walk->positions[walk->depth]);
     }
     ProtocolText key = node_key(protocol, node);
     return flat_escaped(protocol, base, &key);
@@ -196,8 +199,9 @@ static bool flat_containers(Protocol *protocol, uint32_t first, uint32_t *length
 static bool flat_write(Protocol *protocol, uint32_t cursor, uint32_t segment, uint32_t value) {
     uint32_t length = flat_prefix(protocol, segment);
     uint32_t index = 0;
-    bool array = protocol->data.kind[cursor] == node_array && segment_index(protocol, segment, &index) == index_valid;
-    if (array && !write_pads(protocol, length, protocol->data.child_count[cursor], index)) {
+    uint32_t base = protocol->data.window_base[cursor];
+    bool array = protocol->data.kind[cursor] == node_array && segment_position(protocol, cursor, segment, &index) == index_valid;
+    if (array && !write_pads(protocol, length, base + protocol->data.child_count[cursor], base + index)) {
         return false;
     }
     if (!flat_containers(protocol, segment, &length)) {

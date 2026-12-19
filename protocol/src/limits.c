@@ -8,6 +8,8 @@ static const char identifier_message[] = "Identifier exceeds the atom caps";
 static const char value_message[] = "Property value exceeds the program caps";
 
 const char protocol_limits_key[] = "org_simplesoftware_jui_limits";
+const char extension_window_key[] = "org_simplesoftware_jui_window";
+const char extension_digest_key[] = "org_simplesoftware_jui_digest";
 
 const ProtocolLimit protocol_limits[protocol_limit_count] = {
     [protocol_limit_message_depth] = {"messageDepth", protocol_depth_cap, records_code_recursion_limit_exceeded, depth_message},
@@ -36,4 +38,6 @@ const ProtocolLimit protocol_limits[protocol_limit_count] = {
     [protocol_limit_flat_path_bytes] = {"flatPathBytes", protocol_flat_path_cap, records_code_data_error, "Data path exceeds the flat path cap"},
     [protocol_limit_template_depth] = {"templateDepth", protocol_template_depth_cap, records_code_expression_error,
                                        "formatString nesting exceeds the depth cap"},
+    [protocol_limit_window_length] = {"windowLength", protocol_window_length_cap, records_code_validation_failed,
+                                      "juiWindow length exceeds the window cap"},
 };

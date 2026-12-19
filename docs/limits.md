@@ -127,6 +127,7 @@ so a cap added to the table without a test fails the suite. The same table is ad
 | `listIndex` | 4,095 | `protocol_list_index_cap` | `DATA_ERROR` | List index exceeds the list index cap | a list index on write |
 | `flatPathBytes` | 4,096 bytes | `protocol_flat_path_cap` | `DATA_ERROR` | Data path exceeds the flat path cap | the flattened path of one data-model value, as the records carry it |
 | `templateDepth` | 16 levels | `protocol_template_depth_cap` | `EXPRESSION_ERROR` | formatString nesting exceeds the depth cap | nested `${...}` and calls in one `formatString` template, compiled by the protocol |
+| `windowLength` | 16,777,216 items | `protocol_window_length_cap` | `VALIDATION_FAILED` | juiWindow length exceeds the window cap | the declared length of a `juiWindow` array ([records.md](records.md#jui-extensions)); the render core's `jui_data_length_cap` |
 
 How the caps meet:
 
@@ -136,6 +137,7 @@ How the caps meet:
   commit), so one surface can replace at most about half of the node cap in one message.
 - **List index.** The reference implementations cap a list index at 10,000; ours is bounded by the node cap because a sparse
   write pads with nulls. `data_model/test_data_model_rejects_excessive_list_index` stays in the conformance baseline for this.
+  An array with a declared length (`juiWindow`) takes indexes up to its length − 1 instead, from its window's offset on.
 - **Messages.** There is no cap on the size of a message as text: the tokenizer streams, its memory is the depth and the
   longest string. The records a message turns into are bounded by `messageRecordBytes`.
 
@@ -159,22 +161,25 @@ object of `specification/v1_0/json/renderer_capabilities.json`, with the catalog
 
 ```json
 {"1.0":{"supportedCatalogIds":["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]},
- "org_simplesoftware_jui_limits":{"messageDepth":50,"stringBytes":8192,"numberBytes":64, ...}}
+ "org_simplesoftware_jui_limits":{"messageDepth":50,"stringBytes":8192,"numberBytes":64, ...},
+ "org_simplesoftware_jui_window":{}}
 ```
 
 The caps go under the key `org_simplesoftware_jui_limits` (`protocol_limits_key`). A2UI v1.0 asks third-party extensions to
 use a UAX #31 identifier prefixed with the owner's reversed domain, joined with underscores, and reserves `a2ui_`. The `"1.0"`
 object is closed (`additionalProperties: false`), and the capabilities object has no `metadata.extensions` container, so the
 key is a sibling of `"1.0"` at the root, which the schema leaves open. An agent that does not know the key ignores it. Each
-member is a capability name of the table above with its value as a JSON number.
+member is a capability name of the table above with its value as a JSON number. The other JUI extensions follow the same rule
+([records.md](records.md#jui-extensions)): `org_simplesoftware_jui_window` (`{}`, no parameters) says the protocol takes `juiWindow`.
 
 ## RAM
 
-`sizeof(Protocol)` is 656,520 bytes on x86-64 and 656,464 bytes on wasm32. The protocol's wasm module (`protocol_wasm32` in
-`budgets.json`) owns 749,860 bytes of static data: the `Protocol` struct, the glue's inbox and outbox buffers and the 2,875
-bytes of basic catalog tables. That is 292 KiB under the 1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB
-stack, 228 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
-(172 KiB), the component slots with their id arena (156 KiB) and the record outbox (128 KiB).
+`sizeof(Protocol)` is 689,304 bytes on x86-64 and 689,248 bytes on wasm32. The protocol's wasm module (`protocol_wasm32` in
+`budgets.json`) owns 783,190 bytes of static data: the `Protocol` struct, the glue's inbox and outbox buffers and the 2,875
+bytes of basic catalog tables. That is 259 KiB under the 1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB
+stack, 195 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
+(204 KiB, 32 KiB of it the window offset and declared length of every node), the component slots with their id arena
+(156 KiB) and the record outbox (128 KiB).
 
 ## Not enforced yet
 

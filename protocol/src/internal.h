@@ -15,7 +15,8 @@ enum {
     context_data = 6,
     context_metadata = 7,
     context_extensions = 8,
-    context_skip = 9
+    context_skip = 9,
+    context_window = 10
 };
 
 enum {
@@ -35,7 +36,10 @@ enum {
     slot_component_type = 13,
     slot_component_catalog = 14,
     slot_property = 15,
-    slot_skip = 16
+    slot_skip = 16,
+    slot_window = 17,
+    slot_offset = 18,
+    slot_length = 19
 };
 
 enum {
@@ -94,7 +98,7 @@ enum {
     shape_children = 7
 };
 
-enum { index_valid = 0, index_invalid = 1, index_too_large = 2 };
+enum { index_valid = 0, index_invalid = 1, index_too_large = 2, index_outside = 3 };
 
 enum { number_bias = 1024 };
 
@@ -170,6 +174,7 @@ void writer_string(ProtocolWriter *writer, const uint8_t *text, uint32_t length)
 void writer_member(ProtocolWriter *writer, const char *name, bool first);
 void writer_number(ProtocolWriter *writer, double value, uint32_t *limbs);
 void writer_timestamp(ProtocolWriter *writer, uint64_t milliseconds);
+void writer_hex(ProtocolWriter *writer, uint64_t value);
 
 double number_parse(const ProtocolText *text);
 
@@ -234,9 +239,11 @@ uint32_t data_error(Protocol *protocol, const char *detail);
 uint32_t path_parse(Protocol *protocol, const ProtocolText *source);
 ProtocolText path_segment(const Protocol *protocol, uint32_t segment);
 bool segment_numeric(const Protocol *protocol, uint32_t segment);
+uint32_t text_index(const ProtocolText *text, uint32_t *value);
 uint32_t segment_index(const Protocol *protocol, uint32_t segment, uint32_t *value);
+uint32_t segment_position(const Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *position);
 uint32_t lookup_child(const Protocol *protocol, uint32_t node, uint32_t segment);
-uint32_t array_index(Protocol *protocol, uint32_t segment, uint32_t *index);
+uint32_t array_index(Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *index);
 uint32_t step_existing(Protocol *protocol, uint32_t cursor, uint32_t segment, uint32_t *child);
 uint32_t walk_existing(Protocol *protocol, uint32_t *cursor, uint32_t *segment);
 uint32_t container_kind_for(const Protocol *protocol, uint32_t segment);
@@ -246,6 +253,9 @@ uint32_t flat_escaped(Protocol *protocol, uint32_t place, const ProtocolText *se
 uint32_t flat_index(Protocol *protocol, uint32_t place, uint32_t index);
 bool flat_tree(Protocol *protocol, uint32_t root, uint32_t path_length);
 bool flat_update(Protocol *protocol, uint32_t root, uint32_t value);
+
+extern const char extension_window_key[];
+extern const char extension_digest_key[];
 
 uint32_t text_size(const char *text);
 bool text_is(const ProtocolText *text, const char *expected);
@@ -314,6 +324,10 @@ uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t 
 uint32_t data_begin(Protocol *protocol, const JsonEvent *event);
 uint32_t data_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 uint32_t data_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+uint32_t window_begin(Protocol *protocol, const JsonEvent *event);
+uint32_t window_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+uint32_t window_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+uint32_t window_apply(Protocol *protocol);
 
 uint32_t version_find(const ProtocolText *text);
 const char *protocol_version_name(const Protocol *protocol);

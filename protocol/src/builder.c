@@ -13,12 +13,13 @@ enum {
     field_metadata = 64,
     field_path = 128,
     field_value = 256,
+    field_window = 512,
     kind_create = 2,
     kind_components = 4,
     kind_data = 8,
     kind_delete = 16,
     kind_surface = kind_create | kind_components | kind_data | kind_delete,
-    payload_slot_count = 8
+    payload_slot_count = 9
 };
 
 typedef struct {
@@ -37,6 +38,7 @@ static const NamedSlot payload_slots[payload_slot_count] = {
     {"metadata", slot_metadata, field_metadata, kind_create},
     {"path", slot_path, field_path, kind_data},
     {"value", slot_value, field_value, kind_data},
+    {"juiWindow", slot_window, field_window, kind_data},
 };
 
 static const char *const kind_names[message_kind_count] = {

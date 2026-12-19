@@ -234,6 +234,7 @@ typedef struct {
     uint32_t flags;
     uint64_t time;
     RecordsSpan payload;
+    uint64_t digest;
 } RecordsAction;
 
 typedef struct {

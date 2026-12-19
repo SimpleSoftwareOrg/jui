@@ -10,6 +10,7 @@ enum {
     nibble_mask = 0x0F,
     decimal_base = 10,
     digits_room = 24,
+    hex_room = 16,
     utf8_room = 4,
     utf8_low_bits = 0x3F,
     continuation_mask = 0xC0,
@@ -53,6 +54,14 @@ void writer_unsigned(ProtocolWriter *writer, uint64_t value, uint32_t width) {
         count++;
     } while ((rest > 0 || count < width) && count < digits_room);
     writer_raw(writer, digits + digits_room - count, count);
+}
+
+void writer_hex(ProtocolWriter *writer, uint64_t value) {
+    uint8_t digits[hex_room];
+    for (uint32_t i = 0; i < hex_room; i++) {
+        digits[i] = hex_digits[(value >> ((hex_room - 1 - i) * nibble_bits)) & nibble_mask];
+    }
+    writer_raw(writer, digits, hex_room);
 }
 
 static uint8_t short_escape(uint8_t byte) {

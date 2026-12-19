@@ -108,6 +108,7 @@ static void action_records(RecordsWriter *writer) {
     if (action != NULL) {
         action->component = 7;
         action->time = 1766000000000ull;
+        action->digest = 0x0123456789abcdefull;
         action->payload = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, true));
     }
     records_writer_finish(writer);
