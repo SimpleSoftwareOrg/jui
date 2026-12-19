@@ -69,6 +69,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     jui_eval_route_forget(record->surface);
     jui_frame_history_forget(engine, record->surface);
     engine->item_states.count = 0;
+    engine->local_texts.count = 0;
     engine->surface = engine->surface == record->surface ? any_surface(&engine->tables) : engine->surface;
     return jui_apply_ok;
 }

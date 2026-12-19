@@ -177,6 +177,12 @@ static void put_text(const char *text) {
     }
 }
 
+static bool text_at(const char *where, const char *text) {
+    JuiBytes path = {(const uint8_t *)where, (uint32_t)strlen(where)};
+    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), path);
+    return found != jui_data_none && kit_text_is(jui_data_text(&engine.data, found), text) != 0;
+}
+
 static bool level_is(const char *text) {
     JuiBytes path = {(const uint8_t *)"/level", 6};
     uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), path);
@@ -219,9 +225,48 @@ static void packages_build_text_to_draw_and_write(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_scratch_put(UINT8_MAX + 1), 0);
 }
 
+static void packages_write_a_row_field(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    uint32_t text = kit_node_of(&engine, slot_hidden);
+    kit_text(&engine, slot_hidden, "text", "label");
+    jui_frame_enter(&engine);
+    sdk_row_key(text, jui_basic_text_text);
+    put_text("Green");
+    sdk_write_text(node, sdk_row_field(node, jui_basic_slider_label, 1), sdk_ref_scratch);
+    CHECK(test, text_at("/options/1/label", "Green"));
+    CHECK(test, text_at("/options/0/label", "Red"));
+}
+
+static void local_texts_belong_to_their_node(ctest_t *test) {
+    slider_screen();
+    uint32_t slider = kit_node_of(&engine, slot_slider);
+    uint32_t hidden = kit_node_of(&engine, slot_hidden);
+    uint32_t root = kit_node_of(&engine, slot_root);
+    put_text("abc");
+    sdk_write_text(slider, sdk_ref_local, sdk_ref_scratch);
+    put_text("de");
+    sdk_write_text(hidden, sdk_ref_local, sdk_ref_scratch);
+    CHECK_EQ_U64(test, sdk_text_length(slider, sdk_ref_local), 3);
+    CHECK_EQ_U64(test, sdk_text_byte(hidden, sdk_ref_local, 1), 'e');
+    uint32_t refused = engine.frame.refused;
+    sdk_write_text(root, sdk_ref_local, sdk_ref_scratch);
+    CHECK_EQ_U64(test, engine.frame.refused, refused + 1);
+    sdk_scratch_clear();
+    sdk_write_text(slider, sdk_ref_local, sdk_ref_scratch);
+    CHECK_EQ_U64(test, sdk_text_length(slider, sdk_ref_local), 0);
+    put_text("xy");
+    sdk_write_text(root, sdk_ref_local, sdk_ref_scratch);
+    CHECK_EQ_U64(test, sdk_text_length(root, sdk_ref_local), 2);
+    CHECK_EQ_U64(test, engine.frame.refused, refused + 1);
+    CHECK_EQ_U64(test, sdk_text_length(hidden, sdk_ref_local), 2);
+}
+
 CTEST_SUITE("sdk",
            { "packages_read_bytes_and_row_fields", packages_read_bytes_and_row_fields },
            { "packages_build_text_to_draw_and_write", packages_build_text_to_draw_and_write },
+           { "packages_write_a_row_field", packages_write_a_row_field },
+           { "local_texts_belong_to_their_node", local_texts_belong_to_their_node },
            { "hover_follows_the_pointer", hover_follows_the_pointer },
            { "checks_report_the_first_failure", checks_report_the_first_failure },
            { "options_read_as_text", options_read_as_text },

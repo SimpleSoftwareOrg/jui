@@ -438,6 +438,7 @@ typedef struct {
     JuiHistory history;
     uint32_t primary_modifier;
     JuiItemStates item_states;
+    JuiLocalTexts local_texts;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);

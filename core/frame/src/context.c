@@ -82,6 +82,9 @@ JuiValue context_eval(uint32_t node, uint32_t slot) {
     if (base == sdk_ref_row || base == sdk_ref_scratch) {
         return context_package_text(slot);
     }
+    if (base == sdk_ref_local) {
+        return context_local_text(node);
+    }
     return (slot >> sdk_option_field_shift & sdk_option_field_mask) != 0 ? option_eval(node, slot) : context_slot_value(node, slot);
 }
 
