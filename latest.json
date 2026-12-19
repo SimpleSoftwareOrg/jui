@@ -1,5 +1,5 @@
 {
-  "commit": "3a7f509ef0415e7c1023b65468671e7e0dda0047",
+  "commit": "ddeae48555d0c7c11994145f957c86f5122fb613",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -38,10 +38,14 @@
       "roboto_regular_latin_cyrillic_br_bytes": 33686
     },
     "jui_linux": {
-      "artefact": "platform/linux/build.sh jui-linux",
-      "owned_ram_bytes": 2067995,
-      "cpu_fallback_owned_ram_bytes": 3116571,
-      "file_bytes": 488136
+      "artefact": "platform/linux/build.sh jui-linux, render side",
+      "owned_ram_bytes": 942499,
+      "cpu_fallback_owned_ram_bytes": 1991075,
+      "file_bytes": 488208
+    },
+    "jui_linux_protocol": {
+      "artefact": "platform/linux/build.sh jui-linux, protocol side",
+      "owned_ram_bytes": 782976
     },
     "package_chart": {
       "platform": "toolchains//:wasm32_release",
