@@ -1,14 +1,14 @@
 {
-  "commit": "ed7064ad91ff3b71e62461158123f60471c60dfc",
+  "commit": "b85f6c20a52b5b6a611e41dda7dafdd56c6f24de",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
       "owned_ram_bytes": 684356,
-      "file_bytes": 467040,
-      "stripped_bytes": 385976,
-      "gz_bytes": 193569,
-      "br_bytes": 163577,
+      "file_bytes": 467248,
+      "stripped_bytes": 386152,
+      "gz_bytes": 193777,
+      "br_bytes": 163398,
       "apk_bytes": 508181,
       "cpu_fallback_owned_ram_bytes": 1007940
     },
@@ -24,11 +24,83 @@
     "catalog_basic_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:catalogs",
-      "owned_ram_bytes": 3008,
-      "file_bytes": 4800,
-      "stripped_bytes": 4800,
-      "gz_bytes": 2276,
-      "br_bytes": 1878
+      "owned_ram_bytes": 3043,
+      "file_bytes": 4836,
+      "stripped_bytes": 4836,
+      "gz_bytes": 2351,
+      "br_bytes": 1912
+    },
+    "catalog_chart_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:chart",
+      "owned_ram_bytes": 907,
+      "file_bytes": 1980,
+      "stripped_bytes": 1980,
+      "gz_bytes": 1014,
+      "br_bytes": 900
+    },
+    "catalog_display_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:display",
+      "owned_ram_bytes": 1267,
+      "file_bytes": 2366,
+      "stripped_bytes": 2366,
+      "gz_bytes": 1330,
+      "br_bytes": 1110
+    },
+    "catalog_edit_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:edit",
+      "owned_ram_bytes": 216,
+      "file_bytes": 1358,
+      "stripped_bytes": 1358,
+      "gz_bytes": 712,
+      "br_bytes": 610
+    },
+    "catalog_form_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:form",
+      "owned_ram_bytes": 1021,
+      "file_bytes": 2080,
+      "stripped_bytes": 2080,
+      "gz_bytes": 1096,
+      "br_bytes": 940
+    },
+    "catalog_nav_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:nav",
+      "owned_ram_bytes": 1420,
+      "file_bytes": 2556,
+      "stripped_bytes": 2556,
+      "gz_bytes": 1418,
+      "br_bytes": 1176
+    },
+    "catalog_overlay_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:overlay",
+      "owned_ram_bytes": 1452,
+      "file_bytes": 2552,
+      "stripped_bytes": 2552,
+      "gz_bytes": 1382,
+      "br_bytes": 1146
+    },
+    "catalog_pos_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:pos",
+      "owned_ram_bytes": 1114,
+      "file_bytes": 2158,
+      "stripped_bytes": 2158,
+      "gz_bytes": 1228,
+      "br_bytes": 1032
+    },
+    "catalog_table_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:table",
+      "owned_ram_bytes": 1018,
+      "file_bytes": 2180,
+      "stripped_bytes": 2180,
+      "gz_bytes": 1164,
+      "br_bytes": 990
     },
     "fonts": {
       "icons_br_bytes": 3959,
@@ -41,7 +113,7 @@
       "artefact": "platform/linux/build.sh jui-linux, render side",
       "owned_ram_bytes": 945739,
       "cpu_fallback_owned_ram_bytes": 1994315,
-      "file_bytes": 510976
+      "file_bytes": 511040
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
@@ -138,15 +210,15 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "owned_ram_bytes": 783356,
-      "file_bytes": 97300,
-      "stripped_bytes": 92990,
-      "gz_bytes": 35831,
-      "br_bytes": 31042,
+      "owned_ram_bytes": 791846,
+      "file_bytes": 106053,
+      "stripped_bytes": 101754,
+      "gz_bytes": 39037,
+      "br_bytes": 33884,
       "linear_memory_bytes": 1048576,
       "js_bytes": 4779,
       "js_gz_bytes": 2207,
-      "total_gz_bytes": 38038
+      "total_gz_bytes": 41244
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
