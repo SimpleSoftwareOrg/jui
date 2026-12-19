@@ -9,7 +9,7 @@ static const SdkComponent table_components[table_kind_count] = {
     [table_statistic] = {0, table_figure_measure, table_figure_paint, 0},
 };
 
-static const SdkPackage table_descriptor = {
+const SdkPackage table_descriptor = {
     .abi_hash = sdk_abi_hash, .catalog_hash = table_catalog_hash, .component_count = table_kind_count, .components = table_components};
 
 const SdkPackage *table_package(void) {

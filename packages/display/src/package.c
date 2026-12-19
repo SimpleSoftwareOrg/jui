@@ -8,7 +8,7 @@ static const SdkComponent display_components[display_kind_count] = {
     [display_qrcode] = {0, display_qr_measure, display_qr_paint, 0},
 };
 
-static const SdkPackage display_descriptor = {
+const SdkPackage display_descriptor = {
     .abi_hash = sdk_abi_hash, .catalog_hash = display_catalog_hash, .component_count = display_kind_count, .components = display_components};
 
 const SdkPackage *display_package(void) {

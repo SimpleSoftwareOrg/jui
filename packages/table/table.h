@@ -53,6 +53,7 @@ typedef struct {
     bool adds;
 } TableSortEdit;
 
+extern const SdkPackage table_descriptor;
 const SdkPackage *table_package(void);
 uint32_t table_format_fixed(int64_t value, uint32_t precision, uint8_t *out, uint32_t capacity);
 uint32_t table_csv_field(const uint8_t *text, uint32_t length, uint8_t *out, uint32_t capacity);

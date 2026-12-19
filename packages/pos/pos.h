@@ -15,6 +15,7 @@ enum {
     pos_key_none = 13
 };
 
+extern const SdkPackage pos_descriptor;
 const SdkPackage *pos_package(void);
 uint32_t pos_keypad_apply(uint32_t value, uint32_t key, uint32_t max);
 uint32_t pos_keypad_digit(uint32_t value, uint32_t digit, uint32_t max);

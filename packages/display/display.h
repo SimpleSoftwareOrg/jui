@@ -27,6 +27,7 @@ typedef struct {
     uint8_t dark[display_qr_side_cap][display_qr_row_bytes];
 } DisplayQr;
 
+extern const SdkPackage display_descriptor;
 const SdkPackage *display_package(void);
 bool display_qr_encode(const uint8_t *text, uint32_t length, uint32_t options, DisplayQr *code);
 bool display_qr_module(const DisplayQr *code, uint32_t column, uint32_t row);

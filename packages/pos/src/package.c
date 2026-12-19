@@ -7,7 +7,7 @@ static const SdkComponent pos_components[pos_kind_count] = {
     [pos_cart_line] = {0, pos_line_measure, pos_line_paint, pos_line_event},
 };
 
-static const SdkPackage pos_descriptor = {
+const SdkPackage pos_descriptor = {
     .abi_hash = sdk_abi_hash, .catalog_hash = pos_catalog_hash, .component_count = pos_kind_count, .components = pos_components};
 
 const SdkPackage *pos_package(void) {

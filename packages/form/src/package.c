@@ -11,7 +11,7 @@ static const SdkComponent form_components[form_kind_count] = {
     [form_form_item] = {0, form_item_measure, form_item_paint, 0},
 };
 
-static const SdkPackage form_descriptor = {
+const SdkPackage form_descriptor = {
     .abi_hash = sdk_abi_hash, .catalog_hash = form_catalog_hash, .component_count = form_kind_count, .components = form_components};
 
 const SdkPackage *form_package(void) {
