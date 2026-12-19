@@ -88,6 +88,7 @@ each frame against `tools/scenario/invariants` (a small library other harnesses 
 | `focus_visible_after_move` | after a focus-moving input (Tab, Shift+Tab, arrows, Home, End, PageUp, PageDown, an a11y `focus` action) that changed the focus, the focused node is not hidden and meets the viewport and every enclosing scroll container. Not checked after wheel or drag scrolls, which may leave focus off screen |
 | `hover_exclusive` | per component, at most one template item draws the hover variant; in a touch run (`"device": "phone"` or `"pointer": "touch"`) nothing draws hover |
 | `accessible_name` | every visible `button`, `checkbox`, `textbox`, `link`, `tab`, `menuitem`, `radio`, `switch`, `slider` and `image` has a name: its own text, a description (`@accessibility`), or for the name-from-content roles of the web mirror (`button`, `tab`, `menuitem`, `link`) the text of a descendant a11y node |
+| `target_size` | every target (`frame.targets[]`: the hit area, not the visual box) that is wholly on screen (not hidden, inside the viewport and every enclosing scroll container, above an open modal's floor) is at least 24 CSS px on its short side, or its 24 px circle (radius 12 around its centre) meets no other target and no other small target's circle (WCAG 2.2 SC 2.5.8, spacing exception; a target inside another does not count). In a phone run (`"device": "phone"`) the bound is 44 CSS px, with no exception. Targets partly scrolled out are skipped |
 
 The runner writes each first occurrence of a (rule, component, item) to `invariants.txt` beside the checks, with the frame, the input
 record before it and a rule detail, and the CPU raster of that frame as `invariant-<frame>.png` (at most 16 per run). A failure names
@@ -103,7 +104,10 @@ rule in that scenario, `"known": ["accessible_name:amount#294"]` only for one co
 fails, and a listed one that occurs in none of the scenario's theme entries fails with `fixed: remove accessible_name#292 from known`, so
 the list cannot go stale. `tools/scenario/tests/self_test.sh` runs the cases in `tools/scenario/tests/invariants`;
 `//tools/scenario/invariants:invariants_test` covers the rules no component can break on purpose (two radios checked, a selected item
-without its box).
+without its box, a 20 px icon Button beside another, a 32 px Button in a phone run).
+
+**Phone runs.** `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
+24 px bound). `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
 ## Goldens
 

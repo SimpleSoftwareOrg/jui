@@ -10,6 +10,7 @@ c_library(
         "src/names.c",
         "src/reach.c",
         "src/states.c",
+        "src/targets.c",
     ],
     headers = ["invariants.h"],
     exported_deps = ["//core/engine:engine"],

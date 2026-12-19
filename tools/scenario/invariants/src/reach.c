@@ -11,21 +11,10 @@ static bool focus_changed(const Pass *pass) {
     return focus->row != pass->checks->focus_row || focus->item != pass->checks->focus_item;
 }
 
-static bool encloses(const JuiFrame *frame, uint32_t outer, uint32_t node) {
-    uint32_t current = node;
-    for (uint32_t depth = 0; depth < jui_frame_level_cap && pass_node(frame, current); depth++) {
-        current = frame->parent[current];
-        if (current == outer) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static bool inside_scrolls(const JuiFrame *frame, uint32_t node, JuiRect shown) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        if (encloses(frame, scroll->node, node) && !pass_meets(scroll->rect, shown)) {
+        if (pass_encloses(frame, scroll->node, node) && !pass_meets(scroll->rect, shown)) {
             return false;
         }
     }

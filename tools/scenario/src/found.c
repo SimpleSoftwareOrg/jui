@@ -26,8 +26,7 @@ static bool image_of(const JuiEngine *engine, uint32_t frame) {
     }
     found_images++;
     int written = snprintf(path, sizeof path, "%s/invariant-%u.ppm", found_directory, frame);
-    found_failed |= !(written > 0 && (size_t)written < sizeof path && runner_raster(engine, path));
-    return true;
+    return written > 0 && (size_t)written < sizeof path && runner_raster(engine, path);
 }
 
 void runner_found(const Invariants *checks, const JuiEngine *engine) {

@@ -12,7 +12,10 @@ enum {
     side = 40,
     view_side = 100,
     far_down = 300,
-    focus_row = 7
+    focus_row = 7,
+    icon_side = 20,
+    button_side = 32,
+    phone_side = 44
 };
 
 static JuiEngine engine;
@@ -156,10 +159,41 @@ static void unnamed_controls(ctest_t *test) {
     CHECK(test, broke(invariant_accessible_name));
 }
 
+static void target(uint32_t node, uint32_t across, uint32_t width) {
+    JuiTarget *added = &engine.frame.targets[engine.frame.target_count++];
+    added->node = node;
+    added->rect.point = sdk_point(across, sdk_top(engine.frame.point[node]));
+    added->rect.size = sdk_size(width, width);
+}
+
+static void small_targets(ctest_t *test) {
+    fresh(0);
+    target(first_node, 0, icon_side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    target(first_node, icon_side, icon_side);
+    CHECK(test, broke(invariant_target_size));
+    fresh(0);
+    target(first_node, 0, button_side);
+    target(first_node, button_side, button_side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void phone_targets(ctest_t *test) {
+    fresh(invariant_touch | invariant_phone);
+    target(first_node, 0, button_side);
+    CHECK(test, broke(invariant_target_size));
+    fresh(invariant_touch | invariant_phone);
+    engine.frame.size[first_node] = sdk_size(button_side, button_side);
+    target(first_node, 0, phone_side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
             { "selected_item_without_its_box", selected_item_without_its_box },
             { "pressed_and_hover_are_exclusive", pressed_and_hover_are_exclusive },
             { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
-            { "unnamed_controls", unnamed_controls })
+            { "unnamed_controls", unnamed_controls },
+            { "small_targets", small_targets },
+            { "phone_targets", phone_targets })

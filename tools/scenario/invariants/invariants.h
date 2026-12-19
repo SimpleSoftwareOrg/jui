@@ -15,8 +15,9 @@ enum {
     invariant_focus_visible = 5,
     invariant_hover_exclusive = 6,
     invariant_accessible_name = 7,
-    invariant_rule_count = 8,
-    invariant_found_cap = 64,
+    invariant_target_size = 8,
+    invariant_rule_count = 9,
+    invariant_found_cap = 256,
     invariant_seen_cap = 1024,
     invariant_touch = 1,
     invariant_phone = 2

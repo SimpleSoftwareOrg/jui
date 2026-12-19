@@ -1,0 +1,31 @@
+{"scenario": {"title": "Tap targets on a phone (#271): the gallery of every Basic component at 390 x 844 in the three densities; every hit area is at least 44 CSS px; scrolled to the end", "agent": "gallery", "device": "phone", "matrix": ["ant-light-touch", "ant-light-comfortable", "ant-light-compact", "material-light-touch"], "known": ["target_size:check_off#309", "target_size:check_on#309", "target_size:field_empty#309", "target_size:field_filled#309", "target_size:field_long#309", "target_size:field_number#309", "target_size:field_obscured#309", "target_size:button_default#309", "target_size:button_primary#309", "target_size:button_borderless#309", "target_size:weight_one#309", "target_size:weight_two#309", "target_size:list_item#309", "accessible_name#292"]}}
+{"viewport": [390, 844]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}
+{"scroll": [195, 500, 600]}
+{"expect": {}}

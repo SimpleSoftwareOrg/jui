@@ -22,6 +22,7 @@ const details = {
   paint_semantics: (detail) => (detail ? 'selected but drawn without the selection box' : 'drawn selected but not selected'),
   focus_visible_after_move: (detail) => reach[detail] ?? `detail ${detail}`,
   accessible_name: (detail) => `${roles[detail] ?? detail} without an accessible name`,
+  target_size: (detail) => `hit area ${detail} CSS px on its short side`,
 };
 
 export const invariantRules = Object.keys(details);
