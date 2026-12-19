@@ -71,7 +71,7 @@ for name in button card checkbox choicepicker datetime icon image keyboard_reach
   text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline theme_family ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done
-native_only=" form_reach nav_host nav_reach overlay_context overlay_context_keys overlay_context_reach overlay_dialog overlay_menu overlay_menu_keys overlay_reach table_states_material "
+native_only=" form_reach nav_host nav_reach overlay_context overlay_context_keys overlay_context_reach overlay_dialog overlay_menu overlay_menu_keys overlay_reach pos pos_reach table_states_material "
 for path in "$root"/scenarios/packages/*.jsonl; do
   [[ "$native_only" == *" $(basename "$path" .jsonl) "* ]] || grep -q '"burst"' "$path" || live+=("$path")
 done
