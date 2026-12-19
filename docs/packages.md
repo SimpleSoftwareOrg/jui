@@ -55,46 +55,48 @@ as the windows need; what is left below 1 MiB is the **free pool**.
 
 | window | slot | memory | bytes | table | stack |
 |---|---|---|---|---|---|
-| core | - | 1024..948224 | 947200 | 1..257 | 32768 |
-| nav | 0 | 948224..949248 | 1024 | 257..289 | 256 |
-| overlay | 1 | 949248..950272 | 1024 | 289..321 | 256 |
-| table | 2 | 950272..952320 | 2048 | 321..353 | 256 |
-| form | 3 | 952320..953344 | 1024 | 353..385 | 256 |
-| display | 4 | 953344..956416 | 3072 | 385..417 | 256 |
-| pos | 5 | 956416..957440 | 1024 | 417..449 | 256 |
-| chart | 6 | 957440..958464 | 1024 | 449..481 | 256 |
-| edit | 7 | 958464..959488 | 1024 | 481..513 | 256 |
-| total | | 0..959488 | 959488 of 1048576 (89088 free) | 513 slots | |
+| core | - | 1024..968704 | 967680 | 1..257 | 32768 |
+| nav | 0 | 968704..969728 | 1024 | 257..289 | 256 |
+| overlay | 1 | 969728..970752 | 1024 | 289..321 | 256 |
+| table | 2 | 970752..975872 | 5120 | 321..353 | 256 |
+| form | 3 | 975872..976896 | 1024 | 353..385 | 256 |
+| display | 4 | 976896..979968 | 3072 | 385..417 | 256 |
+| pos | 5 | 979968..980992 | 1024 | 417..449 | 256 |
+| chart | 6 | 980992..982016 | 1024 | 449..481 | 256 |
+| edit | 7 | 982016..983040 | 1024 | 481..513 | 256 |
+| total | | 0..983040 | 983040 of 1048576 (65536 free) | 513 slots | |
 
 ### Sizing: measured use, headroom and the free pool
 
 A window holds the module's data and then its stack (wasm-ld places the stack after the data). The stack a package reserves is sized
 from the deepest stack its own code can reach: `tools/packages/stack.awk` reads the module's disassembly, takes each function's frame
 (its `__stack_pointer` prologue) and follows the direct calls; an SDK call runs on the core's stack. Packages keep almost everything in
-wasm locals: the deepest is 128 bytes (form's money field, chart's line), so a package reserves 256. The link checks it
+wasm locals: the deepest is 208 bytes (table's sort edit), so a package reserves 256. The link checks it
 (`tools/packages/link.sh` with the pinned `llvm-objdump` and `llvm-nm`): a package whose deepest stack passes its `stack_bytes`, or
-that calls through the table (its depth would be unknown), fails to link. Measured on 2026-12-19 (`tools/packages/headroom.sh`):
+that calls through the table (its depth would be unknown), fails to link. Measured on 2026-12-19 with the SDK text reading, the core evaluator and the DataGrid's view (`tools/packages/headroom.sh`):
 
 | window | bytes | data | stack reserved | stack deepest | used | headroom |
 |---|---:|---:|---:|---:|---:|---:|
-| core | 947,200 | 847,728 | 32,768 | 2,128+ | 880,496 | 66,704 |
+| core | 967,680 | 868,304 | 32,768 | 2,832+ | 901,072 | 66,608 |
 | nav | 1,024 | 240 | 256 | 0 | 496 | 528 |
 | overlay | 1,024 | 176 | 256 | 0 | 432 | 592 |
-| table | 2,048 | 128 | 256 | 64 | 384 | 1,664 |
+| table | 5,120 | 3,824 | 256 | 208 | 4,080 | 1,040 |
 | form | 1,024 | 208 | 256 | 128 | 464 | 560 |
 | display | 3,072 | 2,304 | 256 | 32 | 2,560 | 512 |
 | pos | 1,024 | 112 | 256 | 0 | 368 | 656 |
 | chart | 1,024 | 176 | 256 | 128 | 432 | 592 |
 | edit | 1,024 | 96 | 256 | 0 | 352 | 672 |
-| free pool | 89,088 | | | | | |
+| free pool | 65,536 | | | | | |
 
 The core's deepest stack counts its direct calls only (`+`: it calls the components through the table), so it keeps its 32 KiB. Rules:
 
-- A package window is its data and its 256-byte stack rounded up to whole KiB with at least 512 bytes to spare; table has 2 KiB for
-  the column, editing and export work of #49–#53. The core window keeps 64 KiB above its data and stack (the RAM review's headroom).
+- A package window is its data and its 256-byte stack rounded up to whole KiB with at least 512 bytes to spare. Table has 5 KiB: its
+  view of up to 256 rows (the row order and an 8-byte sort key per row, 2.5 KiB) and its buffers for the sort, filter and cell texts.
+- The core window keeps 64 KiB above its data and stack (the RAM review's headroom). It took 20 KiB from the pool when the core
+  evaluator (#323) and the SDK text reading (#259) left it 46 KiB.
 - A new package, or a window that must grow, takes its bytes from the free pool: add or change its row, keep the order (a package's
   slot is its row's place), and the windows after it move. The core grows the same way. The pool is not memory: the shared memory is
-  15 pages (983,040 bytes) today and grows a page when the windows pass it.
+  15 pages (983,040 bytes) today, which the windows fill exactly, and grows a page when the windows pass it.
 - The core has 16 package slots (`jui_core_package_slots`, the protocol's catalog cap `records_cap_catalog`; `MAX_SLOTS` here), 8 of
   them taken. A slot costs 8 bytes of read-only data (its window in `jui_core_windows`); an unused slot has an empty window and refuses
   a descriptor (`bounds`). A new package adds its row and takes its window from the free pool as above.
@@ -145,7 +147,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 |---|---:|---:|---:|---:|
 | nav | 2,088 | 12,288 | 496 | 1,024 |
 | overlay | 3,229 | 14,336 | 432 | 1,024 |
-| table | 3,202 | 49,152 | 384 | 2,048 |
+| table | 7,170 | 49,152 | 4,080 | 5,120 |
 | form | 3,677 | 24,576 | 464 | 1,024 |
 | display | 5,579 | 22,528 | 2,560 | 3,072 |
 | pos | 2,127 | 14,336 | 368 | 1,024 |

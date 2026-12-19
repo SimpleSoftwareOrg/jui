@@ -9,15 +9,9 @@ enum {
     table_hidden = 65535,
     table_check_column = 40,
     table_label_width = 120,
-    table_sort_none = 0,
-    table_sort_up = 1,
-    table_sort_down = 2,
-    table_sort_states = 3,
-    table_filter_contains = 0,
-    table_filter_equal = 1,
-    table_filter_at_least = 2,
-    table_filter_at_most = 3,
-    table_triangle_corners = 3
+    table_triangle_corners = 3,
+    table_cell_cap = 64,
+    table_field_cap = 64
 };
 
 uint32_t table_less(uint32_t first, uint32_t second);
@@ -27,6 +21,15 @@ uint32_t table_fill(SdkSize max, uint32_t fallback);
 void table_hide_from(SdkNode node, uint32_t first);
 uint32_t table_row_height(void);
 
+TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
+uint32_t table_type(SdkNode column);
+uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
+void table_build_view(SdkNode grid);
+uint32_t table_data_row(SdkNode grid, uint32_t index);
+uint32_t table_sort_mark(SdkNode column);
+bool table_shift_held(void);
+bool table_selected(SdkNode grid, uint32_t row);
+void table_select(SdkNode grid, uint32_t row, bool toggles);
 uint32_t table_row_count(SdkNode grid);
 uint32_t table_first_row(SdkNode grid);
 uint32_t table_cursor_row(SdkNode grid);

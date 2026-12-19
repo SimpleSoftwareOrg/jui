@@ -3,6 +3,8 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "table",
     srcs = [
+        "src/cells.c",
+        "src/clauses.c",
         "src/details.c",
         "src/format.c",
         "src/grid.c",
@@ -11,6 +13,8 @@ c_library(
         "src/pager.c",
         "src/rows.c",
         "src/sdk_next.c",
+        "src/values.c",
+        "src/view.c",
     ],
     headers = ["table.h"],
     deps = ["//core/frame:frame"],

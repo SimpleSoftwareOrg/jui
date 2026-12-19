@@ -112,8 +112,8 @@
       "budgets": {
         "owned_ram_bytes": 2048,
         "gz_bytes": 49152,
-        "window_bytes": 2048,
-        "window_used_bytes": 2048
+        "window_bytes": 5120,
+        "window_used_bytes": 5120
       }
     },
     "catalog_basic_wasm32": {

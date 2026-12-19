@@ -1,0 +1,96 @@
+#include "parts.h"
+
+enum {
+    money_decimals = 2
+};
+
+static uint8_t field_text[table_field_cap];
+static uint8_t sort_text[table_text_cap];
+static uint8_t edit_text[table_text_cap];
+
+static uint32_t align_of(SdkNode column, uint32_t type) {
+    int32_t align = sdk_number(column, table_data_column_align);
+    if (align > 0) {
+        return (uint32_t)align;
+    }
+    bool figure = type == table_data_column_type_number || type == table_data_column_type_money;
+    return figure ? table_data_column_align_end : table_data_column_align_start;
+}
+
+static void put_scratch(const uint8_t *bytes, uint32_t length) {
+    sdk_scratch_clear();
+    for (uint32_t i = 0; i < length && sdk_scratch_put(bytes[i]) != 0; i++) {
+    }
+}
+
+static uint32_t figure_text(SdkNode grid, uint32_t field, uint32_t type) {
+    uint8_t digits[table_fixed_bytes];
+    uint32_t precision = type == table_data_column_type_money ? money_decimals : 0;
+    uint32_t length = table_format_fixed(sdk_number(grid, field), precision, digits, table_fixed_bytes);
+    put_scratch(digits, length);
+    return sdk_ref_scratch;
+}
+
+static uint32_t aligned(uint32_t align, uint32_t width, uint32_t inner) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t room = width > padding * table_halves ? width - padding * table_halves : 0;
+    if (align == table_data_column_align_end) {
+        return padding + (room > inner ? room - inner : 0);
+    }
+    return align == table_data_column_align_center ? padding + table_centered(room, inner) : padding;
+}
+
+static void draw_check(SdkNode grid, uint32_t field, SdkNode column, SdkPoint point) {
+    uint32_t mark = sdk_token(sdk_token_check_size);
+    uint32_t width = sdk_width(sdk_child_size(column));
+    uint32_t left = sdk_left(point) + aligned(align_of(column, table_data_column_type_boolean), width, mark);
+    SdkPoint box = sdk_point(left, sdk_top(point) + table_centered(table_row_height(), mark));
+    sdk_rect(box, sdk_size(mark, mark), sdk_number(grid, field) != 0 ? sdk_box_check_on : sdk_box_check_off);
+}
+
+void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point) {
+    uint32_t type = table_type(column);
+    uint32_t field = table_row_ref(grid, row, column);
+    if (sdk_text_length(grid, field) == 0) {
+        return;
+    }
+    if (type == table_data_column_type_boolean) {
+        draw_check(grid, field, column, point);
+        return;
+    }
+    bool figure = type == table_data_column_type_number || type == table_data_column_type_money;
+    uint32_t text = figure ? figure_text(grid, field, type) : field;
+    uint32_t inner = sdk_width(sdk_text_size(grid, text, sdk_style_body, 0));
+    uint32_t left = sdk_left(point) + aligned(align_of(column, type), sdk_width(sdk_child_size(column)), inner);
+    uint32_t top = sdk_top(point) + table_centered(table_row_height(), sdk_token(sdk_token_line_height_body));
+    sdk_text_draw(grid, text, sdk_point(left, top), sdk_style_body);
+}
+
+uint32_t table_sort_mark(SdkNode column) {
+    SdkNode grid = sdk_parent(column);
+    if (grid == sdk_node_none || sdk_text_length(grid, table_data_grid_sort) == 0) {
+        return sdk_state(column) % table_sort_states;
+    }
+    TableBytes sort = table_read(grid, table_data_grid_sort, sort_text, table_text_cap);
+    return table_sort_state(sort, table_read(column, table_data_column_field, field_text, table_field_cap));
+}
+
+void table_write_sort(SdkNode column, uint32_t state) {
+    SdkNode grid = sdk_parent(column);
+    TableBytes sort = table_read(grid, table_data_grid_sort, sort_text, table_text_cap);
+    TableSortEdit edit = {table_read(column, table_data_column_field, field_text, table_field_cap), state, false};
+    edit.adds = table_shift_held();
+    TableText out = {edit_text, 0, table_text_cap};
+    if (grid == sdk_node_none || !table_sort_edit(sort, edit, &out)) {
+        return;
+    }
+    for (uint32_t i = 0; !edit.adds && i < sdk_child_count(grid); i++) {
+        SdkNode other = sdk_child(grid, i);
+        if (other != column && sdk_state(other) != table_sort_none) {
+            sdk_set_state(other, table_sort_none);
+        }
+    }
+    put_scratch(out.bytes, out.length);
+    sdk_write_to(column, grid, table_data_grid_sort, sdk_ref_scratch);
+    sdk_action(grid, table_data_grid_action);
+}
