@@ -219,10 +219,12 @@ static bool user_input(uint32_t kind) {
     return kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text;
 }
 
+static void frame_now(JuiEngine *engine);
+
 static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     bool user = user_input(header->kind);
     if (user && engine->input_unsettled) {
-        jui_engine_frame(engine);
+        frame_now(engine);
     }
     if (header->kind >= records_kind_pointer) {
         engine->input_cause = header->sequence;
@@ -273,6 +275,7 @@ void jui_engine_init(JuiEngine *engine) {
     engine->viewport = 0;
     engine->primary_modifier = records_modifier_control;
     memset(&engine->item_states, 0, sizeof engine->item_states);
+    memset(&engine->press_shown, 0, sizeof engine->press_shown);
     engine->scale = jui_scale_unit;
     engine->wall = 0;
     overlays_reset(engine);
@@ -324,6 +327,11 @@ static void reveal_caret(JuiEngine *engine) {
 }
 
 void jui_engine_frame(JuiEngine *engine) {
+    input_press_frame(engine);
+    frame_now(engine);
+}
+
+static void frame_now(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->input_unsettled = false;
     rebuild(engine);

@@ -20,7 +20,7 @@ const touchSide = 48;
 
 export const relations = {
   cadence: {
-    compare: sameResults,
+    compare: sameSettled,
     variants: [
       { name: 'input', ids: at(comfortable), variant: {} },
       { name: 'checks', ids: at(comfortable), variant: { cadence: 'checks' } },
@@ -185,6 +185,28 @@ function sameGeometry(label, runs) {
 
 function sameResults(label, runs) {
   return related(firstDifference, label, runs);
+}
+
+const boxRecord = '1';
+const styleField = 5;
+const pressedBit = 512;
+
+function unpressed(draw) {
+  const fields = draw.split(' ');
+  if (fields[0] !== boxRecord) return draw;
+  fields[styleField] = String(Number(fields[styleField]) & ~pressedBit);
+  return fields.join(' ');
+}
+
+function settledDifference(one, two) {
+  const difference = firstDifference(one, two);
+  if (!difference?.startsWith('display list')) return difference;
+  const draws = (result) => result.draws.map(unpressed).join('\n');
+  return draws(one.result) === draws(two.result) ? null : difference;
+}
+
+function sameSettled(label, runs) {
+  return related(settledDifference, label, runs);
 }
 
 function sides(result) {

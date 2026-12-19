@@ -92,7 +92,9 @@ uint32_t sdk_hovered(SdkNode node) {
 }
 
 uint32_t sdk_pressed(SdkNode node) {
-    return marked(node, context_engine()->focus.pressed_row, context_engine()->focus.item);
+    const JuiEngine *engine = context_engine();
+    uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;
+    return marked(node, engine->focus.pressed_row, engine->focus.item) | held;
 }
 
 uint32_t sdk_focus_visible(SdkNode node) {

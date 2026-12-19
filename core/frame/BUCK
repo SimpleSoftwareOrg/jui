@@ -30,6 +30,8 @@ c_library(
         "src/write.c",
     ],
     headers = ["frame.h", "marks.h", "reads.h", "scroll.h", "states.h"],
+    headers = ["frame.h", "marks.h", "reads.h", "states.h"],
+    headers = ["frame.h", "input.h", "reads.h", "states.h"],
     deps = ["//core/host:host"],
     exported_deps = [
         "//core/data:data",
