@@ -77,25 +77,29 @@ static const char table_surface[] =
                    "\"action\":{\"functionCall\":{\"@call\":\"exportCsv\",\"args\":{\"grid\":\"grid\",\"fileName\":\"sales\"}}}}" END;
 
 static void package_catalogs_are_known(ctest_t *test) {
-    CHECK_EQ_U64(test, protocol_catalog_known_count, 4);
+    CHECK_EQ_U64(test, protocol_catalog_known_count, 5);
     CHECK(test, protocol_catalog_known[0] == &protocol_catalog_basic);
     CHECK(test, protocol_catalog_find(BASIC) == &protocol_catalog_basic);
     CHECK(test, protocol_catalog_find(NAV) == &protocol_catalog_nav);
     CHECK(test, protocol_catalog_find(OVERLAY) == &protocol_catalog_overlay);
     CHECK(test, protocol_catalog_find(TABLE) == &protocol_catalog_table);
-    CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.form.v1") == NULL);
+    CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.form.v1") == &protocol_catalog_form);
+    CHECK(test, protocol_catalog_find("io.github.simplesoftwareorg.jui.other.v1") == NULL);
     CHECK_EQ_U64(test, protocol_catalog_nav.type_count, 7);
     CHECK_EQ_U64(test, protocol_catalog_nav.function_count, 2);
     CHECK_EQ_U64(test, protocol_catalog_overlay.type_count, 8);
     CHECK_EQ_U64(test, protocol_catalog_overlay.function_count, 0);
     CHECK_EQ_U64(test, protocol_catalog_table.type_count, 6);
     CHECK_EQ_U64(test, protocol_catalog_table.function_count, 1);
+    CHECK_EQ_U64(test, protocol_catalog_form.type_count, 8);
+    CHECK_EQ_U64(test, protocol_catalog_form.function_count, 0);
 }
 
 static void package_hashes_are_their_schema_hashes(ctest_t *test) {
     CHECK_EQ_U64(test, protocol_catalog_nav.hash, 0x765eb70eb1d6c3deu);
     CHECK_EQ_U64(test, protocol_catalog_overlay.hash, 0x894573672fc7c500u);
     CHECK_EQ_U64(test, protocol_catalog_table.hash, 0x06f812174c9923e0u);
+    CHECK_EQ_U64(test, protocol_catalog_form.hash, 0x231140194bea407du);
 }
 
 static void package_catalogs_are_not_defaults(ctest_t *test) {

@@ -26,7 +26,7 @@ current() { # current SCHEMA NAME [LAYOUT]: protocol/catalogs/NAME.c is what gen
   cmp -s "$work/$2.c" "$table" ||
     fail "protocol/catalogs/$2.c is stale or missing: run python3 -I tools/catalog/gen.py $schema protocol/catalogs/$2.c $2$layout (the catalog lane may, in the pull request that edits the schema)"
   hash="$(digest "$1")"
-  grep -qF "protocol_catalog_$2_locations, 0x${hash}u};" "$table" 2> /dev/null || fail "protocol/catalogs/$2.c does not carry the hash of its catalog, $hash"
+  tr -d ' \n' < "$table" 2> /dev/null | grep -qF "protocol_catalog_$2_locations,0x${hash}u};" || fail "protocol/catalogs/$2.c does not carry the hash of its catalog, $hash"
   echo "$2: $(sed 's/^[^:]*: //' "$work/$2.txt")" >> "$work/summary"
 }
 
