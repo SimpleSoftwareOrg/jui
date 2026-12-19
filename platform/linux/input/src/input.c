@@ -87,19 +87,18 @@ static bool typed(const struct wayland_input *event) {
 }
 
 static void key(LinuxInput *input, const struct wayland_input *event, uint64_t time) {
-    uint32_t usage = linux_input_usage(event->keysym);
-    bool printable = typed(event);
-    if (usage != 0 && (!printable || event->keysym == ' ')) {
+    uint32_t code = linux_input_key_code(event);
+    if (code != 0) {
         RecordsKey *record = records_writer_start(&input->writer, records_kind_key, RECORDS_NONE);
         if (record != NULL) {
             record->time = time;
             record->phase = event->pressed ? records_key_down : records_key_up;
-            record->code = usage;
+            record->code = code;
             record->modifiers = modifiers_of(event->modifiers);
             (void)records_writer_finish(&input->writer);
         }
     }
-    if (printable && event->pressed) {
+    if (event->pressed && typed(event)) {
         text(input, event, records_text_commit, time);
     }
 }

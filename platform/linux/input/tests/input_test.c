@@ -2,8 +2,10 @@
 
 #include "ctest/ctest.h"
 #include "platform/linux/input/input.h"
+#include "platform/native/keys/keys.h"
 
-enum { keysym_return = 0xff0d, keysym_tab = 0xff09, keysym_left = 0xff51, keysym_space = 0x20, keysym_lower_a = 0x61, keysym_digit_zero = 0x30 };
+enum { keysym_return = 0xff0d, keysym_tab = 0xff09, keysym_left = 0xff51, keysym_space = 0x20, keysym_lower_a = 0x61, keysym_f5 = 0xffc2 };
+enum { keysym_kp_home = 0xff95, keysym_menu = 0xff67, keysym_euro = 0x10020ac, keysym_cyrillic_zhe = 0x6c3, keysym_no_text = 0xfe50 };
 
 static LinuxInput input;
 static const LinuxInputPlace double_scale = {1000, 240, 36 * linux_input_subpixels};
@@ -20,13 +22,29 @@ static const RecordsHeader *second(uint32_t length) {
     return (const RecordsHeader *)(const void *)(linux_input_records(&input) + head->length);
 }
 
-static void named_keys_become_usages(ctest_t *test) {
-    CHECK_EQ_U64(test, linux_input_usage(keysym_return), 0x28);
-    CHECK_EQ_U64(test, linux_input_usage(keysym_tab), 0x2b);
-    CHECK_EQ_U64(test, linux_input_usage(keysym_left), 0x50);
-    CHECK_EQ_U64(test, linux_input_usage(keysym_lower_a), 0x04);
-    CHECK_EQ_U64(test, linux_input_usage(keysym_digit_zero), 0x27);
-    CHECK_EQ_U64(test, linux_input_usage(0x10000), 0);
+static uint32_t code_of(uint32_t keysym, const char *text) {
+    struct wayland_input event = {.kind = wayland_input_key, .pressed = true, .keysym = keysym};
+    event.length = (uint32_t)strlen(text);
+    memcpy(event.text, text, event.length);
+    return linux_input_key_code(&event);
+}
+
+static void named_keys_follow_the_shared_table(ctest_t *test) {
+    CHECK_EQ_U64(test, code_of(keysym_return, "\r"), records_key_named_base + platform_key_enter);
+    CHECK_EQ_U64(test, code_of(keysym_tab, "\t"), records_key_named_base + platform_key_tab);
+    CHECK_EQ_U64(test, code_of(keysym_left, ""), records_key_named_base + platform_key_left);
+    CHECK_EQ_U64(test, code_of(keysym_kp_home, ""), records_key_named_base + platform_key_home);
+    CHECK_EQ_U64(test, code_of(keysym_menu, ""), records_key_named_base + platform_key_context_menu);
+    CHECK_EQ_U64(test, code_of(keysym_f5, ""), records_key_named_base + platform_key_f1 + 4u);
+}
+
+static void printable_keys_are_unicode_scalars(ctest_t *test) {
+    CHECK_EQ_U64(test, code_of(keysym_lower_a, "a"), 'a');
+    CHECK_EQ_U64(test, code_of(keysym_space, " "), ' ');
+    CHECK_EQ_U64(test, code_of(keysym_euro, "\xE2\x82\xAC"), 0x20ac);
+    CHECK_EQ_U64(test, code_of(keysym_cyrillic_zhe, "\xD0\xB6"), 0x436);
+    CHECK_EQ_U64(test, code_of(keysym_no_text, ""), 0);
+    CHECK_EQ_U64(test, code_of(keysym_no_text, "ab"), 0);
 }
 
 static void pointer_lands_below_the_title_in_device_pixels(ctest_t *test) {
@@ -49,14 +67,24 @@ static void other_buttons_are_ignored(ctest_t *test) {
     CHECK_EQ_U64(test, linux_input_event(&input, &press, &double_scale), 0);
 }
 
-static void typed_letters_are_text(ctest_t *test) {
+static void typed_letters_are_a_key_and_text(ctest_t *test) {
     linux_input_open(&input);
-    struct wayland_input letter = {.kind = wayland_input_key, .pressed = true, .keysym = 0x6c3, .text = "\xD0\xB6", .length = 2};
+    struct wayland_input letter = {.kind = wayland_input_key, .pressed = true, .keysym = keysym_cyrillic_zhe, .text = "\xD0\xB6", .length = 2};
     uint32_t length = linux_input_event(&input, &letter, &double_scale);
-    const RecordsText *record = (const RecordsText *)(const void *)first(length);
-    CHECK(test, record != NULL && record->header.kind == records_kind_text && second(length) == NULL);
+    const RecordsKey *key = (const RecordsKey *)(const void *)first(length);
+    const RecordsText *record = (const RecordsText *)(const void *)second(length);
+    CHECK(test, key != NULL && key->header.kind == records_kind_key && key->code == 0x436);
+    CHECK(test, record != NULL && record->header.kind == records_kind_text);
     CHECK_EQ_U64(test, record->phase, records_text_commit);
     CHECK_EQ_MEM(test, records_span_bytes(&record->header, record->text), record->text.length, "\xD0\xB6", 2);
+}
+
+static void releases_are_keys_without_text(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_input release = {.kind = wayland_input_key, .pressed = false, .keysym = keysym_lower_a, .text = "a", .length = 1};
+    uint32_t length = linux_input_event(&input, &release, &double_scale);
+    const RecordsKey *key = (const RecordsKey *)(const void *)first(length);
+    CHECK(test, key != NULL && key->phase == records_key_up && key->code == 'a' && second(length) == NULL);
 }
 
 static void space_is_a_key_and_text(ctest_t *test) {
@@ -65,7 +93,7 @@ static void space_is_a_key_and_text(ctest_t *test) {
     uint32_t length = linux_input_event(&input, &space, &double_scale);
     const RecordsKey *key = (const RecordsKey *)(const void *)first(length);
     const RecordsHeader *after = second(length);
-    CHECK(test, key != NULL && key->header.kind == records_kind_key && key->code == 0x2c);
+    CHECK(test, key != NULL && key->header.kind == records_kind_key && key->code == ' ');
     CHECK(test, after != NULL && after->kind == records_kind_text);
 }
 
@@ -75,7 +103,7 @@ static void control_a_is_a_key_with_its_modifier(ctest_t *test) {
     uint32_t length = linux_input_event(&input, &chord, &double_scale);
     const RecordsKey *key = (const RecordsKey *)(const void *)first(length);
     CHECK(test, key != NULL && key->header.kind == records_kind_key && second(length) == NULL);
-    CHECK_EQ_U64(test, key->code, 0x04);
+    CHECK_EQ_U64(test, key->code, 'a');
     CHECK_EQ_U64(test, key->modifiers, records_modifier_control);
 }
 
@@ -106,9 +134,11 @@ static void sequences_continue(ctest_t *test) {
     CHECK(test, head != NULL && head->sequence == before + 1);
 }
 
-CTEST_SUITE("linux_input", {"named_keys_become_usages", named_keys_become_usages},
+CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_follow_the_shared_table},
+            {"printable_keys_are_unicode_scalars", printable_keys_are_unicode_scalars},
             {"pointer_lands_below_the_title_in_device_pixels", pointer_lands_below_the_title_in_device_pixels},
-            {"other_buttons_are_ignored", other_buttons_are_ignored}, {"typed_letters_are_text", typed_letters_are_text},
+            {"other_buttons_are_ignored", other_buttons_are_ignored}, {"typed_letters_are_a_key_and_text", typed_letters_are_a_key_and_text},
+            {"releases_are_keys_without_text", releases_are_keys_without_text},
             {"space_is_a_key_and_text", space_is_a_key_and_text}, {"control_a_is_a_key_with_its_modifier", control_a_is_a_key_with_its_modifier},
             {"preedit_keeps_its_caret", preedit_keeps_its_caret}, {"viewport_leaves_out_the_title", viewport_leaves_out_the_title},
             {"sequences_continue", sequences_continue})

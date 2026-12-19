@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "platform/android/input/input.h"
+#include "platform/native/keys/keys.h"
 
 enum android_keycodes {
     keycode_enter = 66,
@@ -11,7 +12,6 @@ enum android_keycodes {
     keycode_f1 = 131,
     keycode_f12 = 142,
     keycode_back = 4,
-    usage_escape = 0x29,
     keycode_a = 29,
     keycode_z = 54,
     keycode_digit_seven = 14,
@@ -40,12 +40,12 @@ static bool first_record(uint32_t kind, void *out, size_t size) {
 
 static void named_keys_follow_the_shared_table(ctest_t *test) {
     CHECK_EQ_U64(test, input_key_code(keycode_enter, 0), records_key_named_base);
-    CHECK_EQ_U64(test, input_key_code(keycode_del, 0), records_key_named_base + 1u);
-    CHECK_EQ_U64(test, input_key_code(keycode_forward_del, 0), records_key_named_base + 2u);
-    CHECK_EQ_U64(test, input_key_code(keycode_dpad_left, 0), records_key_named_base + 5u);
-    CHECK_EQ_U64(test, input_key_code(keycode_f1, 0), records_key_named_base + 20u);
-    CHECK_EQ_U64(test, input_key_code(keycode_f12, 0), records_key_named_base + 31u);
-    CHECK_EQ_U64(test, input_key_code(keycode_back, 0), usage_escape);
+    CHECK_EQ_U64(test, input_key_code(keycode_del, 0), records_key_named_base + platform_key_backspace);
+    CHECK_EQ_U64(test, input_key_code(keycode_forward_del, 0), records_key_named_base + platform_key_delete);
+    CHECK_EQ_U64(test, input_key_code(keycode_dpad_left, 0), records_key_named_base + platform_key_left);
+    CHECK_EQ_U64(test, input_key_code(keycode_f1, 0), records_key_named_base + platform_key_f1);
+    CHECK_EQ_U64(test, input_key_code(keycode_f12, 0), records_key_named_base + platform_key_f12);
+    CHECK_EQ_U64(test, input_key_code(keycode_back, 0), records_key_named_base + platform_key_escape);
 }
 
 static void letters_follow_shift_and_caps_lock(ctest_t *test) {

@@ -111,7 +111,7 @@ table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in device pixels (CSS pixels times `devicePixelRatio`),
   `buttons` and modifiers as DOM, the pointer is captured while pressed.
 - **key**: `keydown`/`keyup` of the hidden textarea. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
-  the index of a named key in `keys.js` (Enter, Backspace, arrows, ...). Printable keys also arrive as a **text** commit through the
+  the index of a named key in `keys.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
 - **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end). IME: the textarea sits
   at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits.

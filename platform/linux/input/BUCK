@@ -9,6 +9,7 @@ c_library(
     headers = [
         "input.h",
     ],
+    deps = ["//platform/native/keys:keys"],
     exported_deps = [
         "//platform/linux/wayland:api",
         "//records:records",
@@ -21,6 +22,7 @@ c_test(
     srcs = ["tests/input_test.c"],
     deps = [
         ":input",
+        "//platform/native/keys:keys",
         "//records:records",
     ],
 )

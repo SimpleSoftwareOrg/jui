@@ -25,7 +25,7 @@ typedef struct {
 void linux_input_open(LinuxInput *input);
 uint32_t linux_input_event(LinuxInput *input, const struct wayland_input *event, const LinuxInputPlace *place);
 uint32_t linux_input_viewport(LinuxInput *input, const struct wayland_size *size, int32_t top, uint64_t time);
-uint32_t linux_input_usage(uint32_t keysym);
+uint32_t linux_input_key_code(const struct wayland_input *event);
 const uint8_t *linux_input_records(const LinuxInput *input);
 
 #endif
