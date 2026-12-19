@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { basename, dirname, join, relative } from 'node:path';
 import { Checker, parseResult } from './check.mjs';
 import { compileScenario, readScenario } from './compile.mjs';
+import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
 import { loadTable } from './records.mjs';
 import { loadCatalogs } from './catalogs.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
@@ -36,6 +37,7 @@ function runOne(context, path) {
   const compiled = compileScenario(context.table, readScenario(path), createAgent);
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const failures = [];
+  const known = new KnownViolations(header);
   for (const entry of context.matrix.filter((item) => (header.matrix ? header.matrix.includes(item.name) : item.usual))) {
     const group = relative(join(context.root, 'scenarios'), dirname(path));
     const out = join(context.out, group.startsWith('..') ? basename(dirname(path)) : group, name, entry.name);
@@ -55,7 +57,11 @@ function runOne(context, path) {
       else checker.fail(item, 'the runner wrote no result (it stopped before this check)');
     });
     failures.push(...checker.failures);
+    const findings = readFindings(out);
+    if (findings.length) savePictures(out);
+    failures.push(...invariantFailures({ compiled, known, out, label: `${name} [${entry.name}]`, findings }));
   }
+  failures.push(...known.stale().map((stale) => `${name}: ${stale}`));
   return { name, checks: compiled.checks.length, failures };
 }
 

@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "invariants",
+    srcs = [
+        "src/choice.c",
+        "src/editor.c",
+        "src/facts.c",
+        "src/invariants.c",
+        "src/names.c",
+        "src/reach.c",
+        "src/states.c",
+    ],
+    headers = ["invariants.h"],
+    exported_deps = ["//core/engine:engine"],
+    deps = [
+        "//core/frame:frame",
+        "//core/host:host",
+        "//core/host:text",
+        "//records:records",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "invariants_test",
+    srcs = ["tests/invariants_test.c"],
+    deps = [":invariants"],
+)

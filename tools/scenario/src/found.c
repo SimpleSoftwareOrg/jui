@@ -1,0 +1,50 @@
+#include "runner.h"
+
+enum {
+    images_cap = 16
+};
+
+static FILE *found_file;
+static const char *found_directory;
+static uint32_t found_images;
+static bool found_failed;
+
+bool runner_found_open(const char *directory) {
+    static char path[path_capacity];
+    int written = snprintf(path, sizeof path, "%s/invariants.txt", directory);
+    found_file = written > 0 && (size_t)written < sizeof path ? fopen(path, "w") : 0;
+    found_directory = directory;
+    found_images = 0;
+    found_failed = found_file == 0;
+    return found_file != 0;
+}
+
+static bool image_of(const JuiEngine *engine, uint32_t frame) {
+    static char path[path_capacity];
+    if (found_images >= images_cap) {
+        return false;
+    }
+    found_images++;
+    int written = snprintf(path, sizeof path, "%s/invariant-%u.ppm", found_directory, frame);
+    found_failed |= !(written > 0 && (size_t)written < sizeof path && runner_raster(engine, path));
+    return true;
+}
+
+void runner_found(const Invariants *checks, const JuiEngine *engine) {
+    if (found_file == 0) {
+        return;
+    }
+    bool image = image_of(engine, checks->frames);
+    for (uint32_t i = 0; i < checks->found_count; i++) {
+        const InvariantFound *found = &checks->found[i];
+        int written = fprintf(found_file, "found %s %u %u %u %u %u %u\n", invariants_rule(found->rule), found->slot, found->item,
+                              checks->frames, checks->cause, found->detail, image ? 1u : 0u);
+        found_failed |= written <= 0;
+    }
+}
+
+bool runner_found_close(void) {
+    bool closed = found_file != 0 && fclose(found_file) == 0;
+    found_file = 0;
+    return closed && !found_failed;
+}

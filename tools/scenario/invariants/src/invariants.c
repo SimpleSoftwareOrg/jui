@@ -1,0 +1,87 @@
+#include <string.h>
+
+#include "pass.h"
+
+static const char *const rule_labels[] = {"pressed_exclusive", "focused_exclusive", "single_select", "one_line",
+                                         "paint_semantics", "focus_visible_after_move", "hover_exclusive", "accessible_name"};
+
+const char *invariants_rule(uint32_t rule) {
+    return rule < invariant_rule_count ? rule_labels[rule] : "unknown";
+}
+
+void invariants_start(Invariants *checks, uint32_t options) {
+    memset(checks, 0, sizeof *checks);
+    checks->options = options;
+    checks->focus_row = jui_row_none;
+    checks->focus_item = jui_row_none;
+}
+
+static bool moves_focus(uint32_t code) {
+    static const uint32_t named[] = {records_named_tab, records_named_arrow_left, records_named_arrow_right, records_named_arrow_up,
+                                     records_named_arrow_down, records_named_home, records_named_end, records_named_page_up,
+                                     records_named_page_down};
+    for (uint32_t i = 0; i < sizeof named / sizeof named[0]; i++) {
+        if (code == records_key_named_base + named[i]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void invariants_note(Invariants *checks, JuiBytes record) {
+    RecordsHeader header;
+    if (record.length < sizeof header) {
+        return;
+    }
+    memcpy(&header, record.bytes, sizeof header);
+    checks->cause = header.sequence;
+    if (header.kind == records_kind_key && record.length >= sizeof(RecordsKey)) {
+        RecordsKey key;
+        memcpy(&key, record.bytes, sizeof key);
+        checks->focus_moved |= key.phase == records_key_down && moves_focus(key.code);
+    }
+    if (header.kind == records_kind_a11y_action && record.length >= sizeof(RecordsA11yAction)) {
+        RecordsA11yAction action;
+        memcpy(&action, record.bytes, sizeof action);
+        checks->focus_moved |= action.action == records_a11y_focus;
+    }
+}
+
+static bool seen_before(Invariants *checks, const InvariantFound *found) {
+    for (uint32_t i = 0; i < checks->seen_count; i++) {
+        const InvariantFound *old = &checks->seen[i];
+        if (old->rule == found->rule && old->slot == found->slot && old->item == found->item) {
+            return true;
+        }
+    }
+    if (checks->seen_count < invariant_seen_cap) {
+        checks->seen[checks->seen_count++] = *found;
+    }
+    return checks->seen_count >= invariant_seen_cap;
+}
+
+void pass_found(const Pass *pass, uint32_t rule, uint32_t node, uint32_t detail) {
+    Invariants *checks = pass->checks;
+    uint32_t row = pass_node(pass->frame, node) ? pass->frame->row[node] : jui_row_none;
+    uint32_t slot = row != jui_row_none ? jui_component_slot_id(&pass->engine->tables, row) : jui_row_none;
+    InvariantFound found = {rule, slot, pass_node(pass->frame, node) ? pass->frame->item[node] : jui_row_none, detail};
+    checks->broken |= 1u << rule;
+    if (!seen_before(checks, &found) && checks->found_count < invariant_found_cap) {
+        checks->found[checks->found_count++] = found;
+    }
+}
+
+uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
+    Pass pass = {checks, engine, &engine->frame};
+    checks->frames++;
+    checks->found_count = 0;
+    rule_states(&pass);
+    rule_choice(&pass);
+    rule_editor(&pass);
+    rule_reach(&pass);
+    rule_names(&pass);
+    checks->focus_moved = false;
+    checks->focus_row = engine->focus.row;
+    checks->focus_item = engine->focus.item;
+    return checks->found_count;
+}
