@@ -142,16 +142,20 @@ void basic_modal_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, sdk_a11y_has_expanded | (modal_open(node) ? sdk_a11y_expanded : 0), sdk_slot_count);
 }
 
+static bool modal_opens(uint32_t kind, uint32_t argument) {
+    bool key = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
+    return key || (kind == sdk_event_release && argument != 0);
+}
+
 uint32_t basic_modal_event(SdkNode node, uint32_t kind, uint32_t argument) {
     bool closing = kind == sdk_event_dismiss || (kind == sdk_event_key && argument == sdk_key_escape);
-    if (closing && modal_open(node)) {
-        sdk_set_state(node, 0);
+    if (modal_open(node)) {
+        sdk_set_state(node, closing ? 0 : 1);
+        return closing ? 1 : 0;
+    }
+    if (kind == sdk_event_press) {
         return 1;
     }
-    bool activate = (kind == sdk_event_release && argument != 0) || (kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space));
-    if (!activate || modal_open(node)) {
-        return kind == sdk_event_press && !modal_open(node) ? 1 : 0;
-    }
-    sdk_set_state(node, 1);
-    return 1;
+    sdk_set_state(node, modal_opens(kind, argument) ? 1 : 0);
+    return modal_open(node) ? 1 : 0;
 }
