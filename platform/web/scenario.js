@@ -80,6 +80,11 @@ async function live() {
     actions: () => messages.filter((message) => message.type === 'action').map((message) => message.json),
     errors: () => messages.filter((message) => ['error', 'rejected', 'protocol-error'].includes(message.type)),
     adapter: () => messages.find((message) => message.source === 'render' && message.type === 'ready').adapter,
+    focus: () => {
+      const ime = messages.filter((message) => message.type === 'ime').at(-1);
+      const textarea = document.querySelector('textarea');
+      return { editing: Boolean(ime && ime.edit), textarea: document.activeElement === textarea };
+    },
   };
 }
 

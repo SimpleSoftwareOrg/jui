@@ -136,7 +136,14 @@ table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds
 
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
   `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed.
-- **key**: `keydown`/`keyup` of the hidden textarea (the canvas hands its focus to it, so Tab from the page reaches the core). `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
+- **focus**: the hidden textarea is the focused element only while the core's focused node edits text (the edit state); otherwise
+  the canvas has the focus and takes the keys itself (a printable key on it is also committed from the keydown, so a key typed right
+  after Tab into a field is not lost). iOS opens the on-screen keyboard whenever a textarea takes focus inside a gesture, so a tap on a
+  Button or a list item must not focus it. A press over an enabled text box of the accessibility tree focuses the textarea at once
+  (inside the gesture, so the keyboard opens); after that the edit state moves the focus between the canvas and the textarea. While
+  nothing edits the textarea is also read-only. Read-only, disabled and unfocused editors count as not editing; a masked one edits.
+  The live scenarios check this after every input step and at every `expect`.
+- **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `keys.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
 - **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end as UTF-8 byte
@@ -211,17 +218,17 @@ advertised), and the actions reach the page as `{type: 'action', json}` because 
 
 ## Preferences and themes
 
-`js/preferences.js` turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a
+`main.js` (`watchPreferences`) turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a
 `preferences` record (kind 18) at start and on every change; the theme tables, axes and slots are described in [theme.md](theme.md).
 
 ## Accessibility (#46)
 
 The core pushes a semantic update to the host as the `host_a11y(bytes, length)` command (op 9); the worker posts it to the page and
-`js/a11y.js` keeps a parallel DOM from it, in a fixed host element over the canvas (the canvas itself is `aria-hidden`; the IME textarea stays the
-focus target and takes the focused node's name as its label). Update format, little endian, 32-bit words: `count`, then per node `id`, `parent`
+`createA11y` in `js/input.js` keeps a parallel DOM from it, in a fixed host element over the canvas (the canvas and the IME textarea, whichever
+has the focus, take the focused node's name as their label; the canvas is not `aria-hidden`, since it holds the focus while nothing edits). Update format, little endian, 32-bit words: `count`, then per node `id`, `parent`
 (0 = root), `order`, `role`, `flags`, `x`, `y`, `width`, `height` (device pixels), `name_length`, `value_length`, then name and value bytes padded to
 a word. A node is created or changed by an update that carries it and removed by one with the `removed` flag; unchanged nodes are not sent (#45).
-All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/a11y.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
+All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/input.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
 menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) and 26 `date_time`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, and `current` (`sdk_a11y_current`, aria-current: the
 selected NavItem or step).

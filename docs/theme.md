@@ -92,7 +92,7 @@ Shape scale: `METRIC_SHAPE_EXTRA_SMALL` .. `_EXTRA_LARGE`, `_FULL`. Type scale: 
 
 ## Preferences on the web (#132)
 
-`platform/web/js/preferences.js` watches `prefers-color-scheme`, `prefers-contrast: more` and `forced-colors: active` (both mean high contrast),
+`platform/web/js/main.js` (`watchPreferences`) watches `prefers-color-scheme`, `prefers-contrast: more` and `forced-colors: active` (both mean high contrast),
 `prefers-reduced-motion` and the page's text size (the height of a `1rem` probe against 16 px), and sends one `preferences` record
 (kind 18: time, scheme, contrast, motion, text scale in percent) at start and on every change. The record kind is the web lane's until the
 protocol lane adds it to `records/`. The stub core applies the record through `jui_theme_select`; the real core should do the same.
