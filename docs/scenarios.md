@@ -30,7 +30,17 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 A component may name its catalog with `"@catalogId"`. For a catalog under `catalogs/`, the compiler reads the model
 (`tools/packages/catalog.sh json`): the `catalog` record carries its hash and type count, and the component carries its type index. Each
 property carries its slot, an enumeration string is sent as its index plus one, and `Child`/`ChildList` properties become children
-records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav and table so far);
+records. The compiler writes children records the way the protocol binary does ([records.md](records.md#child-locations)), from each
+type's Child-typed locations:
+- For the basic catalog it reads the locations from the protocol's own tables (`protocol/catalogs/basic.c`), along with the catalog hash,
+  the type count, type indices and property indices.
+- For a catalog under `catalogs/` it derives them from `catalog.json`.
+- A top-level location (`child`, `children`, Modal's `trigger` and `content`) becomes one `children` record named after it, and no
+  `property` record.
+- A location inside a property (Tabs' `tabs/*/child`) keeps the property and adds one `children` record per component id, named by its
+  pointer (`tabs/1/child`) and keyed by the property.
+
+`tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav and table so far);
 `scenarios/packages/` holds their scenarios.
 
 Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record. Keys: `Enter`,

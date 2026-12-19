@@ -1,8 +1,22 @@
 import { NONE, NO_CATALOG, ProgramWriter } from './records.mjs';
+import { locationKind, nestedReferences, nestedUnder } from './basic.mjs';
 
 const reserved = new Set(['id', 'component', '@catalogId']);
 const childKeys = new Set(['children', 'child']);
+const listKinds = new Set(['child_list', 'component_list']);
 const templatePattern = /\$\{([^}]*)\}/g;
+
+function memberOf(type, key) {
+  const index = type?.members ? type.members.indexOf(key) : -1;
+  return index >= 0 ? index : NONE;
+}
+
+function takesChildren(type, key, value) {
+  const kind = type?.locations ? locationKind(type, key) : childKeys.has(key) ? 'named' : 'any';
+  const single = typeof value === 'string';
+  const many = Array.isArray(value) || (value !== null && typeof value === 'object' && typeof value.componentId === 'string');
+  return (kind === 'component_id' && single) || (listKinds.has(kind) && many) || (kind === 'named' && (single || many));
+}
 
 export class Interner {
   constructor(table) {
@@ -111,13 +125,23 @@ export class Compiler {
     const catalogId = definition['@catalogId'];
     const catalog = catalogId ? this.catalogSlot(catalogId) : this.surfaceCatalog.get(surfaceId);
     const type = this.typeOf(catalog, definition.component);
+    const edges = keys.filter((key) => takesChildren(type, key, definition[key]));
     this.emit('component', {
-      surface, component: slot, catalog, type: type ? type.kind : NONE, property_count: keys.length, flags: 0,
+      surface, component: slot, catalog, type: type ? type.kind : NONE, property_count: keys.length - edges.length, flags: 0,
       component_id: definition.id, type_name: definition.component,
     });
     for (const key of keys) {
-      if ((type ? type.children : childKeys).has(key)) this.children(surfaceId, surface, slot, key, definition[key]);
-      else this.property(surface, slot, key, this.slotValue(type, key, definition[key]));
+      const member = memberOf(type, key);
+      if (edges.includes(key)) {
+        this.children(surfaceId, surface, slot, { key: member, key_name: key }, definition[key]);
+        continue;
+      }
+      this.property(surface, slot, key, this.slotValue(type, key, definition[key]));
+      if (type?.locations && nestedUnder(type, key)) {
+        for (const found of nestedReferences(type, key, definition[key])) {
+          this.children(surfaceId, surface, slot, { key: member, key_name: found.pointer }, found.id);
+        }
+      }
     }
   }
 
@@ -131,13 +155,14 @@ export class Compiler {
   }
 
   slotValue(type, key, value) {
+    if (type?.members) return { key: memberOf(type, key), value };
     const property = type?.slots.get(key);
     const index = property && typeof value === 'string' ? property.values.indexOf(value) : -1;
     return { key: property ? property.slot : NONE, value: index >= 0 ? index + 1 : value };
   }
 
-  children(surfaceId, surface, slot, key, value) {
-    const base = { surface, component: slot, key: NONE, flags: 0, key_name: key };
+  children(surfaceId, surface, slot, location, value) {
+    const base = { surface, component: slot, flags: 0, ...location };
     if (typeof value === 'string' || Array.isArray(value)) {
       const list = (typeof value === 'string' ? [value] : value).map((id) => this.ids.component(surfaceId, id));
       const words = new Uint8Array(new Uint32Array(list).buffer);

@@ -1,12 +1,45 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { loadBasic } from './basic.mjs';
 
 const childReference = /\/(Child|ChildList)$/;
 
-function childKeys(definition) {
+const locationDepth = 8;
+
+function referenceKind(schema) {
+  const match = childReference.exec(schema.$ref ?? '');
+  if (match) return match[1] === 'ChildList' ? 'child_list' : 'component_id';
+  return /\/ComponentId$/.test(schema.$ref ?? '') ? 'component_id' : null;
+}
+
+function resolved(schema, document) {
+  let node = schema;
+  for (let seen = 0; node?.$ref?.startsWith('#/') && seen < locationDepth; seen += 1) {
+    node = node.$ref.slice(2).split('/').reduce((at, part) => at?.[part], document);
+  }
+  return node ?? {};
+}
+
+function locationsOf(schema, pointer, document, depth, out) {
+  const kind = referenceKind(schema);
+  if (kind) {
+    out.push({ pattern: pointer, kind });
+    return out;
+  }
+  const node = resolved(schema, document);
+  if (depth >= locationDepth || node === schema && node.$ref) return out;
+  if (node.items) locationsOf(node.items, `${pointer}/*`, document, depth + 1, out);
+  for (const [key, value] of Object.entries(node.properties ?? {})) locationsOf(value, `${pointer}/${key}`, document, depth + 1, out);
+  return out;
+}
+
+function locations(definition, document) {
   const properties = Object.entries(definition.properties ?? {});
-  return new Set(properties.filter(([key, value]) => key === 'child' || key === 'children' || childReference.test(value.$ref ?? '')).map(([key]) => key));
+  const named = properties.filter(([key]) => key === 'child' || key === 'children');
+  const found = named.map(([key]) => ({ pattern: key, kind: key === 'child' ? 'component_id' : 'child_list' }));
+  for (const [key, value] of properties.filter(([name]) => name !== 'child' && name !== 'children')) locationsOf(value, key, document, 0, found);
+  return found;
 }
 
 function modelOf(root, path) {
@@ -17,7 +50,7 @@ function modelOf(root, path) {
   const types = new Map(model.components.map((component) => [component.name, {
     kind: component.kind,
     slots: new Map(component.properties.map((property) => [property.name, property])),
-    children: childKeys(document.components[component.name] ?? {}),
+    locations: locations(document.components[component.name] ?? {}, document),
   }]));
   return { hash: model.hash, types };
 }
@@ -25,6 +58,8 @@ function modelOf(root, path) {
 export function loadCatalogs(root) {
   const catalogs = new Map();
   const directory = join(root, 'catalogs');
+  const basic = loadBasic(root);
+  catalogs.set(basic.id, basic);
   if (!existsSync(directory)) return catalogs;
   for (const name of readdirSync(directory)) {
     const path = join(directory, name, 'catalog.json');
