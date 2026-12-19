@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "core/draw/draw.h"
 #include "core/engine/engine.h"
 
 enum {
@@ -35,6 +36,7 @@ typedef struct {
 bool runner_dump(FILE *file, const JuiEngine *engine, const Applied *applied, JuiBytes paths);
 bool runner_raster(const JuiEngine *engine, const char *path);
 bool runner_fonts(void);
+bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine);
 bool runner_tap(uint32_t slot, uint32_t item);
 bool runner_save(const char *directory, const char *name, JuiBytes bytes);
 JuiEngine *session_engine(void);

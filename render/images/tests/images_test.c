@@ -44,6 +44,21 @@ static void stalest_shelf_goes_first(ctest_t *test) {
     CHECK(test, images_place(&pool, 4, sized(60, 14)) == NULL);
 }
 
+static void stale_shelves_at_the_bottom_give_their_rows_back(ctest_t *test) {
+    images_reset(&pool, (struct render_area){0, 0, 64, 64});
+    CHECK(test, images_place(&pool, 1, sized(60, 62)) != NULL);
+    images_next_frame(&pool);
+    const struct render_area *small = images_place(&pool, 2, sized(10, 10));
+    CHECK(test, small != NULL);
+    CHECK(test, images_find(&pool, 1) == NULL);
+    const struct render_area *taller = images_place(&pool, 3, sized(10, 20));
+    CHECK(test, taller != NULL);
+    CHECK_EQ_U64(test, (uint64_t)small->top, 1);
+    CHECK_EQ_U64(test, (uint64_t)taller->top, 17);
+    CHECK_EQ_U64(test, pool.shelf_count, 2);
+    CHECK_EQ_U64(test, pool.evictions, 1);
+}
+
 static void sizes_outside_the_band_are_refused(ctest_t *test) {
     images_reset(&pool, (struct render_area){0, 0, 64, 32});
     CHECK(test, images_place(&pool, 1, sized(63, 4)) == NULL);
@@ -83,6 +98,7 @@ static void write_copies_rows_and_repeats_the_edge(ctest_t *test) {
 CTEST_SUITE("images",
             {"place_and_find_share_a_shelf", place_and_find_share_a_shelf},
             {"stalest_shelf_goes_first", stalest_shelf_goes_first},
+            {"stale_shelves_at_the_bottom_give_their_rows_back", stale_shelves_at_the_bottom_give_their_rows_back},
             {"sizes_outside_the_band_are_refused", sizes_outside_the_band_are_refused},
             {"fit_keeps_the_aspect_and_never_grows", fit_keeps_the_aspect_and_never_grows},
             {"write_copies_rows_and_repeats_the_edge", write_copies_rows_and_repeats_the_edge})

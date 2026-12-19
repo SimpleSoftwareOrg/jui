@@ -1,0 +1,15 @@
+{"scenario": {"title": "Modal (Basic): a tap on the non-interactive trigger opens the content as a modal overlay; Tab stays inside the content and Enter acts there; Escape closes it"}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["heading", "summary", "pay", "modal"]}, {"id": "heading", "component": "Text", "text": "Table 4", "variant": "h3"}, {"id": "summary", "component": "Text", "text": "3 items · 18.40"}, {"id": "pay", "component": "Button", "variant": "primary", "child": "pay_label", "action": {"event": {"name": "pay"}}}, {"id": "pay_label", "component": "Text", "text": "Pay"}, {"id": "modal", "component": "Modal", "trigger": "remove", "content": "sheet"}, {"id": "remove", "component": "Text", "text": "Remove items"}, {"id": "sheet", "component": "Card", "child": "sheet_column"}, {"id": "sheet_column", "component": "Column", "children": ["question", "choices"]}, {"id": "question", "component": "Text", "text": "Remove all 3 items?"}, {"id": "choices", "component": "Row", "children": ["keep", "drop"]}, {"id": "keep", "component": "Button", "child": "keep_label", "action": {"event": {"name": "keep"}}}, {"id": "keep_label", "component": "Text", "text": "Keep"}, {"id": "drop", "component": "Button", "variant": "primary", "child": "drop_label", "action": {"event": {"name": "drop"}}}, {"id": "drop_label", "component": "Text", "text": "Remove"}]}}
+{"expect": {"golden": "closed"}}
+{"tap": "modal"}
+{"expect": {"golden": "open"}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"golden": "trapped"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "drop"}]}}
+{"key": "Escape"}
+{"expect": {"golden": "closed", "actions": []}}
