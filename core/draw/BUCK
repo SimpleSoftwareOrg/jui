@@ -2,11 +2,15 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "draw",
-    srcs = ["src/draw.c"],
+    srcs = [
+        "src/draw.c",
+        "src/images.c",
+    ],
     headers = ["draw.h"],
     exported_deps = [
         "//core/frame:frame",
         "//core/host:text",
+        "//render/images:images",
     ],
     visibility = ["PUBLIC"],
 )

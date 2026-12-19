@@ -15,6 +15,7 @@ c_wasm(
         "jui_web_commands_take",
         "jui_web_digest",
         "jui_web_package_register",
+        "jui_web_image_ready",
         "jui_web_font_window",
         "jui_web_font_window_bytes",
         "jui_web_font_reserve",

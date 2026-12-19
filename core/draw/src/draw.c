@@ -4,6 +4,7 @@ void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas) {
     drawing->atlas = atlas;
     drawing->missing = 0;
     jui_fonts_reset(atlas);
+    draw_images_open(drawing);
 }
 
 static uint32_t scale_of(const JuiEngine *engine) {
@@ -55,6 +56,7 @@ bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_
     background(drawing, &surface, scale);
     struct paint_target target = {{&drawing->list, drawing->atlas}, jui_fonts_current(), scale};
     drawing->missing += paint_frame(&target, &engine->frame);
+    draw_images_paint(drawing, engine, scale);
     scrollbars(&target, engine);
     return drawing->list.refused == 0;
 }

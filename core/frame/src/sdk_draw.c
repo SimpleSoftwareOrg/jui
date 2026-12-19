@@ -19,6 +19,13 @@ void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     }
 }
 
+void sdk_image(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size) {
+    JuiRect rect = {point, size};
+    if (context_node(node)) {
+        context_draw(jui_draw_image, rect, 0, context_text(node, slot));
+    }
+}
+
 void sdk_icon(SdkPoint point, SdkSize size, uint32_t icon, uint32_t style) {
     JuiRect rect = {point, size};
     JuiBytes none = {0, 0};

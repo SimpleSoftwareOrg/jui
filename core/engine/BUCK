@@ -97,3 +97,16 @@ c_test(
         "//core/snapshot:snapshot",
     ],
 )
+
+c_test(
+    name = "images_test",
+    srcs = [
+        "tests/images_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/draw:draw",
+        "//core/host:text",
+    ],
+)

@@ -6,21 +6,43 @@
 
 #include "core/frame/frame.h"
 #include "core/host/fonts.h"
+#include "render/images/images.h"
 
 enum {
     jui_draw_glyph_rounds = 64,
-    jui_draw_glyphs_per_round = 16
+    jui_draw_glyphs_per_round = 16,
+    jui_draw_image_band_share = 4
 };
+
+typedef struct {
+    struct images_pool pool;
+    uint8_t state[images_capacity];
+    uint32_t wanted[images_capacity];
+    uint32_t wanted_draw[images_capacity];
+    uint32_t wanted_count;
+    uint32_t wanted_next;
+} JuiImages;
+
+typedef struct {
+    JuiBytes url;
+    uint32_t origin;
+    uint32_t size;
+} JuiImageRequest;
 
 typedef struct {
     struct render_list list;
     struct text_atlas *atlas;
     uint32_t missing;
+    JuiImages images;
 } JuiDrawing;
 
 void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas);
 struct render_surface jui_draw_surface(const JuiEngine *engine, int32_t atlas_side);
 bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity);
+bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiImageRequest *request);
+bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t origin, uint32_t size, uint32_t loaded);
+void draw_images_open(JuiDrawing *drawing);
+void draw_images_paint(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale);
 bool jui_draw_settle(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity);
 
 #endif

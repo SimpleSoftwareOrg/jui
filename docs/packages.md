@@ -105,12 +105,11 @@ stays the 0.1 exit number; packages are budgeted apart.
 
 ## Not done yet
 
-- The core still links with its own memory (`//platform/web:jui`, the gate's `c_wasm`, 16 pages). For packages to load into it, the
-  core must import the shared memory and table and stay inside its window: link it with `window_module(window = "core", exports = [...])`.
-  Tried locally with `window_module(window = "core", closure = True, deps = ["//core:core"], exports = [the jui_web_* and sdk_*
-  functions])`: it links, data end at 988,176 and stack top at 1,020,944 (the window then ended at 1,040,384; now 1,036,288), 26 table slots of 256; stripped
-  53,341 B gz against 51,648 for today's `c_wasm` core. The difference is `.bss`, which an imported memory makes wasm-ld write as
-  zero bytes (1.1 MB raw); a start function that zero-fills the bss (bulk memory) would remove it.
+- `//catalogs/core:wasm` links the core into its window (`window_module(window = "core", closure = True)`), importing the shared memory and
+  table, and exports the `jui_web_*` functions and every SDK function (`tools/sdk/check.sh` fails when one is missing). The page
+  still loads `//platform/web:jui` (the gate's `c_wasm`, its own 16 pages) until the web lane switches it. The window module is
+  71,786 B gz against 66,173 for `c_wasm`: with an imported memory wasm-ld writes `.bss` as zero bytes (1.1 MB raw). Dropping that
+  segment after the link, with a start function that zero-fills the bss, would remove the difference.
 - The core calls a registered package's `measure` and `paint` (#161), not yet its `constrain` and `event`, and resolves type and
   property names only for Basic; the protocol puts 0 in `catalog_hash`. Until those land, package components arriving by name draw
   as placeholders, and package controls take no input.

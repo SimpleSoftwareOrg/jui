@@ -54,14 +54,15 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 | Accessibility mirror (#45) | `core/a11y/a11y.h` | 512 nodes, 4 KiB update | 21,016 |
 | Render instances | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
 | Glyph table and MSDF scratch of the atlas | `text/atlas/atlas.h` (render lane) | 256 glyphs | 75,264 |
+| Image pool (`JuiImages` in `core/draw/draw.h`: `render/images` bookkeeping, state and pending requests); its texels are the bottom quarter of the atlas page (`jui_draw_image_band_share`), on the GPU | `render/images/images.h` `images_capacity` | 64 images, 32 shelves | 3,176 |
 | Atlas upload slab (tiles until the driver takes them) | `jui_core_upload_bytes` | 16 KiB | 16,384 |
 | Font window (J17, docs/web-driver.md) | `jui_core_font_window_bytes` | 160 KiB | 163,840 |
 | Host command buffer | `platform/web/host` (web lane) | | 5,124 |
 
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
-Measured totals (`tools/budget/measure.sh`): x86_64 973,947 and wasm32 989,849 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack.
+Measured totals (`tools/budget/measure.sh`): x86_64 977,203 and wasm32 993,073 bytes of owned RAM against 1,048,576. The wasm module
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 1,002,496 bytes (its window, `catalogs/windows.tsv`, less its stack): 9,423 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
 
 ## CPU fallback (`//core/draw:cpu`, its own budget line)
 
