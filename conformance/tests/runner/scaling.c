@@ -9,7 +9,6 @@ enum {
     timed_runs = 5,
     digit_room = 12,
     decimal_base = 10,
-    nanos_per_second = 1000000000,
     error_shown = 240
 };
 
@@ -79,12 +78,9 @@ static bool write_payload(const ConformanceScaling *scaling, uint32_t size) {
     return !payload.full;
 }
 
-static uint64_t now_nanos(void) {
-    struct timespec moment = {0, 0};
-    if (timespec_get(&moment, TIME_UTC) != TIME_UTC) {
-        return 0;
-    }
-    return (uint64_t)moment.tv_sec * nanos_per_second + (uint64_t)moment.tv_nsec;
+static uint64_t now_ticks(void) {
+    clock_t ticks = clock();
+    return ticks < 0 ? 0 : (uint64_t)ticks;
 }
 
 static bool drain_all(void) {
@@ -133,9 +129,9 @@ static void sort_samples(void) {
 static bool median_time(const ConformanceCase *test_case, uint64_t *median) {
     bool clean = true;
     for (uint32_t i = 0; i < timed_runs; i++) {
-        uint64_t started = now_nanos();
+        uint64_t started = now_ticks();
         clean = process(test_case) && clean;
-        samples[i] = now_nanos() - started;
+        samples[i] = now_ticks() - started;
     }
     sort_samples();
     *median = samples[timed_runs / 2] > 0 ? samples[timed_runs / 2] : 1;
