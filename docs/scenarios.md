@@ -325,7 +325,8 @@ ring_check RING STEPS OUT THEME MODE DENSITY OPTIONS     # the binary: STEPS is 
   as entries. It refuses (exit 2) a ring of another build (records layout or SDK ABI) and one that dropped its oldest entries.
 - Each input entry is applied as it is. Each protocol message entry takes the next `count` protocol records of the scenario's compiled
   steps, in order (the browser's protocol worker numbers its records itself, so sequences are not compared); the last one must be the
-  message's commit. Each frame entry draws a frame, compares its digest with the ring's and runs the invariants. `ring.txt` lists the
+  message's commit. Each frame entry draws a frame, compares its digest with the ring's and runs the invariants, `text_contrast` included
+  (on its own CPU raster and atlas, as the runner does). `ring.txt` lists the
   digest gaps, `invariants.txt` the findings as the runner writes them, with the ring entry of the last input as the cause.
 - `ring_check.mjs` compiles the scenario, excuses findings the scenario's `known` or `knownLive` lists (`knownLive`: violations only a
   browser's cadence shows, kept apart from `known` because a native run never meets them and would call them stale; a tap whose press

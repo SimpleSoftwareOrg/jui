@@ -136,7 +136,8 @@ static void check_frame(const JuiReplayEntry *entry, uint32_t index, Tally *tall
         tally->written &= fprintf(report, "gap %u %u %016llx %016llx\n", tally->frames, index, (unsigned long long)engine.frame.digest,
                                   (unsigned long long)frame.digest) > 0;
     }
-    if (invariants_frame(&checks, &engine) > 0) {
+    invariants_frame(&checks, &engine);
+    if (runner_contrast(&checks, &engine) > 0) {
         runner_found(&checks, &engine);
     }
     jui_engine_outbox_clear(&engine);
