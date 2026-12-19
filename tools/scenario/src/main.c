@@ -51,6 +51,10 @@ static void around_record(uint32_t kind, bool before) {
     if (!before && kind >= records_kind_pointer && (run_options & option_extra_frames) != 0 && extra_frame()) {
         session_frame();
     }
+    bool traced = kind == records_kind_pointer || kind == records_kind_frame;
+    if (!before && traced && (run_options & option_trace_scroll) != 0) {
+        runner_trace_scroll(session_engine(), kind);
+    }
 }
 
 static void apply_batch(JuiBytes batch, bool burst) {
@@ -180,9 +184,10 @@ int main(int count, char **arguments) {
     bool themed = runner_fonts() && session_theme(&theme);
     session_start(&theme);
     bool opened = themed && runner_found_open(arguments[argument_out]);
+    runner_trace_open(arguments[argument_out]);
     uint32_t length = opened ? load_steps(arguments[argument_steps], arguments[argument_out]) : 0;
     bool done = length > 0 && (stepping || run_steps(arguments[argument_out], length));
     JuiBytes recorded = {steps, length};
-    done = runner_found_close() && done && session_verify(recorded, arguments[argument_out]);
+    done = runner_found_close() && runner_trace_close() && done && session_verify(recorded, arguments[argument_out]);
     return done ? EXIT_SUCCESS : EXIT_FAILURE;
 }

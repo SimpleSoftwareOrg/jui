@@ -1,0 +1,13 @@
+{
+  "profile": "desktop",
+  "sources": {
+    "momentum": "no JUI glide: wheel and trackpad steps move by what the input delivers, and a mouse drag does not fling (lead decision for this wave, #275)",
+    "overscroll": "wheel and trackpad clamp at the ends, with no rubber band (owner decision 2026-12-19 in #275)"
+  },
+  "momentum": {
+    "model": "none"
+  },
+  "rubberBand": null,
+  "carry": false,
+  "known": {}
+}

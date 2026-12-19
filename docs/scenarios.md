@@ -398,6 +398,67 @@ explorer starts a new runner on the kept lines in one `advance`. Shrinking still
 steps as the batch explorer did, three to six times faster (150 steps on the gallery: 7.6 s down to 1.3 s). `tests/step_test.mjs`
 checks that stepping gives every check and finding of batch mode, one check at a time and all in one advance.
 
+## Scroll physics
+
+`tools/scenario/physics/physics.mjs` (#275) records the scroll curves of `core/engine/src/scroll.c` per platform profile and compares
+them with reference curves. `self_test.sh` runs it, in about a second:
+
+```
+RUNNER=... node tools/scenario/physics/physics.mjs [OUT]    # default OUT buck-out/physics
+```
+
+**How it records.** Every case is a generated scenario on a 400×800 viewport with a List of 150 Button rows (40 px apart). A scenario
+header with `"trace": "scroll"` makes the runner write `scroll.txt` in OUT, one line per pointer or frame record:
+`kind offset over velocity speed forward dragging gliding springing`. Here `offset` is the first scroller's state in px, `over` is the
+signed rubber-band shift, `velocity` is the last tracked speed in px/s, and `speed` is the iOS glide speed in px/ms·1000. The tool pairs
+the lines with the records' times. Every case runs twice, and the two traces must be equal (`deterministic:<case>`).
+
+**The cases**, for every profile:
+
+- flicks at 300, 1000, 2000, 4000 and 8000 px/s: moves every 8 ms with seeded ±2 ms timestamp jitter (positions at the true times; the last
+  move is on time), released on a 16 ms frame tick, then ticks for 4 s;
+- the same 2000 px/s flick with ticks every 8, 16 and 33 ms, released 20 ms after a tick;
+- wheel steps past the bottom, then past the top, then a 4000 px/s fling back into the top;
+- reduced motion: a flick, wheel steps and a pull past the top;
+- iOS only: pulls of 40, 200 and 800 px past the top, held, then released; a second 2000 px/s flick 200 ms into the first one's glide.
+
+**The reference curves** are `tools/scenario/physics/<profile>.json`. Each holds `sources` (where every number comes from), `momentum`,
+`rubberBand`, `spring`, `carry` and `known`:
+
+- `momentum.model` `exponential` (ios): the speed keeps `keepPerMs` of itself per ms and the glide ends under `stopSpeed`;
+  x(t) = v₀·(1 − keepᵗ)/(−ln keep)/1000.
+- `momentum.model` `spline` (android): Android's `SplineOverScroller`, built from `inflexion`, `startTension`, `endTension`, `friction` and
+  the physical coefficient `gravity · inchesPerMetre · ppi · tuning`.
+- `momentum.model` `none` (desktop): no glide.
+- `flickMax` caps the speed the reference starts from; `rubberBand` is `c·x·d/(c·x + d)`, capped at `capShare` of the view; `spring.rate`
+  is the critically damped spring's ω, x(t) = x₀·(1 + ωt)·e^(−ωt).
+
+The glide is compared from the release velocity the engine measured, so a wrong estimate fails `release:*` and not the curve.
+
+| check | passes when | tolerance |
+|---|---|---|
+| `release:<v>` | the engine's release velocity is near the finger's | ±10 % |
+| `distance:<v>` | the glide's distance matches the reference | ±10 % |
+| `rest:<v>` | the glide stops when the reference does | ±15 % |
+| `curve:<v>` | every frame's offset is near the reference curve | 10 % of the distance |
+| `monotone:<v>` | the offset never goes back during the glide | exact |
+| `jerk:<v>` | the speed between frames changes by at most 10 % plus 2 px of rounding per frame | |
+| `still:<v>` | desktop: the offset does not move after the release | exact |
+| `rates` | ticks of 8, 16 and 33 ms give the same offsets every 528 ms | ±1 px |
+| `rubber:<x>` | ios: a pull of x px shows the rubber band, capped | ±1 px |
+| `spring:<x>` | ios: the spring back follows the critically damped curve, never crossing the bound | ±2 px |
+| `bounce`, `bounce settle` | ios: a fling into the top overshoots and settles within 1 px, between 300 and 600 ms after it hits | |
+| `edge clamp` | no rubber band: a fling into the top shows no overscroll | exact |
+| `wheel clamp` | wheel steps past either end leave the offset exactly at the bound on every frame | exact |
+| `carry` | ios: the second flick starts at the glide's speed plus its own, up to `maxSpeed` | ±15 % |
+| `reduced glide`, `reduced overscroll` | reduced motion: no glide, no overscroll, no spring | exact |
+| `deterministic:<case>` | two runs give the same trace | exact |
+
+**Known.** A failing check listed in the profile's `known` (`"check": "#issue"`) passes with a note. A listed check that passes, or a key
+no check has, fails, so the fix deletes the entry. Findings so far: #423 (the release velocity comes from the last two samples), #424 (the
+android glide is not the OverScroller spline), #425 (the iOS glide stops at 10 px/s, not about 20) and #426 (the first tick after a
+release integrates from the previous tick).
+
 ## The demo agent
 
 [`demo/agent`](../demo/agent) is a small A2UI agent with these screens: `till` (product tiles, cart lines, total, Clear and Pay, modelled

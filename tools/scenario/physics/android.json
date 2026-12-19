@@ -1,0 +1,42 @@
+{
+  "profile": "android",
+  "sources": {
+    "momentum": "AOSP OverScroller (frameworks/base/core/java/android/widget/OverScroller.java, SplineOverScroller): deceleration rate ln(0.78) / ln(0.9), inflexion 0.35, start tension 0.5, end tension 1.0, 100 spline samples; scroll friction 0.015 (ViewConfiguration.getScrollFriction); physical coefficient 9.80665 * 39.37 * ppi * 0.84 with ppi = 160 per CSS px",
+    "overscroll": "no rubber band and no glide past the ends (lead decision for this wave: Android keeps the default profile, no stretch overscroll)",
+    "flickMax": "ViewConfiguration MAXIMUM_FLING_VELOCITY: 8000 dp/s, one dp per CSS px"
+  },
+  "momentum": {
+    "model": "spline",
+    "inflexion": 0.35,
+    "startTension": 0.5,
+    "endTension": 1.0,
+    "friction": 0.015,
+    "gravity": 9.80665,
+    "inchesPerMetre": 39.37,
+    "ppi": 160,
+    "tuning": 0.84,
+    "flickMax": 8000
+  },
+  "rubberBand": null,
+  "carry": false,
+  "known": {
+    "curve:1000": "#424",
+    "curve:2000": "#424",
+    "curve:300": "#424",
+    "curve:4000": "#424",
+    "curve:8000": "#424",
+    "distance:1000": "#424",
+    "distance:2000": "#424",
+    "distance:300": "#424",
+    "distance:4000": "#424",
+    "distance:8000": "#424",
+    "rates": "#426",
+    "release:2000": "#423",
+    "release:300": "#423",
+    "release:4000": "#423",
+    "release:8000": "#423",
+    "rest:300": "#424",
+    "rest:4000": "#424",
+    "rest:8000": "#424"
+  }
+}
