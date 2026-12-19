@@ -161,6 +161,7 @@ static void write_text(const Edit *edit, JuiBytes before, JuiBytes path) {
     LocalValue value = {records_value_string, 0, edit_text(edit)};
     hint(edit, before);
     context_write(context_engine()->frame.editor_node, path, &value);
+    context_engine()->frame.editor_changed = true;
     history_caret(edit->caret);
 }
 
@@ -211,15 +212,20 @@ void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style) 
     context_draw(jui_draw_rect, line, sdk_box_caret, (JuiBytes){0, 0});
 }
 
+static uint32_t common_prefix(JuiBytes now, JuiBytes was, uint32_t shorter) {
+    uint32_t prefix = 0;
+    while (prefix < shorter && now.bytes[prefix] == was.bytes[prefix]) {
+        prefix++;
+    }
+    return prefix;
+}
+
 void edit_follow(const Edit *old) {
     JuiEngine *engine = context_engine();
     JuiBytes now = context_text(engine->frame.editor_node, engine->focus.slot);
     JuiBytes was = edit_text(old);
     uint32_t shorter = now.length < was.length ? now.length : was.length;
-    uint32_t prefix = 0;
-    while (prefix < shorter && now.bytes[prefix] == was.bytes[prefix]) {
-        prefix++;
-    }
+    uint32_t prefix = common_prefix(now, was, shorter);
     if (prefix == shorter && now.length == was.length) {
         return;
     }
@@ -228,6 +234,7 @@ void edit_follow(const Edit *old) {
         suffix++;
     }
     uint32_t caret = edit_index(now, now.length - suffix);
+    engine->frame.editor_changed = true;
     engine->focus.caret = caret;
     engine->focus.anchor = caret;
 }

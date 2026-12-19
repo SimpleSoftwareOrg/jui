@@ -232,12 +232,23 @@ static JuiApplyStatus preferences(JuiEngine *engine, const RecordsPreferences *r
     return chosen ? jui_apply_ok : jui_apply_malformed;
 }
 
+static JuiApplyStatus noticed(JuiEngine *engine, JuiApplyStatus status) {
+    JuiFrame *frame = &engine->frame;
+    if (frame->editor_changed) {
+        uint32_t used = parts_event(engine, frame->editor_node, sdk_event_change, 0);
+        (void)used;
+        frame->editor_changed = false;
+    }
+    return status;
+}
+
 JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind) {
     const RecordsFrame *tick = view;
+    engine->frame.editor_changed = false;
     switch (kind) {
-    case records_kind_pointer: return pointer(engine, view);
-    case records_kind_key: return key(engine, view);
-    case records_kind_text: return text(engine, view);
+    case records_kind_pointer: return noticed(engine, pointer(engine, view));
+    case records_kind_key: return noticed(engine, key(engine, view));
+    case records_kind_text: return noticed(engine, text(engine, view));
     case records_kind_viewport: return viewport(engine, view);
     case records_kind_preferences: return preferences(engine, view);
     case records_kind_frame:
