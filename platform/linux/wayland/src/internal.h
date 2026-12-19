@@ -36,6 +36,9 @@ enum object_kind {
     kind_text_input,
     kind_cursor_manager,
     kind_cursor_device,
+    kind_data_manager,
+    kind_data_device,
+    kind_data_source,
     kind_dead
 };
 
@@ -71,6 +74,19 @@ struct window_text {
     bool preedit_changed;
 };
 
+struct window_clipboard {
+    uint32_t incoming;
+    uint32_t offer;
+    bool incoming_text;
+    bool offer_text;
+    bool copying;
+    int reading;
+    uint32_t copied_length;
+    uint32_t pasted_length;
+    uint8_t copied[wayland_clip_bytes];
+    uint8_t pasted[wayland_clip_bytes];
+};
+
 struct window_ids {
     uint32_t registry;
     uint32_t compositor;
@@ -90,6 +106,9 @@ struct window_ids {
     uint32_t text_input;
     uint32_t cursor_manager;
     uint32_t cursor_device;
+    uint32_t data_manager;
+    uint32_t data_device;
+    uint32_t data_source;
     uint32_t pool;
     uint32_t sync;
     uint32_t frame;
@@ -124,6 +143,7 @@ struct wayland_window {
     uint32_t input_serial;
     struct window_keys keys;
     struct window_text text;
+    struct window_clipboard clipboard;
     struct wayland_input queue[wayland_input_capacity];
     uint32_t queue_first;
     uint32_t queue_count;
@@ -145,5 +165,8 @@ void keyboard_event(struct wayland_window *window, struct wire_message *message)
 void keyboard_repeat(struct wayland_window *window);
 void keyboard_release(struct window_keys *keys);
 void text_input_event(struct wayland_window *window, struct wire_message *message);
+void clipboard_setup(struct wayland_window *window);
+bool clipboard_event(struct wayland_window *window, uint32_t kind, struct wire_message *message);
+void clipboard_read(struct wayland_window *window);
 
 #endif

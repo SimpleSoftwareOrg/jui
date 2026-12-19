@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { records_scale_unit = 1024, first_byte_visible = 0x20, delete_byte = 0x7f, primary_button = 1, axis_vertical = 0, command_modifiers = wayland_control | wayland_alt | wayland_super };
+enum { continuation_mask = 0xc0, continuation_bits = 0x80, records_scale_unit = 1024, first_byte_visible = 0x20, delete_byte = 0x7f, primary_button = 1, axis_vertical = 0, command_modifiers = wayland_control | wayland_alt | wayland_super };
 
 void linux_input_open(LinuxInput *input) {
     input->sequence = 0;
@@ -78,6 +78,29 @@ static void text(LinuxInput *input, const struct wayland_input *event, uint32_t 
     record->cursor_end = caret;
     record->text = records_writer_tail(&input->writer, event->text, event->length);
     (void)records_writer_finish(&input->writer);
+}
+
+static uint32_t whole_characters(const uint8_t *text, uint32_t length) {
+    uint32_t kept = length < linux_input_paste_bytes ? length : linux_input_paste_bytes;
+    while (kept < length && kept > 0 && (text[kept] & continuation_mask) == continuation_bits) {
+        kept--;
+    }
+    return kept;
+}
+
+uint32_t linux_input_paste(LinuxInput *input, const uint8_t *text, uint32_t length, uint64_t time, uint32_t *taken) {
+    restart(input);
+    *taken = whole_characters(text, length);
+    RecordsText *record = records_writer_start(&input->writer, records_kind_text, RECORDS_NONE);
+    if (record != NULL && *taken > 0) {
+        record->time = time;
+        record->phase = records_text_commit;
+        record->cursor_start = *taken;
+        record->cursor_end = *taken;
+        record->text = records_writer_tail(&input->writer, text, *taken);
+        (void)records_writer_finish(&input->writer);
+    }
+    return done(input);
 }
 
 static bool typed(const struct wayland_input *event) {

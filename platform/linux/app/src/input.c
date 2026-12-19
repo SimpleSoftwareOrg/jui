@@ -1,4 +1,5 @@
 #include "app.h"
+#include "platform/native/driver/driver.h"
 
 enum { double_click_ms = 400, micros_per_ms = 1000 };
 
@@ -78,6 +79,29 @@ static void pointer(struct app_state *app, const struct wayland_input *input) {
     chrome_pointer(app, input, edges, hit);
 }
 
+static void paste(struct app_state *app) {
+    uint32_t length = 0;
+    const uint8_t *text = wayland_pasted(app->window, &length);
+    for (uint32_t taken = 0, offset = 0; offset < length; offset += taken) {
+        uint32_t used = linux_input_paste(&app->input, text + offset, length - offset, app->now, &taken);
+        client_input(linux_input_records(&app->input), used);
+        if (taken == 0) {
+            return;
+        }
+    }
+}
+
+void app_clipboard(struct app_state *app) {
+    uint32_t requests = driver_requests();
+    JuiBytes selected = driver_clip();
+    if ((requests & jui_request_copy) != 0 && selected.length > 0) {
+        app->copies += wayland_copy(app->window, selected.bytes, selected.length) ? 1u : 0u;
+    }
+    if ((requests & jui_request_paste) != 0) {
+        app->pastes += wayland_paste(app->window) ? 1u : 0u;
+    }
+}
+
 void app_input(struct app_state *app, const struct wayland_input *input) {
     app->dirty = true;
     switch (input->kind) {
@@ -89,6 +113,7 @@ void app_input(struct app_state *app, const struct wayland_input *input) {
         to_content(app, input);
         break;
     case wayland_input_focus: break;
+    case wayland_input_paste: paste(app); break;
     default: to_content(app, input); break;
     }
 }

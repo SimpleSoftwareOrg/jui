@@ -19,6 +19,7 @@ void seat_setup(struct wayland_window *window) {
         wire_uint(&window->wire, ids->seat);
         wire_end(&window->wire);
     }
+    clipboard_setup(window);
 }
 
 static void capabilities(struct wayland_window *window, uint32_t capabilities) {

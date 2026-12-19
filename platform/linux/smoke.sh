@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# platform/linux/smoke.sh: the demo agent's gallery (#125) in jui-linux (build.sh) on a headless Weston, once through Vulkan on lavapipe
-# under the validation layer and once through the CPU rasteriser. Each run follows platform/linux/gallery.script: it waits for the
-# gallery, taps the Primary button (the action goes to the agent through platform/linux/transport and the protocol, and the agent's
-# answer is applied and drawn), types Cyrillic into a text field and checks its value, moves the focus and saves the frame.
+# platform/linux/smoke.sh: the demo agent's gallery (#125) in jui-linux (build.sh) on Weston's X11 backend in Xvfb (the headless
+# backend has no seat, so no clipboard), once through Vulkan on lavapipe under the validation layer and once through the CPU
+# rasteriser. Each run follows platform/linux/gallery.script: it waits for the gallery, taps the Primary button (the action goes to the
+# agent through platform/linux/transport and the protocol, and the agent's answer is applied and drawn), types Cyrillic into a text
+# field and checks its value, cuts it to the Wayland clipboard and pastes it back twice, moves the focus and saves the frame.
 # At the end of each run the window uploads its replay ring to the agent (#26), which keeps it with the session's messages; jui-linux
 # jui-replay then replays the ring into a fresh core and must reach every recorded frame digest.
 # Exit 0: both runs finished the script, zero validation messages, the agent received both actions, the two frames agree (no channel
 # more than eight 8-bit steps apart and fewer than 0.1% more than two apart), both runs ended on the same display-list digest and both
-# replays reproduced every digest.
-# Needs weston (WESTON overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
+# replays reproduced every digest, and each run cut once and pasted twice.
+# Needs weston (WESTON overrides), Xvfb (XVFB overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -17,13 +18,19 @@ out="$cache/linux"
 runtime="$out/runtime"
 port="${JUI_AGENT_PORT:-8147}"
 replays="$out/replays"
-mkdir -p "$runtime" "$replays" && chmod 700 "$runtime"
+mkdir -p "$runtime" "$replays" && chmod 700 "$runtime" && rm -f "$runtime/jui-smoke" "$runtime/jui-smoke.lock" "$out/xvfb.display"
 export XDG_RUNTIME_DIR="$runtime"
 node "$root/demo/agent/server.mjs" --port "$port" --replays "$replays" > "$out/agent.log" 2>&1 &
 agent=$!
-"${WESTON:-weston}" --backend=headless --socket=jui-smoke --width=1024 --height=768 --idle-time=0 > "$out/weston.log" 2>&1 &
+"${XVFB:-Xvfb}" -displayfd 5 -nolisten tcp -screen 0 1024x768x24 5> "$out/xvfb.display" 2> "$out/xvfb.log" &
+xserver=$!
+trap 'kill "$agent" "$xserver" 2> /dev/null || true' EXIT
+for _ in $(seq 50); do [ -s "$out/xvfb.display" ] && break; sleep 0.1; done
+[ -s "$out/xvfb.display" ] || { echo "smoke: Xvfb did not start" >&2; cat "$out/xvfb.log" >&2; exit 1; }
+DISPLAY=":$(cat "$out/xvfb.display")" "${WESTON:-weston}" --backend=x11 --use-pixman --socket=jui-smoke --width=1024 --height=768 \
+  --idle-time=0 > "$out/weston.log" 2>&1 &
 compositor=$!
-trap 'kill "$compositor" "$agent" 2> /dev/null || true' EXIT
+trap 'kill "$compositor" "$agent" "$xserver" 2> /dev/null || true' EXIT
 for _ in $(seq 50); do [ -S "$runtime/jui-smoke" ] && grep -q "demo agent on" "$out/agent.log" && break; sleep 0.1; done
 [ -S "$runtime/jui-smoke" ] || { echo "smoke: weston did not start" >&2; cat "$out/weston.log" >&2; exit 1; }
 grep -q "demo agent on" "$out/agent.log" || { echo "smoke: the demo agent did not start" >&2; cat "$out/agent.log" >&2; exit 1; }
@@ -37,7 +44,8 @@ gallery() { # gallery MODE: one scripted run, its stderr in MODE.log
   rm -f "$replays"/gallery-*
   timeout 180 "$out/jui-linux" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" \
     --script "$here/gallery.script" --shot "$out/$1.ppm" 2> "$out/$1.log" || { cat "$out/$1.log" >&2; echo "smoke: the $1 run failed" >&2; exit 1; }
-  grep -E "^jui: (Vulkan|agent|[0-9]+ frames|replay ring)" "$out/$1.log"
+  grep -E "^jui: (Vulkan|agent|[0-9]+ frames|replay ring|clipboard)" "$out/$1.log"
+  grep -q "^jui: clipboard copies 1, pastes 2" "$out/$1.log" || { echo "smoke: the $1 run did not cut once and paste twice" >&2; exit 1; }
   replay "$1"
 }
 JUI_VALIDATE=1 gallery vulkan

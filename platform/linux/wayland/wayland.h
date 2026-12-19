@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum wayland_limits { wayland_text_bytes = 128, wayland_input_capacity = 128 };
+enum wayland_limits { wayland_text_bytes = 128, wayland_input_capacity = 128, wayland_clip_bytes = 1024 };
 
 enum wayland_input_kind {
     wayland_input_none = 0,
@@ -15,7 +15,8 @@ enum wayland_input_kind {
     wayland_input_key = 5,
     wayland_input_text = 6,
     wayland_input_preedit = 7,
-    wayland_input_focus = 8
+    wayland_input_focus = 8,
+    wayland_input_paste = 9
 };
 
 enum wayland_modifier { wayland_shift = 1, wayland_control = 2, wayland_alt = 4, wayland_super = 8 };
@@ -83,5 +84,9 @@ void wayland_toggle_maximized(struct wayland_window *window);
 void wayland_minimize(struct wayland_window *window);
 void wayland_cursor(struct wayland_window *window, uint32_t shape);
 void wayland_text_area(struct wayland_window *window, int32_t across, int32_t down, int32_t height);
+bool wayland_copy(struct wayland_window *window, const uint8_t *text, uint32_t length);
+bool wayland_paste(struct wayland_window *window);
+bool wayland_pasteable(const struct wayland_window *window);
+const uint8_t *wayland_pasted(const struct wayland_window *window, uint32_t *length);
 
 #endif

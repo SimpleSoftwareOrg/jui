@@ -96,8 +96,12 @@ static int32_t wait_ms(bool scripted) {
 
 static void take_input(void) {
     struct wayland_input input;
+    bool scripted = app.options.script != NULL && !app_script_done();
     while (wayland_next_input(app.window, &input)) {
-        app_input(&app, &input);
+        bool seat = input.kind != wayland_input_paste && input.kind != wayland_input_focus;
+        if (!scripted || !seat) {
+            app_input(&app, &input);
+        }
     }
     struct wayland_size size = wayland_size(app.window);
     if (size.buffer_width != app.size.buffer_width || size.buffer_height != app.size.buffer_height || size.scale != app.size.scale) {
@@ -119,6 +123,7 @@ static void step(bool scripted) {
     if ((app.dirty || app.again) && wayland_ready(app.window)) {
         draw_frame();
     }
+    app_clipboard(&app);
     app.dirty = app_fallback_step(&app) || app.dirty;
     app.dirty = app_script_step(&app) || app.dirty;
     if (upload_wanted != 0) {
@@ -233,6 +238,7 @@ static void report(uint32_t messages) {
     fprintf(stderr, "jui: agent sessions %u, records applied %u, refused %u, actions sent %u, failed %u, digest %016llx, validation %u\n",
             seen.transport.sessions, seen.driver.applied, seen.driver.refused, seen.transport.actions_sent, seen.transport.actions_failed,
             (unsigned long long)seen.digest, messages);
+    fprintf(stderr, "jui: clipboard copies %u, pastes %u\n", app.copies, app.pastes);
 }
 
 int main(int argc, char **argv) {

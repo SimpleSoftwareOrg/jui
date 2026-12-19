@@ -287,3 +287,12 @@ JuiBytes driver_text(void) {
     JuiBytes text = {driver.engine.frame.text, driver.engine.frame.text_used};
     return text;
 }
+
+uint32_t driver_requests(void) {
+    return jui_engine_take_requests(&driver.engine);
+}
+
+JuiBytes driver_clip(void) {
+    JuiBytes clip = {driver.engine.clip, driver.engine.clip_length};
+    return clip;
+}

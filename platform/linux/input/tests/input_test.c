@@ -134,6 +134,26 @@ static void sequences_continue(ctest_t *test) {
     CHECK(test, head != NULL && head->sequence == before + 1);
 }
 
+static void pastes_split_between_characters(ctest_t *test) {
+    static uint8_t text[2000];
+    for (uint32_t index = 0; index < sizeof text; index += 2) {
+        text[index] = 0xd0;
+        text[index + 1] = 0xb0;
+    }
+    linux_input_open(&input);
+    uint32_t taken = 0;
+    uint32_t length = linux_input_paste(&input, text, 1001, 7, &taken);
+    const RecordsHeader *head = first(length);
+    CHECK(test, head != NULL && head->kind == records_kind_text);
+    CHECK_EQ_U64(test, taken, linux_input_paste_bytes);
+    uint32_t rest = 0;
+    length = linux_input_paste(&input, text + taken, 1001 - taken, 7, &rest);
+    CHECK_EQ_U64(test, rest, 1001 - linux_input_paste_bytes);
+    CHECK(test, first(length) != NULL);
+    length = linux_input_paste(&input, text + 1, 3, 7, &rest);
+    CHECK_EQ_U64(test, rest, 3);
+}
+
 CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_follow_the_shared_table},
             {"printable_keys_are_unicode_scalars", printable_keys_are_unicode_scalars},
             {"pointer_lands_below_the_title_in_device_pixels", pointer_lands_below_the_title_in_device_pixels},
@@ -141,4 +161,4 @@ CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_fol
             {"releases_are_keys_without_text", releases_are_keys_without_text},
             {"space_is_a_key_and_text", space_is_a_key_and_text}, {"control_a_is_a_key_with_its_modifier", control_a_is_a_key_with_its_modifier},
             {"preedit_keeps_its_caret", preedit_keeps_its_caret}, {"viewport_leaves_out_the_title", viewport_leaves_out_the_title},
-            {"sequences_continue", sequences_continue})
+            {"sequences_continue", sequences_continue}, {"pastes_split_between_characters", pastes_split_between_characters})

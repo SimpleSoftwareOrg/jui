@@ -7,7 +7,7 @@ import xml.etree.ElementTree as tree
 
 USED = {
     "wayland.xml": ["wl_display", "wl_registry", "wl_callback", "wl_compositor", "wl_shm", "wl_shm_pool", "wl_buffer", "wl_surface",
-                    "wl_seat", "wl_pointer", "wl_keyboard"],
+                    "wl_seat", "wl_pointer", "wl_keyboard", "wl_data_device_manager", "wl_data_device", "wl_data_source", "wl_data_offer"],
     "xdg-shell.xml": ["xdg_wm_base", "xdg_surface", "xdg_toplevel"],
     "viewporter.xml": ["wp_viewporter", "wp_viewport"],
     "fractional-scale-v1.xml": ["wp_fractional_scale_manager_v1", "wp_fractional_scale_v1"],
