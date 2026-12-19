@@ -3,7 +3,8 @@
 #include "pass.h"
 
 static const char *const rule_labels[] = {"pressed_exclusive", "focused_exclusive", "single_select", "one_line",
-                                         "paint_semantics", "focus_visible_after_move", "hover_exclusive", "accessible_name"};
+                                         "paint_semantics", "focus_visible_after_move", "hover_exclusive", "accessible_name",
+                                          "target_size"};
 
 const char *invariants_rule(uint32_t rule) {
     return rule < invariant_rule_count ? rule_labels[rule] : "unknown";
@@ -66,7 +67,7 @@ void pass_found(const Pass *pass, uint32_t rule, uint32_t node, uint32_t detail)
     uint32_t slot = row != jui_row_none ? jui_component_slot_id(&pass->engine->tables, row) : jui_row_none;
     InvariantFound found = {rule, slot, pass_node(pass->frame, node) ? pass->frame->item[node] : jui_row_none, detail};
     checks->broken |= 1u << rule;
-    if (!seen_before(checks, &found) && checks->found_count < invariant_found_cap) {
+    if (checks->found_count < invariant_found_cap && !seen_before(checks, &found)) {
         checks->found[checks->found_count++] = found;
     }
 }
@@ -80,6 +81,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_editor(&pass);
     rule_reach(&pass);
     rule_names(&pass);
+    rule_targets(&pass);
     checks->focus_moved = false;
     checks->focus_row = engine->focus.row;
     checks->focus_item = engine->focus.item;

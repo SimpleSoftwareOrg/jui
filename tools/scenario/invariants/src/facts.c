@@ -14,9 +14,22 @@ static uint32_t less(uint32_t value, int32_t taken) {
     return moved > 0 ? (uint32_t)moved : 0;
 }
 
+static uint32_t cut(uint32_t value, int32_t taken) {
+    int64_t moved = (int64_t)value - taken;
+    return moved < 0 ? (uint32_t)-moved : 0;
+}
+
+static uint32_t trimmed(uint32_t length, uint32_t lost) {
+    return length > lost ? length - lost : 0;
+}
+
 JuiRect pass_shown(const JuiFrame *frame, uint32_t node, JuiRect rect) {
     JuiShift shift = jui_frame_content_shift(frame, node);
-    JuiRect shown = {sdk_point(less(sdk_left(rect.point), shift.across), less(sdk_top(rect.point), shift.down)), rect.size};
+    uint32_t left = sdk_left(rect.point);
+    uint32_t top = sdk_top(rect.point);
+    uint32_t width = trimmed(sdk_width(rect.size), cut(left, shift.across));
+    uint32_t height = trimmed(sdk_height(rect.size), cut(top, shift.down));
+    JuiRect shown = {sdk_point(less(left, shift.across), less(top, shift.down)), sdk_size(width, height)};
     return shown;
 }
 
@@ -91,4 +104,15 @@ void pass_keep(PassKeys *keys, const JuiFrame *frame, uint32_t node) {
     if (keys->count < pass_keys_cap) {
         keys->nodes[keys->count++] = node;
     }
+}
+
+bool pass_encloses(const JuiFrame *frame, uint32_t outer, uint32_t node) {
+    uint32_t current = node;
+    for (uint32_t depth = 0; depth < jui_frame_level_cap && pass_node(frame, current); depth++) {
+        current = frame->parent[current];
+        if (current == outer) {
+            return true;
+        }
+    }
+    return false;
 }

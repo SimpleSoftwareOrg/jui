@@ -31,11 +31,13 @@ uint32_t pass_variant(const JuiDraw *draw);
 bool pass_target(const JuiFrame *frame, uint32_t node);
 uint32_t pass_focused(const JuiEngine *engine);
 void pass_keep(PassKeys *keys, const JuiFrame *frame, uint32_t node);
+bool pass_encloses(const JuiFrame *frame, uint32_t outer, uint32_t node);
 
 void rule_states(const Pass *pass);
 void rule_choice(const Pass *pass);
 void rule_editor(const Pass *pass);
 void rule_reach(const Pass *pass);
 void rule_names(const Pass *pass);
+void rule_targets(const Pass *pass);
 
 #endif
