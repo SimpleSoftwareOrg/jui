@@ -15,6 +15,7 @@ uint32_t tree_element(const JuiData *data, uint32_t array, uint32_t index);
 bool tree_bytes_equal(JuiBytes left, JuiBytes right);
 uint32_t tree_build(JuiData *data, JuiBytes value, JuiDataStatus *status);
 uint32_t tree_step(const JuiData *data, uint32_t node, JuiBytes segment);
+uint32_t tree_index_limit(const JuiData *data, uint32_t array);
 bool tree_same_scalar(const JuiData *data, uint32_t left, uint32_t right);
 
 #endif

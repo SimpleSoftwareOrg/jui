@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any 0.1 scenario needs at any check (`scenarios/`, the gallery and the till of the demo agent included), so each
 cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 467,840 bytes on x86-64, 465,448 on wasm32)
+## Engine (`JuiEngine`, 468,464 bytes on x86-64, 466,072 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -37,6 +37,9 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 | One action's payload | `jui_payload_bytes` | 8 KiB | 8,192 | |
 | Local edit text, edit buffer | `jui_local_bytes`, `jui_edit_bytes` | 2 KiB, 1 KiB | 3,072 | |
 | Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 8 × 256 B | 2,048 | |
+| Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists | 96 | 1 |
+| Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
+| Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
 
 ## Web path (`//core:core`)
 
@@ -53,7 +56,7 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
-Measured totals (`tools/budget/measure.sh`): x86_64 976,609 and wasm32 992,469 bytes of owned RAM against 1,048,576. The wasm module
+Measured totals (`tools/budget/measure.sh`): x86_64 972,465 and wasm32 988,207 bytes of owned RAM against 1,048,576. The wasm module
 fits 16 pages of linear memory (1 MiB) with a 32 KiB stack.
 
 ## CPU fallback (`//core/draw:cpu`, its own budget line)
@@ -74,6 +77,6 @@ its budget line is that plus 10 % (1,409,093).
 
 ## Not yet bounded by a cap here
 
-- A List of 100,000 items (#15) is laid out a window at a time (`jui_list_window`), but its items still come from data-model nodes, so the
-  data model caps a list at about 2,000 scalar items until the agent pages them.
+- A List of 100,000 items (#15) is laid out a window at a time (`jui_list_window`) and its data come a window at a time into an array with a
+  declared length ([windowing.md](windowing.md)); a List over a plain array is still bounded by the data model (about 2,000 scalar items).
 - Snapshots of state for replay (#26) are not kept: a snapshot of the engine is half the budget.
