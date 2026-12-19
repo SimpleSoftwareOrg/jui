@@ -2,11 +2,11 @@
 
 #include "records/records.h"
 
-const uint64_t records_layout_hash = 0x2ebcc3c7f9b00bc2ULL;
+const uint64_t records_layout_hash = 0x551fcdf9af6feba7ULL;
 
 _Static_assert(sizeof(RecordsHello) == 32, "records.tsv: hello");
 _Static_assert(sizeof(RecordsCommit) == 24, "records.tsv: commit");
-_Static_assert(sizeof(RecordsCatalog) == 40, "records.tsv: catalog");
+_Static_assert(sizeof(RecordsCatalog) == 48, "records.tsv: catalog");
 _Static_assert(sizeof(RecordsSurfaceCreate) == 48, "records.tsv: surface_create");
 _Static_assert(sizeof(RecordsSurfaceDelete) == 24, "records.tsv: surface_delete");
 _Static_assert(sizeof(RecordsComponent) == 56, "records.tsv: component");
@@ -42,9 +42,10 @@ const RecordsLayout records_layouts[records_kind_count] = {
         {0},
     },
     [records_kind_catalog] = {
-        sizeof(RecordsCatalog), 1, 1, 1, 0,
+        sizeof(RecordsCatalog), 1, 2, 1, 0,
         {
-            offsetof(RecordsCatalog, catalog_id)
+            offsetof(RecordsCatalog, catalog_id),
+            offsetof(RecordsCatalog, size_hints)
         },
         {
             offsetof(RecordsCatalog, catalog)

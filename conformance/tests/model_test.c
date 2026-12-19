@@ -9,7 +9,7 @@ static Model model;
 
 static const char basic_strings[] = "Text\000Column\000List";
 static const CatalogType basic_types[] = {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, NULL, NULL, 3, 0, catalog_open_functions, NULL, 0, NULL};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, NULL, NULL, 3, 0, catalog_open_functions, NULL, 0, NULL, NULL};
 static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static void drain(void) {

@@ -3,6 +3,8 @@
 
 #include "protocol/src/internal.h"
 
+enum { size_hint_bytes = 4 };
+
 void catalogs_open(Protocol *protocol, const ProtocolConfig *config) {
     ProtocolCatalogs *catalogs = &protocol->catalogs;
     catalogs->configured = config->catalogs;
@@ -162,6 +164,9 @@ static bool announce_one(Protocol *protocol, uint32_t slot) {
     record->type_count = catalog != NULL ? catalog->type_count : 0;
     record->catalog_hash = catalog != NULL ? catalog->hash : 0;
     record->catalog_id = outbox_tail(&protocol->outbox, name.bytes, name.length);
+    bool hinted = catalog != NULL && catalog->size_hints != NULL;
+    uint32_t hint_bytes = hinted ? catalog->type_count * size_hint_bytes : 0;
+    record->size_hints = outbox_tail(&protocol->outbox, hinted ? catalog->size_hints : NULL, hint_bytes);
     return outbox_finish(&protocol->outbox);
 }
 

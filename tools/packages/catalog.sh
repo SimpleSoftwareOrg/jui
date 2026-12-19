@@ -8,8 +8,10 @@
 #   hash     the catalog hash: the first 8 bytes of the SHA-256 of the catalog file, its bytes as read, as 0x and 16 hex digits
 #            (docs/records.md). The protocol's `catalog` record carries it; the package descriptor carries its low 32 bits, and the
 #            core binds a package only to a catalog whose hash has the same low word
-#   json     {catalogId, hash, components: [{name, kind, properties: [{name, slot, values}]}]}, for the protocol and the scenario compiler;
-#            every component's properties end with `weight` at slot 7, so a weighted package component keeps its weight in a Row or Column
+#   json     {catalogId, hash, components: [{name, kind, properties: [{name, slot, values}], sizeHint}]}, for the protocol and the scenario
+#            compiler; every component's properties end with `weight` at slot 7, so a weighted package component keeps its weight in a Row
+#            or Column; sizeHint, only where the component's metadata.extensions.juiSizeHint gives one, is {width, height} in dp (each
+#            0 to 65535, 0 or absent: none), the size of its loading placeholder (the protocol's `catalog` record carries it, docs/records.md)
 #   header   the package's C header of kinds, slots, enumeration values (index + 1, as sdk_number reads them; none for a list of more
 #            than 16, such as icon names) and the hash, every name under PREFIX (packages/<name>/src/catalog.h)
 # Exit 0: done; 1: the catalog breaks a rule above.
@@ -20,7 +22,8 @@ model="$(jq -e -c '
   def props: [(.properties // {} | to_entries[]), (.allOf // [] | .[] | .properties // {} | to_entries[])]
     | map(select((.key | IN("component", "weight", "child", "children")) or (.value["$ref"] // "" | test("/(Child|ChildList)$")) | not));
   {catalogId, components: [.components | to_entries | to_entries[] | {name: .value.key, kind: .key,
-    properties: [.value.value | props | to_entries[] | {name: .value.key, slot: .key, values: (.value.value.enum // [])}]}]}' "$catalog")" \
+    properties: [.value.value | props | to_entries[] | {name: .value.key, slot: .key, values: (.value.value.enum // [])}]}
+    + (.value.value.metadata.extensions.juiSizeHint // null | if . then {sizeHint: .} else {} end)]}' "$catalog")" \
   || { echo "catalog: $catalog is not a catalog with catalogId and components" >&2; exit 1; }
 jq -e '.catalogId | type == "string" and length > 0' <<< "$model" > /dev/null || { echo "catalog: $catalog has no catalogId" >&2; exit 1; }
 wide="$(jq -r '.components[] | select((.properties | length) > 7) | .name' <<< "$model")"

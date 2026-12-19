@@ -111,6 +111,12 @@ JSON
 grep -q 'protocol_catalog_bound_properties\[\] = {{[0-9]*, catalog_kind_binding, 0, 0, 0, 0}, {[0-9]*, catalog_kind_any, 0, 0, 0, 1}};' "$work/bound.c" ||
   fail "a DataBinding property is not of kind binding, or a DataBinding branch of a union is not widened"
 if grep -q '_extensions\[\]' "$work/bound.c"; then fail "a catalog other than basic lists the Basic extensions"; fi
+jq '.components |= (to_entries | .[0].value.metadata.extensions.juiSizeHint = {"height": 48} | from_entries)' \
+  "$root/catalogs/nav/catalog.json" > "$work/hinted.json"
+"$python" -I "$gen" "$work/hinted.json" "$work/hinted.c" hinted <("$root/tools/packages/catalog.sh" json "$work/hinted.json") > /dev/null ||
+  fail "a catalog with a juiSizeHint does not generate"
+grep -q 'protocol_catalog_hinted_size_hints\[\] = {0, 48, 0, 0' "$work/hinted.c" || fail "the first component's juiSizeHint is not 0 wide and 48 high"
+if grep -q 'size_hints' "$work/small.c"; then fail "a catalog without a juiSizeHint has size hints"; fi
 sed 's/"cards"/"a\/b"/' "$work/small.json" > "$work/slash.json"
 if "$python" -I "$gen" "$work/slash.json" "$work/slash.c" 2> /dev/null; then fail "a Child-typed location under a key with / generated"; fi
 if "$python" -I "$gen" "$work/missing.json" "$work/missing.c" 2> /dev/null; then fail "a missing schema generated"; fi

@@ -1,5 +1,5 @@
 export const layoutVersion = 0;
-export const layoutHash = 0x2ebcc3c7f9b00bc2n;
+export const layoutHash = 0x551fcdf9af6feba7n;
 export const headerBytes = 16;
 export const alignment = 8;
 export const enum_role = { protocol: 1, render: 2, platform: 3, server: 4 };

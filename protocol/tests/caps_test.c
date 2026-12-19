@@ -11,7 +11,8 @@ static Capture capture;
 static const char basic_strings[] = "Text\000Button\000Column\000text";
 static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions, NULL, 0, NULL};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions,
+                                      NULL, 0, NULL, NULL};
 static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static void run(bool strict, const char *input, Capture *into) {
