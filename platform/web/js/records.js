@@ -9,6 +9,7 @@ export const scheme = layout.enum_scheme;
 export const contrast = layout.enum_contrast;
 export const motion = layout.enum_motion;
 export const scroll = layout.enum_scroll;
+export const device = layout.enum_device;
 export const modifier = layout.enum_modifier;
 export const a11yKind = layout.enum_a11y;
 
@@ -76,8 +77,8 @@ export class RecordBatch {
     return true;
   }
 
-  viewport(time, width, height, scale) {
-    return this.record('viewport', [time, width, height, scale]) >= 0;
+  viewport(time, width, height, scale, deviceClass = 0) {
+    return this.record('viewport', [time, width, height, scale, deviceClass]) >= 0;
   }
 
   preferences(time, colourScheme, contrastLevel, motionLevel, textScalePercent, scrollProfile = 0) {

@@ -4,6 +4,7 @@
 
 #include "core/components/basic/basic.h"
 #include "core/eval/eval.h"
+#include "core/host/host.h"
 
 static const uint8_t root_identifier[] = "root";
 static const uint32_t location_basis = 2166136261u;
@@ -224,6 +225,12 @@ static void focus_reset(JuiFocus *focus) {
     focus->hover_item = jui_row_none;
 }
 
+static void host_records_reset(JuiEngine *engine) {
+    memset(&engine->viewport_record, 0, sizeof engine->viewport_record);
+    memset(&engine->preferences_record, 0, sizeof engine->preferences_record);
+    jui_host_phone(false);
+}
+
 void jui_engine_init(JuiEngine *engine) {
     jui_tables_init(&engine->tables);
     jui_data_init(&engine->data);
@@ -240,8 +247,7 @@ void jui_engine_init(JuiEngine *engine) {
     overlays_reset(engine);
     engine->input_cause = 0;
     engine->protocol_sequence = 0;
-    memset(&engine->viewport_record, 0, sizeof engine->viewport_record);
-    memset(&engine->preferences_record, 0, sizeof engine->preferences_record);
+    host_records_reset(engine);
     window_reset(engine);
 }
 

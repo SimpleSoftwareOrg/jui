@@ -87,6 +87,7 @@ struct input_viewport {
     uint32_t width;
     uint32_t height;
     uint32_t density;
+    uint32_t device;
 };
 
 struct input_inbox {

@@ -3,15 +3,22 @@
 
 #include "internal.h"
 
-static uint32_t density_of(ANativeActivity *activity) {
+enum {
+    phone_side_dp = 600
+};
+
+static void screen_of(ANativeActivity *activity) {
     AConfiguration *configuration = AConfiguration_new();
     if (configuration == NULL) {
-        return 0;
+        android_thread_set_screen(0, records_device_other);
+        return;
     }
     AConfiguration_fromAssetManager(configuration, activity->assetManager);
     int32_t density = AConfiguration_getDensity(configuration);
+    int32_t side = AConfiguration_getSmallestScreenWidthDp(configuration);
     AConfiguration_delete(configuration);
-    return density > 0 ? (uint32_t)density : 0u;
+    bool phone = side > 0 && side < phone_side_dp;
+    android_thread_set_screen(density > 0 ? (uint32_t)density : 0u, phone ? records_device_phone : records_device_other);
 }
 
 static void post(uint32_t kind) {
@@ -101,7 +108,7 @@ static void on_queue_destroyed(ANativeActivity *activity, AInputQueue *queue) {
 }
 
 static void on_configuration(ANativeActivity *activity) {
-    android_thread_set_density(density_of(activity));
+    screen_of(activity);
     post(lifecycle_redraw);
 }
 
@@ -133,7 +140,7 @@ void ANativeActivity_onCreate(ANativeActivity *activity, void *saved_state, size
     (void)saved_state;
     (void)saved_state_size;
     install(activity->callbacks);
-    android_thread_set_density(density_of(activity));
+    screen_of(activity);
     if (!android_ime_start(activity)) {
         android_note("no text input, keys only", 0, 0);
     }

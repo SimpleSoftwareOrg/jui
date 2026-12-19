@@ -41,6 +41,17 @@ static void tokens_are_ant_light(ctest_t *test) {
     CHECK_EQ_U64(test, jui_host_token(sdk_token_count), 0);
 }
 
+static void a_phone_floors_the_control_height_at_44(ctest_t *test) {
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMPACT));
+    uint32_t compact = jui_host_token(sdk_token_control_height);
+    jui_host_phone(true);
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_control_height), 44);
+    jui_host_phone(false);
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_control_height), compact);
+    CHECK(test, compact < 44);
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+}
+
 static void preferences_pick_the_mode(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_HIGH, JUI_THEME_MOTION_REDUCED, 150));
@@ -60,6 +71,7 @@ static void theme_switches_to_dark(ctest_t *test) {
 
 CTEST_SUITE("host_stub",
             { "one_line_without_limit", one_line_without_limit },
+            { "a_phone_floors_the_control_height_at_44", a_phone_floors_the_control_height_at_44 },
             { "wraps_at_spaces", wraps_at_spaces },
             { "counts_code_points", counts_code_points },
             { "index_rounds_to_nearest", index_rounds_to_nearest },

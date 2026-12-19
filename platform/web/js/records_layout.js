@@ -1,5 +1,5 @@
 export const layoutVersion = 0;
-export const layoutHash = 0x3399d0e6f1260ff8n;
+export const layoutHash = 0x2ebcc3c7f9b00bc2n;
 export const headerBytes = 16;
 export const alignment = 8;
 export const enum_role = { protocol: 1, render: 2, platform: 3, server: 4 };
@@ -11,6 +11,7 @@ export const enum_scheme = { light: 0, dark: 1 };
 export const enum_contrast = { normal: 0, high: 1 };
 export const enum_motion = { full: 0, reduced: 1 };
 export const enum_scroll = { android: 0, ios: 1, desktop: 2 };
+export const enum_device = { other: 0, phone: 1 };
 export const enum_a11y = { focus: 1, activate: 2, set_value: 3, increment: 4, decrement: 5, dismiss: 6, scroll_forward: 7, scroll_backward: 8, long_press: 9 };
 export const enum_agent = { activated: 1 };
 export const kind = { hello: 1, pointer: 13, key: 14, text: 15, viewport: 16, frame: 17, preferences: 18, a11y_action: 19 };

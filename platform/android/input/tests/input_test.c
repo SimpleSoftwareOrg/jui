@@ -100,12 +100,13 @@ static void key_record_carries_code_and_repeat(ctest_t *test) {
 
 static void viewport_scale_follows_density(ctest_t *test) {
     input_inbox_reset(&inbox, 0);
-    struct input_viewport viewport = {5, 1080, 2400, 420};
+    struct input_viewport viewport = {5, 1080, 2400, 420, records_device_phone};
     CHECK(test, input_write_viewport(&inbox, &viewport));
     RecordsViewport record;
     CHECK(test, first_record(records_kind_viewport, &record, sizeof record));
     CHECK(test, record.width == 1080 && record.height == 2400 && record.scale == 2688);
-    struct input_viewport unknown = {5, 10, 10, 0};
+    CHECK_EQ_U64(test, record.device, records_device_phone);
+    struct input_viewport unknown = {5, 10, 10, 0, records_device_other};
     CHECK(test, input_write_viewport(&inbox, &unknown));
 }
 

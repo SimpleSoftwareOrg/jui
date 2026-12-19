@@ -1,5 +1,5 @@
 import { canShare, link, now, openWriter, transferables } from './channel.js';
-import { contrast, keyPhase, modifier, motion, pointerPhase, RecordBatch, role, scheme, scroll, textPhase } from './records.js';
+import { contrast, device, keyPhase, modifier, motion, pointerPhase, RecordBatch, role, scheme, scroll, textPhase } from './records.js';
 
 // Input and the hidden textarea, the accessibility mirror.
 // Logical keys: a Unicode scalar, or 0x110000 plus the index of a named key (the table of platform/native/keys/keys.h).
@@ -79,7 +79,7 @@ export function createInput(canvas, send) {
     textarea,
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
-    viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit))),
+    viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), deviceClass())),
     preferences: (prefs) => add(() => batch.preferences(clock(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale, prefs.scroll)),
     a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
     setValue: (node, value) => add(() => batch.setValue(clock(), node, value)),
@@ -395,6 +395,10 @@ const queries = {
 };
 
 const touchApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const phoneSide = 600;
+
+export const deviceClass = () => (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < phoneSide ? device.phone : device.other);
 
 export const scrollProfile = () => (touchApple() ? scroll.ios : matchMedia('(pointer:fine)').matches ? scroll.desktop : scroll.android);
 

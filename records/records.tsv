@@ -66,6 +66,8 @@ enum	motion	reduced	1
 enum	scroll	android	0
 enum	scroll	ios	1
 enum	scroll	desktop	2
+enum	device	other	0
+enum	device	phone	1
 enum	a11y	focus	1
 enum	a11y	activate	2
 enum	a11y	set_value	3
@@ -265,7 +267,7 @@ field	viewport	u64	time
 field	viewport	u32	width
 field	viewport	u32	height
 field	viewport	u32	scale
-field	viewport	u32	reserved
+field	viewport	u32	device
 
 kind	frame	17	platform
 field	frame	u64	time

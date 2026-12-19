@@ -60,7 +60,7 @@ void android_thread_post(uint32_t kind, uint32_t width, uint32_t height);
 void android_thread_post_window(ANativeWindow *window);
 void android_thread_wait(void);
 void android_thread_stop(void);
-void android_thread_set_density(uint32_t density);
+void android_thread_set_screen(uint32_t density, uint32_t device);
 void android_thread_wake(void);
 void android_thread_set_content(const struct android_content *content);
 bool android_window_insets(ANativeActivity *activity, struct android_content *margins);

@@ -45,6 +45,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   const compiler = new Compiler(table, interner, record);
   const input = { table, record, interner, now: (given) => (time = given ?? time + 16000), surface: null };
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  input.device = header.device === 'phone' ? table.enums.device_phone : table.enums.device_other;
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;
   let lastActions = [];
   const options = checkOptions(header) | cadenceOptions({ cadence: header.cadence, ...variant });
@@ -101,7 +102,7 @@ function inputRecord(input, entry) {
     record(entry.record, values);
   } else if (entry.viewport) {
     const [width, height, scale = 1] = entry.viewport;
-    record('viewport', { time, width: width * scale, height: height * scale, scale: Math.round(scale * scaleUnit) });
+    record('viewport', { time, width: width * scale, height: height * scale, scale: Math.round(scale * scaleUnit), device: input.device });
   } else if (entry.frame !== undefined) {
     record('frame', { time, wall: entry.frame, frame: 0 });
   } else if (entry.hover) {
