@@ -167,8 +167,7 @@ JuiApplyStatus kit_accessibility(JuiEngine *engine, uint32_t slot, const char *l
     return with_program(engine, slot, "@accessibility");
 }
 
-JuiApplyStatus kit_call(JuiEngine *engine, uint32_t slot, const KitCall *call) {
-    records_program_reset(&program_writer);
+static void call_ops(const KitCall *call) {
     if (call->key != 0) {
         op_text(records_op_string, call->key);
         op_text(records_op_string, call->value);
@@ -176,6 +175,19 @@ JuiApplyStatus kit_call(JuiEngine *engine, uint32_t slot, const KitCall *call) {
     records_program_emit(&program_writer, records_op_object, call->key != 0 ? 1 : 0, 0);
     op_text(records_op_call, call->name);
     records_program_resolve(&program_writer, call->catalog, RECORDS_NONE);
+}
+
+JuiApplyStatus kit_call(JuiEngine *engine, uint32_t slot, const KitCall *call) {
+    records_program_reset(&program_writer);
+    call_ops(call);
+    return with_program(engine, slot, "action");
+}
+
+JuiApplyStatus kit_wrapped_call(JuiEngine *engine, uint32_t slot, const KitCall *call) {
+    records_program_reset(&program_writer);
+    op_text(records_op_string, "functionCall");
+    call_ops(call);
+    records_program_emit(&program_writer, records_op_object, 1, 0);
     return with_program(engine, slot, "action");
 }
 
