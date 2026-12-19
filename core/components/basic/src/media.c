@@ -31,6 +31,6 @@ SdkSize basic_image_measure(SdkNode node, SdkSize max) {
 }
 
 void basic_image_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_rect(point, size, sdk_box_placeholder);
+    sdk_image(node, jui_basic_image_url, point, size);
     sdk_a11y(node, sdk_role_image, jui_basic_image_description);
 }
