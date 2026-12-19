@@ -15,14 +15,14 @@ enum {
     slot_label,
     slot_agree,
     slot_item,
-    usage_tab = 0x2b,
-    usage_space = 0x2c,
-    usage_enter = 0x28,
-    usage_left = 0x50,
-    usage_backspace = 0x2a,
-    usage_home = 0x4a,
-    usage_delete = 0x4c,
-    usage_a = 0x04
+    key_tab = records_key_named_base + 3,
+    key_space = ' ',
+    key_enter = records_key_named_base,
+    key_left = records_key_named_base + 5,
+    key_backspace = records_key_named_base + 1,
+    key_home = records_key_named_base + 9,
+    key_delete = records_key_named_base + 2,
+    key_a = 'a'
 };
 
 static JuiEngine engine;
@@ -215,7 +215,7 @@ static void check_box_writes_its_binding(ctest_t *test) {
     CHECK(test, jui_component_dirty(&engine.tables, jui_component_row(&engine.tables, slot_agree)));
     jui_engine_frame(&engine);
     CHECK(test, find_draw(jui_draw_rect, 0) != UINT32_MAX);
-    CHECK_EQ_U64(test, kit_key(&engine, usage_space, 0), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_key(&engine, key_space, 0), jui_apply_ok);
     CHECK_EQ_U64(test, data_flag("/agree"), 0);
 }
 
@@ -228,10 +228,10 @@ static void field_edits_its_binding(ctest_t *test) {
     CHECK_EQ_U64(test, kit_click(&engine, 20, 170), jui_apply_ok);
     CHECK_EQ_U64(test, kit_type(&engine, "abc"), jui_apply_ok);
     CHECK(test, kit_text_is(data_text("/note"), "abc"));
-    CHECK_EQ_U64(test, kit_key(&engine, usage_left, 0), jui_apply_ok);
-    CHECK_EQ_U64(test, kit_key(&engine, usage_backspace, 0), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_key(&engine, key_left, 0), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_key(&engine, key_backspace, 0), jui_apply_ok);
     CHECK(test, kit_text_is(data_text("/note"), "ac"));
-    CHECK_EQ_U64(test, kit_key(&engine, usage_a, records_modifier_control), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_key(&engine, key_a, records_modifier_control), jui_apply_ok);
     CHECK_EQ_U64(test, kit_type(&engine, "z"), jui_apply_ok);
     CHECK(test, kit_text_is(data_text("/note"), "z"));
     jui_engine_frame(&engine);
@@ -244,8 +244,8 @@ static void field_handles_utf8(ctest_t *test) {
     kit_click(&engine, 20, 170);
     CHECK_EQ_U64(test, kit_type(&engine, "\xe2\x98\x83x"), jui_apply_ok);
     CHECK(test, kit_text_is(data_text("/note"), "\xe2\x98\x83x"));
-    kit_key(&engine, usage_home, 0);
-    kit_key(&engine, usage_delete, 0);
+    kit_key(&engine, key_home, 0);
+    kit_key(&engine, key_delete, 0);
     CHECK(test, kit_text_is(data_text("/note"), "x"));
 }
 
@@ -255,18 +255,18 @@ static uint32_t focus_row(uint32_t slot) {
 
 static void tab_moves_focus_in_order(ctest_t *test) {
     till(&engine, 3);
-    CHECK_EQ_U64(test, kit_key(&engine, usage_tab, 0), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_key(&engine, key_tab, 0), jui_apply_ok);
     CHECK_EQ_U64(test, engine.focus.row, focus_row(slot_pay));
-    kit_key(&engine, usage_tab, 0);
+    kit_key(&engine, key_tab, 0);
     CHECK_EQ_U64(test, engine.focus.row, focus_row(slot_agree));
-    kit_key(&engine, usage_tab, 0);
-    kit_key(&engine, usage_tab, 0);
+    kit_key(&engine, key_tab, 0);
+    kit_key(&engine, key_tab, 0);
     CHECK_EQ_U64(test, engine.focus.row, focus_row(slot_pay));
-    kit_key(&engine, usage_tab, records_modifier_shift);
+    kit_key(&engine, key_tab, records_modifier_shift);
     CHECK_EQ_U64(test, engine.focus.row, focus_row(slot_note));
-    kit_key(&engine, usage_tab, records_modifier_shift);
-    kit_key(&engine, usage_tab, records_modifier_shift);
-    CHECK_EQ_U64(test, kit_key(&engine, usage_enter, 0), jui_apply_ok);
+    kit_key(&engine, key_tab, records_modifier_shift);
+    kit_key(&engine, key_tab, records_modifier_shift);
+    CHECK_EQ_U64(test, kit_key(&engine, key_enter, 0), jui_apply_ok);
     CHECK(test, first_action() != 0);
 }
 

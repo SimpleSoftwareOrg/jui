@@ -16,7 +16,8 @@ enum {
     jui_core_frame_drawn = 1,
     jui_core_frame_again = 2,
     jui_core_package_slots = 8,
-    jui_core_font_window_bytes = 163840
+    jui_core_font_window_bytes = 163840,
+    jui_core_edit_words = 11
 };
 
 typedef enum {
@@ -55,5 +56,6 @@ uint32_t jui_web_font_reserve(uint32_t file, uint32_t length);
 uint32_t jui_web_font_commit(uint32_t file);
 void jui_web_font_clear(void);
 const JuiA11yMirror *jui_core_a11y(void);
+uint32_t jui_web_edit_state(void);
 
 #endif

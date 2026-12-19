@@ -36,7 +36,10 @@ enum {
     jui_overlay_cap = 8,
     jui_scope_cap = 8,
     jui_description_cap = 32,
+    jui_editor_cap = 32,
     jui_long_press_us = 500000,
+    jui_click_us = 500000,
+    jui_click_limit = 3,
     jui_us_per_ms = 1000,
     jui_bits_per_byte = 8,
     jui_point_cap = 1024,
@@ -176,6 +179,14 @@ typedef struct {
     uint64_t digest;
     SdkPoint points[jui_point_cap];
     uint32_t point_count;
+    uint32_t editor_node;
+    uint32_t editor_marks[jui_editor_cap];
+    uint32_t editor_mark_flags[jui_editor_cap];
+    uint32_t editor_mark_count;
+    uint32_t editor_style;
+    SdkPoint editor_point;
+    JuiRect caret_rect;
+    uint32_t masked[jui_frame_node_cap / jui_frame_hidden_bits];
 } JuiFrame;
 
 typedef struct {
@@ -187,7 +198,37 @@ typedef struct {
     uint32_t hover_row;
     uint32_t hover_item;
     bool keyboard;
+    uint32_t slot;
+    uint32_t compose_start;
+    uint32_t compose_end;
+    uint32_t clicks;
+    uint64_t click_time;
+    SdkPoint click_point;
+    uint32_t click_row;
+    bool selecting;
 } JuiFocus;
+
+typedef enum {
+    jui_request_copy = 1,
+    jui_request_paste = 2
+} JuiRequest;
+
+typedef enum {
+    jui_pick_caret,
+    jui_pick_extend,
+    jui_pick_word,
+    jui_pick_all
+} JuiPick;
+
+typedef struct {
+    JuiBytes text;
+    uint32_t selection_start;
+    uint32_t selection_end;
+    uint32_t compose_start;
+    uint32_t compose_end;
+    JuiRect caret;
+    uint32_t flags;
+} JuiEditState;
 
 typedef struct {
     uint32_t row;
@@ -274,6 +315,9 @@ typedef struct {
     uint32_t scope_count;
     JuiLongPress long_press;
     uint64_t wake_at;
+    uint32_t requests;
+    uint8_t clip[jui_edit_bytes];
+    uint32_t clip_length;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
@@ -294,5 +338,18 @@ void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, u
 uint32_t jui_scroll_limit(const JuiScroll *scroll);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
+bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node);
+bool jui_frame_editor_key(JuiEngine *engine, uint32_t key);
+typedef struct {
+    uint32_t phase;
+    JuiBytes text;
+    uint32_t start;
+    uint32_t end;
+} JuiTextInput;
+
+void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input);
+void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick);
+bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state);
+JuiBytes jui_frame_selection(JuiEngine *engine);
 
 #endif

@@ -5,6 +5,10 @@ c_library(
     srcs = [
         "src/action.c",
         "src/context.c",
+        "src/edit.c",
+        "src/edit_input.c",
+        "src/edit_keys.c",
+        "src/editor.c",
         "src/model.c",
         "src/sdk_call.c",
         "src/sdk_draw.c",

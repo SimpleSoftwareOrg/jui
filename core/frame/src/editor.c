@@ -1,0 +1,168 @@
+#include "edit.h"
+
+#include <string.h>
+
+#include "core/host/host.h"
+
+enum {
+    masked_bytes = 768,
+    limit_mask = 0xffff
+};
+
+static uint8_t masked_text[masked_bytes];
+static const uint8_t bullet[] = "\xe2\x80\xa2";
+
+static void note_masked(uint32_t node) {
+    context_engine()->frame.masked[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
+}
+
+static bool masked_node(const JuiFrame *frame, uint32_t node) {
+    return node < frame->nodes && (frame->masked[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
+}
+
+JuiBytes edit_shown(uint32_t node, uint32_t slot, uint32_t style) {
+    JuiBytes text = context_text(node, slot);
+    if ((style & sdk_text_masked) == 0) {
+        return text;
+    }
+    note_masked(node);
+    uint32_t points = edit_points(text);
+    uint32_t used = 0;
+    for (uint32_t i = 0; i < points && used + sizeof bullet - 1 <= sizeof masked_text; i++) {
+        memcpy(masked_text + used, bullet, sizeof bullet - 1);
+        used += sizeof bullet - 1;
+    }
+    JuiBytes masked = {masked_text, used};
+    return masked;
+}
+
+uint32_t edit_plain(uint32_t style) {
+    return style & (sdk_text_masked - 1);
+}
+
+bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    if (node == jui_row_none || node != frame->editor_node || node >= frame->nodes) {
+        return false;
+    }
+    return engine->focus.row == frame->row[node] && engine->focus.item == frame->item[node];
+}
+
+void edit_register(uint32_t node, uint32_t slot) {
+    JuiEngine *engine = context_engine();
+    if (sdk_focused(node) == 0) {
+        return;
+    }
+    engine->frame.editor_node = node;
+    if (engine->focus.slot != slot) {
+        engine->focus.slot = slot;
+        engine->focus.compose_start = 0;
+        engine->focus.compose_end = 0;
+    }
+}
+
+static void mark_editor(JuiFrame *frame, uint32_t node, uint32_t flags) {
+    if (frame->editor_mark_count >= jui_editor_cap) {
+        frame->refused++;
+        return;
+    }
+    frame->editor_marks[frame->editor_mark_count] = node;
+    frame->editor_mark_flags[frame->editor_mark_count] = flags;
+    frame->editor_mark_count++;
+}
+
+void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags) {
+    if (!context_node(node)) {
+        return;
+    }
+    if (flags != 0) {
+        mark_editor(&context_engine()->frame, node, flags);
+    }
+    edit_register(node, slot);
+}
+
+static uint32_t marked_flags(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t i = 0; i < frame->editor_mark_count; i++) {
+        if (frame->editor_marks[i] == node) {
+            return frame->editor_mark_flags[i];
+        }
+    }
+    return 0;
+}
+
+uint32_t edit_flags(void) {
+    const JuiEngine *engine = context_engine();
+    const JuiFrame *frame = &engine->frame;
+    return marked_flags(frame, frame->editor_node) | (masked_node(frame, frame->editor_node) ? sdk_editor_masked : 0);
+}
+
+bool edit_open(Edit *edit) {
+    JuiEngine *engine = context_engine();
+    uint32_t node = engine->frame.editor_node;
+    if (!jui_frame_editor_at(engine, node)) {
+        return false;
+    }
+    JuiBytes text = context_text(node, engine->focus.slot);
+    if (text.length > jui_edit_bytes) {
+        return false;
+    }
+    memcpy(engine->edit, text.bytes, text.length);
+    uint32_t total = edit_points(text);
+    Edit opened = {engine->edit, text.length, context_min(engine->focus.caret, total), context_min(engine->focus.anchor, total)};
+    *edit = opened;
+    return true;
+}
+
+static bool writable(const Edit *edit, JuiBytes before) {
+    uint32_t flags = edit_flags();
+    uint32_t limit = flags >> sdk_editor_limit_shift & limit_mask;
+    uint32_t points = edit_points(edit_text(edit));
+    bool fits = limit == 0 || points <= limit || points <= edit_points(before);
+    return (flags & (sdk_editor_read_only | sdk_editor_disabled)) == 0 && fits;
+}
+
+bool edit_store(const Edit *edit) {
+    JuiEngine *engine = context_engine();
+    uint32_t node = engine->frame.editor_node;
+    JuiBytes before = context_text(node, engine->focus.slot);
+    bool same = before.length == edit->length && (edit->length == 0 || memcmp(before.bytes, edit->bytes, edit->length) == 0);
+    JuiBytes path = {0, 0};
+    if (!same && (!writable(edit, before) || !context_slot_path(node, engine->focus.slot, &path))) {
+        return false;
+    }
+    if (!same) {
+        LocalValue value = {records_value_string, 0, edit_text(edit)};
+        context_write(node, path, &value);
+    }
+    engine->focus.caret = edit->caret;
+    engine->focus.anchor = edit->anchor;
+    return true;
+}
+
+void edit_select(uint32_t caret, uint32_t anchor) {
+    JuiFocus *focus = &context_engine()->focus;
+    if ((edit_flags() & sdk_editor_disabled) == 0) {
+        focus->caret = caret;
+        focus->anchor = anchor;
+    }
+}
+
+void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style) {
+    JuiEngine *engine = context_engine();
+    const JuiFocus *focus = &engine->focus;
+    if (sdk_focused(node) == 0 || slot != focus->slot) {
+        return;
+    }
+    engine->frame.editor_point = rect.point;
+    engine->frame.editor_style = style;
+    if (focus->compose_end <= focus->compose_start) {
+        return;
+    }
+    JuiBytes shown = edit_shown(node, slot, style);
+    uint32_t start_x = jui_host_text_offset(shown, edit_plain(style), focus->compose_start);
+    uint32_t end_x = jui_host_text_offset(shown, edit_plain(style), focus->compose_end);
+    uint32_t thickness = sdk_token(sdk_token_caret_width);
+    uint32_t below = sdk_height(rect.size) > thickness ? sdk_height(rect.size) - thickness : 0;
+    JuiRect line = {sdk_point(sdk_left(rect.point) + start_x, sdk_top(rect.point) + below), sdk_size(end_x > start_x ? end_x - start_x : 0, thickness)};
+    context_draw(jui_draw_rect, line, sdk_box_caret, (JuiBytes){0, 0});
+}

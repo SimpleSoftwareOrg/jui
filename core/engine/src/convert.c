@@ -5,20 +5,31 @@
 #include <string.h>
 
 enum {
-    usage_a = 0x04,
-    usage_enter = 0x28,
-    usage_backspace = 0x2a,
-    usage_tab = 0x2b,
-    usage_space = 0x2c,
-    usage_home = 0x4a,
-    usage_delete = 0x4c,
-    usage_end = 0x4d,
-    usage_right = 0x4f,
-    usage_left = 0x50,
-    usage_page_up = 0x4b,
-    usage_page_down = 0x4e,
-    usage_down = 0x51,
-    usage_up = 0x52,
+    code_a = 'a',
+    code_c = 'c',
+    code_v = 'v',
+    code_x = 'x',
+    code_y = 'y',
+    code_z = 'z',
+    code_space = ' ',
+    upper_a = 'A',
+    upper_z = 'Z',
+    letter_case = 'a' - 'A',
+    code_enter = records_key_named_base,
+    code_backspace = records_key_named_base + 1,
+    code_delete = records_key_named_base + 2,
+    code_tab = records_key_named_base + 3,
+    code_escape = records_key_named_base + 4,
+    code_left = records_key_named_base + 5,
+    code_right = records_key_named_base + 6,
+    code_up = records_key_named_base + 7,
+    code_down = records_key_named_base + 8,
+    code_home = records_key_named_base + 9,
+    code_end = records_key_named_base + 10,
+    code_page_up = records_key_named_base + 11,
+    code_page_down = records_key_named_base + 12,
+    code_application = records_key_named_base + 19,
+    code_f10 = records_key_named_base + 29,
     continuation_mask = 0xc0,
     continuation_mark = 0x80,
     six_bits = 6,
@@ -29,10 +40,7 @@ enum {
     lead_three = 0xe0,
     lead_four = 0xf0,
     scroll_back = 1 << sdk_pack_shift,
-    key_pair = 2,
-    usage_escape = 0x29,
-    usage_f10 = 0x43,
-    usage_application = 0x65
+    key_pair = 2
 };
 
 static uint32_t device(uint32_t pixels, uint32_t scale) {
@@ -66,43 +74,112 @@ static uint32_t phase_of(uint32_t phase) {
 
 static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
-                          scroll_of(engine, record->delta_y), record->time, record->buttons};
+                          scroll_of(engine, record->delta_y), record->time, record->buttons, record->modifiers};
     input_pointer(engine, &input);
     return jui_apply_ok;
 }
 
-static const uint32_t key_usages[][key_pair] = {
-    {usage_enter, sdk_key_enter}, {usage_space, sdk_key_space}, {usage_backspace, sdk_key_backspace},
-    {usage_delete, sdk_key_delete}, {usage_left, sdk_key_left}, {usage_right, sdk_key_right},
-    {usage_home, sdk_key_home}, {usage_end, sdk_key_end}, {usage_tab, sdk_key_tab},
-    {usage_page_up, sdk_key_page_up}, {usage_page_down, sdk_key_page_down}, {usage_up, sdk_key_up},
-    {usage_down, sdk_key_down}, {usage_escape, sdk_key_escape},
+static const uint32_t key_codes[][key_pair] = {
+    {code_enter, sdk_key_enter}, {code_space, sdk_key_space}, {code_backspace, sdk_key_backspace},
+    {code_delete, sdk_key_delete}, {code_left, sdk_key_left}, {code_right, sdk_key_right},
+    {code_home, sdk_key_home}, {code_end, sdk_key_end}, {code_tab, sdk_key_tab},
+    {code_page_up, sdk_key_page_up}, {code_page_down, sdk_key_page_down}, {code_up, sdk_key_up},
+    {code_down, sdk_key_down}, {code_escape, sdk_key_escape},
 };
 
 static uint32_t plain_key(uint32_t code) {
-    for (uint32_t i = 0; i < sizeof key_usages / sizeof key_usages[0]; i++) {
-        if (key_usages[i][0] == code) {
-            return key_usages[i][1];
+    for (uint32_t i = 0; i < sizeof key_codes / sizeof key_codes[0]; i++) {
+        if (key_codes[i][0] == code) {
+            return key_codes[i][1];
         }
     }
     return 0;
 }
 
 static bool context_key(uint32_t code, uint32_t modifiers) {
-    return code == usage_application || (code == usage_f10 && (modifiers & records_modifier_shift) != 0);
+    return code == code_application || (code == code_f10 && (modifiers & records_modifier_shift) != 0);
+}
+
+static const uint32_t command_codes[][key_pair] = {
+    {code_a, sdk_key_select_all}, {code_c, sdk_key_copy}, {code_x, sdk_key_cut}, {code_v, sdk_key_paste},
+    {code_z, sdk_key_undo}, {code_y, sdk_key_redo},
+};
+
+typedef struct {
+    uint32_t key;
+    uint32_t plain;
+    uint32_t shifted;
+    uint32_t word;
+    uint32_t word_shifted;
+} Chord;
+
+static const Chord chords[] = {
+    {sdk_key_left, sdk_key_left, sdk_key_select_left, sdk_key_word_left, sdk_key_select_word_left},
+    {sdk_key_right, sdk_key_right, sdk_key_select_right, sdk_key_word_right, sdk_key_select_word_right},
+    {sdk_key_home, sdk_key_home, sdk_key_select_home, sdk_key_text_start, sdk_key_select_text_start},
+    {sdk_key_end, sdk_key_end, sdk_key_select_end, sdk_key_text_end, sdk_key_select_text_end},
+    {sdk_key_up, sdk_key_up, sdk_key_select_home, sdk_key_up, sdk_key_select_home},
+    {sdk_key_down, sdk_key_down, sdk_key_select_end, sdk_key_down, sdk_key_select_end},
+    {sdk_key_backspace, sdk_key_backspace, sdk_key_backspace, sdk_key_erase_word_back, sdk_key_erase_word_back},
+    {sdk_key_delete, sdk_key_delete, sdk_key_delete, sdk_key_erase_word_forward, sdk_key_erase_word_forward},
+    {sdk_key_tab, sdk_key_tab, sdk_key_back_tab, 0, 0},
+};
+
+static const Chord meta_chords[] = {
+    {sdk_key_left, sdk_key_home, sdk_key_select_home, 0, 0},
+    {sdk_key_right, sdk_key_end, sdk_key_select_end, 0, 0},
+    {sdk_key_up, sdk_key_text_start, sdk_key_select_text_start, 0, 0},
+    {sdk_key_down, sdk_key_text_end, sdk_key_select_text_end, 0, 0},
+};
+
+static uint32_t lower_case(uint32_t code) {
+    return code >= upper_a && code <= upper_z ? code + letter_case : code;
+}
+
+static uint32_t command_key(uint32_t typed, bool shift) {
+    uint32_t code = lower_case(typed);
+    for (uint32_t i = 0; i < sizeof command_codes / sizeof command_codes[0]; i++) {
+        if (command_codes[i][0] == code) {
+            return command_codes[i][1] == sdk_key_undo && shift ? sdk_key_redo : command_codes[i][1];
+        }
+    }
+    return 0;
+}
+
+static const Chord *chord_of(const Chord *table, uint32_t count, uint32_t key) {
+    for (uint32_t i = 0; i < count; i++) {
+        if (table[i].key == key) {
+            return &table[i];
+        }
+    }
+    return 0;
+}
+
+static uint32_t chorded(const Chord *chord, bool shift, bool word) {
+    if (word) {
+        return shift ? chord->word_shifted : chord->word;
+    }
+    return shift ? chord->shifted : chord->plain;
 }
 
 static uint32_t key_of(uint32_t code, uint32_t modifiers) {
     bool shift = (modifiers & records_modifier_shift) != 0;
-    bool command = (modifiers & (records_modifier_control | records_modifier_meta)) != 0;
+    bool control = (modifiers & records_modifier_control) != 0;
+    bool meta = (modifiers & records_modifier_meta) != 0;
     uint32_t key = plain_key(code);
-    if (command) {
-        return code == usage_a ? sdk_key_select_all : 0;
+    const Chord *by_meta = meta ? chord_of(meta_chords, sizeof meta_chords / sizeof meta_chords[0], key) : 0;
+    if (by_meta != 0) {
+        return chorded(by_meta, shift, false);
     }
-    if (shift && (key == sdk_key_tab || key == sdk_key_left || key == sdk_key_right)) {
-        return key == sdk_key_tab ? sdk_key_back_tab : key == sdk_key_left ? sdk_key_select_left : sdk_key_select_right;
+    uint32_t command = control || meta ? command_key(code, shift) : 0;
+    if (command != 0 || meta) {
+        return command;
     }
-    return key;
+    const Chord *chord = chord_of(chords, sizeof chords / sizeof chords[0], key);
+    if (chord == 0) {
+        return control ? 0 : key;
+    }
+    return chorded(chord, shift, control || (modifiers & records_modifier_alt) != 0);
 }
 
 static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
@@ -124,6 +201,8 @@ static uint32_t lead_bits(uint8_t byte) {
 
 static JuiApplyStatus text(JuiEngine *engine, const RecordsText *record) {
     const uint8_t *bytes = records_span_bytes(&record->header, record->text);
+    JuiTextInput input = {record->phase, {bytes, record->text.length}, record->cursor_start, record->cursor_end};
+    jui_frame_editor_text(engine, &input);
     uint32_t point = 0;
     for (uint32_t i = 0; record->phase == records_text_commit && i < record->text.length; i++) {
         bool continuation = (bytes[i] & continuation_mask) == continuation_mark;

@@ -1,0 +1,43 @@
+{"scenario": {"title": "TextField composition and IME: preedit shown inline and underlined, dead keys, Bulgarian, delete-surrounding, selection and compose-region phases; selection kept across data-model updates; an obscured field never copies", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "pin"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "pin", "component": "TextField", "label": "PIN", "variant": "obscured", "value": {"@path": "/pin"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "pin": "1234", "other": 1}}}
+{"tap": "name"}
+{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}
+{"expect": {"golden": "composing", "data": {"/name": "при"}}}
+{"ime": {"phase": "preedit", "text": "привет", "start": 12, "end": 12}}
+{"expect": {"data": {"/name": "привет"}}}
+{"ime": {"phase": "preedit", "text": ""}}
+{"type": "привет"}
+{"expect": {"golden": "committed", "data": {"/name": "привет"}}}
+{"ime": {"phase": "preedit", "text": "´", "start": 2, "end": 2}}
+{"ime": {"phase": "preedit", "text": ""}}
+{"type": "é"}
+{"expect": {"data": {"/name": "приветé"}}}
+{"type": " Здравей"}
+{"ime": {"phase": "delete_surrounding", "start": 4, "end": 0}}
+{"expect": {"data": {"/name": "приветé Здрав"}}}
+{"ime": {"phase": "selection", "start": 0, "end": 4}}
+{"type": "П"}
+{"expect": {"data": {"/name": "Пиветé Здрав"}}}
+{"ime": {"phase": "compose_region", "start": 0, "end": 2}}
+{"ime": {"phase": "preedit", "text": "Пр", "start": 4, "end": 4}}
+{"expect": {"data": {"/name": "Приветé Здрав"}}}
+{"type": "Пр"}
+{"expect": {"data": {"/name": "Приветé Здрав"}}}
+{"ime": {"phase": "selection", "start": 4, "end": 10}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/other", "value": 2}}
+{"type": "-"}
+{"expect": {"data": {"/name": "Пр-тé Здрав"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "ok"}}
+{"type": "!"}
+{"expect": {"data": {"/name": "ok!"}}}
+{"key": "Tab"}
+{"key": ["a", "control"]}
+{"key": ["x", "control"]}
+{"expect": {"data": {"/pin": "1234"}}}
+{"key": ["ArrowRight", "control"]}
+{"key": ["ArrowLeft", "control"]}
+{"type": "0"}
+{"expect": {"data": {"/pin": "01234"}}}

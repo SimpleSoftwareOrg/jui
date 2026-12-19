@@ -23,6 +23,7 @@ c_library(
     srcs = [
         "src/fallback.c",
         "src/fonts.c",
+        "src/motion.c",
         "src/text.c",
     ],
     headers = [
@@ -32,6 +33,7 @@ c_library(
     deps = [
         ":host",
         "//core/sdk:sdk",
+        "//text/edit:edit",
         "//theme:theme",
     ],
     exported_deps = [

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "core/engine/engine.h"
 #include "core/replay/replay.h"
 #include "text/atlas/atlas.h"
 
@@ -17,5 +18,7 @@ bool core_atlas_reset(void);
 bool core_atlas_announce(void);
 bool core_glyphs_step(uint32_t missing);
 void core_fonts_clear(void);
+bool core_publish_edit(JuiEngine *engine);
+void core_edit_reset(void);
 
 #endif

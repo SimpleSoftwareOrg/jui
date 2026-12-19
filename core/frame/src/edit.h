@@ -1,0 +1,30 @@
+#ifndef JUI_CORE_FRAME_SRC_EDIT_H
+#define JUI_CORE_FRAME_SRC_EDIT_H
+
+#include "context.h"
+
+typedef struct {
+    uint8_t *bytes;
+    uint32_t length;
+    uint32_t caret;
+    uint32_t anchor;
+} Edit;
+
+uint32_t edit_points(JuiBytes text);
+uint32_t edit_byte(JuiBytes text, uint32_t index);
+uint32_t edit_index(JuiBytes text, uint32_t byte);
+JuiBytes edit_text(const Edit *edit);
+uint32_t edit_low(const Edit *edit);
+uint32_t edit_high(const Edit *edit);
+bool edit_replace(Edit *edit, uint32_t low, uint32_t high, JuiBytes insert);
+uint32_t edit_encode(uint32_t code_point, uint8_t *out);
+JuiBytes edit_shown(uint32_t node, uint32_t slot, uint32_t style);
+uint32_t edit_plain(uint32_t style);
+void edit_register(uint32_t node, uint32_t slot);
+bool edit_open(Edit *edit);
+bool edit_store(const Edit *edit);
+void edit_select(uint32_t caret, uint32_t anchor);
+uint32_t edit_flags(void);
+void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style);
+
+#endif

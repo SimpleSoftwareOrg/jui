@@ -35,9 +35,13 @@ typedef struct {
     uint32_t amount;
     uint64_t time;
     uint32_t buttons;
+    uint32_t modifiers;
 } PointerInput;
 
 void input_pointer(JuiEngine *engine, const PointerInput *pointer);
+void select_press(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer, uint32_t anchor);
+bool select_drag(JuiEngine *engine, SdkPoint point);
+bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
 bool parts_inside(JuiRect rect, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);
 void parts_cancel_press(JuiEngine *engine);

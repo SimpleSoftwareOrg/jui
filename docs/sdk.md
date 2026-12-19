@@ -61,7 +61,8 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_text_length(node, slot)`, `sdk_text_offset(node, slot, style, index)`, `sdk_text_index(node, slot, style, offset)` | code points, caret x of an index, index at an x |
 | | `sdk_value_size(value, format, style)`, `sdk_value_draw(value, format, point, style)` | an integer as text (axis ticks, KPI values): `format` holds the decimals (`sdk_format_decimals_mask`: 1234 with 2 is "12.34"), `sdk_format_compact` ("12.3k", "4.5M") and `sdk_format_percent`; locale-neutral digits for now |
 | | `sdk_item_size(node, item, style)`, `sdk_item_draw(node, item, point, style)` | one item of a slot's list as text (category labels); `item` = `sdk_point(slot, index)` |
-| | `sdk_text_edit(node, slot, edit, argument)` | edit the bound text (`sdk_edit_*`: insert a code point, erase, move caret, select); the core writes the data model |
+| | `sdk_text_edit(node, slot, edit, argument)` | edit the bound text (`sdk_edit_*`: insert a code point, erase, move caret, select); the core writes the data model. A focused node that calls it is the frame's **text editor** for that slot (below) |
+| | `sdk_text_editor(node, slot, flags)` | in `paint`: the node edits the text of `slot`, with `flags` (`sdk_editor_masked`, `read_only`, `disabled`, and a maximum length in code points shifted by `sdk_editor_limit_shift`, 0: none). Without it a focused node that calls `sdk_text_edit` is an editor with no flags; one whose slot is drawn `sdk_text_masked` is masked |
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
 | | `sdk_icon(point, size, icon, style)` | an icon by id, coloured as the text style |
 | | `sdk_image(node, slot, point, size)` | the image at the URL in the slot, decoded at the drawn size (device pixels) into the image band of the atlas page; a placeholder box until its pixels are in, or when it fails or the pool refuses it ([images.md](images.md)) |
@@ -121,6 +122,35 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 | `scroll` | the distance in pixels in the low 16 bits; a non-zero high half scrolls back. Unused scrolls go to the parent |
 | `context` | the point, relative to the target: a right press, a long press (`jui_long_press_us`, 500 ms held within `jui_scroll_slop`, timed by the input records), or the context-menu key or Shift+F10 on the focused target (its middle) |
 | `dismiss` | 0: a press outside (outside the caller's subtree for an anchored overlay, on the scrim for the top modal one); 1: the overlay stack is full and this, the oldest non-modal overlay, should close. Sent to the node that called `sdk_overlay`, not passed on |
+
+**Key codes.** A key record's `code` is the logical key ([records.md](records.md)): a character's Unicode scalar (letters in either
+case), or `records_key_named_base` plus the index of a named key (Enter 0, Backspace 1, Delete 2, Tab 3, Escape 4, arrows 5–8, Home 9,
+End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31; the core keeps these indices until the protocol lane's generated table
+lands in `records/`). `core/engine/src/convert.c` turns code and modifiers into `sdk_key_*`.
+
+**Text editors (#126).** The core does the editing of the focused text editor itself, so every package gets the same behaviour:
+
+- Keys, before any package sees them: arrows step by grapheme cluster (and collapse a selection), Ctrl or Alt with an arrow by word,
+  Home and End to the ends (Meta with an arrow, Ctrl with Home or End too), Shift with any of them selects, Ctrl+A selects all,
+  Backspace and Delete erase a cluster (Ctrl or Alt: a word) or the selection, Ctrl+C, Ctrl+X and Ctrl+V copy, cut and ask for a paste
+  (Meta on macOS). Words come from `text/edit` (`jui_host_text_move`). Up, Down, Enter, Escape and Tab still go to the packages.
+- Text: committed text reaches the package as `text` events, one per code point, so a package filters what it accepts (a number field);
+  the core replaces the selection or the composing region with it.
+- Composition (text phases of [records.md](records.md)): `preedit` writes the composing text into the field in place of the composing
+  region (or the selection) and keeps it as the region, underlined under the text with the caret box style; an empty preedit removes it;
+  `commit` replaces the region; `delete_surrounding`, `selection` and `compose_region` act on the field's UTF-8 bytes.
+- Pointer: a press places the caret (the package's own `press`), a drag from it selects, Shift with a press extends the selection, a
+  second press within `jui_click_us` and `jui_scroll_slop` selects a word, a third all, and a long press selects a word instead of a
+  `context` event.
+- Read-only editors select and copy but never change; disabled ones neither change nor select; a limit refuses what would make the text
+  longer than it; masked ones never copy or cut, and their word steps go to the ends.
+- A `sdk_box_selection` box paints under the text its node drew before it.
+- Caret, selection and composing region live in the core's focus state (code points), so they survive new frames and data-model
+  updates; a shorter text clamps them. `jui_frame_edit_state` gives a platform the field's text (empty when masked), selection and
+  composing region in bytes, the caret box (the `sdk_box_caret` the editor drew) and the flags, for an IME's surrounding text and
+  autocorrect; `jui_frame_selection` the selected text. Copy and cut leave the text in `engine.clip` and the request
+  `jui_request_copy`, Ctrl+V `jui_request_paste` (`jui_engine_take_requests`): a native platform answers with the clipboard, a browser
+  handles both itself (docs/web-driver.md).
 
 Press, key and context events that a node does not use (its `event` returns 0) go to its parent, and so on up: a press on a plain
 anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the top overlay's
@@ -207,6 +237,8 @@ it is drawn in that style.
 | `sdk_box_*` boxes | surface, card, divider, button, button_primary, button_borderless, field, check_off, check_on, focus_ring, caret, selection, placeholder |
 | `sdk_token_*` | sizes: gap, padding, control_height, control_padding, radius, border_width, font sizes and line heights of body and caption, divider_thickness, check_size, icon_size, card_padding, focus_width, caret_width; colours: text, text_secondary, text_inverse, text_placeholder, primary (+ hover, active), border, background, container, fill_hover, divider, focus, selection, error, mask (the modal scrim) |
 | `sdk_role_*` | none, text, button, group, image, checkbox, textbox, list, listitem, separator |
+| `sdk_key_*` | enter, space, backspace, delete, left, right, home, end, select_left, select_right, select_all, tab, back_tab, page_up, page_down, up, down, escape, then (#126) word_left, word_right, select_word_left, select_word_right, select_home, select_end, text_start, text_end, select_text_start, select_text_end, erase_word_back, erase_word_forward, copy, cut, paste, undo, redo |
+| `sdk_editor_*` | masked, read_only, disabled, limit_shift |
 | `sdk_stack_*` | the `layout` word of the stack helpers: axis (bit 0), justify (`sdk_justify_*`, bits 1–3), align (`sdk_align_*`, bits 4–6), gap token (bits 7 and up) |
 
 ## Growth over spike #108

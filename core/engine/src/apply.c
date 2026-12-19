@@ -201,6 +201,12 @@ void jui_engine_init(JuiEngine *engine) {
     window_reset(engine);
 }
 
+uint32_t jui_engine_take_requests(JuiEngine *engine) {
+    uint32_t requests = engine->requests;
+    engine->requests = 0;
+    return requests;
+}
+
 void jui_engine_frame(JuiEngine *engine) {
     jui_frame_enter(engine);
     build_frame(engine);

@@ -7,9 +7,9 @@ enum {
     slot_root,
     slot_item,
     item_total = 40,
-    usage_home = 0x4a,
-    usage_end = 0x4d,
-    usage_page_down = 0x4e,
+    key_home = records_key_named_base + 9,
+    key_end = records_key_named_base + 10,
+    key_page_down = records_key_named_base + 12,
     start_time = 1000000,
     move_time = 8000
 };
@@ -97,11 +97,11 @@ static void inertia_glides_and_stops(ctest_t *test) {
 static void keys_page_and_jump(ctest_t *test) {
     items_screen();
     uint32_t limit = jui_scroll_limit(only_scroll());
-    kit_key(&engine, usage_page_down, 0);
+    kit_key(&engine, key_page_down, 0);
     CHECK_EQ_U64(test, offset_now(), 160);
-    kit_key(&engine, usage_end, 0);
+    kit_key(&engine, key_end, 0);
     CHECK_EQ_U64(test, offset_now(), limit);
-    kit_key(&engine, usage_home, 0);
+    kit_key(&engine, key_home, 0);
     CHECK_EQ_U64(test, offset_now(), 0);
 }
 

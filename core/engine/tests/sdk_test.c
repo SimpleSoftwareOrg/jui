@@ -9,7 +9,7 @@ enum {
     slot_slider,
     slot_hidden,
     scale = 1000,
-    usage_tab = 0x2b
+    key_tab = records_key_named_base + 3
 };
 
 static JuiEngine engine;
@@ -80,7 +80,7 @@ static void scaled_numbers_round_trip(ctest_t *test) {
 
 static void focus_is_visible_after_keys_only(ctest_t *test) {
     slider_screen();
-    kit_key(&engine, usage_tab, 0);
+    kit_key(&engine, key_tab, 0);
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
     uint32_t node = kit_node_of(&engine, slot_slider);

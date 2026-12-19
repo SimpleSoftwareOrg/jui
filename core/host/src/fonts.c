@@ -31,10 +31,18 @@ static void build_font(uint32_t font, uint32_t first, uint32_t count) {
     }
 }
 
+static void add_fallbacks(struct text_font *target, uint32_t family) {
+    add_face(target, family == 0 ? jui_font_noto_fallback : jui_font_roboto_fallback);
+    uint32_t more = family == 0 ? jui_font_noto_fallback_more : jui_font_roboto_fallback_more;
+    for (uint32_t i = 0; i < jui_font_fallback_more_count; i++) {
+        add_face(target, more + i);
+    }
+}
+
 static void rebuild(void) {
     for (uint32_t font = 0; font < icon_font; font++) {
         build_font(font, font * scripts, scripts);
-        add_face(&fonts[font], font / weights == 0 ? jui_font_noto_fallback : jui_font_roboto_fallback);
+        add_fallbacks(&fonts[font], font / weights);
     }
     build_font(icon_font, jui_font_icons, 1);
 }

@@ -1,0 +1,132 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "kit.h"
+
+enum {
+    slot_root,
+    slot_editor,
+    editor_catalog = 1,
+    editor_hash = 0x5eed,
+    editor_width = 200,
+    editor_height = 30,
+    key_a = 'a',
+    key_c = 'c',
+    key_v = 'v',
+    key_x = 'x',
+    key_backspace = records_key_named_base + 1,
+    caret_height = 20,
+    limit = 3
+};
+
+static JuiEngine engine;
+static uint32_t flags_now;
+
+static SdkSize editor_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(editor_width, editor_height) : 0;
+}
+
+static void editor_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_text_draw(node, 0, point, sdk_style_body);
+    sdk_text_editor(node, 0, flags_now);
+    sdk_focus(node, point, size);
+    if (sdk_focused(node) != 0) {
+        sdk_rect(point, sdk_size(1, caret_height), sdk_box_caret);
+    }
+}
+
+static uint32_t editor_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    return kind == sdk_event_text && sdk_text_edit(node, 0, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
+}
+
+static const SdkComponent components[] = {{0, editor_measure, editor_paint, editor_event}};
+static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = editor_hash, .component_count = 1, .components = components};
+
+static void screen(uint32_t flags, const char *text) {
+    static const uint32_t root[] = {slot_editor};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    kit_catalog(&engine, editor_catalog, "https://example.org/editor.json", editor_hash);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, root, 1);
+    kit_typed(&engine, slot_editor, editor_catalog, 0);
+    kit_slot_bound(&engine, slot_editor, 0, "/text");
+    kit_data_text(&engine, "/text", text);
+    flags_now = flags;
+    uint32_t registered = jui_engine_register(&engine, &package);
+    (void)registered;
+    jui_engine_frame(&engine);
+    kit_click(&engine, 2, 2);
+    jui_engine_frame(&engine);
+}
+
+static bool text_is(const char *text) {
+    JuiBytes path = {(const uint8_t *)"/text", 5};
+    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), path);
+    return found != jui_data_none && kit_text_is(jui_data_text(&engine.data, found), text) != 0;
+}
+
+static void read_only_fields_select_and_copy_but_never_change(ctest_t *test) {
+    screen(sdk_editor_read_only, "abc");
+    kit_type(&engine, "x");
+    kit_key(&engine, key_backspace, 0);
+    kit_key(&engine, key_a, records_modifier_control);
+    kit_key(&engine, key_x, records_modifier_control);
+    CHECK(test, text_is("abc"));
+    CHECK_EQ_U64(test, jui_engine_take_requests(&engine), jui_request_copy);
+    CHECK(test, kit_text_is((JuiBytes){engine.clip, engine.clip_length}, "abc"));
+    CHECK(test, kit_text_is(jui_frame_selection(&engine), "abc"));
+}
+
+static void disabled_fields_neither_change_nor_select(ctest_t *test) {
+    screen(sdk_editor_disabled, "abc");
+    kit_type(&engine, "x");
+    kit_key(&engine, key_a, records_modifier_control);
+    CHECK(test, text_is("abc"));
+    CHECK_EQ_U64(test, jui_frame_selection(&engine).length, 0);
+}
+
+static void the_limit_stops_typing_and_pasting(ctest_t *test) {
+    screen(limit << sdk_editor_limit_shift, "");
+    kit_type(&engine, "abcd");
+    CHECK(test, text_is("abc"));
+    kit_key(&engine, key_backspace, 0);
+    CHECK(test, text_is("ab"));
+    kit_key(&engine, key_v, records_modifier_control);
+    CHECK_EQ_U64(test, jui_engine_take_requests(&engine), jui_request_paste);
+}
+
+static void masked_fields_hide_their_text_and_never_copy(ctest_t *test) {
+    screen(sdk_editor_masked, "1234");
+    kit_key(&engine, key_a, records_modifier_control);
+    kit_key(&engine, key_c, records_modifier_control);
+    CHECK_EQ_U64(test, jui_engine_take_requests(&engine), 0);
+    JuiEditState state;
+    CHECK(test, jui_frame_edit_state(&engine, &state));
+    CHECK_EQ_U64(test, state.text.length, 0);
+    CHECK_EQ_U64(test, state.selection_start, 0);
+    CHECK_EQ_U64(test, state.selection_end, 4);
+    CHECK_EQ_U64(test, state.flags & sdk_editor_masked, sdk_editor_masked);
+}
+
+static void the_edit_state_counts_bytes_and_carries_the_caret(ctest_t *test) {
+    screen(0, "");
+    kit_type(&engine, "аб");
+    jui_engine_frame(&engine);
+    JuiEditState state;
+    CHECK(test, jui_frame_edit_state(&engine, &state));
+    CHECK(test, kit_text_is(state.text, "аб"));
+    CHECK_EQ_U64(test, state.selection_start, 4);
+    CHECK_EQ_U64(test, state.selection_end, 4);
+    CHECK_EQ_U64(test, sdk_height(state.caret.size), caret_height);
+    kit_click(&engine, editor_width + 50, 200);
+    CHECK(test, !jui_frame_edit_state(&engine, &state));
+}
+
+CTEST_SUITE("edit",
+            { "read_only_fields_select_and_copy_but_never_change", read_only_fields_select_and_copy_but_never_change },
+            { "disabled_fields_neither_change_nor_select", disabled_fields_neither_change_nor_select },
+            { "the_limit_stops_typing_and_pasting", the_limit_stops_typing_and_pasting },
+            { "masked_fields_hide_their_text_and_never_copy", masked_fields_hide_their_text_and_never_copy },
+            { "the_edit_state_counts_bytes_and_carries_the_caret", the_edit_state_counts_bytes_and_carries_the_caret })

@@ -1,0 +1,46 @@
+{"scenario": {"title": "TextField editing keys: word and line navigation, keyboard selection, word erase, select all, cut, paste, platform chords", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "jui is just ui"}}}
+{"tap": "name"}
+{"key": "End"}
+{"key": ["ArrowLeft", "control"]}
+{"key": ["ArrowLeft", "control", "shift"]}
+{"expect": {"golden": "word-selected"}}
+{"type": "only "}
+{"expect": {"data": {"/name": "jui is only ui"}}}
+{"key": "Home"}
+{"key": ["ArrowRight", "control"]}
+{"key": ["Backspace", "control"]}
+{"expect": {"data": {"/name": " is only ui"}}}
+{"key": ["End", "shift"]}
+{"key": ["x", "control"]}
+{"expect": {"data": {"/name": ""}}}
+{"type": "Петър и Ана"}
+{"key": ["Home", "control", "shift"]}
+{"key": "Delete"}
+{"expect": {"data": {"/name": ""}}}
+{"type": "abc"}
+{"key": ["ArrowLeft", "shift"]}
+{"key": ["ArrowLeft", "shift"]}
+{"key": "ArrowLeft"}
+{"type": "X"}
+{"expect": {"data": {"/name": "aXbc"}}}
+{"key": ["Delete", "control"]}
+{"expect": {"data": {"/name": "aX"}}}
+{"key": ["ArrowLeft", "meta"]}
+{"type": "<"}
+{"key": ["ArrowRight", "alt"]}
+{"key": ["Backspace", "alt"]}
+{"expect": {"data": {"/name": "<"}}}
+{"type": "много думи"}
+{"key": ["ArrowLeft", "alt"]}
+{"key": ["ArrowLeft", "alt", "shift"]}
+{"key": ["c", "control"]}
+{"key": ["ArrowRight", "meta"]}
+{"key": ["v", "control"]}
+{"expect": {"data": {"/name": "<много думи"}}}
+{"key": ["a", "meta"]}
+{"type": "z"}
+{"expect": {"data": {"/name": "z"}}}

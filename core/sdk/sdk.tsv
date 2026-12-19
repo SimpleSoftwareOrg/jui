@@ -289,3 +289,25 @@ fn	SdkSize	sdk_value_size	int32_t value, uint32_t format, uint32_t style
 fn	void	sdk_value_draw	int32_t value, uint32_t format, SdkPoint point, uint32_t style
 fn	SdkSize	sdk_item_size	SdkNode node, uint32_t item, uint32_t style
 fn	void	sdk_item_draw	SdkNode node, uint32_t item, SdkPoint point, uint32_t style
+enum	sdk_key	word_left	19
+enum	sdk_key	word_right	20
+enum	sdk_key	select_word_left	21
+enum	sdk_key	select_word_right	22
+enum	sdk_key	select_home	23
+enum	sdk_key	select_end	24
+enum	sdk_key	text_start	25
+enum	sdk_key	text_end	26
+enum	sdk_key	select_text_start	27
+enum	sdk_key	select_text_end	28
+enum	sdk_key	erase_word_back	29
+enum	sdk_key	erase_word_forward	30
+enum	sdk_key	copy	31
+enum	sdk_key	cut	32
+enum	sdk_key	paste	33
+enum	sdk_key	undo	34
+enum	sdk_key	redo	35
+enum	sdk_editor	masked	1
+enum	sdk_editor	read_only	2
+enum	sdk_editor	disabled	4
+enum	sdk_editor	limit_shift	16
+fn	void	sdk_text_editor	SdkNode node, uint32_t slot, uint32_t flags

@@ -1,0 +1,154 @@
+#include "edit.h"
+
+#include <string.h>
+
+#include "core/host/host.h"
+
+static void compose(uint32_t start, uint32_t end) {
+    JuiFocus *focus = &context_engine()->focus;
+    focus->compose_start = start < end ? start : 0;
+    focus->compose_end = start < end ? end : 0;
+}
+
+static bool composing(void) {
+    const JuiFocus *focus = &context_engine()->focus;
+    return focus->compose_end > focus->compose_start;
+}
+
+static void commit(Edit *edit, JuiBytes text) {
+    const JuiFocus *focus = &context_engine()->focus;
+    if (!composing()) {
+        return;
+    }
+    uint32_t start = focus->compose_start;
+    uint32_t end = focus->compose_end;
+    compose(0, 0);
+    edit_select(end, start);
+    JuiBytes none = {0, 0};
+    bool removed = text.length == 0 && edit_replace(edit, start, end, none) && edit_store(edit);
+    (void)removed;
+}
+
+static void preedit(Edit *edit, JuiBytes text, uint32_t start, uint32_t end) {
+    const JuiFocus *focus = &context_engine()->focus;
+    uint32_t low = composing() ? focus->compose_start : edit_low(edit);
+    uint32_t high = composing() ? focus->compose_end : edit_high(edit);
+    if (!edit_replace(edit, low, high, text) || !edit_store(edit)) {
+        return;
+    }
+    compose(low, low + edit_points(text));
+    edit_select(low + edit_index(text, end), low + edit_index(text, start));
+}
+
+static void surrounding(Edit *edit, uint32_t before, uint32_t after) {
+    JuiBytes text = edit_text(edit);
+    uint32_t low = edit_low(edit);
+    uint32_t high = edit_high(edit);
+    uint32_t low_byte = edit_byte(text, low);
+    uint32_t from = edit_index(text, low_byte > before ? low_byte - before : 0);
+    uint32_t until = edit_index(text, edit_byte(text, high) + after);
+    JuiBytes none = {0, 0};
+    compose(0, 0);
+    bool done = edit_replace(edit, high, until, none) && edit_replace(edit, from, low, none);
+    edit->anchor = from;
+    edit->caret = from + high - low;
+    done = done && edit_store(edit);
+    (void)done;
+}
+
+static void region(const Edit *edit, uint32_t start, uint32_t end) {
+    JuiBytes text = edit_text(edit);
+    uint32_t low = edit_index(text, start < end ? start : end);
+    uint32_t high = edit_index(text, start < end ? end : start);
+    compose(low, high);
+}
+
+static void cursor(Edit *edit, const JuiTextInput *input) {
+    JuiBytes text = edit_text(edit);
+    if (input->phase == records_text_selection) {
+        edit_select(edit_index(text, input->end), edit_index(text, input->start));
+    } else if (input->phase == records_text_compose_region) {
+        region(edit, input->start, input->end);
+    } else if (input->phase == records_text_delete_surrounding) {
+        surrounding(edit, input->start, input->end);
+    }
+}
+
+void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input) {
+    jui_frame_enter(engine);
+    Edit edit;
+    if (!edit_open(&edit)) {
+        return;
+    }
+    if (input->phase == records_text_commit) {
+        commit(&edit, input->text);
+    } else if (input->phase == records_text_preedit) {
+        preedit(&edit, input->text, input->start, input->end);
+    } else {
+        cursor(&edit, input);
+    }
+}
+
+static uint32_t index_at(SdkPoint point) {
+    const JuiEngine *engine = context_engine();
+    const JuiFrame *frame = &engine->frame;
+    uint32_t left = sdk_left(point);
+    uint32_t origin = sdk_left(frame->editor_point);
+    JuiBytes shown = edit_shown(frame->editor_node, engine->focus.slot, frame->editor_style);
+    return jui_host_text_index(shown, edit_plain(frame->editor_style), left > origin ? left - origin : 0);
+}
+
+static void pick_word(const Edit *edit, uint32_t index) {
+    JuiBytes text = edit_text(edit);
+    bool whole = (edit_flags() & sdk_editor_masked) != 0;
+    uint32_t start = whole ? 0 : jui_host_text_move(text, index, jui_motion_word_start);
+    uint32_t end = whole ? edit_points(text) : jui_host_text_move(text, index, jui_motion_word_end);
+    edit_select(end, start);
+}
+
+void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick) {
+    jui_frame_enter(engine);
+    Edit edit;
+    if (!edit_open(&edit)) {
+        return;
+    }
+    uint32_t index = index_at(point);
+    switch (pick) {
+    case jui_pick_caret: edit_select(index, index); break;
+    case jui_pick_extend: edit_select(index, edit.anchor); break;
+    case jui_pick_word: pick_word(&edit, index); break;
+    default: edit_select(edit_points(edit_text(&edit)), 0); break;
+    }
+    compose(0, 0);
+}
+
+bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state) {
+    jui_frame_enter(engine);
+    memset(state, 0, sizeof *state);
+    uint32_t node = engine->frame.editor_node;
+    if (!jui_frame_editor_at(engine, node)) {
+        return false;
+    }
+    const JuiFocus *focus = &engine->focus;
+    JuiBytes text = context_text(node, focus->slot);
+    state->flags = edit_flags();
+    state->text = (state->flags & sdk_editor_masked) != 0 ? (JuiBytes){0, 0} : text;
+    state->selection_start = edit_byte(text, focus->anchor);
+    state->selection_end = edit_byte(text, focus->caret);
+    state->compose_start = edit_byte(text, focus->compose_start);
+    state->compose_end = edit_byte(text, focus->compose_end);
+    state->caret = engine->frame.caret_rect;
+    return true;
+}
+
+JuiBytes jui_frame_selection(JuiEngine *engine) {
+    JuiEditState state;
+    JuiBytes none = {0, 0};
+    if (!jui_frame_edit_state(engine, &state) || state.text.length == 0) {
+        return none;
+    }
+    uint32_t low = context_min(state.selection_start, state.selection_end);
+    uint32_t high = state.selection_start > state.selection_end ? state.selection_start : state.selection_end;
+    JuiBytes selected = {state.text.bytes + low, high - low};
+    return selected;
+}
