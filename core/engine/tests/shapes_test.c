@@ -16,6 +16,8 @@ enum {
 static JuiEngine engine;
 static uint32_t extra_points;
 static bool layered;
+static uint32_t listed;
+static int32_t values[4];
 
 static SdkSize plot_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none && max > 0 ? sdk_size(plot_width, plot_height) : 0;
@@ -31,6 +33,10 @@ static uint32_t line_from(SdkPoint point) {
 }
 
 static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    listed = sdk_list_count(node, 0) + sdk_list_count(node, 1) + sdk_list_count(node, sdk_slot_count);
+    for (uint32_t index = 0; index < 4; index++) {
+        values[index] = sdk_list_value(node, 0, index);
+    }
     sdk_clip(node, point, size);
     uint32_t first = line_from(point);
     sdk_stroke(first, 3, blue, pen);
@@ -61,6 +67,11 @@ static void screen(uint32_t points, bool layer) {
     kit_children(&engine, slot_root, root, 1);
     kit_typed(&engine, slot_plot, plot_catalog, 0);
     jui_engine_register(&engine, &plot);
+    kit_data_container(&engine, "/values", records_value_array);
+    kit_data_number(&engine, "/values/0", 12.4);
+    kit_data_number(&engine, "/values/1", -3);
+    kit_data_number(&engine, "/values/2", 7.5);
+    kit_slot_bound(&engine, slot_plot, 0, "/values");
     extra_points = points;
     layered = layer;
     jui_engine_frame(&engine);
@@ -123,7 +134,14 @@ static void a_layer_lifts_the_rest_of_the_paint(ctest_t *test) {
     CHECK(test, stroke != 0 && (stroke->clip & jui_clip_layer) == 0);
 }
 
+static void a_slot_bound_to_a_list_reads_its_numbers(ctest_t *test) {
+    screen(0, false);
+    CHECK_EQ_U64(test, listed, 3);
+    CHECK(test, values[0] == 12 && values[1] == -3 && values[2] == 8 && values[3] == 0);
+}
+
 CTEST_SUITE("engine_shapes",
+            { "a_slot_bound_to_a_list_reads_its_numbers", a_slot_bound_to_a_list_reads_its_numbers },
             { "shapes_are_drawn_from_the_point_pool", shapes_are_drawn_from_the_point_pool },
             { "an_arc_keeps_its_centre_radii_and_turns", an_arc_keeps_its_centre_radii_and_turns },
             { "paths_past_the_pool_are_skipped", paths_past_the_pool_are_skipped },

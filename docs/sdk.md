@@ -39,6 +39,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_kind(node)` | the component's index in its package's `components` |
 | data | `sdk_number(node, slot)` | the slot's value as an integer: numbers rounded half away from zero, booleans 0 or 1, enumerations their index plus one (0: absent, the default) |
 | | `sdk_data_count(node)`, `sdk_data_value(node, index)` | the length and integer items of the list bound to the node (charts, Lists) |
+| | `sdk_list_count(node, slot)`, `sdk_list_value(node, slot, index)` | the length and integer items (rounded as `sdk_number` rounds) of the list in a slot: a literal list or a binding to a data-model array, so one component reads several series (charts) |
 | | `sdk_write_number(node, slot, value)`, `sdk_write_flag(node, slot, value)` | write a number or a boolean back through the slot's binding (CheckBox) |
 | | `sdk_number_scaled(node, slot, scale)`, `sdk_write_scaled(node, slot, value, scale)` | fixed point: the value times `scale`, rounded half away from zero, and the write of `value / scale` (a Slider over 0..1 with `scale` 1000) |
 | | `sdk_text_hash(node, slot)` | FNV-1a hash of the slot's text, to compare texts without copying them (NavHost route, NavItem selected) |

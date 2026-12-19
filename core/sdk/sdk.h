@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 1765131201
+    sdk_abi_hash = 822442453
 };
 
 typedef uint32_t SdkNode;
@@ -375,6 +375,8 @@ void sdk_fill(uint32_t first, uint32_t count, uint32_t colour);
 void sdk_area(uint32_t first, uint32_t count, uint32_t baseline, uint32_t colour);
 void sdk_arc(SdkPoint centre, uint32_t radii, uint32_t turns, uint32_t colour);
 void sdk_layer(SdkNode node);
+uint32_t sdk_list_count(SdkNode node, uint32_t slot);
+int32_t sdk_list_value(SdkNode node, uint32_t slot, uint32_t index);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

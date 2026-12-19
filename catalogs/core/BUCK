@@ -85,6 +85,8 @@ window_module(
         "sdk_area",
         "sdk_arc",
         "sdk_layer",
+        "sdk_list_count",
+        "sdk_list_value",
     ],
     visibility = ["PUBLIC"],
 )
