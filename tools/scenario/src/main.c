@@ -13,11 +13,15 @@ enum {
     argument_density = 5,
     argument_count = 6,
     decimal = 10,
-    word_bits = 32
+    word_bits = 32,
+    lcg_multiplier = 1664525,
+    lcg_increment = 1013904223,
+    lcg_bit = 16
 };
 
 static _Alignas(8) uint8_t steps[steps_capacity];
 static Applied applied;
+static uint32_t run_options;
 
 static uint32_t read_word(const uint8_t *bytes) {
     uint32_t word = 0;
@@ -52,10 +56,31 @@ static uint32_t narrow(size_t value) {
     return value <= UINT32_MAX ? result : 0;
 }
 
+static uint32_t extra_state;
+
+static bool extra_frame(void) {
+    uint32_t seed = run_options >> option_seed_shift;
+    if (seed == 0) {
+        return true;
+    }
+    extra_state = extra_state == 0 ? seed : extra_state * lcg_multiplier + lcg_increment;
+    return (extra_state >> lcg_bit) % 2 != 0;
+}
+
+static void around_record(uint32_t kind, bool before) {
+    bool input = kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text;
+    if (before && input && (run_options & option_checks_only) == 0) {
+        session_settle();
+    }
+    if (!before && kind >= records_kind_pointer && (run_options & option_extra_frames) != 0 && extra_frame()) {
+        session_frame();
+    }
+}
+
 static void apply_batch(JuiBytes batch, bool burst) {
     uint32_t offset = 0;
     if (burst) {
-        session_settle();
+        around_record(records_kind_key, true);
     }
     while (offset + records_header_bytes <= batch.length) {
         uint32_t length = read_word(batch.bytes + offset);
@@ -64,10 +89,11 @@ static void apply_batch(JuiBytes batch, bool burst) {
         }
         JuiBytes record = {batch.bytes + offset, length};
         uint32_t kind = read_word(batch.bytes + offset + sizeof(uint32_t));
-        if (!burst && (kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text)) {
-            session_settle();
+        if (!burst) {
+            around_record(kind, true);
         }
         JuiApplyStatus status = session_apply(record);
+        around_record(kind, false);
         applied.applied++;
         applied.first_status = applied.refused == 0 ? status : applied.first_status;
         applied.first_refused = applied.refused == 0 ? applied.applied : applied.first_refused;
@@ -102,7 +128,8 @@ static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
         return false;
     }
     if (tag == step_options) {
-        session_options(read_word(payload.bytes));
+        run_options = read_word(payload.bytes);
+        session_options(run_options & option_check_mask);
         return true;
     }
     if (tag == step_tap) {

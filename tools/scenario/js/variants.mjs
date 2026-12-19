@@ -1,19 +1,37 @@
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { actionMessage, parseResult } from './check.mjs';
 import { compileScenario, readScenario } from './compile.mjs';
+import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
 import { loadTable } from './records.mjs';
 import { loadCatalogs } from './catalogs.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 
-const entryName = 'ant-light-comfortable';
-const entryIds = [0, 0, 1];
+const none = 4294967295;
+const touch = 0;
+const comfortable = 1;
+const compact = 2;
+const at = (density) => [0, 0, density];
+const touchSide = 48;
 
 export const relations = {
   cadence: {
-    variants: [{ name: 'input', variant: {} }, { name: 'every', variant: { cadence: 'extra', seed: 0 } },
-      { name: 'random', variant: { cadence: 'extra', seed: 7 } }],
+    compare: sameResults,
+    variants: [
+      { name: 'input', ids: at(comfortable), variant: {} },
+      { name: 'checks', ids: at(comfortable), variant: { cadence: 'checks' } },
+      { name: 'every', ids: at(comfortable), variant: { cadence: 'extra', seed: 0 } },
+      { name: 'random', ids: at(comfortable), variant: { cadence: 'extra', seed: 7 } },
+    ],
+  },
+  density: {
+    compare: growingTargets,
+    variants: [
+      { name: 'compact', ids: at(compact), variant: {} },
+      { name: 'comfortable', ids: at(comfortable), variant: {} },
+      { name: 'touch', ids: at(touch), variant: {} },
+    ],
   },
 };
 
@@ -32,82 +50,158 @@ function scenarioFiles(root, picked) {
   return found.sort();
 }
 
-function runVariant(context, path, entries, { name, variant }) {
-  const compiled = compileScenario(context.table, entries, createAgent, variant);
+function outDirectory(context, path, relation, name) {
   const group = relative(join(context.root, 'scenarios'), dirname(path));
-  const out = join(context.out, group.startsWith('..') ? basename(dirname(path)) : group, basename(path, '.jsonl'), name);
+  return join(context.out, group.startsWith('..') ? basename(dirname(path)) : group, basename(path, '.jsonl'), relation, name);
+}
+
+function runner(context, args) {
+  return new Promise((resolve) => {
+    const child = spawn(context.runner, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    child.on('close', (status) => resolve({ status, stderr }));
+  });
+}
+
+async function runVariant(context, scenario, relation, { name, ids, variant }) {
+  const compiled = compileScenario(context.table, scenario.entries, createAgent, variant);
+  const out = outDirectory(context, scenario.path, relation, name);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'steps.bin'), compiled.steps);
-  const run = spawnSync(context.runner, [join(out, 'steps.bin'), out, ...entryIds.map(String)], { encoding: 'utf8' });
+  const run = await runner(context, [join(out, 'steps.bin'), out, ...ids.map(String)]);
   const results = compiled.checks.map((check, index) => {
     const file = join(out, `check-${index}.txt`);
     return { line: check.line, result: existsSync(file) ? parseResult(readFileSync(file, 'utf8')) : null };
   });
   const shown = (bytes) => JSON.stringify(actionMessage(context.table, compiled.names, bytes));
   for (const { result } of results) if (result) result.shown = result.actions.map(shown);
-  return { name, status: run.status, stderr: run.stderr.trim(), results };
+  const findings = readFindings(out);
+  if (findings.some((finding) => finding.image)) savePictures(out);
+  const label = `${basename(scenario.path, '.jsonl')} [${relation} ${name}]`;
+  const broken = invariantFailures({ compiled, known: scenario.known, out, label, findings });
+  return { name, status: run.status, stderr: run.stderr.trim(), results, broken, names: compiled.names };
 }
 
 function firstDifference(one, two) {
   if (!one.result || !two.result) return 'no result';
   const actions = one.result.shown.findIndex((action, index) => action !== two.result.shown[index]);
   if (actions >= 0 || one.result.shown.length !== two.result.shown.length) {
-    return `action ${actions >= 0 ? actions : one.result.shown.length} differs: ${one.result.shown[actions] ?? '(none)'} against ${two.result.shown[actions] ?? '(none)'}`;
+    const index = actions >= 0 ? actions : one.result.shown.length;
+    return `action ${index}: ${one.result.shown[index] ?? '(none)'} against ${two.result.shown[index] ?? '(none)'}`;
   }
-  const paths = Object.keys(one.result.data).find((path) => JSON.stringify(one.result.data[path]) !== JSON.stringify(two.result.data[path]));
-  if (paths) return `data ${paths} differs`;
+  const paths = new Set([...Object.keys(one.result.data), ...Object.keys(two.result.data)]);
+  const path = [...paths].find((key) => JSON.stringify(one.result.data[key]) !== JSON.stringify(two.result.data[key]));
+  if (path) return `data ${path}: ${JSON.stringify(one.result.data[path])} against ${JSON.stringify(two.result.data[path])}`;
   if (one.result.digest === two.result.digest) return null;
-  const index = one.result.draws.findIndex((draw, at) => draw !== two.result.draws[at]);
-  return `display list differs at record ${index}: ${one.result.draws[index] ?? '(none)'} against ${two.result.draws[index] ?? '(none)'}`;
+  const index = one.result.draws.findIndex((draw, place) => draw !== two.result.draws[place]);
+  const record = index >= 0 ? index : one.result.draws.length;
+  return `display list record ${record}: ${one.result.draws[record] ?? '(none)'} against ${two.result.draws[record] ?? '(none)'}`;
 }
 
-function compare(name, runs) {
-  const [base, ...others] = runs;
+function sameResults(label, [base, ...others]) {
   const failures = [];
-  for (const run of runs) {
-    if (run.status !== 0) failures.push(`${name} [${run.name}]: the runner stopped (exit ${run.status}) ${run.stderr}`);
-  }
   for (const other of others) {
     base.results.forEach((result, index) => {
       const difference = firstDifference(result, other.results[index]);
-      if (difference) failures.push(`${name} expect #${index} (line ${result.line}): ${base.name} and ${other.name}: ${difference}`);
+      if (difference) failures.push(`${label} expect #${index} (line ${result.line}): ${base.name} and ${other.name} differ: ${difference}`);
     });
   }
   return failures;
 }
 
-export function runRelations(context, path) {
+function sides(result) {
+  const sizes = new Map();
+  for (const [slot, item, width, height] of result?.targets ?? []) {
+    if (slot === none) continue;
+    const key = `${slot} ${item}`;
+    sizes.set(key, Math.min(sizes.get(key) ?? Infinity, Math.min(width, height)));
+  }
+  return sizes;
+}
+
+function instance(names, key) {
+  const [slot, item] = key.split(' ').map(Number);
+  const id = names.components[slot]?.componentId ?? `slot ${slot}`;
+  return item === none ? id : `${id} item ${item}`;
+}
+
+function growingTargets(label, runs) {
+  const failures = [];
+  runs[0].results.forEach((result, index) => {
+    const measured = runs.map((run) => sides(run.results[index]?.result));
+    for (const [key, size] of measured[0]) {
+      const sizes = measured.map((sizesOf) => sizesOf.get(key));
+      if (sizes.some((side) => side === undefined)) continue;
+      const shrinks = sizes.findIndex((side, place) => place > 0 && side < sizes[place - 1] && side < touchSide);
+      if (shrinks < 0) continue;
+      const named = runs.map((run, place) => `${run.name} ${sizes[place]}`).join(', ');
+      failures.push(`${label} expect #${index} (line ${result.line}): ${instance(runs[0].names, key)}: target shrinks towards touch (${named} CSS px)`);
+      break;
+    }
+  });
+  return failures;
+}
+
+async function runRelation(context, scenario, relation, dropped) {
+  const { compare, variants } = relations[relation];
+  const kept = variants.filter((variant, place) => place === 0 || !dropped.has(`${relation}.${variant.name}`));
+  const runs = await Promise.all(kept.map((variant) => runVariant(context, scenario, relation, variant)));
+  const failures = [];
+  for (const run of runs) {
+    if (run.status !== 0) failures.push(`${basename(scenario.path, '.jsonl')} [${relation} ${run.name}]: the runner stopped (exit ${run.status}) ${run.stderr}`);
+    failures.push(...run.broken);
+  }
+  return failures.concat(compare(`${basename(scenario.path, '.jsonl')} ${relation}`, runs));
+}
+
+function checkOptOut(key) {
+  const [relation, variant] = key.split('.');
+  const known = relations[relation];
+  const fits = known && (variant === undefined || known.variants.slice(1).some((each) => each.name === variant));
+  if (!fits) {
+    const names = Object.entries(relations).map(([name, { variants }]) => [name, ...variants.slice(1).map((each) => `${name}.${each.name}`)]);
+    throw new Error(`variants: "${key}" is not a relation or a variant one may leave out (${names.flat().join(', ')})`);
+  }
+}
+
+export async function runRelations(context, path, picked) {
   const entries = readScenario(path);
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const optedOut = header.variants ?? {};
+  Object.keys(optedOut).forEach(checkOptOut);
+  const scenario = { path, entries, known: new KnownViolations(header) };
+  const dropped = new Set(Object.keys(optedOut));
   const failures = [];
-  const skipped = [];
-  for (const [relation, { variants }] of Object.entries(relations)) {
-    if (optedOut[relation]) {
-      skipped.push(`${relation}: ${optedOut[relation]}`);
-      continue;
-    }
-    failures.push(...compare(`${basename(path, '.jsonl')} ${relation}`, variants.map((variant) => runVariant(context, path, entries, variant))));
+  const skipped = Object.entries(optedOut).filter(([key]) => picked.includes(key.split('.')[0])).map(([key, reason]) => `${key}: ${reason}`);
+  for (const relation of picked) {
+    if (!dropped.has(relation)) failures.push(...(await runRelation(context, scenario, relation, dropped)));
   }
   return { failures, skipped };
 }
 
-const [root, runner, out, ...picked] = process.argv.slice(2);
-const context = { root, runner, out, table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) } };
-let failed = 0;
-let total = 0;
-for (const path of scenarioFiles(root, picked)) {
-  let outcome;
-  try {
-    outcome = runRelations(context, path);
-  } catch (error) {
-    outcome = { failures: [`${basename(path)}: ${error.message}`], skipped: [] };
+async function main() {
+  const [root, runner, out, ...rest] = process.argv.slice(2);
+  const named = (process.env.RELATIONS ?? Object.keys(relations).join(',')).split(',').filter(Boolean);
+  const context = { root, runner, out, table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) } };
+  let failed = 0;
+  let total = 0;
+  for (const path of scenarioFiles(root, rest)) {
+    let outcome;
+    try {
+      outcome = await runRelations(context, path, named);
+    } catch (error) {
+      outcome = { failures: [`${basename(path)}: ${error.message}`], skipped: [] };
+    }
+    total += 1;
+    failed += outcome.failures.length ? 1 : 0;
+    const skipped = outcome.skipped.length ? ` (opted out: ${outcome.skipped.join('; ')})` : '';
+    console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} ${relative(root, path)}${skipped}`);
+    for (const failure of outcome.failures) console.log(`  ${failure}`);
   }
-  total += 1;
-  failed += outcome.failures.length ? 1 : 0;
-  console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} ${relative(root, path)}${outcome.skipped.length ? ` (skipped ${outcome.skipped.join('; ')})` : ''}`);
-  for (const failure of outcome.failures) console.log(`  ${failure}`);
+  console.log(`variants (${named.join(', ')}): ${total - failed} of ${total} scenarios keep every relation`);
+  process.exit(failed ? 1 : 0);
 }
-console.log(`variants: ${total - failed} of ${total} scenarios keep every relation`);
-process.exit(failed ? 1 : 0);
+
+main();

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # tools/scenario/tests/self_test.sh: a scenario that must fail does, and its report shows the first differing display-list record,
 # the expected, actual and diff images, and the expected and actual action; the invariant cases (tests/invariants) fail with the frame, the
-# line, the rule and the instance, a violation listed in "known" passes and a listed one that no longer occurs fails. RUNNER as for run.sh.
+# line, the rule and the instance, a violation listed in "known" passes and a listed one that no longer occurs fails; a deliberately
+# cadence-dependent scenario (tests/variants) breaks the cadence relation of variants.sh, and an opt-out is listed. RUNNER as for run.sh.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="${OUT:-$root/buck-out/scenarios}/self_test"
@@ -44,5 +45,13 @@ grep -q 'unnamed_button \[ant-light-comfortable\] frame 1 (after line 5): access
 grep -q 'known_stale: fixed: remove accessible_name:close#1 from known' "$report" || broken "a stale known entry passes"
 grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focus_visible_after_move: four: focused node is off the viewport' \
   "$report" || broken "Tab onto a node off the viewport passes"
+code=0
+OUT="$work/variants" RELATIONS=cadence "$root/tools/scenario/variants.sh" "$root/tools/scenario/tests/variants/cadence_dependent.jsonl" \
+  "$root/scenarios/basic/modal.jsonl" > "$work/variants.report" || code=$?
+report="$work/variants.report"
+[ "$code" = 1 ] || broken "the cadence-dependent scenario exited $code, not 1"
+grep -q 'cadence_dependent cadence expect #0 (line 7): input and checks differ: action 0: {.*"name":"pay".*} against (none)' "$report" \
+  || broken "the cadence relation holds on a cadence-dependent scenario, or its report lacks the variants and the first difference"
+grep -q "^ok   scenarios/basic/modal.jsonl (opted out: cadence.every: #303" "$report" || broken "an opt-out is not listed"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
 echo "self_test: ok"

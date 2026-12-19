@@ -13,7 +13,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)) |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), and `variants` (opt-outs, [variants](#variants)) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
@@ -108,6 +108,24 @@ without its box, a 20 px icon Button beside another, a 32 px Button in a phone r
 
 **Phone runs.** `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
 24 px bound). `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
+
+## Variants
+
+`tools/scenario/variants.sh [SCENARIO.jsonl ...]` (`RELATIONS=cadence,density` picks some) runs each scenario in several variants on the
+ant-light entry and checks a relation between their results. Every variant also keeps the invariants (with the scenario's `known`).
+
+| Relation | Variants (the first is the base) | Must hold |
+|---|---|---|
+| `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model and display list at every `expect` as the base; the replay verifies |
+| `density` | `compact`, `comfortable`, `touch` | no target (component, item) gets smaller towards touch while it is below 48 CSS px |
+
+A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
+out a relation or a variant, with a reason that the report lists:
+`"variants": {"cadence.every": "#303: replay from a snapshot moves focus in an open overlay"}`. A reason is an issue, or why the
+difference is by design (`textfield_burst` at `density.touch`: its Column does not scroll). CI runs both relations on every PR, about 12 s.
+`tools/scenario/tests/variants/cadence_dependent.jsonl` (a Button that arrives with the click) must break the cadence relation.
+The runner options behind them (`runner.h`): `option_checks_only` (256), `option_extra_frames` (512) and a 16-bit seed from bit 16, in
+the options step.
 
 ## Goldens
 

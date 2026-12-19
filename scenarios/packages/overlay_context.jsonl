@@ -1,4 +1,4 @@
-{"scenario": {"title": "ContextMenu: a long press on the target (500 ms held, timed by the input records) opens the menu at the pointer; a tap on an item sends its action and closes it; Escape closes it", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "ContextMenu: a long press on the target (500 ms held, timed by the input records) opens the menu at the pointer; a tap on an item sends its action and closes it; Escape closes it", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "variants": {"cadence.every": "#302: overlay focus lands one frame late", "cadence.random": "#302: overlay focus lands one frame late"}}}
 {"viewport": [400, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}

@@ -64,11 +64,12 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: A2UI scenarios natively (tools/scenario, docs/scenarios.md)
+      - name: A2UI scenarios natively, then the cadence and density relations (tools/scenario, docs/scenarios.md)
         if: matrix.target == 'linux'
         run: |
           runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/out/linux.linux_release.listing")"
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/run.sh
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density tools/scenario/variants.sh
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh
       - name: Every c_fuzz target as the gate runs it, corpus replay then 200,000 runs under ASan + UBSan, hang guard 600 s each (.github/ci/fuzz.sh)
         if: matrix.target == 'linux'
