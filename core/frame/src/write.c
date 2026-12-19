@@ -86,3 +86,37 @@ void sdk_write_number(SdkNode node, uint32_t slot, int32_t value) {
         context_write(node, path, &local);
     }
 }
+
+static const double decimal_base = 10.0;
+
+static double number_of(JuiNumber number) {
+    double value = (double)number.mantissa;
+    for (uint32_t i = 0; i < number.scale && i < jui_data_scale_cap; i++) {
+        value /= decimal_base;
+    }
+    return value;
+}
+
+static LocalValue value_of(uint32_t node, uint32_t source) {
+    JuiValue value = context_eval(node, source);
+    LocalValue local = {records_value_string, 0, {0, 0}};
+    if (value.type == jui_type_bool) {
+        local.kind = records_value_boolean;
+        local.number = value.flag ? 1 : 0;
+    } else if (value.type == jui_type_number) {
+        local.kind = records_value_number;
+        local.number = number_of(value.number);
+    } else {
+        local.text = context_text(node, source);
+    }
+    return local;
+}
+
+void sdk_write_to(SdkNode node, SdkNode owner, uint32_t target, uint32_t source) {
+    JuiBytes path = {0, 0};
+    if (!context_node(node) || !context_target_path(owner, target, &path)) {
+        return;
+    }
+    LocalValue value = value_of(node, source);
+    context_write(owner, path, &value);
+}

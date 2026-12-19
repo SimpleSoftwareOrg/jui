@@ -340,3 +340,4 @@ fn	uint32_t	sdk_selected	SdkNode node, uint32_t item
 fn	uint32_t	sdk_select	SdkNode node, uint32_t item, uint32_t how
 fn	void	sdk_shortcut	SdkNode node, uint32_t slot
 fn	void	sdk_focus_move	SdkNode node
+fn	void	sdk_write_to	SdkNode node, SdkNode owner, uint32_t target, uint32_t source

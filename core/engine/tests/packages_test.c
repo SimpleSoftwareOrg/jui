@@ -232,7 +232,43 @@ static void calls_without_a_package_send_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
 }
 
+static void owned_screen(void) {
+    static const uint32_t root[] = {slot_pages};
+    static const uint32_t pages[] = {slot_one};
+    screen();
+    kit_children(&engine, slot_root, root, 1);
+    kit_typed(&engine, slot_pages, chart_catalog, 1);
+    kit_children(&engine, slot_pages, pages, 1);
+    kit_slot_bound(&engine, slot_pages, 0, "/picked");
+    kit_typed(&engine, slot_one, chart_catalog, 0);
+    kit_slot_bound(&engine, slot_one, 1, "/source/count");
+    kit_slot_bound(&engine, slot_one, 2, "/source/name");
+    kit_slot_bound(&engine, slot_one, 3, "/source/open");
+    kit_data_number(&engine, "/source/count", 7);
+    kit_data_text(&engine, "/source/name", "Tea");
+    kit_data_flag(&engine, "/source/open", 1);
+    kit_data_text(&engine, "/picked", "");
+    jui_engine_register(&engine, &chart);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+}
+
+static void a_node_writes_into_its_owners_binding(ctest_t *test) {
+    owned_screen();
+    SdkNode option = kit_node_of(&engine, slot_one);
+    SdkNode owner = kit_node_of(&engine, slot_pages);
+    sdk_write_to(option, owner, 0, 2);
+    CHECK(test, data_is("/picked", "Tea"));
+    sdk_write_to(option, owner, 0, 1);
+    CHECK_EQ_U64(test, (uint64_t)jui_data_number(&engine.data, data_at("/picked")).mantissa, 7);
+    sdk_write_to(option, owner, 0, 3);
+    CHECK(test, jui_data_flag(&engine.data, data_at("/picked")));
+    sdk_write_to(option, owner, 1, 2);
+    CHECK_EQ_U64(test, (uint64_t)jui_data_number(&engine.data, data_at("/source/count")).mantissa, 7);
+}
+
 CTEST_SUITE("packages",
+            { "a_node_writes_into_its_owners_binding", a_node_writes_into_its_owners_binding },
             { "package_functions_write_the_data_model", package_functions_write_the_data_model },
             { "calls_without_a_package_send_nothing", calls_without_a_package_send_nothing },
             { "packages_constrain_hide_and_take_events", packages_constrain_hide_and_take_events },
