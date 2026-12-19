@@ -216,3 +216,16 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "pending_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/pending_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
