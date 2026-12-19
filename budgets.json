@@ -176,7 +176,7 @@
         "owned_ram_bytes": 1048576,
         "cpu_fallback_owned_ram_bytes": 1096000,
         "stripped_bytes": 512000,
-        "apk_bytes": 512000
+        "apk_bytes": 557056
       }
     },
     "arm64_android_protocol": {
