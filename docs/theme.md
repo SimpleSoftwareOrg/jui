@@ -73,6 +73,20 @@ The core lane's components read these; both themes fill them.
 | error | `COLOUR_ERROR`, `COLOUR_ERROR_BG`, `COLOUR_ERROR_BORDER`, `COLOUR_ERROR_OUTLINE` |
 | hit box | `METRIC_CONTROL_HIT_SIZE` (>= 24, 48 in touch density): hit boxes are separate from the visual `METRIC_CONTROL_HEIGHT` |
 
+**The focus outline (#233).** Paint draws one outline around every box drawn with `sdk_variant_focused` (all buttons, borderless boxes, fields, checks, selection rows, list rows), outside the box:
+- a gap of `border_width`;
+- then `sdk_token_focus_width` of `sdk_token_color_focus`;
+- with the box's radius grown by the same amount, so a square box gets a square outline.
+
+`sdk_box_focus_ring`, which packages draw themselves, uses the same token pair.
+
+| | Colour (`COLOUR_FOCUS_RING`) | Width (`METRIC_LINE_WIDTH_FOCUS`) |
+|---|---|---|
+| Ant | `colorPrimaryBorder` | `lineWidthFocus` (3) |
+| Material 3 | `secondary` | `focus.width` (3 dp) |
+
+Ant's own outline is `outline: lineWidthFocus solid colorPrimaryBorder` with an offset of 1. The 10% tint `controlOutline` is left for input shadows.
+
 Shape scale: `METRIC_SHAPE_EXTRA_SMALL` .. `_EXTRA_LARGE`, `_FULL`. Type scale: `METRIC_TYPE_<ROLE>_SIZE` and `_HEIGHT` for the 15 Material 3 roles
 (display, headline, title, body, label in three sizes); Ant maps its ladder onto them.
 

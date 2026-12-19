@@ -1,0 +1,18 @@
+{"scenario": {"title": "Drawer and NavItem focus: a permanent Drawer inside a Column takes the height of its items, so the controls after it stay in view and in the Tab order after its items; the current NavItem draws the focus ring from the keyboard; Tab into a TextField selects its text and Home collapses the selection to the start", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [320, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "home"}, "note": "Hello world"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["side", "after", "field"]}, {"id": "side", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "permanent", "route": {"@path": "/nav/route"}, "children": ["d_home", "d_staff"]}, {"id": "d_home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Home", "icon": "home", "route": "home"}, {"id": "d_staff", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Staff", "icon": "person", "route": "staff"}, {"id": "after", "component": "Button", "child": "after_t", "action": {"event": {"name": "after"}}}, {"id": "after_t", "component": "Text", "text": "After the drawer"}, {"id": "field", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {"golden": "current-focused"}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"golden": "after-focused"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "after"}]}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Home"}
+{"type": "X"}
+{"expect": {"data": {"/note": "XHello world"}}}

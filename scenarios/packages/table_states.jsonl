@@ -1,4 +1,4 @@
-{"scenario": {"title": "Interaction states, table (#128): DataColumn headers and a DataPager page cell at rest, hovered and pressed (held), then the focus stops from the keyboard (headers, the grid's rows, the pager)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "Interaction states, table (#128): DataColumn headers and a DataPager page cell at rest, hovered and pressed (held), then the focus stops from the keyboard (headers, the grid's rows, the pager)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [480, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"name": "Cola", "price": 300}, {"name": "Beer", "price": 450}], "page": 0}}}

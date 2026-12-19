@@ -28,7 +28,6 @@
 {"key": "Enter"}
 {"expect": {"actions": [{"name": "copy"}]}}
 {"key": "Tab"}
-{"key": "Tab"}
 {"key": "Enter"}
 {"expect": {"actions": [{"name": "ask"}]}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
