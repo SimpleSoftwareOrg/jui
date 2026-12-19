@@ -47,7 +47,8 @@ SUITES = [
     "url_security_policy",
 ]
 
-SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc"}
+SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
+                     "measure_growth"}
 EVALUATION_SUITES = {"expressions", "functions", "index_function"}
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata"}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
@@ -77,6 +78,7 @@ NOT_IMPLEMENTED_ACTIONS = {
 OPS = {"null": "records_op_null", "true": "records_op_true", "false": "records_op_false", "number": "records_op_number",
        "string": "records_op_string", "list": "records_op_list", "object": "records_op_object"}
 LITERAL_CAP = 4000
+VALUE_OPS_CAP = 256
 
 
 def to_json(value):
@@ -142,8 +144,13 @@ class CatalogSet:
         own_version = normalize_version(spec.get("protocolVersion")) or version
         return {"id": catalog_id, "version": own_version, "document": spec}
 
+    def added_later(self, case):
+        version = case_version(case) or "1.0"
+        return [self.from_path(path, version)[0] for step in case.get("steps") or [] for path in step.get("addCatalogPaths") or []]
+
     def for_case(self, case):
         version = case_version(case) or "1.0"
+        later = {catalog["id"] for catalog in self.added_later(case)}
         registry = {self.basic_id: self.basic(self.basic_id)}
         explicit = set()
         for alias in BASIC_ALIASES:
@@ -174,7 +181,8 @@ class CatalogSet:
         if not expects_catalog_error:
             for message in all_messages(case):
                 body = message.get("createSurface") if isinstance(message, dict) else None
-                if isinstance(body, dict) and isinstance(body.get("catalogId"), str) and body["catalogId"] not in registry:
+                named = body.get("catalogId") if isinstance(body, dict) else None
+                if isinstance(named, str) and named not in registry and named not in later:
                     message_version = normalize_version(message.get("version")) or version
                     registry[body["catalogId"]] = self.basic(body["catalogId"], message_version)
         texts = [to_json(message) for message in all_messages(case)]
@@ -268,18 +276,22 @@ def step_allowed(step):
     return sum(bit for key, bit in ALLOWANCES.items() if config.get(key))
 
 
-def build_message_case(case):
+def build_message_case(case, catalogs=None, held=None):
     steps = []
     for step in message_steps(case):
+        added = None
         if "addCatalogPaths" in step:
-            return None, "step adds catalogs"
+            version = case_version(case) or "1.0"
+            held = held + [catalogs.from_path(path, version)[0] for path in step["addCatalogPaths"]]
+            added = list(held)
         raw = step.get("messages") or step.get("payload") or ([step["message"]] if "message" in step else [])
         raw = raw if isinstance(raw, list) else [raw]
         error = expected_error(step.get("expectError") or step.get("expect_error"))
         surfaces, reason = expected_surfaces(step.get("expect"))
         if reason:
             return None, reason
-        steps.append({"messages": [to_json(message) for message in raw], "error": error, "surfaces": surfaces, "allowed": step_allowed(step)})
+        steps.append({"messages": [to_json(message) for message in raw], "error": error, "surfaces": surfaces, "allowed": step_allowed(step),
+                      "catalogs": added})
     return steps, None
 
 
@@ -476,6 +488,43 @@ def build_rpc_case(case, record, catalogs):
     return record
 
 
+def written_payload(pieces, size):
+    out = []
+    for text, repeat, separator in pieces:
+        out.append(separator.join(text.replace("{i}", str(i)) for i in range(size)) if repeat else text)
+    return "".join(out)
+
+
+def longest_list(messages):
+    longest = 0
+    for message in messages:
+        for component in (message.get("updateComponents") or {}).get("components") or []:
+            longest = max([longest] + [len(value) for value in component.values() if isinstance(value, list)])
+    return longest
+
+
+def build_scaling_case(case, record, catalogs):
+    if case.get("operation") != "process_messages":
+        record.update(status="notimpl", reason=f"timed operation {case.get('operation')}")
+        return record
+    pieces = []
+    for piece in case["payload"]:
+        if isinstance(piece, str):
+            pieces.append((piece, False, ""))
+        else:
+            pieces.append((piece["repeat"], True, piece.get("separator", "")))
+    longest = longest_list(json.loads(written_payload(pieces, max(case["sizes"]))))
+    if longest >= VALUE_OPS_CAP:
+        record.update(status="notimpl", reason=f"a static child list of {longest} ids is one property value of {longest + 1} ops, past the "
+                                               f"declared valueOps cap of {VALUE_OPS_CAP} (docs/limits.md, records_cap_program_ops)")
+        return record
+    relaxed = (case.get("args") or {}).get("validation_config") == "relaxed"
+    found = [entry for path in case.get("catalogPaths") or [] for entry in catalogs.from_path(path, "1.0")]
+    record.update(action="scaling", catalogs=found, strict=relaxed, steps=[],
+                  scaling={"pieces": pieces, "sizes": case["sizes"], "max_ratio": case["max_ratio"], "allowed": 7 if relaxed else -1})
+    return record
+
+
 def build_case(suite, case, catalogs):
     action = case.get("action")
     version = case_version(case)
@@ -498,12 +547,14 @@ def build_case(suite, case, catalogs):
         return build_data_model_case(case, record, catalogs)
     if action == "handle_rpc":
         return build_rpc_case(case, record, catalogs)
+    if action == "measure_growth":
+        return build_scaling_case(case, record, catalogs)
     if action == "data_model":
         steps, reason = build_data_case(case)
         record.update(initial=initial_message(case.get("initial")), watch=case.get("watch") or [])
     else:
-        steps, reason = build_message_case(case)
         record["catalogs"] = catalogs.for_case(case)
+        steps, reason = build_message_case(case, catalogs, record["catalogs"])
     if reason:
         record.update(status="notimpl", reason=reason)
         return record
@@ -601,9 +652,10 @@ class Emitter:
         for step in steps:
             messages = self.string_array(step["messages"])
             surfaces = self.surfaces(step["surfaces"])
+            added = step.get("catalogs")
             entries.append(
                 f"{{{messages}, {len(step['messages'])}, {self.error(step['error'])}, {surfaces}, {len(step['surfaces'])}, "
-                f"{step['allowed']}}}"
+                f"{step['allowed']}, {self.catalogs(added)}, {len(added or [])}}}"
             )
         name = self.name("steps")
         self.lines.append(f"static const ConformanceStep {name}[] = {{{', '.join(entries)}}};")
@@ -649,10 +701,23 @@ class Emitter:
         )
         return "&" + name
 
+    def scaling(self, scaling):
+        if scaling is None:
+            return "NULL"
+        pieces = ", ".join(f"{{{self.text(text)}, {'true' if repeat else 'false'}, {self.text(separator)}}}"
+                           for text, repeat, separator in scaling["pieces"])
+        table = self.name("pieces")
+        self.lines.append(f"static const ConformancePiece {table}[] = {{{pieces}}};")
+        name = self.name("scaling")
+        small, large = scaling["sizes"]
+        self.lines.append(f"static const ConformanceScaling {name} = {{{table}, {len(scaling['pieces'])}, {{{small}, {large}}}, "
+                          f"{float(scaling['max_ratio'])!r}, {scaling['allowed']}}};")
+        return "&" + name
+
     def case(self, record):
         status = {"run": "case_run", "skip": "case_skipped", "notimpl": "case_not_implemented"}[record["status"]]
         actions = {"data_model": "action_data", "get_renderer_capabilities": "action_capabilities",
-                   "get_renderer_data_model": "action_renderer_data_model", "rpc": "action_rpc"}
+                   "get_renderer_data_model": "action_renderer_data_model", "rpc": "action_rpc", "scaling": "action_scaling"}
         action = actions.get(record["action"], "action_messages")
         catalogs, catalog_count, steps, data_steps, step_count, watch, watch_count = "NULL", 0, "NULL", "NULL", 0, "NULL", 0
         initial = "NULL"
@@ -662,7 +727,7 @@ class Emitter:
             watch = self.string_array(record["watch"])
             watch_count = len(record["watch"])
             initial = self.text(record["initial"])
-        elif record["status"] == "run" and record["action"] == "get_renderer_capabilities":
+        elif record["status"] == "run" and record["action"] in ("get_renderer_capabilities", "scaling"):
             catalogs = self.catalogs(record["catalogs"])
             catalog_count = len(record["catalogs"])
         elif record["status"] == "run":
@@ -671,11 +736,12 @@ class Emitter:
             steps = self.message_steps(record["steps"])
             step_count = len(record["steps"])
         rpc = self.rpc(record.get("rpc")) if record["status"] == "run" else "NULL"
+        scaling = self.scaling(record.get("scaling")) if record["status"] == "run" else "NULL"
         return (
             f"{{{c_string(record['suite'])}, {c_string(record['name'])}, {action}, {status}, {c_string(record['reason'])}, "
             f"{'true' if record.get('strict', False) else 'false'}, {catalogs}, {catalog_count}, {steps}, {data_steps}, "
             f"{step_count}, {initial}, {watch}, {watch_count}, {self.text(record.get('expected'))}, {c_string(record.get('version'))}, "
-            f"{rpc}}}"
+            f"{rpc}, {scaling}}}"
         )
 
 

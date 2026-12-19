@@ -117,7 +117,28 @@ static uint32_t model_health(void) {
     return runner.model.refused > 0 ? runner_fail("the reference model refused a record", "") : outcome_pass;
 }
 
+static bool add_catalogs(const ConformanceStep *step) {
+    runner.error.present = false;
+    if (step->catalogs == NULL) {
+        return false;
+    }
+    uint32_t code = protocol_add_catalogs(&runner.protocol, step->catalogs, step->catalog_count);
+    if (code == 0) {
+        return false;
+    }
+    VText name = vtree_cstring(code < records_code_count ? records_code_names[code] : "");
+    runner.error.present = true;
+    runner.error.code = vtree_add_text(&runner.model.tree, vtree_string, name);
+    runner.error.surface = 0;
+    runner.error.path = 0;
+    runner.error.call = 0;
+    return true;
+}
+
 static bool run_messages(const ConformanceStep *step) {
+    if (add_catalogs(step)) {
+        return true;
+    }
     for (uint32_t i = 0; i < step->message_count; i++) {
         if (runner_feed(step->messages[i])) {
             return true;
@@ -185,6 +206,8 @@ static uint32_t run_case(const ConformanceCase *test_case) {
         return runner_renderer_case(test_case);
     case action_rpc:
         return runner_rpc_case(test_case);
+    case action_scaling:
+        return runner_scaling_case(test_case);
     default:
         return runner_message_case(test_case);
     }

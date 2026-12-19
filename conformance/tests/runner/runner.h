@@ -17,7 +17,8 @@ enum {
     action_data = 1,
     action_capabilities = 2,
     action_renderer_data_model = 3,
-    action_rpc = 4
+    action_rpc = 4,
+    action_scaling = 5
 };
 
 enum {
@@ -80,6 +81,8 @@ typedef struct {
     const ConformanceSurface *surfaces;
     uint32_t surface_count;
     int32_t allowed;
+    const ProtocolCatalog *const *catalogs;
+    uint32_t catalog_count;
 } ConformanceStep;
 
 typedef struct {
@@ -127,6 +130,20 @@ typedef struct {
 } ConformanceRpc;
 
 typedef struct {
+    const char *text;
+    bool repeat;
+    const char *separator;
+} ConformancePiece;
+
+typedef struct {
+    const ConformancePiece *pieces;
+    uint32_t piece_count;
+    uint32_t sizes[2];
+    double max_ratio;
+    int32_t allowed;
+} ConformanceScaling;
+
+typedef struct {
     const char *suite;
     const char *name;
     uint32_t action;
@@ -144,6 +161,7 @@ typedef struct {
     const char *expected;
     const char *version;
     const ConformanceRpc *rpc;
+    const ConformanceScaling *scaling;
 } ConformanceCase;
 
 typedef struct {
