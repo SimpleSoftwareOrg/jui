@@ -1,5 +1,5 @@
 import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { RecordBatch, textPhase } from '../js/records.js';
@@ -172,13 +172,18 @@ async function run(jui, base, query, label, withText) {
   await scenePixels(jui, `${label} dark`, false);
 }
 
-async function streamScenario(jui, base) {
+async function streamScenario(jui, base, server) {
   const batch = new RecordBatch(16384);
   for (let index = 0; index < 200; index++) batch.text(index, textPhase.commit, 1, 1, 'q');
   await writeFile(join(stage, 'records.bin'), batch.take());
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm&stream=records.bin`, 'record stream');
   const counted = await waitStat(jui, stat.committed, (value) => value >= 200, 'records from the protocol worker');
   check('record stream: 200 records cross the protocol worker and the channel whole', counted[stat.committed] === 200 && counted[stat.text] === 200, JSON.stringify(counted));
+  const manifest = JSON.parse(await readFile(join(stage, 'catalogs', 'manifest.json'), 'utf8'));
+  const request = server.requests.find((url) => url.startsWith('/coi/records.bin?'));
+  const advertised = request && JSON.parse(new URL(request, base).searchParams.get('a2uiRendererCapabilities'));
+  check('record stream: the stream request advertises the release\'s catalogs (a2uiRendererCapabilities)',
+    advertised && JSON.stringify(advertised['1.0'].supportedCatalogIds) === JSON.stringify(manifest.supportedCatalogIds), String(request));
 }
 
 async function main() {
@@ -190,7 +195,7 @@ async function main() {
     const origin = `http://127.0.0.1:${server.address().port}`;
     await run(jui, `${origin}/plain`, '', 'transfer channel', true);
     await run(jui, `${origin}/coi`, '', 'ring channel', false);
-    await streamScenario(jui, `${origin}/coi`);
+    await streamScenario(jui, `${origin}/coi`, server);
     check('ring channel page is cross-origin isolated', (await page(jui, 'window.jui.shared')) === true);
     await run(jui, `${origin}/plain`, '&render=main', 'render on the main thread', false);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));

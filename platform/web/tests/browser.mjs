@@ -15,7 +15,9 @@ const chromeFlags = [
 ];
 
 export function serve(root) {
+  const requests = [];
   const server = createServer(async (request, response) => {
+    requests.push(request.url);
     const url = new URL(request.url, 'http://x').pathname;
     const isolated = url.startsWith('/coi/');
     const path = normalize(join(root, decodeURIComponent(url.replace(/^\/(coi|plain)\//, '/'))));
@@ -30,6 +32,7 @@ export function serve(root) {
       response.end();
     }
   });
+  server.requests = requests;
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 

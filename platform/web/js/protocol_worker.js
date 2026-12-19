@@ -61,13 +61,20 @@ async function feedStream(reader) {
   return firstByte;
 }
 
+function advertise(url) {
+  if (!state.catalogs) return url;
+  const target = new URL(url);
+  target.searchParams.set('a2uiRendererCapabilities', JSON.stringify({ '1.0': { supportedCatalogIds: state.catalogs } }));
+  return target;
+}
+
 async function stream(url, tag) {
-  const firstByte = await feedStream((await fetch(url)).body.getReader());
+  const firstByte = await feedStream((await fetch(advertise(url))).body.getReader());
   postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: state.exports ? state.exports.proto_failures() : 0 });
 }
 
 async function postAction(url, body) {
-  const reply = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  const reply = await fetch(advertise(url), { method: 'POST', headers: { 'content-type': 'application/json' }, body });
   if (reply.ok && reply.body) await feedStream(reply.body.getReader());
 }
 
@@ -90,6 +97,7 @@ async function start(message) {
   state.actions = openReader(message.actions);
   state.actionInbox = new Uint8Array(chunkBytes);
   state.actionUrl = message.config.actions;
+  if (message.config.packages) state.catalogs = await fetch(message.config.packages).then((reply) => reply.json()).then((manifest) => manifest.supportedCatalogIds).catch(() => null);
   if (message.config.protocol) {
     const { instance } = await WebAssembly.instantiateStreaming(fetch(message.config.protocol));
     state.exports = instance.exports;

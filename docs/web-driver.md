@@ -149,7 +149,10 @@ Input entries: `{"time": us, "pointer": [phase, id, x, y, dx, dy, buttons, modif
 
 The gallery (#125) opens through `index.html?core=...&protocol=protocol.wasm&stream=<agent URL>&actions=<agent URL>`: the stream is the
 agent's A2UI JSONL, and each action the render core sends is turned into A2UI `action` JSON by the protocol wasm and POSTed to `actions`;
-the response body is fed back as more messages.
+the response body is fed back as more messages. When the page has a package release (`packages`, by default `catalogs/manifest.json`
+beside the page), both requests carry the renderer's capabilities: the query parameter `a2uiRendererCapabilities` holds the A2UI v1.0
+object `{"1.0": {"supportedCatalogIds": [...]}}` with the release's `supportedCatalogIds` (Basic and each package's catalog). A query
+parameter rather than a header keeps the stream a simple cross-origin request (no preflight).
 
 ## Preferences and themes
 
@@ -192,7 +195,8 @@ The worker posts `{ type: 'package', catalog, loaded, reason, milliseconds }` fo
 placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Loads are memoised per catalog.
 
 Contract for the core lane: export `jui_web_package_register(slot, descriptor) -> status` (the spike's `core_register`), issue `host_catalog` per
-catalog id of a surface, and keep drawing placeholders for slots that are not registered. Not wired to the real core yet (it has no packages); the
+catalog id of a surface, and keep drawing placeholders for slots that are not registered. The render host loads packages only into a core that imports its memory (`window_module` in [packages.md](packages.md)); a core
+with its own memory, as `//platform/web:jui` is today, runs without them and draws placeholders for package components. Not wired to the real core yet; the
 tests drive the spike's toy core directly.
 
 Tests (`platform/web/tests/packages_test.mjs`, run by `run.sh` when `CLANG` names a wasm32-capable clang with lld beside it; CI uses the pinned

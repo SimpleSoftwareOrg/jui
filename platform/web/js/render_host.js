@@ -81,7 +81,7 @@ function requestCatalog(state, catalog) {
 }
 
 async function openPackages(state, config) {
-  if (!config.packages) return null;
+  if (!config.packages || !WebAssembly.Module.imports(await state.module).some((entry) => entry.kind === 'memory')) return null;
   const manifest = await (await fetch(config.packages)).json();
   state.windows = createWindows(manifest.layout);
   return manifest;
