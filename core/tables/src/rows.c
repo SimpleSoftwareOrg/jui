@@ -3,7 +3,7 @@
 #include "block.h"
 
 void jui_tables_init(JuiTables *tables) {
-    JuiArenaStorage storage = {tables->bytes, jui_row_arena_capacity, tables->offsets, jui_row_cap};
+    JuiArenaStorage storage = {tables->bytes, jui_row_arena_capacity, tables->offsets, jui_arena_handles};
     jui_arena_init(&tables->arena, storage);
     for (uint32_t slot = 0; slot < records_cap_component; slot++) {
         tables->row_of[slot] = jui_row_none;

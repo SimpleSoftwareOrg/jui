@@ -331,6 +331,18 @@ static void enums_arrive_as_names(ctest_t *test) {
     CHECK_EQ_U64(test, point_of(slot_pay), sdk_point(400 - 126, 30));
 }
 
+static void surface_metadata_is_kept(ctest_t *test) {
+    jui_engine_init(&engine);
+    CHECK_EQ_U64(test, kit_metadata(&engine, "extensions"), jui_apply_integrity);
+    CHECK_EQ_U64(test, kit_create(&engine), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_metadata(&engine, "extensions"), jui_apply_ok);
+    JuiBytes metadata = jui_surface_metadata(&engine.tables, kit_surface);
+    CHECK_EQ_U64(test, metadata.length, strlen("extensions"));
+    CHECK(test, metadata.bytes != NULL && memcmp(metadata.bytes, "extensions", metadata.length) == 0);
+    CHECK_EQ_U64(test, kit_delete(&engine), jui_apply_ok);
+    CHECK_EQ_U64(test, jui_surface_metadata(&engine.tables, kit_surface).length, 0);
+}
+
 CTEST_SUITE("engine",
             { "column_places_children", column_places_children },
             { "row_places_children", row_places_children },
@@ -346,4 +358,5 @@ CTEST_SUITE("engine",
             { "same_records_same_digest", same_records_same_digest },
             { "bad_records_are_refused", bad_records_are_refused },
             { "unknown_type_draws_placeholder", unknown_type_draws_placeholder },
-            { "enums_arrive_as_names", enums_arrive_as_names })
+            { "enums_arrive_as_names", enums_arrive_as_names },
+            { "surface_metadata_is_kept", surface_metadata_is_kept })

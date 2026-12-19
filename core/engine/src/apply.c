@@ -46,6 +46,10 @@ static JuiApplyStatus surface_create(JuiEngine *engine, const RecordsSurfaceCrea
     return jui_apply_ok;
 }
 
+static JuiApplyStatus surface_metadata(JuiEngine *engine, const RecordsSurfaceMetadata *record) {
+    return from_tables(jui_surface_set_metadata(&engine->tables, record->surface, span_of(&record->header, record->metadata)));
+}
+
 static uint32_t any_surface(const JuiTables *tables) {
     for (uint32_t surface = 0; surface < jui_surface_cap; surface++) {
         if (jui_surface_live(tables, surface)) {
@@ -149,23 +153,27 @@ static JuiApplyStatus function_record(JuiEngine *engine, const void *view, uint3
     return jui_apply_ok;
 }
 
-static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
-    if (kind == records_kind_function_call || kind == records_kind_function_result) {
-        return function_record(engine, view, kind);
-    }
+static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t kind) {
     if (kind == records_kind_data_write) {
         const RecordsDataWrite *write = view;
         jui_eval_route_touch(write->surface);
         jui_frame_history_forget(engine, write->surface);
         return jui_frame_data_write(engine, write);
     }
-    if (kind == records_kind_data_delete) {
-        const RecordsDataDelete *erase = view;
-        jui_eval_route_touch(erase->surface);
-        jui_frame_history_forget(engine, erase->surface);
-        return jui_frame_data_delete(engine, erase);
+    const RecordsDataDelete *erase = view;
+    jui_eval_route_touch(erase->surface);
+    jui_frame_history_forget(engine, erase->surface);
+    return jui_frame_data_delete(engine, erase);
+}
+
+static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
+    if (kind == records_kind_function_call || kind == records_kind_function_result) {
+        return function_record(engine, view, kind);
     }
-    return convert_input(engine, view, kind);
+    if (kind == records_kind_surface_metadata) {
+        return surface_metadata(engine, view);
+    }
+    return kind == records_kind_data_write || kind == records_kind_data_delete ? data_record(engine, view, kind) : convert_input(engine, view, kind);
 }
 
 static JuiApplyStatus protocol_record(JuiEngine *engine, const void *view, uint32_t kind) {

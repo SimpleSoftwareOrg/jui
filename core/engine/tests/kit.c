@@ -58,6 +58,13 @@ JuiApplyStatus kit_delete(JuiEngine *engine) {
     return finish(engine);
 }
 
+JuiApplyStatus kit_metadata(JuiEngine *engine, const char *metadata) {
+    RecordsSurfaceMetadata *record = begin(records_kind_surface_metadata);
+    record->surface = kit_surface;
+    record->metadata = tail_text(metadata);
+    return finish(engine);
+}
+
 JuiApplyStatus kit_component(JuiEngine *engine, uint32_t slot, const char *identifier, const char *type) {
     RecordsComponent *record = begin(records_kind_component);
     record->surface = kit_surface;

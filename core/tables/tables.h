@@ -19,6 +19,7 @@ enum {
     jui_field_children = sdk_slot_count,
     jui_field_accessibility = sdk_slot_count + 1,
     jui_field_count = sdk_slot_count + 2,
+    jui_arena_handles = jui_row_cap + jui_surface_cap,
     jui_children_tag_list = 'l',
     jui_children_tag_template = 't'
 };
@@ -52,7 +53,7 @@ typedef struct {
     uint32_t extent[jui_row_cap];
     uint32_t flags[jui_row_cap];
     uint32_t next_free[jui_row_cap];
-    uint32_t offsets[jui_row_cap];
+    uint32_t offsets[jui_arena_handles];
     uint8_t bytes[jui_row_arena_capacity];
     uint8_t staging[jui_row_block_cap];
     JuiArena arena;
@@ -70,6 +71,8 @@ void jui_surface_delete(JuiTables *tables, uint32_t surface);
 bool jui_surface_live(const JuiTables *tables, uint32_t surface);
 uint32_t jui_surface_catalog(const JuiTables *tables, uint32_t surface);
 uint32_t jui_surface_root(const JuiTables *tables, uint32_t surface);
+JuiTablesStatus jui_surface_set_metadata(JuiTables *tables, uint32_t surface, JuiBytes metadata);
+JuiBytes jui_surface_metadata(const JuiTables *tables, uint32_t surface);
 
 JuiTablesStatus jui_component_define(JuiTables *tables, const JuiDefinition *definition, uint32_t *row);
 JuiTablesStatus jui_component_set(JuiTables *tables, uint32_t row, uint32_t field, JuiBytes bytes);
