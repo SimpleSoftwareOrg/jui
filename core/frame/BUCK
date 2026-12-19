@@ -16,6 +16,7 @@ c_library(
         "src/sdk_shapes.c",
         "src/sdk_text.c",
         "src/sdk_tree.c",
+        "src/sdk_values.c",
         "src/write.c",
     ],
     headers = ["frame.h"],

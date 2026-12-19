@@ -59,6 +59,8 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_text_draw(node, slot, point, style)` | draw it; `style \| sdk_text_masked` draws a bullet per code point (obscured fields), and the offset and index calls measure the bullets |
 | | `sdk_ink(node, style)` | body text in the subtree of `node` is drawn in `style` (a primary Button inks its label inverse) |
 | | `sdk_text_length(node, slot)`, `sdk_text_offset(node, slot, style, index)`, `sdk_text_index(node, slot, style, offset)` | code points, caret x of an index, index at an x |
+| | `sdk_value_size(value, format, style)`, `sdk_value_draw(value, format, point, style)` | an integer as text (axis ticks, KPI values): `format` holds the decimals (`sdk_format_decimals_mask`: 1234 with 2 is "12.34"), `sdk_format_compact` ("12.3k", "4.5M") and `sdk_format_percent`; locale-neutral digits for now |
+| | `sdk_item_size(node, item, style)`, `sdk_item_draw(node, item, point, style)` | one item of a slot's list as text (category labels); `item` = `sdk_point(slot, index)` |
 | | `sdk_text_edit(node, slot, edit, argument)` | edit the bound text (`sdk_edit_*`: insert a code point, erase, move caret, select); the core writes the data model |
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
 | | `sdk_icon(point, size, icon, style)` | an icon by id, coloured as the text style |

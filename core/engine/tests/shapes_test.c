@@ -37,6 +37,13 @@ static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
     for (uint32_t index = 0; index < 4; index++) {
         values[index] = sdk_list_value(node, 0, index);
     }
+    sdk_value_draw(-1234, 2, point, sdk_style_caption);
+    sdk_value_draw(12300, sdk_format_compact, point, sdk_style_caption);
+    sdk_value_draw(4500000, sdk_format_compact, point, sdk_style_caption);
+    sdk_value_draw(50, sdk_format_percent, point, sdk_style_caption);
+    sdk_value_draw(-2147483647 - 1, 0, point, sdk_style_caption);
+    sdk_item_draw(node, sdk_point(1, 1), point, sdk_style_body);
+    sdk_item_draw(node, sdk_point(1, 7), point, sdk_style_body);
     sdk_clip(node, point, size);
     uint32_t first = line_from(point);
     sdk_stroke(first, 3, blue, pen);
@@ -72,6 +79,10 @@ static void screen(uint32_t points, bool layer) {
     kit_data_number(&engine, "/values/1", -3);
     kit_data_number(&engine, "/values/2", 7.5);
     kit_slot_bound(&engine, slot_plot, 0, "/values");
+    kit_data_container(&engine, "/labels", records_value_array);
+    kit_data_text(&engine, "/labels/0", "Mon");
+    kit_data_text(&engine, "/labels/1", "Tue");
+    kit_slot_bound(&engine, slot_plot, 1, "/labels");
     extra_points = points;
     layered = layer;
     jui_engine_frame(&engine);
@@ -136,11 +147,24 @@ static void a_layer_lifts_the_rest_of_the_paint(ctest_t *test) {
 
 static void a_slot_bound_to_a_list_reads_its_numbers(ctest_t *test) {
     screen(0, false);
-    CHECK_EQ_U64(test, listed, 3);
+    CHECK_EQ_U64(test, listed, 5);
     CHECK(test, values[0] == 12 && values[1] == -3 && values[2] == 8 && values[3] == 0);
 }
 
+static void numbers_and_items_draw_as_text(ctest_t *test) {
+    screen(0, false);
+    static const char *const expected[] = {"-12.34", "12.3k", "4.5M", "50%", "-2147483648", "Tue"};
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        const JuiDraw *draw = &engine.frame.draws[index];
+        JuiBytes text = jui_engine_draw_text(&engine, draw);
+        found += draw->kind == jui_draw_text && found < 6 && kit_text_is(text, expected[found]) ? 1 : 0;
+    }
+    CHECK_EQ_U64(test, found, 6);
+}
+
 CTEST_SUITE("engine_shapes",
+            { "numbers_and_items_draw_as_text", numbers_and_items_draw_as_text },
             { "a_slot_bound_to_a_list_reads_its_numbers", a_slot_bound_to_a_list_reads_its_numbers },
             { "shapes_are_drawn_from_the_point_pool", shapes_are_drawn_from_the_point_pool },
             { "an_arc_keeps_its_centre_radii_and_turns", an_arc_keeps_its_centre_radii_and_turns },

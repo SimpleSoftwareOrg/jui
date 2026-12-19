@@ -87,6 +87,10 @@ window_module(
         "sdk_layer",
         "sdk_list_count",
         "sdk_list_value",
+        "sdk_value_size",
+        "sdk_value_draw",
+        "sdk_item_size",
+        "sdk_item_draw",
     ],
     visibility = ["PUBLIC"],
 )
