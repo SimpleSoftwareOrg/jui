@@ -2,8 +2,6 @@
 #include "core/host/host.h"
 #include "fallback.h"
 
-#include "text/edit/edit.h"
-
 enum {
     line_capacity = 64,
     pixel_limit = 65535,
@@ -133,18 +131,25 @@ uint32_t jui_host_text_index(JuiBytes text, uint32_t style, uint32_t offset) {
     return points_before(text, byte);
 }
 
-static struct text_block block_of(const struct text_style *chosen, JuiBytes text, uint32_t style, struct text_lines *lines) {
-    int32_t line = (int32_t)(jui_host_token(words_of(style)->line) * render_subpixels);
-    struct text_block block = {chosen, span_of(text), lines, 0, 0, line};
-    return block;
-}
-
 static bool wrap_block(const struct text_style *chosen, JuiBytes text, uint32_t max_width, struct text_lines *lines) {
     return text_wrap(chosen, span_of(text), subpixels(max_width > 0 ? max_width : pixel_limit), lines) && lines->count > 0;
 }
 
 static uint32_t rounded(int32_t amount) {
     return amount > 0 ? ((uint32_t)amount + render_subpixels / halves) / render_subpixels : 0;
+}
+
+static uint32_t line_holding(const struct text_lines *lines, uint32_t byte) {
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < lines->count; i++) {
+        found = lines->items[i].start <= byte ? i : found;
+    }
+    return found;
+}
+
+static struct text_span line_span(JuiBytes text, const struct text_line *line) {
+    struct text_span span = {text.bytes + line->start, line->end - line->start};
+    return span;
 }
 
 uint32_t jui_host_text_point(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t index) {
@@ -156,9 +161,10 @@ uint32_t jui_host_text_point(JuiBytes text, uint32_t style, uint32_t max_width, 
     if (text.length == 0 || !wrap_block(&chosen, text, max_width, &lines)) {
         return sdk_point(0, 0);
     }
-    struct text_block block = block_of(&chosen, text, style, &lines);
-    struct render_area caret = text_edit_caret(&block, byte_of(text, index), 0);
-    return sdk_point(rounded(caret.left), rounded(caret.top));
+    uint32_t byte = byte_of(text, index);
+    uint32_t line = line_holding(&lines, byte);
+    int32_t caret = text_caret(&chosen, line_span(text, &lines.items[line]), byte - lines.items[line].start);
+    return sdk_point(rounded(caret), line * jui_host_token(words_of(style)->line));
 }
 
 uint32_t jui_host_text_hit(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t point) {
@@ -170,6 +176,10 @@ uint32_t jui_host_text_hit(JuiBytes text, uint32_t style, uint32_t max_width, ui
     if (text.length == 0 || !wrap_block(&chosen, text, max_width, &lines)) {
         return 0;
     }
-    struct text_block block = block_of(&chosen, text, style, &lines);
-    return points_before(text, text_edit_hit(&block, subpixels(sdk_left(point)), subpixels(sdk_top(point))));
+    uint32_t line = sdk_top(point) / jui_host_token(words_of(style)->line);
+    line = line < lines.count ? line : lines.count - 1;
+    struct text_span span = line_span(text, &lines.items[line]);
+    uint32_t byte = text_hit(&chosen, span, subpixels(sdk_left(point)));
+    bool wrapped = line + 1 < lines.count && span.length > 0 && byte >= span.length;
+    return points_before(text, lines.items[line].start + (wrapped ? span.length - 1 : byte));
 }
