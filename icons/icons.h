@@ -6,7 +6,7 @@
 #include "render/render.h"
 #include "text/layout/layout.h"
 
-enum icons_limits { icons_count = 59, icons_first_codepoint = 0xE000, icons_fallback = 19 };
+enum icons_limits { icons_count = 62, icons_first_codepoint = 0xE000, icons_fallback = 19 };
 
 struct icons_mark {
     uint32_t icon;

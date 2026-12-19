@@ -98,7 +98,7 @@ c_embed(
 
 c_embed(
     name = "icons_material",
-    src = "icons-material-6e926fee7258.ttf",
+    src = "icons-material-5878c324b715.ttf",
     symbol = "icons_material",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
