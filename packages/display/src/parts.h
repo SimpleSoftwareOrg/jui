@@ -25,6 +25,8 @@ uint32_t display_choice(SdkNode node, uint32_t slot, uint32_t count);
 
 uint32_t display_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
 void display_select(SdkNode item);
+bool display_tree_open(SdkNode node);
+uint32_t display_item_key(SdkNode node, uint32_t key);
 
 SdkSize display_tree_measure(SdkNode node, SdkSize max);
 void display_tree_paint(SdkNode node, SdkPoint point, SdkSize size);

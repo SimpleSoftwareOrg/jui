@@ -2,15 +2,21 @@
 
 enum {
     timeline_width = 320,
-    rail_width = 32
+    rail_width = 32,
+    dash_length = 4,
+    dash_count = 4
 };
+
+static uint32_t tail_height(SdkNode node) {
+    return sdk_number(node, display_timeline_pending) != 0 ? dash_length * dash_count * display_halves : 0;
+}
 
 SdkSize display_timeline_measure(SdkNode node, SdkSize max) {
     uint32_t height = 0;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         height += sdk_height(sdk_child_size(sdk_child(node, i)));
     }
-    return sdk_size(display_fill(max, timeline_width), height);
+    return sdk_size(display_fill(max, timeline_width), height + tail_height(node));
 }
 
 static bool alternate(SdkNode node) {
@@ -57,8 +63,13 @@ void display_timeline_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t rail = sdk_left(point) + offset + display_centered(rail_width, thin);
     uint32_t dot = sdk_token(sdk_token_line_height_body) / display_halves;
     uint32_t top = sdk_top(point);
-    uint32_t end = sdk_height(size) > dot ? sdk_height(size) - dot : 0;
+    uint32_t solid = sdk_height(size) - display_less(sdk_height(size), tail_height(node));
+    uint32_t end = solid > dot ? solid - dot : 0;
     sdk_rect(sdk_point(rail, sdk_top(point) + dot), sdk_size(thin, end), sdk_box_divider);
+    for (uint32_t i = 0; i < dash_count && tail_height(node) > 0; i++) {
+        uint32_t dash = sdk_top(point) + solid + dash_length * display_halves * i;
+        sdk_rect(sdk_point(rail, dash), sdk_size(thin, dash_length), sdk_box_divider);
+    }
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         top += place_item(node, i, sdk_point(sdk_left(point), top), sdk_width(size));
     }

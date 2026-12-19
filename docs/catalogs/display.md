@@ -10,8 +10,8 @@ Read-only displays beyond Basic: a tree, a timeline and a QR code. Nothing here 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
 | `Tree` | `selection`, `lines`, `action` | TreeItems | a column of items; the item whose `key` equals `selection` is drawn selected |
-| `TreeItem` | `label`, `key`, `icon`, `expanded` | nested TreeItems | a row with a plus or minus when it has children, an optional icon and the label; ArrowRight and ArrowLeft or a tap on the plus/minus write `expanded`; Enter, Space or a tap on the row selects it |
-| `Timeline` | `mode`, `pending`, `reverse` | TimelineItems | a vertical line with one dot per item; `pending` draws a tail after the last |
+| `TreeItem` | `label`, `key`, `icon`, `expanded` | nested TreeItems | a row with a plus or minus when it has children, an optional icon and the label. Keys follow the WAI-ARIA tree view: Down and Up move to the next and previous visible item, Right opens a closed folder and enters an open one, Left closes an open folder or goes to the parent item, Home and End go to the first and last visible item; Enter, Space or a tap on the label writes `key` into the tree's `selection` and sends its `action`; a tap on the plus/minus writes `expanded`. A11y: list items with selected and (for folders) expanded state |
+| `Timeline` | `mode`, `pending`, `reverse` | TimelineItems | a vertical line with one dot per item; `pending` adds a dashed tail after the last item (Ant `pending`) |
 | `TimelineItem` | `time`, `title`, `variant` | `child`: optional body | the dot (a check for success, a warning sign for warning and error, a filled dot otherwise), the title, the time and the body |
 | `QRCode` | `value`, `level`, `size`, `label` | none | the QR symbol of `value` (byte mode, versions 1 to 9, up to 180 bytes at level M), with a four-module quiet zone, `size` pixels square |
 
@@ -43,6 +43,6 @@ The package uses 3,312 bytes of its 4 KiB window, most of it the encoder's codew
 `scenarios/packages/display_reach.jsonl` covers:
 
 - Every visible TreeItem takes Tab, and a collapsed folder's children leave the Tab order.
-- ArrowRight expands a folder and ArrowLeft collapses it.
+- ArrowRight expands a folder and ArrowLeft collapses it; `scenarios/packages/display_tree.jsonl` walks a three-level tree with Down, Up, Right, Left, Home and End and picks items with Enter.
 
 Enter, Space or a release inside the row selects: the item writes its `key` into the Tree's bound `selection` with `sdk_write_to` (#237) and sends the Tree's `action`; the Tree draws the item with that key selected (`scenarios/packages/display_reach.jsonl` checks `/picked`). A press that is cancelled selects nothing. 
