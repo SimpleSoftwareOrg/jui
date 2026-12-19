@@ -30,6 +30,7 @@ const pointerUnit = 64;
 const tapSequence = 0x7fffffff;
 const stepMicroseconds = 16000;
 const offsite = /https?:\/\/(?!127\.0\.0\.1[:/])/;
+const ring = { magic: 0x5249554a, headerBytes: 160, fontsAt: 88, fontSlots: 8, droppedAt: 156, frame: 3 };
 const settleWait = 2000;
 const settleReads = 3;
 const digestWait = 5000;
@@ -74,7 +75,8 @@ function nativeRun(name, path) {
   const run = spawnSync(runner, [join(out, 'steps.bin'), out, ...themeIds().map(String)], { encoding: 'utf8' });
   if (run.status !== 0) throw new Error(`the native runner stopped (exit ${run.status}): ${run.stderr}`);
   const digests = compiled.checks.map((check, index) => parseResult(readFileSync(join(out, `check-${index}.txt`), 'utf8')).digest);
-  return { digests, taps: nativeTaps(readFileSync(join(out, 'replay.log'))) };
+  const log = readFileSync(join(out, 'replay.log'));
+  return { digests, taps: nativeTaps(log), log };
 }
 
 function planOf(name, path) {
@@ -102,7 +104,7 @@ function planOf(name, path) {
     }
   }
   flush();
-  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
     layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   return steps;
 }
@@ -269,6 +271,39 @@ async function trace(live, step, name) {
   }
 }
 
+function ringOf(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const header = { magic: view.getUint32(0, true), build: view.getBigUint64(8, true), dropped: view.getUint32(ring.droppedAt, true), fonts: [] };
+  for (let slot = 0; slot < ring.fontSlots; slot++) header.fonts.push(view.getBigUint64(ring.fontsAt + slot * 8, true));
+  const frames = [];
+  let offset = ring.headerBytes;
+  while (offset + 8 <= bytes.length) {
+    const [kind, length] = [view.getUint32(offset, true), view.getUint32(offset + 4, true)];
+    if (offset + 8 + length > bytes.length) break;
+    if (kind === ring.frame) frames.push(view.getBigUint64(offset + 8, true).toString(16).padStart(16, '0'));
+    offset += 8 + Math.ceil(length / 8) * 8;
+  }
+  return { ...header, frames, whole: offset === bytes.length };
+}
+
+async function checkRing(live, server, name) {
+  const answer = await live.page('upload()');
+  const body = server.posts.get(`/plain/live/${name}/replay-sink`);
+  if (!answer.uploaded || !body || body.length !== answer.bytes) {
+    live.failures.push(`replay upload: ${JSON.stringify(answer)}, ${body ? body.length : 'no'} bytes arrived`);
+    return;
+  }
+  const [web, native] = [ringOf(body), ringOf(live.native.log)];
+  const fonts = (header) => header.fonts.filter((digest) => digest !== 0n).map(String).sort().join();
+  const last = await live.page('digest()');
+  const problems = [
+    web.magic !== ring.magic && 'magic', !web.whole && 'entries run past the end', web.build !== native.build && 'build differs from native',
+    fonts(web) !== fonts(native) && 'font digests differ from native', web.frames.at(-1) !== last && `last frame ${web.frames.at(-1)} is not ${last}`,
+    web.dropped === 0 && live.native.digests.some((digest) => !web.frames.includes(digest)) && 'a checked frame is not in the ring',
+  ].filter(Boolean);
+  if (problems.length) live.failures.push(`replay ring: ${problems.join(', ')}`);
+}
+
 async function runOne(session, server, path) {
   const name = basename(path, '.jsonl');
   mkdirSync(join(stage, 'live', name), { recursive: true });
@@ -287,6 +322,7 @@ async function runOne(session, server, path) {
     await live.step(step);
     await trace(live, step, name);
   }
+  await checkRing(live, server, name);
   const errors = await live.page('errors()');
   if (errors.length) live.failures.push(`the driver reported ${JSON.stringify(errors)}`);
   const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));

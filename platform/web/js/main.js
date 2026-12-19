@@ -4,11 +4,11 @@ import { createInput } from './input.js';
 import { watchPreferences } from './preferences.js';
 import { RecordBatch, role } from './records.js';
 
-const defaults = { core: 'jui.wasm', protocol: null, stream: null, actions: null, replay: null, packages: null, layout: null, fonts: null, shader: null, fontFamily: null, debug: false, expectAdapter: null, readback: false, renderIn: 'auto' };
+const defaults = { core: 'jui.wasm', renderIn: 'auto' };
 
 function replayUrl(config) {
-  if (config.replay === 'none') return null;
-  return config.replay || (config.actions && config.actions.endsWith('/actions') ? `${config.actions.slice(0, -'/actions'.length)}/replay` : null);
+  const derived = /\/actions$/.test(config.actions) && config.actions.replace(/actions$/, 'replay');
+  return config.replay === 'none' ? null : config.replay || derived;
 }
 
 function worker(name) {
@@ -50,7 +50,7 @@ function connect(canvas, config, listener) {
 
 function hostMessage(session, data) {
   const { input, listener } = session;
-  if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height);
+  if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'cursor') input.cursor(data.code === 0 ? 'default' : 'pointer');
   else if (data.type === 'a11y' && session.a11y) session.a11y.apply(data.bytes);

@@ -7,9 +7,10 @@ const longestText = 16000;
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
 const committed = (batch, time, text) => {
-  const end = bytesBefore(text, text.length);
+  const end = encoder.encode(text).length;
   return batch.text(time, textPhase.commit, end, end, text);
 };
 
@@ -19,12 +20,13 @@ function modifiersOf(event) {
 }
 
 const microseconds = (event) => Math.round(event.timeStamp * 1000);
+const now = () => Math.round(performance.now() * 1000);
 const dpr = () => self.devicePixelRatio || 1;
 const units = (css) => Math.round(css * dpr() * pointerUnit);
 
 export function createInput(canvas, send) {
   const batch = new RecordBatch(batchCapacity);
-  const state = { scheduled: false, buttons: 0, selection: '', composing: false };
+  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', start: 0, end: 0, base: 0, tail: 0 };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -51,12 +53,15 @@ export function createInput(canvas, send) {
     textarea,
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
-    viewport: (width, height) => add(() => batch.viewport(Math.round(performance.now() * 1000), width, height, Math.round(dpr() * scaleUnit))),
-    preferences: (prefs) => add(() => batch.preferences(Math.round(performance.now() * 1000), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale)),
-    a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(Math.round(performance.now() * 1000), node, kindOfAction, argument)),
-    setValue: (node, value) => add(() => batch.setValue(Math.round(performance.now() * 1000), node, value)),
+    viewport: (width, height) => add(() => batch.viewport(now(), width, height, Math.round(dpr() * scaleUnit))),
+    preferences: (prefs) => add(() => batch.preferences(now(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale)),
+    a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(now(), node, kindOfAction, argument)),
+    setValue: (node, value) => add(() => batch.setValue(now(), node, value)),
     selection: (text) => { state.selection = text; },
-    imeArea: (x, y, width, height) => placeTextarea(textarea, canvas, dpr(), x, y, width, height),
+    imeArea: (x, y, width, height, edit) => {
+      placeTextarea(textarea, canvas, dpr(), x, y, width, height);
+      if (edit && !state.composing) mirror(textarea, state, edit);
+    },
     cursor: (name) => { canvas.style.cursor = name; },
     destroy: () => textarea.remove(),
   };
@@ -64,10 +69,8 @@ export function createInput(canvas, send) {
 
 function createTextarea(canvas) {
   const textarea = document.createElement('textarea');
-  textarea.setAttribute('autocomplete', 'off');
-  textarea.setAttribute('autocorrect', 'off');
-  textarea.setAttribute('autocapitalize', 'off');
-  textarea.setAttribute('spellcheck', 'false');
+  for (const name of ['autocomplete', 'autocorrect', 'autocapitalize']) textarea.setAttribute(name, 'off');
+  textarea.spellcheck = false;
   textarea.tabIndex = -1;
   Object.assign(textarea.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', opacity: '0', padding: '0',
     border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
@@ -79,6 +82,15 @@ function placeTextarea(textarea, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
   Object.assign(textarea.style, { left: `${box.left + x / scale}px`, top: `${box.top + y / scale}px`, width: `${Math.max(1, width / scale)}px`,
     height: `${Math.max(1, height / scale)}px` });
+}
+
+function mirror(textarea, state, edit) {
+  const bytes = encoder.encode(edit.text);
+  const unit = (offset) => decoder.decode(bytes.subarray(0, offset)).length;
+  state.mirror = textarea.value = edit.text;
+  state.start = unit(Math.min(edit.start, edit.end));
+  state.end = unit(Math.max(edit.start, edit.end));
+  textarea.setSelectionRange(state.start, state.end);
 }
 
 function listenPointer(canvas, input) {
@@ -122,26 +134,37 @@ function listenKeys(textarea, input) {
 
 function listenText(textarea, input) {
   const { batch, add, state } = input;
-  const time = (event) => microseconds(event);
   const commit = (event, text) => {
     const kept = text.slice(0, longestText);
-    if (kept) add(() => committed(batch, time(event), kept));
+    if (kept) add(() => committed(batch, microseconds(event), kept));
   };
-  textarea.addEventListener('compositionstart', () => { state.composing = true; });
+  textarea.addEventListener('compositionstart', () => {
+    state.composing = true;
+    state.base = textarea.selectionStart;
+    state.tail = textarea.value.length - textarea.selectionEnd;
+  });
   textarea.addEventListener('compositionend', (event) => {
     state.composing = false;
-    add(() => batch.text(time(event), textPhase.preedit, 0, 0, ''));
+    add(() => batch.text(microseconds(event), textPhase.preedit, 0, 0, ''));
     commit(event, event.data);
-    textarea.value = '';
+    textarea.value = state.mirror;
   });
   textarea.addEventListener('input', (event) => {
+    const { value, selectionStart, selectionEnd } = textarea;
     if (state.composing || event.isComposing) {
-      const { value, selectionStart, selectionEnd } = textarea;
-      add(() => batch.text(time(event), textPhase.preedit, bytesBefore(value, selectionStart), bytesBefore(value, selectionEnd), value));
+      const composed = value.slice(state.base, value.length - state.tail);
+      const at = (index) => bytesBefore(composed, index - state.base);
+      add(() => batch.text(microseconds(event), textPhase.preedit, at(selectionStart), at(selectionEnd), composed));
       return;
     }
-    commit(event, textarea.value);
-    textarea.value = '';
+    const before = state.mirror;
+    let [head, tail] = [state.start, before.length - state.end];
+    if (!value.startsWith(before.slice(0, head)) || !value.endsWith(before.slice(state.end)) || value.length < head + tail) {
+      [head, tail] = [0, 0];
+      add(() => batch.text(microseconds(event), textPhase.selection, 0, encoder.encode(before).length, ''));
+    }
+    commit(event, value.slice(head, value.length - tail));
+    textarea.value = before;
   });
 }
 
