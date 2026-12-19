@@ -10,8 +10,8 @@
 #include "records/records.h"
 
 enum {
-    jui_row_cap = 1024,
-    jui_row_arena_capacity = 65536,
+    jui_row_cap = 512,
+    jui_row_arena_capacity = 32768,
     jui_row_block_cap = 16384,
     jui_surface_cap = records_cap_surface,
     jui_catalog_basic = 0,
