@@ -4,41 +4,49 @@ const params = new URLSearchParams(location.search);
 const settleMilliseconds = 60;
 const messages = [];
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const microseconds = () => Math.round(performance.now() * 1000);
 
 const writers = {
   pointer: (batch, time, fields) => batch.pointer(time, ...fields),
   key: (batch, time, fields) => batch.key(time, ...fields),
   text: (batch, time, [phase, start, end, string]) => batch.text(time, phase, start, end, string),
   viewport: (batch, time, fields) => batch.viewport(time, ...fields),
+  preferences: (batch, time, fields) => batch.preferences(time, ...fields),
 };
 
 function replay(jui, entry) {
   const kind = Object.keys(writers).find((name) => name in entry);
   if (!kind) throw new Error(`unknown input entry ${JSON.stringify(entry)}`);
-  jui.inject((batch) => writers[kind](batch, entry.time, entry[kind]));
+  jui.inject((batch) => writers[kind](batch, entry.time ?? microseconds(), entry[kind]));
 }
 
-async function waitFor(predicate, milliseconds) {
+async function waitFor(predicate, milliseconds, what = 'a message') {
   const deadline = Date.now() + milliseconds;
   while (Date.now() < deadline) {
     if (messages.some(predicate)) return;
     await pause(20);
   }
-  throw new Error('timeout');
+  throw new Error(`timeout waiting for ${what}; seen ${JSON.stringify(messages.slice(-8))}`);
+}
+
+async function open(scenario, base) {
+  const resolve = (name) => (name ? new URL(name, base).href : null);
+  const jui = await startJui(document.getElementById('screen'), {
+    core: resolve(scenario.core || 'jui.wasm'), protocol: resolve(scenario.protocol), stream: resolve(scenario.stream),
+    actions: resolve(scenario.actions), fonts: resolve(scenario.fonts), shader: resolve(scenario.shader),
+    layout: resolve(scenario.layout), packages: resolve(scenario.packages), replay: 'none', debug: true,
+    readback: true, expectAdapter: 'swiftshader', renderIn: 'worker', onMessage: (source, data) => messages.push({ source, ...data }),
+  });
+  window.jui = jui;
+  await waitFor((message) => message.source === 'render' && message.type === 'ready', 60000, 'the render worker');
+  if (scenario.fonts) await waitFor((message) => message.type === 'fonts', 60000, 'the fonts');
+  if (scenario.stream) await waitFor((message) => message.type === 'streamed', 60000, 'the stream');
+  return jui;
 }
 
 async function run() {
   const scenario = await (await fetch(params.get('scenario'))).json();
-  const base = new URL(params.get('scenario'), location.href);
-  const resolve = (name) => (name ? new URL(name, base).href : null);
-  const jui = await startJui(document.getElementById('screen'), {
-    core: resolve(scenario.core || 'jui.wasm'), protocol: resolve(scenario.protocol), stream: resolve(scenario.stream),
-    actions: resolve(scenario.actions), debug: true, readback: true, expectAdapter: 'swiftshader', renderIn: 'worker',
-    onMessage: (source, data) => messages.push({ source, ...data }),
-  });
-  window.jui = jui;
-  await waitFor((message) => message.source === 'render' && message.type === 'ready', 60000);
-  if (scenario.stream) await waitFor((message) => message.type === 'streamed', 60000);
+  const jui = await open(scenario, new URL(params.get('scenario'), location.href));
   await pause(settleMilliseconds);
   for (const entry of scenario.input || []) {
     replay(jui, entry);
@@ -52,4 +60,24 @@ async function run() {
   return { name: scenario.name || params.get('scenario'), digest, canvas, actions, errors };
 }
 
-window.scenarioResult = run().catch((error) => ({ error: String(error.stack || error) }));
+async function live() {
+  const plan = await (await fetch(params.get('plan'))).json();
+  const base = new URL(params.get('plan'), location.href);
+  const jui = await open(plan, base);
+  let streams = 0;
+  return {
+    messages: async (name) => {
+      const tag = `group-${++streams}`;
+      jui.protocol.postMessage({ type: 'stream', url: new URL(name, base).href, tag });
+      await waitFor((message) => message.type === 'streamed' && message.tag === tag, 20000, tag);
+      return true;
+    },
+    inject: (entry) => { replay(jui, entry); return true; },
+    digest: async () => (await jui.debug({ command: 'digest' })).digest,
+    actions: () => messages.filter((message) => message.type === 'action').map((message) => message.json),
+    errors: () => messages.filter((message) => ['error', 'rejected', 'protocol-error'].includes(message.type)),
+  };
+}
+
+if (params.has('plan')) window.runner = live().catch((error) => ({ error: String(error.stack || error) }));
+else window.scenarioResult = run().catch((error) => ({ error: String(error.stack || error) }));

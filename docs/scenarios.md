@@ -162,6 +162,6 @@ can read it. Theme and density are the renderer's choice, not the agent's: the d
 
 ## In the browser
 
-The web lane's runner (`platform/web/scenario.html`, `tests/scenario_run.mjs`) runs the same files on SwiftShader: messages through the
-protocol worker, input lines as platform records, a `tap` through the core's layout, checks against `actions`, `data` and `digest`, and
-images against its own WebGPU goldens.
+`platform/web/tests/scenario_live.mjs` plays the same files live in headless Chrome on SwiftShader, through the web driver as a user meets
+it: messages as JSONL streams through the protocol worker, input lines as DOM events (CDP), a `tap` where the native runner pressed, and at
+every `expect` the native frame digest and the expected actions ([web-driver.md](web-driver.md#scenarios-and-the-gallery)).

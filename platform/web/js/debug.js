@@ -39,7 +39,7 @@ export async function run(state, message) {
   if (message.command === 'canvas') reply.canvas = await canvasHash(state);
   if (message.command === 'digest') {
     const read = state.exports.jui_web_digest;
-    reply.digest = read ? [read(0), read(1)].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('') : null;
+    reply.digest = read ? [read(1), read(0)].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('') : null;
   }
   if (message.command === 'adapter') reply.adapter = state.adapter;
   if (message.command === 'memory') {
