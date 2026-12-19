@@ -14,6 +14,8 @@ enum {
 
 uint32_t basic_centered(uint32_t outer, uint32_t inner);
 uint32_t basic_states(SdkNode node);
+void basic_disable(SdkNode node, uint32_t slot);
+uint32_t basic_error(SdkNode node, uint32_t slot);
 
 SdkSize basic_text_measure(SdkNode node, SdkSize max);
 void basic_text_paint(SdkNode node, SdkPoint point, SdkSize size);

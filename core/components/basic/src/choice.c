@@ -137,7 +137,8 @@ static bool chosen(SdkNode node, uint32_t index) {
 }
 
 static uint32_t cursor_states(SdkNode node, uint32_t index) {
-    return sdk_focus_visible(node) != 0 && cursor_of(node) == index + 1 ? sdk_variant_focused : 0;
+    uint32_t error = basic_error(node, jui_basic_choice_checks);
+    return error | (sdk_focus_visible(node) != 0 && cursor_of(node) == index + 1 ? sdk_variant_focused : 0);
 }
 
 static void paint_chip(SdkNode node, uint32_t index, SdkPoint corner) {
@@ -186,9 +187,7 @@ static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {
     sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(corner) + sdk_token(sdk_token_control_padding), top), sdk_style_body);
 }
 
-void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_text_draw(node, jui_basic_choice_label, point, sdk_style_caption | sdk_text_one_line);
-    paint_filter(node, point, sdk_width(size));
+static void paint_options(SdkNode node, SdkPoint point, SdkSize size) {
     for (uint32_t i = 0; i < sdk_option_count(node, jui_basic_choice_options); i++) {
         if (!shown(node, i)) {
             continue;
@@ -201,6 +200,12 @@ void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size) {
             paint_check(node, i, corner);
         }
     }
+}
+
+void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_text_draw(node, jui_basic_choice_label, point, sdk_style_caption | sdk_text_one_line);
+    paint_filter(node, point, sdk_width(size));
+    paint_options(node, point, size);
     paint_message(node, point, size);
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_group, jui_basic_choice_label);

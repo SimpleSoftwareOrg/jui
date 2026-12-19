@@ -74,7 +74,7 @@ static uint32_t thumb_left(SdkNode node, uint32_t usable) {
 
 static uint32_t thumb_box(SdkNode node) {
     uint32_t state = basic_states(node) | (sdk_state(node) != 0 ? sdk_variant_pressed : 0);
-    return sdk_box_check_on | state << sdk_variant_shift;
+    return sdk_box_check_on | (state | basic_error(node, jui_basic_slider_checks)) << sdk_variant_shift;
 }
 
 static void paint_thumb(SdkNode node, SdkPoint corner, uint32_t thumb) {
@@ -103,13 +103,14 @@ static void paint_track(SdkNode node, SdkPoint row, uint32_t width) {
 void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t above = label_height(node);
     SdkPoint row = sdk_point(sdk_left(point), sdk_top(point) + above);
+    basic_disable(node, jui_basic_slider_disabled);
     if (above > 0) {
         sdk_text_draw(node, jui_basic_slider_label, point, sdk_style_caption | sdk_text_one_line);
     }
     paint_track(node, row, sdk_width(size));
     sdk_focus(node, row, sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)));
     sdk_a11y(node, sdk_role_group, jui_basic_slider_label);
-    sdk_a11y_state(node, 0, jui_basic_slider_value);
+    sdk_a11y_state(node, basic_error(node, jui_basic_slider_checks) != 0 ? sdk_a11y_invalid : 0, jui_basic_slider_value);
 }
 
 static uint32_t set_value(SdkNode node, int32_t value) {

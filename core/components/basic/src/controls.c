@@ -25,6 +25,19 @@ uint32_t basic_states(SdkNode node) {
     return states | (sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0);
 }
 
+void basic_disable(SdkNode node, uint32_t slot) {
+    if (sdk_number(node, slot) != 0) {
+        sdk_disable(node);
+    }
+    if (sdk_disabled(node) != 0) {
+        sdk_ink(node, sdk_style_placeholder);
+    }
+}
+
+uint32_t basic_error(SdkNode node, uint32_t slot) {
+    return sdk_check_failed(node, slot) != 0 ? sdk_variant_error : 0;
+}
+
 static uint32_t larger(uint32_t first, uint32_t second) {
     return first > second ? first : second;
 }
@@ -137,7 +150,8 @@ void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), box);
     uint32_t style = sdk_number(node, jui_basic_check_value) != 0 ? sdk_box_check_on : sdk_box_check_off;
-    style |= basic_states(node) << sdk_variant_shift;
+    basic_disable(node, jui_basic_check_disabled);
+    style |= (basic_states(node) | basic_error(node, jui_basic_check_checks)) << sdk_variant_shift;
     sdk_rect(sdk_point(sdk_left(point), top), sdk_size(box, box), style);
     uint32_t line = sdk_height(sdk_text_size(node, jui_basic_check_label, sdk_style_body, 0));
     SdkPoint text = sdk_point(sdk_left(point) + box + gap, sdk_top(point) + basic_centered(sdk_height(size), line));
@@ -145,7 +159,8 @@ void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_checkbox, jui_basic_check_label);
     uint32_t checked = sdk_number(node, jui_basic_check_value) != 0 ? sdk_a11y_checked : 0;
-    sdk_a11y_state(node, sdk_a11y_has_checked | checked, sdk_slot_count);
+    uint32_t invalid = basic_error(node, jui_basic_check_checks) != 0 ? sdk_a11y_invalid : 0;
+    sdk_a11y_state(node, sdk_a11y_has_checked | checked | invalid, sdk_slot_count);
 }
 
 uint32_t basic_check_event(SdkNode node, uint32_t kind, uint32_t argument) {

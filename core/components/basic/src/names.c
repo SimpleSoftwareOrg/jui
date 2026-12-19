@@ -52,11 +52,14 @@ static const JuiBasicProperty field_properties[] = {
     {"variant", jui_basic_field_variant, field_variants, COUNT_OF(field_variants)},
     {"readOnly", jui_basic_field_read_only, 0, 0},
     {"maxLength", jui_basic_field_max_length, 0, 0},
+    {"disabled", jui_basic_field_disabled, 0, 0},
 };
 
 static const JuiBasicProperty check_properties[] = {
     {"label", jui_basic_check_label, 0, 0},
     {"value", jui_basic_check_value, 0, 0},
+    {"disabled", jui_basic_check_disabled, 0, 0},
+    {"@checks", jui_basic_check_checks, 0, 0},
 };
 
 static const JuiBasicProperty icon_properties[] = {
@@ -79,6 +82,8 @@ static const JuiBasicProperty slider_properties[] = {
     {"max", jui_basic_slider_max, 0, 0},
     {"value", jui_basic_slider_value, 0, 0},
     {"steps", jui_basic_slider_steps, 0, 0},
+    {"disabled", jui_basic_slider_disabled, 0, 0},
+    {"@checks", jui_basic_slider_checks, 0, 0},
 };
 
 static const JuiBasicProperty date_properties[] = {
@@ -88,6 +93,7 @@ static const JuiBasicProperty date_properties[] = {
     {"min", jui_basic_date_min, 0, 0},
     {"max", jui_basic_date_max, 0, 0},
     {"label", jui_basic_date_label, 0, 0},
+    {"disabled", jui_basic_date_disabled, 0, 0},
 };
 
 static const char *const choice_variants[] = {"multipleSelection", "mutuallyExclusive"};
