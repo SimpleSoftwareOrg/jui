@@ -1,0 +1,15 @@
+{"scenario": {"title": "Owner repro (iPhone): tapping gallery list items at phone size presses only the tapped item (per-frame invariants)", "agent": "gallery", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 844, 1]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {}}
+{"pointer": ["move", 60, 700]}
+{"tap": ["gallery", "list_item", 2]}
+{"expect": {"actions": [{"name": "item"}]}}
+{"agent": "respond"}
+{"frame": 1766000000100}
+{"expect": {}}
+{"tap": ["gallery", "list_item", 4]}
+{"expect": {"actions": [{"name": "item"}]}}
+{"agent": "respond"}
+{"expect": {}}
