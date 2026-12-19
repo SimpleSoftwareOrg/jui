@@ -86,8 +86,6 @@ RPC_REASONS = {
     "uiActionFallbackScenario": "the runner's route harness judges an action's calls and errors, not the value its functionCall "
                                 "returns or the effects of the harness's own local functions",
 }
-RPC_CHECK = ("a check's ValidationResult (valid, message, severity) after an agent error is validation_result's work, which the "
-             "runner does not judge yet")
 NOT_IMPLEMENTED_ACTIONS = {
     "select_catalog": "select_catalog asks an SDK surface model (defaultCatalogId, supportedCatalogIds) which catalog a component "
                       "or call resolves to; JUI resolves the same with @catalogId and catalogId in messages, and the runner does "
@@ -614,18 +612,18 @@ def rpc_binding_value(scenario):
 def rpc_binding_case(case, record, catalogs):
     scenario = case["args"]["uiBindingScenario"]
     expect = case.get("expect") or {}
-    if "validationResult" in expect:
-        record.update(status="notimpl", reason=RPC_CHECK)
-        return record
     outbound = expect["outboundCall"]["callAgentFunction"]["callFunction"]
     answer = {"value": scenario["inboundResponseValue"]} if "inboundResponseValue" in scenario else {"error": scenario["inboundResponseError"]}
-    respond = {"respond": {"call": 0, **answer}, "expectValues": [expect.get("resolvedValue")]}
+    checked = "validationResult" in expect
+    respond = {"respond": {"call": 0, **answer}, "expectValues": [expect["validationResult"] if checked else expect.get("resolvedValue")]}
     if "surfaceError" in expect:
         respond["expectErrors"] = [expect["surfaceError"]]
+    first = {"evaluate": rpc_binding_value(scenario), "expectOutbound": [outbound], "expectValues": [expect.get("initialValue")]}
+    if checked:
+        rule = scenario["component"]["checks"][0]
+        first = {"evaluate": rule["condition"], "as": "check", "rule": rule, "expectOutbound": [outbound]}
     routed = {"name": case["name"], "catalogs": [{"catalogId": scenario["catalogId"], "localFunctions": []}],
-              "surface": {"catalogId": scenario["catalogId"]},
-              "steps": [{"evaluate": rpc_binding_value(scenario), "expectOutbound": [outbound],
-                         "expectValues": [expect.get("initialValue")]}, respond]}
+              "surface": {"catalogId": scenario["catalogId"]}, "steps": [first, respond]}
     record["action"] = "route_agent_function"
     return build_route_case(routed, record, catalogs)
 
@@ -1098,7 +1096,8 @@ def route_step(step, first, surface_catalog):
                                 for item in step["expectErrors"]])
              if "expectErrors" in step else None,
              "values": to_json(step["expectValues"]) if "expectValues" in step else None,
-             "actions": to_json(step["expectActions"]) if "expectActions" in step else None}
+             "actions": to_json(step["expectActions"]) if "expectActions" in step else None,
+             "rule": to_json(step["rule"]) if "rule" in step else None}
     if "evaluate" in step:
         built.update(route_evaluate(step, first))
     elif "respond" in step:
@@ -1701,7 +1700,7 @@ class Emitter:
                 f"{{{step['kind']}, {step['as']}, {self.text(step['message'])}, {step['count']}, {keys}, "
                 f"{'true' if step['has_message'] else 'false'}, {self.text(step['name'])}, {step['call']}, {self.text(step['answer'])}, "
                 f"{self.text(step['outbound'])}, {'true' if step['any_order'] else 'false'}, {self.text(step['errors'])}, "
-                f"{self.text(step['values'])}, {self.text(step['actions'])}}}")
+                f"{self.text(step['values'])}, {self.text(step['actions'])}, {self.text(step['rule'])}}}")
         steps_name = self.name("route_steps")
         self.lines.append(f"static const ConformanceRouteStep {steps_name}[] = {{{', '.join(steps)}}};")
         name = self.name("route")

@@ -220,6 +220,7 @@ typedef struct {
     const char *errors;
     const char *values;
     const char *actions;
+    const char *rule;
 } ConformanceRouteStep;
 
 typedef struct {
