@@ -2,7 +2,8 @@
 // Fonts (J17, #36): GET /fonts/<name> only for the chunks tools/fonts/chunks/faces.tsv lists, from that directory.
 // The demo agent (#125): GET /<screen>.jsonl starts a session of demo/agent/agent.mjs and answers its first messages as JSONL;
 // POST /<screen>/actions takes one A2UI message from the app: an action gets the agent's answer as JSONL, an error (for example
-// CATALOG_NOT_FOUND, #112) is logged and answered with nothing. The extra screen `unlinked` asks for a catalog no app links.
+// CATALOG_NOT_FOUND, #112) is logged and answered with nothing. The extra screen `unlinked` asks for a catalog no app links; the extra
+// screen `scripts` shows Basic text in Hebrew, which no chunk covers, so the app's AFontMatcher fallback reaches the core (J17, #181).
 // Every answer has Content-Length and Connection: close; everything else is 404. Default 127.0.0.1:8040, which the emulator reaches as
 // 10.0.2.2:8040 (the app's default; a phone needs `adb reverse tcp:8040 tcp:8040` and `adb shell setprop debug.jui.server 127.0.0.1:8040`).
 // The app picks the screen with `adb shell setprop debug.jui.screen <screen>` (default gallery). Node, no dependencies.
@@ -41,6 +42,28 @@ function createUnlinked(surfaceId = 'unlinked') {
   };
 }
 
+const basicCatalog = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
+const extraScreens = { unlinked: createUnlinked, scripts: createScripts };
+
+function createScripts(surfaceId = 'scripts') {
+  return {
+    start() {
+      const components = [
+        { id: 'root', component: 'Column', children: ['latin', 'hebrew'] },
+        { id: 'latin', component: 'Text', text: 'Latin, Кирилица, Ελληνικά' },
+        { id: 'hebrew', component: 'Text', text: 'שלום עולם' },
+      ];
+      return [
+        { version: '1.0', createSurface: { surfaceId, catalogId: basicCatalog } },
+        { version: '1.0', updateComponents: { surfaceId, components } },
+      ];
+    },
+    act() {
+      return [];
+    },
+  };
+}
+
 const names = pinnedNames();
 const host = option('--host', '127.0.0.1');
 const port = Number(option('--port', '8040'));
@@ -62,8 +85,8 @@ function font(request, response, name) {
 }
 
 function start(request, response, screen) {
-  if (!screens[screen] && screen !== 'unlinked') return false;
-  const agent = screen === 'unlinked' ? createUnlinked() : createAgent(screen);
+  if (!screens[screen] && !extraScreens[screen]) return false;
+  const agent = extraScreens[screen] ? extraScreens[screen]() : createAgent(screen);
   sessions.set(screen, agent);
   const body = Buffer.from(lines(agent.start()));
   console.log(`${request.method} ${request.url} 200 session started, ${body.length} bytes`);
@@ -120,4 +143,4 @@ const server = createServer((request, response) => {
 });
 
 server.listen(port, host, () =>
-  console.log(`serve: ${names.size} font chunks on http://${host}:${port}/fonts/, agent screens ${[...Object.keys(screens), 'unlinked'].map((name) => `/${name}.jsonl`).join(', ')}`));
+  console.log(`serve: ${names.size} font chunks on http://${host}:${port}/fonts/, agent screens ${[...Object.keys(screens), ...Object.keys(extraScreens)].map((name) => `/${name}.jsonl`).join(', ')}`));

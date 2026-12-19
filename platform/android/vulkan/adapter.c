@@ -5,6 +5,7 @@
 #include <sys/system_properties.h>
 #include <unistd.h>
 
+#include "tiles.h"
 #include "vulkan_renderer.h"
 
 enum adapter_constants { adapter_property_bytes = 92, adapter_line_bytes = 1024, standard_error = 2 };
@@ -14,6 +15,7 @@ static int forward_pipe[2] = {-1, -1};
 
 bool juivk_start(uint32_t width, uint32_t height, uint32_t capacity, const struct render_atlas *atlas);
 bool juivk_atlas(const struct render_atlas *atlas, const struct render_area *dirty);
+bool juivk_tile(const uint8_t *texels, int32_t stride, const struct render_area *area);
 bool juivk_draw(const struct render_list *list);
 const uint8_t *juivk_pixels(void);
 uint32_t juivk_messages(void);
@@ -49,7 +51,7 @@ static void forward_errors(void) {
 
 static bool start_with(const struct vulkan_renderer_config *config, const struct render_atlas *atlas) {
     struct render_area whole = {0, 0, (int32_t)atlas->width, (int32_t)atlas->height};
-    if (vulkan_renderer_start(config) && vulkan_renderer_atlas(atlas, &whole)) {
+    if (vulkan_renderer_start(config) && (atlas->texels == NULL || vulkan_renderer_atlas(atlas, &whole))) {
         struct vulkan_renderer_report report = vulkan_renderer_report();
         (void)__android_log_print(ANDROID_LOG_INFO, adapter_tag, "vulkan device %s, validation %d", report.device_name, config->validate ? 1 : 0);
         return true;
@@ -73,7 +75,11 @@ bool juivk_start(uint32_t width, uint32_t height, uint32_t capacity, const struc
 }
 
 bool juivk_atlas(const struct render_atlas *atlas, const struct render_area *dirty) {
-    return vulkan_renderer_atlas(atlas, dirty);
+    return atlas->texels != NULL && vulkan_renderer_atlas(atlas, dirty);
+}
+
+bool juivk_tile(const uint8_t *texels, int32_t stride, const struct render_area *area) {
+    return vulkan_tile(texels, stride, area);
 }
 
 bool juivk_draw(const struct render_list *list) {

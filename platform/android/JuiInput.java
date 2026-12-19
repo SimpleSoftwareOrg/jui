@@ -62,6 +62,10 @@ public final class JuiInput extends View {
         access.apply(update);
     }
 
+    public void inset(int left, int top) {
+        access.inset(left, top);
+    }
+
     public boolean hover(int action, float across, float down) {
         return access.hover(action, across, down);
     }

@@ -80,6 +80,8 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private final int[] corner = new int[2];
     private int focused = NOBODY;
     private int hovered = NOBODY;
+    private int insetLeft;
+    private int insetTop;
 
     JuiAccess(View host) {
         this.host = host;
@@ -118,14 +120,22 @@ final class JuiAccess extends AccessibilityNodeProvider {
         return text + ((nameLength + valueLength + WORD - 1) & -WORD);
     }
 
-    private static void fill(Node node, ByteBuffer words, int at) {
+    void inset(int left, int top) {
+        for (Node node : nodes.values()) {
+            node.box.offset(left - insetLeft, top - insetTop);
+        }
+        insetLeft = left;
+        insetTop = top;
+    }
+
+    private void fill(Node node, ByteBuffer words, int at) {
         node.id = words.getInt(at);
         node.parent = words.getInt(at + WORD);
         node.order = words.getInt(at + 2 * WORD);
         node.role = words.getInt(at + 3 * WORD);
         node.flags = words.getInt(at + 4 * WORD);
-        int left = words.getInt(at + 5 * WORD);
-        int top = words.getInt(at + 6 * WORD);
+        int left = insetLeft + words.getInt(at + 5 * WORD);
+        int top = insetTop + words.getInt(at + 6 * WORD);
         node.box.set(left, top, left + words.getInt(at + 7 * WORD), top + words.getInt(at + 8 * WORD));
     }
 

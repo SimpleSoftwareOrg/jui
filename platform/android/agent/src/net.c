@@ -5,16 +5,12 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#include "internal.h"
+#include "platform/android/agent/src/internal.h"
 #include "platform/android/fetch/fetch.h"
 
 enum net_constants { net_timeout_seconds = 4, net_decimal = 10, net_port_limit = 65535, net_status_ok = 200 };
 
-static const char *const server_property = "debug.jui.server";
-static const char *const server_default = "10.0.2.2:8040";
 static const char *const json_type = "application/json";
-
-static struct android_call font_call;
 
 static bool read_port(const char *text, uint16_t *port) {
     uint32_t value = 0;
@@ -29,11 +25,8 @@ static bool read_port(const char *text, uint16_t *port) {
     return text[0] != 0 && value > 0 && value <= net_port_limit;
 }
 
-static bool server_address(struct android_call *call, struct sockaddr_in *address) {
-    char host[android_property_bytes];
-    if (!android_property_text(server_property, call->server, sizeof call->server)) {
-        memcpy(call->server, server_default, strlen(server_default) + 1);
-    }
+static bool server_address(const struct agent_call *call, struct sockaddr_in *address) {
+    char host[agent_name_bytes];
     memcpy(host, call->server, sizeof host);
     char *colon = strchr(host, ':');
     uint16_t port = 0;
@@ -63,10 +56,10 @@ static bool send_all(int descriptor, const uint8_t *bytes, uint32_t length) {
     return true;
 }
 
-static uint32_t receive_all(struct android_call *call, int descriptor) {
+static uint32_t receive_all(struct agent_call *call, int descriptor) {
     uint32_t used = 0;
-    while (used < android_reply_bytes) {
-        ssize_t count = recv(descriptor, call->reply + used, android_reply_bytes - used, 0);
+    while (used < agent_reply_bytes) {
+        ssize_t count = recv(descriptor, call->reply + used, agent_reply_bytes - used, 0);
         if (count == 0) {
             return used;
         }
@@ -75,57 +68,55 @@ static uint32_t receive_all(struct android_call *call, int descriptor) {
         }
         used += (uint32_t)count;
     }
-    android_note("reply too large, bytes", used, android_reply_bytes);
     return 0;
 }
 
-static uint32_t exchange(struct android_call *call, const struct sockaddr_in *address, uint32_t request_length) {
+static uint32_t exchange(struct agent_call *call, const struct sockaddr_in *address) {
     int descriptor = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (descriptor < 0) {
         return 0;
     }
     const void *target = address;
     bool sent = set_timeouts(descriptor) && connect(descriptor, target, sizeof *address) == 0 &&
-                send_all(descriptor, call->request, request_length);
+                send_all(descriptor, call->request, call->request_length);
     uint32_t received = sent ? receive_all(call, descriptor) : 0;
-    if (close(descriptor) != 0) {
-        android_note("socket close failed", 0, 0);
-    }
-    return received;
+    bool closed = close(descriptor) == 0;
+    return closed ? received : 0;
 }
 
-static bool body_of(struct android_call *call, uint32_t received, struct android_body *body) {
-    struct fetch_response response;
-    uint32_t verdict = fetch_parse(call->reply, received, &response);
-    if (verdict != fetch_complete || response.status != net_status_ok) {
-        android_note("reply refused, verdict and status", verdict, response.status);
-        return false;
-    }
-    body->bytes = call->reply + response.body_offset;
-    body->length = response.body_length;
-    return true;
+static bool failed(AgentReport *report, uint32_t failure) {
+    report->failures++;
+    report->failure = failure;
+    return false;
 }
 
-bool android_exchange(struct android_call *call, uint32_t method, const char *path, struct android_body *body) {
-    struct sockaddr_in address;
-    if (!server_address(call, &address)) {
-        android_note_text("server address unusable", (const uint8_t *)call->server, (uint32_t)strlen(call->server), 0);
-        return false;
-    }
+bool agent_call_format(struct agent_call *call, uint32_t method, const char *path, const AgentBody *body) {
     struct fetch_request request = {method, call->server, path, method == fetch_post ? json_type : NULL, body->bytes, body->length};
-    struct fetch_buffer out = {call->request, android_request_bytes, 0};
+    struct fetch_buffer out = {call->request, agent_request_bytes, 0};
+    call->request_length = 0;
     if (!fetch_format(&request, &out)) {
         return false;
     }
-    uint32_t received = exchange(call, &address, out.used);
-    if (received == 0) {
-        android_note_text("server unreachable", (const uint8_t *)call->server, (uint32_t)strlen(call->server), 0);
-        return false;
-    }
-    return body_of(call, received, body);
+    call->request_length = out.used;
+    return true;
 }
 
-bool android_fetch(const char *path, struct android_body *body) {
-    *body = (struct android_body){NULL, 0};
-    return android_exchange(&font_call, fetch_get, path, body);
+bool agent_call_run(struct agent_call *call, AgentBody *body, AgentReport *report) {
+    struct sockaddr_in address;
+    *body = (AgentBody){NULL, 0};
+    if (call->request_length == 0 || !server_address(call, &address)) {
+        return failed(report, agent_failure_address);
+    }
+    uint32_t received = exchange(call, &address);
+    if (received == 0) {
+        return failed(report, agent_failure_unreachable);
+    }
+    struct fetch_response response = {0};
+    report->verdict = fetch_parse(call->reply, received, &response);
+    report->status = response.status;
+    if (report->verdict != fetch_complete || response.status != net_status_ok) {
+        return failed(report, agent_failure_reply);
+    }
+    *body = (AgentBody){call->reply + response.body_offset, response.body_length};
+    return true;
 }

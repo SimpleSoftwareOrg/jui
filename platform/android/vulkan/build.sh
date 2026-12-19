@@ -4,8 +4,8 @@
 # `system_libs` has no vulkan), so, like platform/linux/vulkan/build.sh, this builds outside Buck2:
 #   1. Buck2 builds //platform/android:jui_apk (the CPU rasteriser path, the APK that ships and is measured) and the pinned NDK r29,
 #      SDK build tools and JDK trees;
-#   2. the NDK's clang builds libjuivk.so: the render lane's Vulkan renderer (platform/linux/vulkan/src, unchanged) and adapter.c,
-#      exporting only juivk_*; libjui.so loads it with dlopen and falls back to the CPU rasteriser without it;
+#   2. the NDK's clang builds libjuivk.so: the render lane's Vulkan renderer (platform/linux/vulkan/src, unchanged), adapter.c and
+#      tiles.c (glyph tiles of the GPU-form text atlas into the renderer's staging buffer), exporting only juivk_*; libjui.so loads it with dlopen and falls back to the CPU rasteriser without it;
 #   3. the APK is repacked with libjuivk.so (and, with JUI_VALIDATION=1, the Khronos validation layer for arm64-v8a), page-aligned
 #      with zipalign -P 16 and signed with a throwaway key generated here, used once and deleted. No key is kept or committed.
 # Vulkan-Headers come pinned from KhronosGroup into JUI_ANDROID_CACHE (the tag platform/linux/vulkan/build.sh uses); the validation
@@ -56,11 +56,11 @@ spirv_header() {
 compile() {
   local vulkan="$root/platform/linux/vulkan"
   export LD_LIBRARY_PATH="${JUI_HOST_LIBS:+$JUI_HOST_LIBS:}${LD_LIBRARY_PATH:-}"
-  printf '{\n  global:\n    juivk_start;\n    juivk_atlas;\n    juivk_draw;\n    juivk_pixels;\n    juivk_messages;\n    juivk_stop;\n  local:\n    *;\n};\n' > "$work/exports.map"
+  printf '{\n  global:\n    juivk_start;\n    juivk_atlas;\n    juivk_tile;\n    juivk_draw;\n    juivk_pixels;\n    juivk_messages;\n    juivk_stop;\n  local:\n    *;\n};\n' > "$work/exports.map"
   "$ndk/bin/clang-21" --target=aarch64-linux-android28 --sysroot="$ndk/sysroot" -std=c17 -O2 -fPIC -ffp-contract=off \
-    -Wall -Wextra -Werror -Wno-unused-parameter -I "$root" -I "$vulkan" -I "$vulkan/src" -I "$work" -I "$(headers)" \
+    -Wall -Wextra -Werror -Wno-unused-parameter -I "$root" -I "$vulkan" -I "$vulkan/src" -I "$here" -I "$work" -I "$(headers)" \
     "$vulkan/src/device.c" "$vulkan/src/resources.c" "$vulkan/src/pipeline.c" "$vulkan/src/frame.c" "$vulkan/src/variant_plain.c" \
-    "$here/adapter.c" -shared -o "$out/libjuivk.so" -fuse-ld=lld -Wl,--no-undefined -Wl,-z,max-page-size=16384 \
+    "$here/tiles.c" "$here/adapter.c" -shared -o "$out/libjuivk.so" -fuse-ld=lld -Wl,--no-undefined -Wl,-z,max-page-size=16384 \
     -Wl,-z,common-page-size=16384 -Wl,--version-script="$work/exports.map" -Wl,--gc-sections -lvulkan -llog
   "$ndk/bin/llvm-strip" --strip-unneeded "$out/libjuivk.so"
 }

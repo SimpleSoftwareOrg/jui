@@ -33,7 +33,7 @@ jobs:
           - target: wasm32
             measure: wasm32 protocol_wasm32 package_nav package_overlay package_table
           - target: android
-            measure: arm64_android
+            measure: arm64_android arm64_android_protocol
     name: build ${{ matrix.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -25,6 +25,7 @@ struct access_state {
     jobject view;
     jmethodID update;
     jmethodID hover;
+    jmethodID inset;
     int ends[access_ends];
     bool waiting;
     bool late;
@@ -122,7 +123,9 @@ bool android_access_start(JNIEnv *env, jclass view_class, jobject view) {
     }
     bridge.update = (*env)->GetMethodID(env, view_class, "access", "([B)V");
     bridge.hover = (*env)->GetMethodID(env, view_class, "hover", "(IFF)Z");
-    if (cleared(env, "access methods not found") || bridge.update == NULL || bridge.hover == NULL || !listen()) {
+    bridge.inset = (*env)->GetMethodID(env, view_class, "inset", "(II)V");
+    bool found = bridge.update != NULL && bridge.hover != NULL && bridge.inset != NULL;
+    if (cleared(env, "access methods not found") || !found || !listen()) {
         return false;
     }
     lock();
@@ -168,6 +171,14 @@ bool android_access_hover(const AInputEvent *event) {
     jboolean taken = (*bridge.env)->CallBooleanMethod(bridge.env, bridge.view, bridge.hover, (jint)masked, AMotionEvent_getX(event, 0),
                                                       AMotionEvent_getY(event, 0));
     return !cleared(bridge.env, "access hover failed") && taken == JNI_TRUE;
+}
+
+void android_access_origin(uint32_t left, uint32_t top) {
+    if (bridge.view == NULL) {
+        return;
+    }
+    (*bridge.env)->CallVoidMethod(bridge.env, bridge.view, bridge.inset, (jint)left, (jint)top);
+    (void)cleared(bridge.env, "access inset failed");
 }
 
 void android_access_stop(void) {

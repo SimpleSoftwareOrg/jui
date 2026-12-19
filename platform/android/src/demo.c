@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "internal.h"
+#include "platform/android/driver/driver.h"
 
 enum demo_constants {
     demo_subpixels = 64,
@@ -58,7 +59,7 @@ static void ensure_open(void) {
     if (demo.opened) {
         return;
     }
-    demo.opened = android_atlas_open();
+    demo.opened = true;
     if (android_property_text(seed_property, seed, sizeof seed)) {
         append((const uint8_t *)seed, (uint32_t)strlen(seed));
     }
@@ -94,14 +95,14 @@ static void field_box(struct render_list *list) {
 }
 
 static int32_t write_text(struct render_list *list, const struct text_style *style, struct text_span span, struct text_pen pen) {
-    struct text_canvas canvas = {list, android_atlas()};
+    struct text_canvas canvas = {list, driver_text_atlas()};
     demo.missing += text_draw(&canvas, style, span, pen);
     return text_width(style, span);
 }
 
 static void label(struct render_list *list) {
     struct text_style style = {android_font_medium(), dips(demo_label_size), ink};
-    uint32_t length = android_fonts_cover(android_atlas(), (struct text_span){(const uint8_t *)label_text, sizeof label_text - 1}, demo.shown,
+    uint32_t length = android_fonts_cover(driver_text_atlas(), (struct text_span){(const uint8_t *)label_text, sizeof label_text - 1}, demo.shown,
                                           android_field_bytes);
     struct text_pen pen = {dips(demo_margin), dips(demo_label_top) + text_ascent(&style)};
     (void)write_text(list, &style, (struct text_span){demo.shown, length}, pen);
@@ -110,7 +111,7 @@ static void label(struct render_list *list) {
 static void field_text(struct render_list *list) {
     struct render_area area = field_area(list);
     struct text_style style = {android_font_regular(), dips(demo_text_size), ink};
-    struct text_span field = {demo.shown, android_fonts_cover(android_atlas(), (struct text_span){demo.field, demo.field_length}, demo.shown,
+    struct text_span field = {demo.shown, android_fonts_cover(driver_text_atlas(), (struct text_span){demo.field, demo.field_length}, demo.shown,
                                                               android_field_bytes)};
     int32_t inner = area.width - dips(demo_field_padding) * 2;
     int32_t width = text_width(&style, field);
@@ -119,7 +120,7 @@ static void field_text(struct render_list *list) {
     render_list_clip(list, &area);
     pen.left += write_text(list, &style, field, pen);
     struct text_style quiet = {style.font, style.size, preedit_ink};
-    struct text_span preedit = {demo.shown, android_fonts_cover(android_atlas(), (struct text_span){demo.preedit, demo.preedit_length},
+    struct text_span preedit = {demo.shown, android_fonts_cover(driver_text_atlas(), (struct text_span){demo.preedit, demo.preedit_length},
                                                                 demo.shown, android_field_bytes)};
     (void)write_text(list, &quiet, preedit, pen);
 }
@@ -138,7 +139,7 @@ static void paint(struct render_list *list, const struct android_touch *touch) {
     demo.missing = 0;
     page(list);
     field_box(list);
-    if (android_fonts_attach(android_atlas())) {
+    if (android_fonts_attach(driver_text_atlas())) {
         label(list);
         field_text(list);
         struct render_area whole = whole_area(list);
@@ -155,7 +156,7 @@ void demo_build(struct render_list *list, const struct android_touch *touch, uin
     paint(list, touch);
     demo.progress = 0;
     if (demo.missing > 0) {
-        demo.progress = text_atlas_step(android_atlas(), demo_glyphs_per_frame);
+        demo.progress = text_atlas_step(driver_text_atlas(), demo_glyphs_per_frame);
         struct render_surface surface = list->surface;
         render_list_reset(list, list->items, list->capacity, &surface);
         paint(list, touch);

@@ -1,0 +1,158 @@
+#include <string.h>
+
+#include "internal.h"
+#include "platform/android/agent/agent.h"
+#include "platform/android/cpu/cpu.h"
+#include "platform/android/driver/driver.h"
+
+struct frame_state {
+    DriverReport seen;
+    bool gpu;
+    bool fonts_given;
+    bool fallback_given;
+    uint32_t scanned_applied;
+    uint32_t scanned_length;
+};
+
+static struct frame_state frame;
+
+void frame_start(void) {
+    if (!driver_start(&packages_of_app)) {
+        android_note("material theme refused", 0, 0);
+    }
+    frame = (struct frame_state){0};
+}
+
+void frame_atlas(bool gpu) {
+    frame.gpu = gpu;
+    frame.fonts_given = false;
+    frame.fallback_given = false;
+    frame.scanned_length = 0;
+    if (!driver_atlas(gpu ? NULL : cpu_texels())) {
+        android_note("text atlas refused", driver_atlas_side, 0);
+    }
+    android_note(gpu ? "text atlas texels on the gpu, side" : "text atlas texels in cpu memory, side", driver_atlas_side, gpu ? 1 : 0);
+}
+
+void frame_begin(void) {
+    driver_begin(android_now_micros(), android_wall_millis());
+}
+
+static void take_records(void) {
+    uint32_t length = 0;
+    const uint8_t *records = agent_records_open(&length);
+    uint32_t used = driver_records(records, length);
+    agent_records_close(used);
+}
+
+static void give_fonts(void) {
+    if (frame.fonts_given || !android_fonts_ready()) {
+        return;
+    }
+    frame.fonts_given = true;
+    android_note("font chunks handed to the core, of", android_fonts_to_core(), android_chunk_count);
+}
+
+static bool text_changed(JuiBytes text) {
+    uint32_t applied = driver_report().applied;
+    bool changed = applied != frame.scanned_applied || text.length != frame.scanned_length;
+    frame.scanned_applied = applied;
+    frame.scanned_length = text.length;
+    return changed;
+}
+
+static bool give_fallback(void) {
+    JuiBytes text = driver_text();
+    if (frame.fallback_given || !frame.fonts_given || !text_changed(text)) {
+        return false;
+    }
+    if (!android_fonts_fallback_found((struct text_span){text.bytes, text.length})) {
+        return false;
+    }
+    frame.fallback_given = true;
+    bool added = android_fonts_fallback_to_core();
+    android_note(added ? "font fallback handed to the core" : "font fallback refused by the core", text.length, added ? 1 : 0);
+    return added;
+}
+
+static void hand_on(void) {
+    for (JuiBytes bytes = driver_outgoing(); bytes.length > 0; bytes = driver_outgoing()) {
+        uint32_t taken = agent_send(bytes.bytes, bytes.length);
+        driver_sent(taken);
+        if (taken < bytes.length) {
+            return;
+        }
+    }
+}
+
+static bool upload_tiles(void) {
+    struct text_atlas_upload tile;
+    while (driver_tile(&tile)) {
+        if (!present_tile(&tile)) {
+            android_note("atlas tile upload failed", tile.area.width, tile.area.height);
+        }
+    }
+    return driver_tiles_done();
+}
+
+static void tell_access(void) {
+    if (!android_access_ready()) {
+        return;
+    }
+    uint32_t length = 0;
+    const uint8_t *bytes = driver_access(&length);
+    if (length > 0) {
+        android_note("accessibility update, nodes and bytes", driver_report().nodes, length);
+        android_access_push(bytes, length);
+    }
+}
+
+static void follow_keyboard(void) {
+    uint32_t keyboard = driver_keyboard();
+    if (keyboard != driver_keyboard_keep) {
+        android_ime_request(keyboard == driver_keyboard_show);
+    }
+}
+
+static void tell_catalogs(const DriverReport *report) {
+    const uint8_t *name = (const uint8_t *)report->catalog;
+    if (report->registered != frame.seen.registered) {
+        android_note_text("catalog package registered", name, (uint32_t)strlen(report->catalog), report->registered);
+    }
+    if (report->unlinked != frame.seen.unlinked) {
+        android_note_text("catalog not linked, refused with CATALOG_NOT_FOUND", name, (uint32_t)strlen(report->catalog), report->unlinked);
+    }
+}
+
+static void tell_report(const struct render_list *list) {
+    DriverReport report = driver_report();
+    tell_catalogs(&report);
+    if (report.refused != frame.seen.refused) {
+        android_note("record refused by the core, kind and status", report.refused_kind, report.refused_status);
+    }
+    if (report.sent != frame.seen.sent) {
+        android_note("records handed to the agent, bytes", report.sent - frame.seen.sent, report.sent);
+    }
+    if (report.dropped != frame.seen.dropped) {
+        android_note("instances refused by the list", report.dropped, list->count);
+    }
+    if (report.applied != frame.seen.applied) {
+        android_note("core frame, records applied and instances", report.applied - frame.seen.applied, list->count);
+    }
+    frame.seen = report;
+}
+
+const struct render_list *frame_build(bool *again) {
+    take_records();
+    give_fonts();
+    driver_frame();
+    bool refreshed = give_fallback();
+    hand_on();
+    const struct render_list *list = driver_paint(!frame.gpu);
+    bool streaming = frame.gpu && upload_tiles();
+    tell_access();
+    follow_keyboard();
+    tell_report(list);
+    *again = streaming || refreshed || driver_access_pending();
+    return list;
+}
