@@ -49,6 +49,19 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_color_selection] = {source_colour, JUI_THEME_COLOUR_PRIMARY_BG_HOVER},
     [sdk_token_color_error] = {source_colour, JUI_THEME_COLOUR_ERROR},
     [sdk_token_color_mask] = {source_colour, JUI_THEME_COLOUR_BG_MASK},
+    [sdk_token_color_chart_1] = {source_colour, JUI_THEME_COLOUR_CHART_CATEGORY1},
+    [sdk_token_color_chart_2] = {source_colour, JUI_THEME_COLOUR_CHART_CATEGORY2},
+    [sdk_token_color_chart_3] = {source_colour, JUI_THEME_COLOUR_CHART_CATEGORY3},
+    [sdk_token_color_chart_4] = {source_colour, JUI_THEME_COLOUR_CHART_CATEGORY4},
+    [sdk_token_color_chart_5] = {source_colour, JUI_THEME_COLOUR_CHART_CATEGORY5},
+    [sdk_token_color_chart_6] = {source_colour, JUI_THEME_COLOUR_CHART_CATEGORY6},
+    [sdk_token_color_chart_7] = {source_colour, JUI_THEME_COLOUR_CHART_CATEGORY7},
+    [sdk_token_color_chart_8] = {source_colour, JUI_THEME_COLOUR_CHART_CATEGORY8},
+    [sdk_token_color_sequential_low] = {source_colour, JUI_THEME_COLOUR_CHART_SEQUENTIAL_LOW},
+    [sdk_token_color_sequential_high] = {source_colour, JUI_THEME_COLOUR_CHART_SEQUENTIAL_HIGH},
+    [sdk_token_color_diverging_low] = {source_colour, JUI_THEME_COLOUR_CHART_DIVERGING_LOW},
+    [sdk_token_color_diverging_middle] = {source_colour, JUI_THEME_COLOUR_CHART_DIVERGING_MIDDLE},
+    [sdk_token_color_diverging_high] = {source_colour, JUI_THEME_COLOUR_CHART_DIVERGING_HIGH},
 };
 
 static jui_theme_mode selected;

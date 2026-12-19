@@ -1,0 +1,75 @@
+# The `chart` catalog
+
+*Tickets #56–#61 · catalog id `io.github.simplesoftwareorg.jui.chart.v1` · schema [`catalogs/chart/catalog.json`](../../catalogs/chart/catalog.json) ·
+package [`packages/chart`](../../packages/chart) · plan §5, milestone 0.5*
+
+A small chart set of our own (J9) for business dashboards: lines and areas, grouped and stacked bars, pie and donut, scatter, an
+hour-by-weekday heat map and a KPI tile. Every chart reads its numbers from the data model, so an agent updates a chart by writing
+data, not by sending the chart again.
+
+## Numbers
+
+Values are integers. `decimals` says where the point goes: with 2, the value 1250 shows as `12.50` (money in cents). Axes pick
+ticks of 1, 2 or 5 times a power of ten in those units, so the same data always gives the same ticks on every platform. Values are
+clamped to ±(2^30 − 1); axis labels past 10,000 units switch to the compact form (`12.3k`, `4.5M`).
+
+## Components
+
+| Component | Properties (slot order) | Children | Draws |
+|---|---|---|---|
+| `Series` | `values`, `label`, `x`, `color` | — | nothing itself: one line, bar colour or point colour of its chart |
+| `LineChart` | `labels`, `area`, `decimals`, `min`, `max`, `height` | Series | a line per series, optionally with the area under it fading toward the axis |
+| `BarChart` | `labels`, `stacked`, `decimals`, `max`, `height` | Series | grouped bars per category, or stacked |
+| `PieChart` | `values`, `labels`, `donut`, `decimals`, `height` | — | slices from 12 o'clock clockwise, a legend on the right; a donut shows the total in the hole |
+| `ScatterChart` | `decimals`, `height` | Series with `x` | a dot per (`x`, value) pair on two value axes |
+| `HeatMap` | `values`, `columns`, `rowLabels`, `columnLabels`, `decimals`, `height` | — | a grid of cells, row by row, shaded from the palette's light to dark end |
+| `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label, the figure, a rising or falling mark with the change, a sparkline of `trend` |
+
+Lists (`values`, `labels`, `x`, `trend`, …) are arrays or `{"@path": "/…"}` bindings to arrays in the data model. `height` defaults to 200 px;
+the width is what the parent gives. `delta` is in percent times 10 (125 is +12.5 %). `format` is `plain`, `compact` or `percent`.
+Every component also takes `weight` (slot 7), as Basic's do.
+
+## Interaction
+
+Line and bar charts are focus targets. A press over the plot, or Left, Right, Home and End, selects a category: a guide line, on line
+charts the series' points at it, and a tooltip card with the category and each series' value. The selection is component state, so replay
+shows it. The tooltip is drawn on the layer above the page (`sdk_layer`), unclipped by scrolling parents.
+
+## Drawing
+
+The package draws through the SDK only: `sdk_path_point` fills the frame's point pool, `sdk_stroke`, `sdk_area` and `sdk_fill` draw
+lines, areas and polygons from it (two points fill the rectangle they span: bars and heat-map cells), `sdk_arc` draws slices and
+dots, `sdk_value_*` and `sdk_item_*` write numbers and list items as text. The pool holds 1,024 points per frame
+([limits](../limits.md)); a 7 by 24 heat map takes 336 of them, a line point one, a bar two.
+
+## Palette
+
+The theme gives the colours (#61), as SDK tokens from `theme/slots.txt`:
+
+| Token | Use |
+|---|---|
+| `sdk_token_color_chart_1` … `_8` | series and slices in order (blue, green, gold, red, cyan, purple, magenta, orange); `color` picks one by name; the KPI's rising mark is the green, its falling mark the red |
+| `sdk_token_color_sequential_low`, `_high` | the heat map's ramp, from few to many |
+| `sdk_token_color_diverging_low`, `_middle`, `_high` | for charts around a midpoint (no component uses them yet) |
+
+Each theme derives them from the eight hue seeds in its `seed.tokens.json` (`color.chart.*`): Ant takes step 6 of each hue's palette
+and darkens (light mode) or lightens (dark mode) it toward the text colour until it reaches 3:1 against `colorBgContainer`; Material
+takes tone 40 (light) or 80 (dark) of each hue's HCT palette, or the nearest tone that reaches 3:1 against its lowest container. In
+high contrast the ratio is 4.5:1. `tools/tokens/tests/tokens_test.sh` checks those ratios for every theme, mode and density in CI.
+
+## Tests
+
+`packages/chart/tests/chart_test.c` builds each chart through the engine with the package registered, paints it and rasterises it
+on the CPU, and pins a frame digest and a pixel digest per chart in Ant light and Material dark (`CHART_PICTURES=dir` writes the
+pictures). `scale_test.c` pins the ticks, including the widest range. The web window is 2 KiB (1 KiB of stack); the package is
+about 4.8 KB gzipped.
+
+## Status
+
+The package builds for the web and natively and registers with the core. Not yet:
+
+| Gap | Needs |
+|---|---|
+| charts arriving by name (scenarios, agents) draw as placeholders | type and property names of a package catalog in the scenario compiler and the protocol (as for nav) |
+| accessibility | a chart role and a text summary through `sdk_a11y` |
+| a large figure style for the KPI | a display text style in the SDK; the figure uses the strong body style |

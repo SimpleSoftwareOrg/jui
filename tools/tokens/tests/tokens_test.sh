@@ -4,7 +4,7 @@
 #     dark, normal and high contrast, are its roles (reference/material-roles.tsv);
 #   - the Ant resolver reproduces Ant Design's own values (reference/ant-*.tsv): default, dark, compact, the touch seed, 200% text, for the default seed
 #     and four other seeds; the slots Ant does not define (states, shapes, type scale) are derived and checked by the properties below;
-#   - high contrast reaches WCAG AAA for text and accents and 3:1 for borders in every theme and mode, reduced motion zeroes the durations, and colours
+#   - high contrast reaches WCAG AAA for text and accents 3:1 for borders and 4.5:1 for chart colours in every theme and mode (3:1 in normal contrast), reduced motion zeroes the durations, and colours
 #     do not depend on density, scale or motion nor metrics on mode or contrast;
 #   - aliases of DTCG files resolve, unknown densities, axes, algorithms and aliases are refused;
 #   - the committed theme_slots.h, theme_axes.h and src/*.c are what generate.sh writes now.
@@ -86,10 +86,10 @@ done
 for theme in ant material; do
   for mode in light dark; do
     "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" comfortable "scale=100,contrast=normal,motion=full" > "$work/normal"
-    expect "$theme $mode text reaches 4.5:1 in normal contrast" 0 bash -c "${AWK:-awk} -f '$here/contrast_probe.awk' -v text=4.5 -v weak=1.5 -v border=1.2 < '$work/normal' | grep -v 'colorPrimary\|colorSuccess\|colorWarning\|colorError\|colorInfo\|colorLink' | { ! grep .; }"
+    expect "$theme $mode text reaches 4.5:1 and chart colours 3:1 in normal contrast" 0 bash -c "${AWK:-awk} -f '$here/contrast_probe.awk' -v text=4.5 -v weak=1.5 -v border=1.2 -v chart=3 < '$work/normal' | grep -v 'colorPrimary\|colorSuccess\|colorWarning\|colorError\|colorInfo\|colorLink' | { ! grep .; }"
     for density in touch comfortable compact; do
       "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" "$density" "scale=100,contrast=high,motion=full" > "$work/high"
-      expect "$theme $mode $density high contrast reaches AAA text and 3:1 borders" 0 ${AWK:-awk} -f "$here/contrast_probe.awk" -v text=7 -v weak=4.5 -v border=3 "$work/high"
+      expect "$theme $mode $density high contrast reaches AAA text, 3:1 borders and 4.5:1 chart colours" 0 ${AWK:-awk} -f "$here/contrast_probe.awk" -v text=7 -v weak=4.5 -v border=3 -v chart=4.5 "$work/high"
       grep -P '^(colour|shadow)\t' "$work/high" > "$work/high-colours"
       "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" comfortable "scale=200,contrast=high,motion=reduced" | grep -P '^(colour|shadow)\t' > "$work/other-colours"
       expect "$theme $mode colours are the same at $density and at 200% text with reduced motion" 0 diff "$work/high-colours" "$work/other-colours"

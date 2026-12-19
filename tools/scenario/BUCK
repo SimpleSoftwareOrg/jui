@@ -45,6 +45,7 @@ c_binary(
         "//core/host:host",
         "//core/replay:replay",
         "//core/snapshot:snapshot",
+        "//packages/chart:chart",
         "//packages/display:display",
         "//packages/form:form",
         "//packages/nav:nav",

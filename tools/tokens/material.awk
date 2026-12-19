@@ -196,6 +196,24 @@ function colourmap(    link) {
   aliases()
 }
 
+function chartshade(name, back, ratio,    tone) {
+  tone = dark ? 80 : 40
+  if (hct_ratio_of_tones(tone, back) < ratio) tone = foregroundtone(back, ratio)
+  return fromargb(palettetone(name, tone))
+}
+
+function charts(    names, count, i, ratio, back) {
+  ratio = HIGH ? 4.5 : 3
+  back = tonefor("surfaceContainerLowest")
+  count = split("blue green gold red cyan purple magenta orange", names, " ")
+  for (i = 1; i <= count; i++) { custompalette("chart" i, "color.chart." names[i]); T["chartCategory" i] = chartshade("chart" i, back, ratio) }
+  T["chartSequentialLow"] = fromargb(palettetone("chart1", dark ? 30 : 90))
+  T["chartSequentialHigh"] = T["chartCategory1"]
+  T["chartDivergingLow"] = T["chartCategory4"]
+  T["chartDivergingMiddle"] = fromargb(palettetone("neutral", dark ? 30 : 90))
+  T["chartDivergingHigh"] = T["chartCategory1"]
+}
+
 function states() {
   T["colorStateHover"] = overlay(T["colorTextBase"], 0.08); T["colorStateFocus"] = overlay(T["colorTextBase"], 0.1); T["colorStatePressed"] = overlay(T["colorTextBase"], 0.1)
   T["colorFocusRing"] = rolecolour("secondary"); T["colorErrorFocusRing"] = T["colorError"]
@@ -268,6 +286,7 @@ function resolve() {
   spacing()
   if (dump != "") return
   colourmap()
+  charts()
   states()
   shadows()
 }

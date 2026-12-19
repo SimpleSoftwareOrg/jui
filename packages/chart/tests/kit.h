@@ -1,0 +1,41 @@
+#ifndef JUI_CORE_ENGINE_TESTS_KIT_H
+#define JUI_CORE_ENGINE_TESTS_KIT_H
+
+#include <stdint.h>
+
+#include "core/engine/engine.h"
+
+enum {
+    kit_surface = 0
+};
+
+JuiApplyStatus kit_create(JuiEngine *engine);
+JuiApplyStatus kit_delete(JuiEngine *engine);
+JuiApplyStatus kit_component(JuiEngine *engine, uint32_t slot, const char *identifier, const char *type);
+JuiApplyStatus kit_text(JuiEngine *engine, uint32_t slot, const char *key, const char *text);
+JuiApplyStatus kit_number(JuiEngine *engine, uint32_t slot, const char *key, double number);
+JuiApplyStatus kit_bound(JuiEngine *engine, uint32_t slot, const char *key, const char *path);
+JuiApplyStatus kit_slot_number(JuiEngine *engine, uint32_t slot, uint32_t key, double number);
+JuiApplyStatus kit_slot_text(JuiEngine *engine, uint32_t slot, uint32_t key, const char *text);
+JuiApplyStatus kit_slot_bound(JuiEngine *engine, uint32_t slot, uint32_t key, const char *path);
+JuiApplyStatus kit_action(JuiEngine *engine, uint32_t slot, const char *name, const char *path);
+JuiApplyStatus kit_children(JuiEngine *engine, uint32_t slot, const uint32_t *children, uint32_t count);
+JuiApplyStatus kit_template(JuiEngine *engine, uint32_t slot, uint32_t item, const char *path);
+JuiApplyStatus kit_data_text(JuiEngine *engine, const char *path, const char *text);
+JuiApplyStatus kit_data_number(JuiEngine *engine, const char *path, double number);
+JuiApplyStatus kit_data_container(JuiEngine *engine, const char *path, uint32_t value);
+JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top);
+JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta);
+JuiApplyStatus kit_click(JuiEngine *engine, uint32_t left, uint32_t top);
+JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height);
+JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers);
+JuiApplyStatus kit_type(JuiEngine *engine, const char *text);
+JuiApplyStatus kit_frame(JuiEngine *engine, uint64_t wall);
+JuiApplyStatus kit_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, uint64_t hash);
+JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type);
+JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length);
+
+uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot);
+int kit_text_is(JuiBytes bytes, const char *text);
+
+#endif

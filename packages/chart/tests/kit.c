@@ -1,0 +1,285 @@
+#include "kit.h"
+
+#include <string.h>
+
+static _Alignas(8) uint8_t buffer[8192];
+static RecordsWriter writer;
+static RecordsProgramWriter program_writer;
+static uint8_t program[8192];
+static uint32_t sequence = 1;
+
+static void *begin(uint32_t kind) {
+    records_writer_open(&writer, buffer, sizeof buffer, sequence++);
+    return records_writer_start(&writer, kind, 0);
+}
+
+static RecordsSpan tail(const void *bytes, uint32_t length) {
+    return records_writer_tail(&writer, bytes, length);
+}
+
+static RecordsSpan tail_text(const char *text) {
+    return tail(text, (uint32_t)strlen(text));
+}
+
+static JuiApplyStatus finish(JuiEngine *engine) {
+    uint32_t length = records_writer_finish(&writer);
+    JuiBytes bytes = {buffer, length};
+    return jui_engine_apply(engine, bytes);
+}
+
+JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length) {
+    memcpy(buffer, bytes, length);
+    JuiBytes view = {buffer, length};
+    return jui_engine_apply(engine, view);
+}
+
+static JuiApplyStatus catalog(JuiEngine *engine) {
+    RecordsCatalog *record = begin(records_kind_catalog);
+    record->catalog = 0;
+    record->catalog_id = tail_text("https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json");
+    return finish(engine);
+}
+
+JuiApplyStatus kit_create(JuiEngine *engine) {
+    JuiApplyStatus status = catalog(engine);
+    if (status != jui_apply_ok) {
+        return status;
+    }
+    RecordsSurfaceCreate *record = begin(records_kind_surface_create);
+    record->surface = kit_surface;
+    record->catalog = 0;
+    record->surface_id = tail_text("main");
+    return finish(engine);
+}
+
+JuiApplyStatus kit_delete(JuiEngine *engine) {
+    RecordsSurfaceDelete *record = begin(records_kind_surface_delete);
+    record->surface = kit_surface;
+    return finish(engine);
+}
+
+JuiApplyStatus kit_component(JuiEngine *engine, uint32_t slot, const char *identifier, const char *type) {
+    RecordsComponent *record = begin(records_kind_component);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->catalog = 0;
+    record->type = RECORDS_NONE;
+    record->component_id = tail_text(identifier);
+    record->type_name = tail_text(type);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, uint64_t hash) {
+    RecordsCatalog *record = begin(records_kind_catalog);
+    record->catalog = catalog;
+    record->catalog_hash = hash;
+    record->catalog_id = tail_text(identifier);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type) {
+    RecordsComponent *record = begin(records_kind_component);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->catalog = catalog;
+    record->type = type;
+    record->component_id = tail_text("packaged");
+    return finish(engine);
+}
+
+static RecordsProperty *property(uint32_t slot, const char *key, uint32_t value) {
+    RecordsProperty *record = begin(records_kind_property);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->value = value;
+    record->key_name = tail_text(key);
+    return record;
+}
+
+JuiApplyStatus kit_text(JuiEngine *engine, uint32_t slot, const char *key, const char *text) {
+    RecordsProperty *record = property(slot, key, records_value_string);
+    record->text = tail_text(text);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_number(JuiEngine *engine, uint32_t slot, const char *key, double number) {
+    RecordsProperty *record = property(slot, key, records_value_number);
+    record->number = number;
+    return finish(engine);
+}
+
+static JuiApplyStatus with_program(JuiEngine *engine, uint32_t slot, const char *key) {
+    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    RecordsProperty *record = property(slot, key, records_value_program);
+    record->text = tail(program, length);
+    return finish(engine);
+}
+
+static void op_text(uint32_t code, const char *text) {
+    records_program_text(&program_writer, code, (const uint8_t *)text, (uint32_t)strlen(text));
+}
+
+JuiApplyStatus kit_bound(JuiEngine *engine, uint32_t slot, const char *key, const char *path) {
+    records_program_reset(&program_writer);
+    op_text(records_op_path, path);
+    return with_program(engine, slot, key);
+}
+
+JuiApplyStatus kit_slot_number(JuiEngine *engine, uint32_t slot, uint32_t key, double number) {
+    RecordsProperty *record = property(slot, "", records_value_number);
+    record->key = key;
+    record->number = number;
+    return finish(engine);
+}
+
+JuiApplyStatus kit_slot_text(JuiEngine *engine, uint32_t slot, uint32_t key, const char *text) {
+    RecordsProperty *record = property(slot, "", records_value_string);
+    record->key = key;
+    record->text = tail_text(text);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_slot_bound(JuiEngine *engine, uint32_t slot, uint32_t key, const char *path) {
+    records_program_reset(&program_writer);
+    op_text(records_op_path, path);
+    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    RecordsProperty *record = property(slot, "", records_value_program);
+    record->key = key;
+    record->text = tail(program, length);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_action(JuiEngine *engine, uint32_t slot, const char *name, const char *path) {
+    records_program_reset(&program_writer);
+    op_text(records_op_string, "name");
+    op_text(records_op_string, name);
+    op_text(records_op_string, "context");
+    op_text(records_op_string, "total");
+    op_text(records_op_path, path);
+    records_program_emit(&program_writer, records_op_object, 1, 0);
+    records_program_emit(&program_writer, records_op_object, 2, 0);
+    return with_program(engine, slot, "action");
+}
+
+JuiApplyStatus kit_children(JuiEngine *engine, uint32_t slot, const uint32_t *children, uint32_t count) {
+    RecordsChildren *record = begin(records_kind_children);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->template = RECORDS_NONE;
+    record->count = count;
+    record->key_name = tail_text("children");
+    record->list = tail(children, count * sizeof children[0]);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_template(JuiEngine *engine, uint32_t slot, uint32_t item, const char *path) {
+    RecordsChildren *record = begin(records_kind_children);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->template = item;
+    record->key_name = tail_text("children");
+    record->path = tail_text(path);
+    return finish(engine);
+}
+
+static RecordsDataWrite *data_write(const char *path, uint32_t value) {
+    RecordsDataWrite *record = begin(records_kind_data_write);
+    record->surface = kit_surface;
+    record->value = value;
+    record->path = tail_text(path);
+    return record;
+}
+
+JuiApplyStatus kit_data_text(JuiEngine *engine, const char *path, const char *text) {
+    RecordsDataWrite *record = data_write(path, records_value_string);
+    record->text = tail_text(text);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_data_number(JuiEngine *engine, const char *path, double number) {
+    RecordsDataWrite *record = data_write(path, records_value_number);
+    record->number = number;
+    return finish(engine);
+}
+
+JuiApplyStatus kit_data_container(JuiEngine *engine, const char *path, uint32_t value) {
+    data_write(path, value);
+    return finish(engine);
+}
+
+typedef struct {
+    uint32_t phase;
+    uint32_t left;
+    uint32_t top;
+    int32_t delta;
+} Pointer;
+
+static JuiApplyStatus pointer_record(JuiEngine *engine, Pointer pointer) {
+    RecordsPointer *record = begin(records_kind_pointer);
+    record->phase = pointer.phase;
+    record->pos_x = (int32_t)pointer.left * jui_pointer_unit;
+    record->pos_y = (int32_t)pointer.top * jui_pointer_unit;
+    record->delta_y = pointer.delta * jui_pointer_unit;
+    return finish(engine);
+}
+
+JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top) {
+    Pointer pointer = {phase, left, top, 0};
+    return pointer_record(engine, pointer);
+}
+
+JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta) {
+    Pointer pointer = {records_pointer_scroll, left, top, delta};
+    return pointer_record(engine, pointer);
+}
+
+JuiApplyStatus kit_click(JuiEngine *engine, uint32_t left, uint32_t top) {
+    JuiApplyStatus status = kit_pointer(engine, records_pointer_down, left, top);
+    return status == jui_apply_ok ? kit_pointer(engine, records_pointer_up, left, top) : status;
+}
+
+JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height) {
+    RecordsViewport *record = begin(records_kind_viewport);
+    record->width = width;
+    record->height = height;
+    record->scale = jui_scale_unit;
+    return finish(engine);
+}
+
+JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers) {
+    RecordsKey *record = begin(records_kind_key);
+    record->phase = records_key_down;
+    record->code = usage;
+    record->modifiers = modifiers;
+    return finish(engine);
+}
+
+JuiApplyStatus kit_type(JuiEngine *engine, const char *text) {
+    RecordsText *record = begin(records_kind_text);
+    record->phase = records_text_commit;
+    record->text = tail_text(text);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_frame(JuiEngine *engine, uint64_t wall) {
+    RecordsFrame *record = begin(records_kind_frame);
+    record->wall = wall;
+    return finish(engine);
+}
+
+uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot) {
+    uint32_t row = jui_component_row(&engine->tables, slot);
+    for (uint32_t node = 0; node < engine->frame.nodes; node++) {
+        if (engine->frame.row[node] == row) {
+            return node;
+        }
+    }
+    return UINT32_MAX;
+}
+
+int kit_text_is(JuiBytes bytes, const char *text) {
+    return bytes.length == strlen(text) && memcmp(bytes.bytes, text, bytes.length) == 0;
+}

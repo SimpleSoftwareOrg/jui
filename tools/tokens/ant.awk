@@ -324,6 +324,22 @@ function highcontrast(    text, back) {
   T["colorLink"] = T["colorPrimary"]; T["colorLinkHover"] = T["colorPrimary"]; T["colorLinkActive"] = T["colorPrimary"]
 }
 
+function chartshade(base, ratio,    steps) {
+  palette(base, steps)
+  return legible(steps[6], T["colorTextBase"], T["colorBgContainer"], ratio)
+}
+
+function charts(    names, count, i, ratio) {
+  ratio = HIGH ? 4.5 : 3
+  count = split("blue green gold red cyan purple magenta orange", names, " ")
+  for (i = 1; i <= count; i++) T["chartCategory" i] = chartshade(S["color.chart." names[i]], ratio)
+  T["chartSequentialLow"] = mix(T["colorBgContainer"], T["chartCategory1"], 12)
+  T["chartSequentialHigh"] = T["chartCategory1"]
+  T["chartDivergingLow"] = T["chartCategory4"]
+  T["chartDivergingMiddle"] = mix(T["colorBgContainer"], T["colorTextBase"], 8)
+  T["chartDivergingHigh"] = T["chartCategory1"]
+}
+
 function shadows() {
   shadowlayers("boxShadow", "0 6 16 0 0 3 6 -4 0 9 28 8", "0.08 0.12 0.05")
   shadowlayers("boxShadowTertiary", "0 1 2 0 0 1 6 -1 0 2 4 0", "0.05 0.03 0.03")
@@ -337,6 +353,7 @@ function resolve() {
   spacing()
   colourmap()
   highcontrast()
+  charts()
   aliases()
   states()
   typescales()

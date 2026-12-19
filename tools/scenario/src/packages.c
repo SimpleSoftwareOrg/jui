@@ -2,9 +2,10 @@
 
 #include <string.h>
 
-#include "packages/nav/nav.h"
+#include "packages/chart/chart.h"
 #include "packages/display/display.h"
 #include "packages/form/form.h"
+#include "packages/nav/nav.h"
 #include "packages/overlay/overlay.h"
 #include "packages/pos/pos.h"
 #include "packages/table/table.h"
@@ -21,6 +22,7 @@ static const NativePackage natives[] = {
     {"io.github.simplesoftwareorg.jui.form.v1", form_package},
     {"io.github.simplesoftwareorg.jui.display.v1", display_package},
     {"io.github.simplesoftwareorg.jui.pos.v1", pos_package},
+    {"io.github.simplesoftwareorg.jui.chart.v1", chart_package},
 };
 
 static const SdkPackage *native_package(JuiBytes name) {
