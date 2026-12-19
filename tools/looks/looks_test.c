@@ -29,6 +29,7 @@ enum {
 typedef struct {
     LooksShade fill;
     LooksShade border;
+    LooksShade text;
     bool outline;
 } Look;
 
@@ -36,6 +37,7 @@ typedef struct {
     const char *name;
     uint32_t box;
     bool presses;
+    uint32_t label;
 } Control;
 
 typedef struct {
@@ -58,13 +60,13 @@ static const char *const state_names[state_count] = {"base", "hover", "pressed",
 static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error"};
 
 static const Control controls[] = {
-    {"button", sdk_box_button, true},
-    {"button_primary", sdk_box_button_primary, true},
-    {"button_borderless", sdk_box_button_borderless, true},
-    {"field", sdk_box_field, false},
-    {"check_off", sdk_box_check_off, true},
-    {"check_on", sdk_box_check_on, true},
-    {"selection", sdk_box_selection, true},
+    {"button", sdk_box_button, true, sdk_style_body},
+    {"button_primary", sdk_box_button_primary, true, sdk_style_inverse},
+    {"button_borderless", sdk_box_button_borderless, true, sdk_style_body},
+    {"field", sdk_box_field, false, sdk_style_body},
+    {"check_off", sdk_box_check_off, true, sdk_style_body},
+    {"check_on", sdk_box_check_on, true, sdk_style_body},
+    {"selection", sdk_box_selection, true, sdk_style_body},
 };
 
 static const Ground grounds[] = {
@@ -78,9 +80,8 @@ static const Ground grounds[] = {
 };
 
 static Known known[known_cap] = {
-    {"* selection: * looks like *", 381, false},
-    {"*: pressed looks like hover", 382, false},
-    {"*: disabled looks like base", 383, false},
+    {"material dark high selection: hover looks like base", 381, false},
+    {"material *: pressed looks like hover", 382, false},
     {0, 0, false},
 };
 
@@ -98,13 +99,15 @@ static uint32_t variants_of(uint32_t state) {
     return bits[state];
 }
 
-static Look look_of(uint32_t box, uint32_t variants) {
+static Look look_of(uint32_t box, uint32_t variants, uint32_t label) {
     uint32_t shown = box | variants << sdk_variant_shift;
     struct render_box_style style = paint_box_style(shown, look_scale);
     struct render_area area = {0, 0, 1, 1};
     struct render_box_style ring = style;
     LooksShade under = background();
-    Look look = {looks_over(style.fill, under), looks_over(style.border, looks_over(style.fill, under)), paint_outline(shown, look_scale, &area, &ring)};
+    uint32_t ink = (variants & sdk_variant_disabled) != 0 ? label | sdk_text_disabled : label;
+    Look look = {looks_over(style.fill, under), looks_over(style.border, looks_over(style.fill, under)),
+                 looks_over(paint_text_colour(ink), looks_over(style.fill, under)), paint_outline(shown, look_scale, &area, &ring)};
     if (style.border_width == 0) {
         look.border = look.fill;
     }
@@ -122,7 +125,8 @@ static double step_between(LooksShade one, LooksShade other) {
 static bool same_look(Look one, Look other) {
     bool fill = step_between(one.fill, other.fill) < distinct_level;
     bool border = step_between(one.border, other.border) < distinct_level;
-    return fill && border && one.outline == other.outline;
+    bool text = step_between(one.text, other.text) < distinct_level;
+    return fill && border && text && one.outline == other.outline;
 }
 
 static bool matches(const char *pattern, const char *text) {
@@ -175,7 +179,7 @@ static bool compared(const Control *control, uint32_t one, uint32_t other) {
 static void states_differ(ctest_t *test, const char *where, const Control *control) {
     static Look looks[state_count];
     for (uint32_t state = 0; state < state_count; state++) {
-        looks[state] = look_of(control->box, variants_of(state));
+        looks[state] = look_of(control->box, variants_of(state), control->label);
     }
     for (uint32_t one = 0; one < state_count; one++) {
         for (uint32_t other = one + 1; other < state_count; other++) {
@@ -188,10 +192,14 @@ static void states_differ(ctest_t *test, const char *where, const Control *contr
 }
 
 static void selection_differs(ctest_t *test, const char *where) {
-    Look plain = look_of(sdk_box_button_borderless, 0);
-    Look chosen = look_of(sdk_box_selection, 0);
-    Look unchecked = look_of(sdk_box_check_off, 0);
-    Look checked = look_of(sdk_box_check_on, 0);
+    static Look plain;
+    static Look chosen;
+    static Look unchecked;
+    static Look checked;
+    plain = look_of(sdk_box_button_borderless, 0, sdk_style_body);
+    chosen = look_of(sdk_box_selection, 0, sdk_style_body);
+    unchecked = look_of(sdk_box_check_off, 0, sdk_style_body);
+    checked = look_of(sdk_box_check_on, 0, sdk_style_body);
     if (same_look(plain, chosen)) {
         int written = snprintf(name, sizeof name, "%s selection: selected looks like unselected", where);
         report(test, written > 0 ? name : "?");
@@ -228,7 +236,7 @@ static void text_contrast(ctest_t *test, const char *where) {
     for (uint32_t ground = 0; ground < sizeof grounds / sizeof grounds[0]; ground++) {
         uint32_t last = grounds[ground].interactive ? state_pressed : state_base;
         for (uint32_t state = state_base; state <= last; state++) {
-            Look look = look_of(grounds[ground].box, variants_of(state));
+            Look look = look_of(grounds[ground].box, variants_of(state), sdk_style_body);
             int written = snprintf(label, sizeof label, "%s%s%s", grounds[ground].name, state == state_base ? "" : " ",
                                    state == state_base ? "" : state_names[state]);
             for (uint32_t style = 0; style < sdk_style_count && written > 0; style++) {

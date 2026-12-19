@@ -5,10 +5,19 @@ enum { half = 2 };
 
 static struct text_line line_storage[paint_line_capacity];
 
+static const struct paint_words *words_of(uint32_t style) {
+    uint32_t plain = style & (sdk_text_masked - 1);
+    return &paint_styles[plain < sdk_style_count ? plain : sdk_style_body];
+}
+
+struct render_colour paint_text_colour(uint32_t style) {
+    return paint_colour((style & sdk_text_disabled) != 0 ? sdk_token_color_text_disabled : words_of(style)->colour);
+}
+
 static struct text_style style_of(const struct paint_target *target, uint32_t style) {
-    const struct paint_words *words = &paint_styles[style < sdk_style_count ? style : sdk_style_body];
+    const struct paint_words *words = words_of(style);
     struct text_style chosen = {words->strong ? target->fonts.strong : target->fonts.regular,
-                                paint_scaled(jui_host_token(words->size), target->scale), paint_colour(words->colour)};
+                                paint_scaled(jui_host_token(words->size), target->scale), paint_text_colour(style)};
     return chosen;
 }
 

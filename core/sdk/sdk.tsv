@@ -39,6 +39,7 @@ enum	sdk_variant	focused	4
 enum	sdk_variant	disabled	8
 enum	sdk_text	masked	256
 enum	sdk_text	one_line	512
+enum	sdk_text	disabled	1024
 enum	sdk_token	gap	0
 enum	sdk_token	padding	1
 enum	sdk_token	control_height	2
@@ -95,7 +96,11 @@ enum	sdk_token	color_scrollbar_track	52
 enum	sdk_token	color_link	53
 enum	sdk_token	press_effect	54
 enum	sdk_token	press_opacity	55
-enum	sdk_token	count	56
+enum	sdk_token	color_state_hover	56
+enum	sdk_token	color_state_pressed	57
+enum	sdk_token	color_fill_disabled	58
+enum	sdk_token	color_text_disabled	59
+enum	sdk_token	count	60
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2
