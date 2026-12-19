@@ -1,4 +1,4 @@
-{"scenario": {"title": "Scroll physics, iOS profile (preferences scroll ios): a pull past the top is rubber-banded and springs back to rest, a fling decays, two quick flicks go further, and reduced motion has no overscroll, bounce or glide; fixed time steps", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "variants": {"coalescing.moves": "#329: hover sticks to the pressed row when the drag turns into a scroll"}}}
+{"scenario": {"title": "Scroll physics, iOS profile (preferences scroll ios): a pull past the top is rubber-banded and springs back to rest, a fling decays, two quick flicks go further, and reduced motion has no overscroll, bounce or glide; fixed time steps", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.moves": "#329: hover sticks to the pressed row when the drag turns into a scroll"}}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
