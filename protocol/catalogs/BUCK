@@ -15,11 +15,13 @@ c_library(name = "table", srcs = ["table.c"], deps = [":catalogs"], visibility =
 
 c_library(name = "form", srcs = ["form.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
 
+c_library(name = "display", srcs = ["display.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
+
 c_library(
     name = "known",
     srcs = ["known.c"],
     headers = ["known.h"],
-    deps = [":nav", ":overlay", ":table", ":form"],
+    deps = [":nav", ":overlay", ":table", ":form", ":display"],
     exported_deps = [":catalogs"],
     visibility = ["PUBLIC"],
 )
