@@ -45,6 +45,10 @@ static JuiApplyStatus surface_create(JuiEngine *engine, const RecordsSurfaceCrea
     return jui_apply_ok;
 }
 
+static JuiApplyStatus surface_metadata(JuiEngine *engine, const RecordsSurfaceMetadata *record) {
+    return from_tables(jui_surface_set_metadata(&engine->tables, record->surface, span_of(&record->header, record->metadata)));
+}
+
 static uint32_t any_surface(const JuiTables *tables) {
     for (uint32_t surface = 0; surface < jui_surface_cap; surface++) {
         if (jui_surface_live(tables, surface)) {
@@ -149,6 +153,9 @@ static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t
         const RecordsDataDelete *erase = view;
         jui_frame_history_forget(engine, erase->surface);
         return jui_frame_data_delete(engine, erase);
+    }
+    if (kind == records_kind_surface_metadata) {
+        return surface_metadata(engine, view);
     }
     return convert_input(engine, view, kind);
 }

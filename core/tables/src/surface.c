@@ -1,3 +1,6 @@
+#include <stddef.h>
+#include <string.h>
+
 #include "block.h"
 
 JuiTablesStatus jui_surface_create(JuiTables *tables, uint32_t surface, uint32_t catalog) {
@@ -27,6 +30,7 @@ void jui_surface_delete(JuiTables *tables, uint32_t surface) {
     }
     tables->surface_live[surface] = false;
     tables->surface_root[surface] = jui_row_none;
+    jui_arena_drop(&tables->arena, jui_row_cap + surface);
 }
 
 bool jui_surface_live(const JuiTables *tables, uint32_t surface) {
@@ -39,6 +43,26 @@ uint32_t jui_surface_catalog(const JuiTables *tables, uint32_t surface) {
 
 uint32_t jui_surface_root(const JuiTables *tables, uint32_t surface) {
     return jui_surface_live(tables, surface) ? tables->surface_root[surface] : jui_row_none;
+}
+
+JuiTablesStatus jui_surface_set_metadata(JuiTables *tables, uint32_t surface, JuiBytes metadata) {
+    if (!jui_surface_live(tables, surface)) {
+        return jui_tables_missing;
+    }
+    uint8_t *target = jui_arena_reserve(&tables->arena, jui_row_cap + surface, metadata.length);
+    if (target == NULL) {
+        return jui_tables_full;
+    }
+    if (metadata.length > 0) {
+        memcpy(target, metadata.bytes, metadata.length);
+    }
+    return jui_tables_ok;
+}
+
+JuiBytes jui_surface_metadata(const JuiTables *tables, uint32_t surface) {
+    uint32_t handle = jui_surface_live(tables, surface) ? jui_row_cap + surface : jui_arena_handles;
+    JuiBytes metadata = {jui_arena_payload(&tables->arena, handle), jui_arena_length(&tables->arena, handle)};
+    return metadata;
 }
 
 uint32_t jui_component_row(const JuiTables *tables, uint32_t slot) {

@@ -175,6 +175,23 @@ static void moving_a_slot_between_surfaces(ctest_t *test) {
     CHECK_EQ_U64(test, jui_tables_rows_used(&tables), 1);
 }
 
+static void surface_metadata_kept(ctest_t *test) {
+    static const uint8_t extensions[] = "extensions";
+    JuiBytes metadata = {extensions, sizeof extensions - 1};
+    jui_tables_init(&tables);
+    CHECK_EQ_U64(test, jui_surface_set_metadata(&tables, 2, metadata), jui_tables_missing);
+    jui_surface_create(&tables, 2, jui_catalog_basic);
+    CHECK_EQ_U64(test, jui_surface_metadata(&tables, 2).length, 0);
+    CHECK_EQ_U64(test, jui_surface_set_metadata(&tables, 2, metadata), jui_tables_ok);
+    define(2, 0, 2);
+    JuiBytes kept = jui_surface_metadata(&tables, 2);
+    CHECK_EQ_U64(test, kept.length, metadata.length);
+    CHECK(test, kept.bytes != NULL && memcmp(kept.bytes, extensions, metadata.length) == 0);
+    jui_surface_delete(&tables, 2);
+    jui_surface_create(&tables, 2, jui_catalog_basic);
+    CHECK_EQ_U64(test, jui_surface_metadata(&tables, 2).length, 0);
+}
+
 CTEST_SUITE("tables",
             { "surface_rules", surface_rules },
             { "fields_set_and_redefine", fields_set_and_redefine },
@@ -182,4 +199,5 @@ CTEST_SUITE("tables",
             { "children_list_and_template", children_list_and_template },
             { "children_locations_keep_each_other", children_locations_keep_each_other },
             { "marks_follow_bindings", marks_follow_bindings },
-            { "moving_a_slot_between_surfaces", moving_a_slot_between_surfaces })
+            { "moving_a_slot_between_surfaces", moving_a_slot_between_surfaces },
+            { "surface_metadata_kept", surface_metadata_kept })
