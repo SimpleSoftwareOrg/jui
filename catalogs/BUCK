@@ -8,6 +8,7 @@ package_release(
     packages = [
         "//catalogs/nav:wasm",
         "//catalogs/overlay:wasm",
+        "//catalogs/table:wasm",
     ],
     visibility = ["PUBLIC"],
 )

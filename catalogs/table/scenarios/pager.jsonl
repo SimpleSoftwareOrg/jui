@@ -1,0 +1,13 @@
+{"scenario": {"title": "DataPager: arrow keys and taps turn pages within the total, each turn sends the action"}}
+{"viewport": [360, 80]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 0, "size": 25}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataPager", "page": {"path": "/page"}, "pageSize": {"path": "/size"}, "total": 60, "action": {"event": {"name": "page", "context": {"page": {"path": "/page"}}}}}]}}
+{"expect": {"golden": "first", "data": {"/page": 0}}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"expect": {"golden": "last", "data": {"/page": 2}, "actions": [{"name": "page", "context": {"page": 1}}, {"name": "page", "context": {"page": 2}}]}}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/page": 1}, "actions": [{"name": "page", "context": {"page": 1}}]}}

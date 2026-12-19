@@ -26,7 +26,7 @@ void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t mark = nav_choice(node, nav_nav_item_icon, nav_icon_count);
     sdk_rect(point, size, item_box(node));
     if (sdk_number(node, nav_nav_item_icon) > 0) {
-        sdk_icon(sdk_point(sdk_left(point) + nav_centered(sdk_width(size), icon), top), sdk_size(icon, icon), mark + 1, sdk_style_body);
+        sdk_icon(sdk_point(sdk_left(point) + nav_centered(sdk_width(size), icon), top), sdk_size(icon, icon), mark, sdk_style_body);
     }
     uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), sdk_width(label));
     sdk_text_draw(node, nav_nav_item_label, sdk_point(left, top + icon), sdk_style_caption);

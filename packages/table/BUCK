@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "table",
+    srcs = [
+        "src/details.c",
+        "src/format.c",
+        "src/grid.c",
+        "src/order.c",
+        "src/package.c",
+        "src/pager.c",
+        "src/sdk_next.c",
+    ],
+    headers = ["table.h"],
+    deps = ["//core/frame:frame"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "table_test",
+    srcs = ["tests/table_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

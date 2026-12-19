@@ -21,7 +21,7 @@ SdkSize overlay_item_measure(SdkNode node, SdkSize max) {
 
 static void paint_icon(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
-    uint32_t mark = overlay_choice(node, overlay_menu_item_icon, overlay_icon_count) + 1;
+    uint32_t mark = overlay_choice(node, overlay_menu_item_icon, overlay_icon_count);
     SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + overlay_centered(sdk_height(size), icon));
     sdk_icon(corner, sdk_size(icon, icon), mark, sdk_style_body);
 }
