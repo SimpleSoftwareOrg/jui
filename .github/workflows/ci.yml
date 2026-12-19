@@ -91,6 +91,7 @@ jobs:
         env:
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
+          JUI_WEB_TIMING: ${{ runner.temp }}/budget/web_frame.json
         run: platform/web/tests/run.sh
       - name: Package windows, a package past its window fails the link (tools/packages/tests/link_test.sh)
         if: matrix.target == 'wasm32'

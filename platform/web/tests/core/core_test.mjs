@@ -2,6 +2,8 @@
 // ant-light-comfortable (the web core's default theme) and saves its replay log; this script turns the log into ops (record batches and
 // frames), the page replays them into the wasm core with the Ant fonts handed in, and every frame digest must equal the native one.
 // The scenario is played up to its last golden, and that frame drawn on WebGPU must match the CPU-raster golden.
+// Each replayed frame is timed (jui_web_frame with its commands, performance.now); JUI_WEB_TIMING=OUT.json writes their median and max
+// as a budget record fragment, target web_frame.
 // Usage: node core_test.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl [PPM_DIR]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -98,6 +100,14 @@ function picture(path, width, height, rgba) {
   writeFileSync(path, Buffer.concat([Buffer.from(`P6 ${width} ${height} 255\n`), rgb]));
 }
 
+function timing(frames) {
+  const micros = frames.map((frame) => Math.round(frame.ms * 1000)).sort((first, second) => first - second);
+  const record = { target: 'web_frame', scenario: basename(scenarioPath, '.jsonl'), frames: micros.length,
+    frame_us_median: micros[micros.length >> 1], frame_us_max: micros.at(-1) };
+  console.log(`core frame time: median ${record.frame_us_median} us, max ${record.frame_us_max} us over ${record.frames} frames`);
+  if (process.env.JUI_WEB_TIMING && !webgl) writeFileSync(process.env.JUI_WEB_TIMING, `${JSON.stringify(record)}\n`);
+}
+
 async function main() {
   const ops = writeOps();
   const server = await serve(stage);
@@ -122,6 +132,7 @@ async function main() {
     check(`all ${result.frames.length} frame digests equal the native runner's`, result.frames.length > 0 && wrong.length === 0, JSON.stringify(wrong.slice(0, 3)));
     check(`the last frame on ${backend} matches the CPU golden within ${imageLimit}`, result.image.largest <= imageLimit, JSON.stringify(result.image));
     console.log(`core (${backend}): ${result.frames.length} frames, ${result.rounds} glyph rounds, image ${JSON.stringify(result.image)}`);
+    timing(result.frames);
     const readback = (line) => line.includes('GL Driver Message (OpenGL, Performance') && line.includes('ReadPixels');
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !readback(line));
     check('no console warning or error (the driver\'s hint on the test\'s own pixel read aside)', lines.length === 0, lines.join(' | '));
