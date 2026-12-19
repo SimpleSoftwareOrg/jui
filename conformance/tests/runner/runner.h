@@ -20,7 +20,8 @@ enum {
     action_rpc = 4,
     action_scaling = 5,
     action_catalog = 6,
-    action_route = 7
+    action_route = 7,
+    action_dispatch = 8
 };
 
 enum {

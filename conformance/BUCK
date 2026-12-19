@@ -22,7 +22,7 @@ c_library(
     srcs = ["tests/runner/runner.c", "tests/runner/judge.c", "tests/runner/data.c", "tests/runner/cli.c", "tests/runner/renderer.c",
             "tests/runner/rpc.c", "tests/runner/scaling.c",
             "tests/runner/catalog.c", "tests/runner/checks.c", "tests/runner/evaluate.c", "tests/runner/values.c", "tests/runner/route.c",
-            "tests/runner/route_pump.c", "tests/runner/route_eval.c"],
+            "tests/runner/route_pump.c", "tests/runner/route_eval.c", "tests/runner/dispatch.c"],
     headers = ["tests/runner/runner.h", "tests/runner/internal.h", "tests/runner/route.h"],
     deps = [":model", "//core/eval:eval"],
     exported_deps = ["//protocol:protocol"],
