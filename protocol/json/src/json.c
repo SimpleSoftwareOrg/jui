@@ -16,6 +16,10 @@ void json_end_of_input(JsonTokenizer *tokenizer) {
     tokenizer->end_of_input = true;
 }
 
+bool json_idle(const JsonTokenizer *tokenizer) {
+    return tokenizer->mode == mode_between;
+}
+
 void json_emit(JsonEvent *event, uint32_t kind, const uint8_t *text, uint32_t length) {
     event->kind = kind;
     event->text = text;
