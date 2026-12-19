@@ -1,5 +1,5 @@
 {
-  "commit": "f954383de9fb0664118ee0e587ce97211495bdda",
+  "commit": "7273e4d6a35484264bcb9a8dffadb6f16e8bfa11",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -43,8 +43,8 @@
       "owned_ram_bytes": 144,
       "file_bytes": 4389,
       "stripped_bytes": 3617,
-      "gz_bytes": 1630,
-      "br_bytes": 1487,
+      "gz_bytes": 1634,
+      "br_bytes": 1489,
       "window_bytes": 4096,
       "window_used_bytes": 1168
     },
@@ -54,8 +54,8 @@
       "owned_ram_bytes": 172,
       "file_bytes": 6303,
       "stripped_bytes": 5090,
-      "gz_bytes": 2185,
-      "br_bytes": 1968,
+      "gz_bytes": 2186,
+      "br_bytes": 1979,
       "window_bytes": 4096,
       "window_used_bytes": 1200
     },
@@ -65,8 +65,8 @@
       "owned_ram_bytes": 139,
       "file_bytes": 7013,
       "stripped_bytes": 6045,
-      "gz_bytes": 2700,
-      "br_bytes": 2434,
+      "gz_bytes": 2699,
+      "br_bytes": 2430,
       "window_bytes": 4096,
       "window_used_bytes": 1168
     },
