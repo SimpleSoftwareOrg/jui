@@ -31,6 +31,7 @@ typedef struct {
     uint32_t rows;
     JuiSnapshotWindow windows[jui_window_cap];
     JuiDrag drag;
+    JuiPress press;
     uint64_t clock;
 } JuiSnapshotState;
 

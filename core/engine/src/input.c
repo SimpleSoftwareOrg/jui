@@ -91,10 +91,13 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
         return;
     }
     engine->focus.pressed_row = target->row;
+    SdkPoint origin = relative(&engine->frame, target, pointer->point);
+    engine->focus.press = (JuiPress){true, true, false, target->row, target->item, origin, engine->clock, engine->clock};
     arm_long_press(engine, target, pointer->point, pointer->time);
     bool used = parts_bubble(engine, target->node, sdk_event_press, relative(&engine->frame, target, pointer->point)) != 0;
     if (!collection_press(engine, target, kept) && !used) {
         engine->focus.pressed_row = jui_row_none;
+        engine->focus.press.live = false;
     }
     select_press(engine, target, pointer, anchor);
 }
@@ -114,6 +117,15 @@ static void press(JuiEngine *engine, const PointerInput *pointer) {
     press_target(engine, &engine->frame.targets[index], pointer);
 }
 
+static void let_go(JuiEngine *engine, bool clicked) {
+    JuiPress *press = &engine->focus.press;
+    if (press->held) {
+        press->clicked = clicked;
+        press->up_at = engine->clock;
+        press->held = false;
+    }
+}
+
 static void release(JuiEngine *engine, const PointerInput *pointer) {
     engine->focus.selecting = false;
     uint32_t index = target_of(&engine->frame, engine->focus.pressed_row, engine->focus.item);
@@ -121,17 +133,20 @@ static void release(JuiEngine *engine, const PointerInput *pointer) {
     if (index != jui_row_none) {
         const JuiTarget *target = &engine->frame.targets[index];
         bool inside = reaches(&engine->frame, target->node, target->rect, pointer->point);
+        let_go(engine, inside);
         uint32_t handled = parts_event(engine, target->node, sdk_event_release, inside ? 1 : 0);
         (void)handled;
         if (inside) {
             collection_release(engine, target, pointer->modifiers);
         }
     }
+    let_go(engine, false);
 }
 
 void parts_cancel_press(JuiEngine *engine) {
     uint32_t index = target_of(&engine->frame, engine->focus.pressed_row, engine->focus.item);
     engine->focus.pressed_row = jui_row_none;
+    let_go(engine, false);
     if (index != jui_row_none) {
         uint32_t handled = parts_event(engine, engine->frame.targets[index].node, sdk_event_release, 0);
         (void)handled;

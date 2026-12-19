@@ -1,5 +1,6 @@
 #include "internal.h"
 
+#include <stddef.h>
 #include <string.h>
 
 static void write_inputs(Sink *sink, const JuiEngine *engine) {
@@ -48,12 +49,13 @@ void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay) {
     (void)noted;
 }
 
-static bool complete(const JuiReplayEntry *entry, uint32_t run, JuiSnapshotState *state) {
-    if (entry->kind != jui_replay_state || entry->bytes.length < sizeof *state) {
+static bool complete(const JuiReplayEntry *entry, uint32_t run) {
+    uint32_t records = 0;
+    if (entry->kind != jui_replay_state || entry->bytes.length < sizeof(JuiSnapshotState)) {
         return false;
     }
-    memcpy(state, entry->bytes.bytes, sizeof *state);
-    return state->records == run && run > 0;
+    memcpy(&records, entry->bytes.bytes + offsetof(JuiSnapshotState, records), sizeof records);
+    return records == run && run > 0;
 }
 
 bool jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state) {
@@ -62,13 +64,12 @@ bool jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state) 
     uint32_t run_start = 0;
     bool found = false;
     JuiReplayEntry entry;
-    JuiSnapshotState candidate;
     uint32_t before = position;
     while (jui_replay_next(log, &position, &entry)) {
         run_start = entry.kind == jui_replay_snapshot && run == 0 ? before : run_start;
-        if (complete(&entry, run, &candidate)) {
+        if (complete(&entry, run)) {
             *offset = run_start;
-            *state = candidate;
+            memcpy(state, entry.bytes.bytes, sizeof *state);
             found = true;
         }
         run = entry.kind == jui_replay_snapshot ? run + 1 : 0;

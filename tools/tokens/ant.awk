@@ -296,6 +296,7 @@ function states() {
   T["stateOpacityDisabledContent"] = alpha(T["colorTextDisabled"]); T["stateOpacityDisabledContainer"] = alpha(T["colorBgContainerDisabled"])
   T["controlHitSize"] = T["controlHeight"] < 24 ? 24 : T["controlHeight"]
   T["scrollbarSize"] = 6; T["scrollbarHoverSize"] = 10
+  T["pressEffect"] = 1; T["pressOpacity"] = 51
 }
 
 function contrastratio(first, second,    bright, dim) {

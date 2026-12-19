@@ -225,6 +225,7 @@ function states() {
   T["stateOpacityDisabledContent"] = 0.38; T["stateOpacityDisabledContainer"] = 0.12
   T["controlHitSize"] = T["controlHeight"] < 24 ? 24 : T["controlHeight"]
   T["scrollbarSize"] = 6; T["scrollbarHoverSize"] = 12
+  T["pressEffect"] = 2; T["pressOpacity"] = 26
 }
 
 function typeroles(    names, count, position, name) {
