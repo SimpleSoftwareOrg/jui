@@ -374,6 +374,7 @@ function solidtext(fill,    white, black) {
 }
 
 function accessible(    ratio, primary, onsolid, away, back) {
+  if (ported != "") return
   ratio = HIGH ? 7 : 4.5
   primary = onpage(T["colorPrimary"], ratio); onsolid = solidtext(primary)
   away = luminance(onsolid) > 0.5 ? mk(0, 0, 0, 1) : mk(255, 255, 255, 1)

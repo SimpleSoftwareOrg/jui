@@ -3,6 +3,7 @@
 # (kind, name, values; see common.awk). AXES are the further axes of the matrix: text scale in percent, contrast (normal or high) and motion (full or
 # reduced), as "scale=100,contrast=normal,motion=full" (the default). Mode, density and the axes must be values the matrix declares. Reads the DTCG
 # 2025.10 files the matrix names for the theme, its mode and its density, and runs the theme's algorithm named in them.
+# PORTED=1 skips the WCAG adjustments that follow the port (ant.awk accessible(), docs/theme.md), so the output can be compared with Ant's own.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 matrix="$1" theme="$2" mode="$3" density="$4" axes="${5:-scale=100,contrast=normal,motion=full}"
@@ -30,4 +31,4 @@ if [ -z "$algorithm" ] || [ ! -f "$script" ]; then echo "resolve: no algorithm f
 flat="$(jq -rs -f "$here/flatten.jq" "${paths[@]}")" || refuse "the token files do not resolve"
 printf '%s\n' "$flat" \
   | ${AWK:-awk} -f "$here/hct.awk" -f "$here/common.awk" -f "$script" -v algorithm="$algorithm" -v density="$density" -v axes="$axes" \
-      -v slots="$(dirname "$matrix")/slots.txt" -v dump="${DUMP:-}"
+      -v slots="$(dirname "$matrix")/slots.txt" -v dump="${DUMP:-}" -v ported="${PORTED:-}"
