@@ -9,6 +9,7 @@ c_library(
         "src/layout.c",
         "src/money.c",
         "src/package.c",
+        "src/range.c",
         "src/sdk_next.c",
         "src/select.c",
     ],
