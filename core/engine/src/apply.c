@@ -216,7 +216,6 @@ void jui_engine_init(JuiEngine *engine) {
     engine->wall = 0;
     overlays_reset(engine);
     engine->input_cause = 0;
-    engine->input_unsettled = false;
     engine->protocol_sequence = 0;
     memset(&engine->viewport_record, 0, sizeof engine->viewport_record);
     memset(&engine->preferences_record, 0, sizeof engine->preferences_record);

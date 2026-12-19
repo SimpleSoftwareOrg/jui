@@ -134,4 +134,5 @@ void window_reset(JuiEngine *engine) {
     memset(&engine->drag, 0, sizeof engine->drag);
     engine->drag.row = jui_row_none;
     engine->clock = 0;
+    engine->input_unsettled = false;
 }
