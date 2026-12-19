@@ -349,9 +349,11 @@ static void resolve_nested(Template *template, const TemplateFrame *frame) {
     call->index = catalog_function(catalog, &name);
     bool open = (catalog->flags & catalog_open_functions) != 0;
     if (call->index == RECORDS_NONE && !open && protocol->strict) {
+        call_refuse(protocol);
         fail_with(template, records_code_validation_failed, "Unrecognized function");
-    } else if (call->index != RECORDS_NONE && (catalog->functions[call->index].flags & catalog_function_renderer) == 0) {
-        fail_with(template, records_code_validation_failed, "agentOnly function called by the renderer");
+    } else if (call->index != RECORDS_NONE && (catalog->functions[call->index].flags & function_caller(protocol)) == 0) {
+        call_refuse(protocol);
+        fail_with(template, records_code_validation_failed, function_boundary(protocol));
     }
 }
 

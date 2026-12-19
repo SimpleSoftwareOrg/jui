@@ -48,12 +48,21 @@ static bool code_in_category(const char *category, VText code) {
     return false;
 }
 
-static void describe(VText code, VText path, VText surface) {
-    runner_say_text(code);
+typedef struct {
+    VText code;
+    VText path;
+    VText surface;
+    VText call;
+} ActualError;
+
+static void describe(const ActualError *actual) {
+    runner_say_text(actual->code);
     runner_say(" at '");
-    runner_say_text(path);
+    runner_say_text(actual->path);
     runner_say("' on '");
-    runner_say_text(surface);
+    runner_say_text(actual->surface);
+    runner_say("' for call '");
+    runner_say_text(actual->call);
     runner_say("'");
 }
 
@@ -61,32 +70,37 @@ static bool differs(const char *expected, VText actual) {
     return expected != NULL && !vtree_same_text(vtree_cstring(expected), actual);
 }
 
-static uint32_t judge_error(const ConformanceError *expected, VText code, VText path, VText surface) {
+static uint32_t judge_error(const ConformanceError *expected, const ActualError *actual) {
     const char *problem = NULL;
-    if (!code_in_category(expected->category, code)) {
+    if (!code_in_category(expected->category, actual->code)) {
         problem = "error category mismatch: got ";
-    } else if (differs(expected->code, code)) {
+    } else if (differs(expected->code, actual->code)) {
         problem = "error code mismatch: got ";
-    } else if (differs(expected->surface_id, surface)) {
+    } else if (differs(expected->surface_id, actual->surface)) {
         problem = "error surfaceId mismatch: got ";
-    } else if (differs(expected->path, path)) {
+    } else if (differs(expected->path, actual->path)) {
         problem = "error path mismatch: got ";
+    } else if (differs(expected->function_call_id, actual->call)) {
+        problem = "error functionCallId mismatch: got ";
     }
     if (problem == NULL) {
         return outcome_pass;
     }
     runner_say(problem);
-    describe(code, path, surface);
+    describe(actual);
     return outcome_fail;
 }
 
 uint32_t runner_match_error(const ConformanceError *expected) {
     RunnerError *error = &runner.error;
-    return judge_error(expected, node_text(error->code), node_text(error->path), node_text(error->surface));
+    ActualError actual = {node_text(error->code), node_text(error->path), node_text(error->surface), node_text(error->call)};
+    return judge_error(expected, &actual);
 }
 
 uint32_t runner_match_data_error(const ConformanceError *expected, const char *pointer) {
-    return judge_error(expected, vtree_cstring("DATA_ERROR"), vtree_cstring(pointer), vtree_cstring("data-model"));
+    VText none = {NULL, 0};
+    ActualError actual = {vtree_cstring("DATA_ERROR"), vtree_cstring(pointer), vtree_cstring("data-model"), none};
+    return judge_error(expected, &actual);
 }
 
 bool runner_values_match(uint32_t actual, const char *expected) {
@@ -138,6 +152,9 @@ static uint32_t match_flags(uint32_t surface, const ConformanceSurface *expected
     bool sends = runner.model.send_data_model[surface];
     if (expected->send_data_model >= 0 && sends != (expected->send_data_model != 0)) {
         return runner_fail("sendDataModel mismatch on surface ", expected->ident);
+    }
+    if (expected->metadata != NULL && !runner_values_match(runner.model.metadata[surface], expected->metadata)) {
+        return runner_fail("metadata mismatch on surface ", expected->ident);
     }
     return outcome_pass;
 }

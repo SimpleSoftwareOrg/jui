@@ -119,6 +119,8 @@ static uint32_t commit_kind(Protocol *protocol) {
         return require_active(protocol) == 0 ? commit_data(protocol) : records_code_integrity_error;
     case message_delete_surface:
         return commit_delete(protocol);
+    case message_call_renderer_function:
+        return commit_call(protocol);
     case message_none:
         return fail_path(protocol, records_code_validation_failed, "Message has no message kind", (const uint8_t *)"");
     default:

@@ -41,19 +41,30 @@ bool walk_program(const uint8_t *program, uint32_t length, bool constant_only, W
     return program_inside(program, length, counts);
 }
 
+static RecordsSpan program_span(const RecordsHeader *header) {
+    const void *view = header;
+    RecordsSpan none = {0, 0};
+    const RecordsProperty *property = view;
+    switch (header->kind) {
+    case records_kind_property:
+        return property->value == (uint32_t)records_value_program ? property->text : none;
+    case records_kind_action:
+        return ((const RecordsAction *)view)->payload;
+    case records_kind_function_call:
+        return ((const RecordsFunctionCall *)view)->program;
+    case records_kind_function_result:
+        return ((const RecordsFunctionResult *)view)->value;
+    case records_kind_surface_metadata:
+        return ((const RecordsSurfaceMetadata *)view)->metadata;
+    default:
+        return none;
+    }
+}
+
 static bool programs_inside(const RecordsHeader *header, WalkCounts *counts) {
-    RecordsSpan span = {0, 0};
-    bool constant_only = header->kind == records_kind_action;
-    if (header->kind == records_kind_property) {
-        const void *view = header;
-        const RecordsProperty *property = view;
-        span = property->value == (uint32_t)records_value_program ? property->text : span;
-    }
-    if (constant_only) {
-        const void *view = header;
-        const RecordsAction *action = view;
-        span = action->payload;
-    }
+    RecordsSpan span = program_span(header);
+    bool constant_only = header->kind == records_kind_action || header->kind == records_kind_function_result ||
+                         header->kind == records_kind_surface_metadata;
     return walk_program(records_span_bytes(header, span), span.length, constant_only, counts);
 }
 

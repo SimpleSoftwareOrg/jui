@@ -275,3 +275,21 @@ field	a11y_action	u32	node
 field	a11y_action	u32	action
 field	a11y_action	u32	argument
 field	a11y_action	u32	reserved
+
+kind	function_call	20	protocol
+field	function_call	option:surface	surface
+field	function_call	u32	reserved
+field	function_call	span	call_id
+field	function_call	span	program
+
+kind	function_result	21	render
+field	function_result	u32	code
+field	function_result	u32	reserved
+field	function_result	span	call_id
+field	function_result	span	value
+field	function_result	span	message
+
+kind	surface_metadata	22	protocol
+field	surface_metadata	index:surface	surface
+field	surface_metadata	u32	reserved
+field	surface_metadata	span	metadata

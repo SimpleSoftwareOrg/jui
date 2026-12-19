@@ -12,7 +12,7 @@ static Capture other;
 static const char basic_strings[] = "Text\000Button\000Column\000text";
 static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions, NULL, 0};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions, NULL, 0, NULL};
 static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static const char create_input[] =
@@ -433,7 +433,7 @@ static const char composed_strings[] = "Column\000Header\000Text";
 static const uint16_t composed_names[] = {0, 7};
 static const CatalogType composed_types[] = {{0, 0, 0, 0, 0, 0, 1, 1, 0, 0}, {7, 0, 0, 0, 0, 1, 0, 0, 0, 0}, {14, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const ProtocolCatalog composed = {"composed", "1.0", composed_strings, composed_names, composed_types, NULL, NULL, 3, 0, catalog_open_functions,
-                                         NULL, 0};
+                                         NULL, 0, NULL};
 static const ProtocolCatalog *const composed_list[] = {&composed};
 
 static void composition_is_checked(ctest_t *test) {
@@ -466,7 +466,7 @@ static void message_rules(ctest_t *test) {
     harness_reset(&capture);
     harness_run(&protocol, input, 0, &capture);
     CHECK(test, capture_has(&capture, "\"CATALOG_NOT_FOUND\",\"surfaceId\":\"u\",\"path\":\"/catalogId\""));
-    CHECK(test, capture_has(&capture, "\"surfaceId\":\"m\",\"path\":\"/metadata/owner\",\"message\":\"metadata only holds extensions\""));
+    CHECK(test, capture_has(&capture, "\"surfaceId\":\"m\",\"path\":\"/metadata\",\"message\":\"metadata only holds an extensions object\""));
     CHECK(test, capture_has(&capture, "\"surfaceId\":\"p\",\"path\":\"/components/0/text"));
     CHECK(test, capture_has(&capture, "\"message\":\"Invalid path syntax\""));
     CHECK_EQ_U64(test, protocol.errors, 3);

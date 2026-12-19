@@ -67,4 +67,4 @@ static const char protocol_catalog_chart_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_chart = {"io.github.simplesoftwareorg.jui.chart.v1", "1.0", protocol_catalog_chart_strings,
     protocol_catalog_chart_names, protocol_catalog_chart_types, protocol_catalog_chart_properties, NULL, 7, 0, 2, protocol_catalog_chart_locations,
-    0x3171e0e934ded3d2u};
+    0x3171e0e934ded3d2u, NULL};

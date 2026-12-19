@@ -125,9 +125,15 @@ static uint32_t report(Protocol *protocol, uint32_t code, const char *text) {
     ProtocolMessage *message = &protocol->message;
     ProtocolText surface = name_text(&message->surface_id);
     ProtocolText path = {message->result.path, message->result.path_length};
+    if (message->deferred) {
+        return code;
+    }
     message->result.code = code;
     message->result.message = text;
     message_rollback(protocol);
+    if (message->kind == message_call_renderer_function) {
+        return call_defer(protocol);
+    }
     ProtocolError error = {code, message->surface_id.present ? &surface : NULL, path, {(const uint8_t *)text, text_size(text)}};
     bool written = json_error_text(protocol, &error);
     protocol->errors += written ? 1 : 0;

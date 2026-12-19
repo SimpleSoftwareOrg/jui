@@ -12,11 +12,21 @@ typedef struct {
 } CallScope;
 
 static uint32_t fail_call(Protocol *protocol, uint32_t code, const char *message) {
+    call_refuse(protocol);
     return protocol_fail_value(protocol, code, message, NULL);
 }
 
 static uint32_t fail_argument(Protocol *protocol, const char *message, const ProtocolText *argument) {
+    call_refuse(protocol);
     return protocol_fail_value(protocol, records_code_validation_failed, message, argument);
+}
+
+uint32_t function_caller(const Protocol *protocol) {
+    return call_requested(protocol) ? catalog_function_agent : catalog_function_renderer;
+}
+
+const char *function_boundary(const Protocol *protocol) {
+    return call_requested(protocol) ? "rendererOnly function called by the agent" : "agentOnly function called by the renderer";
 }
 
 static uint32_t check_member(Protocol *protocol, CallScope *scope, const OpMember *member) {
@@ -70,11 +80,12 @@ static uint32_t resolve_in(Protocol *protocol, const ProtocolText *name, uint32_
     }
     call->index = catalog_function(scope.catalog, name);
     if (call->index == RECORDS_NONE) {
-        return protocol->strict ? fail_call(protocol, records_code_validation_failed, "Unrecognized function") : 0;
+        bool required = protocol->strict || call_at_root(protocol);
+        return required ? fail_call(protocol, records_code_validation_failed, "Unrecognized function") : 0;
     }
     scope.entry = &scope.catalog->functions[call->index];
-    if ((scope.entry->flags & catalog_function_renderer) == 0) {
-        return fail_call(protocol, records_code_validation_failed, "agentOnly function called by the renderer");
+    if ((scope.entry->flags & function_caller(protocol)) == 0) {
+        return fail_call(protocol, records_code_validation_failed, function_boundary(protocol));
     }
     return check_arguments(protocol, &scope, count);
 }

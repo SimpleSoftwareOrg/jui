@@ -12,23 +12,29 @@ static uint32_t receive_status(bool written, bool valid) {
     return written ? receive_ok : receive_blocked;
 }
 
+static bool answer(Protocol *protocol, const uint8_t *record, uint32_t kind, bool *valid) {
+    switch (kind) {
+    case records_kind_action:
+        return action_json(protocol, record, valid);
+    case records_kind_error:
+        return error_json(protocol, record, valid);
+    case records_kind_function_result:
+        return result_json(protocol, record, valid);
+    default:
+        *valid = false;
+        return false;
+    }
+}
+
 static uint32_t receive_one(Protocol *protocol, const uint8_t *record, uint32_t kind) {
     if (kind == records_kind_hello) {
         RecordsHello hello;
         memcpy(&hello, record, sizeof hello);
         return records_hello_matches(&hello) ? receive_ok : receive_bad;
     }
-    if (kind == records_kind_action) {
-        bool valid = true;
-        bool written = action_json(protocol, record, &valid);
-        return receive_status(written, valid);
-    }
-    if (kind == records_kind_error) {
-        bool valid = true;
-        bool written = error_json(protocol, record, &valid);
-        return receive_status(written, valid);
-    }
-    return receive_bad;
+    bool valid = true;
+    bool written = answer(protocol, record, kind, &valid);
+    return receive_status(written, valid);
 }
 
 static uint32_t receive_kind(const uint8_t *record) {

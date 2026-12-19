@@ -15,7 +15,8 @@ enum {
 enum {
     action_messages = 0,
     action_data = 1,
-    action_capabilities = 2
+    action_capabilities = 2,
+    action_renderer_data_model = 3
 };
 
 enum {
@@ -47,6 +48,7 @@ typedef struct {
     const char *code;
     const char *surface_id;
     const char *path;
+    const char *function_call_id;
 } ConformanceError;
 
 typedef struct {
@@ -61,6 +63,7 @@ typedef struct {
     const ConformanceComponent *components;
     int32_t component_count;
     const char *data_model;
+    const char *metadata;
 } ConformanceSurface;
 
 typedef struct {
@@ -69,6 +72,7 @@ typedef struct {
     const ConformanceError *error;
     const ConformanceSurface *surfaces;
     uint32_t surface_count;
+    int32_t allowed;
 } ConformanceStep;
 
 typedef struct {
@@ -101,7 +105,8 @@ typedef struct {
     const char *initial;
     const char *const *watch;
     uint32_t watch_count;
-    const char *capabilities;
+    const char *expected;
+    const char *version;
 } ConformanceCase;
 
 typedef struct {

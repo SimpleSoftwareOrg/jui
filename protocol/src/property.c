@@ -224,7 +224,7 @@ uint32_t children_convert(Protocol *protocol, bool *converted) {
     return 0;
 }
 
-static uint32_t property_program(Protocol *protocol, RecordsProperty *record) {
+uint32_t program_store(Protocol *protocol, RecordsSpan *span) {
     uint32_t offset = outbox_align(&protocol->outbox);
     uint32_t room = 0;
     uint8_t *cursor = outbox_cursor(&protocol->outbox, &room);
@@ -236,8 +236,13 @@ static uint32_t property_program(Protocol *protocol, RecordsProperty *record) {
         return outbox_full(protocol);
     }
     outbox_advance(&protocol->outbox, length);
-    record->text = outbox_span(&protocol->outbox, offset);
-    return property_done(protocol);
+    *span = outbox_span(&protocol->outbox, offset);
+    return 0;
+}
+
+static uint32_t property_program(Protocol *protocol, RecordsProperty *record) {
+    uint32_t code = program_store(protocol, &record->text);
+    return code != 0 ? code : property_done(protocol);
 }
 
 static bool event_wrapped(const Protocol *protocol) {

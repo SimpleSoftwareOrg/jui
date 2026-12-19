@@ -45,7 +45,7 @@ export function loadBasic(root) {
     .map((row) => ({ pattern: textAt(blob, Number(row[0])), kind: kindOf(row[1]), key: Number(row[2]) }));
   const tail = source.slice(source.indexOf('const ProtocolCatalog protocol_catalog_basic ='));
   const id = /\{"([^"]+)"/.exec(tail)[1];
-  const hash = BigInt(/(0x[0-9a-f]+)u\}/.exec(tail)[1]);
+  const hash = BigInt(/(0x[0-9a-f]+)u[,}]/.exec(tail)[1]);
   const types = new Map(rows(arrayBody(source, 'protocol_catalog_basic_types')).map((row, kind) => {
     const [name, , first, count, , , , , place, many] = row.map(Number);
     return [textAt(blob, name), { kind, members: properties.slice(first, first + count), locations: locations.slice(place, place + many) }];
