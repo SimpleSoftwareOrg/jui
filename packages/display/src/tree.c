@@ -113,8 +113,20 @@ static uint32_t toggle(SdkNode node, uint32_t open) {
     return 1;
 }
 
+void display_select(SdkNode item) {
+    SdkNode tree = sdk_parent(item);
+    while (tree != sdk_node_none && sdk_kind(tree) == display_tree_item) {
+        tree = sdk_parent(tree);
+    }
+    if (tree != sdk_node_none && sdk_kind(tree) == display_tree && sdk_text_length(item, display_tree_item_key) > 0) {
+        sdk_write_to(item, tree, display_tree_selection, display_tree_item_key);
+        sdk_action(tree, display_tree_action);
+    }
+}
+
 static bool activates(uint32_t kind, uint32_t argument) {
-    return kind == sdk_event_press || (kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space));
+    bool released = kind == sdk_event_release && argument != 0;
+    return released || (kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space));
 }
 
 uint32_t display_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -125,7 +137,7 @@ uint32_t display_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return toggle(node, open_now(node) ? 0 : 1);
     }
     if (!activates(kind, argument)) {
-        return 0;
+        return kind == sdk_event_press ? 1 : 0;
     }
     display_select(node);
     return 1;

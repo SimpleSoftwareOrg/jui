@@ -42,6 +42,7 @@ void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t tail = padding + sdk_width(shortcut);
     sdk_text_draw(node, overlay_menu_item_shortcut, sdk_point(right > tail ? right - tail : sdk_left(point), top), sdk_style_caption);
     sdk_focus(node, point, size);
+    sdk_shortcut(node, overlay_menu_item_shortcut);
     sdk_a11y(node, sdk_role_menuitem, overlay_menu_item_label);
 }
 
@@ -54,7 +55,47 @@ static void close_menu(SdkNode node) {
     }
 }
 
+static uint32_t item_index(SdkNode menu, SdkNode node) {
+    uint32_t index = 1;
+    while (index < sdk_child_count(menu) && sdk_child(menu, index) != node) {
+        index++;
+    }
+    return index;
+}
+
+static SdkNode item_after(SdkNode menu, uint32_t from, bool back) {
+    uint32_t count = sdk_child_count(menu);
+    uint32_t span = count - 1;
+    for (uint32_t step = 1; step <= span; step++) {
+        uint32_t offset = back ? span - step % span : step;
+        SdkNode child = sdk_child(menu, 1 + (from - 1 + offset) % span);
+        if (sdk_kind(child) == overlay_menu_item) {
+            return child;
+        }
+    }
+    return sdk_node_none;
+}
+
+static uint32_t stepped(SdkNode node, uint32_t key) {
+    SdkNode menu = sdk_parent(node);
+    bool edge = key == sdk_key_home || key == sdk_key_end;
+    uint32_t from = edge ? (key == sdk_key_home ? sdk_child_count(menu) - 1 : 1) : item_index(menu, node);
+    SdkNode next = item_after(menu, from, key == sdk_key_up || key == sdk_key_end);
+    if (next != sdk_node_none) {
+        sdk_focus_move(next);
+    }
+    return 1;
+}
+
+static bool steps(uint32_t kind, uint32_t key) {
+    bool vertical = key == sdk_key_up || key == sdk_key_down || key == sdk_key_home || key == sdk_key_end;
+    return kind == sdk_event_key && vertical;
+}
+
 uint32_t overlay_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (steps(kind, argument) && sdk_child_count(sdk_parent(node)) > 1) {
+        return stepped(node, argument);
+    }
     bool activate = overlay_activates(node, kind, argument);
     if (activate) {
         sdk_action(node, overlay_menu_item_action);

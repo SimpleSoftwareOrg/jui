@@ -36,7 +36,7 @@ Stubbed in `packages/form/src/sdk_next.c` (each named after what the SDK additio
 |---|---|---|
 | `form_read_text(node, slot, out, capacity)` | copy a text slot's bytes into the package (or compare them: `sdk_text_equal`) | dates, currency codes, search |
 | `form_write_text(node, slot, bytes, length)` | write text into a slot's binding | Calendar and range values |
-| `form_draw_bytes(node, bytes, length, point)` | draw package-made text (the scratch text of the table catalog) | money, day numbers, ranges |
+| `form_draw_bytes(node, bytes, length, point)` | draw package-made text (the scratch text of the table catalog) | money, ranges |
 | `form_choose(option)`, `form_chosen(option)` | `sdk_parent(node)` and list writes: add, remove and test a value in the parent's bound list | Select choices |
 | `form_today()` | today's date from the frame clock (the core sees only the wall clock of the frame record) | the Calendar's default month |
 
@@ -60,4 +60,4 @@ stubs (choosing, suggestions, the calendar month and keys, typing money); moving
 - Calendar moves its day with the arrow keys, Home and End, and sends its action with Enter.
 - MoneyInput takes digits and Backspace.
 
-The Calendar still draws no day numbers and writes no value; those wait for the stubs above.
+The Calendar draws its day numbers and month through `sdk_value_draw`; it writes no value yet (`form_write_text`, above).
