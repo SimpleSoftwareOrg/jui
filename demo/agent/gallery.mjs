@@ -145,20 +145,20 @@ function imageSection() {
   const image = (id, url, description, extra) => ({ id, component: 'Image', url, description, ...extra });
   return section('images', 'Image', ['image_faces', 'image_feature', 'image_header', 'image_note'], [
     { id: 'image_faces', component: 'Row', align: 'start', children: ['image_icon', 'image_avatar', 'image_small', 'image_data', 'image_broken'] },
-    image('image_icon', 'pattern:icon', 'Logo', { variant: 'icon' }),
-    image('image_avatar', 'pattern:avatar', 'Avatar', { variant: 'avatar' }),
-    image('image_small', 'pattern:small', 'Thumbnail', { variant: 'smallFeature' }),
+    image('image_icon', picture, 'Logo', { variant: 'icon' }),
+    image('image_avatar', picture, 'Avatar', { variant: 'avatar' }),
+    image('image_small', picture, 'Thumbnail', { variant: 'smallFeature' }),
     image('image_data', picture, 'Checker from a data URL', { variant: 'smallFeature', fit: 'fill' }),
-    image('image_broken', 'broken:logo', 'Missing logo', { variant: 'icon' }),
-    image('image_feature', 'pattern:feature', 'Feature, cover', { variant: 'mediumFeature', fit: 'cover' }),
-    image('image_header', 'pattern:header', 'Header', { variant: 'header' }),
-    text('image_note', 'pattern: and broken: URLs load in the scenario runner only; the data: URL loads in a browser', 'caption'),
+    image('image_broken', 'https://example.org/missing-logo.png', 'Missing logo', { variant: 'icon' }),
+    image('image_feature', picture, 'Feature, cover', { variant: 'mediumFeature', fit: 'cover' }),
+    image('image_header', picture, 'Header', { variant: 'header' }),
+    text('image_note', 'Pictures from a data: URL (a browser draws them, the scenario runner keeps placeholders); the missing logo never loads', 'caption'),
   ]);
 }
 
 function mediaSection() {
   return section('media', 'Video and AudioPlayer', ['media_video', 'media_audio'], [
-    { id: 'media_video', component: 'Video', url: 'https://example.com/intro.mp4', posterUrl: 'pattern:poster' },
+    { id: 'media_video', component: 'Video', url: 'https://example.com/intro.mp4', posterUrl: picture },
     { id: 'media_audio', component: 'AudioPlayer', url: 'https://example.com/jingle.ogg', description: 'Jingle' },
   ]);
 }
