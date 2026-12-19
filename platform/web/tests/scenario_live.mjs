@@ -13,8 +13,9 @@
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included).
-// Time runs for real: a check after a press still held 450 ms or more is only noted when its digest differs, since the core's 500 ms
-// long press may have ended the press first (a slow runner), which the native runner's frame times never reach.
+// Time runs for real: a check during a held press whose digest still differs once the press has been held 450 ms is only noted, since
+// the core's 500 ms long press ends the press when the first frame after it comes late (SwiftShader on a slow runner), which the native
+// runner's frame times never reach.
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
@@ -249,13 +250,13 @@ class Live {
     const index = this.checks++;
     const wanted = this.native.digests[index];
     const deadline = Date.now() + digestWait;
-    const late = this.heldAt && Date.now() - this.heldAt >= longPressMilliseconds;
     let digest = await this.page('digest()');
     while (digest !== wanted && Date.now() < deadline) {
       await sleep(25);
       digest = await this.page('digest()');
     }
-    if (digest !== wanted && late) console.log(`  note: line ${line} not compared, the press was held past the 500 ms long press before the check`);
+    const late = this.heldAt && Date.now() - this.heldAt >= longPressMilliseconds;
+    if (digest !== wanted && late) console.log(`  note: line ${line} not compared, a press held through the check may have become a long press (${digest})`);
     else if (digest !== wanted) this.failures.push(`line ${line}: digest ${digest}, native ${wanted}`);
     await this.keyboardFollows(line);
     const mirror = await this.page('a11y()');
