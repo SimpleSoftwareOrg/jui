@@ -89,18 +89,21 @@ The package builds for the web and natively, registers with the core and runs in
   number and text filters, sort and filter clause parsing, sort edits (replace, add, remove, overflow), fixed-point parsing and the
   sort keys.
 
-Still missing, each waiting for an SDK or host addition (core and platform lanes). Stubs in `packages/table/src/sdk_next.c`:
+With core #310 (`packages/table/src/select.c`):
+- the grid reports the rows in view with `sdk_visible_range`, so a windowed `rows` array gets `jui.visibleRange`;
+- Shift on a header (`sdk_modifiers`) adds a sort clause;
+- row selection reads and writes `selection` through the row's `rowKey` field (`sdk_row_key` and `sdk_row_field` as the source of
+  `sdk_list_has`, `sdk_list_flip` and `sdk_list_pick`): the check column, Space, Ctrl+A, a press in `single` mode.
+
+Still missing, each waiting for an SDK or host addition (core and platform lanes):
 
 | Gap | Needs | For |
 |---|---|---|
-| `table_report_view(grid, first, count)` | `sdk_visible_range` (core #310): `jui.visibleRange` for a grid over more than 256 windowed rows | #49 |
-| `table_shift_held()` | `sdk_modifiers` (core #310): Shift adds a sort clause | #50 |
-| `table_selected(grid, row)`, `table_select(grid, row, toggles)` | `sdk_list_has`, `sdk_list_flip`, `sdk_list_pick` (core #310) over the `rowKey` of a row: the check column, Space, Ctrl+A | #51 |
 | column resize | pointer moves while a press is held (a drag) reaching a package, and keys with modifiers on a header (Alt+Left/Right) | #51 |
 | Shift+Space range selection, Shift-click | a selection anchor over package-drawn rows, or `sdk_select` for rows of an array keyed by a field | #51 |
 | inline editing | an editor over a cell: `sdk_text_editor` on a rectangle of the grid with a row-field target, and a write of a row field | #52 |
 | CSV export | a host request to save bytes (web download, Android share sheet, Linux save dialog) and a way for a package function to hand the core bytes longer than the 256-byte scratch | #53 |
-| rows as list items | an a11y entry per drawn row (role `listitem`, selected state) for a package that draws its own rows | a11y |
+| rows and cells for assistive tech | grid, row and cell roles, row and column index, the cursor row as the active descendant, for a package that draws its own rows (#368) | a11y |
 
 Also needed: horizontal scrolling of the unpinned columns, and frame timing in the scenario runner for #55 (the scenario
 `scenarios/packages/table_window.jsonl` is the benchmark's input: 100,000 rows, End, PageUp, Home, the wheel).

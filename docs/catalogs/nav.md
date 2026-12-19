@@ -58,7 +58,8 @@ The package builds for the web and natively, registers with the core, and runs i
   "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}` pops the stack with no round trip (`scenarios/packages/nav_host.jsonl`);
 - system back: the platform's back button arrives as Escape; an Escape that bubbles out of the shown page reaches the `NavHost`, which
   does what `back` does and keeps the key only when the stack had a route (`scenarios/packages/nav_deeplink.jsonl`, which also opens
-  a deep link: the first data model's `/nav/route` and `/nav/stack`);
+  a deep link: the first data model's `/nav/route` and `/nav/stack`). With nothing focused and no overlay open the NavHost takes the
+  Escape too: it names itself with `sdk_escape_target` in `paint` (core #310; `scenarios/packages/nav_back_unfocused.jsonl`);
 - `Breadcrumb` (navigation role) and `Steps` are complete; Breadcrumb levels are the children's own Buttons, so they take keys.
 
 SDK additions this catalog needs (core lane, `core/sdk`):
@@ -66,7 +67,7 @@ SDK additions this catalog needs (core lane, `core/sdk`):
 | Addition | For |
 |---|---|
 | events outside a component (a press beside an open modal Drawer, Escape) | Drawer dismissal |
-| Escape with nothing focused reaching the NavHost, and browser history as `back` (platform lane) | system back (#40) everywhere, not only from inside a page |
+| browser history as `back` (platform lane) | system back (#40) on the web |
 | the accessibility state of a child set by its parent | the current Breadcrumb level and step |
 
 ## Keyboard reach (#44)

@@ -133,7 +133,7 @@ SdkSize basic_choice_measure(SdkNode node, SdkSize max) {
 }
 
 static bool chosen(SdkNode node, uint32_t index) {
-    return sdk_list_contains(node, jui_basic_choice_value, sdk_option(jui_basic_choice_options, index, sdk_option_value)) != 0;
+    return sdk_list_has(node, node, jui_basic_choice_value, sdk_option(jui_basic_choice_options, index, sdk_option_value)) != 0;
 }
 
 static uint32_t cursor_states(SdkNode node, uint32_t index) {
@@ -213,7 +213,12 @@ static uint32_t toggle(SdkNode node, uint32_t index) {
         return 1;
     }
     set_cursor(node, index + 1);
-    sdk_list_toggle(node, jui_basic_choice_value, sdk_option(jui_basic_choice_options, index, sdk_option_value), many ? 0 : 1);
+    uint32_t option = sdk_option(jui_basic_choice_options, index, sdk_option_value);
+    if (many) {
+        sdk_list_flip(node, node, jui_basic_choice_value, option);
+    } else {
+        sdk_list_pick(node, node, jui_basic_choice_value, option);
+    }
     return 1;
 }
 
