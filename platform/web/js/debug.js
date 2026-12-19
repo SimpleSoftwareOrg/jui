@@ -5,6 +5,10 @@ const bytesPerPixel = 4;
 
 async function readTexture(state) {
   const { width, height } = state.gpu.context.canvas;
+  if (state.gpu.gl) {
+    state.driver.encode(state.gpu);
+    return { packed: state.driver.readPixels(state.gpu), width, height };
+  }
   const rowBytes = Math.ceil(width * bytesPerPixel / rowAlignment) * rowAlignment;
   const buffer = state.gpu.device.createBuffer({ size: rowBytes * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   encode(state.gpu, (encoder, texture) => encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: rowBytes }, [width, height]));

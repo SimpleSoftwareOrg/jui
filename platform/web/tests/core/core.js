@@ -1,11 +1,13 @@
 // Runs the real core (//catalogs/core:wasm, linked into its window of the shared memory) on WebGPU in this page: hands in the Ant fonts, replays a native scenario run's log (records
 // in, a frame where the native runner drew one) and returns each frame digest next to the native one, then the last frame's pixels
 // next to the native CPU raster golden. platform/web/tests/core/core_test.mjs writes the log as ops and judges the result.
-import { configure, createPipeline, encode, requestDevice } from '../js/gpu.js';
+// With ?gl the page draws through the WebGL2 fallback backend (js/gl.js, #73) instead.
+import * as webgpu from '../js/gpu.js';
 import { createWindows } from '../js/packages.js';
 import { handFonts, runCommands } from '../js/render_host.js';
 
 const params = new URLSearchParams(location.search);
+const driver = params.has('gl') ? await import('../js/gl.js') : webgpu;
 const acceptFailed = 0x80000000;
 const frameAgain = 2;
 const framePart = 4;
@@ -67,22 +69,26 @@ function digestOf(state) {
 
 async function openCore(device) {
   const canvas = document.getElementById('screen');
-  const gpu = configure(canvas, device, { readback: true });
-  createPipeline(gpu, await (await fetch('../quad.wgsl')).text());
+  const gpu = driver.configure(canvas, device, { readback: true });
+  driver.createPipeline(gpu, await (await fetch(`../${driver.shader || 'quad.wgsl'}`)).text());
   const module = await WebAssembly.compileStreaming(fetch('../jui.wasm'));
   const windows = createWindows((await (await fetch('../catalogs/manifest.json')).json()).layout);
   const instance = await WebAssembly.instantiate(module, windows.imports);
   const messages = [];
-  const state = { exports: instance.exports, memory: windows.memory, gpu, post: (message) => messages.push(message) };
+  const state = { exports: instance.exports, memory: windows.memory, gpu, driver, post: (message) => messages.push(message) };
   state.exports.jui_web_start();
   runCommands(state);
   return { state, messages };
 }
 
 async function readCanvas(gpu, width, height) {
+  if (gpu.gl) {
+    driver.encode(gpu);
+    return driver.readPixels(gpu);
+  }
   const stride = Math.ceil(width * texelBytes / rowAlignment) * rowAlignment;
   const readback = gpu.device.createBuffer({ size: stride * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-  encode(gpu, (encoder, texture) => encoder.copyTextureToBuffer({ texture }, { buffer: readback, bytesPerRow: stride }, [width, height]));
+  driver.encode(gpu, (encoder, texture) => encoder.copyTextureToBuffer({ texture }, { buffer: readback, bytesPerRow: stride }, [width, height]));
   await readback.mapAsync(GPUMapMode.READ);
   const rows = new Uint8Array(readback.getMappedRange());
   const pixels = new Uint8Array(width * height * texelBytes);
@@ -124,7 +130,7 @@ function settle(state) {
 }
 
 async function run() {
-  const { device, info } = await requestDevice({ expectAdapter: 'swiftshader' });
+  const { device, info } = await driver.requestDevice({ expectAdapter: 'swiftshader' });
   const { state, messages } = await openCore(device);
   const fonts = await handFonts(state, { fonts: '../fonts/fonts.json' });
   const ops = await (await fetch(params.get('ops'))).json();

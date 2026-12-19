@@ -19,7 +19,16 @@ request and does not ship.
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
-(a canvas cannot be handed over once a context exists). No WebGPU at all is an `error` message to the page; WebGL2 is not in 0.1.
+(a canvas cannot be handed over once a context exists).
+
+**Without WebGPU the driver falls back to WebGL2 (#73).** `render_host` asks `gpu.js` for an adapter; when there is none (Linux Chrome
+without WebGPU, older browsers) it imports `gl.js`, which has the same functions over a WebGL2 context: one program of
+`platform/web/gl/quad.glsl` (naga's GLSL ES 3.00 of `render/shaders/quad.wgsl`, made by `platform/web/gl/build.sh`, checked current in
+CI), instanced quads from the same 88-byte instances, the same atlas texture, premultiplied blending. The GLSL is fetched next to the
+shader URL (`quad.glsl` beside `quad.wgsl`). `gl.js` is fetched only on that path, so it is not part of the WebGPU path's JS budget; it
+has its own line, `webgl2`, ≤6,144 B gz. `config.webgl === false` turns the fallback off. Neither backend found is an `error` message.
+CI runs the real core's gallery and every live scenario a second time with WebGPU off (`JUI_WEBGL=1`): the digests equal native and the
+gallery's last frame is within 2 of the CPU golden, as on WebGPU.
 
 ## Channel
 

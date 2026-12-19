@@ -6,6 +6,8 @@
 # toy for the package loader tests (packages/).
 # scenario_live.mjs then plays A2UI scenarios through the driver as a user meets it; the ones left out stay native only
 # (docs/web-driver.md, Scenarios and the gallery, says why).
+# The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver
+# falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build). Exit 0: every check holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -24,7 +26,7 @@ cp "$(awk '{ print $2 }' <<< "$listing")" "$stage/stub.wasm"
 probe="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //tools/fonts:probe_wasm)"
 mkdir -p "$stage/atlas"
 cp "$(awk '{ print $2 }' <<< "$probe")" "$stage/probe.wasm"
-cp render/shaders/quad.wgsl "$stage/"
+cp render/shaders/quad.wgsl platform/web/gl/quad.glsl "$stage/"
 cp platform/web/tests/atlas/atlas.html platform/web/tests/atlas/atlas.js "$stage/atlas/"
 core="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs/core:wasm)"
 runner="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output \
@@ -63,4 +65,7 @@ for name in button card checkbox choicepicker datetime icon image keyboard_reach
   live+=("$root/scenarios/basic/$name.jsonl")
 done
 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
+JUI_WEBGL=1 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
+  "$root/scenarios/demo/gallery.jsonl"
+JUI_WEBGL=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
 if [ -n "${CLANG:-}" ]; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi

@@ -143,6 +143,14 @@ jobs:
         run: tools/tokens/tests/tokens_test.sh
       - name: Minifier of the web JS (tools/web/tests)
         run: tools/web/tests/minify_test.sh
+      - name: Budget numbers of the WebGL2 backend (platform/web/gl/budget.sh)
+        run: |
+          mkdir -p "$RUNNER_TEMP/budget"
+          platform/web/gl/budget.sh "$RUNNER_TEMP/budget/webgl2.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: budget-webgl2
+          path: ${{ runner.temp }}/budget/webgl2.json
       - name: The generated record header is current (tools/records/tests)
         run: tools/records/tests/gen_test.sh
       - name: The package catalogs' protocol tables are current (tools/catalog/tests/gen_test.sh)
@@ -177,6 +185,8 @@ jobs:
         run: cargo install naga-cli@31.0.1 --locked --root "$RUNNER_TEMP/naga" -j 4 --quiet
       - name: quad.spv is naga's output of quad.wgsl (render/shaders/check.sh)
         run: NAGA="$RUNNER_TEMP/naga/bin/naga" render/shaders/check.sh
+      - name: quad.glsl, the WebGL2 form of quad.wgsl, is current (platform/web/gl/build.sh --check)
+        run: NAGA="$RUNNER_TEMP/naga/bin/naga" platform/web/gl/build.sh --check
       - name: Every scene on Vulkan (lavapipe, validation with sync validation) against the CPU rasteriser (platform/linux/vulkan/build.sh)
         env:
           JUI_RENDER_CACHE: ${{ runner.temp }}/render
@@ -284,7 +294,7 @@ jobs:
           exit "$code"
 
   budget:
-    needs: [build, fonts, vulkan]
+    needs: [build, gate, fonts, vulkan]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
