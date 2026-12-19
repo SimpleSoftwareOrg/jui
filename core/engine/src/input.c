@@ -335,13 +335,18 @@ static bool better(Order candidate, Order best, uint64_t current, bool backward)
     return beyond && closer;
 }
 
-static uint32_t next_target(const JuiEngine *engine, uint64_t current, bool backward, uint32_t skip, bool shown) {
+typedef struct {
+    uint32_t skip;
+    bool shown;
+} TabSearch;
+
+static uint32_t next_target(const JuiEngine *engine, uint64_t current, bool backward, TabSearch search) {
     const JuiFrame *frame = &engine->frame;
     Order best = {0, jui_row_none};
     for (uint32_t i = 0; i < frame->target_count; i++) {
         Order candidate = {order_key(frame, i), i};
-        bool outside = skip == jui_row_none || !jui_frame_within(frame, frame->targets[i].node, skip);
-        bool seen = !shown || scroll_target_shown(engine, i);
+        bool outside = search.skip == jui_row_none || !jui_frame_within(frame, frame->targets[i].node, search.skip);
+        bool seen = !search.shown || scroll_target_shown(engine, i);
         bool allowed = outside && seen && scopes_allow(engine, frame->targets[i].node) && collection_tab_stop(engine, i);
         best = allowed && better(candidate, best, current, backward) ? candidate : best;
     }
@@ -369,12 +374,13 @@ static void move_focus(JuiEngine *engine, bool backward) {
     const JuiFrame *frame = &engine->frame;
     rank_paint_order(engine);
     uint32_t index = target_of(frame, engine->focus.row, engine->focus.item);
-    uint32_t skip = tab_out(engine, &index);
+    TabSearch search = {tab_out(engine, &index), false};
     uint64_t current = index != jui_row_none ? order_key(frame, index) : backward ? UINT64_MAX : 0;
-    uint32_t next = next_target(engine, current, backward, skip, index == jui_row_none);
-    next = next == jui_row_none ? next_target(engine, current, backward, skip, false) : next;
+    TabSearch shown = {search.skip, index == jui_row_none};
+    uint32_t next = next_target(engine, current, backward, shown);
+    next = next == jui_row_none ? next_target(engine, current, backward, search) : next;
     if (next == jui_row_none) {
-        next = next_target(engine, backward ? UINT64_MAX : 0, backward, skip, false);
+        next = next_target(engine, backward ? UINT64_MAX : 0, backward, search);
     }
     if (next != jui_row_none) {
         focus_on(engine, &frame->targets[next]);
