@@ -110,7 +110,7 @@ static void apply_steps(JuiBytes steps, const Wanted *range) {
             return;
         }
         JuiBytes payload = {steps.bytes + offset, size};
-        if (tag == step_records) {
+        if (tag == step_records || tag == step_burst) {
             apply_batch_part(payload, range);
         }
         offset += (size + step_align - 1) / step_align * step_align;
