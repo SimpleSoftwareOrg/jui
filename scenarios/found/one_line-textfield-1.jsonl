@@ -1,4 +1,4 @@
-{"scenario": {"title": "Explorer (gallery, seed 3, generator 1): at 150 % text a TextField label wraps under the field box (#344)", "matrix": ["ant-light-comfortable"], "explore": {"seed": 3, "generator": 1, "start": "gallery", "viewport": "390x844", "scale": 1, "textScale": 100, "pointer": "mouse"}, "agent": "gallery", "known": ["one_line:field_empty#344"], "variants": {"density.touch": "#344: a TextField label that wraps is drawn under the field box"}}}
+{"scenario": {"title": "Explorer (gallery, seed 3, generator 1): at 150 % text a TextField label wraps under the field box (#344)", "matrix": ["ant-light-comfortable"], "explore": {"seed": 3, "generator": 1, "start": "gallery", "viewport": "390x844", "scale": 1, "textScale": 100, "pointer": "mouse"}, "agent": "gallery"}}
 {"viewport": [240, 320], "time": 16000}
 {"frame": 1766000000000, "time": 32000}
 {"agent": "start"}
