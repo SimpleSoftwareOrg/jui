@@ -73,5 +73,10 @@ void route_add_binding(uint32_t probe, bool check);
 void route_drop_pipelines(void);
 const JuiData *runner_shadow_data(void);
 const RecordsFunctionCall *runner_shadow_call(void);
+void runner_template_open(const ConformanceCase *test_case);
+JuiBytes runner_template_refusal(void);
+bool runner_called(const JuiExpr *expr, const char *name);
+JuiExprStatus runner_leaf_double(JuiExpr *expr, const JuiData *data);
+JuiExprStatus runner_template_answer(JuiExpr *expr, JuiExprInput input);
 
 #endif

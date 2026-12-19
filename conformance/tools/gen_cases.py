@@ -75,9 +75,7 @@ DATA_SURFACE = "data-model"
 RPC_VALUES = {"playMedia": {"playing": True, "timestamp": 0}, "openExternalUrl": {"opened": True}, "syncState": None,
               "agentSecret": "AGENT_OK", "secretRendererOnly": "SECRET"}
 RPC_FAILURES = {"failingFunction": "An error occurred during function execution."}
-RPC_DOUBLES = {"echoArgs", "agentSecret"}
-RPC_TEMPLATES = {"renderTemplate": "renderTemplate parses its string argument as a formatString template only when it runs, so the "
-                                     "nested ${...} calls are checked during function evaluation (core lane)"}
+RPC_DOUBLES = {"echoArgs", "agentSecret", "renderTemplate", "tagValue"}
 RPC_NOT_APPLICABLE = {
     "timeoutMs": "not applicable: A2UI v1.0 sets no timeout for callAgentFunction and has no TIMEOUT error code; the protocol keeps a "
                  "call pending until an answer, a deleteSurface or a close",
@@ -537,7 +535,7 @@ def rpc_primary(case, message, outbound):
     return args.get("catalogId") or named or ((outbound or {}).get("callFunction") or {}).get("catalogId") or "basic", version
 
 
-def rpc_catalogs(case, catalogs, primary, version):
+def rpc_catalogs(case, catalogs, primary, version, components):
     groups = {primary: {}}
     for name, meta in (case["args"].get("functionMetadata") or {}).items():
         schema = meta.get("schema") or meta.get("parameters") or {"type": "object"}
@@ -550,6 +548,8 @@ def rpc_catalogs(case, catalogs, primary, version):
         unions = {key: value for key, value in (catalogs.basic_document.get("$defs") or {}).items() if key not in UNIONS}
         document = {**catalogs.basic_document, "catalogId": catalog_id, "components": [], "functions": {**basic, **functions},
                     "$defs": unions}
+        if catalog_id == "basic" and components:
+            document = {**catalogs.basic_document, "catalogId": catalog_id, "functions": {**basic, **functions}}
         found.append({"id": catalog_id, "version": version, "document": document})
     return found
 
@@ -571,16 +571,16 @@ def rpc_inbound(case, message):
     body = (response or {}).get("rendererFunctionResponse") or {}
     call = (message.get("callRendererFunction") or {}).get("callFunction") or {}
     name = call.get("@call")
-    if name in RPC_TEMPLATES:
-        return None, RPC_TEMPLATES[name]
+    names = called_names(call)
+    templated = "renderTemplate" in names
     if case.get("expectError") or "error" in expect:
         return {"error": expected_error(case.get("expectError") or expect["error"])}, None
-    if "error" in body and name not in RPC_FAILURES:
+    if "error" in body and name not in RPC_FAILURES and not templated:
         return {"error": {"category": None, "code": body["error"].get("code"), "surface_id": None, "path": None,
                           "function_call_id": body.get("functionCallId")}}, None
     if response is None:
         return {"error": None}, None
-    evaluate = called_names(call) <= RPC_DOUBLES
+    evaluate = (names - {"${"} if templated else names) <= RPC_DOUBLES
     if not evaluate and (computed(call.get("args")) or name not in RPC_VALUES and name not in RPC_FAILURES):
         return None, "the answer needs function evaluation of the call's arguments (core lane)"
     return {"rpc": {"message": to_json(message), "mock": value_ops(RPC_VALUES.get(name), []) if name in RPC_VALUES else [],
@@ -649,7 +649,8 @@ def build_rpc_case(case, record, catalogs):
         record.update(status="notimpl", reason=reason)
         return record
     setup = rpc_setup(case, primary, outbound)
-    record.update(catalogs=rpc_catalogs(case, catalogs, primary, version), strict=True)
+    components = "renderTemplate" in called_names(message or {})
+    record.update(catalogs=rpc_catalogs(case, catalogs, primary, version, components), strict=True)
     if "rpc" in built:
         record.update(action="rpc", rpc=built["rpc"], steps=[{"messages": setup, "error": None, "surfaces": [], "allowed": -1}])
         return record
