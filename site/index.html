@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>JUI demo</title>
+<link rel="stylesheet" href="site.css">
+<header>
+  <a class="name" href="./">JUI</a>
+  <select id="view" aria-label="Screen or scenario">
+    <optgroup label="Demo agent">
+      <option value="screen:gallery">Gallery</option>
+      <option value="screen:rows">Rows (100,000)</option>
+      <option value="screen:till">Till</option>
+    </optgroup>
+  </select>
+  <select id="theme" aria-label="Theme">
+    <option value="ant">Ant</option>
+    <option value="material" disabled>Material (not in the web core yet)</option>
+  </select>
+  <select id="mode" aria-label="Light or dark">
+    <option value="system">System</option>
+    <option value="light">Light</option>
+    <option value="dark">Dark</option>
+  </select>
+</header>
+<section id="steps" hidden>
+  <p id="step-text"></p>
+  <button id="next" type="button">Next step</button>
+  <button id="all" type="button">All steps</button>
+</section>
+<main id="stage">
+  <canvas id="screen" tabindex="0"></canvas>
+  <div id="notice" hidden></div>
+</main>
+<footer>
+  <details id="log">
+    <summary><span id="log-count">Actions: 0</span> <span id="log-last"></span></summary>
+    <ol id="log-list" reversed></ol>
+  </details>
+  <p class="about"><a href="https://github.com/SimpleSoftwareOrg/jui">SimpleSoftwareOrg/jui</a> <a id="commit" href="https://github.com/SimpleSoftwareOrg/jui"></a> <span id="where"></span></p>
+</footer>
+<script type="module" src="site.js"></script>
+</html>

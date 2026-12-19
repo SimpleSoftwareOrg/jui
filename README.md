@@ -14,6 +14,9 @@ Status: planning. The plan is [docs/plan.md](docs/plan.md), the research behind 
 [docs/research-2026-12-18.md](docs/research-2026-12-18.md), and the work is tracked as
 [milestones 0.0–1.0](https://github.com/SimpleSoftwareOrg/jui/milestones).
 
+Demo (WebGPU; works on a phone): [simplesoftwareorg.github.io/jui](https://simplesoftwareorg.github.io/jui/), built from `main` by
+[site/build.sh](site/build.sh): the demo agent's gallery, rows and till run in the page, and every scenario of `scenarios/` plays there.
+
 Building, the house rules, CI and the size and RAM budgets: [CONTRIBUTING.md](CONTRIBUTING.md). Earlier UI prototypes:
 [prototypes/](prototypes/README.md).
 

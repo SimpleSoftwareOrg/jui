@@ -1,0 +1,51 @@
+# The demo site on GitHub Pages: site/build.sh builds the web release (core, protocol and package wasm for toolchains//:wasm32_release,
+# the same Buck2 and gate as ci.yml's wasm32 job) and lays out the page, the driver, fonts, shader, the demo agent and the scenarios; the
+# directory is deployed as the Pages site. Not a required check.
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Build and lay out the site (site/build.sh)
+        run: |
+          start=$SECONDS
+          BUCK2_JOBS="$(nproc)" site/build.sh "$RUNNER_TEMP/site"
+          echo "::notice title=metrics::site build=$((SECONDS - start))s files=$(find "$RUNNER_TEMP/site" -type f | wc -l) bytes=$(du -sb "$RUNNER_TEMP/site" | cut -f1)"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

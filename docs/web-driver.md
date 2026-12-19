@@ -181,7 +181,10 @@ agent's A2UI JSONL, and each action the render core sends is turned into A2UI `a
 the response body is fed back as more messages. When the page has a package release (`packages`, by default `catalogs/manifest.json`
 beside the page), both requests carry the renderer's capabilities: the query parameter `a2uiRendererCapabilities` holds the A2UI v1.0
 object `{"1.0": {"supportedCatalogIds": [...]}}` with the release's `supportedCatalogIds` (Basic and each package's catalog). A query
-parameter rather than a header keeps the stream a simple cross-origin request (no preflight).
+parameter rather than a header keeps the stream a simple cross-origin request (no preflight). A `blob:` or `data:` stream URL is fetched as it is,
+without the parameter: the demo site ([`site/`](../site/build.sh)) runs the demo agent in the page and hands each of its answers to the
+protocol worker as a `blob:` URL (`{type: 'stream', url, tag}`, one at a time, the next after `streamed`), and the actions reach the page as
+`{type: 'action', json}` because the stream names no `actions` URL.
 
 ## Preferences and themes
 
