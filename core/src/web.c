@@ -4,6 +4,7 @@
 #include "core/engine/engine.h"
 #include "core/snapshot/snapshot.h"
 #include "core/draw/draw.h"
+#include "core/host/host.h"
 #include "core/src/internal.h"
 #include "platform/web/host/host.h"
 
@@ -63,6 +64,12 @@ void jui_web_start(void) {
     unrecorded += core_open_atlas() ? 0 : 1;
     core_fonts_clear();
     core_edit_reset();
+}
+
+uint32_t jui_web_theme(uint32_t theme, uint32_t density) {
+    bool chosen = jui_host_theme(theme, jui_host_mode(), density);
+    changed = changed || chosen;
+    return chosen ? 1u : 0u;
 }
 
 uint8_t *jui_core_inbox(void) {

@@ -133,3 +133,7 @@ uint32_t jui_host_token(uint32_t token) {
 uint32_t jui_host_theme_id(void) {
     return current.theme;
 }
+
+uint32_t jui_host_mode(void) {
+    return current.mode;
+}

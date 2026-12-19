@@ -97,7 +97,13 @@ RAM; it holds one family whole: regular and strong in Latin, Cyrillic and Greek,
 
 The driver does this in `js/render_host.js` when the page passes `fonts`, the URL of a manifest that `tools/fonts/web_fonts.sh OUT` writes
 with the chunks (`files` in the core's file order, `families.noto` and `families.roboto` in hand-in order, `default`; `fontFamily`
-picks one). It starts right after `jui_web_start`, posts `{type: 'fonts', results}` and wakes a frame.
+picks one, else the theme's family). It starts right after `jui_web_start`, posts `{type: 'fonts', results}` and wakes a frame.
+
+**Theme family and density.** `startJui` takes `theme` (`ant`, the default, or `material`) and `density` (`touch`, `comfortable`, the
+default, or `compact`). Right after `jui_web_start` the driver calls `jui_web_theme(theme, density)` (the `theme/theme_axes.h` ids; 1
+when the core took them, the colour scheme stays the one of the last `preferences` record), and hands in the family's fonts: Noto Sans
+for Ant, Roboto for Material. Light and dark still follow `prefers-color-scheme`. `scenarios/basic/theme_family.jsonl` checks it live
+(Material, compact): a live scenario plays in the first entry of its `matrix` (default `ant-light-comfortable`).
 
 `file` is the face's index: 0–2 Noto Sans regular Latin, Cyrillic, Greek; 3–5 Noto Sans semibold; 6–8 Roboto regular; 9–11 Roboto medium;
 12 the icon font (`core/host/fonts.h`, the same order as `tools/fonts/chunks/faces.tsv`). Ant uses 0–5 and 12, Material 6–12. Hand Latin
@@ -169,7 +175,7 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
   (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` (a pointer cancel), `preferences`, and the clipboard
   chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
-  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 21 of `scenarios/basic` (the text-editing and undo scenarios of
+  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 22 of `scenarios/basic` (the text-editing and undo scenarios of
   #126 and #127 among them) and the demo agent's gallery, rows and till. Not live: `scroll` (fling physics from input times a few
   milliseconds apart); `image_loaded`, whose `pattern:` and `broken:` URLs only the native runner answers (with a test pattern written
   into the CPU atlas, and a failed load).

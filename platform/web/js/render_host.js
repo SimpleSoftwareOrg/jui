@@ -176,6 +176,10 @@ function wake(state) {
   state.raf(() => frame(state));
 }
 
+// Theme (docs/web-driver.md): config.theme (ant, material) and config.density (touch, comfortable, compact), before the first record.
+const themes = { ant: [0, 'noto'], material: [1, 'roboto'] };
+const densities = { touch: 0, comfortable: 1, compact: 2 };
+
 // Fonts (docs/web-driver.md): the theme family's chunks are fetched at once, then copied into the core's font window in the manifest's
 // order with jui_web_font_reserve / _commit. One { file, status } per chunk: 0 committed, 1 nothing reserved, 2 not a font,
 // 'refused' no room or already present, 'fetch' not served.
@@ -199,7 +203,7 @@ export async function handFonts(state, config) {
   if (!config.fonts || !state.exports.jui_web_font_reserve) return [];
   const base = new URL(config.fonts, self.location.href);
   const manifest = await (await fetch(base)).json();
-  const files = manifest.families[config.fontFamily || manifest.default] || [];
+  const files = manifest.families[config.fontFamily || themes[config.theme]?.[1] || manifest.default] || [];
   const loads = files.map((file) => fetchBytes(new URL(manifest.files[file], base)).catch(() => null));
   const results = [];
   for (let index = 0; index < files.length; index++) {
@@ -252,6 +256,7 @@ export async function startRender(message, post, raf) {
   state.sources = [state.records, state.input].map((reader) => ({ reader, buffer: new Uint8Array(state.capacity), used: 0 }));
   state.actions = openWriter(message.actions);
   state.exports.jui_web_start();
+  state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
   handFonts(state, config).then((results) => {
     if (results.length) state.post({ type: 'fonts', results });

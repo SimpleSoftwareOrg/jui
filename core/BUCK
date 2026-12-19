@@ -22,10 +22,22 @@ c_library(
     ],
     deps = [
         "//core/engine:engine",
+        "//core/host:host",
         "//core/snapshot:snapshot",
         "//platform/web/host:host",
     ],
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "core_test", srcs = ["tests/core_test.c"], deps = [":core", "//platform/web/host:host", "//records:records"])
+c_test(
+    name = "core_test",
+    srcs = ["tests/core_test.c"],
+    deps = [
+        ":core",
+        "//core/host:host",
+        "//core/sdk:sdk",
+        "//platform/web/host:host",
+        "//records:records",
+        "//theme:theme",
+    ],
+)

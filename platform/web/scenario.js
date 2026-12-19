@@ -35,6 +35,7 @@ async function open(scenario, base) {
     core: resolve(scenario.core || 'jui.wasm'), protocol: resolve(scenario.protocol), stream: resolve(scenario.stream),
     actions: resolve(scenario.actions), fonts: resolve(scenario.fonts), shader: resolve(scenario.shader),
     layout: resolve(scenario.layout), packages: resolve(scenario.packages), replay: resolve(scenario.replay) || 'none', debug: true,
+    theme: scenario.theme, density: scenario.density,
     readback: true, expectAdapter: 'swiftshader', renderIn: 'worker', onMessage: (source, data) => messages.push({ source, ...data }),
   });
   window.jui = jui;

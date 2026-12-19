@@ -3,8 +3,11 @@
 
 #include <string.h>
 
+#include "core/host/host.h"
+#include "core/sdk/sdk.h"
 #include "platform/web/host/host.h"
 #include "records/records.h"
+#include "theme/theme_axes.h"
 
 static RecordsWriter writer;
 static uint32_t used;
@@ -86,6 +89,33 @@ static void drives_a_frame_through_the_host(ctest_t *test) {
     CHECK_EQ_U64(test, jui_core_a11y()->known, 1);
     CHECK(test, jui_web_digest(0) != 0 || jui_web_digest(1) != 0);
     CHECK_EQ_U64(test, jui_web_outbox_take(), 0);
+}
+
+static void settle(void) {
+    for (uint32_t frames = 0; frames < 64 && jui_web_frame() != 0; frames++) {
+        take_commands();
+    }
+    take_commands();
+}
+
+static void picks_the_theme_family_and_density_at_start(ctest_t *test) {
+    jui_web_start();
+    CHECK_EQ_U64(test, jui_web_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_DENSITY_COMFORTABLE), 1);
+    put_screen();
+    CHECK_EQ_U64(test, jui_web_accept(used), 5);
+    settle();
+    CHECK_EQ_U64(test, jui_host_theme_id(), JUI_THEME_ID_MATERIAL);
+    uint32_t comfortable = jui_host_token(sdk_token_control_height);
+    CHECK_EQ_U64(test, jui_web_frame(), 0);
+    CHECK_EQ_U64(test, jui_web_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_DENSITY_COMPACT), 1);
+    CHECK(test, jui_web_frame() != 0);
+    settle();
+    CHECK(test, jui_host_token(sdk_token_control_height) < comfortable);
+    CHECK_EQ_U64(test, jui_web_theme(JUI_THEME_ID_COUNT, JUI_THEME_DENSITY_COMPACT), 0);
+    CHECK_EQ_U64(test, jui_web_theme(JUI_THEME_ID_ANT, JUI_THEME_DENSITY_COUNT), 0);
+    CHECK_EQ_U64(test, jui_host_theme_id(), JUI_THEME_ID_MATERIAL);
+    CHECK_EQ_U64(test, jui_web_theme(JUI_THEME_ID_ANT, JUI_THEME_DENSITY_COMFORTABLE), 1);
+    CHECK_EQ_U64(test, jui_host_theme_id(), JUI_THEME_ID_ANT);
 }
 
 static void exports_the_replay_ring_in_slices(ctest_t *test) {
@@ -179,6 +209,7 @@ static void out_of_range_is_zero(ctest_t *test) {
 CTEST_SUITE("core",
             { "drives_a_frame_through_the_host", drives_a_frame_through_the_host },
             { "exports_the_replay_ring_in_slices", exports_the_replay_ring_in_slices },
+            { "picks_the_theme_family_and_density_at_start", picks_the_theme_family_and_density_at_start },
             { "refuses_a_bad_record", refuses_a_bad_record },
             { "takes_fonts_only_through_the_window", takes_fonts_only_through_the_window },
             { "asks_for_a_package_and_refuses_outside_windows", asks_for_a_package_and_refuses_outside_windows },

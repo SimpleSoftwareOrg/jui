@@ -7,6 +7,7 @@ window_module(
     deps = ["//core:core"],
     exports = [
         "jui_web_start",
+        "jui_web_theme",
         "jui_web_inbox",
         "jui_web_inbox_capacity",
         "jui_web_accept",

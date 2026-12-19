@@ -11,10 +11,9 @@ const density = 'comfortable';
 
 function matrixOf(root) {
   const matrix = JSON.parse(readFileSync(join(root, 'theme/matrix.json'), 'utf8'));
-  const densityId = matrix.axes.densities.indexOf(density);
-  return matrix.themes.flatMap((theme, themeId) => matrix.axes.modes.map((mode, modeId) => ({
-    name: `${theme.theme}-${mode}-${density}`, ids: [themeId, modeId, densityId],
-  })));
+  return matrix.themes.flatMap((theme, themeId) => matrix.axes.modes.flatMap((mode, modeId) => matrix.axes.densities.map((named, densityId) => ({
+    name: `${theme.theme}-${mode}-${named}`, ids: [themeId, modeId, densityId], usual: named === density,
+  }))));
 }
 
 function scenarioFiles(root, picked) {
@@ -37,7 +36,7 @@ function runOne(context, path) {
   const compiled = compileScenario(context.table, readScenario(path), createAgent);
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const failures = [];
-  for (const entry of context.matrix.filter((item) => !header.matrix || header.matrix.includes(item.name))) {
+  for (const entry of context.matrix.filter((item) => (header.matrix ? header.matrix.includes(item.name) : item.usual))) {
     const group = relative(join(context.root, 'scenarios'), dirname(path));
     const out = join(context.out, group.startsWith('..') ? basename(dirname(path)) : group, name, entry.name);
     rmSync(out, { recursive: true, force: true });

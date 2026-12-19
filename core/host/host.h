@@ -23,6 +23,7 @@ typedef enum {
 uint32_t jui_host_text_move(JuiBytes text, uint32_t index, JuiMotion motion);
 bool jui_host_theme(uint32_t theme, uint32_t mode, uint32_t density);
 uint32_t jui_host_theme_id(void);
+uint32_t jui_host_mode(void);
 bool jui_host_preferences(uint32_t mode, uint32_t contrast, uint32_t motion, uint32_t text_scale);
 
 #endif

@@ -45,9 +45,15 @@ const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
 const pointerPhase = { cancel: 4 };
 const keyDown = 1;
 
-function themeIds() {
+function liveTheme(path) {
+  const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  const [theme, mode, density] = (header.matrix?.[0] ?? 'ant-light-comfortable').split('-');
+  return { theme, mode, density };
+}
+
+function themeIds({ theme, mode, density }) {
   const matrix = JSON.parse(readFileSync(join(root, 'theme/matrix.json'), 'utf8'));
-  return [matrix.themes.findIndex((theme) => theme.theme === 'ant'), matrix.axes.modes.indexOf('light'), matrix.axes.densities.indexOf('comfortable')];
+  return [matrix.themes.findIndex((entry) => entry.theme === theme), matrix.axes.modes.indexOf(mode), matrix.axes.densities.indexOf(density)];
 }
 
 function nativeTaps(log) {
@@ -72,7 +78,7 @@ function nativeRun(name, path) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'steps.bin'), compiled.steps);
-  const run = spawnSync(runner, [join(out, 'steps.bin'), out, ...themeIds().map(String)], { encoding: 'utf8' });
+  const run = spawnSync(runner, [join(out, 'steps.bin'), out, ...themeIds(liveTheme(path)).map(String)], { encoding: 'utf8' });
   if (run.status !== 0) throw new Error(`the native runner stopped (exit ${run.status}): ${run.stderr}`);
   const digests = compiled.checks.map((check, index) => parseResult(readFileSync(join(out, `check-${index}.txt`), 'utf8')).digest);
   const log = readFileSync(join(out, 'replay.log'));
@@ -104,7 +110,8 @@ function planOf(name, path) {
     }
   }
   flush();
-  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+  const { theme, density } = liveTheme(path);
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
     layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   return steps;
 }
