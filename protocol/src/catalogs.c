@@ -161,3 +161,35 @@ bool catalog_announce(Protocol *protocol) {
 void catalog_commit(Protocol *protocol) {
     protocol->catalogs.announced |= protocol->message.catalogs_used;
 }
+
+static bool named_earlier(const ProtocolCatalog *const *catalogs, uint32_t index) {
+    for (uint32_t i = 0; i < index; i++) {
+        if (strcmp(catalogs[i]->catalog_id, catalogs[index]->catalog_id) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool extends_held(const ProtocolCatalogs *held, const ProtocolCatalog *const *catalogs, uint32_t count) {
+    bool fits = catalogs != NULL && count >= held->configured_count && count <= records_cap_catalog;
+    for (uint32_t i = 0; fits && i < held->configured_count; i++) {
+        fits = catalogs[i] == held->configured[i];
+    }
+    for (uint32_t i = held->configured_count; fits && i < count; i++) {
+        fits = catalogs[i] != NULL && !named_earlier(catalogs, i);
+    }
+    return fits;
+}
+
+uint32_t protocol_add_catalogs(Protocol *protocol, const ProtocolCatalog *const *catalogs, uint32_t count) {
+    ProtocolCatalogs *held = &protocol->catalogs;
+    bool settled = held->count == held->configured_count && protocol_idle(protocol);
+    if (!settled || !extends_held(held, catalogs, count)) {
+        return records_code_catalog_error;
+    }
+    held->configured = catalogs;
+    held->configured_count = count;
+    held->count = count;
+    return 0;
+}

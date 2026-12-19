@@ -217,7 +217,27 @@ static void table_refusals(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 4);
 }
 
+static void catalogs_are_added_later(ctest_t *test) {
+    static const ProtocolCatalog *const first[] = {&protocol_catalog_basic};
+    static const ProtocolCatalog *const later[] = {&protocol_catalog_basic, &protocol_catalog_nav};
+    static const ProtocolCatalog *const twice[] = {&protocol_catalog_basic, &protocol_catalog_nav, &protocol_catalog_nav};
+    static const ProtocolCatalog *const other[] = {&protocol_catalog_nav, &protocol_catalog_basic};
+    harness_open(&protocol, true, first, 1);
+    harness_reset(&capture);
+    harness_run(&protocol, SURFACE(NAV) END, 0, &capture);
+    CHECK(test, capture_has(&capture, "CATALOG_NOT_FOUND"));
+    CHECK_EQ_U64(test, protocol_add_catalogs(&protocol, other, 2), records_code_catalog_error);
+    CHECK_EQ_U64(test, protocol_add_catalogs(&protocol, twice, 3), records_code_catalog_error);
+    CHECK_EQ_U64(test, protocol_add_catalogs(&protocol, later, 2), 0);
+    CHECK_EQ_U64(test, protocol_add_catalogs(&protocol, later, 1), records_code_catalog_error);
+    harness_reset(&capture);
+    harness_run(&protocol, SURFACE(NAV) END, 0, &capture);
+    CHECK_EQ_U64(test, capture.json_used, 0);
+    CHECK(test, described("create 0 1 0 's' '" NAV "'"));
+}
+
 CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known},
+            {"catalogs_are_added_later", catalogs_are_added_later},
             {"package_catalogs_are_not_defaults", package_catalogs_are_not_defaults},
             {"basic_text_field_extensions", basic_text_field_extensions}, {"nav_surface_passes", nav_surface_passes},
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},

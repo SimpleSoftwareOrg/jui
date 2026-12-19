@@ -340,6 +340,7 @@ typedef struct {
 ProtocolConfig protocol_config_default(void);
 uint32_t protocol_capabilities(const ProtocolConfig *config, uint8_t *out, uint32_t capacity);
 void protocol_open(Protocol *protocol, const ProtocolConfig *config);
+uint32_t protocol_add_catalogs(Protocol *protocol, const ProtocolCatalog *const *catalogs, uint32_t count);
 uint32_t protocol_feed(Protocol *protocol, const uint8_t *bytes, uint32_t length);
 void protocol_finish(Protocol *protocol);
 bool protocol_idle(const Protocol *protocol);
