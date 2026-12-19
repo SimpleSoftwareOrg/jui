@@ -32,6 +32,12 @@
         "js_gz_bytes": 6144
       }
     },
+    "web_frame": {
+      "measured_by": "platform/web/tests/run.sh in the build wasm32 job (JUI_WEB_TIMING): the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl in headless Chrome, median of the replayed frames; the budget is one frame at 60 Hz",
+      "budgets": {
+        "frame_us_median": 16667
+      }
+    },
     "jui_linux": {
       "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the render side",
       "budgets": {

@@ -140,7 +140,11 @@ async function run() {
   let refused = 0;
   for (const op of ops.ops) {
     if (op.records) refused += deliver(state, decode(op.records));
-    else frames.push({ expected: op.frame, actual: (frame(state), digestOf(state)) });
+    else {
+      const start = performance.now();
+      frame(state);
+      frames.push({ expected: op.frame, actual: digestOf(state), ms: performance.now() - start });
+    }
   }
   const rounds = settle(state);
   const [width, height] = ops.size;
