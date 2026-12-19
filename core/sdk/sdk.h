@@ -426,6 +426,8 @@ enum {
 void sdk_disable(SdkNode node);
 uint32_t sdk_disabled(SdkNode node);
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot);
+SdkPoint sdk_text_point(SdkNode node, uint32_t slot, uint32_t style, uint32_t index);
+uint32_t sdk_text_hit(SdkNode node, uint32_t slot, uint32_t style, SdkPoint point);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

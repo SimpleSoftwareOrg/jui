@@ -9,6 +9,8 @@
 uint32_t jui_host_text_size(JuiBytes text, uint32_t style, uint32_t max_width);
 uint32_t jui_host_text_offset(JuiBytes text, uint32_t style, uint32_t index);
 uint32_t jui_host_text_index(JuiBytes text, uint32_t style, uint32_t offset);
+uint32_t jui_host_text_point(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t index);
+uint32_t jui_host_text_hit(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t point);
 uint32_t jui_host_token(uint32_t token);
 void jui_host_phone(bool on_phone);
 

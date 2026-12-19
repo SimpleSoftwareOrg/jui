@@ -250,3 +250,16 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "lines_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/lines_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)

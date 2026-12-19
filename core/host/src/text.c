@@ -2,6 +2,8 @@
 #include "core/host/host.h"
 #include "fallback.h"
 
+#include "text/edit/edit.h"
+
 enum {
     line_capacity = 64,
     pixel_limit = 65535,
@@ -129,4 +131,45 @@ uint32_t jui_host_text_index(JuiBytes text, uint32_t style, uint32_t offset) {
     }
     uint32_t byte = text_hit(&chosen, span_of(text), subpixels(offset));
     return points_before(text, byte);
+}
+
+static struct text_block block_of(const struct text_style *chosen, JuiBytes text, uint32_t style, struct text_lines *lines) {
+    int32_t line = (int32_t)(jui_host_token(words_of(style)->line) * render_subpixels);
+    struct text_block block = {chosen, span_of(text), lines, 0, 0, line};
+    return block;
+}
+
+static bool wrap_block(const struct text_style *chosen, JuiBytes text, uint32_t max_width, struct text_lines *lines) {
+    return text_wrap(chosen, span_of(text), subpixels(max_width > 0 ? max_width : pixel_limit), lines) && lines->count > 0;
+}
+
+static uint32_t rounded(int32_t amount) {
+    return amount > 0 ? ((uint32_t)amount + render_subpixels / halves) / render_subpixels : 0;
+}
+
+uint32_t jui_host_text_point(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t index) {
+    struct text_style chosen = style_of(style);
+    if (chosen.font == NULL) {
+        return fallback_text_point(text, style, max_width, index);
+    }
+    struct text_lines lines = {line_storage, line_capacity, 0};
+    if (text.length == 0 || !wrap_block(&chosen, text, max_width, &lines)) {
+        return sdk_point(0, 0);
+    }
+    struct text_block block = block_of(&chosen, text, style, &lines);
+    struct render_area caret = text_edit_caret(&block, byte_of(text, index), 0);
+    return sdk_point(rounded(caret.left), rounded(caret.top));
+}
+
+uint32_t jui_host_text_hit(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t point) {
+    struct text_style chosen = style_of(style);
+    if (chosen.font == NULL) {
+        return fallback_text_hit(text, style, max_width, point);
+    }
+    struct text_lines lines = {line_storage, line_capacity, 0};
+    if (text.length == 0 || !wrap_block(&chosen, text, max_width, &lines)) {
+        return 0;
+    }
+    struct text_block block = block_of(&chosen, text, style, &lines);
+    return points_before(text, text_edit_hit(&block, subpixels(sdk_left(point)), subpixels(sdk_top(point))));
 }

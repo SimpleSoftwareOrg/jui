@@ -383,3 +383,5 @@ enum	sdk_variant	error	16
 fn	void	sdk_disable	SdkNode node
 fn	uint32_t	sdk_disabled	SdkNode node
 fn	void	sdk_a11y_name_from	SdkNode node, SdkNode source, uint32_t slot
+fn	SdkPoint	sdk_text_point	SdkNode node, uint32_t slot, uint32_t style, uint32_t index
+fn	uint32_t	sdk_text_hit	SdkNode node, uint32_t slot, uint32_t style, SdkPoint point

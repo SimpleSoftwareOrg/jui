@@ -93,12 +93,23 @@ void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input) {
     }
 }
 
+static uint32_t lines_at(const JuiFrame *frame, uint32_t slot, SdkPoint inner) {
+    uint32_t node = frame->editor_node;
+    uint32_t left = sdk_left(inner) > sdk_left(frame->editor_point) ? sdk_left(inner) - sdk_left(frame->editor_point) : 0;
+    uint32_t top = sdk_top(inner) > sdk_top(frame->editor_point) ? sdk_top(inner) - sdk_top(frame->editor_point) : 0;
+    JuiBytes shown = edit_shown(node, slot, frame->editor_style);
+    return jui_host_text_hit(shown, edit_plain(frame->editor_style), sdk_width(frame->size[node]), sdk_point(left, top));
+}
+
 static uint32_t index_at(SdkPoint point) {
     const JuiEngine *engine = context_engine();
     const JuiFrame *frame = &engine->frame;
     SdkPoint inner = point;
     bool seen = jui_frame_content_point(frame, frame->editor_node, point, &inner);
     (void)seen;
+    if ((frame->editor_style & sdk_text_one_line) == 0) {
+        return lines_at(frame, engine->focus.slot, inner);
+    }
     uint32_t left = sdk_left(inner);
     uint32_t origin = sdk_left(frame->editor_point);
     JuiBytes shown = edit_shown(frame->editor_node, engine->focus.slot, frame->editor_style);
