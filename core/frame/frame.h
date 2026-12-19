@@ -271,6 +271,7 @@ typedef struct {
     uint32_t click_row;
     bool selecting;
     bool select_all;
+    bool caret_reveal;
 } JuiFocus;
 
 typedef enum {

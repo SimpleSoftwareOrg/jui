@@ -79,6 +79,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->anchor = engine->focus.anchor;
     state->pressed_slot = slot_of(engine, engine->focus.pressed_row);
     state->keyboard = engine->focus.keyboard ? 1 : 0;
+    state->caret_reveal = engine->focus.caret_reveal ? 1 : 0;
     state->hover_slot = slot_of(engine, engine->focus.hover_row);
     state->hover_item = engine->focus.hover_item;
     state->input_cause = engine->input_cause;
@@ -123,6 +124,13 @@ void snapshot_state(Sink *sink, const JuiEngine *engine) {
     }
 }
 
+static void restore_drag(JuiEngine *engine, const JuiSnapshotState *state) {
+    engine->drag = state->drag;
+    engine->drag.row = row_of(engine, state->drag.row);
+    engine->drag.bar_row = row_of(engine, state->drag.bar_row);
+    engine->drag.moved_row = row_of(engine, state->drag.moved_row);
+}
+
 static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->surface = state->surface;
     engine->focus.row = row_of(engine, state->focus_slot);
@@ -131,16 +139,14 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.anchor = state->anchor;
     engine->focus.pressed_row = row_of(engine, state->pressed_slot);
     engine->focus.keyboard = state->keyboard != 0;
+    engine->focus.caret_reveal = state->caret_reveal != 0;
     engine->focus.hover_row = row_of(engine, state->hover_slot);
     engine->focus.hover_item = state->hover_item;
     engine->input_cause = state->input_cause;
     engine->protocol_sequence = state->sequence;
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, state->outbox_sequence);
     engine->action_count = 0;
-    engine->drag = state->drag;
-    engine->drag.row = row_of(engine, state->drag.row);
-    engine->drag.bar_row = row_of(engine, state->drag.bar_row);
-    engine->drag.moved_row = row_of(engine, state->drag.moved_row);
+    restore_drag(engine, state);
     engine->clock = state->clock;
 }
 

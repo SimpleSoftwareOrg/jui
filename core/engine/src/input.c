@@ -91,6 +91,7 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
         return;
     }
     engine->focus.pressed_row = target->row;
+    engine->focus.caret_reveal = true;
     arm_long_press(engine, target, pointer->point, pointer->time);
     bool used = parts_bubble(engine, target->node, sdk_event_press, relative(&engine->frame, target, pointer->point)) != 0;
     if (!collection_press(engine, target, kept) && !used) {
@@ -114,13 +115,6 @@ static void press(JuiEngine *engine, const PointerInput *pointer) {
     press_target(engine, &engine->frame.targets[index], pointer);
 }
 
-static void reveal_tapped_field(JuiEngine *engine, uint32_t index) {
-    bool tapped = engine->focus.caret == engine->focus.anchor;
-    if (tapped && jui_frame_editor_at(engine, engine->frame.targets[index].node)) {
-        scroll_reveal(engine, index);
-    }
-}
-
 static void release(JuiEngine *engine, const PointerInput *pointer) {
     engine->focus.selecting = false;
     uint32_t index = target_of(&engine->frame, engine->focus.pressed_row, engine->focus.item);
@@ -132,7 +126,6 @@ static void release(JuiEngine *engine, const PointerInput *pointer) {
         (void)handled;
         if (inside) {
             collection_release(engine, target, pointer->modifiers);
-            reveal_tapped_field(engine, index);
         }
     }
 }

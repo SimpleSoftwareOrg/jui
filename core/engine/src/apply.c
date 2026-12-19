@@ -329,6 +329,10 @@ void jui_engine_frame(JuiEngine *engine) {
         scopes_settle(engine);
     }
     route_flush(engine);
+    if (scroll_reveal_caret(engine)) {
+        rebuild(engine);
+        scopes_settle(engine);
+    }
     engine->frame.digest = jui_frame_digest(&engine->frame);
     window_report(engine);
     jui_tables_clean(&engine->tables);
