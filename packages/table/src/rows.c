@@ -7,10 +7,6 @@ enum {
     scroll_back_shift = 16
 };
 
-uint32_t table_row_count(SdkNode grid) {
-    return sdk_list_count(grid, table_data_grid_rows);
-}
-
 uint32_t table_first_row(SdkNode grid) {
     return sdk_state(grid) & first_mask;
 }
@@ -84,18 +80,63 @@ static uint32_t scrolled(SdkNode grid, uint32_t argument) {
     return sdk_state(grid) != before ? 1 : 0;
 }
 
-uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (kind == sdk_event_scroll) {
-        return scrolled(node, argument);
-    }
-    if (kind == sdk_event_press) {
-        move_cursor(node, table_first_row(node) + sdk_top(argument) / table_row_height());
-        return 1;
-    }
-    uint32_t target = 0;
-    if (kind != sdk_event_key || !key_target(node, argument, &target)) {
+static uint32_t mode_of(SdkNode grid) {
+    return (uint32_t)sdk_number(grid, table_data_grid_selection_mode);
+}
+
+static bool multiple(SdkNode grid) {
+    return mode_of(grid) == table_data_grid_selection_mode_multiple;
+}
+
+static uint32_t select_cursor(SdkNode grid) {
+    uint32_t mode = mode_of(grid);
+    if (table_row_count(grid) == 0 || (mode != table_data_grid_selection_mode_single && mode != table_data_grid_selection_mode_multiple)) {
         return 0;
     }
-    move_cursor(node, target);
+    table_select(grid, table_data_row(grid, table_cursor_row(grid)), multiple(grid));
     return 1;
+}
+
+static uint32_t select_all(SdkNode grid) {
+    uint32_t count = multiple(grid) ? table_row_count(grid) : 0;
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t row = table_data_row(grid, i);
+        if (!table_selected(grid, row)) {
+            table_select(grid, row, true);
+        }
+    }
+    return count > 0 ? 1 : 0;
+}
+
+static uint32_t pressed(SdkNode grid, SdkPoint point) {
+    move_cursor(grid, table_first_row(grid) + sdk_top(point) / table_row_height());
+    bool check = multiple(grid) && sdk_left(point) < table_check_column;
+    if (check || mode_of(grid) == table_data_grid_selection_mode_single) {
+        (void)select_cursor(grid);
+    }
+    return 1;
+}
+
+static uint32_t key_pressed(SdkNode grid, uint32_t key) {
+    if (key == sdk_key_space) {
+        return select_cursor(grid);
+    }
+    if (key == sdk_key_select_all) {
+        return select_all(grid);
+    }
+    uint32_t target = 0;
+    if (!key_target(grid, key, &target)) {
+        return 0;
+    }
+    move_cursor(grid, target);
+    return 1;
+}
+
+uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    switch (kind) {
+    case sdk_event_scroll: return scrolled(node, argument);
+    case sdk_event_press: return pressed(node, argument);
+    case sdk_event_key: return key_pressed(node, argument);
+    default: return 0;
+    }
 }

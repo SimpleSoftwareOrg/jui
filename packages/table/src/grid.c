@@ -44,6 +44,7 @@ static uint32_t shown_rows(SdkNode grid, SdkSize max) {
 }
 
 SdkSize table_grid_measure(SdkNode node, SdkSize max) {
+    table_build_view(node);
     uint32_t columns = lead_width(node) + side_width(node, pinned_start) + side_width(node, pinned_none) + side_width(node, pinned_end);
     uint32_t height = table_row_height() * (1 + shown_rows(node, max));
     return sdk_size(table_fill(max, columns), height);
@@ -75,23 +76,28 @@ static void walk_row(SdkNode grid, SdkPoint point, SdkSize size, RowPick pick) {
     (void)walk_side(grid, pinned_end, sdk_point(right > tail ? right - tail : sdk_left(point), sdk_top(point)), pick);
 }
 
-static void paint_checks(SdkNode grid, SdkPoint point) {
+static void paint_check(SdkNode grid, SdkPoint point, bool selected) {
     if (lead_width(grid) == 0) {
         return;
     }
     uint32_t line = table_row_height();
     uint32_t mark = sdk_token(sdk_token_check_size);
     SdkPoint box = sdk_point(sdk_left(point) + table_centered(table_check_column, mark), sdk_top(point) + table_centered(line, mark));
-    sdk_rect(box, sdk_size(mark, mark), sdk_box_check_off);
+    sdk_rect(box, sdk_size(mark, mark), selected ? sdk_box_check_on : sdk_box_check_off);
 }
 
-static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t row) {
+static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index) {
     uint32_t line = table_row_height();
     uint32_t thin = sdk_token(sdk_token_divider_thickness);
-    paint_checks(grid, point);
+    uint32_t row = table_data_row(grid, index);
+    bool selected = table_selected(grid, row);
+    if (selected) {
+        sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_selection);
+    }
+    paint_check(grid, point, selected);
     walk_row(grid, point, size, (RowPick){row, false});
     sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + line - thin), sdk_size(sdk_width(size), thin), sdk_box_divider);
-    if (row == table_cursor_row(grid) && sdk_focus_visible(grid) != 0) {
+    if (index == table_cursor_row(grid) && sdk_focus_visible(grid) != 0) {
         sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_focus_ring);
     }
 }
@@ -114,14 +120,11 @@ static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size) {
 
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = table_row_height();
+    table_build_view(node);
     sdk_rect(point, size, sdk_box_card);
     sdk_clip(node, point, size);
     sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_placeholder);
-    if (lead_width(node) > 0) {
-        uint32_t mark = sdk_token(sdk_token_check_size);
-        SdkPoint box = sdk_point(sdk_left(point) + table_centered(table_check_column, mark), sdk_top(point) + table_centered(line, mark));
-        sdk_rect(box, sdk_size(mark, mark), sdk_box_check_off);
-    }
+    paint_check(node, point, false);
     walk_row(node, point, size, (RowPick){0, true});
     paint_rows(node, point, size);
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
@@ -142,7 +145,7 @@ static void paint_sort(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t half = sdk_token(sdk_token_icon_size) / (table_halves * table_halves);
     uint32_t centre = sdk_left(point) + sdk_width(size) - table_less(sdk_width(size), padding + half);
     SdkPoint middle = sdk_point(centre, sdk_top(point) + sdk_height(size) / table_halves);
-    table_triangle(middle, half, sdk_state(node) == table_sort_up, sdk_token(sdk_token_color_primary));
+    table_triangle(middle, half, table_sort_mark(node) == table_sort_up, sdk_token(sdk_token_color_primary));
 }
 
 void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -151,7 +154,7 @@ void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_button_borderless | table_states(node) << sdk_variant_shift);
     SdkPoint text = sdk_point(sdk_left(point) + padding, sdk_top(point) + table_centered(sdk_height(size), line));
     sdk_text_draw(node, table_data_column_title, text, sdk_style_strong);
-    if (sdk_state(node) != table_sort_none) {
+    if (table_sort_mark(node) != table_sort_none) {
         paint_sort(node, point, size);
     }
     sdk_focus(node, point, size);
@@ -166,7 +169,7 @@ uint32_t table_column_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (!key && (kind != sdk_event_release || argument == 0)) {
         return 0;
     }
-    uint32_t next = (sdk_state(node) + 1) % table_sort_states;
+    uint32_t next = (table_sort_mark(node) + 1) % table_sort_states;
     sdk_set_state(node, next);
     table_write_sort(node, next);
     return 1;

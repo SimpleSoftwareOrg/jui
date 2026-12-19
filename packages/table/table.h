@@ -8,13 +8,64 @@
 
 enum {
     table_sort_cap = 256,
-    table_fixed_bytes = 32
+    table_fixed_bytes = 32,
+    table_clause_cap = 4,
+    table_text_cap = 256
 };
+
+enum {
+    table_sort_none = 0,
+    table_sort_up = 1,
+    table_sort_down = 2,
+    table_sort_states = 3
+};
+
+enum {
+    table_filter_contains = 0,
+    table_filter_equal = 1,
+    table_filter_at_least = 2,
+    table_filter_at_most = 3,
+    table_filter_kinds = 4
+};
+
+typedef struct {
+    const uint8_t *bytes;
+    uint32_t length;
+} TableBytes;
+
+typedef struct {
+    uint8_t *bytes;
+    uint32_t length;
+    uint32_t capacity;
+} TableText;
+
+typedef struct {
+    uint32_t start;
+    uint32_t length;
+    uint32_t mark;
+    uint32_t value_start;
+    uint32_t value_length;
+} TableClause;
+
+typedef struct {
+    TableBytes field;
+    uint32_t state;
+    bool adds;
+} TableSortEdit;
 
 const SdkPackage *table_package(void);
 uint32_t table_format_fixed(int64_t value, uint32_t precision, uint8_t *out, uint32_t capacity);
 uint32_t table_csv_field(const uint8_t *text, uint32_t length, uint8_t *out, uint32_t capacity);
 void table_sort(const int64_t *keys, uint16_t *order, uint32_t count, bool descending);
+void table_sort_order(int64_t *keys, uint16_t *order, uint32_t count, bool descending);
 bool table_number_passes(int64_t value, uint32_t operation, int64_t bound);
+uint32_t table_sort_clauses(TableBytes text, TableClause *clauses, uint32_t capacity);
+uint32_t table_filter_clauses(TableBytes text, TableClause *clauses, uint32_t capacity);
+uint32_t table_sort_state(TableBytes text, TableBytes field);
+bool table_sort_edit(TableBytes old, TableSortEdit edit, TableText *out);
+bool table_text_passes(TableBytes value, uint32_t operation, TableBytes bound);
+bool table_parse_fixed(TableBytes text, uint32_t precision, int64_t *value);
+int64_t table_text_key(TableBytes text);
+int64_t table_digits_key(TableBytes text);
 
 #endif
