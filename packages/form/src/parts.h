@@ -20,6 +20,7 @@ uint32_t form_fill(SdkSize max, uint32_t fallback);
 void form_hide_from(SdkNode node, uint32_t first);
 bool form_activates(uint32_t kind, uint32_t argument);
 SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max);
+uint32_t form_states(SdkNode node);
 SdkPoint form_field_box(SdkNode node, uint32_t label, SdkPoint point, SdkSize size);
 uint32_t form_field_line(SdkNode node, uint32_t label);
 

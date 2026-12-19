@@ -42,6 +42,7 @@ static const JuiBasicProperty divider_properties[] = {
 static const JuiBasicProperty button_properties[] = {
     {"variant", jui_basic_button_variant, button_variants, COUNT_OF(button_variants)},
     {"action", jui_basic_button_action, 0, 0},
+    {"@checks", jui_basic_button_checks, 0, 0},
 };
 
 static const JuiBasicProperty field_properties[] = {

@@ -35,6 +35,7 @@ enum {
     jui_basic_divider_axis = 0,
     jui_basic_button_variant = 0,
     jui_basic_button_action = 1,
+    jui_basic_button_checks = 2,
     jui_basic_field_label = 0,
     jui_basic_field_value = 1,
     jui_basic_field_placeholder = 2,
