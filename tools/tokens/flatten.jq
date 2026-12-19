@@ -24,6 +24,7 @@ def text:
     | "color\t" + $joined
   elif (.type == "dimension" or .type == "duration") then "number\t" + (.value.value | tostring)
   elif .type == "number" then "number\t" + (.value | tostring)
+  elif .type == "cubicBezier" then "bezier\t" + (.value | map(tostring) | join(" "))
   else error("unsupported token type " + (.type // "none"))
   end;
 

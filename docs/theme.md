@@ -25,7 +25,7 @@ checks that on every table. So there are two table families, not one per combina
 | Family | Index | Content | Size now |
 |---|---|---|---|
 | `jui_theme_palette` | mode x contrast | 113 colours (0xRRGGBBAA), 6 ratios (thousandths), 3 shadows of 3 layers | 572 B, 8 per theme |
-| `jui_theme_metrics` | density x text scale x motion | 121 integers (pixels, milliseconds, thousandths) | 242 B, 18 per theme |
+| `jui_theme_metrics` | density x text scale x motion | 125 integers (pixels, milliseconds, thousandths) | 250 B, 18 per theme |
 
 Both themes together: about 13 KB of read-only data. `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
 the chosen axes; no allocation); `jui_theme_colour`, `jui_theme_ratio`, `jui_theme_metric` and `jui_theme_shadow_of` read it. The request carries
@@ -40,7 +40,7 @@ theme, mode, density and the user's preferences: `high_contrast`, `reduced_motio
 | density | touch, comfortable, compact | control heights, spacing ladder, hit size, (Ant touch: 16 px text) |
 | text scale | 100, 150, 200 | font sizes, line heights, type scale and icon size scale; control heights grow by the extra line height so text still fits; spacing stays |
 | contrast | normal, high | palette: text and accents reach WCAG AAA (7:1) on the container colour, borders 3:1, placeholder 4.5:1 |
-| motion | full, reduced | the three `motionDuration` metrics are 0 |
+| motion | full, reduced | the three `motionDuration` metrics are 0; the easing `motionEaseX1`, `Y1`, `X2`, `Y2` (thousandths of a cubic Bézier, from the seed's DTCG `cubicBezier`: Ant `motion.easeInOut` 0.645, 0.045, 0.355, 1; Material `motion.standard` 0.2, 0, 0, 1) stays |
 
 Material 3 high contrast is material-color-utilities' contrast level 1.0 (the same roles with the library's contrast curves); Ant has no high
 contrast, so its text alphas go to 0.6 to 1.0, borders to 65 % and 45 % of the text colour, and every accent colour is mixed toward the text colour

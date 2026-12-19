@@ -211,6 +211,10 @@ metric lineHeightHeading5 1000
 metric motionDurationFast 1000
 metric motionDurationMid 1000
 metric motionDurationSlow 1000
+metric motionEaseX1 1000
+metric motionEaseY1 1000
+metric motionEaseX2 1000
+metric motionEaseY2 1000
 metric opacityLoading 100
 metric focusRingWidth 1
 metric focusRingOffset 1

@@ -62,6 +62,11 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_color_diverging_low] = {source_colour, JUI_THEME_COLOUR_CHART_DIVERGING_LOW},
     [sdk_token_color_diverging_middle] = {source_colour, JUI_THEME_COLOUR_CHART_DIVERGING_MIDDLE},
     [sdk_token_color_diverging_high] = {source_colour, JUI_THEME_COLOUR_CHART_DIVERGING_HIGH},
+    [sdk_token_motion_duration] = {source_metric, JUI_THEME_METRIC_MOTION_DURATION_MID},
+    [sdk_token_motion_ease_x1] = {source_metric, JUI_THEME_METRIC_MOTION_EASE_X1},
+    [sdk_token_motion_ease_y1] = {source_metric, JUI_THEME_METRIC_MOTION_EASE_Y1},
+    [sdk_token_motion_ease_x2] = {source_metric, JUI_THEME_METRIC_MOTION_EASE_X2},
+    [sdk_token_motion_ease_y2] = {source_metric, JUI_THEME_METRIC_MOTION_EASE_Y2},
 };
 
 static jui_theme_mode selected;

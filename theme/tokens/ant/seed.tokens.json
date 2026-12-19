@@ -232,6 +232,15 @@
         "value": 0,
         "unit": "s"
       }
+    },
+    "easeInOut": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.645,
+        0.045,
+        0.355,
+        1
+      ]
     }
   },
   "zIndex": {
