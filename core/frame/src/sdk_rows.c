@@ -2,6 +2,10 @@
 
 #include <string.h>
 
+enum {
+    column_position = 2
+};
+
 static JuiA11yRow *row_entry(uint32_t entry) {
     JuiEngine *engine = context_engine();
     if (engine == 0 || entry >= engine->frame.a11y_rows.count) {
@@ -47,7 +51,7 @@ void sdk_a11y_row_text(uint32_t entry, uint32_t slot) {
 
 void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count) {
     JuiA11yRow *kept = row_entry(entry);
-    uint32_t first = axis == sdk_axis_horizontal ? jui_a11y_row_positions / 2 : 0;
+    uint32_t first = axis == sdk_axis_horizontal ? column_position : 0;
     if (kept != 0) {
         kept->position[first] = index;
         kept->position[first + 1] = count;
