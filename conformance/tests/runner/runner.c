@@ -180,16 +180,36 @@ uint32_t runner_message_case(const ConformanceCase *test_case) {
     return outcome;
 }
 
+static uint32_t match_capability(uint32_t actual, uint32_t wanted, const uint8_t *line) {
+    VTree *tree = &runner.model.tree;
+    VText key = vtree_key(tree, wanted);
+    uint32_t found = vtree_member(tree, actual, key);
+    bool absent = tree->kind[wanted] == vtree_null;
+    if (absent ? found == 0 : found != 0 && vtree_equal(tree, found, wanted)) {
+        return outcome_pass;
+    }
+    runner_say(absent ? "capabilities should not hold " : "capabilities mismatch at ");
+    runner_say_text(key);
+    return runner_fail(": ", (const char *)line);
+}
+
 static uint32_t run_capabilities_case(const ConformanceCase *test_case) {
     static uint8_t line[runner_capabilities_bytes];
     ProtocolConfig config = {test_case->strict, test_case->catalogs, test_case->catalog_count};
     uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
-    size_t expected = strlen(test_case->expected);
     line[length] = 0;
-    if (length < expected || memcmp(line, test_case->expected, expected) != 0) {
-        return runner_fail("capabilities mismatch: ", (const char *)line);
+    VTree *tree = &runner.model.tree;
+    model_open(&runner.model);
+    uint32_t actual = vtree_parse(tree, line, length);
+    uint32_t wanted = vtree_parse(tree, (const uint8_t *)test_case->expected, strlen(test_case->expected) & UINT32_MAX);
+    if (actual == 0 || wanted == 0 || tree->kind[actual] != vtree_object) {
+        return runner_fail("capabilities are not one JSON object: ", (const char *)line);
     }
-    return outcome_pass;
+    uint32_t outcome = outcome_pass;
+    for (uint32_t member = tree->first[wanted]; outcome == outcome_pass && member != 0; member = tree->next[member]) {
+        outcome = match_capability(actual, member, line);
+    }
+    return outcome;
 }
 
 typedef uint32_t (*CaseRunner)(const ConformanceCase *test_case);

@@ -3,6 +3,10 @@
 Reads conformance/core/<suite>.yaml and the basic catalog of the checkout at A2UI_DIR and writes OUT (conformance/generated/cases.c,
 git-ignored): one ConformanceCase per case (conformance/tests/runner/runner.h) and the ProtocolCatalog tables each case opens the
 protocol with. YAML is read here only, never at run time; nothing of the checkout is committed.
+Then JUI's own suites, conformance/jui/<name>.yaml, as suite jui_<name>: the same case format, but the basic catalog (its catalogId,
+v1.0, or catalogPaths catalogs/basic/v1/catalog.json) is the protocol's own table, &protocol_catalog_basic, with JUI's Basic
+extensions (tools/catalog/basic_extensions.json). A get_renderer_capabilities case expects each root member it lists, null for
+a member that must be absent.
 """
 
 import copy
@@ -15,6 +19,9 @@ import yaml
 
 sys.dont_write_bytecode = True
 GENERATOR = pathlib.Path(__file__).resolve().parents[2] / "tools" / "catalog" / "gen.py"
+JUI_SUITES = pathlib.Path(__file__).resolve().parents[1] / "jui"
+JUI_PREFIX = "jui_"
+BUILTIN_BASIC = "protocol_catalog_basic"
 spec = importlib.util.spec_from_file_location("catalog_gen", GENERATOR)
 catalog_gen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(catalog_gen)
@@ -143,15 +150,20 @@ def path_version(path):
 
 
 class CatalogSet:
-    def __init__(self, a2ui_dir):
+    def __init__(self, a2ui_dir, own_basic=False):
         self.a2ui_dir = a2ui_dir
         self.basic_document = json.loads((a2ui_dir / BASIC_PATH).read_text())
         self.basic_id = self.basic_document["catalogId"]
+        self.own_basic = own_basic
 
     def basic(self, catalog_id, version="1.0"):
+        if self.own_basic and catalog_id == self.basic_id and version == "1.0":
+            return {"id": catalog_id, "version": version, "document": None, "builtin": BUILTIN_BASIC}
         return {"id": catalog_id, "version": version, "document": self.basic_document}
 
     def from_path(self, path, version):
+        if self.own_basic and path == BASIC_PATH:
+            return [self.basic(self.basic_id)]
         data = (self.a2ui_dir / path).read_bytes()
         document = json.loads(data)
         catalog_id = document.get("catalogId") or document.get("id") or "test-catalog"
@@ -366,14 +378,13 @@ def strict_for(case):
 def build_capabilities_case(case, record, catalogs):
     args = case.get("args") or {}
     expect = case.get("expect") or {}
-    if normalize_version(args.get("version", "1.0")) != "1.0" or set(expect) != {"1.0"}:
+    if normalize_version(args.get("version", "1.0")) != "1.0" or "1.0" not in expect:
         record.update(status="skip", reason=f"protocol version {args.get('version')}")
         return record
     found = catalogs.for_case(case)
     if args.get("includeInlineCatalogs"):
         found = [dict(catalog, definition=to_json(catalog["document"])) if catalog.get("inline") else catalog for catalog in found]
-    prefix = '{"1.0":' + json.dumps(expect["1.0"], separators=(",", ":"), ensure_ascii=False) + ","
-    record.update(catalogs=found, expected=prefix, steps=[], strict=False)
+    record.update(catalogs=found, expected=to_json(expect), steps=[], strict=False)
     return record
 
 
@@ -912,6 +923,8 @@ class Emitter:
         return name
 
     def catalog_entry(self, catalog):
+        if catalog.get("builtin"):
+            return "&" + catalog["builtin"]
         key = to_json(catalog)
         if key not in self.catalog_names:
             name = self.name("catalog")
@@ -1108,6 +1121,10 @@ def main():
             if seen[key] > 1:
                 case = dict(case, name=f"{case.get('name')}#{seen[key]}")
             cases.append(emitter.case(build_case(suite, case, catalogs)))
+    own = CatalogSet(a2ui_dir, own_basic=True)
+    for path in sorted(JUI_SUITES.glob("*.yaml")):
+        for case in yaml.safe_load(path.read_text()) or []:
+            cases.append(emitter.case(build_case(JUI_PREFIX + path.stem, case, own)))
     header = ["#include <stddef.h>", "", '#include "conformance/tests/runner/runner.h"', '#include "rt/platform.h"', ""]
     footer = [
         f"static const ConformanceCase conformance_cases[] = {{{', '.join(cases)}}};",
@@ -1119,7 +1136,7 @@ def main():
     ]
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text("\n".join(header + emitter.lines + footer))
-    print(f"generated {len(cases)} cases from {len(SUITES)} suites")
+    print(f"generated {len(cases)} cases from {len(SUITES)} suites and {len(list(JUI_SUITES.glob('*.yaml')))} JUI suites")
 
 
 if __name__ == "__main__":

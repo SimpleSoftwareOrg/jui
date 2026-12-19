@@ -102,7 +102,8 @@ enum {
     shape_dynamic = 4,
     shape_object = 5,
     shape_list = 6,
-    shape_children = 7
+    shape_children = 7,
+    shape_path = 8
 };
 
 enum { index_valid = 0, index_invalid = 1, index_too_large = 2, index_outside = 3 };
@@ -288,6 +289,7 @@ bool flat_update(Protocol *protocol, uint32_t root, uint32_t value);
 
 extern const char extension_window_key[];
 extern const char extension_digest_key[];
+extern const char extension_basic_key[];
 
 uint32_t text_size(const char *text);
 bool text_is(const ProtocolText *text, const char *expected);

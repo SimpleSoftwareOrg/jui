@@ -9,6 +9,17 @@ Each case ends in one of four columns: **pass**; **fail (baseline)**, which only
 with the reason `run.sh --verbose --verbose` prints; **other**, a case of another protocol version or one the specification
 gives JUI nothing to answer (`not applicable: ...` in its reason).
 
+## JUI's own cases
+
+`conformance/jui/<name>.yaml` holds cases for what JUI adds to A2UI v1.0 ([records.md](../docs/records.md#jui-extensions)), in the
+format of the a2ui suites; `tools/gen_cases.py` turns them into suite `jui_<name>` after the a2ui suites, and they count and
+are held to the baseline like the others. Two differences: the basic catalog (its `catalogId` at v1.0, or `catalogPaths`
+`catalogs/basic/v1/catalog.json`) is the protocol's own table, `protocol_catalog_basic`, with JUI's Basic extensions; and a
+`get_renderer_capabilities` case compares each root member its `expect` lists (the a2ui cases list only `"1.0"`), `null` for a
+member that must be absent. `jui/basic_extensions.yaml`: the Basic extension properties (TextField `readOnly`, `maxLength`;
+Button `juiShortcut`; List `juiSelection`, `juiSelectionMode`) accepted in strict mode with the properties they fold to,
+wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the capabilities key `org_simplesoftware_jui_basic`.
+
 ## What each suite needs
 
 | suite | needs | owner | today |
@@ -31,6 +42,7 @@ gives JUI nothing to answer (`not applicable: ...` in its reason).
 | actions, node_resolution, adapter_conformance | node trees, action dispatch, a UI framework adapter's rendered views | core, render | not implemented |
 | url_security_policy | a URL policy for media, navigation and embeds | none yet | other: a proposal (`specification/proposals/url_security_policy.md`), not part of v1.0; no upstream core harness runs it (#4045) |
 | data_context | v0.9 | none | other |
+| jui_basic_extensions | JUI's Basic extension properties and their capabilities key ([above](#juis-own-cases)) | protocol | pass |
 
 The one baseline entry of the protocol, `data_model/test_data_model_rejects_excessive_list_index`, stays: the case writes index
 10,000 of a list, which pads 9,997 null nodes into a node pool of 4,096 ([limits.md](../docs/limits.md#how-the-caps-meet)).

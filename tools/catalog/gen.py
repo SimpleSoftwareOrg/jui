@@ -10,6 +10,9 @@ pointer patterns, `*` for an array index), and each function's arguments, return
 catalog, is the output of `tools/packages/catalog.sh json SCHEMA` (docs/packages.md): a component property's slot is then the
 layout's slot, `weight` 7, any other property (the Child-typed ones) none, 255, and the catalog's flags carry
 catalog_package_layout (the protocol then sends a listed enumeration value as its index plus one, a number).
+A value that is only a DataBinding has the kind binding (a data model path; no literal, no call); as one branch of a union it counts as dynamic_value.
+For the basic catalog OUT also holds protocol_catalog_basic_extensions, JUI's Basic extension properties of basic_extensions.json
+(which extend() adds to the schema) as JSON text, each component's property names, which protocol_capabilities advertises.
 The catalog lane may regenerate the protocol's package tables (protocol/catalogs/<name>.c, the known.c listing) with this
 command in the pull request that edits a schema: python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json
 protocol/catalogs/<name>.c <name> <(tools/packages/catalog.sh json catalogs/<name>/catalog.json). This generator stays the protocol
@@ -31,7 +34,7 @@ import sys
 KINDS = [
     "any", "string", "number", "boolean", "dynamic_string", "dynamic_number", "dynamic_boolean", "dynamic_string_list",
     "dynamic_value", "component_id", "component_list", "child_list", "action", "enum", "dynamic_enum", "object", "array",
-    "void", "validation",
+    "void", "validation", "binding",
 ]
 COMMON_KINDS = {
     "DynamicString": "dynamic_string",
@@ -39,7 +42,7 @@ COMMON_KINDS = {
     "DynamicBoolean": "dynamic_boolean",
     "DynamicStringList": "dynamic_string_list",
     "DynamicValue": "dynamic_value",
-    "DataBinding": "dynamic_value",
+    "DataBinding": "binding",
     "FunctionCall": "dynamic_value",
     "ComponentId": "component_id",
     "Child": "component_id",
@@ -67,6 +70,7 @@ WEIGHT_SLOT = 7
 SLOT_NONE = 255
 FIRST_RESERVED_SLOT = 248
 VALUE_CAP = 255
+EXTENSION_PIECE = 100
 
 
 def local(schema, document):
@@ -97,8 +101,12 @@ def enum_of(schema):
     return None
 
 
+def widened(kind):
+    return ("dynamic_value", None) if kind[0] == "binding" else kind
+
+
 def branch_kind(branches, document):
-    kinds = [classify(branch, document) for branch in branches]
+    kinds = [widened(classify(branch, document)) for branch in branches]
     names = [kind for kind, _ in kinds]
     values = next((values for kind, values in kinds if kind == "enum"), None)
     if values is not None and all(kind in ("enum", "dynamic_value", "object") for kind in names):
@@ -511,9 +519,19 @@ def byte_count(tables):
             "functions": 8 * len(functions), "locations": 4 * len(locations)}
 
 
+def basic_extensions():
+    return json.loads((pathlib.Path(__file__).parent / "basic_extensions.json").read_text())
+
+
+def extension_listing(symbol):
+    names = {name: list(properties) for name, properties in basic_extensions().items()}
+    text = json.dumps(names, separators=(",", ":"))
+    pieces = [c_string(text[start:start + EXTENSION_PIECE]) for start in range(0, len(text), EXTENSION_PIECE)]
+    return [f"const char {symbol}_extensions[] ="] + [f"    {piece}" for piece in pieces[:-1]] + [f"    {pieces[-1]};"]
+
+
 def extend(document):
-    extensions = json.loads((pathlib.Path(__file__).parent / "basic_extensions.json").read_text())
-    for name, properties in extensions.items():
+    for name, properties in basic_extensions().items():
         parts = document["components"][name].get("allOf", [document["components"][name]])
         target = next(part for part in parts if "properties" in part and "component" in part["properties"])
         target["properties"].update(properties)
@@ -532,6 +550,9 @@ def main():
     except (ValueError, KeyError, TypeError, OSError) as error:
         sys.exit(f"gen.py: {error}")
     lines, _ = emit_catalog(tables, f"protocol_catalog_{symbol}", "static ", "")
+    if symbol == "basic":
+        place = next(index for index, line in enumerate(lines) if line.startswith("const ProtocolCatalog "))
+        lines[place:place] = extension_listing(f"protocol_catalog_{symbol}")
     header = ["#include <stddef.h>", "", '#include "protocol/catalogs/catalogs.h"', ""]
     pathlib.Path(sys.argv[2]).write_text("\n".join(header + lines) + "\n")
     sizes = byte_count(tables)

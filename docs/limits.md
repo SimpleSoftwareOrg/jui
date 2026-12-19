@@ -198,7 +198,8 @@ object of `specification/v1_0/json/renderer_capabilities.json`, with the catalog
 ```json
 {"1.0":{"supportedCatalogIds":["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]},
  "org_simplesoftware_jui_limits":{"messageDepth":50,"stringBytes":8192,"numberBytes":64, ...},
- "org_simplesoftware_jui_window":{}}
+ "org_simplesoftware_jui_window":{},
+ "org_simplesoftware_jui_basic":{"TextField":["readOnly","maxLength"],"Button":["juiShortcut"],"List":["juiSelection","juiSelectionMode"]}}
 ```
 
 The caps go under the key `org_simplesoftware_jui_limits` (`protocol_limits_key`). A2UI v1.0 asks third-party extensions to
@@ -206,7 +207,10 @@ use a UAX #31 identifier prefixed with the owner's reversed domain, joined with 
 object is closed (`additionalProperties: false`), and the capabilities object has no `metadata.extensions` container, so the
 key is a sibling of `"1.0"` at the root, which the schema leaves open. An agent that does not know the key ignores it. Each
 member is a capability name of the table above with its value as a JSON number. The other JUI extensions follow the same rule
-([records.md](records.md#jui-extensions)): `org_simplesoftware_jui_window` (`{}`, no parameters) says the protocol takes `juiWindow`.
+([records.md](records.md#jui-extensions)): `org_simplesoftware_jui_window` (`{}`, no parameters) says the protocol takes `juiWindow`;
+`org_simplesoftware_jui_basic`, written only when the configuration holds the protocol's basic table, names each Basic
+component's JUI extension properties, the text `protocol_catalog_basic_extensions` that `tools/catalog/gen.py` writes from
+`tools/catalog/basic_extensions.json`.
 
 ## RAM
 

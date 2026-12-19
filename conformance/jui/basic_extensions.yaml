@@ -1,0 +1,260 @@
+# JUI's own conformance cases for its Basic extension properties (tools/catalog/basic_extensions.json, docs/records.md#jui-extensions):
+# the format of the a2ui suites; conformance/tools/gen_cases.py runs them against the protocol's own basic table.
+
+- name: test_jui_basic_extensions_accepted_in_strict_mode
+  description: Strict mode accepts the JUI extension properties of Basic and passes each through as a property record of its name.
+  action: process_messages
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  messages:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Column", children: ["list", "field"]}
+          - id: "list"
+            component: "List"
+            children: ["save"]
+            juiSelection: {"@path": "/selected"}
+            juiSelectionMode: "multiple"
+          - id: "save"
+            component: "Button"
+            child: "label"
+            action: {event: {name: "save"}}
+            juiShortcut: "Mod+S"
+          - {id: "label", component: "Text", text: "Save"}
+          - id: "field"
+            component: "TextField"
+            label: "Name"
+            value: {"@path": "/name"}
+            readOnly: true
+            maxLength: {"@path": "/max"}
+  expect:
+    surfaces:
+      main:
+        components:
+          root: {component: "Column"}
+          list: {component: "List", juiSelection: {"@path": "/selected"}, juiSelectionMode: "multiple"}
+          save: {component: "Button", juiShortcut: "Mod+S"}
+          label: {component: "Text", text: "Save"}
+          field: {component: "TextField", readOnly: true, maxLength: {"@path": "/max"}}
+
+- name: test_jui_shortcut_takes_a_bound_string
+  description: juiShortcut is a DynamicString, so a binding is accepted as well as a literal.
+  action: process_messages
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  messages:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Button", child: "label", action: {event: {name: "save"}}, juiShortcut: {"@path": "/keys/save"}}
+          - {id: "label", component: "Text", text: "Save"}
+  expect:
+    surfaces:
+      main:
+        components:
+          root: {component: "Button", juiShortcut: {"@path": "/keys/save"}}
+          label: {component: "Text"}
+
+- name: test_jui_shortcut_refuses_a_number
+  description: juiShortcut is a DynamicString; a number is refused.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Button", child: "label", action: {event: {name: "save"}}, juiShortcut: 5}
+          - {id: "label", component: "Text", text: "Save"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/juiShortcut"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiShortcut"}
+
+- name: test_jui_selection_refuses_a_literal
+  description: juiSelection is a DataBinding the List writes the selection to; a literal is refused.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "List", children: ["item"], juiSelection: ["k1"]}
+          - {id: "item", component: "Text", text: "One"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/juiSelection"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiSelection"}
+
+- name: test_jui_selection_refuses_a_function_call
+  description: juiSelection is a DataBinding; a function call has no path to write to and is refused.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - id: "root"
+            component: "List"
+            children: ["item"]
+            juiSelection: {"@call": "formatString", args: {value: "/selected"}}
+          - {id: "item", component: "Text", text: "One"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/juiSelection"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiSelection"}
+
+- name: test_jui_selection_mode_refuses_an_unknown_value
+  description: juiSelectionMode is "single" or "multiple".
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "List", children: ["item"], juiSelection: {"@path": "/selected"}, juiSelectionMode: "many"}
+          - {id: "item", component: "Text", text: "One"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/juiSelectionMode"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiSelectionMode"}
+
+- name: test_jui_selection_mode_refuses_a_binding
+  description: juiSelectionMode is a static enum (the core maps the literal to its mode); a binding is refused.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "List", children: ["item"], juiSelectionMode: {"@path": "/mode"}}
+          - {id: "item", component: "Text", text: "One"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/juiSelectionMode"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiSelectionMode"}
+
+- name: test_jui_text_field_read_only_refuses_a_string
+  description: readOnly is a DynamicBoolean.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "TextField", label: "Name", value: "x", readOnly: "yes"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/readOnly"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/readOnly"}
+
+- name: test_jui_extension_on_another_component_is_refused
+  description: The extensions belong to their component; juiShortcut on a Text is an unknown property in strict mode.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Text", text: "Save", juiShortcut: "Mod+S"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/juiShortcut"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiShortcut"}
+
+- name: test_jui_capabilities_list_basic_extensions
+  description: >-
+    With the protocol's basic catalog the renderer capabilities carry the root key org_simplesoftware_jui_basic: each Basic
+    component's JUI extension properties.
+  action: get_renderer_capabilities
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  args:
+    version: "1.0"
+  expect:
+    "1.0":
+      supportedCatalogIds:
+        - "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+    org_simplesoftware_jui_window: {}
+    org_simplesoftware_jui_basic:
+      TextField: ["readOnly", "maxLength"]
+      Button: ["juiShortcut"]
+      List: ["juiSelection", "juiSelectionMode"]
+
+- name: test_jui_capabilities_without_basic
+  description: A renderer configured without the protocol's basic catalog does not advertise its extensions.
+  action: get_renderer_capabilities
+  catalogs:
+    - catalogId: cat-v10
+      protocolVersion: "1.0"
+  args:
+    version: "1.0"
+  expect:
+    "1.0":
+      supportedCatalogIds:
+        - "cat-v10"
+    org_simplesoftware_jui_basic: null

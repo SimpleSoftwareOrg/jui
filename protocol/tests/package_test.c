@@ -122,6 +122,40 @@ static void basic_text_field_extensions(ctest_t *test) {
     CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/readOnly", MISMATCH)));
 }
 
+#define SAVE "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"label\",\"action\":{\"event\":{\"name\":\"save\"}},"
+#define PICK "{\"id\":\"root\",\"component\":\"List\",\"children\":[\"save\"],"
+
+static void basic_shortcut_and_selection_extensions(ctest_t *test) {
+    run_known(true, SURFACE(BASIC) PICK "\"juiSelection\":{\"@path\":\"/selected\"},\"juiSelectionMode\":\"multiple\"},"
+                    SAVE "\"juiShortcut\":\"Mod+S\"}," TEXT("label") END);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, described("'juiSelection'#4 [ path:/selected ]"));
+    CHECK(test, described("'juiSelectionMode'#5 'multiple'"));
+    CHECK(test, described("'juiShortcut'#4 'Mod+S'"));
+}
+
+static void basic_extension_shapes_are_checked(ctest_t *test) {
+    static const char *const cases[][2] = {
+        {PICK "\"juiSelection\":\"selected\"}," SAVE "\"juiShortcut\":\"Mod+S\"},", "/juiSelection"},
+        {PICK "\"juiSelection\":{\"@call\":\"formatString\",\"args\":{\"value\":\"x\"}}}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelection"},
+        {PICK "\"juiSelectionMode\":\"many\"}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelectionMode"},
+        {PICK "\"juiSelectionMode\":{\"@path\":\"/mode\"}}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelectionMode"},
+        {PICK "\"juiSelectionMode\":\"single\"}," SAVE "\"juiShortcut\":5},", "/juiShortcut"},
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        input_start();
+        input_put(SURFACE(BASIC));
+        input_put(cases[i][0]);
+        input_put(TEXT("label") END);
+        run_known(true, input_text());
+        input_start();
+        input_put(i + 1 == sizeof cases / sizeof cases[0] ? "/components/1" : "/components/0");
+        input_put(cases[i][1]);
+        CHECK(test, capture_has(&capture, input_text()));
+        CHECK(test, capture_has(&capture, MISMATCH));
+    }
+}
+
 static void package_catalogs_are_not_defaults(ctest_t *test) {
     ProtocolConfig config = protocol_config_default();
     harness_open(&protocol, false, config.catalogs, config.catalog_count);
@@ -264,7 +298,9 @@ static void catalogs_are_added_later(ctest_t *test) {
 CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known},
             {"catalogs_are_added_later", catalogs_are_added_later},
             {"package_catalogs_are_not_defaults", package_catalogs_are_not_defaults},
-            {"basic_text_field_extensions", basic_text_field_extensions}, {"nav_surface_passes", nav_surface_passes},
+            {"basic_text_field_extensions", basic_text_field_extensions},
+            {"basic_shortcut_and_selection_extensions", basic_shortcut_and_selection_extensions},
+            {"basic_extension_shapes_are_checked", basic_extension_shapes_are_checked}, {"nav_surface_passes", nav_surface_passes},
             {"catalogs_take_slots_in_order_of_use", catalogs_take_slots_in_order_of_use},
             {"catalogs_in_use_are_capped", catalogs_in_use_are_capped}, {"basic_enums_stay_names", basic_enums_stay_names},
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},

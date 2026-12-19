@@ -26,6 +26,7 @@ c_wasm(
         "proto_restart",
         "proto_discard",
         "proto_idle",
+        "proto_capabilities",
     ],
     stack_bytes = 65536,
     memory_pages = 16,

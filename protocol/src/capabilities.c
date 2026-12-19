@@ -37,15 +37,29 @@ static void write_limits(ProtocolWriter *writer) {
     writer_text(writer, "}");
 }
 
-static void write_extensions(ProtocolWriter *writer) {
+static bool holds_basic(const ProtocolConfig *config) {
+    for (uint32_t i = 0; i < config->catalog_count; i++) {
+        if (config->catalogs[i] == &protocol_catalog_basic) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void write_extensions(ProtocolWriter *writer, const ProtocolConfig *config) {
     writer_member(writer, extension_window_key, false);
-    writer_text(writer, "{}}\n");
+    writer_text(writer, "{}");
+    if (holds_basic(config)) {
+        writer_member(writer, extension_basic_key, false);
+        writer_text(writer, protocol_catalog_basic_extensions);
+    }
+    writer_text(writer, "}\n");
 }
 
 uint32_t protocol_capabilities(const ProtocolConfig *config, uint8_t *out, uint32_t capacity) {
     ProtocolWriter writer = {out, capacity, 0, false};
     write_catalogs(&writer, config);
     write_limits(&writer);
-    write_extensions(&writer);
+    write_extensions(&writer, config);
     return writer.failed ? 0 : writer.used;
 }

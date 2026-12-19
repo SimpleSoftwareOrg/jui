@@ -355,6 +355,18 @@ static void package_catalogs_are_linked(ctest_t *test) {
     CHECK_EQ_MEM(test, proto_json_outbox_address(), length, expected, strlen(expected));
 }
 
+static void capabilities_name_the_basic_extensions(ctest_t *test) {
+    static char line[glue_json_inbox_bytes + 1];
+    proto_start();
+    uint32_t length = proto_capabilities();
+    CHECK(test, length > 0 && length <= glue_json_inbox_bytes);
+    memcpy(line, proto_json_inbox_address(), length);
+    line[length] = 0;
+    CHECK(test, strstr(line, "\"org_simplesoftware_jui_basic\":{\"TextField\":[\"readOnly\",\"maxLength\"],") != NULL);
+    CHECK(test, strstr(line, "\"io.github.simplesoftwareorg.jui.nav.v1\"") != NULL);
+    CHECK(test, line[length - 1] == '\n');
+}
+
 CTEST_SUITE("glue",
             {"odd_chunks_give_the_records", odd_chunks_give_the_records},
             {"actions_give_json", actions_give_json},
@@ -365,4 +377,5 @@ CTEST_SUITE("glue",
             {"restart_deletes_the_open_surfaces", restart_deletes_the_open_surfaces},
             {"restart_without_surfaces_gives_nothing", restart_without_surfaces_gives_nothing},
             {"discard_drops_a_partial_message", discard_drops_a_partial_message},
-            {"package_catalogs_are_linked", package_catalogs_are_linked})
+            {"package_catalogs_are_linked", package_catalogs_are_linked},
+            {"capabilities_name_the_basic_extensions", capabilities_name_the_basic_extensions})

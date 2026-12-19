@@ -10,6 +10,7 @@ static const char value_message[] = "Property value exceeds the program caps";
 const char protocol_limits_key[] = "org_simplesoftware_jui_limits";
 const char extension_window_key[] = "org_simplesoftware_jui_window";
 const char extension_digest_key[] = "org_simplesoftware_jui_digest";
+const char extension_basic_key[] = "org_simplesoftware_jui_basic";
 
 const ProtocolLimit protocol_limits[protocol_limit_count] = {
     [protocol_limit_message_depth] = {"messageDepth", protocol_depth_cap, records_code_recursion_limit_exceeded, depth_message},

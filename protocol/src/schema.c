@@ -8,16 +8,18 @@ enum {
     accepts_string = 2,
     accepts_number = 4,
     accepts_boolean = 8,
-    accepts_dynamic = 16,
+    accepts_call = 16,
     accepts_object = 32,
     accepts_list = 64,
     accepts_children = 128,
-    accepts_all = 255,
+    accepts_path = 256,
+    accepts_all = 511,
+    accepts_dynamic = accepts_call | accepts_path,
     accepts_literal = accepts_string | accepts_number | accepts_boolean,
     accepts_value = accepts_literal | accepts_dynamic | accepts_object | accepts_list
 };
 
-static const uint8_t kind_accepts[catalog_kind_count] = {
+static const uint16_t kind_accepts[catalog_kind_count] = {
     [catalog_kind_any] = accepts_all,
     [catalog_kind_string] = accepts_string,
     [catalog_kind_number] = accepts_number,
@@ -37,6 +39,7 @@ static const uint8_t kind_accepts[catalog_kind_count] = {
     [catalog_kind_array] = accepts_list,
     [catalog_kind_void] = accepts_all,
     [catalog_kind_validation] = accepts_all,
+    [catalog_kind_binding] = accepts_path,
 };
 
 static const uint8_t op_shapes[records_op_count] = {
@@ -47,7 +50,7 @@ static const uint8_t op_shapes[records_op_count] = {
     [records_op_string] = shape_string,
     [records_op_list] = shape_list,
     [records_op_object] = shape_object,
-    [records_op_path] = shape_dynamic,
+    [records_op_path] = shape_path,
     [records_op_call] = shape_dynamic,
     [records_op_index] = shape_dynamic,
     [records_op_component] = shape_dynamic,

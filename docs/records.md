@@ -461,7 +461,15 @@ Table bytes (strings, names, types, properties, functions, locations, as `gen.py
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
 the names, kinds and enum values of that schema as data, not its text. `gen.py` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
-(TextField `readOnly` and `maxLength`, [catalogs/basic.md](catalogs/basic.md)); the hash stays the upstream file's.
+(TextField `readOnly` and `maxLength`, Button `juiShortcut`, List `juiSelection` and `juiSelectionMode`,
+[catalogs/basic.md](catalogs/basic.md)) after each type's own properties, so their slots follow the upstream ones; the hash
+stays the upstream file's. Their schemas follow what the core reads: `readOnly` a DynamicBoolean, `maxLength` a DynamicNumber,
+`juiShortcut` a DynamicString (the core evaluates it each frame), `juiSelection` a DataBinding only (the List writes the
+selection to that path, so a literal or a call is refused: the value kind `binding` takes nothing but a `path` program;
+a DataBinding as one branch of a union stays `dynamic_value`), `juiSelectionMode` the static enum `"single"` | `"multiple"`
+(default single; the core maps a literal enum value only). Strict mode accepts them on their own component type only. `gen.py`
+also writes their names as JSON text, `protocol_catalog_basic_extensions`, which the capabilities advertise
+([JUI extensions](#jui-extensions)).
 
 ### Renderer function calls
 
@@ -574,6 +582,7 @@ is used wherever the extension shows:
 | `org_simplesoftware_jui_limits` | the caps of [limits.md](limits.md), name to number | — | — |
 | `org_simplesoftware_jui_window` | `{}` | `updateDataModel` may carry `"juiWindow": {"offset": O, "length": N}` (below) | — |
 | `org_simplesoftware_jui_digest` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_digest`: the action record's `digest` as 16 lowercase hex digits, only when it is not 0 |
+| `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"TextField": ["readOnly", "maxLength"], "Button": ["juiShortcut"], "List": ["juiSelection", "juiSelectionMode"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
 
 **Windows** ([windowing.md](windowing.md)). `updateDataModel` with `"juiWindow": {"offset": O, "length": N}` becomes, in one
 committed message, one `data_write {value: array, number: N}` at `path`, then the items of `value` at `path/(O + i)` as usual.

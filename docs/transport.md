@@ -153,6 +153,7 @@ the core draws placeholders. `tools/catalog/tests/gen_test.sh` fails when a cata
 | `proto_restart()` | the session rule: drops the partial input and the JSON queued for the old agent, and queues one committed batch of `surface_delete` (and its `commit`) for every open surface. Returns the length of those records at `proto_outbox_address()` like `proto_feed`; 0 with `proto_idle()` false while the outbox has no room (call it again), 0 with `proto_idle()` true when no surface was open |
 | `proto_discard()` | drops the partial input of a source that ended or failed in the middle of a message |
 | `proto_idle()` | 1 between messages: no partial input in the glue or the protocol, no restart pending |
+| `proto_capabilities()` | writes the renderer capabilities of `proto_start`'s configuration (`protocol_capabilities`, [limits.md](limits.md#advertising-the-caps): the catalog ids, `org_simplesoftware_jui_limits`, `_window` and `_basic`, JUI's Basic extension properties) as one JSON line at `proto_json_inbox_address()` and returns its length; read it before the next `proto_feed` |
 
 How it holds the native contract:
 
@@ -180,5 +181,5 @@ cut inside UTF-8 sequences and fragments around a ping give the records of a one
 line; a 1.5 MB stream while `send` refuses for 400 ms (whole records within `sendLimit`, nothing fed while refused, nothing lost); an
 action round trip over HTTP (one `POST` per line, after the stream ended) and over a WebSocket; an action answer that waits for the
 message the stream left half-read; a disconnect inside a message over HTTP and over a WebSocket (no partial records, the delete batch,
-then the new session); the capped backoff, `close`, and the open timeout. `glue_test` covers the three exports and the package catalogs `proto_start` registers.
+then the new session); the capped backoff, `close`, and the open timeout. `glue_test` covers the four exports and the package catalogs `proto_start` registers.
 
