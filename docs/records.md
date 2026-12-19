@@ -13,12 +13,9 @@ One table, `records/records.tsv`, lists every cap, enum, error code, bytecode op
 - `records/records.h`: the one public header, with the structs, enums and functions below;
 - `records/src/layouts.c`: the per-kind layout table that `records_check` reads, the op shapes, the error code names, a
   `_Static_assert` per struct that the compiler's size matches the generator's, and `records_layout_hash`;
-- `platform/web/js/records_layout.js`: the layout of what the web page writes (`hello` and the platform's input kinds),
-  as an ES module that ships with the page, so it is kept small. It exports `layoutHash` (a BigInt), `layoutVersion`,
-  `headerBytes`, `alignment`, one `enum_<group>` object per enum group, and `kind`, `sizes` and `fields[kind]` for those
-  kinds. `fields[kind]` lists `[offset, type]` per field in table order. `platform/web/js/records.js` writes records
-  through it and hand-writes no offset or number; `tools/records/tests/web_records_test.mjs` checks every field against
-  the table.
+- `platform/web/protocol/records_layout.js`: the same layout for the web glue, as an ES module. It exports `layoutHash` (a
+  BigInt), `layoutVersion`, `caps`, one `enum_<group>` object per enum group, `code`, `op`, `kind`, `sizes`, and
+  `fields[kind][name] = [offset, type]`. The web glue writes and reads records through these and hand-writes no offsets.
 
 Never edit the generated files: change the table or the template and run `tools/records/gen.sh`.
 `tools/records/tests/gen_test.sh` (CI, job `gate`) fails when they are stale.
@@ -85,8 +82,7 @@ shared memory is a double fetch.
 power-of-two size, `head` and `tail` on their own 64-byte lines. The writer publishes a whole batch with one release store, or
 nothing. The reader copies into its private buffer first, checks there with `records_check` and takes whole records only; bytes
 that fail the check are dropped and counted. `protocol/thread` runs a `Protocol` between four rings: JSON in, records out, action
-records in, JSON out. On Linux, `platform/linux/transport` ([transport.md](transport.md)) runs a `Protocol` on the window's own
-thread instead, fed from the agent's socket.
+records in, JSON out.
 
 **Fuzzing.** `records/tests/records_fuzz.c` (`c_fuzz`, seeds in `records/tests/corpus/`) walks every record the check accepts. It
 reads every span, every child entry and every program operand, and traps if a reference leaves its record or program. ASan
@@ -128,7 +124,6 @@ always carry the names.
 | `viewport` (16) | I | `time`, `width`, `height`, `scale` | size in device pixels; `scale` is device pixels per CSS pixel × 1024 |
 | `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
 | `preferences` (18) | I | `time`, `scheme` (`records_scheme_*`), `contrast`, `motion`, `text_scale` (percent) | the user's display preferences, at start and on every change (docs/theme.md) |
-| `a11y_action` (19) | I | `time`, `node`, `action` (`records_a11y_*`: focus, activate, set value), `argument` | a screen reader's action on an accessibility node (docs/web-driver.md) |
 
 `time` in input records is the platform's monotonic clock in µs. These units are format 0's choice: the render and platform
 lanes may need others, and changing them adds a kind rather than reinterpreting a field.

@@ -1,8 +1,7 @@
 import { createGallery } from './gallery.mjs';
-import { createRows } from './rows.mjs';
 import { createTill } from './till.mjs';
 
-export const screens = { gallery: createGallery, rows: createRows, till: createTill };
+export const screens = { gallery: createGallery, till: createTill };
 
 export function createAgent(screen) {
   const create = screens[screen];

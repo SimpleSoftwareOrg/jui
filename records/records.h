@@ -80,9 +80,6 @@ enum {
     records_contrast_high = 1,
     records_motion_full = 0,
     records_motion_reduced = 1,
-    records_a11y_focus = 1,
-    records_a11y_activate = 2,
-    records_a11y_set_value = 3,
     records_code_validation_failed = 1,
     records_code_unallowed_parent = 2,
     records_code_unallowed_child = 3,
@@ -129,8 +126,7 @@ enum {
     records_kind_viewport = 16,
     records_kind_frame = 17,
     records_kind_preferences = 18,
-    records_kind_a11y_action = 19,
-    records_kind_count = 20
+    records_kind_count = 19
 };
 
 typedef struct {
@@ -303,15 +299,6 @@ typedef struct {
     uint32_t motion;
     uint32_t text_scale;
 } RecordsPreferences;
-
-typedef struct {
-    RecordsHeader header;
-    uint64_t time;
-    uint32_t node;
-    uint32_t action;
-    uint32_t argument;
-    uint32_t reserved;
-} RecordsA11yAction;
 
 enum {
     records_pops_fixed = 0,

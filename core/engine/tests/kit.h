@@ -20,7 +20,6 @@ JuiApplyStatus kit_children(JuiEngine *engine, uint32_t slot, const uint32_t *ch
 JuiApplyStatus kit_template(JuiEngine *engine, uint32_t slot, uint32_t item, const char *path);
 JuiApplyStatus kit_data_text(JuiEngine *engine, const char *path, const char *text);
 JuiApplyStatus kit_data_number(JuiEngine *engine, const char *path, double number);
-JuiApplyStatus kit_data_length(JuiEngine *engine, const char *path, uint32_t length);
 JuiApplyStatus kit_data_container(JuiEngine *engine, const char *path, uint32_t value);
 JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top);
 JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta);

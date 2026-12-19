@@ -1,4 +1,4 @@
-#include "render/shade/shade.h"
+#include "render/shade/src/internal.h"
 
 enum shade_corner { corner_top_left = 0, corner_top_right = 1, corner_bottom_right = 2, corner_bottom_left = 3 };
 
@@ -103,15 +103,23 @@ float shade_shadow_coverage(struct shade_point delta, struct shade_point half_si
     return smaller(larger(total * extent, 0.0f), 1.0f);
 }
 
-static float unit_of(uint8_t value) {
+float shade_unit(uint8_t value) {
     return (float)value / byte_maximum;
 }
 
-static float mixed(float first, float second, float weight) {
+static float unit_of(uint8_t value) {
+    return shade_unit(value);
+}
+
+float shade_mixed(float first, float second, float weight) {
     return first * (1.0f - weight) + second * weight;
 }
 
-static void premultiplied(const uint8_t *colour, float scale, float *out) {
+static float mixed(float first, float second, float weight) {
+    return shade_mixed(first, second, weight);
+}
+
+void shade_premultiplied(const uint8_t *colour, float scale, float *out) {
     float alpha = unit_of(colour[render_alpha]);
     for (uint32_t index = 0; index < render_colour_channels; index++) {
         out[index] = unit_of(colour[index]) * alpha * scale;
@@ -138,7 +146,7 @@ static void box_colour(const struct render_instance *instance, struct shade_poin
 static void shadow_colour(const struct render_instance *instance, struct shade_point pixel, float *colour) {
     struct shade_point half_size = {instance->extra[render_width] * half, instance->extra[render_height] * half};
     struct shade_point delta = {pixel.across - instance->extra[render_left] - half_size.across, pixel.down - instance->extra[render_top] - half_size.down};
-    premultiplied(instance->fill, shade_shadow_coverage(delta, half_size, instance->radii[0], instance->params[render_param_scale]), colour);
+    shade_premultiplied(instance->fill, shade_shadow_coverage(delta, half_size, instance->radii[0], instance->params[render_param_scale]), colour);
 }
 
 static struct shade_point texture_point_of(const struct render_instance *instance, struct shade_point pixel) {
@@ -163,7 +171,18 @@ static void image_colour(const struct render_instance *instance, const struct re
 static void glyph_colour(const struct render_instance *instance, const struct render_atlas *atlas, struct shade_point pixel, float *colour) {
     float distance = shade_glyph_distance(atlas, texture_point_of(instance, pixel));
     float value = (distance - half) * instance->params[render_param_scale] + half;
-    premultiplied(instance->fill, smaller(larger(value, 0.0f), 1.0f), colour);
+    shade_premultiplied(instance->fill, smaller(larger(value, 0.0f), 1.0f), colour);
+}
+
+static void shade_shape(const struct render_instance *instance, struct shade_point pixel, float *colour) {
+    float kind = instance->params[render_param_kind];
+    if (kind > (float)render_kind_arc - half) {
+        shade_arc(instance, pixel, colour);
+    } else if (kind > (float)render_kind_trapezoid - half) {
+        shade_trapezoid(instance, pixel, colour);
+    } else {
+        shade_segment(instance, pixel, colour);
+    }
 }
 
 static bool inside_clip(const struct render_instance *instance, struct shade_point pixel) {
@@ -178,7 +197,10 @@ void shade_instance(const struct render_instance *instance, const struct render_
     if (!inside_clip(instance, pixel)) {
         return;
     }
-    if (instance->params[render_param_kind] > (float)render_kind_image - half) {
+    float kind = instance->params[render_param_kind];
+    if (kind > (float)render_kind_segment - half) {
+        shade_shape(instance, pixel, colour);
+    } else if (kind > (float)render_kind_image - half) {
         image_colour(instance, atlas, pixel, colour);
     } else if (instance->params[render_param_kind] > (float)render_kind_glyph - half) {
         glyph_colour(instance, atlas, pixel, colour);

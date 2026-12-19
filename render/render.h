@@ -9,10 +9,37 @@ enum render_constants {
     render_subpixels = 64,
     render_corner_count = 4,
     render_vector_size = 4,
-    render_colour_size = 4
+    render_colour_size = 4,
+    render_clip_depth = 8,
+    render_fill_points = 32,
+    render_turn = 65536,
+    render_miter_limit = 4
 };
 
-enum render_kind { render_kind_box = 0, render_kind_shadow = 1, render_kind_glyph = 2, render_kind_image = 3 };
+enum render_kind {
+    render_kind_box = 0,
+    render_kind_shadow = 1,
+    render_kind_glyph = 2,
+    render_kind_image = 3,
+    render_kind_segment = 4,
+    render_kind_trapezoid = 5,
+    render_kind_arc = 6
+};
+
+enum render_cap { render_cap_butt = 0, render_cap_round = 1, render_cap_square = 2 };
+
+enum render_join { render_join_miter = 0, render_join_round = 1, render_join_bevel = 2 };
+
+enum render_code {
+    render_code_join_shift = 2,
+    render_code_start_joint = 16,
+    render_code_end_joint = 32,
+    render_code_left_side = 1,
+    render_code_right_side = 2,
+    render_code_part_wedge = 0,
+    render_code_part_reflex = 1,
+    render_code_part_whole = 2
+};
 
 enum render_slot {
     render_left = 0,
@@ -84,6 +111,59 @@ struct render_image_style {
     uint8_t opacity;
 };
 
+struct render_point {
+    int32_t left;
+    int32_t top;
+};
+
+struct render_path {
+    const struct render_point *points;
+    uint32_t count;
+    bool closed;
+};
+
+struct render_stroke_style {
+    int32_t width;
+    int32_t dash;
+    int32_t gap;
+    int32_t phase;
+    uint32_t cap;
+    uint32_t join;
+    struct render_colour colour;
+};
+
+struct render_paint {
+    struct render_colour from;
+    struct render_colour toward;
+    struct render_point start;
+    struct render_point end;
+};
+
+struct render_trapezoid {
+    int32_t left;
+    int32_t right;
+    int32_t top_left;
+    int32_t top_right;
+    int32_t bottom_left;
+    int32_t bottom_right;
+    uint32_t sides;
+};
+
+struct render_arc_style {
+    struct render_point centre;
+    int32_t outer;
+    int32_t inner;
+    int32_t start;
+    int32_t sweep;
+    struct render_colour colour;
+};
+
+struct render_elevation_style {
+    int32_t radius;
+    int32_t level;
+    struct render_colour colour;
+};
+
 struct render_surface {
     uint32_t width;
     uint32_t height;
@@ -97,6 +177,11 @@ struct render_atlas {
     uint32_t height;
 };
 
+struct render_clip_level {
+    float base[render_vector_size];
+    float saved[render_vector_size];
+};
+
 struct render_list {
     struct render_instance *items;
     uint32_t count;
@@ -106,6 +191,8 @@ struct render_list {
     float clip[render_vector_size];
     int32_t shift_left;
     int32_t shift_top;
+    struct render_clip_level levels[render_clip_depth];
+    uint32_t depth;
 };
 
 void render_list_reset(struct render_list *list, struct render_instance *storage, uint32_t capacity, const struct render_surface *surface);
@@ -116,6 +203,17 @@ bool render_list_box(struct render_list *list, const struct render_area *area, c
 bool render_list_shadow(struct render_list *list, const struct render_area *area, const struct render_shadow_style *style);
 bool render_list_glyph(struct render_list *list, const struct render_area *area, const struct render_glyph_style *style);
 bool render_list_image(struct render_list *list, const struct render_area *area, const struct render_image_style *style);
+bool render_list_stroke(struct render_list *list, const struct render_path *path, const struct render_stroke_style *style);
+bool render_list_trapezoid(struct render_list *list, const struct render_trapezoid *trapezoid, const struct render_paint *paint);
+bool render_list_fill(struct render_list *list, const struct render_path *path, const struct render_paint *paint);
+bool render_list_area(struct render_list *list, const struct render_path *path, int32_t baseline, const struct render_paint *paint);
+bool render_list_arc(struct render_list *list, const struct render_arc_style *style);
+bool render_list_scrim(struct render_list *list, struct render_colour colour);
+bool render_list_elevation(struct render_list *list, const struct render_area *area, const struct render_elevation_style *style);
+bool render_list_push_clip(struct render_list *list, const struct render_area *area);
+bool render_list_push_layer(struct render_list *list);
+void render_list_pop_clip(struct render_list *list);
+struct render_paint render_paint_solid(struct render_colour colour);
 uint64_t render_digest(uint64_t digest, const uint8_t *bytes, size_t count);
 uint64_t render_list_digest(const struct render_list *list);
 

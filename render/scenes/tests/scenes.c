@@ -138,6 +138,107 @@ static bool images(struct render_list *list) {
            render_list_image(list, &second, &faded);
 }
 
+static struct render_point spot(int32_t left, int32_t top) {
+    struct render_point point = {pixels(left), pixels(top)};
+    return point;
+}
+
+static bool stroked(struct render_list *list, const struct render_point *points, uint32_t count, const struct render_stroke_style *style) {
+    struct render_path path = {points, count, false};
+    return render_list_stroke(list, &path, style);
+}
+
+static bool open_strokes(struct render_list *list) {
+    const struct render_point zigzag[] = {spot(12, 52), spot(32, 12), spot(52, 52), spot(72, 12)};
+    const struct render_point bend[] = {spot(88, 16), spot(120, 48), spot(152, 20), spot(184, 44)};
+    const struct render_point flat[] = {spot(12, 72), spot(60, 100), spot(100, 72)};
+    struct render_stroke_style miter = {pixels(6), 0, 0, 0, render_cap_butt, render_join_miter, primary};
+    struct render_stroke_style round = {pixels(8), 0, 0, 0, render_cap_round, render_join_round, {255, 77, 79, 160}};
+    struct render_stroke_style bevel = {pixels(6), 0, 0, 0, render_cap_square, render_join_bevel, {82, 196, 26, 255}};
+    return stroked(list, zigzag, 4, &miter) && stroked(list, bend, 4, &round) && stroked(list, flat, 3, &bevel);
+}
+
+static bool strokes(struct render_list *list) {
+    const struct render_point dashed[] = {spot(112, 72), spot(188, 72), spot(188, 110)};
+    const struct render_point dotted[] = {spot(112, 88), spot(176, 104)};
+    const struct render_point hairline[] = {spot(8, 116), spot(104, 108)};
+    const struct render_point triangle[] = {spot(124, 92), spot(150, 112), spot(110, 112)};
+    struct render_stroke_style dashes = {pixels(3), pixels(8), pixels(4), 0, render_cap_butt, render_join_miter, text};
+    struct render_stroke_style dots = {pixels(4), 1, pixels(6), pixels(2), render_cap_round, render_join_round, primary};
+    struct render_stroke_style thin = {pixels(1), 0, 0, 0, render_cap_butt, render_join_miter, text};
+    struct render_stroke_style closed = {pixels(2), 0, 0, 0, render_cap_butt, render_join_miter, {250, 140, 22, 255}};
+    struct render_path loop = {triangle, 3, true};
+    bool done = background(list) && open_strokes(list) && stroked(list, dashed, 3, &dashes) && stroked(list, dotted, 2, &dots);
+    return done && stroked(list, hairline, 2, &thin) && render_list_stroke(list, &loop, &closed);
+}
+
+static bool shapes_filled(struct render_list *list) {
+    const struct render_point star[] = {spot(40, 8), spot(52, 48), spot(16, 22), spot(64, 22), spot(28, 48)};
+    const struct render_point arrow[] = {spot(80, 20), spot(112, 20), spot(112, 8), spot(136, 30), spot(112, 52), spot(112, 40), spot(80, 40)};
+    struct render_path star_path = {star, 5, true};
+    struct render_path arrow_path = {arrow, 7, true};
+    struct render_paint solid = render_paint_solid(primary);
+    struct render_paint sweep = {primary, {255, 77, 79, 255}, spot(80, 0), spot(136, 0)};
+    uint32_t sides = render_code_left_side | render_code_right_side;
+    struct render_trapezoid slab = {pixels(148), pixels(188), pixels(12) + 20, pixels(24), pixels(44), pixels(52) - 13, sides};
+    return render_list_fill(list, &star_path, &solid) && render_list_fill(list, &arrow_path, &sweep) && render_list_trapezoid(list, &slab, &solid);
+}
+
+static bool fills(struct render_list *list) {
+    const struct render_point series[] = {spot(8, 100), spot(36, 76), spot(64, 88), spot(92, 64), spot(120, 104), spot(148, 112), spot(176, 70), spot(192, 80)};
+    struct render_path line = {series, 8, false};
+    struct render_paint fade = {{22, 119, 255, 200}, {22, 119, 255, 0}, spot(0, 64), spot(0, 116)};
+    struct render_stroke_style edge = {pixels(2), 0, 0, 0, render_cap_round, render_join_round, primary};
+    bool done = background(list) && shapes_filled(list) && render_list_area(list, &line, pixels(96), &fade);
+    return done && render_list_stroke(list, &line, &edge) && filled(list, area_of(8, 96, 184, 1), 0, split);
+}
+
+static bool slice(struct render_list *list, struct render_arc_style style, int32_t start, int32_t sweep) {
+    style.start = start;
+    style.sweep = sweep;
+    return render_list_arc(list, &style);
+}
+
+static bool arcs(struct render_list *list) {
+    struct render_arc_style pie = {spot(44, 44), pixels(36), 0, 0, 0, primary};
+    struct render_arc_style donut = {spot(132, 44), pixels(36), pixels(22), 0, 0, {82, 196, 26, 255}};
+    struct render_arc_style track = {spot(60, 112), pixels(28), pixels(22), 0, render_turn, outline};
+    struct render_arc_style gauge = {spot(60, 112), pixels(28), pixels(22), render_turn * 3 / 8, render_turn * 3 / 4, {250, 140, 22, 255}};
+    struct render_arc_style red = {pie.centre, pie.outer, 0, 0, 0, {255, 77, 79, 255}};
+    struct render_arc_style orange = {pie.centre, pie.outer, 0, 0, 0, {250, 140, 22, 255}};
+    struct render_arc_style rest = {donut.centre, donut.outer, donut.inner, 0, 0, primary};
+    bool done = background(list) && slice(list, pie, 0, 22938) && slice(list, red, 22938, 16384) && slice(list, orange, 39322, 26214);
+    done = done && slice(list, donut, -16384, 20000) && slice(list, rest, 3616, 45536);
+    done = done && render_list_arc(list, &track) && render_list_arc(list, &gauge);
+    return done && slice(list, (struct render_arc_style){spot(150, 110), pixels(20), 0, 0, 0, text}, 1000, -700);
+}
+
+static bool dialog(struct render_list *list) {
+    struct render_area card_area = area_of(40, 30, 120, 80);
+    struct render_area inner = area_of(48, 58, 104, 40);
+    bool done = render_list_push_layer(list) && render_list_scrim(list, (struct render_colour){0, 0, 0, 115});
+    struct render_elevation_style lifted = {pixels(28), pixels(24), shade_deep};
+    done = done && render_list_elevation(list, &card_area, &lifted) && filled(list, card_area, 28, white);
+    done = done && render_list_push_clip(list, &inner);
+    for (int32_t index = 0; index < 3; index++) {
+        done = done && bordered(list, area_of(48, 52 + index * 18, 104, 16), 4, outline);
+    }
+    render_list_pop_clip(list);
+    render_list_pop_clip(list);
+    return done && list->depth == 1;
+}
+
+static bool overlay(struct render_list *list) {
+    struct render_area window = area_of(8, 8, 120, 60);
+    bool done = background(list) && filled(list, window, 0, white) && render_list_push_clip(list, &window);
+    for (int32_t index = 0; index < 4; index++) {
+        done = done && bordered(list, area_of(12, 4 + index * 20, 160, 18), 4, outline);
+    }
+    done = done && dialog(list) && filled(list, area_of(0, 60, 200, 20), 0, primary);
+    render_list_pop_clip(list);
+    return done && list->depth == 0 && filled(list, area_of(8, 124, 120, 4), 2, split);
+}
+
 static const struct scene_entry entries[scenes_count] = {
     {"button_primary", 120, 64, button_primary},
     {"button_default", 120, 64, button_default},
@@ -152,6 +253,10 @@ static const struct scene_entry entries[scenes_count] = {
     {"field_glyphs", 104, 80, field_glyphs},
     {"fractional", 80, 40, fractional},
     {"images", 128, 80, images},
+    {"strokes", 200, 120, strokes},
+    {"fills", 200, 120, fills},
+    {"arcs", 180, 148, arcs},
+    {"overlay", 200, 140, overlay},
 };
 
 const char *scenes_title(uint32_t name) {

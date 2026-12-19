@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "shade",
-    srcs = ["src/atlas.c", "src/maths.c", "src/shade.c"],
-    headers = ["shade.h"],
+    srcs = ["src/atlas.c", "src/maths.c", "src/shade.c", "src/shapes.c"],
+    headers = ["shade.h", "src/internal.h"],
     exported_deps = ["//render:render"],
     visibility = ["PUBLIC"],
 )

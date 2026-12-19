@@ -11,7 +11,6 @@ enum {
     jui_data_arena_capacity = 32768,
     jui_data_surface_cap = 16,
     jui_data_index_limit = 10000,
-    jui_data_length_cap = 16777216,
     jui_data_segment_cap = 32,
     jui_data_path_bytes = 512,
     jui_data_scale_cap = 18,
@@ -103,7 +102,6 @@ JuiBytes jui_data_text(const JuiData *data, uint32_t node);
 JuiBytes jui_data_key(const JuiData *data, uint32_t node);
 uint32_t jui_data_count(const JuiData *data, uint32_t node);
 uint32_t jui_data_item(const JuiData *data, uint32_t node, uint32_t index);
-uint32_t jui_data_declared(const JuiData *data, uint32_t node);
 uint32_t jui_data_nodes_used(const JuiData *data);
 bool jui_data_paths_related(JuiBytes left, JuiBytes right);
 bool jui_number_from_double(double value, JuiNumber *number);

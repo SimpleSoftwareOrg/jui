@@ -2,9 +2,10 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "render",
-    srcs = ["src/list.c"],
-    headers = ["render.h"],
+    srcs = ["src/arcs.c", "src/fills.c", "src/geometry.c", "src/layers.c", "src/list.c", "src/strokes.c"],
+    headers = ["render.h", "src/internal.h"],
     visibility = ["PUBLIC"],
 )
 
 c_test(name = "list_test", srcs = ["tests/list_test.c"], deps = [":render"])
+c_test(name = "shapes_test", srcs = ["tests/shapes_test.c"], deps = [":render"])

@@ -27,8 +27,6 @@ JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind)
 uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text);
 void build_frame(JuiEngine *engine);
 void passes_run(JuiEngine *engine);
-void window_report(JuiEngine *engine);
-void window_reset(JuiEngine *engine);
 void input_pointer(JuiEngine *engine, uint32_t phase, SdkPoint point, uint32_t amount);
 void input_key(JuiEngine *engine, uint32_t key);
 void input_text(JuiEngine *engine, uint32_t code_point);

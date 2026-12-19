@@ -16,7 +16,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails) |
-| `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
+| `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`) |
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
 | `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150}}` | the user's display preferences (`preferences` record); missing keys are light, normal, full, 100 |
 | `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps) |
@@ -116,9 +116,9 @@ Entries are 8-byte aligned: `{kind, length}` then the bytes. `jui_replay_export`
 
 ## The demo agent
 
-[`demo/agent`](../demo/agent) is a small A2UI agent with three screens: `till` (product tiles, cart lines, total, Clear and Pay, modelled
-on a venue's point of sale), `gallery` (every Basic component in its variants and data states, the last action it received shown at
-the top) and `rows` (100,000 rows sent a window at a time, [windowing.md](windowing.md)). `till.jsonl`, `gallery.jsonl` and `rows.jsonl` there are their first messages (`node demo/agent/server.mjs --dump till`). The server:
+[`demo/agent`](../demo/agent) is a small A2UI agent with two screens: `till` (product tiles, cart lines, total, Clear and Pay, modelled
+on a venue's point of sale) and `gallery` (every Basic component in its variants and data states, the last action it received shown at
+the top). `till.jsonl` and `gallery.jsonl` there are their first messages (`node demo/agent/server.mjs --dump till`). The server:
 
 ```sh
 node demo/agent/server.mjs --port 8040      # GET /till.jsonl or /gallery.jsonl starts a session; POST /till/actions answers an action
