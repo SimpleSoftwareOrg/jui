@@ -13,7 +13,7 @@ JuiExprStatus format_number(JuiExpr *expr, JuiNumber number, NumberStyle style, 
 bool scratch_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length);
 JuiValue value_blank(JuiType type);
 JuiValue value_of_node(const JuiData *data, uint32_t node);
-JuiExprStatus functions_concat(JuiExpr *expr, uint32_t count, JuiValue *result);
+JuiExprStatus functions_concat(JuiExpr *expr, const JuiData *data, uint32_t count, JuiValue *result);
 JuiExprStatus functions_call(JuiExpr *expr, JuiBytes name, JuiValue arguments, JuiValue *result);
 
 #endif

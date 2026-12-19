@@ -247,6 +247,35 @@ static void failures_explain_themselves(ctest_t *test) {
     CHECK(test, reason_has("@index function can only be evaluated"));
 }
 
+static void format_string_writes_json(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    put_text("/person/name", "Ada");
+    begin();
+    key("value");
+    records_program_number(&writer, 1);
+    text_op(records_op_string, "a\"b");
+    records_program_emit(&writer, records_op_true, 0, 0);
+    records_program_emit(&writer, records_op_null, 0, 0);
+    text_op(records_op_string, "k");
+    text_op(records_op_string, "v\n\x01");
+    records_program_emit(&writer, records_op_object, 1, 0);
+    records_program_emit(&writer, records_op_list, 5, 0);
+    CHECK_EQ_U64(test, call("formatString", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "[1,\"a\\\"b\",true,null,{\"k\":\"v\\n\\u0001\"}]"));
+    begin();
+    with_path("value", "/person");
+    CHECK_EQ_U64(test, call("formatString", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "{\"name\":\"Ada\"}"));
+    begin();
+    key("value");
+    text_op(records_op_string, "who: ");
+    text_op(records_op_path, "/person");
+    records_program_emit(&writer, records_op_concat, 2, 0);
+    CHECK_EQ_U64(test, call("formatString", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "who: {\"name\":\"Ada\"}"));
+}
+
 CTEST_SUITE("eval",
             { "checks_return_validation_results", checks_return_validation_results },
             { "email_reports_a_code", email_reports_a_code },
@@ -254,4 +283,5 @@ CTEST_SUITE("eval",
             { "dates_format", dates_format },
             { "pluralize_picks_a_category", pluralize_picks_a_category },
             { "logic_coerces_validation_results", logic_coerces_validation_results },
-            { "failures_explain_themselves", failures_explain_themselves })
+            { "failures_explain_themselves", failures_explain_themselves },
+            { "format_string_writes_json", format_string_writes_json })

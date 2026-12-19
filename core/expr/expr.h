@@ -90,6 +90,8 @@ JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input);
 JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *result);
 JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value);
 JuiExprStatus jui_expr_text(JuiExpr *expr, JuiValue value, JuiBytes *text);
+JuiExprStatus jui_expr_json(JuiExpr *expr, const JuiData *data, JuiValue value, JuiBytes *text);
+bool jui_expr_composite(const JuiData *data, JuiValue value);
 JuiExprStatus jui_expr_format(JuiExpr *expr, JuiNumber number, JuiNumberStyle style, JuiBytes *text);
 int32_t jui_expr_integer(JuiValue value);
 bool jui_expr_truthy(JuiValue value);

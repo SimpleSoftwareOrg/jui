@@ -124,7 +124,7 @@ bool eval_text(const EvalCall *call, JuiValue value, JuiBytes *text) {
     if (value.type == jui_type_string || value.type == jui_type_number) {
         return jui_expr_text(call->expr, value, text) == jui_expr_ok;
     }
-    return true;
+    return !jui_expr_composite(call->data, value) || jui_expr_json(call->expr, call->data, value, text) == jui_expr_ok;
 }
 
 uint32_t eval_points(JuiBytes text) {
