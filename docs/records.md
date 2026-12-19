@@ -396,9 +396,12 @@ parsers. Literal text becomes `string`, `\${` the text `${`, a `${path}` (absolu
 number, `true`, `false` or `null` its constant, and a call `name(arg: value, ...)` an `object` of its named arguments and a
 `call`. A call inside a template has no `catalogId` of its own: it gets the catalog slot of the enclosing `formatString` call
 and its function slot there, and it is checked like any other call. `${@index()}` and `${@index(offset: n)}` become `index`.
-The parts are joined by one `concat`; a template that is one literal stays a `string`. Templates nest at most 16 levels
-(`templateDepth` of `docs/limits.md`); a malformed template is refused with `EXPRESSION_ERROR` at the path of `value`.
-As elsewhere, a non-ASCII byte counts as an identifier character in a template (`docs/limits.md`).
+The parts are joined by one `concat`; a template that is one literal stays a `string`. Templates nest at most 100 levels
+(`templateDepth` of `docs/limits.md`, the reference parsers' depth); a malformed template is refused with `VALIDATION_FAILED`
+at the path of `value`, with the reference parser's message, since the protocol checks it as it validates the message.
+Identifiers follow UAX #31 as Python's `str.isidentifier` does: a path takes XID_Continue code points and `/ . -`, a
+function or argument name starts with XID_Start or `_` and goes on with XID_Continue (`protocol/src/xid_table.c`, made by
+`tools/records/gen_xid.py`); a number literal past the double range is refused as out of range.
 
 **Who does what.** The protocol lane writes the compiler: A2UI values and `${...}` templates go in, programs come out (#13, #94).
 The core lane writes the interpreter and the functions. Each side reads the other's work only through this table and this page.

@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "eval",
+    srcs = [
+        "src/checks.c",
+        "src/date.c",
+        "src/format.c",
+        "src/logic.c",
+        "src/numbers.c",
+        "src/regex.c",
+        "src/regex_class.c",
+        "src/regex_compile.c",
+        "src/regex_match.c",
+        "src/regex_parse.c",
+        "src/regex_safety.c",
+        "src/regex_tree.c",
+        "src/run.c",
+        "src/values.c",
+    ],
+    headers = [
+        "eval.h",
+        "src/internal.h",
+        "src/regex.h",
+    ],
+    exported_deps = ["//core/expr:expr"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "regex_test", srcs = ["tests/regex_test.c"], deps = [":eval"])
+
+c_test(name = "eval_test", srcs = ["tests/eval_test.c"], deps = [":eval"])

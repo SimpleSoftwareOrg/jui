@@ -31,6 +31,7 @@ c_library(
     deps = ["//core/host:host"],
     exported_deps = [
         "//core/data:data",
+        "//core/eval:eval",
         "//core/expr:expr",
         "//core/sdk:sdk",
         "//core/tables:tables",

@@ -159,7 +159,7 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `dataPathBytes` | 512 bytes | `protocol_data_path_cap` | `DATA_ERROR` | Path exceeds the path cap | the `path` of `updateDataModel` |
 | `listIndex` | 4,095 | `protocol_list_index_cap` | `DATA_ERROR` | List index exceeds the list index cap | a list index on write |
 | `flatPathBytes` | 4,096 bytes | `protocol_flat_path_cap` | `DATA_ERROR` | Data path exceeds the flat path cap | the flattened path of one data-model value, as the records carry it |
-| `templateDepth` | 16 levels | `protocol_template_depth_cap` | `EXPRESSION_ERROR` | formatString nesting exceeds the depth cap | nested `${...}` and calls in one `formatString` template, compiled by the protocol |
+| `templateDepth` | 100 levels | `protocol_template_depth_cap` | `VALIDATION_FAILED` | Max recursion depth reached in parse | nested `${...}` and calls in one `formatString` template, compiled by the protocol |
 | `windowLength` | 16,777,216 items | `protocol_window_length_cap` | `VALIDATION_FAILED` | juiWindow length exceeds the window cap | the declared length of a `juiWindow` array ([records.md](records.md#jui-extensions)); the render core's `jui_data_length_cap` |
 | `pendingAgentCalls` | 32 calls | `protocol_pending_call_cap` | `EXPRESSION_ERROR` | Too many pending agent function calls | `callAgentFunction` requests waiting for an `agentFunctionResponse` ([records.md](records.md#agent-function-calls)); a call past it is refused to render with a `function_result`, not to the agent |
 
@@ -226,5 +226,4 @@ inbox and outbox buffers and the 3,244 bytes of basic catalog tables (with the B
 
 | Spec limit | Why not yet |
 |---|---|
-| Expression depth 100 | The protocol compiles values to programs; evaluation and its depth are core's. A `formatString` template nests at most 16 levels (`templateDepth`); the reference parsers allow 100. |
-| UAX #31 identifiers | Checked for ASCII letters, digits and `_`; non-ASCII bytes are accepted as identifier characters until a property table lands. |
+| Expression depth 100 | The protocol compiles values to programs; evaluation and its depth are core's. A `formatString` template nests at most 100 levels (`templateDepth`), as in the reference parsers. |

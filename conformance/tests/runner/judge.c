@@ -53,6 +53,7 @@ typedef struct {
     VText path;
     VText surface;
     VText call;
+    VText message;
 } ActualError;
 
 static void describe(const ActualError *actual) {
@@ -63,26 +64,35 @@ static void describe(const ActualError *actual) {
     runner_say_text(actual->surface);
     runner_say("' for call '");
     runner_say_text(actual->call);
-    runner_say("'");
+    runner_say("': ");
+    runner_say_text(actual->message);
 }
 
 static bool differs(const char *expected, VText actual) {
     return expected != NULL && !vtree_same_text(vtree_cstring(expected), actual);
 }
 
-static uint32_t judge_error(const ConformanceError *expected, const ActualError *actual) {
-    const char *problem = NULL;
+static const char *error_problem(const ConformanceError *expected, const ActualError *actual) {
     if (!code_in_category(expected->category, actual->code)) {
-        problem = "error category mismatch: got ";
-    } else if (differs(expected->code, actual->code)) {
-        problem = "error code mismatch: got ";
-    } else if (differs(expected->surface_id, actual->surface)) {
-        problem = "error surfaceId mismatch: got ";
-    } else if (differs(expected->path, actual->path)) {
-        problem = "error path mismatch: got ";
-    } else if (differs(expected->function_call_id, actual->call)) {
-        problem = "error functionCallId mismatch: got ";
+        return "error category mismatch: got ";
     }
+    if (differs(expected->code, actual->code)) {
+        return "error code mismatch: got ";
+    }
+    if (differs(expected->surface_id, actual->surface)) {
+        return "error surfaceId mismatch: got ";
+    }
+    if (differs(expected->path, actual->path)) {
+        return "error path mismatch: got ";
+    }
+    if (differs(expected->function_call_id, actual->call)) {
+        return "error functionCallId mismatch: got ";
+    }
+    return runner_message_holds(expected->message, actual->message) ? NULL : "error message mismatch: got ";
+}
+
+static uint32_t judge_error(const ConformanceError *expected, const ActualError *actual) {
+    const char *problem = error_problem(expected, actual);
     if (problem == NULL) {
         return outcome_pass;
     }
@@ -93,13 +103,14 @@ static uint32_t judge_error(const ConformanceError *expected, const ActualError 
 
 uint32_t runner_match_error(const ConformanceError *expected) {
     RunnerError *error = &runner.error;
-    ActualError actual = {node_text(error->code), node_text(error->path), node_text(error->surface), node_text(error->call)};
+    ActualError actual = {node_text(error->code), node_text(error->path), node_text(error->surface), node_text(error->call),
+                          node_text(error->message)};
     return judge_error(expected, &actual);
 }
 
 uint32_t runner_match_data_error(const ConformanceError *expected, const char *pointer) {
     VText none = {NULL, 0};
-    ActualError actual = {vtree_cstring("DATA_ERROR"), vtree_cstring(pointer), vtree_cstring("data-model"), none};
+    ActualError actual = {vtree_cstring("DATA_ERROR"), vtree_cstring(pointer), vtree_cstring("data-model"), none, none};
     return judge_error(expected, &actual);
 }
 
@@ -111,13 +122,27 @@ bool runner_values_match(uint32_t actual, const char *expected) {
     return same;
 }
 
-static uint32_t match_properties(uint32_t component, const ConformanceComponent *expected) {
+static bool property_matches(uint32_t surface, uint32_t actual, uint32_t wanted) {
+    VTree *tree = &runner.model.tree;
+    uint32_t value = 0;
+    if (vtree_equal(tree, actual, wanted)) {
+        return true;
+    }
+    if (!runner_expression(actual) || runner_expression(wanted) || runner_evaluate(surface, actual, &value) != outcome_pass) {
+        return false;
+    }
+    bool same = vtree_equal(tree, value, wanted) || runner_same_text(value, wanted);
+    vtree_release(tree, value);
+    return same;
+}
+
+static uint32_t match_properties(uint32_t surface, uint32_t component, const ConformanceComponent *expected) {
     VTree *tree = &runner.model.tree;
     uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected->properties, strlen(expected->properties) & UINT32_MAX);
     uint32_t outcome = wanted == 0 ? runner_fail("cannot read the expected properties of ", expected->ident) : outcome_pass;
     for (uint32_t member = tree->first[wanted]; outcome == outcome_pass && member != 0; member = tree->next[member]) {
         VText key = vtree_key(tree, member);
-        if (!vtree_equal(tree, vtree_member(tree, component, key), member)) {
+        if (!property_matches(surface, vtree_member(tree, component, key), member)) {
             runner_fail("property mismatch on component ", expected->ident);
             runner_say(": ");
             runner_say_text(key);
@@ -174,10 +199,10 @@ static uint32_t match_components(uint32_t surface, const ConformanceSurface *exp
     for (int32_t i = 0; outcome == outcome_pass && i < expected->component_count; i++) {
         const ConformanceComponent *wanted = &expected->components[i];
         uint32_t component = model_component(&runner.model, surface, vtree_cstring(wanted->ident));
-        outcome = component == 0 ? runner_fail("missing component ", wanted->ident) : match_properties(component, wanted);
+        outcome = component == 0 ? runner_fail("missing component ", wanted->ident) : match_properties(surface, component, wanted);
     }
     uint32_t count = model_component_count(&runner.model, surface);
-    if (outcome == outcome_pass && (int64_t)count != expected->component_count) {
+    if (outcome == outcome_pass && !expected->subset && (int64_t)count != expected->component_count) {
         outcome = runner_fail("wrong component count on surface ", expected->ident);
     }
     return outcome;

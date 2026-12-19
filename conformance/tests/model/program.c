@@ -127,17 +127,20 @@ static void unwind(Model *model) {
     }
 }
 
-uint32_t model_program(Model *model, const RecordsHeader *header, RecordsSpan span) {
-    const uint8_t *program = records_span_bytes(header, span);
+uint32_t model_program_bytes(Model *model, const uint8_t *program, uint32_t length) {
     RecordsOp instruction;
     model->depth = 0;
-    if (!records_program_check(program, span.length, false)) {
+    if (!records_program_check(program, length, false)) {
         return 0;
     }
-    for (uint32_t position = 0; records_program_op(program, span.length, position, &instruction); position++) {
+    for (uint32_t position = 0; records_program_op(program, length, position, &instruction); position++) {
         push(model, compound(model, program, &instruction));
     }
     uint32_t result = model->depth == 1 ? pop(model) : 0;
     unwind(model);
     return result;
+}
+
+uint32_t model_program(Model *model, const RecordsHeader *header, RecordsSpan span) {
+    return model_program_bytes(model, records_span_bytes(header, span), span.length);
 }

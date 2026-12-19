@@ -88,3 +88,37 @@ double number_parse(const ProtocolText *text) {
     double value = decimal.mantissa == 0 ? 0.0 : scaled((double)decimal.mantissa, decimal.exponent);
     return decimal.negative ? -value : value;
 }
+
+static bool literal_sign(uint8_t byte) {
+    return byte == '-' || byte == '+';
+}
+
+static bool literal_exponent(uint8_t byte) {
+    return byte == 'e' || byte == 'E';
+}
+
+static bool literal_digit(uint8_t byte) {
+    return byte >= '0' && byte <= '9';
+}
+
+static uint32_t mantissa_end(const ProtocolText *text, uint32_t *digits, uint32_t *dots) {
+    uint32_t place = literal_sign(text->bytes[0]) ? 1 : 0;
+    while (place < text->length && !literal_exponent(text->bytes[place])) {
+        *digits += literal_digit(text->bytes[place]) ? 1 : 0;
+        *dots += text->bytes[place] == '.' ? 1 : 0;
+        place++;
+    }
+    return place;
+}
+
+bool number_literal_valid(const ProtocolText *text) {
+    uint32_t digits = 0;
+    uint32_t dots = 0;
+    uint32_t place = mantissa_end(text, &digits, &dots);
+    if (digits == 0 || dots > 1 || place == text->length) {
+        return digits > 0 && dots <= 1;
+    }
+    place++;
+    place += place < text->length && literal_sign(text->bytes[place]) ? 1 : 0;
+    return place < text->length;
+}

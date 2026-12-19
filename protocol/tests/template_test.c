@@ -60,19 +60,37 @@ static void templates_compile(ctest_t *test) {
     }
 }
 
+static const char deep_template[] =
+    "${${${${${${${${${${${${${${${${${${${${${${${${${"
+    "${${${${${${${${${${${${${${${${${${${${${${${${${"
+    "${${${${${${${${${${${${${${${${${${${${${${${${${"
+    "${${${${${${${${${${${${${${${${${${${${${${${${${"
+    "${x"
+    "}}}}}}}}}}}}}}}}}}}}}}}}}"
+    "}}}}}}}}}}}}}}}}}}}}}}}}}"
+    "}}}}}}}}}}}}}}}}}}}}}}}}}"
+    "}}}}}}}}}}}}}}}}}}}}}}}}}"
+    "}";
+
 static void template_errors(ctest_t *test) {
     static const char *const cases[][2] = {
-        {"${a", "EXPRESSION_ERROR\",\"surfaceId\":\"s\",\"path\":\"/components/0/text/args/value\",\"message\":\"Unclosed interpolation"},
+        {"${a", "VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/text/args/value\",\"message\":\"Unclosed interpolation"},
         {"${a b}", "\"message\":\"Unexpected characters at end of expression\""},
-        {"${f(1)}", "\"message\":\"Expected an argument name or ')' in a function call\""},
-        {"${f(a 1)}", "\"message\":\"Expected ':' after an argument name\""},
+        {"${f(1)}", "\"message\":\"Expected ':' after argument name\""},
+        {"${f(: 1)}", "\"message\":\"Expected argument name before ':'\""},
+        {"${f(a: 1}", "\"message\":\"Expected ')' after function arguments\""},
+        {"${f(\u00b7a: 1)}", "\"message\":\"Expected ':' after argument name\""},
+        {"${a\u00bd}", "\"message\":\"Unexpected characters at end of expression\""},
+        {"${\u0660f()}", "\"message\":\"Invalid function name\""},
+        {"${1e999}", "\"message\":\"Number literal is out of range\""},
+        {"${f(a 1)}", "\"message\":\"Expected ':' after argument name\""},
         {"${1.2.3}", "\"message\":\"Invalid number literal\""},
         {"${1e}", "\"message\":\"Invalid number literal\""},
         {"${@shout()}", "VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/text/args/value\",\"message\":\"Unknown system function"},
         {"${@index(step: 1)}", "\"message\":\"@index only takes an offset\""},
         {"${@1}", "\"message\":\"Invalid identifier starting with '@' in expression\""},
         {"${a/b()}", "\"message\":\"Invalid function name\""},
-        {"${${${${${${${${${${${${${${${${${x}}}}}}}}}}}}}}}}}", "\"message\":\"formatString nesting exceeds the depth cap\""},
+        {deep_template, "\"message\":\"Max recursion depth reached in parse\""},
     };
     for (uint32_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         run_template(false, cases[i][0]);

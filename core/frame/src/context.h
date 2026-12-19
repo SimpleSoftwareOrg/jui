@@ -1,6 +1,7 @@
 #ifndef JUI_CORE_FRAME_SRC_CONTEXT_H
 #define JUI_CORE_FRAME_SRC_CONTEXT_H
 
+#include "core/eval/eval.h"
 #include "core/frame/frame.h"
 
 enum {

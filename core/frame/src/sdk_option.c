@@ -168,7 +168,8 @@ void sdk_list_toggle(SdkNode node, uint32_t slot, uint32_t option, uint32_t excl
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
     uint32_t count = sdk_option_count(node, slot);
     for (uint32_t i = 0; i < count; i++) {
-        if (!jui_expr_truthy(context_eval(node, sdk_option(slot, i, sdk_option_condition)))) {
+        JuiValue condition = context_eval(node, sdk_option(slot, i, sdk_option_condition));
+        if (!jui_eval_boolean(&context_engine()->expr, &context_engine()->data, condition)) {
             return i + 1;
         }
     }

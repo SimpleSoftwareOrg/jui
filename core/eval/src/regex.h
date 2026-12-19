@@ -1,0 +1,201 @@
+#ifndef JUI_CORE_EVAL_SRC_REGEX_H
+#define JUI_CORE_EVAL_SRC_REGEX_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "core/data/data.h"
+
+typedef enum {
+    regex_found,
+    regex_missing,
+    regex_unsupported,
+    regex_too_long,
+    regex_nested,
+    regex_overlapping,
+    regex_adjacent
+} RegexVerdict;
+
+RegexVerdict regex_test(JuiBytes pattern, JuiBytes value);
+
+enum {
+    regex_pattern_cap = 256,
+    regex_value_cap = 4096,
+    regex_bound_cap = 65535,
+    regex_point_cap = 0x10FFFF,
+    regex_token_cap = regex_pattern_cap + 2,
+    regex_set_words = (regex_token_cap + 63) / 64,
+    regex_program_cap = 1024,
+    regex_program_words = regex_program_cap / 64,
+    regex_pool_words = 192,
+    regex_ahead_cap = regex_pattern_cap / 4,
+    regex_automaton_cap = regex_ahead_cap + 1,
+    regex_length_cap = 8192,
+    regex_unlinked = 0xFFFF,
+    regex_token_mask = 0x1FF,
+    regex_minimum_shift = 9,
+    regex_top_mask = 0x1FFF,
+    regex_offset_shift = 13,
+    regex_offset_mask = 0xFF,
+    regex_sticky_shift = 21,
+    regex_byte_mask = 0xFF,
+    regex_half_mask = 0xFFFF,
+    regex_word_bits = 64,
+    regex_tail_mask = 0xC0,
+    regex_tail_mark = 0x80,
+    regex_tail_bits = 6,
+    regex_tail_value = 0x3F,
+    regex_flag_words = 2,
+    regex_counter_words = 2
+};
+
+static const uint32_t regex_none = UINT32_MAX;
+
+typedef enum {
+    regex_kind_point,
+    regex_kind_class,
+    regex_kind_escape,
+    regex_kind_anchor,
+    regex_kind_open,
+    regex_kind_close,
+    regex_kind_bar
+} RegexKind;
+
+enum {
+    regex_flag_quantified = 1,
+    regex_flag_unbounded = 2,
+    regex_flag_negated = 4
+};
+
+typedef enum {
+    regex_group_capture,
+    regex_group_plain,
+    regex_group_ahead,
+    regex_group_ahead_not
+} RegexGroup;
+
+typedef enum {
+    regex_anchor_start,
+    regex_anchor_end,
+    regex_anchor_boundary,
+    regex_anchor_inside
+} RegexAnchor;
+
+typedef enum {
+    regex_table_digit,
+    regex_table_word,
+    regex_table_space,
+    regex_table_line
+} RegexTable;
+
+typedef enum {
+    regex_form_range,
+    regex_form_table,
+    regex_form_anchor
+} RegexForm;
+
+typedef enum {
+    regex_op_char,
+    regex_op_split,
+    regex_op_jump,
+    regex_op_assert,
+    regex_op_ahead,
+    regex_op_ahead_not,
+    regex_op_accept,
+    regex_op_fail,
+    regex_op_count,
+    regex_op_data
+} RegexOp;
+
+typedef struct {
+    uint32_t value;
+    uint16_t link;
+    uint16_t minimum;
+    uint16_t maximum;
+    uint8_t kind;
+    uint8_t flags;
+} RegexToken;
+
+typedef struct {
+    const uint8_t *bytes;
+    uint32_t length;
+    uint32_t offset;
+    bool failed;
+} RegexScanner;
+
+typedef struct {
+    uint32_t low;
+    uint32_t high;
+    uint8_t form;
+    uint8_t table;
+    bool negated;
+} RegexItem;
+
+typedef struct {
+    uint64_t left[regex_set_words];
+    uint64_t right[regex_set_words];
+    uint64_t pending[regex_set_words];
+} RegexAnalysis;
+
+typedef struct {
+    uint32_t program[regex_program_cap];
+    uint64_t sets[2][regex_program_words];
+    uint16_t stack[regex_program_cap];
+    uint64_t pool[regex_pool_words];
+    uint16_t limits[regex_automaton_cap];
+    uint64_t accepted[regex_flag_words];
+    uint64_t known[regex_set_words];
+    uint64_t hits[regex_set_words];
+    uint32_t size;
+    uint32_t used;
+    uint32_t length;
+    uint32_t automata;
+    uint32_t depth;
+    uint32_t base;
+    uint32_t flip;
+    bool overflow;
+} RegexMachine;
+
+typedef struct {
+    JuiBytes pattern;
+    uint32_t count;
+    RegexToken tokens[regex_token_cap];
+    RegexAnalysis analysis;
+    RegexMachine machine;
+} RegexSpace;
+
+uint32_t regex_decode(const uint8_t *bytes, uint32_t length, uint32_t offset, uint32_t *width);
+uint32_t regex_peek(const RegexScanner *scanner);
+uint32_t regex_peek_second(const RegexScanner *scanner);
+uint32_t regex_next(RegexScanner *scanner);
+void regex_skip(RegexScanner *scanner);
+bool regex_eat(RegexScanner *scanner, uint32_t point);
+
+bool regex_read_escape(RegexScanner *scanner, bool in_class, RegexItem *item);
+bool regex_read_item(RegexScanner *scanner, RegexItem *item);
+bool regex_member(const RegexSpace *space, uint32_t index, uint32_t point);
+bool regex_meet(const RegexSpace *space, uint32_t left, uint32_t right);
+bool regex_word(uint32_t point);
+
+bool regex_parse(RegexSpace *space, JuiBytes pattern);
+
+uint32_t regex_term_end(const RegexSpace *space, uint32_t index);
+bool regex_charset(const RegexToken *token);
+bool regex_lookahead(const RegexToken *token);
+bool regex_quantified(const RegexToken *token);
+bool regex_unbounded(const RegexToken *token);
+bool regex_vanishes(const RegexToken *token);
+uint32_t regex_body_length(const RegexSpace *space, uint32_t index);
+uint32_t regex_term_length(const RegexSpace *space, uint32_t index);
+void regex_measure(RegexSpace *space);
+
+RegexVerdict regex_check(RegexSpace *space);
+
+uint32_t regex_encode(uint32_t code, uint32_t operand);
+uint32_t regex_code(uint32_t word);
+uint32_t regex_operand(uint32_t word);
+bool regex_compile(RegexSpace *space, uint32_t length);
+
+bool regex_run(RegexSpace *space, JuiBytes value, uint32_t length);
+
+#endif

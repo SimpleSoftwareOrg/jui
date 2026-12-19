@@ -24,16 +24,17 @@ static const ConformanceComponent right_components[] = {
     {"root", "{\"component\":\"Column\",\"children\":[\"t\"]}"}, {"t", "{\"component\":\"Text\",\"text\":\"hi\",\"extra\":null}"}};
 static const ConformanceComponent wrong_components[] = {
     {"root", "{\"component\":\"Column\",\"children\":[\"t\"]}"}, {"t", "{\"component\":\"Text\",\"text\":\"bye\"}"}};
-static const ConformanceSurface right_surface[] = {{"s", 1, 0, right_components, 2, "{\"n\":1}", NULL, false}};
-static const ConformanceSurface wrong_surface[] = {{"s", 1, -1, wrong_components, 2, NULL, NULL, false}};
-static const ConformanceSurface gone_surface[] = {{"other", 0, -1, NULL, -1, NULL, NULL, false}};
-static const ConformanceError validation = {"ValidationError", "VALIDATION_FAILED", "s", NULL, NULL};
-static const ConformanceError catalog = {"CatalogError", NULL, NULL, NULL, NULL};
+static const ConformanceSurface right_surface[] = {{"s", 1, 0, right_components, 2, "{\"n\":1}", NULL, false, false}};
+static const ConformanceSurface wrong_surface[] = {{"s", 1, -1, wrong_components, 2, NULL, NULL, false, false}};
+static const ConformanceSurface gone_surface[] = {{"other", 0, -1, NULL, -1, NULL, NULL, false, false}};
+static const ConformanceError validation = {"ValidationError", "VALIDATION_FAILED", "s", NULL, NULL, NULL};
+static const ConformanceError catalog = {"CatalogError", NULL, NULL, NULL, NULL, NULL};
 
-static const ConformanceStep right_steps[] = {{create, 1, NULL, right_surface, 1, -1, NULL, 0}, {create, 0, NULL, gone_surface, 1, -1, NULL, 0}};
-static const ConformanceStep wrong_steps[] = {{create, 1, NULL, wrong_surface, 1, -1, NULL, 0}};
-static const ConformanceStep error_steps[] = {{missing_text, 1, &validation, NULL, 0, -1, NULL, 0}};
-static const ConformanceStep category_steps[] = {{missing_text, 1, &catalog, NULL, 0, -1, NULL, 0}};
+static const ConformanceStep right_steps[] = {{create, 1, NULL, right_surface, 1, -1, NULL, 0, NULL, 0},
+                                              {create, 0, NULL, gone_surface, 1, -1, NULL, 0, NULL, 0}};
+static const ConformanceStep wrong_steps[] = {{create, 1, NULL, wrong_surface, 1, -1, NULL, 0, NULL, 0}};
+static const ConformanceStep error_steps[] = {{missing_text, 1, &validation, NULL, 0, -1, NULL, 0, NULL, 0}};
+static const ConformanceStep category_steps[] = {{missing_text, 1, &catalog, NULL, 0, -1, NULL, 0, NULL, 0}};
 
 static const char *const labelled[] = {
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"dataModel\":{\"name\":\"Ann\"},\"components\":["
@@ -42,10 +43,10 @@ static const char *const labelled[] = {
     NULL};
 static const ConformanceComponent bound_attributes[] = {{"t", "{\"@accessibility\":{\"label\":\"Ann\",\"live\":\"polite\"}}"}};
 static const ConformanceComponent other_attributes[] = {{"t", "{\"@accessibility\":{\"label\":\"Bob\"}}"}};
-static const ConformanceSurface bound_surface[] = {{"s", 1, -1, bound_attributes, 1, NULL, NULL, true}};
-static const ConformanceSurface other_surface[] = {{"s", 1, -1, other_attributes, 1, NULL, NULL, true}};
-static const ConformanceStep bound_steps[] = {{labelled, 1, NULL, bound_surface, 1, -1, NULL, 0}};
-static const ConformanceStep other_steps[] = {{labelled, 1, NULL, other_surface, 1, -1, NULL, 0}};
+static const ConformanceSurface bound_surface[] = {{"s", 1, -1, bound_attributes, 1, NULL, NULL, true, false}};
+static const ConformanceSurface other_surface[] = {{"s", 1, -1, other_attributes, 1, NULL, NULL, true, false}};
+static const ConformanceStep bound_steps[] = {{labelled, 1, NULL, bound_surface, 1, -1, NULL, 0, NULL, 0}};
+static const ConformanceStep other_steps[] = {{labelled, 1, NULL, other_surface, 1, -1, NULL, 0, NULL, 0}};
 
 static ConformanceCase message_case(const ConformanceStep *steps, uint32_t count) {
     ConformanceCase test_case = {"suite", "case", action_messages, case_run, NULL, true, catalogs, 1, steps, NULL, count, NULL, NULL, 0,
@@ -86,7 +87,7 @@ static const char *const watched[] = {"/a", "/b", NULL};
 static const char *const fired_a[] = {"/a", NULL};
 static const char *const value_paths[] = {"/a", NULL};
 static const char *const value_texts[] = {"2", NULL};
-static const ConformanceError forbidden = {"DataError", NULL, NULL, NULL, NULL};
+static const ConformanceError forbidden = {"DataError", NULL, NULL, NULL, NULL, NULL};
 
 static const ConformanceDataStep data_steps[] = {
     {data_op_get, "/a", NULL, "1", false, data_type_any, NULL, NULL, -1, NULL, NULL, -1},
@@ -119,7 +120,7 @@ static void skipped_cases_keep_their_reason(ctest_t *test) {
 static const char *const create_sent[] = {"{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\","
                                           "\"sendDataModel\":true,\"dataModel\":{\"n\":1}}}",
                                           NULL};
-static const ConformanceStep sent_steps[] = {{create_sent, 1, NULL, NULL, 0, -1, NULL, 0}};
+static const ConformanceStep sent_steps[] = {{create_sent, 1, NULL, NULL, 0, -1, NULL, 0, NULL, 0}};
 
 static void renderer_data_model_is_judged(ctest_t *test) {
     ConformanceCase test_case = message_case(sent_steps, 1);
@@ -138,7 +139,7 @@ static void renderer_data_model_is_judged(ctest_t *test) {
 }
 
 static const char *const create_main[] = {"{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\",\"catalogId\":\"basic\"}}", NULL};
-static const ConformanceStep main_steps[] = {{create_main, 1, NULL, NULL, 0, -1, NULL, 0}};
+static const ConformanceStep main_steps[] = {{create_main, 1, NULL, NULL, 0, -1, NULL, 0, NULL, 0}};
 static const ConformanceOp sku_ops[] = {{records_op_string, "sku", 0, 0}, {records_op_string, "A-1", 0, 0}, {records_op_object, NULL, 0, 1}};
 
 static ConformanceRpc agent_rpc(void) {
@@ -174,8 +175,8 @@ static void agent_calls_are_judged(ctest_t *test) {
 }
 
 static const ProtocolCatalog *const doubled[] = {&basic, &basic};
-static const ConformanceStep doubled_steps[] = {{create, 0, &catalog, NULL, 0, -1, doubled, 2}};
-static const ConformanceStep doubled_quiet_steps[] = {{create, 0, NULL, NULL, 0, -1, doubled, 2}};
+static const ConformanceStep doubled_steps[] = {{create, 0, &catalog, NULL, 0, -1, doubled, 2, NULL, 0}};
+static const ConformanceStep doubled_quiet_steps[] = {{create, 0, NULL, NULL, 0, -1, doubled, 2, NULL, 0}};
 
 static void added_catalogs_are_judged(ctest_t *test) {
     ConformanceCase test_case = message_case(doubled_steps, 1);

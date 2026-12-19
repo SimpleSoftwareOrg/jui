@@ -1,0 +1,72 @@
+#ifndef JUI_CORE_EVAL_SRC_INTERNAL_H
+#define JUI_CORE_EVAL_SRC_INTERNAL_H
+
+#include "core/eval/eval.h"
+
+typedef struct {
+    JuiExpr *expr;
+    const JuiData *data;
+    JuiValue arguments;
+} EvalCall;
+
+typedef enum {
+    eval_required,
+    eval_regex,
+    eval_length,
+    eval_numeric,
+    eval_email,
+    eval_format_string,
+    eval_format_number,
+    eval_format_currency,
+    eval_format_date,
+    eval_pluralize,
+    eval_open_url,
+    eval_and,
+    eval_or,
+    eval_not,
+    eval_function_count
+} EvalFunction;
+
+typedef struct {
+    const char *key;
+    JuiValue value;
+} EvalMember;
+
+JuiValue eval_argument(const EvalCall *call, const char *key);
+JuiValue eval_blank(JuiType type);
+JuiValue eval_flag(bool flag);
+bool eval_missing(JuiValue value);
+bool eval_listed(const EvalCall *call, JuiValue value);
+JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint32_t count, JuiValue *result);
+JuiExprStatus eval_extend(const EvalCall *call, JuiValue *object, const char *key, const char *text);
+JuiExprStatus eval_validity(const EvalCall *call, bool valid, JuiValue *result);
+JuiValue eval_string(const char *text);
+bool eval_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length);
+bool eval_put_text(JuiExpr *expr, const char *text);
+JuiValue eval_since(const JuiExpr *expr, uint32_t start);
+bool eval_text(const EvalCall *call, JuiValue value, JuiBytes *text);
+bool eval_number(JuiValue value, JuiNumber *number);
+bool eval_parse_number(JuiBytes text, JuiNumber *number);
+uint32_t eval_points(JuiBytes text);
+bool eval_same(JuiBytes text, const char *word);
+JuiExprStatus eval_fail(const char *reason, JuiBytes detail);
+
+bool eval_bounds_hold(const EvalCall *call, double number);
+bool eval_decimals(const EvalCall *call, uint32_t fallback, uint32_t *decimals);
+bool eval_grouping(const EvalCall *call);
+bool eval_amount(const EvalCall *call, JuiNumber *number);
+JuiExprStatus eval_required_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_regex_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_length_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_numeric_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_email_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_logic(const EvalCall *call, EvalFunction function, JuiValue *result);
+JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_pluralize_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result);
+bool eval_email_valid(JuiBytes text);
+
+#endif

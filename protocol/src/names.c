@@ -3,28 +3,13 @@
 
 #include "protocol/src/internal.h"
 
-enum { ascii_limit = 0x80 };
-
 bool text_is(const ProtocolText *text, const char *expected) {
     uint32_t length = text_size(expected);
     return text->length == length && (length == 0 || memcmp(text->bytes, expected, length) == 0);
 }
 
-static bool identifier_start(uint8_t byte) {
-    return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || byte == '_' || byte >= ascii_limit;
-}
-
 bool text_identifier(const ProtocolText *text) {
-    if (text->length == 0 || !identifier_start(text->bytes[0])) {
-        return false;
-    }
-    for (uint32_t i = 1; i < text->length; i++) {
-        uint8_t byte = text->bytes[i];
-        if (!identifier_start(byte) && !(byte >= '0' && byte <= '9')) {
-            return false;
-        }
-    }
-    return true;
+    return xid_identifier(text->bytes, text->length);
 }
 
 ProtocolText name_text(const ProtocolName *name) {
