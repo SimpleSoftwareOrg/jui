@@ -16,6 +16,7 @@ c_library(
         "src/scopes.c",
         "src/scroll.c",
         "src/select.c",
+        "src/shortcuts.c",
         "src/window.c",
     ],
     headers = ["engine.h"],

@@ -101,6 +101,7 @@ window_module(
         "sdk_selection",
         "sdk_selected",
         "sdk_select",
+        "sdk_shortcut",
     ],
     visibility = ["PUBLIC"],
 )

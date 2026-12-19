@@ -89,6 +89,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_a11y_description(node, slot)` | the node's accessible description (a Tooltip's text for its anchor) |
 | selection | `sdk_selection(node, slot, flags)` | in `paint`: the node's template items are selectable; the selection is the string list of item keys bound in `slot`; `flags`: `sdk_selection_multiple` (else one item at most). The core then makes every item a focus target, paints `sdk_box_selection` under a selected item and the focus ring on the focused one, announces items as list items with their selected state, and handles the gestures (below) |
 | | `sdk_selected(node, item)`, `sdk_select(node, item, how)` | whether item `item` (its index in the template's array) of a selection container is selected; apply a gesture to it (`sdk_select_only`, `toggle`, `range` from the anchor, `all`, `none`); 1 when the selection was written. For a package that draws its own rows (DataGrid) |
+| shortcut | `sdk_shortcut(node, slot)` | in `paint`: the text in `slot` (`"Mod+S"`, `"Ctrl+Shift+P"`, `"Delete"`, `"F2"`) is a keyboard shortcut of the node; pressing it sends the node `key` with `sdk_key_enter` (its activation), without moving the focus (below) |
 | action | `sdk_action(node, slot)` | send the action in the slot (A2UI `event` or `functionCall`) with the digest of the frame the user saw |
 
 ## Package entry
@@ -180,6 +181,24 @@ End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generat
 - **A2UI.** Basic `List` takes the JUI extension properties `"juiSelection": {"@path": "/selected"}` and `"juiSelectionMode": "single"
   | "multiple"` (default single); the engine registers such a List until Basic calls `sdk_selection` itself
   ([`scenarios/basic/selection.jsonl`](../scenarios/basic/selection.jsonl)).
+
+**Shortcuts (#131).** A frame keeps the shortcuts its nodes declared (`sdk_shortcut`, at most `jui_shortcut_cap`, 32); the text is
+modifiers and one key joined by `+`, case-insensitive: `Ctrl`/`Control`, `Shift`, `Alt`/`Option`, `Meta`/`Cmd`/`Command`/`Super`, and
+`Mod`/`Primary`, the platform's command key (`engine.primary_modifier`: Control on Linux, the web and Android; a macOS driver sets it to
+Meta); the key is a letter, digit or other ASCII character, `Space`, `Enter`, `Escape`, `Delete`, `Backspace`, `Insert`, `Home`, `End`,
+`PageUp`, `PageDown`, the arrows (`ArrowUp` or `Up`, ...) or `F1`–`F12`. A text that does not parse declares nothing. A key record goes,
+in this order, to:
+
+| Scope | Gets the key when |
+|---|---|
+| the focused item of a selection container | it is one of the selection keys (above) |
+| the focused text editor | it maps to an editing key (arrows, Home, End, Backspace, Delete, Enter, Ctrl+A/C/X/V/Z/Y, ...), or it has no Ctrl, Alt or Meta (typing) |
+| the shortcut table | a shortcut of the same key and modifiers (Shift counts) whose node is shown and inside the active trapping focus scope (an open modal hides the page's shortcuts); of several, the one whose nearest common ancestor with the focused node is deepest, then the one declared last (overlays are painted after the page) |
+| the focused node and its parents | as before (`key` events, then undo/redo and scrolling) |
+
+So a text field keeps Delete and Ctrl+A while `Mod+S` still saves from it, and a shortcut without Ctrl, Alt or Meta (`Delete`, `F2`)
+works everywhere but in a text editor. **A2UI:** Basic `Button` takes the JUI extension property `"juiShortcut": "Mod+S"`; the engine
+declares it for the Button, so the shortcut runs the Button's action ([`scenarios/basic/shortcuts.jsonl`](../scenarios/basic/shortcuts.jsonl)).
 
 **Undo and redo (#127).** Every local data-model write (a text editor, `sdk_write_*`, `sdk_option` choices) is recorded in one
 bounded history (`JuiHistory`, `jui_history_cap` changes in `jui_history_bytes`). A change is a pair of record runs: the `data_write` /

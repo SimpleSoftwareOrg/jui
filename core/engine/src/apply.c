@@ -199,6 +199,7 @@ void jui_engine_init(JuiEngine *engine) {
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, 1);
     engine->surface = jui_row_none;
     engine->viewport = 0;
+    engine->primary_modifier = records_modifier_control;
     engine->scale = jui_scale_unit;
     engine->wall = 0;
     overlays_reset(engine);

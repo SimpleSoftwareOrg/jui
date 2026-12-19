@@ -103,15 +103,21 @@ uint32_t parts_kind_named(JuiBytes name) {
 
 static const char *const selection_modes[] = {"single", "multiple"};
 
-static const JuiBasicProperty list_extensions[] = {
-    {"juiSelection", parts_list_selection, 0, 0},
-    {"juiSelectionMode", parts_list_selection_mode, selection_modes, sizeof selection_modes / sizeof selection_modes[0]},
+typedef struct {
+    uint32_t kind;
+    JuiBasicProperty property;
+} Extension;
+
+static const Extension extensions[] = {
+    {jui_basic_list, {"juiSelection", parts_list_selection, 0, 0}},
+    {jui_basic_list, {"juiSelectionMode", parts_list_selection_mode, selection_modes, sizeof selection_modes / sizeof selection_modes[0]}},
+    {jui_basic_button, {"juiShortcut", parts_button_shortcut, 0, 0}},
 };
 
 static const JuiBasicProperty *extension_property(uint32_t kind, JuiBytes key) {
-    for (uint32_t i = 0; kind == jui_basic_list && i < sizeof list_extensions / sizeof list_extensions[0]; i++) {
-        if (named(key, list_extensions[i].name)) {
-            return &list_extensions[i];
+    for (uint32_t i = 0; i < sizeof extensions / sizeof extensions[0]; i++) {
+        if (extensions[i].kind == kind && named(key, extensions[i].property.name)) {
+            return &extensions[i].property;
         }
     }
     return 0;

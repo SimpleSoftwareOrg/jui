@@ -81,6 +81,7 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     jui_frame_selection_announce(engine, node);
     list_scroll(engine, node);
     collection_register(engine, node);
+    shortcut_register(engine, node);
 }
 
 static void paint_layer(JuiEngine *engine, uint32_t overlay) {

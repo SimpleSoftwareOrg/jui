@@ -23,6 +23,7 @@ c_library(
         "src/sdk_tree.c",
         "src/sdk_values.c",
         "src/selection.c",
+        "src/shortcut.c",
         "src/write.c",
     ],
     headers = ["frame.h"],

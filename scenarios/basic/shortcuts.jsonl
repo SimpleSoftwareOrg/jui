@@ -1,0 +1,31 @@
+{"scenario": {"title": "Shortcuts (JUI extension juiShortcut on Button): Mod is Ctrl here, a shortcut presses its Button wherever the focus is; a focused text editor keeps its editing keys (Delete, Ctrl+A) and plain keys, only chords with Ctrl, Alt or Meta reach shortcuts from it; an open modal scope hides the page's shortcuts and its own win", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "abc"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "buttons", "modal"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}, {"id": "buttons", "component": "Row", "children": ["save", "remove", "everything"]}, {"id": "save", "component": "Button", "child": "save_label", "action": {"event": {"name": "save"}}, "juiShortcut": "Mod+S"}, {"id": "save_label", "component": "Text", "text": "Save"}, {"id": "remove", "component": "Button", "child": "remove_label", "action": {"event": {"name": "remove"}}, "juiShortcut": "Delete"}, {"id": "remove_label", "component": "Text", "text": "Remove"}, {"id": "everything", "component": "Button", "child": "everything_label", "action": {"event": {"name": "everything"}}, "juiShortcut": "Ctrl+Shift+A"}, {"id": "everything_label", "component": "Text", "text": "All"}, {"id": "modal", "component": "Modal", "trigger": "more", "content": "details"}, {"id": "more", "component": "Text", "text": "Details"}, {"id": "details", "component": "Card", "child": "keep"}, {"id": "keep", "component": "Button", "child": "keep_label", "action": {"event": {"name": "keep"}}, "juiShortcut": "Mod+S"}, {"id": "keep_label", "component": "Text", "text": "Keep"}]}}
+{"expect": {}}
+{"key": ["s", "control"]}
+{"expect": {"actions": [{"name": "save", "sourceComponentId": "save"}]}}
+{"key": ["S", "control", "shift"]}
+{"expect": {}}
+{"key": ["A", "control", "shift"]}
+{"key": "Delete"}
+{"expect": {"actions": [{"name": "everything", "sourceComponentId": "everything"}, {"name": "remove", "sourceComponentId": "remove"}]}}
+{"key": "Tab"}
+{"key": "Home"}
+{"key": "Delete"}
+{"expect": {"data": {"/note": "bc"}}}
+{"key": ["a", "control"]}
+{"key": ["s", "control"]}
+{"expect": {"golden": "editing", "actions": [{"name": "save", "sourceComponentId": "save"}], "data": {"/note": "bc"}}}
+{"key": ["s", "meta"]}
+{"expect": {}}
+{"tap": "more"}
+{"expect": {}}
+{"key": "Delete"}
+{"key": ["s", "control"]}
+{"expect": {"golden": "modal", "actions": [{"name": "keep", "sourceComponentId": "keep"}]}}
+{"key": "Escape"}
+{"expect": {"golden": "closed"}}
+{"key": "Delete"}
+{"expect": {"actions": [{"name": "remove", "sourceComponentId": "remove"}]}}
