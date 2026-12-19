@@ -27,6 +27,8 @@ const longestText = 16000;
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const encoder = new TextEncoder();
+const still = { preventScroll: true };
+const numberEdit = 8;
 const decoder = new TextDecoder();
 const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
 const committed = (batch, time, text) => {
@@ -62,7 +64,7 @@ export function createInput(canvas, send) {
   };
   const textarea = createTextarea(canvas);
   const input = { batch, textarea, state, add, flush };
-  listenPointer(canvas, input);
+  [canvas, textarea].forEach((target) => listenPointer(canvas, input, target));
   for (const target of [textarea, canvas]) {
     listenKeys(target, input);
     listenClipboard(target, input);
@@ -70,9 +72,9 @@ export function createInput(canvas, send) {
   listenText(textarea, input);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
-    if (document.activeElement !== textarea) canvas.focus();
+    if (document.activeElement !== textarea) canvas.focus(still);
   });
-  canvas.addEventListener('focus', () => textarea.editing && textarea.focus());
+  canvas.addEventListener('focus', () => textarea.editing && textarea.focus(still));
   return {
     textarea,
     inject: (write) => add(() => write(batch)),
@@ -100,7 +102,8 @@ function follow(canvas, textarea, edit) {
   const [from, to] = edit ? [canvas, textarea] : [textarea, canvas];
   textarea.editing = !!edit;
   textarea.readOnly = !edit;
-  if (document.activeElement === from) to.focus();
+  textarea.inputMode = edit && edit.flags & numberEdit ? 'decimal' : 'text';
+  if (document.activeElement === from) to.focus(still);
 }
 
 function createTextarea(canvas) {
@@ -132,25 +135,28 @@ function mirror(textarea, state, edit) {
   textarea.setSelectionRange(state.start, state.end);
 }
 
-function listenPointer(canvas, input) {
+function listenPointer(canvas, input, target) {
   const { batch, add, state } = input;
-  const send = (phase, event, deltaX, deltaY) => add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf,
-    units(event.offsetX), units(event.offsetY), deltaX, deltaY, state.buttons, modifiersOf(event)));
+  const send = (phase, event, deltaX, deltaY) => {
+    const box = canvas.getBoundingClientRect();
+    add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
+      state.buttons, modifiersOf(event)));
+  };
   const buttonsOf = (event) => event.buttons;
-  canvas.addEventListener('pointerdown', (event) => {
-    canvas.setPointerCapture(event.pointerId);
+  target.addEventListener('pointerdown', (event) => {
+    target.setPointerCapture(event.pointerId);
     state.buttons = buttonsOf(event);
     send(pointerPhase.down, event, 0, 0);
   });
-  canvas.addEventListener('pointerup', (event) => { state.buttons = buttonsOf(event); send(pointerPhase.up, event, 0, 0); });
-  canvas.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
-  canvas.addEventListener('pointercancel', (event) => send(pointerPhase.cancel, event, 0, 0));
-  canvas.addEventListener('wheel', (event) => {
+  target.addEventListener('pointerup', (event) => { state.buttons = buttonsOf(event); send(pointerPhase.up, event, 0, 0); });
+  target.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
+  target.addEventListener('pointercancel', (event) => send(pointerPhase.cancel, event, 0, 0));
+  target.addEventListener('wheel', (event) => {
     event.preventDefault();
     const unit = event.deltaMode === 1 ? wheelLineScale : 1;
     send(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
   }, { passive: false });
-  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  target.addEventListener(target === canvas ? 'contextmenu' : 'mousedown', (event) => event.preventDefault());
 }
 
 const clipboardLetters = new Set(['c', 'v', 'x']);
@@ -359,7 +365,7 @@ export function createA11y(canvas, send, textarea, setValue) {
     for (const { node: { role, flags, rect: [x, y, width, height] } } of entries.values()) {
       if (roles[role] === 'textbox' && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y) {
         textarea.readOnly = false;
-        textarea.focus();
+        textarea.focus(still);
       }
     }
   });

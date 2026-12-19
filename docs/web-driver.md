@@ -142,7 +142,9 @@ table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds
   Button or a list item must not focus it. A press over an enabled text box of the accessibility tree focuses the textarea at once
   (inside the gesture, so the keyboard opens); after that the edit state moves the focus between the canvas and the textarea. While
   nothing edits the textarea is also read-only. Read-only, disabled and unfocused editors count as not editing; a masked one edits.
-  The live scenarios check this after every input step and at every `expect`.
+  Every focus call passes `preventScroll`. While editing, the textarea's `inputMode` is `decimal` when the edit state's flags carry the
+  number bit (8; the core's TextField does not set it yet) and `text` otherwise; `autocomplete`, `autocorrect` and `autocapitalize` are
+  always off, so an obscured field never offers saved text. The live scenarios check all of this (below, the driver invariants).
 - **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `main.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
@@ -208,12 +210,34 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
   (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` (a pointer cancel), `preferences`, and the clipboard
   chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
-  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 23 of `scenarios/basic` (the text-editing and undo scenarios of
+  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 26 of `scenarios/basic` (the text-editing and undo scenarios of
   #126 and #127 among them), the demo agent's gallery, rows and till, and one scenario per
   package of `scenarios/packages` (chart, display, edit, form, nav, overlay, pos, table), whose packages the page loads from the release
   manifest as the core names their catalogs. Not live: `scroll` (fling physics from input times a few
   milliseconds apart); `image_loaded`, whose `pattern:` and `broken:` URLs only the native runner answers (with a test pattern written
   into the CPU atlas, and a failed load).
+
+  **Touch pass** (#268). `run.sh` plays every live scenario twice on WebGPU: by mouse, then by touch (`LIVE_TOUCH=1`); WebGL2 runs all
+  of them by mouse and `button`, `list`, `textfield`, `textedit` and `touch_keyboard` by touch. The touch pass sets a mobile viewport
+  (`Emulation.setDeviceMetricsOverride` with `mobile: true`; `scenario.html` has a `width=device-width` viewport tag, so the layout
+  viewport is the device's) and `Emulation.setTouchEmulationEnabled`, and turns `tap` and `pointer` lines into `Input.dispatchTouchEvent`
+  (`touchStart`, `touchMove`, `touchEnd`, `touchCancel`; a release away from the last point moves there first), so Chrome sends touch
+  pointer events and then the compatibility mouse events as a phone does. Lines a finger cannot make stay mouse events: moves with no
+  button down (`hover` too), wheels, and presses with modifiers (shift + press). `scenarios/basic/touch_keyboard.jsonl` taps a Button, a
+  CheckBox, a ChoicePicker option, a List item, a tab and a Slider, then a TextField (and types), then the Button again: the keyboard is
+  up only while the TextField edits. With the driver from before #255 (a tap focused the textarea, never read-only) it fails on every
+  step after the first tap.
+
+  **Driver invariants**, after every input step (once the page settles) and at every `expect`, in both passes (`focus()` of the page):
+  - `keyboard(dom) == editing(core)`: `keyboard(dom)` is `document.activeElement` being a textarea, an input or a contenteditable element
+    with `inputMode` other than `none` and not read-only; `editing(core)` is the last `ime` message carrying an edit state
+    (`jui_web_edit_state()`, read-only and disabled editors excluded). The hidden textarea is the focused element exactly then, too.
+  - While editing, the textarea is on the caret (`ime_area` in CSS pixels over the canvas, ±1 px; a zero-width caret is 1 px): the same
+    top and height, and horizontally it holds the caret (with a mouse it is exactly the caret; on a coarse pointer it spans the field,
+    #290). It lies inside `window.visualViewport`.
+  - `window.scrollX` and `scrollY` never change from their first reading (focus changes pass `preventScroll`).
+  - While editing, `inputMode` is `decimal` for a number field (flags bit 8) and `text` otherwise; a masked field (bit 1) has
+    `autocomplete="off"`.
 - **Record scripts** (`tests/scenario_run.mjs`, `tests/scenarios/*.json`): the stub core with an input script replayed as records (the
   `time` of each entry is the record time), reported as `{digest, canvas: {hash}, actions, errors}` in `window.scenarioResult` and checked
   against `expect` (`actionCount`, `actions`, `digest`, `canvasHash`); `SCENARIOS="a.json b.json" tests/run.sh` picks them. Input entries:
