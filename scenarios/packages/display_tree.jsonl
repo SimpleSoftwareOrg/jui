@@ -1,0 +1,35 @@
+{"scenario": {"title": "Tree keys (WAI-ARIA tree view, Ant Tree): Down and Up walk the visible items in reading order, Right opens a folder and then enters it, Left closes an open folder or goes to the parent item, Home and End go to the first and last visible item; Enter picks the focused item", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [320, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drinks": false, "hot": false, "food": false, "picked": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tree"]}, {"id": "tree", "component": "Tree", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "lines": true, "selection": {"@path": "/picked"}, "action": {"event": {"name": "picked", "context": {"key": {"@path": "/picked"}}}}, "children": ["drinks", "food"]}, {"id": "drinks", "component": "TreeItem", "label": "Drinks", "key": "drinks", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "icon": "folder", "expanded": {"@path": "/drinks"}, "children": ["hot", "cola"]}, {"id": "hot", "component": "TreeItem", "label": "Hot", "key": "hot", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "icon": "folder", "expanded": {"@path": "/hot"}, "children": ["tea", "coffee"]}, {"id": "tea", "component": "TreeItem", "label": "Tea", "key": "tea", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "coffee", "component": "TreeItem", "label": "Coffee", "key": "coffee", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "cola", "component": "TreeItem", "label": "Cola", "key": "cola", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "food", "component": "TreeItem", "label": "Food", "key": "food", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "icon": "folder", "expanded": {"@path": "/food"}, "children": ["fries"]}, {"id": "fries", "component": "TreeItem", "label": "Fries", "key": "fries", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/drinks": true}}}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/hot": true}}}
+{"key": "ArrowRight"}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"golden": "coffee", "data": {"/picked": "coffee"}, "actions": [{"name": "picked", "context": {"key": "coffee"}}]}}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": "cola"}, "actions": [{"name": "picked", "context": {"key": "cola"}}]}}
+{"key": "ArrowUp"}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": "coffee"}, "actions": [{"name": "picked", "context": {"key": "coffee"}}]}}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/hot": false}}}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": "hot"}, "actions": [{"name": "picked", "context": {"key": "hot"}}]}}
+{"key": "End"}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": "food"}, "actions": [{"name": "picked", "context": {"key": "food"}}]}}
+{"key": "Home"}
+{"key": "ArrowLeft"}
+{"expect": {"golden": "closed", "data": {"/drinks": false}}}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": "drinks"}, "actions": [{"name": "picked", "context": {"key": "drinks"}}]}}

@@ -12,6 +12,7 @@ c_library(
         "src/sdk_next.c",
         "src/timeline.c",
         "src/tree.c",
+        "src/tree_keys.c",
     ],
     headers = ["display.h"],
     deps = [

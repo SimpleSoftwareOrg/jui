@@ -44,12 +44,12 @@ void display_tree_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
 }
 
-static bool open_now(SdkNode node) {
+bool display_tree_open(SdkNode node) {
     return sdk_child_count(node) > 0 && sdk_number(node, display_tree_item_expanded) != 0;
 }
 
 void display_item_constrain(SdkNode node, SdkSize max) {
-    bool open = open_now(node);
+    bool open = display_tree_open(node);
     SdkSize inner = sdk_size(sdk_width(max) - display_less(sdk_width(max), display_indent), sdk_height(max));
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         if (open) {
@@ -61,14 +61,14 @@ void display_item_constrain(SdkNode node, SdkSize max) {
 }
 
 SdkSize display_item_measure(SdkNode node, SdkSize max) {
-    uint32_t below = open_now(node) ? stacked(node) : 0;
+    uint32_t below = display_tree_open(node) ? stacked(node) : 0;
     return sdk_size(display_fill(max, tree_width), sdk_token(sdk_token_control_height) + below);
 }
 
 static void paint_toggle(SdkNode node, SdkPoint point, uint32_t line) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
     SdkPoint corner = sdk_point(sdk_left(point) + display_centered(display_indent, icon), sdk_top(point) + display_centered(line, icon));
-    if (!open_now(node)) {
+    if (!display_tree_open(node)) {
         sdk_icon(corner, sdk_size(icon, icon), 1, sdk_style_body);
         return;
     }
@@ -118,16 +118,18 @@ void display_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
         paint_toggle(node, point, line);
     }
     paint_label(node, point, line);
-    if (open_now(node) && guided(node)) {
+    if (display_tree_open(node) && guided(node)) {
         paint_guides(node, point, line);
     }
-    if (open_now(node)) {
+    if (display_tree_open(node)) {
         uint32_t inner = sdk_width(size) - display_less(sdk_width(size), display_indent);
         stack_children(node, sdk_point(sdk_left(point) + display_indent, sdk_top(point) + line), inner, sdk_state(node));
     }
     sdk_focus(node, point, sdk_size(sdk_width(size), line));
     sdk_a11y(node, sdk_role_listitem, display_tree_item_label);
-    sdk_a11y_state(node, (selected(node) ? sdk_a11y_selected : 0) | (open_now(node) ? sdk_a11y_expanded : 0), sdk_slot_count);
+    uint32_t parent = sdk_child_count(node) > 0 ? sdk_a11y_has_expanded : 0;
+    uint32_t open = display_tree_open(node) ? sdk_a11y_expanded : 0;
+    sdk_a11y_state(node, sdk_a11y_has_selected | (selected(node) ? sdk_a11y_selected : 0) | parent | open, sdk_slot_count);
 }
 
 static uint32_t toggle(SdkNode node, uint32_t open) {
@@ -155,11 +157,11 @@ static bool activates(uint32_t kind, uint32_t argument) {
 }
 
 uint32_t display_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (kind == sdk_event_key && (argument == sdk_key_left || argument == sdk_key_right)) {
-        return toggle(node, argument == sdk_key_right ? 1 : 0);
+    if (kind == sdk_event_key && display_item_key(node, argument) != 0) {
+        return 1;
     }
     if (kind == sdk_event_press && sdk_left(argument) < display_indent) {
-        return toggle(node, open_now(node) ? 0 : 1);
+        return toggle(node, display_tree_open(node) ? 0 : 1);
     }
     if (!activates(kind, argument)) {
         return kind == sdk_event_press ? 1 : 0;
