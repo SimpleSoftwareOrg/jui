@@ -44,6 +44,9 @@ static void member_done(Protocol *protocol, ProtocolFrame *frame) {
 }
 
 uint32_t program_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
+    if (protocol->message.component.listing && list_keeps(protocol, event)) {
+        return list_item(protocol, event);
+    }
     if (event->kind == json_event_object_begin || event->kind == json_event_array_begin) {
         ProtocolFrame *child = frame_push(protocol, context_value, event->kind == json_event_array_begin);
         child->op_start = protocol->program.op_count;
@@ -163,6 +166,9 @@ static uint32_t value_finished(Protocol *protocol) {
 
 uint32_t program_close(Protocol *protocol, ProtocolFrame *frame) {
     uint32_t code = 0;
+    if (protocol->message.component.listing) {
+        return list_close(protocol, frame);
+    }
     if (protocol->program.failed) {
         code = 0;
     } else if (frame->is_array) {

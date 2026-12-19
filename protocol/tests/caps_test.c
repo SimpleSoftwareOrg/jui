@@ -379,6 +379,35 @@ static void component_rules(ctest_t *test) {
     }
 }
 
+static void long_child_list_streams(ctest_t *test) {
+    static const uint32_t long_children = 1000;
+    start_built();
+    input_put(update_start);
+    input_put("{\"id\":\"p\",\"component\":\"T\",\"children\":[\"c0\"");
+    for (uint32_t i = 1; i < long_children; i++) {
+        input_put(",\"c");
+        input_number(i);
+        input_put("\"");
+    }
+    input_put("]}]}}\n");
+    run(false, input_text(), &capture);
+    const char *text = harness_describe(&capture);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, strstr(text, "children 0 0 'children' list 1 2 3 ") != NULL);
+    CHECK(test, strstr(text, " 999 1000\n") != NULL);
+}
+
+static void mixed_child_list_stays_value(ctest_t *test) {
+    start_built();
+    input_put(update_start);
+    input_put("{\"id\":\"p\",\"component\":\"T\",\"children\":[\"a\",\"b\",1]}]}}\n");
+    run(false, input_text(), &capture);
+    const char *text = harness_describe(&capture);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, strstr(text, "\nchildren ") == NULL);
+    CHECK(test, strstr(text, "\nproperty 0 0 'children'") != NULL);
+}
+
 static void catalogs_validate(ctest_t *test) {
     static const char *const cases[][2] = {
         {"{\"id\":\"p\",\"component\":\"Image\"}", "\"message\":\"Unknown component type for the catalog"},
@@ -441,4 +470,6 @@ CTEST_SUITE("caps",
             {"capabilities_list_basic_extensions", capabilities_list_basic_extensions},
             {"data_path_rules", data_path_rules},
             {"component_rules", component_rules},
-            {"catalogs_validate", catalogs_validate})
+            {"catalogs_validate", catalogs_validate},
+            {"long_child_list_streams", long_child_list_streams},
+            {"mixed_child_list_stays_value", mixed_child_list_stays_value})
