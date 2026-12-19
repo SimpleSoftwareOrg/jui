@@ -1,0 +1,20 @@
+# Basic catalog in JUI
+
+The Basic catalog is A2UI v1.0's own (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`). JUI draws it with the
+components in `core/components/basic/`; this page lists only where JUI goes past the schema.
+
+## TextField
+
+- Editing belongs to the core's text editor (#126). TextField calls `sdk_text_editor(node, value, flags)` in `paint`. The core handles:
+  - the editing keys: caret and word moves, selection, erase, select all, copy, cut, paste;
+  - pointer selection: double and triple click, drag, long press;
+  - IME and undo.
+- TextField itself keeps only two jobs:
+  - placing the caret on a single press;
+  - filtering typed characters. The `number` variant takes digits, `.` and `-`; DateTimeInput takes digits, `-`, `:` and `T`.
+- `obscured` sets `sdk_editor_masked`: the text is drawn as bullets and is never copied.
+- JUI extensions, not in the A2UI schema:
+  - `readOnly` (boolean) sets `sdk_editor_read_only`. The text can still be selected and copied, but never changed.
+  - `maxLength` (number of code points, 1 to 65,535) sets the editor's limit, so typing and pasting stop there.
+- The protocol's Basic table (`protocol/catalogs/basic.c`) is generated from the upstream schema. It must list the two extension
+  properties before an agent's message can use them; until then a strict surface rejects them as unknown properties.

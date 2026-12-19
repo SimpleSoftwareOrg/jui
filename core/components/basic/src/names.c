@@ -49,6 +49,8 @@ static const JuiBasicProperty field_properties[] = {
     {"value", jui_basic_field_value, 0, 0},
     {"placeholder", jui_basic_field_placeholder, 0, 0},
     {"variant", jui_basic_field_variant, field_variants, COUNT_OF(field_variants)},
+    {"readOnly", jui_basic_field_read_only, 0, 0},
+    {"maxLength", jui_basic_field_max_length, 0, 0},
 };
 
 static const JuiBasicProperty check_properties[] = {

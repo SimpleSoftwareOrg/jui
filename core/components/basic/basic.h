@@ -37,6 +37,8 @@ enum {
     jui_basic_field_value = 1,
     jui_basic_field_placeholder = 2,
     jui_basic_field_variant = 3,
+    jui_basic_field_read_only = 4,
+    jui_basic_field_max_length = 5,
     jui_basic_check_label = 0,
     jui_basic_check_value = 1,
     jui_basic_icon_name = 0,
