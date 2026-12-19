@@ -59,5 +59,9 @@ bool runner_tap(uint32_t slot, uint32_t item) {
     int64_t left = (int64_t)across - shift.across;
     int64_t top = (int64_t)down - shift.down;
     SdkPoint centre = sdk_point(left > 0 ? (uint32_t)left : 0, top > 0 ? (uint32_t)top : 0);
-    return pointer(records_pointer_down, centre) == jui_apply_ok && pointer(records_pointer_up, centre) == jui_apply_ok;
+    bool pressed = pointer(records_pointer_down, centre) == jui_apply_ok;
+    if (runner_input_frames()) {
+        session_frame();
+    }
+    return pressed && pointer(records_pointer_up, centre) == jui_apply_ok;
 }

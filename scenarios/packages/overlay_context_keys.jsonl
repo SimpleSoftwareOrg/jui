@@ -1,4 +1,4 @@
-{"scenario": {"title": "ContextMenu from the mouse and the keyboard: a right press opens it at the pointer, the context-menu key and Shift+F10 open it for the focused target; Enter chooses, Escape closes and the focus returns to the target", "matrix": ["ant-light-comfortable"], "variants": {"cadence.every": "#303: replay from a snapshot moves focus in an open overlay; #302", "cadence.random": "#302: overlay focus lands one frame late"}}}
+{"scenario": {"title": "ContextMenu from the mouse and the keyboard: a right press opens it at the pointer, the context-menu key and Shift+F10 open it for the focused target; Enter chooses, Escape closes and the focus returns to the target", "matrix": ["ant-light-comfortable"], "variants": {"cadence.every": "#303: replay from a snapshot moves focus in an open overlay; #302", "cadence.random": "#302: overlay focus lands one frame late"}, "known": ["no_ghost_frame#302"]}}
 {"viewport": [400, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}

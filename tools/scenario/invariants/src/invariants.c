@@ -4,7 +4,8 @@
 
 static const char *const rule_labels[] = {"pressed_exclusive", "focused_exclusive", "single_select", "one_line",
                                          "paint_semantics", "focus_visible_after_move", "hover_exclusive", "accessible_name",
-                                          "target_size", "thumb_under_pointer", "target_reachable"};
+                                          "target_size", "thumb_under_pointer", "target_reachable", "gesture_monotone",
+                                          "no_ghost_frame", "input_reflected", "settles", "focus_return"};
 
 const char *invariants_rule(uint32_t rule) {
     return rule < invariant_rule_count ? rule_labels[rule] : "unknown";
@@ -36,6 +37,7 @@ void invariants_note(Invariants *checks, JuiBytes record) {
     }
     memcpy(&header, record.bytes, sizeof header);
     checks->cause = header.sequence;
+    timeline_note(&checks->timeline, record);
     if (header.kind == records_kind_key && record.length >= sizeof(RecordsKey)) {
         RecordsKey key;
         memcpy(&key, record.bytes, sizeof key);
@@ -84,6 +86,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_targets(&pass);
     rule_thumb(&pass);
     rule_reachable(&pass);
+    rule_timeline(&pass);
     checks->focus_moved = false;
     checks->focus_row = engine->focus.row;
     checks->focus_item = engine->focus.item;
