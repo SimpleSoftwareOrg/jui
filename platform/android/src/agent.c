@@ -5,6 +5,7 @@
 
 #include "internal.h"
 #include "platform/android/agent/agent.h"
+#include "platform/native/driver/driver.h"
 
 enum agent_glue_constants { agent_idle_nanoseconds = 4000000 };
 
@@ -100,10 +101,22 @@ bool android_agent_start(bool session) {
     return opened && worker.running;
 }
 
+static void upload_ring(void) {
+    const JuiReplay *ring = driver_replay();
+    uint32_t first = ring->used < jui_replay_ring_bytes - ring->start ? ring->used : jui_replay_ring_bytes - ring->start;
+    AgentBody pieces[agent_upload_pieces] = {
+        {(const uint8_t *)&ring->header, sizeof ring->header}, {ring->ring + ring->start, first}, {ring->ring, ring->used - first}};
+    bool sent = agent_upload(pieces, agent_upload_pieces);
+    android_note("replay ring uploaded at the session's end, bytes and status", (uint32_t)sizeof ring->header + ring->used, sent ? 1u : 0u);
+}
+
 void android_agent_stop(void) {
     atomic_store_explicit(&worker.stop, true, memory_order_release);
     if (worker.running && pthread_join(worker.thread, NULL) != 0) {
         android_note("agent thread join failed", 0, 0);
+    }
+    if (worker.running && worker.screen[0] != 0) {
+        upload_ring();
     }
     worker.running = false;
 }

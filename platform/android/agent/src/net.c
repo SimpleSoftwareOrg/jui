@@ -1,5 +1,6 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -56,6 +57,14 @@ static bool send_all(int descriptor, const uint8_t *bytes, uint32_t length) {
     return true;
 }
 
+static bool send_pieces(int descriptor, const struct agent_call *call) {
+    bool sent = true;
+    for (uint32_t index = 0; sent && index < call->upload_count; index++) {
+        sent = send_all(descriptor, call->uploads[index].bytes, call->uploads[index].length);
+    }
+    return sent;
+}
+
 static uint32_t receive_all(struct agent_call *call, int descriptor) {
     uint32_t used = 0;
     while (used < agent_reply_bytes) {
@@ -78,7 +87,7 @@ static uint32_t exchange(struct agent_call *call, const struct sockaddr_in *addr
     }
     const void *target = address;
     bool sent = set_timeouts(descriptor) && connect(descriptor, target, sizeof *address) == 0 &&
-                send_all(descriptor, call->request, call->request_length);
+                send_all(descriptor, call->request, call->request_length) && send_pieces(descriptor, call);
     uint32_t received = sent ? receive_all(call, descriptor) : 0;
     bool closed = close(descriptor) == 0;
     return closed ? received : 0;
@@ -94,11 +103,28 @@ bool agent_call_format(struct agent_call *call, uint32_t method, const char *pat
     struct fetch_request request = {method, call->server, path, method == fetch_post ? json_type : NULL, body->bytes, body->length};
     struct fetch_buffer out = {call->request, agent_request_bytes, 0};
     call->request_length = 0;
+    call->upload_count = 0;
     if (!fetch_format(&request, &out)) {
         return false;
     }
     call->request_length = out.used;
     return true;
+}
+
+bool agent_call_upload(struct agent_call *call, const char *path, const AgentBody *pieces, uint32_t count) {
+    uint32_t length = 0;
+    call->upload_count = 0;
+    for (uint32_t index = 0; index < count && index < agent_upload_pieces; index++) {
+        call->uploads[index] = pieces[index];
+        length += pieces[index].length;
+    }
+    int written = snprintf((char *)call->request, agent_request_bytes,
+                           "POST %s HTTP/1.1\r\nHost: %s\r\nConnection: close\r\nContent-Type: application/octet-stream\r\nContent-Length: %u\r\n\r\n",
+                           path, call->server, length);
+    bool fits = count <= agent_upload_pieces && written > 0 && written < agent_request_bytes && strpbrk(path, "\r\n") == NULL;
+    call->request_length = fits ? (uint32_t)written : 0u;
+    call->upload_count = fits ? count : 0u;
+    return fits;
 }
 
 bool agent_call_run(struct agent_call *call, AgentBody *body, AgentReport *report) {

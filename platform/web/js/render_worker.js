@@ -1,4 +1,4 @@
-import { startRender } from './render_host.js';
+import { startRender, uploadReplay } from './render_host.js';
 
 let state = null;
 
@@ -23,4 +23,5 @@ onmessage = ({ data }) => {
     state.gpu.context.canvas.height = data.height;
   }
   if (data.type === 'debug') debugCommand(data);
+  if (data.type === 'replay' && state) uploadReplay(state, data.url, data.keepalive).then((result) => postMessage({ ...result, id: data.id }));
 };

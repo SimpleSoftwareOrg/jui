@@ -22,7 +22,7 @@
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
         "gz_bytes": 153600,
-        "js_gz_bytes": 15488,
+        "js_gz_bytes": 16384,
         "total_gz_bytes": 153600
       }
     },

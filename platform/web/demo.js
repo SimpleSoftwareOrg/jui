@@ -9,6 +9,7 @@ window.juiReady = startJui(document.getElementById('screen'), {
   protocol: params.get('protocol'),
   stream: params.get('stream'),
   actions: params.get('actions'),
+  replay: params.get('replay'),
   packages: params.has('packages') ? params.get('packages') : 'catalogs/manifest.json',
   layout: params.get('layout') || 'catalogs/manifest.json',
   shader: params.get('shader') || 'quad.wgsl',
