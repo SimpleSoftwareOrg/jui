@@ -95,7 +95,10 @@ void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input) {
 static uint32_t index_at(SdkPoint point) {
     const JuiEngine *engine = context_engine();
     const JuiFrame *frame = &engine->frame;
-    uint32_t left = sdk_left(point);
+    SdkPoint inner = point;
+    bool seen = jui_frame_content_point(frame, frame->editor_node, point, &inner);
+    (void)seen;
+    uint32_t left = sdk_left(inner);
     uint32_t origin = sdk_left(frame->editor_point);
     JuiBytes shown = edit_shown(frame->editor_node, engine->focus.slot, frame->editor_style);
     return jui_host_text_index(shown, edit_plain(frame->editor_style), left > origin ? left - origin : 0);
@@ -125,6 +128,16 @@ void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick) {
     compose(0, 0);
 }
 
+static uint32_t lessened(uint32_t value, uint32_t amount) {
+    return value > amount ? value - amount : 0;
+}
+
+static JuiRect shown_rect(const JuiFrame *frame, uint32_t node, JuiRect rect) {
+    JuiShift shift = jui_frame_content_shift(frame, node);
+    JuiRect shown = {sdk_point(lessened(sdk_left(rect.point), shift.across), lessened(sdk_top(rect.point), shift.down)), rect.size};
+    return shown;
+}
+
 bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state) {
     jui_frame_enter(engine);
     memset(state, 0, sizeof *state);
@@ -140,7 +153,7 @@ bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state) {
     state->selection_end = edit_byte(text, focus->caret);
     state->compose_start = edit_byte(text, focus->compose_start);
     state->compose_end = edit_byte(text, focus->compose_end);
-    state->caret = engine->frame.caret_rect;
+    state->caret = shown_rect(&engine->frame, node, engine->frame.caret_rect);
     return true;
 }
 

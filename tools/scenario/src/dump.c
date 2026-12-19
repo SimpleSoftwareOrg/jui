@@ -118,10 +118,20 @@ bool runner_save(const char *directory, const char *name, JuiBytes bytes) {
     return file != 0 && fclose(file) == 0 && done;
 }
 
-bool runner_dump(FILE *file, const JuiEngine *engine, const Applied *applied, JuiBytes paths) {
+static bool dump_caret(FILE *file, JuiEngine *engine) {
+    JuiEditState state;
+    if (!jui_frame_edit_state(engine, &state)) {
+        return fprintf(file, "caret none\n") > 0;
+    }
+    JuiRect caret = state.caret;
+    return fprintf(file, "caret %u %u %u %u\n", sdk_left(caret.point), sdk_top(caret.point), sdk_width(caret.size), sdk_height(caret.size)) > 0;
+}
+
+bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes paths) {
     bool done = fprintf(file, "digest %016" PRIx64 "\n", engine->frame.digest) > 0;
     done = done && fprintf(file, "applied %u refused %u first %u status %u\n", applied->applied, applied->refused, applied->first_refused,
                            applied->first_status) > 0;
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
+    done = done && dump_caret(file, engine);
     return done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_draws(file, engine);
 }

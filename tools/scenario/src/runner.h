@@ -33,7 +33,7 @@ typedef struct {
     uint32_t first_status;
 } Applied;
 
-bool runner_dump(FILE *file, const JuiEngine *engine, const Applied *applied, JuiBytes paths);
+bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes paths);
 bool runner_raster(const JuiEngine *engine, const char *path);
 bool runner_fonts(void);
 bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine);

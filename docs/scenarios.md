@@ -25,7 +25,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"key": "Tab"}`, `{"key": ["a", "control"]}` | a key press with modifiers (`shift`, `control`, `alt`, `meta`); names below |
 | `{"type": "text"}` | committed text (typing, IME result, paste) |
 | `{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}` | a text record of another phase (`preedit`, `delete_surrounding`, `selection`, `compose_region`; [records.md](records.md)): `start` and `end` are its `cursor_start` and `cursor_end` |
-| `{"tap": "componentId"}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as laid out now; `item` picks one instance of a template |
+| `{"tap": "componentId"}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as drawn now (a scroll's sub-row rest taken off); `item` picks one instance of a template |
 | `{"expect": {...}}` | a check: draws a frame, then compares (below) |
 
 A component may name its catalog with `"@catalogId"`. For a catalog under `catalogs/`, the compiler reads the model
@@ -60,6 +60,7 @@ All keys are optional; `{"expect": {}}` still checks the defaults.
 | `data` | `{"/json/pointer": value}` in the data model of the shown surface; `"$absent"` for a missing value, `{"$count": n}` for an object or array of n members |
 | `refused` | how many records the core refused since the last check (default 0: any refused record fails the check) |
 | `digest` | the display-list digest, 16 hex digits (`jui_web_digest` in the browser) |
+| `caret` | `[x, y, width, height]`: the caret rectangle the host gives the IME (`jui_frame_edit_state`), where the caret is drawn, a scroll's sub-row rest taken off; `null` when no field is being edited |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 
 A frame that hits a cap (`frame.refused`) always fails the check.

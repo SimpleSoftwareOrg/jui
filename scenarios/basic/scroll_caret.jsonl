@@ -1,0 +1,29 @@
+{"scenario": {"title": "Caret and selection in a partly scrolled list (#129 follow-up): the caret rectangle given to the IME is where the caret is drawn, a scroll's sub-row rest taken off; a selection drag in a list scrolled by part of an item picks the characters under the pointer", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"]}}
+{"viewport": [240, 200]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": ["Field 0", "Field 1", "Field 2", "Field 3", "Field 4"], "cells": ["alpha beta gamma", "delta epsilon", "zeta eta theta"]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "across"]}, {"id": "list", "component": "List", "weight": 1, "children": ["row0", "row1", "row2", "row3", "row4"]}, {"id": "across", "component": "List", "direction": "horizontal", "children": ["cell0", "cell1", "cell2"]}, {"id": "row0", "component": "TextField", "label": "Row 0", "value": {"@path": "/rows/0"}}, {"id": "row1", "component": "TextField", "label": "Row 1", "value": {"@path": "/rows/1"}}, {"id": "row2", "component": "TextField", "label": "Row 2", "value": {"@path": "/rows/2"}}, {"id": "row3", "component": "TextField", "label": "Row 3", "value": {"@path": "/rows/3"}}, {"id": "row4", "component": "TextField", "label": "Row 4", "value": {"@path": "/rows/4"}}, {"id": "cell0", "component": "TextField", "label": "Cell 0", "value": {"@path": "/cells/0"}}, {"id": "cell1", "component": "TextField", "label": "Cell 1", "value": {"@path": "/cells/1"}}, {"id": "cell2", "component": "TextField", "label": "Cell 2", "value": {"@path": "/cells/2"}}]}}
+{"expect": {"golden": "top", "caret": null}}
+{"scroll": [120, 60, 30]}
+{"tap": "row1"}
+{"pointer": ["down", 40, 80], "time": 1000000}
+{"pointer": ["up", 40, 80], "time": 1050000}
+{"expect": {"golden": "focused", "caret": [37, 71, 1, 22]}}
+{"tap": "cell0"}
+{"pointer": ["down", 22, 184], "time": 2000000}
+{"pointer": ["move", 40, 184]}
+{"pointer": ["move", 62, 184]}
+{"pointer": ["up", 62, 184]}
+{"type": "X"}
+{"expect": {"data": {"/cells/0": "aXeta gamma"}, "caret": [31, 173, 1, 22]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/cells/0", "value": "alpha beta gamma"}}
+{"scroll": [120, 184, 20]}
+{"expect": {"golden": "across", "caret": [6, 173, 1, 22]}}
+{"pointer": ["down", 2, 184], "time": 3000000}
+{"pointer": ["move", 20, 184]}
+{"pointer": ["move", 42, 184]}
+{"pointer": ["up", 42, 184]}
+{"expect": {"golden": "selected", "caret": [44, 173, 1, 22]}}
+{"type": "X"}
+{"expect": {"data": {"/cells/0": "aXeta gamma"}, "caret": [11, 173, 1, 22]}}
