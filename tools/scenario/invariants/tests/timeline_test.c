@@ -7,11 +7,13 @@ enum {
     root_node = 0,
     item_node = 1,
     opener_node = 2,
-    node_count = 3,
+    next_node = 3,
+    node_count = 4,
     side = 40,
     view_side = 200,
     item_row = 7,
     opener_row = 9,
+    next_row = 10,
     first_digest = 11,
     second_digest = 12,
     second = 1000000,
@@ -36,6 +38,7 @@ static void fresh(void) {
     }
     frame->row[item_node] = item_row;
     frame->row[opener_node] = opener_row;
+    frame->row[next_node] = next_row;
     frame->editor_node = jui_row_none;
 }
 
@@ -69,6 +72,26 @@ static void tick(uint64_t time) {
     record.time = time;
     JuiBytes bytes = {(const uint8_t *)&record, sizeof record};
     invariants_note(&checks, bytes);
+}
+
+static void key_down(uint32_t code) {
+    RecordsKey record;
+    memset(&record, 0, sizeof record);
+    record.header.length = sizeof record;
+    record.header.kind = records_kind_key;
+    record.phase = records_key_down;
+    record.code = code;
+    JuiBytes bytes = {(const uint8_t *)&record, sizeof record};
+    invariants_note(&checks, bytes);
+}
+
+static void focus_on(uint32_t node, uint32_t row) {
+    JuiA11y *added = &engine.frame.a11y[engine.frame.a11y_count++];
+    memset(added, 0, sizeof *added);
+    added->node = node;
+    added->role = sdk_role_button;
+    added->text_length = 1;
+    engine.focus.row = row;
 }
 
 static bool broke(uint32_t rule) {
@@ -189,10 +212,50 @@ static void focus_left_in_a_closed_overlay(ctest_t *test) {
     CHECK(test, !broke(invariant_focus_return));
 }
 
+static void open_scope_with_focus(void) {
+    fresh();
+    engine.frame.targets[engine.frame.target_count++].node = item_node;
+    engine.frame.targets[engine.frame.target_count++].node = opener_node;
+    JuiScope scope = {item_row, jui_row_none, opener_row, jui_row_none, 0};
+    engine.scopes[engine.scope_count++] = scope;
+    item_flags(0);
+    engine.focus.row = item_row;
+}
+
+static void close_scope(void) {
+    engine.scope_count = 0;
+    engine.frame.target_count = 0;
+    engine.frame.targets[engine.frame.target_count++].node = opener_node;
+    engine.frame.targets[engine.frame.target_count++].node = next_node;
+    engine.frame.row[item_node] = jui_row_none;
+}
+
+static void tab_out_of_a_closed_overlay(ctest_t *test) {
+    open_scope_with_focus();
+    CHECK(test, !broke(invariant_focus_return));
+    key_down(records_key_named_base + records_named_tab);
+    close_scope();
+    focus_on(next_node, next_row);
+    CHECK(test, !broke(invariant_focus_return));
+    open_scope_with_focus();
+    CHECK(test, !broke(invariant_focus_return));
+    key_down(records_key_named_base + records_named_tab);
+    close_scope();
+    engine.focus.row = jui_row_none;
+    CHECK(test, broke(invariant_focus_return));
+    open_scope_with_focus();
+    CHECK(test, !broke(invariant_focus_return));
+    key_down(records_key_named_base + records_named_escape);
+    close_scope();
+    focus_on(next_node, next_row);
+    CHECK(test, broke(invariant_focus_return));
+}
+
 CTEST_SUITE("timeline",
             { "selection_flickers_within_a_gesture", selection_flickers_within_a_gesture },
             { "selection_may_change_between_gestures", selection_may_change_between_gestures },
             { "frame_changes_with_nothing_new", frame_changes_with_nothing_new },
             { "typing_without_a_change_on_screen", typing_without_a_change_on_screen },
             { "animation_that_never_settles", animation_that_never_settles },
-            { "focus_left_in_a_closed_overlay", focus_left_in_a_closed_overlay })
+            { "focus_left_in_a_closed_overlay", focus_left_in_a_closed_overlay },
+            { "tab_out_of_a_closed_overlay", tab_out_of_a_closed_overlay })
