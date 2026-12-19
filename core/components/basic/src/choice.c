@@ -140,16 +140,26 @@ static uint32_t moved(SdkNode node, uint32_t key) {
     return 1;
 }
 
-uint32_t basic_choice_event(SdkNode node, uint32_t kind, uint32_t argument) {
+static uint32_t pointer_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_press) {
-        return toggle(node, index_at(node, argument));
+        uint32_t index = index_at(node, argument);
+        sdk_set_state(node, index < sdk_option_count(node, jui_basic_choice_options) ? index + 1 : cursor_none);
+        return 1;
     }
-    if (kind != sdk_event_key) {
-        return 0;
-    }
-    if (argument == sdk_key_space || argument == sdk_key_enter) {
+    return argument != 0 && sdk_state(node) != cursor_none ? toggle(node, sdk_state(node) - 1) : 1;
+}
+
+static uint32_t key_event(SdkNode node, uint32_t key) {
+    if (key == sdk_key_space || key == sdk_key_enter) {
         return toggle(node, sdk_state(node) == cursor_none ? 0 : sdk_state(node) - 1);
     }
-    bool arrow = argument == sdk_key_left || argument == sdk_key_right || argument == sdk_key_up || argument == sdk_key_down;
-    return arrow ? moved(node, argument) : 0;
+    bool arrow = key == sdk_key_left || key == sdk_key_right || key == sdk_key_up || key == sdk_key_down;
+    return arrow ? moved(node, key) : 0;
+}
+
+uint32_t basic_choice_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_press || kind == sdk_event_release) {
+        return pointer_event(node, kind, argument);
+    }
+    return kind == sdk_event_key ? key_event(node, argument) : 0;
 }

@@ -124,9 +124,19 @@ static uint32_t pressed_at(SdkNode node, uint32_t left) {
     return page == pager_gap ? 1 : go_to(node, page);
 }
 
+static uint32_t released(SdkNode node, uint32_t inside) {
+    uint32_t cell = sdk_state(node);
+    sdk_set_state(node, 0);
+    return inside != 0 && cell > 0 ? pressed_at(node, (cell - 1) * cell_size()) : 1;
+}
+
 uint32_t table_pager_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_key) {
         return keyed(node, argument);
     }
-    return kind == sdk_event_press ? pressed_at(node, sdk_left(argument)) : 0;
+    if (kind == sdk_event_press) {
+        sdk_set_state(node, sdk_left(argument) / cell_size() + 1);
+        return 1;
+    }
+    return kind == sdk_event_release ? released(node, argument) : 0;
 }

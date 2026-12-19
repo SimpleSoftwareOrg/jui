@@ -1,0 +1,22 @@
+{"scenario": {"title": "Interaction states, display (#128): TreeItems at rest, hovered and pressed (held), then each focus stop from the keyboard (Ant draws the ring on the borderless row)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 260]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"picked": "", "drinks": false, "food": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tree"]}, {"id": "tree", "component": "Tree", "selection": {"@path": "/picked"}, "children": ["drinks", "food"], "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "drinks", "component": "TreeItem", "label": "Drinks", "key": "drinks", "icon": "folder", "expanded": {"@path": "/drinks"}, "children": ["cola"], "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "cola", "component": "TreeItem", "label": "Cola", "key": "cola", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "food", "component": "TreeItem", "label": "Food", "key": "food", "icon": "folder", "expanded": {"@path": "/food"}, "children": ["fries"], "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}, {"id": "fries", "component": "TreeItem", "label": "Fries", "key": "fries", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1"}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 69, 16]}
+{"expect": {"golden": "folder-hover"}}
+{"pointer": ["down", 69, 16]}
+{"expect": {"golden": "folder-pressed"}}
+{"pointer": ["cancel", 69, 16]}
+{"pointer": ["move", 1, 259]}
+{"pointer": ["move", 64, 48]}
+{"expect": {"golden": "closed-folder-hover"}}
+{"pointer": ["down", 64, 48]}
+{"expect": {"golden": "closed-folder-pressed"}}
+{"pointer": ["cancel", 64, 48]}
+{"pointer": ["move", 1, 259]}
+{"key": "Tab"}
+{"expect": {"golden": "tab1"}}
+{"key": "Tab"}
+{"expect": {"golden": "tab2"}}

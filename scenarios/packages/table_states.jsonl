@@ -1,0 +1,32 @@
+{"scenario": {"title": "Interaction states, table (#128): DataColumn headers and a DataPager page cell at rest, hovered and pressed (held), then the focus stops from the keyboard (headers, the grid's rows, the pager)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [480, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"name": "Cola", "price": 300}, {"name": "Beer", "price": 450}], "page": 0}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["grid", "pager"]}, {"id": "grid", "component": "DataGrid", "rows": {"@path": "/rows"}, "sort": {"@path": "/sort"}, "children": ["name", "price"], "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product", "sortable": true, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "price", "component": "DataColumn", "field": "price", "title": "Price", "type": "money", "sortable": true, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "pager", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": 25, "total": 60, "action": {"event": {"name": "page", "context": {"page": {"@path": "/page"}}}}, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 42, 16]}
+{"expect": {"golden": "header-hover"}}
+{"pointer": ["down", 42, 16]}
+{"expect": {"golden": "header-pressed"}}
+{"pointer": ["cancel", 42, 16]}
+{"pointer": ["move", 1, 239]}
+{"pointer": ["move", 131, 16]}
+{"expect": {"golden": "sorted-header-hover"}}
+{"pointer": ["down", 131, 16]}
+{"expect": {"golden": "sorted-header-pressed"}}
+{"pointer": ["cancel", 131, 16]}
+{"pointer": ["move", 1, 239]}
+{"pointer": ["move", 79, 120]}
+{"expect": {"golden": "pager-hover"}}
+{"pointer": ["down", 79, 120]}
+{"expect": {"golden": "pager-pressed"}}
+{"pointer": ["cancel", 79, 120]}
+{"pointer": ["move", 1, 239]}
+{"key": "Tab"}
+{"expect": {"golden": "tab1"}}
+{"key": "Tab"}
+{"expect": {"golden": "tab2"}}
+{"key": "Tab"}
+{"expect": {"golden": "tab3"}}
+{"key": "Tab"}
+{"expect": {"golden": "tab4"}}
