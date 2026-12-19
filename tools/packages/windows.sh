@@ -18,7 +18,7 @@ mode="$1"
 table="${2:-$here/../../catalogs/windows.tsv}"
 name="${3:-}"
 limit="${LIMIT:-1048576}"
-max_slots="${MAX_SLOTS:-8}"
+max_slots="${MAX_SLOTS:-16}"
 layout="$(awk -F '\t' -v limit="$limit" -v max_slots="$max_slots" '
 function fail(message) { printf "windows: %s:%d: %s\n", FILENAME, FNR, message > "/dev/stderr"; failed = 1 }
 FNR == 1 { memory = 1024; slots = 1; next }

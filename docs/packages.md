@@ -95,8 +95,9 @@ The core's deepest stack counts its direct calls only (`+`: it calls the compone
 - A new package, or a window that must grow, takes its bytes from the free pool: add or change its row, keep the order (a package's
   slot is its row's place), and the windows after it move. The core grows the same way. The pool is not memory: the shared memory is
   15 pages (983,040 bytes) today and grows a page when the windows pass it.
-- The core has 8 package slots (`jui_core_package_slots`) and all 8 are taken: a ninth package needs the core to raise that number
-  (and `MAX_SLOTS` here) first.
+- The core has 16 package slots (`jui_core_package_slots`, the protocol's catalog cap `records_cap_catalog`; `MAX_SLOTS` here), 8 of
+  them taken. A slot costs 8 bytes of read-only data (its window in `jui_core_windows`); an unused slot has an empty window and refuses
+  a descriptor (`bounds`). A new package adds its row and takes its window from the free pool as above.
 - CI prints `tools/packages/headroom.sh` for every window module (job `build wasm32`, step summary) and fails when a module does not
   fit its window or its stack its reserve; `budgets.json` holds each package's window (`window_bytes`, `window_used_bytes`).
 

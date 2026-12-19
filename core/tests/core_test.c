@@ -148,6 +148,7 @@ static void asks_for_a_package_and_refuses_outside_windows(ctest_t *test) {
     CHECK_EQ_U64(test, commands[2], 30);
     CHECK_EQ_U64(test, jui_web_package_register(jui_core_package_slots, 64), 1);
     CHECK_EQ_U64(test, jui_web_package_register(1, 64), 4);
+    CHECK_EQ_U64(test, jui_web_package_register(jui_core_package_slots - 1, jui_core_windows[0].start), 4);
 }
 
 static uint32_t reserved;
