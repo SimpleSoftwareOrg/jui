@@ -160,7 +160,10 @@ void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 uint32_t table_column_event(SdkNode node, uint32_t kind, uint32_t argument) {
     bool key = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
-    if (kind != sdk_event_press && !key) {
+    if (kind == sdk_event_press) {
+        return 1;
+    }
+    if (!key && (kind != sdk_event_release || argument == 0)) {
         return 0;
     }
     uint32_t next = (sdk_state(node) + 1) % table_sort_states;

@@ -3,7 +3,9 @@
 enum {
     calendar_cell = 36,
     range_bytes = 24,
-    months = 12
+    months = 12,
+    day_mask = 0xFF,
+    day_held = 0x100
 };
 
 SdkSize form_range_measure(SdkNode node, SdkSize max) {
@@ -36,7 +38,7 @@ void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 uint32_t form_range_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (!form_activates(kind, argument)) {
-        return 0;
+        return form_held(kind);
     }
     sdk_write_flag(node, form_date_range_picker_open, sdk_number(node, form_date_range_picker_open) != 0 ? 0 : 1);
     return 1;
@@ -53,7 +55,7 @@ static FormDate shown_month(SdkNode node) {
 }
 
 static uint32_t cursor(SdkNode node, FormDate month) {
-    uint32_t chosen = sdk_state(node);
+    uint32_t chosen = sdk_state(node) & day_mask;
     return chosen >= 1 && chosen <= form_days_in_month(month.year, month.month) ? chosen : 1;
 }
 
@@ -120,7 +122,16 @@ static uint32_t day_at(FormDate month, SdkPoint where) {
 static uint32_t pressed_on(SdkNode node, FormDate month, SdkPoint where) {
     uint32_t pressed = day_at(month, where);
     if (pressed > 0) {
-        commit(node, month, pressed);
+        sdk_set_state(node, pressed | day_held);
+    }
+    return 1;
+}
+
+static uint32_t released_on(SdkNode node, FormDate month, uint32_t inside) {
+    uint32_t held = sdk_state(node) & day_held;
+    sdk_set_state(node, sdk_state(node) & day_mask);
+    if (held != 0 && inside != 0) {
+        commit(node, month, cursor(node, month));
     }
     return 1;
 }
@@ -130,6 +141,9 @@ uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument) {
     uint32_t day = cursor(node, month);
     if (kind == sdk_event_press) {
         return pressed_on(node, month, argument);
+    }
+    if (kind == sdk_event_release) {
+        return released_on(node, month, argument);
     }
     if (form_activates(kind, argument)) {
         commit(node, month, day);

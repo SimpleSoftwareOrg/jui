@@ -4,7 +4,9 @@ enum {
     tabs_width = 320,
     underline_parts = 16,
     modal_trigger = 0,
-    modal_content = 1
+    modal_content = 1,
+    pending_shift = 16,
+    chosen_mask = 0xFFFF
 };
 
 uint32_t basic_tab_title(uint32_t slot, uint32_t index) {
@@ -18,7 +20,8 @@ static uint32_t tab_count(SdkNode node) {
 
 static uint32_t selected_tab(SdkNode node) {
     uint32_t count = tab_count(node);
-    return sdk_state(node) < count ? sdk_state(node) : 0;
+    uint32_t chosen = sdk_state(node) & chosen_mask;
+    return chosen < count ? chosen : 0;
 }
 
 void basic_tabs_constrain(SdkNode node, SdkSize max) {
@@ -75,7 +78,15 @@ void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size) {
 static uint32_t pressed_tab(SdkNode node, SdkPoint where, uint32_t count) {
     uint32_t width = sdk_width(sdk_child_size(node)) / count;
     uint32_t index = width > 0 ? sdk_left(where) / width : 0;
-    sdk_set_state(node, index < count ? index : count - 1);
+    uint32_t pending = (index < count ? index : count - 1) + 1;
+    sdk_set_state(node, selected_tab(node) | pending << pending_shift);
+    return 1;
+}
+
+static uint32_t released_tab(SdkNode node, uint32_t inside) {
+    uint32_t pending = sdk_state(node) >> pending_shift;
+    uint32_t chosen = inside != 0 && pending > 0 ? pending - 1 : selected_tab(node);
+    sdk_set_state(node, chosen);
     return 1;
 }
 
@@ -84,6 +95,9 @@ uint32_t basic_tabs_event(SdkNode node, uint32_t kind, uint32_t argument) {
     uint32_t selected = selected_tab(node);
     if (kind == sdk_event_press && count > 0) {
         return pressed_tab(node, argument, count);
+    }
+    if (kind == sdk_event_release) {
+        return released_tab(node, argument);
     }
     if (kind != sdk_event_key || (argument != sdk_key_left && argument != sdk_key_right)) {
         return 0;
@@ -134,9 +148,9 @@ uint32_t basic_modal_event(SdkNode node, uint32_t kind, uint32_t argument) {
         sdk_set_state(node, 0);
         return 1;
     }
-    bool activate = kind == sdk_event_press || (kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space));
+    bool activate = (kind == sdk_event_release && argument != 0) || (kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space));
     if (!activate || modal_open(node)) {
-        return 0;
+        return kind == sdk_event_press && !modal_open(node) ? 1 : 0;
     }
     sdk_set_state(node, 1);
     return 1;

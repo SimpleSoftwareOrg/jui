@@ -41,7 +41,12 @@ void form_hide_from(SdkNode node, uint32_t first) {
 }
 
 bool form_activates(uint32_t kind, uint32_t argument) {
-    return kind == sdk_event_press || (kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space));
+    bool key = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
+    return key || (kind == sdk_event_release && argument != 0);
+}
+
+uint32_t form_held(uint32_t kind) {
+    return kind == sdk_event_press ? 1 : 0;
 }
 
 uint32_t form_field_line(SdkNode node, uint32_t label) {
