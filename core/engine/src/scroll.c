@@ -375,14 +375,9 @@ static uint32_t reveal_step(uint32_t top, uint32_t bottom, uint32_t view_top, ui
     return parts_min(bottom - view_bottom, top - view_top);
 }
 
-void scroll_reveal(JuiEngine *engine, uint32_t index) {
-    const JuiTarget *target = &engine->frame.targets[index];
-    const JuiScroll *scroll = container_of(&engine->frame, target->node);
-    if (scroll == 0) {
-        return;
-    }
-    uint32_t top = along(target->rect.point, scroll->axis);
-    uint32_t bottom = top + along(target->rect.size, scroll->axis);
+static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect) {
+    uint32_t top = along(rect.point, scroll->axis);
+    uint32_t bottom = top + along(rect.size, scroll->axis);
     uint32_t view_top = along(scroll->rect.point, scroll->axis) + scroll->remainder;
     uint32_t view_bottom = view_top + along(scroll->rect.size, scroll->axis);
     uint32_t left = 0;
@@ -392,4 +387,26 @@ void scroll_reveal(JuiEngine *engine, uint32_t index) {
         left = move(engine, scroll, reveal_step(top, bottom, view_top, view_bottom), false);
     }
     (void)left;
+}
+
+void scroll_reveal(JuiEngine *engine, uint32_t index) {
+    const JuiTarget *target = &engine->frame.targets[index];
+    const JuiScroll *scroll = container_of(&engine->frame, target->node);
+    if (scroll != 0) {
+        reveal_rect(engine, scroll, target->rect);
+    }
+}
+
+bool scroll_reveal_caret(JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    bool due = engine->focus.caret_reveal && sdk_height(frame->caret_rect.size) > 0 && jui_frame_editor_at(engine, frame->editor_node);
+    engine->focus.caret_reveal = false;
+    const JuiScroll *scroll = due ? container_of(frame, frame->editor_node) : 0;
+    if (scroll == 0) {
+        return false;
+    }
+    uint32_t row = frame->row[scroll->node];
+    uint32_t before = jui_component_state(&engine->tables, row);
+    reveal_rect(engine, scroll, frame->caret_rect);
+    return jui_component_state(&engine->tables, row) != before;
 }

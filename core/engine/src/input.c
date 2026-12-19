@@ -91,6 +91,7 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
         return;
     }
     engine->focus.pressed_row = target->row;
+    engine->focus.caret_reveal = true;
     arm_long_press(engine, target, pointer->point, pointer->time);
     bool used = parts_bubble(engine, target->node, sdk_event_press, relative(&engine->frame, target, pointer->point)) != 0;
     if (!collection_press(engine, target, kept) && !used) {

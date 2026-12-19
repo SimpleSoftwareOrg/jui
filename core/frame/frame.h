@@ -271,6 +271,7 @@ typedef struct {
     uint32_t click_row;
     bool selecting;
     bool select_all;
+    bool caret_reveal;
 } JuiFocus;
 
 typedef enum {
@@ -448,12 +449,6 @@ bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
 bool jui_frame_window_send(JuiEngine *engine, const JuiWindowReport *seen, JuiBytes path, uint32_t length);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
-const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
-JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node);
-int32_t jui_signed_part(int64_t value);
-uint32_t jui_unsigned_part(int64_t value);
-uint32_t jui_unsigned_of(uint64_t value);
-bool jui_frame_content_point(const JuiFrame *frame, uint32_t node, SdkPoint point, SdkPoint *inner);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);
@@ -462,11 +457,6 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay);
 uint32_t jui_frame_owner(const JuiFrame *frame, uint32_t node);
 bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
-void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
-uint32_t jui_scroll_limit(const JuiScroll *scroll);
-bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb);
-uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll);
-bool jui_scroll_bar_fading(const JuiEngine *engine);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node);
@@ -492,5 +482,7 @@ uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node);
 void jui_frame_selection_item(JuiEngine *engine, uint32_t node);
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node);
 void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
+
+#include "core/frame/scroll.h"
 
 #endif
