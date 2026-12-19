@@ -1,10 +1,7 @@
+#include "core/host/host.h"
 #include "render/paint/src/internal.h"
 
 enum {
-    bar_thin = 6,
-    bar_wide = 10,
-    bar_inset = 2,
-    bar_least = 24,
     bar_alpha = 0x66,
     bar_hover_alpha = 0x99,
     bar_pressed_alpha = 0xCC,
@@ -88,18 +85,30 @@ static int32_t bounded(int32_t value, int32_t least, int32_t most) {
 static struct bar_line bar_line_of(const struct paint_scroll *scroll, struct render_area view, int32_t scale, bool vertical) {
     uint32_t extent = vertical ? sdk_height(scroll->viewport.size) : sdk_width(scroll->viewport.size);
     uint32_t room = scroll->content - extent;
-    int32_t inset = paint_scaled(bar_inset, scale);
+    int32_t inset = paint_scaled(jui_scroll_bar_inset, scale);
     int32_t track = (vertical ? view.height : view.width) - inset * half;
-    int32_t length = bounded(share(track, extent, scroll->content), paint_scaled(bar_least, scale), track);
+    int32_t length = bounded(share(track, extent, scroll->content), paint_scaled(jui_scroll_bar_least, scale), track);
     int32_t travel = share(track - length, scroll->offset < room ? scroll->offset : room, room);
     bool wide = (scroll->variants & (sdk_variant_hover | sdk_variant_pressed)) != 0;
-    int32_t thickness = paint_scaled(wide ? bar_wide : bar_thin, scale);
+    int32_t thickness = paint_scaled(jui_host_token(wide ? sdk_token_scrollbar_hover_size : sdk_token_scrollbar_size), scale);
     int32_t across = vertical ? view.left + view.width : view.top + view.height;
     struct bar_line line = {(vertical ? view.top : view.left) + inset + travel, length, across - inset - thickness, thickness};
     return line;
 }
 
-static struct render_box_style bar_style(uint32_t variants, int32_t thickness) {
+static uint8_t dimmed(uint8_t alpha, uint32_t shown) {
+    uint32_t level = shown < jui_scroll_bar_opaque ? shown : jui_scroll_bar_opaque;
+    return paint_rgba(alpha * level / jui_scroll_bar_opaque).alpha;
+}
+
+static struct render_box_style bar_style(struct render_colour colour, int32_t thickness, uint32_t shown) {
+    colour.alpha = dimmed(colour.alpha, shown);
+    int32_t radius = thickness / half;
+    struct render_box_style style = {{radius, radius, radius, radius}, 0, colour, colour};
+    return style;
+}
+
+static struct render_colour thumb_colour(uint32_t variants) {
     struct render_colour colour = paint_colour(sdk_token_color_text);
     uint8_t level = bar_alpha;
     if ((variants & sdk_variant_hover) != 0) {
@@ -109,20 +118,36 @@ static struct render_box_style bar_style(uint32_t variants, int32_t thickness) {
         level = bar_pressed_alpha;
     }
     colour.alpha = colour.alpha < level ? colour.alpha : level;
-    int32_t radius = thickness / half;
-    struct render_box_style style = {{radius, radius, radius, radius}, 0, colour, colour};
-    return style;
+    return colour;
+}
+
+static struct render_area placed(struct bar_line line, bool vertical) {
+    return vertical ? (struct render_area){line.across, line.along, line.thickness, line.length}
+                    : (struct render_area){line.along, line.across, line.length, line.thickness};
+}
+
+static bool track(struct paint_target *target, const struct paint_scroll *scroll, struct bar_line line, bool vertical) {
+    struct render_colour colour = paint_colour(sdk_token_color_scrollbar_track);
+    if ((scroll->variants & sdk_variant_hover) == 0 || colour.alpha == 0) {
+        return true;
+    }
+    struct render_area view = paint_area(&scroll->viewport, target->scale);
+    int32_t inset = paint_scaled(jui_scroll_bar_inset, target->scale);
+    line.along = (vertical ? view.top : view.left) + inset;
+    line.length = (vertical ? view.height : view.width) - inset * half;
+    struct render_area area = placed(line, vertical);
+    struct render_box_style style = bar_style(colour, line.thickness, scroll->shown);
+    return render_list_box(target->canvas.list, &area, &style);
 }
 
 bool paint_scrollbar(struct paint_target *target, const struct paint_scroll *scroll) {
     bool vertical = scroll->axis == sdk_axis_vertical;
     uint32_t extent = vertical ? sdk_height(scroll->viewport.size) : sdk_width(scroll->viewport.size);
-    if (scroll->content <= extent) {
+    if (scroll->content <= extent || scroll->shown == 0) {
         return false;
     }
     struct bar_line line = bar_line_of(scroll, paint_area(&scroll->viewport, target->scale), target->scale, vertical);
-    struct render_area area = vertical ? (struct render_area){line.across, line.along, line.thickness, line.length}
-                                       : (struct render_area){line.along, line.across, line.length, line.thickness};
-    struct render_box_style style = bar_style(scroll->variants, line.thickness);
-    return render_list_box(target->canvas.list, &area, &style);
+    struct render_area area = placed(line, vertical);
+    struct render_box_style style = bar_style(thumb_colour(scroll->variants), line.thickness, scroll->shown);
+    return track(target, scroll, line, vertical) && render_list_box(target->canvas.list, &area, &style);
 }

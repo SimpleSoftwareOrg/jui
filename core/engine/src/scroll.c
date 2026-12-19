@@ -73,7 +73,7 @@ static uint32_t along(uint32_t packed, uint32_t axis) {
     return axis == sdk_axis_horizontal ? packed >> sdk_pack_shift : packed & sdk_pack_mask;
 }
 
-static const JuiScroll *scroll_by_row(const JuiFrame *frame, uint32_t row) {
+const JuiScroll *scroll_of_row(const JuiFrame *frame, uint32_t row) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         if (frame->row[frame->scrolls[i].node] == row) {
             return &frame->scrolls[i];
@@ -91,6 +91,19 @@ static uint32_t move(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta,
     return delta - step;
 }
 
+uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back) {
+    return move(engine, scroll, delta, back);
+}
+
+void scroll_mark(JuiEngine *engine, uint32_t row) {
+    JuiDrag *drag = &engine->drag;
+    bool shown = drag->bar_seen && drag->moved_row == row && jui_scroll_bar_fading(engine);
+    drag->shown_at = shown ? drag->shown_at : engine->clock;
+    drag->bar_seen = true;
+    drag->moved_row = row;
+    drag->moved_at = engine->clock;
+}
+
 static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below) {
     for (uint32_t i = below; i > 0; i--) {
         if (parts_inside(frame->scrolls[i - 1].rect, point) && jui_scroll_limit(&frame->scrolls[i - 1]) > 0) {
@@ -106,6 +119,9 @@ bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount) {
     bool back = (amount >> sdk_pack_shift) != 0;
     uint32_t index = innermost(frame, point, frame->scroll_count);
     bool handled = index != jui_row_none;
+    if (handled) {
+        scroll_mark(engine, frame->row[frame->scrolls[index].node]);
+    }
     while (index != jui_row_none && delta > 0) {
         delta = move(engine, &frame->scrolls[index], delta, back);
         index = innermost(frame, point, index);
@@ -162,9 +178,15 @@ static void track(JuiDrag *drag, uint32_t position, uint64_t time) {
     drag->last_time = time;
 }
 
+static void pull_past(JuiEngine *engine, int64_t pull) {
+    JuiDrag *drag = &engine->drag;
+    drag->over = bouncy(engine) ? rubber(pull, drag->extent) : 0;
+    scroll_mark(engine, drag->row);
+}
+
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiDrag *drag = &engine->drag;
-    const JuiScroll *scroll = drag->pressed ? scroll_by_row(&engine->frame, drag->row) : 0;
+    const JuiScroll *scroll = drag->pressed ? scroll_of_row(&engine->frame, drag->row) : 0;
     uint32_t position = along(point, drag->axis);
     uint32_t distance = position > drag->start ? position - drag->start : drag->start - position;
     if (scroll == 0 || (!drag->dragging && distance <= jui_scroll_slop)) {
@@ -179,7 +201,7 @@ bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     int64_t limit = jui_scroll_limit(scroll);
     int64_t offset = wanted < 0 ? 0 : (wanted > limit ? limit : wanted);
     jui_component_set_state(&engine->tables, drag->row, jui_unsigned_part(offset));
-    drag->over = bouncy(engine) ? rubber(wanted - offset, drag->extent) : 0;
+    pull_past(engine, wanted - offset);
     return true;
 }
 
@@ -291,16 +313,19 @@ void scroll_tick(JuiEngine *engine, uint64_t time) {
     uint64_t elapsed = time > engine->clock && engine->clock > 0 ? time - engine->clock : 0;
     engine->clock = time;
     JuiDrag *drag = &engine->drag;
-    const JuiScroll *scroll = moving(drag) ? scroll_by_row(&engine->frame, drag->row) : 0;
+    const JuiScroll *scroll = moving(drag) ? scroll_of_row(&engine->frame, drag->row) : 0;
     uint32_t steps = parts_min(narrow(elapsed / per_mille), glide_cap_ms);
     keep_with(drag, scroll != 0);
     for (uint32_t i = 0; i < steps && moving(drag); i++) {
         glide_one(engine, scroll);
     }
+    if (scroll != 0) {
+        scroll_mark(engine, drag->row);
+    }
 }
 
 bool jui_engine_animating(const JuiEngine *engine) {
-    return engine->drag.gliding || engine->drag.springing || engine->long_press.armed || engine->wake_at != 0;
+    return engine->drag.gliding || engine->drag.springing || engine->long_press.armed || engine->wake_at != 0 || jui_scroll_bar_fading(engine);
 }
 
 static const JuiScroll *container_of(const JuiFrame *frame, uint32_t node) {

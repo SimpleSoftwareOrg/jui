@@ -212,6 +212,7 @@ function charts(    names, count, i, ratio, back) {
   T["chartDivergingLow"] = T["chartCategory4"]
   T["chartDivergingMiddle"] = fromargb(palettetone("neutral", dark ? 30 : 90))
   T["chartDivergingHigh"] = T["chartCategory1"]
+  T["scrollbarTrack"] = overlay(T["colorTextBase"], 0.08)
 }
 
 function states() {
@@ -223,6 +224,7 @@ function states() {
   T["stateOpacityHover"] = 0.08; T["stateOpacityFocus"] = 0.1; T["stateOpacityPressed"] = 0.1; T["stateOpacityDragged"] = 0.16
   T["stateOpacityDisabledContent"] = 0.38; T["stateOpacityDisabledContainer"] = 0.12
   T["controlHitSize"] = T["controlHeight"] < 24 ? 24 : T["controlHeight"]
+  T["scrollbarSize"] = 6; T["scrollbarHoverSize"] = 12
 }
 
 function typeroles(    names, count, position, name) {

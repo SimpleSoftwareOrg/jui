@@ -124,6 +124,7 @@ colour chartSequentialHigh
 colour chartDivergingLow
 colour chartDivergingMiddle
 colour chartDivergingHigh
+colour scrollbarTrack
 ratio stateOpacityHover
 ratio stateOpacityFocus
 ratio stateOpacityPressed
@@ -255,6 +256,8 @@ metric typeLabelMediumSize 1
 metric typeLabelMediumHeight 1
 metric typeLabelSmallSize 1
 metric typeLabelSmallHeight 1
+metric scrollbarSize 1
+metric scrollbarHoverSize 1
 shadow boxShadow
 shadow boxShadowTertiary
 shadow boxShadowCard

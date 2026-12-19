@@ -1,0 +1,45 @@
+{"scenario": {"title": "Scrollbars (#298): on a desktop pointer the bar widens on hover (Material also shows its track) without hovering the row under it; the thumb drags 1:1 with the pointer, also when the pointer leaves the bar sideways, and releases without a click; a press on the track pages toward it; on the android profile a touch drags the visible thumb; the dragged thumb stays under the pointer in every frame", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [240, 160]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"name": "Item 0"}, {"name": "Item 1"}, {"name": "Item 2"}, {"name": "Item 3"}, {"name": "Item 4"}, {"name": "Item 5"}, {"name": "Item 6"}, {"name": "Item 7"}, {"name": "Item 8"}, {"name": "Item 9"}, {"name": "Item 10"}, {"name": "Item 11"}, {"name": "Item 12"}, {"name": "Item 13"}, {"name": "Item 14"}, {"name": "Item 15"}, {"name": "Item 16"}, {"name": "Item 17"}, {"name": "Item 18"}, {"name": "Item 19"}, {"name": "Item 20"}, {"name": "Item 21"}, {"name": "Item 22"}, {"name": "Item 23"}, {"name": "Item 24"}, {"name": "Item 25"}, {"name": "Item 26"}, {"name": "Item 27"}, {"name": "Item 28"}, {"name": "Item 29"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/items", "componentId": "row"}}, {"id": "row", "component": "Button", "variant": "borderless", "child": "label", "action": {"event": {"name": "pick", "context": {"index": {"@call": "@index"}}}}}, {"id": "label", "component": "Text", "text": {"@path": "name"}}]}}
+{"preferences": {"scroll": "desktop"}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 234, 100]}
+{"expect": {"golden": "hovered"}}
+{"pointer": ["down", 234, 10]}
+{"expect": {"golden": "grabbed", "actions": []}}
+{"pointer": ["move", 232, 30]}
+{"pointer": ["move", 230, 50]}
+{"expect": {"golden": "dragged", "actions": []}}
+{"pointer": ["move", 120, 50]}
+{"expect": {"golden": "dragged", "actions": []}}
+{"pointer": ["move", 120, 400]}
+{"expect": {"golden": "dragged-end", "actions": []}}
+{"pointer": ["move", 120, 50]}
+{"pointer": ["up", 120, 50]}
+{"expect": {"golden": "released", "actions": []}}
+{"key": "Home"}
+{"pointer": ["move", 234, 140]}
+{"pointer": ["down", 234, 140]}
+{"pointer": ["up", 234, 140]}
+{"expect": {"golden": "paged", "actions": []}}
+{"pointer": ["down", 234, 140]}
+{"pointer": ["up", 234, 140]}
+{"expect": {"golden": "paged-twice", "actions": []}}
+{"pointer": ["down", 234, 3]}
+{"pointer": ["up", 234, 3]}
+{"expect": {"golden": "paged", "actions": []}}
+{"key": "Home"}
+{"preferences": {"scroll": "android"}}
+{"leave": true}
+{"pointer": ["down", 230, 10]}
+{"pointer": ["move", 230, 30]}
+{"pointer": ["move", 230, 50]}
+{"expect": {"golden": "touch-dragged", "actions": []}}
+{"pointer": ["up", 230, 50]}
+{"expect": {"golden": "touch-released", "actions": []}}
+{"pointer": ["down", 230, 140]}
+{"pointer": ["up", 230, 140]}
+{"expect": {"actions": [{"name": "pick"}]}}

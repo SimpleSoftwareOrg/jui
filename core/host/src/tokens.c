@@ -67,6 +67,9 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_motion_ease_y1] = {source_metric, JUI_THEME_METRIC_MOTION_EASE_Y1},
     [sdk_token_motion_ease_x2] = {source_metric, JUI_THEME_METRIC_MOTION_EASE_X2},
     [sdk_token_motion_ease_y2] = {source_metric, JUI_THEME_METRIC_MOTION_EASE_Y2},
+    [sdk_token_scrollbar_size] = {source_metric, JUI_THEME_METRIC_SCROLLBAR_SIZE},
+    [sdk_token_scrollbar_hover_size] = {source_metric, JUI_THEME_METRIC_SCROLLBAR_HOVER_SIZE},
+    [sdk_token_color_scrollbar_track] = {source_colour, JUI_THEME_COLOUR_SCROLLBAR_TRACK},
 };
 
 static jui_theme_mode selected;

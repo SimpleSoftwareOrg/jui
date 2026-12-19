@@ -32,6 +32,13 @@ static void fill_windows(const JuiEngine *engine, JuiSnapshotState *state) {
     }
 }
 
+static void fill_drag(const JuiEngine *engine, JuiSnapshotState *state) {
+    state->drag = engine->drag;
+    state->drag.row = slot_of(engine, engine->drag.row);
+    state->drag.bar_row = slot_of(engine, engine->drag.bar_row);
+    state->drag.moved_row = slot_of(engine, engine->drag.moved_row);
+}
+
 static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     memset(state, 0, sizeof *state);
     state->sequence = engine->protocol_sequence;
@@ -48,8 +55,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->outbox_sequence = engine->writer.sequence;
     fill_windows(engine, state);
     state->rows = kept_rows(engine);
-    state->drag = engine->drag;
-    state->drag.row = slot_of(engine, engine->drag.row);
+    fill_drag(engine, state);
     state->clock = engine->clock;
 }
 
@@ -86,6 +92,8 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->action_count = 0;
     engine->drag = state->drag;
     engine->drag.row = row_of(engine, state->drag.row);
+    engine->drag.bar_row = row_of(engine, state->drag.bar_row);
+    engine->drag.moved_row = row_of(engine, state->drag.moved_row);
     engine->clock = state->clock;
 }
 
