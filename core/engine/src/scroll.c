@@ -117,6 +117,12 @@ static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below,
     return jui_row_none;
 }
 
+uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t index = innermost(frame, point, frame->scroll_count);
+    return index != jui_row_none ? frame->scrolls[index].node : jui_row_none;
+}
+
 bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount) {
     const JuiFrame *frame = &engine->frame;
     uint32_t delta = amount & sdk_pack_mask;
