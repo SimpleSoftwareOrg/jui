@@ -26,11 +26,7 @@ the capacity tables of versions 1 to 9 at every level, and a read-back of every 
 `sdk_hide`) and its selected item (the tree hands `sdk_text_hash` of `selection` down to its items), item hover, pressed and keyboard
 focus, the timeline with its variants and pending tail, and the QR symbol as runs of dark modules.
 
-Stubbed in `packages/display/src/sdk_next.c`:
-
-| Stub | SDK addition (core lane) | For |
-|---|---|---|
-| `display_read_text(node, slot, out, capacity)` | copy a text slot's bytes into the package | QRCode `value` (today the symbol encodes the empty text) |
+The QRCode reads its `value` through `display_read_text` (`packages/display/src/sdk_next.c`, over `sdk_text_byte` from #259).
 
 Also needed: a box that stays dark on light in every theme for the QR modules (the caret box follows the theme, so the dark themes
 draw a light-on-dark symbol, which some scanners refuse), ArrowUp/ArrowDown moves between tree items, the tree's guide `lines` and
