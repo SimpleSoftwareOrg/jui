@@ -3,13 +3,8 @@
 enum {
     calendar_cell = 36,
     range_bytes = 24,
-    month_bytes = 7,
-    months = 12,
-    day_digits = 2,
-    decimal_base = 10
+    months = 12
 };
-
-static const uint8_t decimal_digits[] = "0123456789";
 
 SdkSize form_range_measure(SdkNode node, SdkSize max) {
     return form_field_measure(node, form_date_range_picker_label, max);
@@ -68,17 +63,15 @@ SdkSize form_calendar_measure(SdkNode node, SdkSize max) {
     return sdk_size(calendar_cell * form_week_days, calendar_cell * (form_month_rows + 1));
 }
 
-static void paint_day(SdkNode node, uint32_t day, SdkPoint cell, bool current) {
-    uint8_t digits[day_digits];
-    uint32_t count = day >= decimal_base ? day_digits : 1;
-    digits[0] = decimal_digits[day >= decimal_base ? day / decimal_base : day];
-    digits[1] = decimal_digits[day % decimal_base];
+static void paint_day(uint32_t day, SdkPoint cell, bool current) {
     if (current) {
         sdk_rect(cell, sdk_size(calendar_cell, calendar_cell), sdk_box_button_primary);
     }
-    SdkPoint text = sdk_point(sdk_left(cell) + calendar_cell / form_halves - sdk_token(sdk_token_font_size_body) / form_halves,
-                              sdk_top(cell) + form_centered(calendar_cell, sdk_token(sdk_token_line_height_body)));
-    form_draw_bytes(node, digits, count, text);
+    uint32_t style = current ? sdk_style_inverse : sdk_style_body;
+    SdkSize digits = sdk_value_size((int32_t)day, 0, style);
+    uint32_t left = sdk_left(cell) + form_centered(calendar_cell, sdk_width(digits));
+    SdkPoint text = sdk_point(left, sdk_top(cell) + form_centered(calendar_cell, sdk_height(digits)));
+    sdk_value_draw((int32_t)day, 0, text, style);
 }
 
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -86,15 +79,12 @@ void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t first = form_weekday(month);
     uint32_t days = form_days_in_month(month.year, month.month);
     uint32_t chosen = cursor(node, month);
-    uint8_t title[month_bytes];
     sdk_rect(point, size, sdk_box_card);
-    title[0] = decimal_digits[month.month / decimal_base];
-    title[1] = decimal_digits[month.month % decimal_base];
-    form_draw_bytes(node, title, day_digits, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point)));
+    sdk_value_draw((int32_t)month.month, 0, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point)), sdk_style_strong);
     for (uint32_t day = 1; day <= days; day++) {
         uint32_t slot = first + day - 1;
         SdkPoint cell = sdk_point(sdk_left(point) + slot % form_week_days * calendar_cell, sdk_top(point) + (slot / form_week_days + 1) * calendar_cell);
-        paint_day(node, day, cell, day == chosen && sdk_focused(node) != 0);
+        paint_day(day, cell, day == chosen && sdk_focused(node) != 0);
     }
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_group, sdk_slot_count);

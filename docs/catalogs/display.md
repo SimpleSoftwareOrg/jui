@@ -31,7 +31,6 @@ Stubbed in `packages/display/src/sdk_next.c`:
 | Stub | SDK addition (core lane) | For |
 |---|---|---|
 | `display_read_text(node, slot, out, capacity)` | copy a text slot's bytes into the package | QRCode `value` (today the symbol encodes the empty text) |
-| `display_select(item)` | write a text into the tree's binding from an item (`sdk_parent(node)` and a text write) | choosing a tree item, then the tree's `action` |
 
 Also needed: a box that stays dark on light in every theme for the QR modules (the caret box follows the theme, so the dark themes
 draw a light-on-dark symbol, which some scanners refuse), ArrowUp/ArrowDown moves between tree items, the tree's guide `lines` and
@@ -49,4 +48,4 @@ The package uses 3,312 bytes of its 4 KiB window, most of it the encoder's codew
 - Every visible TreeItem takes Tab, and a collapsed folder's children leave the Tab order.
 - ArrowRight expands a folder and ArrowLeft collapses it.
 
-Enter selects, but the selection is not written yet: `display_select` is a stub, because an item cannot write its key into the Tree's binding (a cross-node text write, core lane). In Ant, the focused item (a borderless box) draws no visible ring.
+Enter, Space or a release inside the row selects: the item writes its `key` into the Tree's bound `selection` with `sdk_write_to` (#237) and sends the Tree's `action`; the Tree draws the item with that key selected (`scenarios/packages/display_reach.jsonl` checks `/picked`). A press that is cancelled selects nothing. 
