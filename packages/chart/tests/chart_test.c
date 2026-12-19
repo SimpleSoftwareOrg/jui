@@ -234,7 +234,7 @@ static uint64_t picture(const char *name, const char *theme) {
 
 static const Golden goldens[] = {
     {"line_area", line_area, 0xdb2fcb703d997ef0u, 0xeb5ff96a8f169d23u},
-    {"line_tooltip", line_tooltip, 0x83432d10e34ee80du, 0xda7cef04372309bbu},
+    {"line_tooltip", line_tooltip, 0xb5ad2fd78631798du, 0x74382a924696fe3bu},
     {"bars_grouped", bars_grouped, 0xbcbb05608de1ccefu, 0x5b1146e24b802cb2u},
     {"bars_stacked", bars_stacked, 0x30fb89cb118c3864u, 0xb5cb01e984f12ebfu},
     {"pie", pie_plain, 0xea0920b4545c69f3u, 0x022ff55f406afd50u},

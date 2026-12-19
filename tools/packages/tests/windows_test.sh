@@ -43,6 +43,8 @@ cat > "$work/catalog.json" <<'JSON'
 JSON
 check "the layout lists slots, not children, weight or component" \
   test "$("$catalog" layout "$work/catalog.json")" = "$(printf 'org.example.test.v1\nPane\ttitle,side\nMark\tsize')"
+check "the JSON gives every component weight at slot 7" \
+  test "$("$catalog" json "$work/catalog.json" | jq -c '[.components[] | .properties[-1] | [.name, .slot]] | unique')" = '[["weight",7]]'
 "$catalog" header "$work/catalog.json" test > "$work/catalog.h"
 check "kinds follow the components" grep -qx '    test_mark = 1,' "$work/catalog.h"
 check "slots follow the properties" grep -qx '    test_pane_side = 1,' "$work/catalog.h"

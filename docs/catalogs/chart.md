@@ -33,7 +33,7 @@ Every component also takes `weight` (slot 7), as Basic's do.
 
 Line and bar charts are focus targets. A press over the plot, or Left, Right, Home and End, selects a category: a guide line, on line
 charts the series' points at it, and a tooltip card with the category and each series' value. The selection is component state, so replay
-shows it. The tooltip is drawn on the layer above the page (`sdk_layer`), unclipped by scrolling parents.
+shows it. The tooltip card is drawn with the chart, after its series and inside the plot, so it stacks with the surface or overlay that holds the chart: a modal's scrim covers it (`scenarios/packages/tooltip_modal.jsonl`). The layer above the page (`sdk_layer`) is drawn after every overlay, over a modal's scrim.
 
 ## Drawing
 
