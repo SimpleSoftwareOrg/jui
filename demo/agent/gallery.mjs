@@ -197,9 +197,9 @@ function modalSection() {
 }
 
 const sections = [
-  textSection, buttonSection, checkSection, fieldSection, choiceSection, sliderSection, dateSection, iconSection, tabsSection,
-  modalSection, layoutSection, dividerSection, listSection,
+  textSection, buttonSection, checkSection, fieldSection, iconSection, layoutSection, dividerSection, listSection,
 ];
+const moreSections = [choiceSection, sliderSection, dateSection, tabsSection, modalSection, imageSection, mediaSection];
 
 export function describe(action) {
   return `${action.name} ${JSON.stringify(action.context ?? {})} from ${action.sourceComponentId}`;
@@ -236,13 +236,14 @@ export function createGallery(surfaceId = 'gallery') {
       field_empty: '', field_filled: 'Filled text', field_number: '42', field_obscured: 'secret', field_long: 'A longer text that wraps',
       field_read: 'Can be selected, not edited', field_max: 'Eight ch',
     },
-    choices: { choice_one: ['medium'], choice_chips: ['oat milk', 'ice'], choice_filter: [], choice_checked: [], agreed: false },
-    sliders: { volume: 40, size: 2 },
-    dates: { date_day: '2026-12-19', date_time: '18:30', date_both: '2026-12-31T23:59', date_empty: '' },
     items: Array.from({ length: 100 }, (unused, index) => ({ name: `Item ${index + 1}` })),
   });
 }
 
-export function createMedia(surfaceId = 'gallery_media') {
-  return createPage(surfaceId, [imageSection, mediaSection], {});
+export function createMore(surfaceId = 'gallery_more') {
+  return createPage(surfaceId, moreSections, {
+    choices: { choice_one: ['medium'], choice_chips: ['oat milk', 'ice'], choice_filter: [], choice_checked: [], agreed: false },
+    sliders: { volume: 40, size: 2 },
+    dates: { date_day: '2026-12-19', date_time: '18:30', date_both: '2026-12-31T23:59', date_empty: '' },
+  });
 }

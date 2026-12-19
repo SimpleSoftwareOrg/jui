@@ -195,7 +195,8 @@ whole snapshot always (and only that way when the ring has dropped its oldest en
 
 [`demo/agent`](../demo/agent) is a small A2UI agent with these screens: `till` (product tiles, cart lines, total, Clear and Pay, modelled
 on a venue's point of sale), `gallery` (every Basic component in its variants and data states, the last action it received shown at
-the top), `gallery_<package>` for each package catalog (chart, display, edit, form, nav, overlay, pos and table: every component of the
+the top), `gallery_more` (ChoicePicker, Slider, DateTimeInput, Tabs, Modal, Image, Video and AudioPlayer: the pictures load in a browser
+only, so the main gallery that the web core test replays holds none), `gallery_<package>` for each package catalog (chart, display, edit, form, nav, overlay, pos and table: every component of the
 package with data, the same last-action line; `packages_view.mjs` and `packages_input.mjs`) and `rows` (100,000 rows sent a window at a
 time, [windowing.md](windowing.md)). `till.jsonl`, `gallery.jsonl` and `rows.jsonl` there are their first messages (`node demo/agent/server.mjs --dump till`). The server:
 
