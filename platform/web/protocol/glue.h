@@ -20,5 +20,8 @@ uint8_t *proto_record_inbox_address(void);
 uint32_t proto_actions(uint32_t length);
 uint32_t proto_json_take(void);
 const uint8_t *proto_json_outbox_address(void);
+uint32_t proto_restart(void);
+void proto_discard(void);
+uint32_t proto_idle(void);
 
 #endif

@@ -1,5 +1,5 @@
 export const layoutVersion = 0;
-export const layoutHash = 0x964d67fae51d4ea9n;
+export const layoutHash = 0xb4dcd595a236f96fn;
 export const headerBytes = 16;
 export const alignment = 8;
 export const enum_role = { protocol: 1, render: 2, platform: 3, server: 4 };
@@ -9,7 +9,7 @@ export const enum_property = { action: 1, event: 2 };
 export const enum_pointer = { down: 1, up: 2, move: 3, cancel: 4, scroll: 5 };
 export const enum_key = { down: 1, up: 2, named_base: 1114112 };
 export const enum_modifier = { shift: 1, control: 2, alt: 4, meta: 8 };
-export const enum_text = { commit: 1, preedit: 2 };
+export const enum_text = { commit: 1, preedit: 2, delete_surrounding: 3, selection: 4, compose_region: 5 };
 export const enum_scheme = { light: 0, dark: 1 };
 export const enum_contrast = { normal: 0, high: 1 };
 export const enum_motion = { full: 0, reduced: 1 };

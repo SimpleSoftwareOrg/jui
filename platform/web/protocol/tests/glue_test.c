@@ -287,10 +287,61 @@ static void refusal_when_never_drained(ctest_t *test) {
     CHECK_EQ_U64(test, proto_failures(), 2);
 }
 
+static void feed_text(Capture *capture, const char *text) {
+    feed_pieces(capture, text, (uint32_t)strlen(text), (const uint32_t[]){glue_json_inbox_bytes}, 1);
+}
+
+static void restart_deletes_the_open_surfaces(ctest_t *test) {
+    proto_start();
+    capture_reset(&first);
+    feed_text(&first, surface_text);
+    feed_text(&first, "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"main\",\"comp");
+    CHECK_EQ_U64(test, proto_idle(), 0);
+    take_records(&first, proto_restart());
+    CHECK_EQ_U64(test, proto_idle(), 1);
+    feed_text(&first, surface_text);
+    feed_text(&first, components_text);
+    CHECK(test, describe(&first));
+    CHECK_EQ_STR(test, first.text,
+                 "hello catalog create commit delete commit create commit component:root children component:title property component:go "
+                 "children property commit ");
+    CHECK_EQ_U64(test, proto_failures(), 0);
+}
+
+static void restart_without_surfaces_gives_nothing(ctest_t *test) {
+    proto_start();
+    capture_reset(&first);
+    feed_text(&first, "not json\n{\"version\":");
+    CHECK_EQ_U64(test, proto_restart(), 0);
+    CHECK_EQ_U64(test, proto_idle(), 1);
+    CHECK_EQ_U64(test, proto_json_take(), 0);
+    feed_text(&first, surface_text);
+    CHECK(test, describe(&first));
+    CHECK_EQ_STR(test, first.text, "hello catalog create commit ");
+}
+
+static void discard_drops_a_partial_message(ctest_t *test) {
+    proto_start();
+    capture_reset(&first);
+    feed_text(&first, surface_text);
+    feed_text(&first, "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"main\",\"components\":[{\"id\":\"root\",");
+    CHECK_EQ_U64(test, proto_idle(), 0);
+    proto_discard();
+    CHECK_EQ_U64(test, proto_idle(), 1);
+    feed_text(&first, components_text);
+    CHECK(test, describe(&first));
+    CHECK_EQ_STR(test, first.text,
+                 "hello catalog create commit component:root children component:title property component:go children property commit ");
+    CHECK_EQ_U64(test, proto_failures(), 0);
+}
+
 CTEST_SUITE("glue",
             {"odd_chunks_give_the_records", odd_chunks_give_the_records},
             {"actions_give_json", actions_give_json},
             {"errors_wait_for_a_take", errors_wait_for_a_take},
             {"untaken_errors_never_block_input", untaken_errors_never_block_input},
             {"backpressure_loses_nothing", backpressure_loses_nothing},
-            {"refusal_when_never_drained", refusal_when_never_drained})
+            {"refusal_when_never_drained", refusal_when_never_drained},
+            {"restart_deletes_the_open_surfaces", restart_deletes_the_open_surfaces},
+            {"restart_without_surfaces_gives_nothing", restart_without_surfaces_gives_nothing},
+            {"discard_drops_a_partial_message", discard_drops_a_partial_message})

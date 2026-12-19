@@ -15,6 +15,7 @@ typedef struct {
     uint32_t records_returned;
     uint32_t json_returned;
     uint32_t refused;
+    bool restarting;
 } Glue;
 
 static Glue glue;
@@ -26,6 +27,7 @@ void proto_start(void) {
     glue.records_returned = 0;
     glue.json_returned = 0;
     glue.refused = 0;
+    glue.restarting = false;
 }
 
 uint32_t proto_json_inbox_capacity(void) {
@@ -131,4 +133,23 @@ uint32_t proto_actions(uint32_t length) {
 const uint8_t *proto_json_outbox_address(void) {
     uint32_t length = 0;
     return protocol_json(&glue.protocol, &length);
+}
+
+void proto_discard(void) {
+    glue.pending_used = 0;
+    protocol_discard(&glue.protocol);
+}
+
+uint32_t proto_restart(void) {
+    drain_returned();
+    proto_discard();
+    protocol_json_drained(&glue.protocol, json_waiting());
+    glue.restarting = !protocol_close_surfaces(&glue.protocol);
+    glue.records_returned = glue.restarting ? 0 : records_waiting();
+    return glue.records_returned;
+}
+
+uint32_t proto_idle(void) {
+    bool idle = !glue.restarting && glue.pending_used == 0 && protocol_idle(&glue.protocol);
+    return idle ? 1 : 0;
 }

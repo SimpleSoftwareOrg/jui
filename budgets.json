@@ -40,10 +40,13 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
       "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/json:json", "//records:records"],
+      "ships_dir": "platform/web/protocol",
+      "ships_minified": true,
       "budgets": {
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
-        "gz_bytes": 61440
+        "gz_bytes": 61440,
+        "js_gz_bytes": 3072
       }
     },
     "package_nav": {

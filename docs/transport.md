@@ -6,7 +6,7 @@
 streaming or a WebSocket, feeds it into a `Protocol` ([protocol.h](../protocol/protocol.h)), hands the committed records to the
 caller, and turns the render core's `action` and `error` records back into A2UI JSON for the agent. It is single-threaded and never
 blocks but for name resolution (below), so the window drives it from its own `poll` loop next to the Wayland socket. The web side of
-#25 is the protocol worker ([web-driver.md](web-driver.md)).
+#25 is [`platform/web/protocol/transport.js`](../platform/web/protocol/transport.js) in the protocol worker ([Web](#web), below).
 
 ## URLs
 
@@ -108,3 +108,62 @@ backoff, WebSocket fragments around a ping and a 16-bit length, close 1000, refu
 message followed by a reconnect (no partial records, the `surface_delete` batch, then the new session), backpressure on a 4 MB
 stream while nothing drains, an action round trip over HTTP and over a WebSocket, the open timeout and the capped backoff, and a
 refused connection. The protocol's own tests cover `protocol_idle`, `protocol_discard` and `protocol_close_surfaces`.
+
+## Web
+
+`platform/web/protocol/transport.js` is the same contract in the browser's protocol worker ([web-driver.md](web-driver.md)): an ES
+module without dependencies around the protocol wasm (`//platform/web/protocol:protocol`). The browser does HTTP, WebSocket and TLS, so
+`https://` and `wss://` work here.
+
+```js
+import { openTransport } from './transport.js';
+const transport = openTransport({ stream, actions, exports, send, onStatus });
+transport.sendActions(records);   // action and error records of the render core
+transport.close();
+```
+
+| Option | |
+|---|---|
+| `stream` | `http(s)://` (a `fetch` with `Accept: application/jsonl`, the body read as it streams) or `ws(s)://` (one text message per A2UI message; a message boundary is a line boundary) |
+| `actions` | the `POST` URL over HTTP: one action JSON line per request (`Content-Type: application/json`), one request at a time, in order; the response body is JSONL fed into the same protocol. Over a WebSocket the lines go over the socket. Without it (HTTP) the lines are dropped and counted |
+| `exports` | the protocol wasm's exports after `proto_start()` |
+| `send(bytes)` | takes committed records, whole records of at most `sendLimit` bytes (32 KiB); false when the ring is full: the transport keeps them, tries again every `sendRetry` ms (4) and reads nothing meanwhile |
+| `onStatus(event)` | `{type: 'state', state, error, failures, sessions, retryIn, actionsSent, actionsFailed, linesDropped}` on every change (`connecting`, `open`, `waiting`, `ended`, `closed`); `{type: 'error', json}` per error line the protocol wrote about the agent's input (that line also goes to the agent); `{type: 'actions', json}` with the JSON of each `sendActions` |
+| `retryFirst`, `retryCap`, `openTimeout` | milliseconds: 250, 8000, 5000, as natively |
+
+`transport.status()` is the last state. The glue exports the transport uses besides `proto_feed`, `proto_json_take` and `proto_actions`:
+
+| Export | |
+|---|---|
+| `proto_restart()` | the session rule: drops the partial input and the JSON queued for the old agent, and queues one committed batch of `surface_delete` (and its `commit`) for every open surface. Returns the length of those records at `proto_outbox_address()` like `proto_feed`; 0 with `proto_idle()` false while the outbox has no room (call it again), 0 with `proto_idle()` true when no surface was open |
+| `proto_discard()` | drops the partial input of a source that ended or failed in the middle of a message |
+| `proto_idle()` | 1 between messages: no partial input in the glue or the protocol, no restart pending |
+
+How it holds the native contract:
+
+- **No pending input left behind**: after every chunk (at most the 16 KiB JSON inbox), `proto_feed(0)` until it returns 0; the records of
+  each call go to `send` before the next call, so the protocol never runs ahead of the ring.
+- **Backpressure**: while `send` refuses, the transport awaits; it calls no `proto_feed` and reads no more of the response, so `fetch`'s
+  stream and then TCP stop the agent. A browser `WebSocket` has no read backpressure: its messages queue in the worker until they are fed.
+- **Two sources, one protocol**: the stream and an action response feed the same protocol; a source that leaves a message half-read
+  (`proto_idle()` 0) keeps it until that message ends, the other waits. A source that ends inside a message is discarded.
+- **Clean end** (the body ends, close 1000 or no code): state `ended`, no reconnect, the surfaces stay, HTTP actions keep going. A final
+  line without a newline is still a message.
+- **Disconnect** (a network error or the body cut, a non-2xx status, the open timeout, a binary message, any other close): the
+  transport aborts the stream and any action `POST` in flight, drops the queued lines, calls `proto_restart()` and hands its batch to
+  `send` (before any record of the new session), then waits `retryFirst` doubled per failure in a row up to `retryCap` and connects again.
+  `close()` reconnects never and discards a half-read message.
+
+Shipping: `transport.js` sits next to the protocol wasm's sources. The protocol worker imports it as `./transport.js`, so the page's
+staging puts it in `js/` beside `protocol_worker.js` (`tools/web/minify.sh platform/web/protocol OUT/js`, or a copy). `budgets.json` counts it, minified and gzipped, in `protocol_wasm32` (`js_gz_bytes`):
+9.5 KB as written, 4.6 KB minified, 2.1 KB with gzip -9.
+
+Tests: `platform/web/protocol/tests/transport_test.mjs PROTOCOL_WASM [TRANSPORT_JS]` (Node 20.10 or later with
+`--experimental-websocket`; CI runs it in the `build wasm32` job against the module it built) runs the real protocol wasm against a local
+HTTP server and a minimal RFC 6455 server (handshake, unmasking, text, continuation, ping and close frames) on 127.0.0.1: odd chunks
+cut inside UTF-8 sequences and fragments around a ping give the records of a one-shot feed; a final line without a newline; an error
+line; a 1.5 MB stream while `send` refuses for 400 ms (whole records within `sendLimit`, nothing fed while refused, nothing lost); an
+action round trip over HTTP (one `POST` per line, after the stream ended) and over a WebSocket; an action answer that waits for the
+message the stream left half-read; a disconnect inside a message over HTTP and over a WebSocket (no partial records, the delete batch,
+then the new session); the capped backoff, `close`, and the open timeout. `glue_test` covers the three exports.
+
