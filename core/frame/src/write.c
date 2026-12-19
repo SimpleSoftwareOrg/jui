@@ -2,6 +2,28 @@
 
 #include <string.h>
 
+enum {
+    resolved_cap = 4,
+    resolved_bytes = 256
+};
+
+static uint8_t resolved[resolved_cap][resolved_bytes];
+static uint32_t resolved_next;
+
+static bool resolved_path(uint32_t node, JuiBytes relative, JuiBytes *path) {
+    const JuiEngine *engine = context_engine();
+    uint8_t *out = resolved[resolved_next];
+    resolved_next = (resolved_next + 1) % resolved_cap;
+    uint32_t length = resolved_bytes;
+    if (!jui_data_pointer(&engine->data, engine->frame.context[node], out, &length) || length + 1 + relative.length > resolved_bytes) {
+        return false;
+    }
+    out[length] = '/';
+    memcpy(out + length + 1, relative.bytes, relative.length);
+    *path = (JuiBytes){out, length + 1 + relative.length};
+    return true;
+}
+
 bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path) {
     if (!context_node(node)) {
         return false;
@@ -10,10 +32,10 @@ bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path) {
     RecordsOp instruction = {0, 0, 0, 0, 0};
     uint32_t position = 0;
     bool single = records_program_op(program.bytes, program.length, 0, &instruction) && !records_program_op(program.bytes, program.length, 1, &instruction);
-    if (!single || !jui_expr_next_path(program, &position, path)) {
+    if (!single || !jui_expr_next_path(program, &position, path) || path->length == 0) {
         return false;
     }
-    return path->length > 0 && path->bytes[0] == '/';
+    return path->bytes[0] == '/' || resolved_path(node, *path, path);
 }
 
 void context_batch_open(LocalBatch *batch, uint32_t node) {

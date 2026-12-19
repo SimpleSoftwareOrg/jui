@@ -1,0 +1,22 @@
+{"scenario": {"title": "A TextField in a List template writes its item's bound value: typing in the second item changes /items/1/name only, and the first item keeps its own", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"name": "Ana"}, {"name": "Bo"}, {"name": "Cy"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/items", "componentId": "row"}}, {"id": "row", "component": "TextField", "label": "Name", "value": {"@path": "name"}}]}}
+{"expect": {"golden": "start", "data": {"/items/0/name": "Ana", "/items/1/name": "Bo"}}}
+{"tap": ["main", "row", 1]}
+{"key": "End"}
+{"type": "b"}
+{"expect": {"golden": "typed", "data": {"/items/0/name": "Ana", "/items/1/name": "Bob", "/items/2/name": "Cy"}}}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"type": "Ed"}
+{"expect": {"data": {"/items/1/name": "BEd"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/items/1/name": "B"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/items/1/name": "Bob"}}}
+{"tap": ["main", "row", 0]}
+{"key": "End"}
+{"type": "!"}
+{"expect": {"data": {"/items/0/name": "Ana!", "/items/1/name": "Bob"}}}

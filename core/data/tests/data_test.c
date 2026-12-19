@@ -270,7 +270,25 @@ static void doubles_convert(ctest_t *test) {
     CHECK(test, jui_number_from_double(0.1 + 0.2, &number) && number.mantissa == 3 && number.scale == 1);
 }
 
+static int pointer_is(const char *path, const char *expected, uint32_t capacity) {
+    static uint8_t out[64];
+    uint32_t length = capacity;
+    bool fits = jui_data_pointer(&data, find(path), out, &length);
+    return fits && length == strlen(expected) && memcmp(out, expected, length) == 0;
+}
+
+static void nodes_know_their_pointer(ctest_t *test) {
+    setup();
+    CHECK(test, pointer_is("/items/2", "/items/2", 64));
+    CHECK(test, pointer_is("/user/settings/theme", "/user/settings/theme", 64));
+    CHECK(test, pointer_is("/", "", 64));
+    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/a~1b/~0"), number_value(1)), jui_data_ok);
+    CHECK(test, pointer_is("/a~1b/~0", "/a~1b/~0", 64));
+    CHECK(test, !pointer_is("/user/settings/theme", "/user/settings/theme", 8));
+}
+
 CTEST_SUITE("data",
+            { "nodes_know_their_pointer", nodes_know_their_pointer },
             { "doubles_convert", doubles_convert },
             { "related_paths", related_paths },
             { "empty_model_is_object", empty_model_is_object },

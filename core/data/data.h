@@ -106,6 +106,7 @@ uint32_t jui_data_item(const JuiData *data, uint32_t node, uint32_t index);
 uint32_t jui_data_declared(const JuiData *data, uint32_t node);
 uint32_t jui_data_nodes_used(const JuiData *data);
 bool jui_data_paths_related(JuiBytes left, JuiBytes right);
+bool jui_data_pointer(const JuiData *data, uint32_t node, uint8_t *out, uint32_t *length);
 bool jui_number_from_double(double value, JuiNumber *number);
 double jui_number_to_double(JuiNumber number);
 
