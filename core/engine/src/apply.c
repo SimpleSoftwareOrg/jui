@@ -316,6 +316,13 @@ static void rebuild(JuiEngine *engine) {
     passes_run(engine);
 }
 
+static void reveal_caret(JuiEngine *engine) {
+    if (scroll_reveal_caret(engine)) {
+        rebuild(engine);
+        scopes_settle(engine);
+    }
+}
+
 void jui_engine_frame(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->input_unsettled = false;
@@ -329,10 +336,7 @@ void jui_engine_frame(JuiEngine *engine) {
         scopes_settle(engine);
     }
     route_flush(engine);
-    if (scroll_reveal_caret(engine)) {
-        rebuild(engine);
-        scopes_settle(engine);
-    }
+    reveal_caret(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);
     window_report(engine);
     jui_tables_clean(&engine->tables);
