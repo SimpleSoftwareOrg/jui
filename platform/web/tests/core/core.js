@@ -77,7 +77,7 @@ async function openCore(device, [width, height]) {
   const windows = createWindows((await (await fetch('../catalogs/manifest.json')).json()).layout);
   const instance = await WebAssembly.instantiate(module, windows.imports);
   const messages = [];
-  const state = { exports: instance.exports, memory: windows.memory, gpu, driver, post: (message) => messages.push(message) };
+  const state = { exports: instance.exports, memory: windows.memory, gpu, driver, post: (message) => messages.push(message), raf: () => {} };
   state.exports.jui_web_start();
   runCommands(state);
   return { state, messages };

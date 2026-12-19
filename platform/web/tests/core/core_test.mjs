@@ -9,6 +9,7 @@ import { basename, dirname, join } from 'node:path';
 import { createAgent } from '../../../../demo/agent/agent.mjs';
 import { compileScenario, readScenario, step } from '../../../../tools/scenario/js/compile.mjs';
 import { loadTable } from '../../../../tools/scenario/js/records.mjs';
+import { loadCatalogs } from '../../../../tools/scenario/js/catalogs.mjs';
 import { consoleLines, evaluate, launch, serve, until, webgl } from '../browser.mjs';
 
 const [root, stage, profile, icd, runner, scenarioPath, pictures] = process.argv.slice(2);
@@ -65,7 +66,7 @@ function toLastGolden() {
 }
 
 function nativeRun() {
-  const table = loadTable(join(root, 'records/records.tsv'));
+  const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
   const compiled = compileScenario(table, toLastGolden(), createAgent);
   const out = join(stage, 'core', 'native');
   mkdirSync(out, { recursive: true });
