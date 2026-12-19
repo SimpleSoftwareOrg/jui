@@ -27,13 +27,17 @@ static uint8_t chosen(uint8_t base, uint8_t variant) {
     return variant == paint_keep ? base : variant;
 }
 
+static uint8_t disabled_token(const struct paint_look *look, uint8_t token) {
+    return look == &paint_looks[sdk_box_check_on] ? sdk_token_color_text_disabled : token;
+}
+
 static uint8_t pick_border(const struct paint_look *look, uint32_t variants) {
     uint8_t border = look->border;
     border = (variants & sdk_variant_hover) != 0 ? chosen(border, look->hover_border) : border;
     border = (variants & sdk_variant_pressed) != 0 ? chosen(border, look->pressed_border) : border;
     border = (variants & sdk_variant_focused) != 0 ? chosen(border, look->focus_border) : border;
     border = (variants & paint_variant_error) != 0 && border != paint_none ? sdk_token_color_error : border;
-    return (variants & sdk_variant_disabled) != 0 && border != paint_none ? sdk_token_color_border : border;
+    return (variants & sdk_variant_disabled) != 0 && border != paint_none ? disabled_token(look, sdk_token_color_border) : border;
 }
 
 static uint8_t pick_layer(const struct paint_look *look, uint32_t variants) {
@@ -57,7 +61,7 @@ struct render_colour paint_over(struct render_colour top, struct render_colour b
 
 static struct render_colour pick_fill(const struct paint_look *look, uint32_t variants) {
     if ((variants & sdk_variant_disabled) != 0) {
-        return paint_colour(look->fill == paint_none ? paint_none : sdk_token_color_fill_disabled);
+        return paint_colour(look->fill == paint_none ? paint_none : disabled_token(look, sdk_token_color_fill_disabled));
     }
     struct render_colour fill = paint_over(paint_colour(pick_layer(look, variants)), paint_colour(look->fill));
     bool pressed = (variants & sdk_variant_pressed) != 0 && look->fill != paint_none && look->presses;

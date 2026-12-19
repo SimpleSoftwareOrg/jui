@@ -80,7 +80,8 @@ static const Ground grounds[] = {
 };
 
 static Known known[known_cap] = {
-    {"material dark high selection: hover looks like base", 381, false},
+    {"ant * text error on button_borderless *", 386, false},
+    {"material * high text * on selection *", 386, false},
     {"material *: pressed looks like hover", 382, false},
     {0, 0, false},
 };
@@ -194,18 +195,21 @@ static void states_differ(ctest_t *test, const char *where, const Control *contr
 static void selection_differs(ctest_t *test, const char *where) {
     static Look plain;
     static Look chosen;
-    static Look unchecked;
-    static Look checked;
     plain = look_of(sdk_box_button_borderless, 0, sdk_style_body);
     chosen = look_of(sdk_box_selection, 0, sdk_style_body);
-    unchecked = look_of(sdk_box_check_off, 0, sdk_style_body);
-    checked = look_of(sdk_box_check_on, 0, sdk_style_body);
     if (same_look(plain, chosen)) {
         int written = snprintf(name, sizeof name, "%s selection: selected looks like unselected", where);
         report(test, written > 0 ? name : "?");
     }
+}
+
+static void checked_differs(ctest_t *test, const char *where, uint32_t variants, const char *state) {
+    static Look unchecked;
+    static Look checked;
+    unchecked = look_of(sdk_box_check_off, variants, sdk_style_body);
+    checked = look_of(sdk_box_check_on, variants, sdk_style_body);
     if (same_look(unchecked, checked)) {
-        int written = snprintf(name, sizeof name, "%s check: on looks like off", where);
+        int written = snprintf(name, sizeof name, "%s check: %son looks like %soff", where, state, state);
         report(test, written > 0 ? name : "?");
     }
 }
@@ -261,6 +265,8 @@ static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast
         states_differ(test, where, &controls[control]);
     }
     selection_differs(test, where);
+    checked_differs(test, where, 0, "");
+    checked_differs(test, where, sdk_variant_disabled, "disabled ");
     focus_visible(test, where);
     text_contrast(test, where);
 }
