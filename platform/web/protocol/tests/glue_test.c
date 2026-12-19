@@ -362,7 +362,7 @@ static void capabilities_name_the_basic_extensions(ctest_t *test) {
     CHECK(test, length > 0 && length <= glue_json_inbox_bytes);
     memcpy(line, proto_json_inbox_address(), length);
     line[length] = 0;
-    CHECK(test, strstr(line, "\"org_simplesoftware_jui_basic\":{\"TextField\":[\"readOnly\",\"maxLength\"],") != NULL);
+    CHECK(test, strstr(line, "\"org_simplesoftware_jui_basic\":{\"TextField\":[\"readOnly\",\"maxLength\",\"disabled\"],") != NULL);
     CHECK(test, strstr(line, "\"io.github.simplesoftwareorg.jui.nav.v1\"") != NULL);
     CHECK(test, line[length - 1] == '\n');
 }
