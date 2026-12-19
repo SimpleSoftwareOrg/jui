@@ -25,6 +25,7 @@ enum {
 
 static JuiEngine engine;
 static uint32_t flags_now;
+static uint32_t changes;
 
 static SdkSize editor_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none && max > 0 ? sdk_size(editor_width, editor_height) : 0;
@@ -40,6 +41,7 @@ static void editor_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static uint32_t editor_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    changes += kind == sdk_event_change ? 1 : 0;
     return kind == sdk_event_text && sdk_text_edit(node, 0, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
 }
 
@@ -184,6 +186,29 @@ static void an_agent_update_clears_the_history(ctest_t *test) {
     CHECK(test, text_is("agent"));
 }
 
+static void every_record_that_changes_the_text_sends_one_notice(ctest_t *test) {
+    screen(0, "abc");
+    changes = 0;
+    kit_key(&engine, key_end, 0);
+    CHECK_EQ_U64(test, changes, 0);
+    kit_key(&engine, key_backspace, 0);
+    CHECK(test, text_is("ab"));
+    CHECK_EQ_U64(test, changes, 1);
+    kit_type(&engine, "xy");
+    CHECK(test, text_is("abxy"));
+    CHECK_EQ_U64(test, changes, 2);
+    undo();
+    CHECK_EQ_U64(test, changes, 3);
+    kit_data_text(&engine, "/text", "agent");
+    kit_frame(&engine, 1);
+    CHECK_EQ_U64(test, changes, 3);
+    screen(sdk_editor_read_only, "abc");
+    changes = 0;
+    kit_key(&engine, key_backspace, 0);
+    kit_type(&engine, "z");
+    CHECK_EQ_U64(test, changes, 0);
+}
+
 static void a_full_history_forgets_the_oldest_changes(ctest_t *test) {
     screen(0, "");
     for (uint32_t word = 0; word < many_words; word++) {
@@ -213,4 +238,5 @@ CTEST_SUITE("edit",
             { "typing_undoes_by_word_and_redoes_exactly", typing_undoes_by_word_and_redoes_exactly },
             { "erasing_and_pasting_undo_as_one_step", erasing_and_pasting_undo_as_one_step },
             { "an_agent_update_clears_the_history", an_agent_update_clears_the_history },
+            { "every_record_that_changes_the_text_sends_one_notice", every_record_that_changes_the_text_sends_one_notice },
             { "a_full_history_forgets_the_oldest_changes", a_full_history_forgets_the_oldest_changes })

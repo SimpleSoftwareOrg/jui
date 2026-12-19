@@ -129,6 +129,7 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 | `text` | one Unicode code point |
 | `scroll` | the distance in pixels in the low 16 bits; a non-zero high half scrolls back. Unused scrolls go to the parent |
 | `context` | the point, relative to the target: a right press, a long press (`jui_long_press_us`, 500 ms held within `jui_scroll_slop`, timed by the input records), or the context-menu key or Shift+F10 on the focused target (its middle) |
+| `change` | 0. Sent to the frame's text editor once after an input record (a key, typed or committed text, an IME phase, a paste, a press, undo or redo) in which the core changed the text of its slot, whoever caused it; never for an agent's update. An AutoComplete that leaves editing to the core (`sdk_text_editor`) sends its action on it |
 | `dismiss` | 0: a press outside (outside the caller's subtree for an anchored overlay, on the scrim for the top modal one); 1: the overlay stack is full and this, the oldest non-modal overlay, should close. Sent to the node that called `sdk_overlay`, not passed on |
 
 **Focus (#44).** Tab and Shift+Tab visit the focus targets in reading order (top to bottom, then left to right) and wrap; a target
@@ -155,6 +156,8 @@ End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generat
 - Pointer: a press places the caret (the package's own `press`), a drag from it selects, Shift with a press extends the selection, a
   second press within `jui_click_us` and `jui_scroll_slop` selects a word, a third all, and a long press selects a word instead of a
   `context` event.
+- After an input record that changed the editor's text, the core sends the editor node `sdk_event_change` (one per record), so a
+  package that leaves the editing to the core still learns of every change (an AutoComplete asking the agent for suggestions).
 - Read-only editors select and copy but never change; disabled ones neither change nor select; a limit refuses what would make the text
   longer than it; masked ones never copy or cut, and their word steps go to the ends.
 - A `sdk_box_selection` box paints under the text its node drew before it.

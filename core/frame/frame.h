@@ -212,6 +212,7 @@ typedef struct {
     uint32_t editor_mark_count;
     uint32_t editor_style;
     SdkPoint editor_point;
+    bool editor_changed;
     JuiRect caret_rect;
     uint32_t masked[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiSelectionMark selections[jui_selection_cap];
