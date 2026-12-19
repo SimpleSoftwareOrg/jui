@@ -455,8 +455,8 @@ that edits a schema, with `python3 -I tools/catalog/gen.py catalogs/<name>/catal
 <(tools/packages/catalog.sh json catalogs/<name>/catalog.json)`; the generator stays the protocol lane's, and a new catalog's
 library (`protocol/catalogs/BUCK`) and declaration (`catalogs.h`) are added by the protocol lane. `gen_test.sh` prints that command
 when a table is stale, and checks each package's slots against `packages/<name>/src/catalog.h` (`tools/catalog/tests/slots.py`).
-Table bytes (strings, names, types, properties, functions, locations, as `gen.py` prints them): basic 2,876, nav 1,321, overlay
-1,349, table 917; on wasm32 the libraries own 3,008, 1,420, 1,452 and 1,018 bytes (`catalog_<name>_wasm32` in `budgets.json`).
+Table bytes (strings, names, types, properties, functions, locations, as `gen.py` prints them): basic 2,997, nav 1,321, overlay
+1,349, table 917; on wasm32 the libraries own 3,244 (with the Basic extension listing), 1,420, 1,452 and 1,018 bytes (`catalog_<name>_wasm32` in `budgets.json`).
 
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds

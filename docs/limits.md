@@ -215,9 +215,9 @@ component's JUI extension properties, the text `protocol_catalog_basic_extension
 ## RAM
 
 `sizeof(Protocol)` is 698,176 bytes on x86-64 and 698,120 bytes on wasm32, 8,580 of them the pending agent-call table. The
-protocol's wasm module (`protocol_wasm32` in `budgets.json`) owns 799,004 bytes of static data: the `Protocol` struct, the glue's
-inbox and outbox buffers and the 3,012 bytes of basic catalog tables. That is 244 KiB under the 1 MiB owned-RAM budget of J19
-(`docs/plan.md`); with the 64 KiB stack, 180 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
+protocol's wasm module (`protocol_wasm32` in `budgets.json`) owns 803,442 bytes of static data: the `Protocol` struct, the glue's
+inbox and outbox buffers and the 3,244 bytes of basic catalog tables (with the Basic extension listing). That is 239 KiB under the
+1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB stack, 175 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
 (204 KiB, 32 KiB of it the window offset and declared length of every node), the component slots with their id arena
 (156 KiB) and the record outbox (128 KiB).
 
