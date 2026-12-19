@@ -1,0 +1,71 @@
+# The seeded explorer of docs/scenarios.md (Exploring), by hand only: tools/scenario/explore/explore.mjs plays generated input on a demo
+# screen for a time budget, with the invariants as the oracle, and shrinks each new finding to a scenario JSONL. The findings and the
+# coverage report are uploaded as an artifact; a finding becomes a regression scenario once it has an issue (scenarios/found/). No schedule.
+name: explore
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Time budget per screen, in seconds
+        default: "600"
+      seed:
+        description: Seed (the same seed and generator version give the same steps)
+        default: "1"
+      screens:
+        description: Demo screens or scenario files to start from, space separated
+        default: gallery till rows
+      pointer:
+        description: mouse or touch
+        default: mouse
+permissions:
+  contents: read
+concurrency:
+  group: explore-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  explore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: The scenario runner (linux_release)
+        run: |
+          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms toolchains//:linux_release \
+            --show-full-output //tools/scenario:runner > "$RUNNER_TEMP/runner.listing"
+      - name: Explore (tools/scenario/explore/explore.mjs)
+        env:
+          SECONDS_BUDGET: ${{ inputs.seconds }}
+          SEED: ${{ inputs.seed }}
+          SCREENS: ${{ inputs.screens }}
+          POINTER: ${{ inputs.pointer }}
+        run: |
+          runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
+          [[ "$SECONDS_BUDGET" =~ ^[0-9]+$ && "$SEED" =~ ^[0-9]+$ && "$POINTER" =~ ^(mouse|touch)$ ]] || { echo "bad input"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/found"
+          echo "### Explorer (seed $SEED, $SECONDS_BUDGET s per screen, $POINTER)" >> "$GITHUB_STEP_SUMMARY"
+          read -r -a starts <<< "$SCREENS"
+          for start in "${starts[@]}"; do
+            [[ "$start" =~ ^[a-z_]+$ || "$start" =~ ^scenarios/[a-z_/]+\.jsonl$ ]] || { echo "bad start $start"; exit 1; }
+            name="${start//\//_}"
+            RUNNER="$runner" OUT="$RUNNER_TEMP/work-$name" node tools/scenario/explore/explore.mjs --start "$start" --seed "$SEED" \
+              --seconds "$SECONDS_BUDGET" --pointer "$POINTER" --out "$RUNNER_TEMP/found" | tee "$RUNNER_TEMP/found/$name.txt"
+            { echo; echo "#### $start"; echo; sed 's/^/    /' "$RUNNER_TEMP/found/$name.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: explore-findings
+          path: ${{ runner.temp }}/found
+          retention-days: 14
+          if-no-files-found: ignore

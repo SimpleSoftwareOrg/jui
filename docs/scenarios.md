@@ -193,7 +193,8 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
    from [`records/records.tsv`](../records/records.tsv), so it cannot drift from the C header.
 2. `tools/scenario/runner` (C, `//tools/scenario:runner`) applies the records to the render core, lays out a frame at each tap and check
    and before each pointer record that follows a change (a browser draws after every input, so a press hits what is on screen: a drag
-   right after the tap that focuses a field selects the same letters natively and live), and writes per check the digest, the outbox (action records), the data values asked for, the display list and, for a golden, the
+   right after the tap that focuses a field selects the same letters natively and live), and writes per check the digest, the outbox (action records), the data values asked for, the a11y nodes, the targets (`place` lines
+   give each target's slot, item, left and top on screen, width, height and whether it is hidden), the display list and, for a golden, the
    image: the frame through `render/paint` (`paint_frame`, by way of `core/draw`) into a `render_list` with real glyphs and icons from
    the CPU-fallback atlas (`//core/draw:cpu`, 512 texels square), rasterised in strips by `raster_rows`. The runner links the font
    chunks (`//tools/scenario:fonts`) and hands them to the text host before the first frame, so layout and paint measure the same
@@ -267,6 +268,51 @@ Tests: `self_test.sh` converts the till scenario's own ring and runs the result,
 frame. The live web test (`platform/web/tests/scenario_live.mjs`) saves each live scenario's ring from headless Chrome as a session (touch and
 mouse input, real times) and requires the same digests natively. It skips the scenarios whose packages load while the page draws (#336) and
 those whose `cadence.every` variant is opted out, since a session draws a frame after every record and meets the same bug.
+
+## Exploring
+
+`tools/scenario/explore/explore.mjs` (#279) generates input with a seed and uses the invariants as the oracle:
+
+```
+RUNNER=... node tools/scenario/explore/explore.mjs --start gallery --seed 7 --seconds 600 [--steps N] [--matrix ENTRY]
+  [--viewport 390x844] [--scale 2] [--text-scale 150] [--pointer touch] [--out DIR] [--trace FILE]
+```
+
+- **The start** is a demo agent screen (`gallery`, `till`, `rows` or another) or a scenario file whose lines become the opening. It also
+  takes the viewport, scale, text scale, pointer and matrix entry of the variant. Findings that the opening alone already shows are
+  background, not findings.
+- **The generator** works in batch mode: after each run it reads the last frame's targets (`place` lines in the check dump: slot, item,
+  left, top, width and height on screen, and whether the target is hidden) and its a11y nodes, then picks one action:
+  - pointer: tap, long press, double tap, drag or fling at the centre, an edge, a corner or inside a target; or a wheel over it;
+  - keys: Tab, Shift+Tab, the arrows, Enter, Space, Escape, Home and End;
+  - text from a grammar (a long sentence, a long single word, emoji, Cyrillic, Greek, spaces, digits, a paste of about 600 bytes), and
+    IME preedits then a commit;
+  - a page scroll, a viewport resize, a preferences change;
+  - `{"agent": "respond", "actions": [...]}` whenever an action was sent.
+- **Coverage.**
+  - Every (component type, a11y flags, action) triple counts. The kind of action is weighted by how new its triples are, then the target
+    by its own count, so unseen triples come first.
+  - A step whose frame and semantics tree hash were seen before is kept only half the time, so episodes (60 steps from the opening) drift
+    toward new frames.
+  - The report counts actions and (state, action) pairs per component type, and is written to `coverage.txt`.
+- **Every input line carries `"time"`.** The same seed and generator version (`generatorVersion` in `generate.mjs`, bumped on any change
+  to what it picks) give the same steps. `--trace` writes them, one JSON array per step.
+- **A new finding** stops the episode and shrinks while the same rule fires on the same component type, and while the opening alone
+  stays clean. The passes, in order:
+  1. drop chunks of lines, then single lines; pointer presses stay well formed;
+  2. shorten typed text;
+  3. turn drags into taps;
+  4. shrink the opening's viewport;
+  5. drop preferences.
+
+  A runner that stops is a finding too (`runner_stopped`).
+- **The result** is `<rule>-<type>-<n>.jsonl` in `--out` (default `scenarios/found/`). Its header holds the seed, the generator version
+  and the variant. It has no `known` entry yet: file an issue and add `"known": ["rule:componentId#issue"]`, and the scenario runs in CI
+  until the fix deletes that entry.
+
+`self_test.sh` checks the shrinker on a planted failure (an unnamed Button with keys, drags, typing and preferences around it: 24 lines
+down to 5) and that two runs with one seed take the same steps. The `explore` workflow (`.github/workflows/explore.yml`) runs the
+explorer by hand only (`workflow_dispatch`: seconds, seed, screens, pointer) and uploads the findings and reports as an artifact.
 
 ## The demo agent
 
