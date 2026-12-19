@@ -71,7 +71,17 @@ static void describe(JuiFrame *frame, uint32_t node, JuiBytes text) {
     frame->description_count++;
 }
 
+static void modal_dialog(JuiFrame *frame, uint32_t node) {
+    uint32_t overlay = jui_frame_overlay_of(frame, node);
+    bool modal = overlay < jui_overlay_cap && frame->overlays[overlay].layer == sdk_overlay_modal && frame->overlays[overlay].children == 0;
+    JuiA11y *entry = modal ? entry_for(frame, node, true) : 0;
+    if (entry != 0 && entry->role == sdk_role_group) {
+        entry->role = sdk_role_dialog;
+    }
+}
+
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node) {
+    modal_dialog(&engine->frame, node);
     object = context_slot_value(node, jui_field_accessibility);
     if (object.type != jui_type_object) {
         return;
