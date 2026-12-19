@@ -31,3 +31,11 @@ cannot show hover per key); a dimmed caption style for a disabled tile's price.
 ## Window and size
 
 2,154 bytes gzipped against the 14,336 budget; 1,136 bytes of its 2 KiB window used (the 1 KiB stack and 108 bytes of data).
+
+## Keyboard reach (#44)
+
+`scenarios/packages/pos_reach.jsonl` covers:
+
+- ProductTiles take Tab and Enter or Space, and a disabled tile is skipped.
+- A CartLine steps with ArrowUp and ArrowDown.
+- The Keypad takes digits, Backspace and Enter.

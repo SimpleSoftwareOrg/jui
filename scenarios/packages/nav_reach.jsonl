@@ -1,0 +1,29 @@
+{"scenario": {"title": "Keyboard reach, nav: every NavItem (rail, drawer, bar), a Breadcrumb level and a back Button are reached by Tab in reading order (top to bottom, then start to end) and work with Enter and Space; Shift+Tab goes back", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [560, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "home", "stack": []}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "children": ["rail", "drawer", "side"]}, {"id": "side", "component": "Column", "weight": 1, "children": ["host", "bar", "crumbs", "back"]}, {"id": "rail", "component": "NavigationRail", "route": {"@path": "/nav/route"}, "children": ["r_home", "r_orders"], "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}, {"id": "r_home", "component": "NavItem", "label": "Home", "icon": "home", "route": "home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}, {"id": "r_orders", "component": "NavItem", "label": "Orders", "icon": "shoppingCart", "route": "orders", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}, {"id": "host", "component": "NavHost", "route": {"@path": "/nav/route"}, "stack": {"@path": "/nav/stack"}, "routes": ["home", "orders", "staff", "help"], "children": ["p_home", "p_orders", "p_staff", "p_help"], "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}, {"id": "p_home", "component": "Text", "text": "Home page"}, {"id": "p_orders", "component": "Text", "text": "Orders page"}, {"id": "p_staff", "component": "Text", "text": "Staff page"}, {"id": "p_help", "component": "Text", "text": "Help page"}, {"id": "drawer", "component": "Drawer", "variant": "permanent", "route": {"@path": "/nav/route"}, "children": ["d_staff"], "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}, {"id": "d_staff", "component": "NavItem", "label": "Staff", "icon": "person", "route": "staff", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}, {"id": "bar", "component": "NavBar", "route": {"@path": "/nav/route"}, "children": ["b_help"], "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}, {"id": "b_help", "component": "NavItem", "label": "Help", "icon": "help", "route": "help", "action": {"event": {"name": "help"}}, "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}, {"id": "crumbs", "component": "Breadcrumb", "children": ["c_home", "c_here"], "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}, {"id": "c_home", "component": "Button", "child": "c_home_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "home"}}}}, {"id": "c_home_t", "component": "Text", "text": "Home"}, {"id": "c_here", "component": "Text", "text": "Here"}, {"id": "back", "component": "Button", "child": "back_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back_t", "component": "Text", "text": "Back"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/nav/route": "home", "/nav/stack": {"$count": 0}}}}
+{"key": "Tab"}
+{"key": " "}
+{"expect": {"data": {"/nav/route": "staff", "/nav/stack/0": "home"}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/nav/route": "help", "/nav/stack": {"$count": 2}}, "actions": [{"name": "help"}]}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/nav/route": "orders", "/nav/stack": {"$count": 3}}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/nav/route": "home", "/nav/stack": {"$count": 4}}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/nav/route": "orders", "/nav/stack": {"$count": 3}}}}
+{"key": ["Tab", "shift"]}
+{"key": ["Tab", "shift"]}
+{"key": ["Tab", "shift"]}
+{"key": "Enter"}
+{"expect": {"golden": "bar-focused", "data": {"/nav/route": "help"}, "actions": [{"name": "help"}]}}

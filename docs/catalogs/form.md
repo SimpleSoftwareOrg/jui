@@ -9,7 +9,7 @@ Inputs beyond Basic and the layout that holds them. Every value lives in the dat
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `Select` | `label`, `value`, `mode`, `placeholder`, `open`, `searchable` | SelectOptions | a field that opens its options below it; a tap, Enter or Space opens and closes it, leaving it closes it; `multiple` keeps it open and shows chips |
+| `Select` | `label`, `value`, `mode`, `placeholder`, `open`, `searchable` | SelectOptions | a field that opens its options below it; a tap, Enter or Space opens and closes it, Escape and leaving it close it; while closed its options are hidden and out of the Tab order; `multiple` keeps it open and shows chips |
 | `SelectOption` | `label`, `value` | none | one option: a tap, Enter or Space chooses it (writes `value` into the select's `value`) |
 | `AutoComplete` | `label`, `value`, `placeholder`, `action` | SelectOptions (suggestions) | a text field; every edit writes `value` and sends `action`, and the agent answers with suggestions, shown while it has focus and text |
 | `DateRangePicker` | `label`, `start`, `end`, `min`, `max`, `open` | none | `start - end` in a field with a calendar icon; a tap opens a range Calendar |
@@ -40,7 +40,7 @@ Stubbed in `packages/form/src/sdk_next.c` (each named after what the SDK additio
 | `form_choose(option)`, `form_chosen(option)` | `sdk_parent(node)` and list writes: add, remove and test a value in the parent's bound list | Select choices |
 | `form_today()` | today's date from the frame clock (the core sees only the wall clock of the frame record) | the Calendar's default month |
 
-Also needed: an `error` text style and box (red), an `expandMore` icon for the Select (it shows `moreVert` today), Escape and ArrowUp/ArrowDown keys, an overlay layer so open lists float over
+Also needed: an `error` text style and box (red), an `expandMore` icon for the Select (it shows `moreVert` today), ArrowUp/ArrowDown keys in the option list, an overlay layer so open lists float over
 later siblings instead of pushing them down (the overlay catalog's `overlay_layer`), and locale data for separators (today
 `,` and a space, the Bulgarian and most of Europe's format).
 
@@ -49,3 +49,15 @@ later siblings instead of pushing them down (the overlay catalog's `overlay_laye
 `scenarios/packages/form.jsonl` runs now: an open Select with its options, an AutoComplete, a date range field and a Form with a
 required MoneyInput and an item with an error, as goldens. `catalogs/form/scenarios/` holds the interactive ones that wait for the
 stubs (choosing, suggestions, the calendar month and keys, typing money); moving them under `scenarios/packages/` turns them on.
+
+## Keyboard reach (#44)
+
+`scenarios/packages/form_reach.jsonl` covers each field in Tab order:
+
+- Select opens with Enter; while it is open its options join the Tab order, and Escape closes it.
+- AutoComplete takes typing.
+- DateRangePicker opens and closes with Enter.
+- Calendar moves its day with the arrow keys, Home and End, and sends its action with Enter.
+- MoneyInput takes digits and Backspace.
+
+The Calendar still draws no day numbers and writes no value; those wait for the stubs above.
