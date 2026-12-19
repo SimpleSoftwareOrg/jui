@@ -29,7 +29,7 @@ rm -f "$out/js/debug.js"
 cp site/index.html site/site.css "$out/"
 tools/web/minify.sh site "$out"
 agent="$out.agent" && rm -rf "$agent" && mkdir -p "$agent"
-for name in agent gallery rows till; do sed "s/\.mjs';\$/.js';/" "demo/agent/$name.mjs" > "$agent/$name.js"; done
+for name in agent gallery packages packages_input packages_view rows till; do sed "s/\.mjs';\$/.js';/" "demo/agent/$name.mjs" > "$agent/$name.js"; done
 tools/web/minify.sh "$agent" "$out/agent"
 rm -rf "$agent"
 for group in basic packages demo; do
