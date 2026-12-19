@@ -6,6 +6,9 @@ const removedFlag = 1 << 14;
 const messages = [];
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const microseconds = () => Math.round(performance.now() * 1000);
+const realNow = performance.now.bind(performance);
+const realStamp = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp').get;
+const clock = { at: null, anchor: null };
 
 const writers = {
   pointer: (batch, time, fields) => batch.pointer(time, ...fields),
@@ -63,12 +66,29 @@ async function run() {
   return { name: scenario.name || params.get('scenario'), digest, canvas, actions, errors };
 }
 
+// The live runner's clock (scenario_live.mjs): while it holds a press, input stamps and frame times on the page and in the render worker
+// read the runner's time, the press's start plus the scenario time since, not the wall; the worker keeps the document's time base.
+function controlClock() {
+  performance.now = () => clock.at ?? realNow();
+  Object.defineProperty(Event.prototype, 'timeStamp', { get() { return clock.at ?? realStamp.call(this); } });
+}
+
+async function hold(jui, elapsed) {
+  clock.anchor = elapsed === null ? null : clock.anchor ?? realNow();
+  clock.at = elapsed === null ? null : clock.anchor + elapsed;
+  await jui.debug({ command: 'clock', at: clock.at, origin: performance.timeOrigin });
+  return true;
+}
+
 async function live() {
   const plan = await (await fetch(params.get('plan'))).json();
   const base = new URL(params.get('plan'), location.href);
+  controlClock();
   const jui = await open(plan, base);
+  await hold(jui, null);
   let streams = 0;
   return {
+    hold: (elapsed) => hold(jui, elapsed),
     messages: async (name) => {
       const tag = `group-${++streams}`;
       jui.protocol.postMessage({ type: 'stream', url: new URL(name, base).href, tag });
