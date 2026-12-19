@@ -7,7 +7,7 @@
 
 enum {
     colour_channels = 3,
-    frame_pixel_cap = 2097152
+    frame_pixel_cap = 4194304
 };
 
 static uint8_t frame[(size_t)frame_pixel_cap * raster_pixel_bytes];

@@ -1,0 +1,61 @@
+# The nightly metamorphic relations of docs/scenarios.md (Variants), on a GitHub-hosted runner: text scale (100/150/200 % with the
+# target_reachable invariant), device scale (dpr 1/2/3), theme (light, dark, high contrast) and input coalescing (split moves, typed
+# characters, IME commits), over every scenario on the ant-light entry. Cadence and density run on every PR in ci.yml. Not part of
+# `ci green`: a broken relation is a finding to ticket (an issue plus an opt-out), not a broken build. Runs every night and by hand.
+name: nightly
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  variants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: The scenario runner (linux_release)
+        run: |
+          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms toolchains//:linux_release \
+            --show-full-output //tools/scenario:runner > "$RUNNER_TEMP/runner.listing"
+      - name: Text scale, device scale, theme and coalescing relations (tools/scenario/variants.sh)
+        run: |
+          start=$SECONDS
+          runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
+          code=0
+          RUNNER="$runner" OUT="$RUNNER_TEMP/variants" RELATIONS=textScale,deviceScale,theme,coalescing tools/scenario/variants.sh \
+            > "$RUNNER_TEMP/variants.txt" || code=$?
+          cat "$RUNNER_TEMP/variants.txt"
+          {
+            echo "### Nightly relations (tools/scenario/variants.sh)"
+            echo
+            tail -n 1 "$RUNNER_TEMP/variants.txt"
+            echo
+            grep -E '^(FAIL|  )' "$RUNNER_TEMP/variants.txt" | head -n 100 | sed 's/^/    /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=nightly variants::$((SECONDS - start))s exit=$code"
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: nightly-variants
+          path: |
+            ${{ runner.temp }}/variants.txt
+            ${{ runner.temp }}/variants/**/invariant-*.png
+          retention-days: 14
+          if-no-files-found: ignore

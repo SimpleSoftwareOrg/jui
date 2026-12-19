@@ -2,7 +2,8 @@
 
 enum {
     halves = 2,
-    tap_bytes = 256
+    tap_bytes = 256,
+    device_cap = 1 << 24
 };
 
 static _Alignas(8) uint8_t tap_buffer[tap_bytes];
@@ -19,15 +20,17 @@ static uint32_t node_of(const JuiEngine *engine, uint32_t slot, uint32_t item) {
     return RECORDS_NONE;
 }
 
-static int32_t device_of(uint32_t css) {
+static int32_t device_of(uint32_t css, uint32_t scale) {
+    uint32_t device = css * (scale > 0 ? scale : jui_scale_unit) / jui_scale_unit;
     int32_t value = 0;
-    for (uint32_t bit = 1; bit <= UINT16_MAX; bit <<= 1) {
-        value |= (css & bit) != 0 ? (int32_t)bit : 0;
+    for (uint32_t bit = 1; bit < device_cap; bit <<= 1) {
+        value |= (device & bit) != 0 ? (int32_t)bit : 0;
     }
     return value * jui_pointer_unit;
 }
 
 static JuiApplyStatus pointer(uint32_t phase, SdkPoint point) {
+    uint32_t scale = session_engine()->scale;
     records_writer_open(&tap_writer, tap_buffer, sizeof tap_buffer, tap_sequence);
     tap_sequence++;
     RecordsPointer *record = records_writer_start(&tap_writer, records_kind_pointer, 0);
@@ -35,8 +38,8 @@ static JuiApplyStatus pointer(uint32_t phase, SdkPoint point) {
         return jui_apply_full;
     }
     record->phase = phase;
-    record->pos_x = device_of(sdk_left(point));
-    record->pos_y = device_of(sdk_top(point));
+    record->pos_x = device_of(sdk_left(point), scale);
+    record->pos_y = device_of(sdk_top(point), scale);
     JuiBytes bytes = {tap_buffer, records_writer_finish(&tap_writer)};
     return session_apply(bytes);
 }

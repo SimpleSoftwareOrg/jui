@@ -6,13 +6,16 @@ import { compileScenario, readScenario } from './compile.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
 import { loadTable } from './records.mjs';
 import { loadCatalogs } from './catalogs.mjs';
+import { splitMoves, typeByCharacter, typeThroughIme, withDeviceScale, withPreferences } from './transforms.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 
 const none = 4294967295;
 const touch = 0;
 const comfortable = 1;
 const compact = 2;
-const at = (density) => [0, 0, density];
+const light = 0;
+const dark = 1;
+const at = (density, mode = light) => [0, mode, density];
 const touchSide = 48;
 
 export const relations = {
@@ -33,7 +36,34 @@ export const relations = {
       { name: 'touch', ids: at(touch), variant: {} },
     ],
   },
+  textScale: {
+    compare: () => [],
+    variants: [100, 150, 200].map((scale) => ({ name: `${scale}`, ids: at(comfortable), variant: { reach: true }, transform: withPreferences({ textScale: scale }) })),
+  },
+  deviceScale: {
+    compare: sameResults,
+    variants: [1, 2, 3].map((ratio) => ({ name: `dpr${ratio}`, ids: at(comfortable), variant: {}, transform: withDeviceScale(ratio) })),
+  },
+  theme: {
+    compare: sameGeometry,
+    variants: [
+      { name: 'light', ids: at(comfortable), variant: {}, transform: withPreferences({ scheme: 'light', contrast: 'normal' }) },
+      { name: 'dark', ids: at(comfortable, dark), variant: {}, transform: withPreferences({ scheme: 'dark', contrast: 'normal' }) },
+      { name: 'contrast', ids: at(comfortable), variant: {}, transform: withPreferences({ scheme: 'light', contrast: 'high' }) },
+      { name: 'dark_contrast', ids: at(comfortable, dark), variant: {}, transform: withPreferences({ scheme: 'dark', contrast: 'high' }) },
+    ],
+  },
+  coalescing: {
+    compare: sameResults,
+    variants: [
+      { name: 'whole', ids: at(comfortable), variant: {} },
+      { name: 'moves', ids: at(comfortable), variant: {}, transform: splitMoves },
+      { name: 'characters', ids: at(comfortable), variant: {}, transform: typeByCharacter },
+      { name: 'ime', ids: at(comfortable), variant: {}, transform: typeThroughIme },
+    ],
+  },
 };
+
 
 function scenarioFiles(root, picked) {
   if (picked.length) return picked;
@@ -64,8 +94,9 @@ function runner(context, args) {
   });
 }
 
-async function runVariant(context, scenario, relation, { name, ids, variant }) {
-  const compiled = compileScenario(context.table, scenario.entries, createAgent, variant);
+async function runVariant(context, scenario, relation, { name, ids, variant, transform }) {
+  const entries = transform ? transform(scenario.entries) : scenario.entries;
+  const compiled = compileScenario(context.table, entries, createAgent, variant);
   const out = outDirectory(context, scenario.path, relation, name);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -100,15 +131,60 @@ function firstDifference(one, two) {
   return `display list record ${record}: ${one.result.draws[record] ?? '(none)'} against ${two.result.draws[record] ?? '(none)'}`;
 }
 
-function sameResults(label, [base, ...others]) {
+function outcomeDifference(one, two) {
+  if (!one.result || !two.result) return 'no result';
+  const actions = one.result.shown.findIndex((action, index) => action !== two.result.shown[index]);
+  if (actions >= 0 || one.result.shown.length !== two.result.shown.length) {
+    const index = actions >= 0 ? actions : one.result.shown.length;
+    return `action ${index}: ${one.result.shown[index] ?? '(none)'} against ${two.result.shown[index] ?? '(none)'}`;
+  }
+  const paths = new Set([...Object.keys(one.result.data), ...Object.keys(two.result.data)]);
+  const path = [...paths].find((key) => JSON.stringify(one.result.data[key]) !== JSON.stringify(two.result.data[key]));
+  return path ? `data ${path}: ${JSON.stringify(one.result.data[path])} against ${JSON.stringify(two.result.data[path])}` : null;
+}
+
+const geometry = (draw) => draw.split(' ').slice(0, 5).join(' ');
+const targetKey = (target) => target.join(' ');
+
+function geometryDifference(one, two) {
+  const outcome = outcomeDifference(one, two);
+  if (outcome) return outcome;
+  const draws = [one.result.draws.map(geometry), two.result.draws.map(geometry)];
+  const index = draws[0].findIndex((draw, place) => draw !== draws[1][place]);
+  if (index >= 0 || draws[0].length !== draws[1].length) {
+    const record = index >= 0 ? index : draws[0].length;
+    return `display list record ${record} (kind x y width height): ${draws[0][record] ?? '(none)'} against ${draws[1][record] ?? '(none)'}`;
+  }
+  const targets = [one.result.targets.map(targetKey), two.result.targets.map(targetKey)];
+  const target = targets[0].findIndex((key, place) => key !== targets[1][place]);
+  if (target >= 0 || targets[0].length !== targets[1].length) {
+    const place = target >= 0 ? target : targets[0].length;
+    return `target ${place} (slot item width height): ${targets[0][place] ?? '(none)'} against ${targets[1][place] ?? '(none)'}`;
+  }
+  return null;
+}
+
+function related(differ, label, [base, ...others]) {
   const failures = [];
   for (const other of others) {
     base.results.forEach((result, index) => {
-      const difference = firstDifference(result, other.results[index]);
+      const difference = differ(result, other.results[index]);
       if (difference) failures.push(`${label} expect #${index} (line ${result.line}): ${base.name} and ${other.name} differ: ${difference}`);
     });
   }
   return failures;
+}
+
+function sameOutcome(label, runs) {
+  return related(outcomeDifference, label, runs);
+}
+
+function sameGeometry(label, runs) {
+  return related(geometryDifference, label, runs);
+}
+
+function sameResults(label, runs) {
+  return related(firstDifference, label, runs);
 }
 
 function sides(result) {

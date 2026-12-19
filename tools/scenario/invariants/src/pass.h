@@ -40,5 +40,6 @@ void rule_reach(const Pass *pass);
 void rule_names(const Pass *pass);
 void rule_targets(const Pass *pass);
 void rule_thumb(const Pass *pass);
+void rule_reachable(const Pass *pass);
 
 #endif

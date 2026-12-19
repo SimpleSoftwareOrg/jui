@@ -45,7 +45,8 @@ static uint32_t ime_detail(JuiEngine *engine, JuiRect shown) {
     JuiEditState state;
     memset(&state, 0, sizeof state);
     bool editing = jui_frame_edit_state(engine, &state);
-    return editing && !same_rect(state.caret, shown) ? detail_ime_rect : 0;
+    bool scrolled_out = sdk_width(shown.size) == 0;
+    return editing && !scrolled_out && !same_rect(state.caret, shown) ? detail_ime_rect : 0;
 }
 
 static uint32_t caret_detail(JuiEngine *engine) {
