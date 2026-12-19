@@ -186,6 +186,22 @@ async function streamScenario(jui, base, server) {
     advertised && JSON.stringify(advertised['1.0'].supportedCatalogIds) === JSON.stringify(manifest.supportedCatalogIds), String(request));
 }
 
+async function demoPage(jui, base) {
+  await jui.session.send('Page.navigate', { url: `${base}/index.html?debug&adapter=swiftshader` });
+  await until(jui.session, 'window.juiReady ? "x" : null', 20000, 'page');
+  await until(jui.session, 'window.juiReady.then(() => true)', 30000, 'jui');
+  await until(jui.session, 'window.juiMessages.some(m => m.type === "fonts" || m.type === "error") || null', 60000, 'fonts');
+  const errors = JSON.parse(await page(jui, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))'));
+  check('demo page: no error or rejected record', errors.length === 0, JSON.stringify(errors));
+  const fonts = JSON.parse(await page(jui, 'JSON.stringify(window.juiMessages.find(m => m.type === "fonts").results)'));
+  check('demo page: the real core, in its window of the shared memory, commits every font chunk of the theme',
+    fonts.length > 0 && fonts.every((entry) => entry.status === 0), JSON.stringify(fonts));
+  const memory = JSON.parse(await page(jui, 'jui.debug({command:"memory"}).then(r=>JSON.stringify(r))'));
+  const manifest = JSON.parse(await readFile(join(stage, 'catalogs', 'manifest.json'), 'utf8'));
+  check('demo page: the core runs on the shared memory and table of the release layout', memory.imported === true
+    && memory.bytes === manifest.layout.memoryPages * 65536 && memory.tableSlots === manifest.layout.tableSlots, JSON.stringify(memory));
+}
+
 async function main() {
   const server = await serve(stage);
   const { chrome, session, version } = await launch(profile, icd);
@@ -196,6 +212,7 @@ async function main() {
     await run(jui, `${origin}/plain`, '', 'transfer channel', true);
     await run(jui, `${origin}/coi`, '', 'ring channel', false);
     await streamScenario(jui, `${origin}/coi`, server);
+    await demoPage(jui, `${origin}/coi`);
     check('ring channel page is cross-origin isolated', (await page(jui, 'window.jui.shared')) === true);
     await run(jui, `${origin}/plain`, '&render=main', 'render on the main thread', false);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));

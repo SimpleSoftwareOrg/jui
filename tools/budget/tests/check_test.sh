@@ -38,6 +38,7 @@ expect "the over number is named" 0 sh -c "'$tools/check.sh' '$work/over.json' '
 memory() { printf '%s\n' "$1" | awk -f "$tools/wasm_memory.awk"; }
 expect "wasm memory of 2 pages" 0 test "$(memory '0 97 115 109 1 0 0 0 1 4 1 96 0 0 5 4 1 1 2 2')" = 131072
 expect "wasm memory of 300 pages (two-byte LEB128)" 0 test "$(memory '0 97 115 109 1 0 0 0 5 4 1 0 172 2')" = 19660800
+expect "imported wasm memory of 16 pages after a function import" 0 test "$(memory '0 97 115 109 1 0 0 0 2 16 2 1 101 1 102 0 0 3 101 110 118 1 109 2 1 16 16')" = 1048576
 expect "wasm module without memory" 0 test "$(memory '0 97 115 109 1 0 0 0 1 4 1 96 0 0')" = 0
 
 echo '{"target": "web", "owned_ram_bytes": 3}' > "$work/web.json"

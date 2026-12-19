@@ -31,9 +31,12 @@ keeps a partial record until the rest arrives and hands the core whole records o
 
 ## Instantiation order (J18)
 
-`render_host.startRender`: compile the core (streaming, in parallel with the adapter request) -> `createMemory` (a
-`WebAssembly.Memory`, shared when isolated, if and only if the core imports `env.memory`; the `c_wasm` rule today links its own fixed
-memory) -> instantiate the core -> (0.3) packages into windows of that memory on demand. Packages are not loaded in 0.1.
+`render_host.startRender`: compile the core (streaming, in parallel with the adapter request) -> read the release manifest (`layout`, else
+`packages`; the page defaults both to `catalogs/manifest.json`) -> `createWindows` (`packages.js`: one `WebAssembly.Memory` of the
+manifest's `memoryPages` and one function `Table` of its `tableSlots`) -> instantiate the core against them -> packages into their windows
+of the same memory on demand. The core the page loads is `//catalogs/core:wasm`, linked into the `core` window of that memory
+([packages.md](packages.md)); `//platform/web:jui` (the gate's `c_wasm` with its own memory) is no longer served. A core with its own
+memory (the test stub) is instantiated without imports and gets no packages.
 
 ## ABI between the driver and the core
 
@@ -47,7 +50,7 @@ The core module exports (all integers):
 | `jui_web_frame()` | one frame; bit 0: the display list was drawn, bit 1: call again next frame (animation) |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
-It has **no imports**. Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
+It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
 library, so it builds and is tested on every platform; a `__attribute__((import_name))` would not compile outside wasm). The driver takes
 the buffer after `start`, `accept` and `frame` (`jui_web_commands()`, `jui_web_commands_take()`: fixed rows of five words, operation first,
 pointers into the core's memory valid until the core runs again):
@@ -99,7 +102,7 @@ a commit lays out again. `jui_web_start` empties the window, so the driver hands
 
 The driver writes the `frame` record (time, wall clock, counter) into the core's inbox once per frame, so a log of the inbox replays a run.
 `platform/web/stub` is a small core that implements this ABI against the theme library; the tests run it. The real core replaces it by
-building `//platform/web:jui` with the same exports. `tests/core` replays the native runner's log of `scenarios/demo/gallery.jsonl` into the real core in Chrome on SwiftShader:
+building `//catalogs/core:wasm` with the same exports. `tests/core` replays the native runner's log of `scenarios/demo/gallery.jsonl` into the real core in Chrome on SwiftShader:
 every frame digest equals the native one, and the last frame on WebGPU is within 1 of the CPU golden.
 
 ## Input records (main thread)
@@ -206,9 +209,9 @@ The worker posts `{ type: 'package', catalog, loaded, reason, milliseconds }` fo
 placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Loads are memoised per catalog.
 
 Contract for the core lane: export `jui_web_package_register(slot, descriptor) -> status` (the spike's `core_register`), issue `host_catalog` per
-catalog id of a surface, and keep drawing placeholders for slots that are not registered. The render host loads packages only into a core that imports its memory (`window_module` in [packages.md](packages.md)); a core
-with its own memory, as `//platform/web:jui` is today, runs without them and draws placeholders for package components. Not wired to the real core yet; the
-tests drive the spike's toy core directly.
+catalog id of a surface, and keep drawing placeholders for slots that are not registered. The render host loads packages only into a core that imports its memory (`window_module` in [packages.md](packages.md)), which the page's
+core does; a core with its own memory (the stub) runs without them. The package tests drive the spike's toy core; `web_test.mjs` checks that
+the demo page's real core runs on the release layout's memory and table and commits its fonts.
 
 Tests (`platform/web/tests/packages_test.mjs`, run by `run.sh` when `CLANG` names a wasm32-capable clang with lld beside it; CI uses the pinned
 LLVM): `tests/packages/build.sh` builds the spike's toy core, its basic and chart packages and four deliberately wrong chart builds (another SDK

@@ -10,13 +10,6 @@ const frameRecordBytes = 64;
 
 const decoder = new TextDecoder();
 
-export async function createMemory(module, memoryConfig) {
-  const wanted = WebAssembly.Module.imports(module).some((entry) => entry.kind === 'memory');
-  if (!wanted) return null;
-  const { initial, maximum, shared } = memoryConfig;
-  return new WebAssembly.Memory({ initial, maximum, shared: shared === true && self.crossOriginIsolated === true });
-}
-
 const commandWords = 5;
 const instanceBytes = 88;
 const viewportBytes = 16;
@@ -80,11 +73,15 @@ function requestCatalog(state, catalog) {
   });
 }
 
-async function openPackages(state, config) {
-  if (!config.packages || !WebAssembly.Module.imports(await state.module).some((entry) => entry.kind === 'memory')) return null;
-  const manifest = await (await fetch(config.packages)).json();
+const importsMemory = (module) => WebAssembly.Module.imports(module).some((entry) => entry.kind === 'memory');
+
+async function openWindows(state, config) {
+  if (!importsMemory(await state.module)) return null;
+  const layout = config.layout || config.packages;
+  if (!layout) throw new Error('the core imports the shared memory: name a release manifest (layout or packages)');
+  const manifest = await (await fetch(layout)).json();
   state.windows = createWindows(manifest.layout);
-  return manifest;
+  return config.packages ? manifest : null;
 }
 
 function startPackages(state, manifest) {
@@ -93,13 +90,10 @@ function startPackages(state, manifest) {
   state.packages = createPackageLoader({ manifest, base: state.packagesBase, windows: state.windows, core: state, register });
 }
 
-async function instantiateCore(state, config) {
-  const module = await state.module;
-  const memory = state.windows ? state.windows.memory : await createMemory(module, config.memory || {});
-  const imports = state.windows ? state.windows.imports : memory ? { env: { memory } } : {};
-  const instance = await WebAssembly.instantiate(module, imports);
+async function instantiateCore(state) {
+  const instance = await WebAssembly.instantiate(await state.module, state.windows ? state.windows.imports : {});
   state.exports = instance.exports;
-  state.memory = memory || instance.exports.memory;
+  state.memory = state.windows ? state.windows.memory : instance.exports.memory;
 }
 
 function view(state, pointer, length) {
@@ -213,10 +207,10 @@ export async function startRender(message, post, raf) {
   state.module = WebAssembly.compileStreaming(fetch(config.core));
   const { device, info } = await requestDevice(config);
   state.gpu = configure(message.canvas, device, config);
-  const manifest = await openPackages(state, config);
+  const manifest = await openWindows(state, config);
   state.packagesBase = config.packages;
   if (config.shader) createPipeline(state.gpu, await (await fetch(config.shader)).text());
-  await instantiateCore(state, config);
+  await instantiateCore(state);
   startPackages(state, manifest);
   state.capacity = state.exports.jui_web_inbox_capacity();
   state.inbox = new Uint8Array(state.capacity);

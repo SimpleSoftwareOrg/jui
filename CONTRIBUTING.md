@@ -16,7 +16,7 @@ git submodule update --init gate
 C=".github/ci/local.buckconfig"   # every action on this machine; without it actions go to the remote-execution farm of .buckconfig.local
 gate/tools/buck2 build --config-file $C //...                                                   # x86-64 Linux, release; runs the tests
 gate/tools/buck2 build --config-file $C --target-platforms toolchains//:linux_san //...         # ASan + UBSan + LSan
-gate/tools/buck2 build --config-file $C --target-platforms toolchains//:wasm32_release //platform/web:jui
+gate/tools/buck2 build --config-file $C --target-platforms toolchains//:wasm32_release //catalogs/core:wasm
 gate/tools/buck2 build --config-file $C --target-platforms toolchains//:android_release //...
 ```
 
@@ -26,7 +26,7 @@ them. `buck2 test` needs the farm: the gate's test executor is remote only.
 | Target | Platform | What ships |
 |---|---|---|
 | x86-64 Linux | `toolchains//:linux_release` (and `linux_san`) | static libraries; tests run here |
-| wasm32 | `toolchains//:wasm32_release`, freestanding: clang builtin headers and the gate's `<string.h>`, no libc, no Emscripten | `//platform/web:jui`, a `.wasm` with a fixed linear memory |
+| wasm32 | `toolchains//:wasm32_release`, freestanding: clang builtin headers and the gate's `<string.h>`, no libc, no Emscripten | `//catalogs/core:wasm`, a `.wasm` in the core window of one fixed shared linear memory |
 | Android arm64 | `toolchains//:android_release` (NDK r29, API 28, 16 KB pages) | `//platform/android:jui`, `libjui.so`, exactly the exports listed |
 
 ## Layout

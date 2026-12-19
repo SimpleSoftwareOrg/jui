@@ -1,4 +1,4 @@
-// The real core (//platform/web:jui) in headless Chrome on SwiftShader against the native scenario runner. The runner plays a scenario on
+// The real core (//catalogs/core:wasm, in its window of the shared memory) in headless Chrome on SwiftShader against the native scenario runner. The runner plays a scenario on
 // ant-light-comfortable (the web core's default theme) and saves its replay log; this script turns the log into ops (record batches and
 // frames), the page replays them into the wasm core with the Ant fonts handed in, and every frame digest must equal the native one.
 // The last frame drawn on WebGPU is compared with the scenario's last CPU-raster golden and reported.

@@ -42,5 +42,8 @@ export async function run(state, message) {
     reply.digest = read ? [read(0), read(1)].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('') : null;
   }
   if (message.command === 'adapter') reply.adapter = state.adapter;
+  if (message.command === 'memory') {
+    Object.assign(reply, { imported: Boolean(state.windows), bytes: state.memory.buffer.byteLength, tableSlots: state.windows ? state.windows.table.length : 0 });
+  }
   return reply;
 }
