@@ -36,12 +36,10 @@ static bool default_directory(void) {
     return snprintf(directory, sizeof directory, "%s/fonts", self) < (int)sizeof directory;
 }
 
-static struct app_mapped map_file(const char *name) {
-    char path[PATH_MAX];
+struct app_mapped app_map_path(const char *path) {
     struct app_mapped mapped = {NULL, 0};
     struct stat facts;
-    int written = snprintf(path, sizeof path, "%s/%s", directory, name);
-    int file = written > 0 && written < (int)sizeof path ? open(path, O_RDONLY | O_CLOEXEC) : -1;
+    int file = open(path, O_RDONLY | O_CLOEXEC);
     if (file < 0) {
         return mapped;
     }
@@ -51,6 +49,12 @@ static struct app_mapped map_file(const char *name) {
     }
     close(file);
     return mapped;
+}
+
+static struct app_mapped map_file(const char *name) {
+    char path[PATH_MAX];
+    int written = snprintf(path, sizeof path, "%s/%s", directory, name);
+    return written > 0 && written < (int)sizeof path ? app_map_path(path) : (struct app_mapped){NULL, 0};
 }
 
 static void map_entry(struct app_state *app, const char *name) {

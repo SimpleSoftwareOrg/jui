@@ -81,6 +81,9 @@ static uint32_t opening(JuiBytes log, const JuiReplayHeader *header, uint32_t *o
     if (header->build != (uint64_t)(records_layout_hash ^ sdk_abi_hash)) {
         return replay_other_build;
     }
+    if (header->fonts[driver_font_system_slot] != 0) {
+        return replay_system_font;
+    }
     chosen.replayed_after = 0;
     if (!driver_start(chosen.list, chosen.theme)) {
         return replay_unreadable;

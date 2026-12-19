@@ -97,6 +97,17 @@ struct app_state {
 int32_t app_device(const struct app_state *app, int32_t logical);
 int32_t app_title_pixels(const struct app_state *app);
 bool app_fonts_load(struct app_state *app);
+struct app_mapped app_map_path(const char *path);
+bool app_fallback_step(struct app_state *app);
+
+enum { fallback_path_bytes = 4096 };
+
+typedef struct {
+    char path[fallback_path_bytes];
+    int32_t index;
+} FallbackMatch;
+
+bool fallback_lookup(uint32_t codepoint, FallbackMatch *match);
 bool app_chrome_open(struct app_state *app);
 void app_chrome_paint(struct app_state *app);
 uint32_t app_hit_at(const struct app_state *app, int32_t across, int32_t down);

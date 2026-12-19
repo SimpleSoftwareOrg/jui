@@ -65,7 +65,7 @@ static bool open_session(void) {
         return false;
     }
     bool font = jui_fonts_add(jui_font_roboto_regular, roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
-    driver_font_noted(roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
+    driver_font_noted(jui_font_roboto_regular, roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
     protocol_open(&protocol, &linked.config);
     JuiBytes text = session();
     uint32_t fed = protocol_feed(&protocol, text.bytes, text.length);
@@ -137,6 +137,19 @@ static void another_build_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, replay_check((JuiBytes){recorded, 8}, session()).status, replay_unreadable);
 }
 
+static void a_system_font_is_not_replayable(ctest_t *test) {
+    JuiBytes plain = record_session(0);
+    JuiReplayHeader header;
+    memcpy(&header, recorded, sizeof header);
+    CHECK_EQ_U64(test, header.fonts[driver_font_system_slot], 0);
+    CHECK(test, plain.length > 0 && open_session());
+    driver_font_noted(jui_font_roboto_fallback, roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
+    frame();
+    JuiBytes log = {recorded, jui_replay_export(driver_replay(), recorded, sizeof recorded)};
+    CHECK(test, replay_start(&app_list, material));
+    CHECK_EQ_U64(test, replay_check(log, session()).status, replay_system_font);
+}
+
 static void a_full_ring_replays_from_the_newest_snapshot(ctest_t *test) {
     JuiBytes log = record_session(idle_frames);
     JuiReplayHeader header;
@@ -151,5 +164,5 @@ static void a_full_ring_replays_from_the_newest_snapshot(ctest_t *test) {
 
 CTEST_SUITE("native_replay", {"a_recorded_session_replays_to_the_same_digests", a_recorded_session_replays_to_the_same_digests},
             {"a_changed_digest_is_a_divergence_at_its_frame", a_changed_digest_is_a_divergence_at_its_frame},
-            {"another_build_is_refused", another_build_is_refused},
+            {"another_build_is_refused", another_build_is_refused}, {"a_system_font_is_not_replayable", a_system_font_is_not_replayable},
             {"a_full_ring_replays_from_the_newest_snapshot", a_full_ring_replays_from_the_newest_snapshot})
