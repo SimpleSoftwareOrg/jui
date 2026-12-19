@@ -54,7 +54,7 @@ static JuiValue text_value(JuiBytes text) {
 static JuiExprStatus append(JuiExpr *expr, const JuiData *data, JuiValue part) {
     JuiBytes text = {0, 0};
     if (jui_expr_composite(data, part)) {
-        return jui_expr_json(expr, data, part, &text);
+        return jui_expr_stringify(expr, data, part, &text);
     }
     JuiExprStatus status = jui_expr_text(expr, part, &text);
     if (status != jui_expr_ok || part.type == jui_type_number || text.length == 0) {
