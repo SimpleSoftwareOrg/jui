@@ -263,6 +263,16 @@ A saved session (the site's Save session button, #277) is a file holding the dri
 file: `version` (the site's commit), `screen` (the demo agent's screen), `matrix` (a matrix entry such as `ant-light-comfortable`), `device`
 (`ios`, `android` or `desktop`), and any other keys the site adds. The file starts with the ring header, so `ring_check` (#276) reads it as a ring.
 
+The site's **Save session** button (header, #277) makes this file on a press only, never by itself: the driver hands the ring back
+(`uploadReplay(false, '')`, no request), and the page appends `version`, `screen` (or `scenario` for a scenario view), `matrix`, `device`,
+`viewport` (CSS px), `scale` (device pixel ratio) and `scroll` (the scroll profile), then downloads `jui-session-<commit>-<UTC time>.bin`
+(a share sheet where a browser cannot download). The footer's **Report a bug** link asks for the file. `site/test.sh WORK` builds the site
+and checks it in headless Chrome by touch on a phone viewport: the button, the file's name, header, entry count and JSON, no request while
+saving, and the round trip of the fresh file through `from_replay.mjs` with the session's digests (but frame 1, #379). CI runs it in the
+wasm32 job. `tools/scenario/tests/sessions/till_touch.bin` is one such file (two taps on the till screen), recorded with
+`SAVE=tools/scenario/tests/sessions/till_touch.bin site/test.sh WORK`; `self_test.sh` converts it and checks its touches and header. It does
+not compare its digests, which move with every paint change; the fresh recording in `site/test.sh` does.
+
 ```
 RUNNER=... node tools/scenario/js/from_replay.mjs SESSION.bin > found.jsonl     # or --messages FILE.jsonl, --agent SCREEN, --matrix ENTRY, --title TEXT
 ```

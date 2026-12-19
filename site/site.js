@@ -1,5 +1,5 @@
 import { keyCode, scrollProfile, startJui } from './js/main.js';
-import { contrast, keyPhase, modifier, motion, pointerPhase, scheme, textPhase } from './js/records.js';
+import { contrast, keyPhase, modifier, motion, pointerPhase, scheme, scroll, textPhase } from './js/records.js';
 import { createAgent, respond } from './agent/agent.js';
 
 const params = new URLSearchParams(location.search);
@@ -259,9 +259,39 @@ async function fillChoices() {
 async function showVersion() {
   const version = await fetch('version.json').then((reply) => reply.json()).catch(() => null);
   if (!version?.sha) return;
+  state.version = version.sha;
   const link = element('commit');
   link.textContent = `@ ${version.sha.slice(0, 7)}`;
   link.href = `https://github.com/SimpleSoftwareOrg/jui/commit/${version.sha}`;
+}
+
+function deviceClass() {
+  const agent = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) return 'ios';
+  return /Android/.test(agent) ? 'android' : 'desktop';
+}
+
+async function saveSession() {
+  const reply = await state.jui.uploadReplay(false, '');
+  if (!reply.ring) { logLine(`Save session: the core gave no ring (${reply.reason})`, true); return; }
+  const [kind, name] = view.split(':');
+  const dark = preferencesFor(state.mode)[0] === scheme.dark;
+  const session = {
+    version: state.version ?? 'unknown', [kind === 'scenario' ? 'scenario' : 'screen']: name,
+    matrix: `${element('theme').value}-${dark ? 'dark' : 'light'}-${element('density').value}`, device: deviceClass(),
+    viewport: [canvas.clientWidth, canvas.clientHeight], scale: self.devicePixelRatio || 1,
+    scroll: Object.keys(scroll).find((profile) => scroll[profile] === scrollProfile()),
+  };
+  const time = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const file = new File([reply.ring, JSON.stringify(session)], `jui-session-${session.version.slice(0, 7)}-${time}.bin`, { type: 'application/octet-stream' });
+  if (!('download' in HTMLAnchorElement.prototype) && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file] }).catch(() => null);
+  } else {
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
+  logLine(`Saved ${file.name} (${file.size} bytes): attach it to a bug report`);
 }
 
 async function firstMessages() {
@@ -289,6 +319,7 @@ async function start() {
   });
   state.feed.attach(state.jui);
   window.jui = state.jui;
+  element('save').onclick = saveSession;
   applyMode();
   if (controls) controls.first();
 }

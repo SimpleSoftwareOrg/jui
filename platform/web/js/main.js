@@ -553,11 +553,11 @@ export async function startJui(canvas, options = {}) {
     return (await import('./debug.js')).run(mainState, message);
   };
   const inject = (write) => session.input.inject(write);
-  const uploadReplay = async (keepalive = false) => {
+  const uploadReplay = async (keepalive = false, url = replayUrl(config)) => {
     if (inWorker) {
-      return new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ type: 'replay', id, url: replayUrl(config), keepalive }); });
+      return new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ type: 'replay', id, url, keepalive }); });
     }
-    return (await import('./render_host.js')).uploadReplay(mainState, replayUrl(config), keepalive);
+    return (await import('./render_host.js')).uploadReplay(mainState, url, keepalive);
   };
   const leave = () => { uploadReplay(true); };
   addEventListener('pagehide', leave);
