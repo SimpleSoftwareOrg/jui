@@ -6,7 +6,7 @@ c_library(
     headers = ["client.h"],
     deps = [
         "//core/host:text",
-        "//platform/native/apps:gallery",
+        "//platform/native/apps:desktop",
     ],
     exported_deps = [
         "//platform/linux/transport:transport",

@@ -1,9 +1,6 @@
-#include <stddef.h>
+#include "platform/native/apps/apps.h"
 
-#include "core/components/basic/basic.h"
-#include "platform/native/packages/packages.h"
-
-static const char *const basic_names[jui_basic_kind_count] = {
+const char *const apps_basic_names[jui_basic_kind_count] = {
     [jui_basic_text] = "Text",
     [jui_basic_row] = "Row",
     [jui_basic_column] = "Column",
@@ -24,8 +21,6 @@ static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_audio] = "AudioPlayer",
 };
 
-static const PackagesEntry gallery_entries[] = {
-    {jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count, NULL},
-};
+const char *const apps_nav_names[apps_nav_types] = {"NavHost", "NavItem", "NavBar", "NavigationRail", "Drawer", "Breadcrumb", "Steps"};
 
-const PackagesList packages_of_app = {gallery_entries, sizeof gallery_entries / sizeof gallery_entries[0]};
+const char apps_nav_id[] = "io.github.simplesoftwareorg.jui.nav.v1";

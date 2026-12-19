@@ -55,8 +55,9 @@ vulkan_include="${VULKAN_INCLUDE:-$(JUI_RENDER_CACHE="$cache" "$here/vulkan/buil
 libraries=(records protocol protocol/json core/a11y core/arena core/components/basic core/data core/draw core/engine core/eval core/expr core/frame
   core/host core/replay core/snapshot core/tables icons render render/paint render/shade render/raster render/images theme text/atlas
   text/breaks text/edit text/font text/glyph text/layout text/msdf platform/native/driver platform/native/packages platform/native/replay
-  platform/linux/transport platform/linux/input platform/linux/access platform/linux/client platform/linux/fallback)
-sources=("$root/platform/native/apps/gallery.c" "$root/protocol/catalogs/"*.c "$here/wayland/src/"*.c "$here/vulkan/src/device.c"
+  platform/linux/transport platform/linux/input platform/linux/access platform/linux/client platform/linux/fallback
+  packages/nav packages/overlay packages/table packages/form packages/display packages/pos packages/chart packages/edit)
+sources=("$root/platform/native/apps/src/desktop.c" "$root/platform/native/apps/src/names.c" "$root/protocol/catalogs/"*.c "$here/wayland/src/"*.c "$here/vulkan/src/device.c"
   "$here/vulkan/src/resources.c" "$here/vulkan/src/pipeline.c" "$here/vulkan/src/frame.c" "$here/vulkan/src/tiles.c"
   "$here/vulkan/src/variant_plain.c")
 for library in "${libraries[@]}"; do sources+=("$root/$library/src/"*.c); done

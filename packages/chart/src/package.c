@@ -10,7 +10,7 @@ static const SdkComponent chart_components[chart_kind_count] = {
     [chart_kpi] = {0, chart_kpi_measure, chart_kpi_paint, 0},
 };
 
-static const SdkPackage chart_descriptor = {
+const SdkPackage chart_descriptor = {
     .abi_hash = sdk_abi_hash, .catalog_hash = chart_catalog_hash, .component_count = chart_kind_count, .components = chart_components};
 
 static const uint8_t label_slots[chart_kind_count] = {

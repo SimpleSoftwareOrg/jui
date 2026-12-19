@@ -3,6 +3,7 @@
 
 #include "core/sdk/sdk.h"
 
+extern const SdkPackage overlay_descriptor;
 const SdkPackage *overlay_package(void);
 
 #endif

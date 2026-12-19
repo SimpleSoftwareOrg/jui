@@ -23,6 +23,7 @@ typedef struct {
     uint32_t digits;
 } FormMoneyStyle;
 
+extern const SdkPackage form_descriptor;
 const SdkPackage *form_package(void);
 uint32_t form_currency_digits(const uint8_t *code);
 uint32_t form_money_format(int64_t minor, FormMoneyStyle style, uint8_t *out, uint32_t capacity);

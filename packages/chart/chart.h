@@ -3,6 +3,7 @@
 
 #include "core/sdk/sdk.h"
 
+extern const SdkPackage chart_descriptor;
 const SdkPackage *chart_package(void);
 
 #endif

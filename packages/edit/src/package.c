@@ -34,14 +34,14 @@ static const SdkComponent edit_components[edit_kind_count] = {
     [edit_history_button] = {edit_button_constrain, edit_button_measure, edit_button_paint, edit_button_event},
 };
 
-static const SdkPackage edit_descriptor = {.abi_hash = sdk_abi_hash,
-                                           .catalog_hash = edit_catalog_hash,
-                                           .component_count = edit_kind_count,
-                                           .components = edit_components,
-                                           .function_count = call_total,
-                                           .functions = edit_calls,
-                                           .text_count = text_total,
-                                           .texts = edit_texts};
+const SdkPackage edit_descriptor = {.abi_hash = sdk_abi_hash,
+                                    .catalog_hash = edit_catalog_hash,
+                                    .component_count = edit_kind_count,
+                                    .components = edit_components,
+                                    .function_count = call_total,
+                                    .functions = edit_calls,
+                                    .text_count = text_total,
+                                    .texts = edit_texts};
 
 const SdkPackage *edit_package(void) {
     return &edit_descriptor;

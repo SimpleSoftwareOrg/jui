@@ -3,6 +3,7 @@
 
 #include "core/sdk/sdk.h"
 
+extern const SdkPackage nav_descriptor;
 const SdkPackage *nav_package(void);
 
 #endif

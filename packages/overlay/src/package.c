@@ -11,7 +11,7 @@ static const SdkComponent overlay_components[overlay_kind_count] = {
     [overlay_context_menu] = {overlay_context_constrain, overlay_anchor_measure, overlay_context_paint, overlay_context_event},
 };
 
-static const SdkPackage overlay_descriptor = {
+const SdkPackage overlay_descriptor = {
     .abi_hash = sdk_abi_hash, .catalog_hash = overlay_catalog_hash, .component_count = overlay_kind_count, .components = overlay_components};
 
 const SdkPackage *overlay_package(void) {
