@@ -148,6 +148,9 @@ static uint32_t value_finished(Protocol *protocol) {
     if (parent->context == context_component) {
         return property_finish(protocol);
     }
+    if (parent->context == context_accessibility) {
+        return accessibility_finish(protocol);
+    }
     if (parent->context == context_payload && protocol->message.kind == message_agent_function_response) {
         return response_program(protocol, parent->current);
     }

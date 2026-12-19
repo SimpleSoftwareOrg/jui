@@ -64,6 +64,7 @@ ANY_INDEX = None
 PATTERN_BYTES = 128
 WEIGHT_SLOT = 7
 SLOT_NONE = 255
+FIRST_RESERVED_SLOT = 248
 VALUE_CAP = 255
 
 
@@ -229,8 +230,9 @@ def child_locations(schema, document, rows):
 
 
 def schema_slots(rows):
-    if len(rows) > SLOT_NONE:
-        raise ValueError(f"more than {SLOT_NONE} properties in one list, past the slots a property can hold")
+    if len(rows) > FIRST_RESERVED_SLOT:
+        raise ValueError(f"more than {FIRST_RESERVED_SLOT} properties in one list: keys from {FIRST_RESERVED_SLOT} on are reserved "
+                         "(records_accessibility_*, docs/records.md)")
     return list(range(len(rows)))
 
 

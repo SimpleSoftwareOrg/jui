@@ -27,7 +27,8 @@ gives JUI nothing to answer (`not applicable: ...` in its reason).
 | message_processor_scaling | time per message as a surface grows | protocol | not implemented: the root of each payload names 800 or 4000 children, one property value past the declared `valueOps` cap of 256 ops ([limits.md](../docs/limits.md)); the runner times such cases (`tests/runner/scaling.c`) |
 | rpc_functions | `callRendererFunction` answers | protocol, core | 23 pass; 15 need evaluation of arguments, bindings or actions (core) or a transport (timeouts, listener) |
 | agent_function_routing | routing calls to the agent from bindings, checks and actions | core, then protocol records | not implemented |
-| actions, node_resolution, accessibility, adapter_conformance | node trees, action dispatch, a11y attributes, a UI framework adapter's rendered views | core, render | not implemented |
+| accessibility | `@accessibility` in the records ([records.md](../docs/records.md#accessibility-attributes)), folded back into each component's `@accessibility` by the model; the runner compares each attribute of `assertions.accessibilityTree` with it, a binding read from the surface's data model | protocol | 5 pass; 2 not implemented: a label inferred from visible text and the role and state mapping are core/a11y's. The `axeCore` rules need a rendered DOM (render and web lanes): not judged |
+| actions, node_resolution, adapter_conformance | node trees, action dispatch, a UI framework adapter's rendered views | core, render | not implemented |
 | url_security_policy | a URL policy for media, navigation and embeds | none yet | other: a proposal (`specification/proposals/url_security_policy.md`), not part of v1.0; no upstream core harness runs it (#4045) |
 | data_context | v0.9 | none | other |
 

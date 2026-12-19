@@ -128,8 +128,49 @@ static uint32_t match_properties(uint32_t component, const ConformanceComponent 
     return outcome;
 }
 
+static uint32_t resolved(uint32_t surface, uint32_t value) {
+    VTree *tree = &runner.model.tree;
+    uint32_t path = vtree_member(tree, value, vtree_cstring("@path"));
+    uint32_t node = 0;
+    if (path == 0 || model_data(&runner.model, surface, vtree_text(tree, path), &node) != model_found) {
+        return path == 0 ? value : 0;
+    }
+    return node;
+}
+
+static uint32_t match_attributes(uint32_t surface, uint32_t component, const ConformanceComponent *expected) {
+    VTree *tree = &runner.model.tree;
+    VText envelope = vtree_cstring("@accessibility");
+    uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected->properties, strlen(expected->properties) & UINT32_MAX);
+    uint32_t actual = vtree_member(tree, component, envelope);
+    uint32_t outcome = wanted == 0 ? runner_fail("cannot read the expected attributes of ", expected->ident) : outcome_pass;
+    for (uint32_t member = tree->first[vtree_member(tree, wanted, envelope)]; outcome == outcome_pass && member != 0; member = tree->next[member]) {
+        VText key = vtree_key(tree, member);
+        if (!vtree_equal(tree, resolved(surface, vtree_member(tree, actual, key)), member)) {
+            outcome = runner_fail("accessibility attribute mismatch on component ", expected->ident);
+            runner_say(": ");
+            runner_say_text(key);
+        }
+    }
+    vtree_release(tree, wanted);
+    return outcome;
+}
+
+static uint32_t match_accessibility(uint32_t surface, const ConformanceSurface *expected) {
+    uint32_t outcome = outcome_pass;
+    for (int32_t i = 0; outcome == outcome_pass && i < expected->component_count; i++) {
+        const ConformanceComponent *wanted = &expected->components[i];
+        uint32_t component = model_component(&runner.model, surface, vtree_cstring(wanted->ident));
+        outcome = component == 0 ? runner_fail("missing component ", wanted->ident) : match_attributes(surface, component, wanted);
+    }
+    return outcome;
+}
+
 static uint32_t match_components(uint32_t surface, const ConformanceSurface *expected) {
     uint32_t outcome = outcome_pass;
+    if (expected->accessibility) {
+        return match_accessibility(surface, expected);
+    }
     for (int32_t i = 0; outcome == outcome_pass && i < expected->component_count; i++) {
         const ConformanceComponent *wanted = &expected->components[i];
         uint32_t component = model_component(&runner.model, surface, vtree_cstring(wanted->ident));

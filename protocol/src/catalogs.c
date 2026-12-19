@@ -122,7 +122,7 @@ uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t
 
 uint32_t catalog_slot(const ProtocolCatalog *catalog, uint32_t first, uint32_t index) {
     uint32_t slot = catalog->properties[first + index].slot;
-    return slot == catalog_slot_none ? RECORDS_NONE : slot;
+    return slot < records_accessibility_label ? slot : RECORDS_NONE;
 }
 
 bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {

@@ -50,7 +50,7 @@ SUITES = [
 
 SUPPORTED_ACTIONS = {"validate", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
                      "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive",
-                     "evaluate_function"}
+                     "evaluate_function", "accessibility_check"}
 EVALUATION_SUITES = {"expressions", "functions", "index_function"}
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata"}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
@@ -98,6 +98,7 @@ LITERAL_CAP = 4000
 VALUE_OPS_CAP = 256
 PROBE_CATALOG = "probe"
 UNIONS = ("anyComponent", "anyFunction")
+ACCESSIBILITY_ATTRIBUTES = {"label", "description", "live", "hidden"}
 
 
 def to_json(value):
@@ -772,6 +773,58 @@ def build_evaluate_case(case, record, catalogs):
     return record
 
 
+def declared_attributes(messages):
+    declared = {}
+    for message in messages:
+        body = message.get("createSurface") or message.get("updateComponents") if isinstance(message, dict) else None
+        for component in (body or {}).get("components") or []:
+            attributes = component.get("@accessibility", component.get("accessibility")) if isinstance(component, dict) else None
+            if isinstance(attributes, dict):
+                declared.setdefault(component.get("id"), set()).update(attributes)
+    return declared
+
+
+def created_surface(messages, known):
+    for message in messages:
+        body = message.get("createSurface") if isinstance(message, dict) else None
+        if isinstance(body, dict) and isinstance(body.get("surfaceId"), str):
+            return body["surfaceId"]
+    return known
+
+
+def accessibility_expectations(tree, declared):
+    components = []
+    for ident, expected in tree.items():
+        extra = sorted(set(expected) - ACCESSIBILITY_ATTRIBUTES)
+        if extra:
+            return None, f"the accessibility tree's {extra[0]} comes from the core's role and state mapping (core/a11y)"
+        inferred = sorted(set(expected) - declared.get(ident, set()))
+        if inferred:
+            return None, f"the {inferred[0]} of {ident} is inferred from its visible text by the core (core/a11y)"
+        components.append({"id": ident, "@accessibility": expected})
+    return components, None
+
+
+def build_accessibility_case(case, record, catalogs):
+    declared = declared_attributes(all_messages(case))
+    pairs = [(step.get("messages") or [], step.get("assertions") or {}) for step in case.get("steps") or []]
+    pairs = pairs or [(case.get("messages") or [], case.get("assertions") or {})]
+    steps, surface = [], None
+    for raw, assertions in pairs:
+        messages = unbatched(raw)
+        surface = created_surface(messages, surface)
+        components, reason = accessibility_expectations(assertions.get("accessibilityTree") or {}, declared)
+        if reason:
+            record.update(status="notimpl", reason=reason)
+            return record
+        expected = {"id": surface, "exists": True, "send_data_model": None, "components": components, "data_model": None,
+                    "metadata": None, "accessibility": True}
+        steps.append({"messages": [to_json(message) for message in messages], "error": None, "surfaces": [expected], "allowed": -1,
+                      "catalogs": None})
+    record.update(action="accessibility", catalogs=catalogs.for_case(case), steps=steps, strict=False)
+    return record
+
+
 def decided_by_validation(case):
     steps = case.get("steps") or [case]
     expected_errors = case.get("expectError") or (steps[-1].get("expectError") if isinstance(steps[-1], dict) else None)
@@ -796,6 +849,8 @@ def build_case(suite, case, catalogs):
         return record
     if action == "evaluate_function":
         return build_evaluate_case(case, record, catalogs)
+    if action == "accessibility_check":
+        return build_accessibility_case(case, record, catalogs)
     if case.get("name") in VALIDATION_REASONS:
         record.update(status="notimpl", reason=VALIDATION_REASONS[case["name"]])
         return record
@@ -910,7 +965,8 @@ class Emitter:
             send = -1 if surface["send_data_model"] is None else int(bool(surface["send_data_model"]))
             data = self.text(to_json(surface["data_model"])) if surface["data_model"] is not None else "NULL"
             metadata = self.text(to_json(surface["metadata"])) if surface["metadata"] is not None else "NULL"
-            entries.append(f"{{{c_string(surface['id'])}, {exists}, {send}, {components}, {count}, {data}, {metadata}}}")
+            attributes = "true" if surface.get("accessibility") else "false"
+            entries.append(f"{{{c_string(surface['id'])}, {exists}, {send}, {components}, {count}, {data}, {metadata}, {attributes}}}")
         name = self.name("surfaces")
         self.lines.append(f"static const ConformanceSurface {name}[] = {{{', '.join(entries)}}};")
         return name

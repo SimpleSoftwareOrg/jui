@@ -222,6 +222,7 @@ typedef struct {
     uint32_t slot;
     uint32_t catalog_slot;
     uint32_t key_role;
+    bool accessibility;
 } ProtocolComponent;
 
 typedef struct {
@@ -262,6 +263,8 @@ typedef struct {
     bool scan_id;
     bool has_error;
     bool ignored;
+    bool late_catalog;
+    bool late_place;
     ProtocolName call_id;
     ProtocolName surface_id;
     ProtocolName key;

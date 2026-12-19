@@ -88,6 +88,13 @@ static uint32_t container_slot(Protocol *protocol, const JsonEvent *event, uint3
     return 0;
 }
 
+static uint32_t components_value(Protocol *protocol, const JsonEvent *event) {
+    ProtocolMessage *message = &protocol->message;
+    bool unknown = message->kind == message_create_surface && message->catalog_slot == RECORDS_NONE;
+    message->late_catalog = message->late_catalog || unknown;
+    return container_slot(protocol, event, context_component_list, "components must be an array");
+}
+
 static uint32_t send_value(Protocol *protocol, const JsonEvent *event) {
     if (event->kind != json_event_true && event->kind != json_event_false) {
         return protocol_fail(protocol, records_code_validation_failed, "sendDataModel must be a boolean");
@@ -138,7 +145,7 @@ uint32_t payload_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent
     case slot_send_data_model:
         return send_value(protocol, event);
     case slot_components:
-        return container_slot(protocol, event, context_component_list, "components must be an array");
+        return components_value(protocol, event);
     case slot_metadata:
         return object_program(protocol, event, "metadata must be an object");
     case slot_data_model:

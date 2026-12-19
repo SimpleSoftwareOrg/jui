@@ -132,7 +132,7 @@ always carry the names.
 | `surface_create` (4) | P | `surface`, `catalog`, `flags` (`records_surface_send_data_model`), spans `surface_id`, `catalog_id` | a new surface with its default catalog |
 | `surface_delete` (5) | P | `surface` | drop the surface, its components and its data model |
 | `component` (6) | P | `surface`, `component`, `catalog`, `type`, `property_count`, `flags`, spans `component_id`, `type_name` | (re)defines a component: clears its old properties and children. `property_count` `property` records and its `children` records follow before the `commit` |
-| `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below). `key` is the property's slot in its catalog's tables: for a catalog with a package layout (the JUI packages, `tools/packages/catalog.sh`) the layout's slot, `weight` 7; otherwise its position in the schema's property list; `RECORDS_NONE` when the catalog does not declare it |
+| `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below). `key` is the property's slot in its catalog's tables: for a catalog with a package layout (the JUI packages, `tools/packages/catalog.sh`) the layout's slot, `weight` 7; otherwise its position in the schema's property list; `RECORDS_NONE` when the catalog does not declare it; a key from 248 on is not a slot but a reserved key: 248–251 are the [accessibility attributes](#accessibility-attributes) |
 | `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | one Child-typed location ([below](#child-locations)); `key` as for `property`, the slot of the location's top-level property, so `RECORDS_NONE` in a catalog with a package layout (which gives Child-typed properties no slot): `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
 | `data_write` (9) | P | `surface`, `value`, `flags`, `number`, spans `path`, `text` | sets the value at a JSON Pointer `path` (empty path: the root) |
 | `data_delete` (10) | P | `surface`, `flags`, span `path` | removes the value at `path` |
@@ -194,6 +194,50 @@ child the container does not allow) has the location's path: `/components/0/tabs
 The catalog tables list each component type's Child-typed locations as data, written by `tools/catalog/gen.py` from the schema:
 property-relative pointer patterns with `*` for an array index (`tabs/*/child`), each with its kind and its top-level property's
 slot. The protocol matches every string inside a property's value against them; no code knows a component type.
+
+### Accessibility attributes
+
+A component's `@accessibility` (A2UI's `AccessibilityAttributes`; also the legacy bare `accessibility` of a type whose schema
+does not declare a property of that name) is sent as up to four more `property` records of the component, one per attribute it
+holds, among its other records where `@accessibility` stands in the JSON. Their `key` is a reserved key, never a catalog slot:
+
+| attribute | `key` | `key_name` | `value` |
+|---|---|---|---|
+| `label` | `records_accessibility_label` (248) | `@accessibility/label` | `string`, or `program` for a binding or a call |
+| `description` | `records_accessibility_description` (249) | `@accessibility/description` | `string`, or `program` for a binding or a call |
+| `live` | `records_accessibility_live` (250) | `@accessibility/live` | `number`: `records_live_off` (0), `records_live_polite` (1) or `records_live_assertive` (2) |
+| `hidden` | `records_accessibility_hidden` (251) | `@accessibility/hidden` | `boolean`, or `program` for a binding or a call |
+
+- **No collision.** A catalog slot is below 248: `tools/catalog/gen.py` refuses a property or argument list of more than 248
+  entries, the protocol sends a table slot from 248 on as `RECORDS_NONE`, and a package layout has at most 7 slots. Keys 252–254
+  stay reserved for later envelope attributes; 255 is `catalog_slot_none`. A reader tells an attribute by its `key` alone.
+- **Values.** A program is compiled like any dynamic property: its root op is `path` (a binding, relative inside a template
+  item), `call` (checked against the catalogs as anywhere else, `formatString` templates compiled) or `index`. `label` and
+  `description` evaluate to a string, `hidden` to a boolean (a call that returns a validation result counts as its `valid`).
+  `live` is never dynamic.
+- **Absent attributes** have no record: no `label` (the core infers the name from the component's visible text), no
+  `description`, `live` off, `hidden` false. An `@accessibility` of `{}` sends nothing.
+- **Updates.** `property_count` counts the attribute records, and a `component` record clears them with the component's other
+  properties, so a component that `updateComponents` sends again carries exactly the attributes of its new definition: different
+  ones replace the old, none clears them.
+- **Refusals** (`VALIDATION_FAILED`; the whole message is refused): `@accessibility` not an object (path
+  `/components/N/@accessibility`), a key other than the four (`additionalProperties: false`; `.../@accessibility/KEY`), the same
+  attribute twice, both `@accessibility` and the legacy bare key (`.../accessibility`, "Duplicate component property"), a
+  `label` or `description` that is not a string, a binding or a call, a `hidden` that is not a boolean, a binding or a call, and
+  a `live` other than the three strings (`.../@accessibility/live`). A call inside is refused as any call is (unknown function
+  in strict mode, arguments that do not fit, `.../@accessibility/label/args/ARG`). Strict and relaxed mode check the same:
+  the schema is closed.
+
+**What the core does.** In its property step, a `key` from 248 to 251 is an attribute of the component row, not a catalog
+slot: keep it per component (a plain value, or the program to evaluate in the node's data context, like any dynamic property,
+re-evaluated when its data changes), and clear it when the next `component` record for the slot arrives. `core/a11y` then maps
+it onto the node: `label` replaces the inferred name (the specification's "explicit attributes MUST override inferred
+defaults"), `description` is the node's description, `live` its live-region politeness, and `hidden` true leaves the node and
+its whole subtree out of the accessibility tree. A record with key 252–254 is ignored.
+
+Why property records and not a new kind: the attributes are component properties with the same value forms (literal or
+program), so the core reads them through the path it already has for properties and their bindings, `component` already
+clears them on an update, and the format adds two enum groups and no struct.
 
 `time` in input records is the platform's monotonic clock in µs. These units are format 0's choice: the render and platform
 lanes may need others, and changing them adds a kind rather than reinterpreting a field.
@@ -345,7 +389,8 @@ slot (`CatalogProperty.slot`, the `key` of its records) is kept apart from its i
 For a catalog with a package layout (`tools/packages/catalog.sh json`, [packages.md](packages.md#catalogs)) the slot is the layout's:
 the place among the properties without `component`, `weight` and the Child-typed ones, `weight` 7, the Child-typed ones none
 (`catalog_slot_none`, sent as `RECORDS_NONE`). Otherwise (Basic, which the core resolves by name, and the conformance suites' catalogs)
-it is the position in the type's list. A function's slot is its position in the catalog's list, an argument's its position. `tools/catalog/gen.py` writes
+it is the position in the type's list. A function's slot is its position in the catalog's list, an argument's its position.
+Slots are below 248, the first [reserved key](#accessibility-attributes). `tools/catalog/gen.py` writes
 the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
 the committed file is stale. `gen.py` loads a v1.0 catalog only if it keeps the
 catalog load rules of A2UI v1.0 (UAX #31 names for components, properties, functions, arguments and extension keys; metadata
@@ -368,7 +413,11 @@ links the ones it can render. `//protocol/catalogs:known` (`protocol/catalogs/kn
 (NULL for an id without a table). The web protocol wasm registers every known catalog at `proto_start` ([transport.md](transport.md#web));
 Android registers each catalog the app links (`packages_protocol`), with its table when `protocol_catalog_find` has one and as an
 open catalog (no table: components and functions unchecked) when not. A surface or `@catalogId` naming a catalog that is not
-registered is refused with `CATALOG_NOT_FOUND`. Without an a2ui checkout, `tools/catalog/tests/gen_test.sh` checks every
+registered is refused with `CATALOG_NOT_FOUND`. A call without its own `catalogId` resolves against the surface's default catalog
+in either key order of `createSurface`: when `components` comes before `catalogId`, or there is no `catalogId`, the protocol
+compiles the components first and resolves and checks their unresolved calls when the message ends (`protocol/src/late.c`),
+with the same codes ("Surface has no default catalogId" when there is none) at the path of the property that holds the call
+(`/components/N/KEY`, plus `/args/ARG` for an argument of a call at the property's root). Without an a2ui checkout, `tools/catalog/tests/gen_test.sh` checks every
 `catalogs/*/catalog.json` against its table and `known.c` (the CI `gate` job); with one it checks `basic.c` too (the `conformance` job).
 The catalog lane may regenerate these generated tables (the `<name>.c` files and the `known.c` listing) in the same pull request
 that edits a schema, with `python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json protocol/catalogs/<name>.c <name>

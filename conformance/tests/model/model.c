@@ -117,18 +117,24 @@ static uint32_t rewrap_event(Model *model, uint32_t event) {
     return action;
 }
 
+static uint32_t property_value(Model *model, const RecordsProperty *record) {
+    if (record->value != records_value_program) {
+        return plain_value(model, record->value, record->number, model_span(&record->header, record->text));
+    }
+    uint32_t value = model_program(model, &record->header, record->text);
+    return (record->flags & records_property_event) != 0 ? rewrap_event(model, value) : value;
+}
+
 static void property_record(Model *model, const RecordsProperty *record) {
     uint32_t object = model->component[record->component];
-    uint32_t value = 0;
-    if (record->value == records_value_program) {
-        value = model_program(model, &record->header, record->text);
-        value = (record->flags & records_property_event) != 0 ? rewrap_event(model, value) : value;
-    } else {
-        value = plain_value(model, record->value, record->number, model_span(&record->header, record->text));
-    }
+    uint32_t value = property_value(model, record);
     if (object == 0 || value == 0) {
         model->refused++;
         vtree_release(&model->tree, value);
+        return;
+    }
+    if (model_attribute(record->key)) {
+        model_accessibility(model, object, record->key, value);
         return;
     }
     vtree_set_key(&model->tree, value, model_span(&record->header, record->key_name));

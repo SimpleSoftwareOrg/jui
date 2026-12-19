@@ -91,6 +91,8 @@ static uint32_t value_inner(Protocol *protocol, ProtocolFrame *frame, const Json
         return data_value(protocol, frame, event);
     case context_window:
         return window_value(protocol, frame, event);
+    case context_accessibility:
+        return accessibility_value(protocol, frame, event);
     default:
         return skip_value(protocol, event->kind);
     }
@@ -121,6 +123,8 @@ static uint32_t key_inner(Protocol *protocol, ProtocolFrame *frame, const Protoc
         return data_key(protocol, frame, key);
     case context_window:
         return window_key(protocol, frame, key);
+    case context_accessibility:
+        return accessibility_key(protocol, frame, key);
     default:
         frame->current = slot_skip;
         return 0;

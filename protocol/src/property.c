@@ -9,7 +9,7 @@ static uint32_t outbox_full(Protocol *protocol) {
     return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
 }
 
-static RecordsProperty *property_start(Protocol *protocol, uint32_t value) {
+RecordsProperty *property_start(Protocol *protocol, uint32_t value) {
     ProtocolComponent *component = &protocol->message.component;
     RecordsProperty *record = outbox_start(&protocol->outbox, records_kind_property);
     if (record == NULL) {
@@ -17,14 +17,14 @@ static RecordsProperty *property_start(Protocol *protocol, uint32_t value) {
     }
     record->surface = RECORDS_NONE;
     record->component = RECORDS_NONE;
-    record->key = RECORDS_NONE;
+    record->key = component->key_role == role_accessibility ? frame_top(protocol)->current : RECORDS_NONE;
     record->value = value;
     record->flags = component->key_role == role_action ? records_property_action : 0;
     record->key_name = outbox_tail(&protocol->outbox, protocol->message.key.text, protocol->message.key.length);
     return record;
 }
 
-static uint32_t property_done(Protocol *protocol) {
+uint32_t property_done(Protocol *protocol) {
     if (!outbox_finish(&protocol->outbox)) {
         return outbox_full(protocol);
     }
