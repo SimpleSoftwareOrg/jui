@@ -6,7 +6,6 @@ enum {
     image_pending = 1,
     image_ready = 2,
     image_failed = 3,
-    image_opaque = 255,
     half_shift = 16,
     half_mask = 65535,
     fnv_prime = 16777619u,
@@ -79,16 +78,7 @@ static uint32_t entry_for(JuiImages *images, const JuiEngine *engine, uint32_t d
     return admit(images, key, size, draw);
 }
 
-static void clip_of(JuiDrawing *drawing, const JuiFrame *frame, const JuiDraw *draw, int32_t scale) {
-    if (draw->clip == 0 || draw->clip > frame->clip_count || draw->clip > jui_clip_cap) {
-        render_list_clip(&drawing->list, NULL);
-        return;
-    }
-    struct render_area area = paint_area(&frame->clips[draw->clip - 1], scale);
-    render_list_clip(&drawing->list, &area);
-}
-
-static void paint_one(JuiDrawing *drawing, const JuiEngine *engine, uint32_t draw, int32_t scale) {
+static void resolve_one(JuiDrawing *drawing, const JuiEngine *engine, uint32_t draw, int32_t scale) {
     JuiImages *images = &drawing->images;
     const JuiDraw *image = &engine->frame.draws[draw];
     JuiRect rect = {image->point, image->size};
@@ -96,24 +86,23 @@ static void paint_one(JuiDrawing *drawing, const JuiEngine *engine, uint32_t dra
     struct images_size size = {area.width / render_subpixels, area.height / render_subpixels};
     struct images_size room = {images->pool.band.width - images_gutter - images_gutter, images->pool.band.height - images_gutter - images_gutter};
     uint32_t entry = entry_for(images, engine, draw, images_fit(size, room));
-    clip_of(drawing, &engine->frame, image, scale);
-    if (entry < images_capacity && images->state[entry] == image_ready) {
-        struct render_image_style style = {images->pool.entries[entry].texels, {0, 0, 0, 0}, image_opaque};
-        drawing->missing += render_list_image(&drawing->list, &area, &style) ? 0 : 1;
-        return;
+    bool ready = entry < images_capacity && images->state[entry] == image_ready;
+    struct render_area texels = ready ? images->pool.entries[entry].texels : (struct render_area){0, 0, 0, 0};
+    if (drawing->picture_count < jui_draw_picture_cap) {
+        drawing->pictures[drawing->picture_count] = (struct paint_image){draw, texels, ready};
+        drawing->picture_count++;
     }
-    struct render_box_style style = paint_box_style(sdk_box_placeholder, scale);
-    drawing->missing += render_list_box(&drawing->list, &area, &style) ? 0 : 1;
 }
 
-void draw_images_paint(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale) {
+struct paint_images draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale) {
     images_next_frame(&drawing->images.pool);
+    drawing->picture_count = 0;
     for (uint32_t i = 0; i < engine->frame.draw_count && i < jui_draw_cap; i++) {
         if (engine->frame.draws[i].kind == jui_draw_image) {
-            paint_one(drawing, engine, i, scale);
+            resolve_one(drawing, engine, i, scale);
         }
     }
-    render_list_clip(&drawing->list, NULL);
+    return (struct paint_images){drawing->pictures, drawing->picture_count};
 }
 
 static uint32_t packed(int32_t first, int32_t second) {

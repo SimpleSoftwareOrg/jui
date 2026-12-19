@@ -67,7 +67,8 @@ enum	sdk_token	color_divider	27
 enum	sdk_token	color_focus	28
 enum	sdk_token	color_selection	29
 enum	sdk_token	color_error	30
-enum	sdk_token	count	31
+enum	sdk_token	color_mask	31
+enum	sdk_token	count	32
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2

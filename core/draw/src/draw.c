@@ -54,9 +54,9 @@ bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_
     int32_t scale = paint_scale(engine);
     drawing->missing = 0;
     background(drawing, &surface, scale);
-    struct paint_target target = {{&drawing->list, drawing->atlas}, jui_fonts_current(), scale};
+    struct paint_images pictures = draw_images_resolve(drawing, engine, scale);
+    struct paint_target target = {{&drawing->list, drawing->atlas}, jui_fonts_current(), scale, pictures};
     drawing->missing += paint_frame(&target, &engine->frame);
-    draw_images_paint(drawing, engine, scale);
     scrollbars(&target, engine);
     return drawing->list.refused == 0;
 }

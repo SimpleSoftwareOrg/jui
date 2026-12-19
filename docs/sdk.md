@@ -205,7 +205,7 @@ it is drawn in that style.
 |---|---|
 | `sdk_style_*` text styles | body, caption, strong, inverse, placeholder, link, error |
 | `sdk_box_*` boxes | surface, card, divider, button, button_primary, button_borderless, field, check_off, check_on, focus_ring, caret, selection, placeholder |
-| `sdk_token_*` | sizes: gap, padding, control_height, control_padding, radius, border_width, font sizes and line heights of body and caption, divider_thickness, check_size, icon_size, card_padding, focus_width, caret_width; colours: text, text_secondary, text_inverse, text_placeholder, primary (+ hover, active), border, background, container, fill_hover, divider, focus, selection, error |
+| `sdk_token_*` | sizes: gap, padding, control_height, control_padding, radius, border_width, font sizes and line heights of body and caption, divider_thickness, check_size, icon_size, card_padding, focus_width, caret_width; colours: text, text_secondary, text_inverse, text_placeholder, primary (+ hover, active), border, background, container, fill_hover, divider, focus, selection, error, mask (the modal scrim) |
 | `sdk_role_*` | none, text, button, group, image, checkbox, textbox, list, listitem, separator |
 | `sdk_stack_*` | the `layout` word of the stack helpers: axis (bit 0), justify (`sdk_justify_*`, bits 1–3), align (`sdk_align_*`, bits 4–6), gap token (bits 7 and up) |
 

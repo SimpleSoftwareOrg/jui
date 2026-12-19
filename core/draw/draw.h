@@ -7,11 +7,13 @@
 #include "core/frame/frame.h"
 #include "core/host/fonts.h"
 #include "render/images/images.h"
+#include "render/paint/paint.h"
 
 enum {
     jui_draw_glyph_rounds = 64,
     jui_draw_glyphs_per_round = 16,
-    jui_draw_image_band_share = 4
+    jui_draw_image_band_share = 4,
+    jui_draw_picture_cap = 32
 };
 
 typedef struct {
@@ -34,6 +36,8 @@ typedef struct {
     struct text_atlas *atlas;
     uint32_t missing;
     JuiImages images;
+    struct paint_image pictures[jui_draw_picture_cap];
+    uint32_t picture_count;
 } JuiDrawing;
 
 void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas);
@@ -42,7 +46,7 @@ bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_
 bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiImageRequest *request);
 bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t origin, uint32_t size, uint32_t loaded);
 void draw_images_open(JuiDrawing *drawing);
-void draw_images_paint(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale);
+struct paint_images draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale);
 bool jui_draw_settle(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity);
 
 #endif

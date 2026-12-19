@@ -1,6 +1,7 @@
 #ifndef JUI_RENDER_PAINT_H
 #define JUI_RENDER_PAINT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "core/frame/frame.h"
@@ -15,10 +16,22 @@ struct paint_fonts {
     const struct text_font *icons;
 };
 
+struct paint_image {
+    uint32_t draw;
+    struct render_area texels;
+    bool ready;
+};
+
+struct paint_images {
+    const struct paint_image *entries;
+    uint32_t count;
+};
+
 struct paint_target {
     struct text_canvas canvas;
     struct paint_fonts fonts;
     int32_t scale;
+    struct paint_images images;
 };
 
 struct paint_scroll {
