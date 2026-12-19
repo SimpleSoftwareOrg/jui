@@ -14,7 +14,8 @@ typedef enum {
     replay_other_build = 2,
     replay_diverged = 3,
     replay_no_snapshot = 4,
-    replay_session_refused = 5
+    replay_session_refused = 5,
+    replay_system_font = 6
 } ReplayStatus;
 
 typedef struct {

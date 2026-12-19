@@ -14,6 +14,8 @@ enum driver_limits { driver_instance_capacity = 1024, driver_atlas_side = 256, d
 
 enum driver_keyboard { driver_keyboard_keep = 0, driver_keyboard_show = 1, driver_keyboard_hide = 2 };
 
+enum driver_replay_fonts { driver_font_system_slot = jui_replay_font_cap - 1 };
+
 typedef struct {
     uint32_t applied;
     uint32_t refused;
@@ -54,7 +56,7 @@ uint32_t driver_keyboard(void);
 DriverReport driver_report(void);
 uint64_t driver_digest(void);
 JuiBytes driver_text(void);
-void driver_font_noted(const uint8_t *bytes, uint32_t size);
+void driver_font_noted(uint32_t file, const uint8_t *bytes, uint32_t size);
 const JuiReplay *driver_replay(void);
 bool driver_snapshot(const JuiReplayEntry *entry);
 

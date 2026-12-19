@@ -119,6 +119,7 @@ static void step(bool scripted) {
     if ((app.dirty || app.again) && wayland_ready(app.window)) {
         draw_frame();
     }
+    app.dirty = app_fallback_step(&app) || app.dirty;
     app.dirty = app_script_step(&app) || app.dirty;
     if (upload_wanted != 0) {
         upload_wanted = 0;

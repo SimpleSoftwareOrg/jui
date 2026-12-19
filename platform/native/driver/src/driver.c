@@ -28,7 +28,6 @@ struct driver_state {
     DriverReport report;
     const PackagesList *packages;
     JuiReplay replay;
-    uint32_t fonts_noted;
     uint32_t outbox_sent;
     uint32_t frames;
     uint32_t tiles;
@@ -46,7 +45,6 @@ bool driver_start(const PackagesList *list, DriverTheme theme) {
     jui_engine_init(&driver.engine);
     jui_a11y_reset(&driver.mirror);
     jui_replay_init(&driver.replay, records_layout_hash ^ sdk_abi_hash);
-    driver.fonts_noted = 0;
     records_writer_open(&driver.errors, driver.error_bytes, sizeof driver.error_bytes, 0);
     driver.packages = list;
     driver.report = (DriverReport){0};
@@ -167,9 +165,10 @@ void driver_frame(void) {
     driver.frames++;
 }
 
-void driver_font_noted(const uint8_t *bytes, uint32_t size) {
-    jui_replay_set_font(&driver.replay, driver.fonts_noted, render_digest(0, bytes, size));
-    driver.fonts_noted++;
+void driver_font_noted(uint32_t file, const uint8_t *bytes, uint32_t size) {
+    bool system = file == jui_font_noto_fallback || file == jui_font_roboto_fallback;
+    uint32_t slot = system ? (uint32_t)driver_font_system_slot : file % driver_font_system_slot;
+    jui_replay_set_font(&driver.replay, slot, render_digest(driver.replay.header.fonts[slot], bytes, size));
 }
 
 const JuiReplay *driver_replay(void) {

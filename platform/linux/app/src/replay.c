@@ -22,7 +22,8 @@ static bool read_whole(const char *path, uint8_t *out, uint32_t capacity, uint32
     return whole;
 }
 
-static const char *const verdicts[] = {"same", "unreadable", "another build", "diverged", "no whole snapshot", "session refused"};
+static const char *const verdicts[] = {"same", "unreadable", "another build", "diverged", "no whole snapshot", "session refused",
+                                      "not replayable: a system fallback font drew some text"};
 
 static int replay(struct app_state *app) {
     JuiBytes log = {log_bytes, 0};

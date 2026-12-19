@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "fallback",
+    srcs = [
+        "src/fontconfig.c",
+        "src/usable.c",
+    ],
+    headers = [
+        "fallback.h",
+    ],
+    exported_deps = [
+        "//text/font:font",
+    ],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "fallback_test",
+    srcs = ["tests/fallback_test.c"],
+    deps = [
+        ":fallback",
+        "//text/font:font",
+    ],
+)

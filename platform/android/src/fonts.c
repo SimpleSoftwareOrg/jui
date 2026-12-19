@@ -3,6 +3,7 @@
 
 #include "core/host/fonts.h"
 #include "internal.h"
+#include "platform/native/driver/driver.h"
 
 enum fonts_constants { fonts_attempts = 3, fonts_pause_seconds = 2, fonts_micros_per_second = 1000000, fonts_decision_capacity = 64, fonts_visible_first = 0x20 };
 
@@ -142,12 +143,20 @@ bool android_fonts_attach(struct text_atlas *atlas) {
     return true;
 }
 
+static bool hand(uint32_t file, const struct android_mapped *mapped) {
+    bool added = jui_fonts_add(file, mapped->bytes, mapped->size);
+    if (added) {
+        driver_font_noted(file, mapped->bytes, mapped->size);
+    }
+    return added;
+}
+
 uint32_t android_fonts_to_core(void) {
     uint32_t given = 0;
     for (uint32_t index = 0; index < android_chunk_count && android_fonts_ready(); index++) {
         const struct android_mapped *file = &fonts.chunk_files[index];
         bool open = fonts.chunk_open[index];
-        given += open && jui_fonts_add(jui_font_roboto_regular + index, file->bytes, file->size) ? 1u : 0u;
+        given += open && hand(jui_font_roboto_regular + index, file) ? 1u : 0u;
     }
     return given;
 }
@@ -283,5 +292,5 @@ bool android_fonts_fallback_found(struct text_span text) {
 }
 
 bool android_fonts_fallback_to_core(void) {
-    return fonts.system_open && jui_fonts_add(jui_font_roboto_fallback, fonts.system_file.bytes, fonts.system_file.size);
+    return fonts.system_open && hand(jui_font_roboto_fallback, &fonts.system_file);
 }
