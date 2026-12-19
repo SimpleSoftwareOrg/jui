@@ -21,7 +21,8 @@ static Capture second;
 static char stream[stream_cap];
 static uint32_t stream_used;
 
-static const char surface_text[] = "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\"}}\n";
+static const char surface_text[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n";
 static const char components_text[] =
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"main\",\"components\":[{\"id\":\"root\",\"component\":\"Column\","
     "\"children\":[\"title\",\"go\"]},{\"id\":\"title\",\"component\":\"Text\",\"text\":\"Hi\"},{\"id\":\"go\",\"component\":"
@@ -254,7 +255,7 @@ static void many_components_stream(uint32_t messages) {
         for (uint32_t i = 0; i < 50; i++) {
             stream_put(i == 0 ? "{\"id\":\"c" : ",{\"id\":\"c");
             stream_number(i);
-            stream_put("\",\"component\":\"T\"}");
+            stream_put("\",\"component\":\"Divider\"}");
         }
         stream_put("]}}\n");
     }

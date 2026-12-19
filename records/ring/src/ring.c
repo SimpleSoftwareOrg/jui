@@ -91,3 +91,22 @@ uint32_t records_ring_read(RecordsRing *ring, uint8_t *out, uint32_t capacity) {
     release(ring, broken ? length : whole);
     return whole;
 }
+
+static uint32_t contiguous(const RecordsRing *ring, uint32_t *start) {
+    uint32_t available = records_ring_readable(ring);
+    *start = atomic_load_explicit(&ring->tail, memory_order_relaxed) & (ring->capacity - 1);
+    uint32_t room = ring->capacity - *start;
+    return available < room ? available : room;
+}
+
+const uint8_t *records_ring_peek(const RecordsRing *ring, uint32_t *length) {
+    uint32_t start = 0;
+    uint32_t run = contiguous(ring, &start);
+    *length = run == 0 ? 0 : whole_records(ring->bytes + start, run);
+    return *length == 0 ? NULL : ring->bytes + start;
+}
+
+void records_ring_consume(RecordsRing *ring, uint32_t length) {
+    uint32_t available = records_ring_readable(ring);
+    release(ring, length < available ? length : available);
+}

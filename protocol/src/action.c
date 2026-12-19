@@ -130,6 +130,7 @@ typedef struct {
     ProtocolText surface;
     ProtocolText component;
     uint64_t time;
+    uint64_t digest;
     uint32_t members[member_count];
 } ActionParts;
 
@@ -143,6 +144,7 @@ static bool action_names(const Protocol *protocol, const RecordsAction *action, 
     parts->surface = surface_id(protocol, action->surface);
     parts->component = slot_text(protocol, action->component);
     parts->time = action->time;
+    parts->digest = action->digest;
     return true;
 }
 
@@ -159,6 +161,17 @@ static void write_action(ProtocolWriter *writer, const Tree *tree, const ActionP
     writer_raw(writer, "\"", 1);
 }
 
+static void write_metadata(ProtocolWriter *writer, uint64_t digest) {
+    if (digest == 0) {
+        return;
+    }
+    writer_text(writer, ",\"metadata\":{\"extensions\":{");
+    writer_member(writer, extension_digest_key, true);
+    writer_raw(writer, "\"", 1);
+    writer_hex(writer, digest);
+    writer_text(writer, "\"}}");
+}
+
 static void write_action_tail(ProtocolWriter *writer, const Tree *tree, const ActionParts *parts) {
     writer_member(writer, "context", false);
     if (parts->members[member_context] == no_op) {
@@ -170,6 +183,7 @@ static void write_action_tail(ProtocolWriter *writer, const Tree *tree, const Ac
         writer_member(writer, "userMessage", false);
         write_tree(writer, tree, parts->members[member_message]);
     }
+    write_metadata(writer, parts->digest);
     writer_text(writer, "}}\n");
 }
 

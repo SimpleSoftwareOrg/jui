@@ -84,14 +84,30 @@ shared memory is a double fetch.
 **Between threads.** `records/ring` is the single-producer, single-consumer ring of one process: caller storage of a
 power-of-two size, `head` and `tail` on their own 64-byte lines. The writer publishes a whole batch with one release store, or
 nothing. The reader copies into its private buffer first, checks there with `records_check` and takes whole records only; bytes
-that fail the check are dropped and counted. `protocol/thread` runs a `Protocol` between four rings: JSON in, records out, action
-records in, JSON out. On Linux, `platform/linux/transport` ([transport.md](transport.md)) runs a `Protocol` on the window's own
-thread instead, fed from the agent's socket.
+that fail the check are dropped and counted.
+
+**Reading in place.** `records_ring_peek(ring, &length)` returns a pointer into the ring's storage to the longest run of whole
+records from the read position up to the end of the storage, and `records_ring_consume(ring, length)` releases them (at most
+what is readable). The writer does not pad: a record that crosses the end of the storage is never returned by `peek`, which then
+returns `NULL` with `length` 0, as it does for an empty ring and for bytes that fail the check. On `NULL` with bytes still
+readable the reader calls `records_ring_read`, which copies across the wrap and drops broken bytes; the next `peek` starts at
+the storage's start again. Each record is taken once, by `consume` after `peek` or by `records_ring_read`, and `consume` takes a
+prefix of what `peek` returned. Peeked bytes are checked once, by `peek` itself with `records_check` on every record it returns:
+the reader reads each record as its struct straight away and never checks or re-reads it from the ring a second time. This is
+sound only for the native ring, whose writer is a trusted thread of the same process that never touches the bytes between the
+read position and `head` until `consume` releases them; there the check is defence in depth against a writer bug, not a guard
+against a hostile writer. A ring in memory another process can write is read with `records_ring_read` only (copy, then check).
+The run starts 8-aligned when the storage is (only whole records go through a records ring; `records_ring_read_bytes` is for
+byte rings such as JSON).
+
+`protocol/thread` runs a `Protocol` between four rings: JSON in, records out, action records in, JSON out. On Linux,
+`platform/linux/transport` ([transport.md](transport.md)) runs a `Protocol` on the window's own thread instead, fed from the
+agent's socket.
 
 **Fuzzing.** `records/tests/records_fuzz.c` (`c_fuzz`, seeds in `records/tests/corpus/`) walks every record the check accepts. It
 reads every span, every child entry and every program operand, and traps if a reference leaves its record or program. ASan
-catches any read outside the input. 2026-12-18: 40.5 million runs in 150 s on the final format (and 50.7 million on the
-previous one), no finding. In CI, `records_test` mutates every byte of a sample stream of 13 kinds to 7 values (7,616 walks)
+catches any read outside the input. 2026-12-18: 40.5 million runs in 150 s (and 50.7 million on the format before);
+2026-12-19, with `action.digest`: 24.2 million runs in 90 s; no finding. In CI, `records_test` mutates every byte of a sample stream of 13 kinds to 7 values (7,672 walks)
 and `program_test` does the same for a program, in release and under ASan + UBSan.
 
 ## The handshake
@@ -112,15 +128,15 @@ always carry the names.
 |---|---|---|---|
 | `hello` (1) | any | `layout_hash`, `version`, `role` | opens a channel |
 | `commit` (2) | P | `message`, `flags` | end of one A2UI message: everything before it is one atomic step; render may draw after it |
-| `catalog` (3) | P | `catalog` slot, `type_count`, `catalog_hash`, span `catalog_id` | names a catalog slot before first use; render prefetches its package |
+| `catalog` (3) | P | `catalog` slot, `type_count`, `catalog_hash`, span `catalog_id` | names a catalog slot before first use; render prefetches its package. `catalog_hash` is the hash of the catalog's tables ([below](#catalog-tables)); 0 means unknown: a catalog the protocol knows only by its id, without tables, or tables generated without a schema file |
 | `surface_create` (4) | P | `surface`, `catalog`, `flags` (`records_surface_send_data_model`), spans `surface_id`, `catalog_id` | a new surface with its default catalog |
 | `surface_delete` (5) | P | `surface` | drop the surface, its components and its data model |
 | `component` (6) | P | `surface`, `component`, `catalog`, `type`, `property_count`, `flags`, spans `component_id`, `type_name` | (re)defines a component: clears its old properties and children. `property_count` `property` records and its `children` records follow before the `commit` |
 | `property` (7) | P | `surface`, `component`, `key`, `value`, `flags` (`records_property_action`), `number`, spans `key_name`, `text` | one property; `value` says where the value is (below) |
-| `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | a child list property: `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
+| `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | one Child-typed location ([below](#child-locations)): `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
 | `data_write` (9) | P | `surface`, `value`, `flags`, `number`, spans `path`, `text` | sets the value at a JSON Pointer `path` (empty path: the root) |
 | `data_delete` (10) | P | `surface`, `flags`, span `path` | removes the value at `path` |
-| `action` (11) | R | `surface`, `component`, `input`, `flags`, `time`, span `payload` | the user triggered `component`'s action; `payload` is the evaluated action as a constant program; `time` is Unix ms from the `frame` record; the header's `cause` names the input record |
+| `action` (11) | R | `surface`, `component`, `input`, `flags`, `time`, span `payload`, `digest` | the user triggered `component`'s action; `payload` is the evaluated action as a constant program; `time` is Unix ms from the `frame` record; `digest` is the 64-bit digest of the display list the user saw, or 0 for none (#16); the header's `cause` names the input record |
 | `error` (12) | any | `code`, `surface` (option), `component` (option), spans `path`, `message` | an A2UI error; `records_code_names[code]` is its wire name |
 | `pointer` (13) | I | `time`, `phase`, `pointer`, `pos_x`, `pos_y`, `delta_x`, `delta_y`, `buttons`, `modifiers` | pointer input; positions and scroll deltas in 1/64 device pixel |
 | `key` (14) | I | `time`, `phase`, `code`, `modifiers`, `flags` | a key; `code` is the logical key: the Unicode scalar of a printable key, or `records_key_named_base` (0x110000) plus the index of a named key (Enter, Backspace, arrows, ...) in the platform's named-key table |
@@ -128,7 +144,52 @@ always carry the names.
 | `viewport` (16) | I | `time`, `width`, `height`, `scale` | size in device pixels; `scale` is device pixels per CSS pixel × 1024 |
 | `frame` (17) | I | `time`, `wall`, `frame` | a frame tick: monotonic µs and wall-clock Unix ms; the only source of time (replay) |
 | `preferences` (18) | I | `time`, `scheme` (`records_scheme_*`), `contrast`, `motion`, `text_scale` (percent) | the user's display preferences, at start and on every change (docs/theme.md) |
-| `a11y_action` (19) | I | `time`, `node`, `action` (`records_a11y_*`: focus, activate, set value), `argument` | a screen reader's action on an accessibility node (docs/web-driver.md) |
+| `a11y_action` (19) | I | `time`, `node`, `action` (`records_a11y_*`, [below](#accessibility-actions)), `argument` | a screen reader's action on an accessibility node (docs/web-driver.md) |
+
+### Accessibility actions
+
+`a11y_action.action` is one of `records_a11y_*`, the semantic actions of the platforms' accessibility APIs (Android's
+`AccessibilityNodeInfo` actions, iOS's `UIAccessibility` actions, the web's ARIA mirror). The core handles each as it handles the
+pointer or key input with the same effect, on `node`.
+
+| action | value | what it does | `argument` |
+|---|---|---|---|
+| `focus` | 1 | moves the input focus to the node | 0 |
+| `activate` | 2 | the node's primary action: a click, a toggle | 0 |
+| `set_value` | 3 | sets the node's value | as before ([web-driver.md](web-driver.md)) |
+| `increment` | 4 | steps an adjustable node (slider, stepper) up | the number of steps; 0 means 1 |
+| `decrement` | 5 | steps an adjustable node down | the number of steps; 0 means 1 |
+| `dismiss` | 6 | closes a dismissable node (dialog, popup, menu): what Escape does | 0 |
+| `scroll_forward` | 7 | scrolls a scrollable node one page forward in reading order (down, or toward the end) | the number of pages; 0 means 1 |
+| `scroll_backward` | 8 | scrolls one page backward (up, or toward the start) | the number of pages; 0 means 1 |
+| `long_press` | 9 | the node's secondary action: what a long press or a context click does | 0 |
+
+A `0` in the last column is reserved: the writer sends 0, the receiver ignores it. An action a node does not support is ignored.
+
+### Child locations
+
+A Child-typed location is a place in a component that the catalog's schema types as a component id (`ComponentId`, `Child`) or a
+list of them (`ChildList`, an array of component ids): Card's and Button's `child`, Modal's `trigger` and `content`, Row's
+`children`, and also places inside a property, such as the `child` of each item of Tabs' `tabs`. The protocol writes:
+
+- one `children` record per Child-typed location that holds a component id (or a child list, or a template), in JSON order, among
+  the component's other records where its property stands;
+- `key_name`: the location's JSON Pointer relative to the component, without the leading `/`: `child`, `trigger`, `children`,
+  `tabs/0/child`, `tabs/1/child`. A location inside a property names one component (`count` 1);
+- `key`: the catalog slot of the top-level property (`tabs` for `tabs/1/child`), or `RECORDS_NONE` when the catalog does not
+  declare it (relaxed mode: `child` and `children` only, by name);
+- a top-level property that is only component ids (`child`, `trigger`, `children`) is sent as its `children` record and not as a
+  `property`. A property that holds more than component ids is still sent as its `property` record, with the ids still inside its
+  value (Tabs' `tabs` keeps its titles and its `child` ids), followed by one `children` record per location inside it.
+
+**Topology comes from the `children` records.** The core, like the protocol's own topology, orphan and composition checks, takes
+a component's edges from its `children` records only, never by reading ids out of a property value: a property value is for
+drawing (a tab's title), its `children` records are the tree. An error about one edge (a dangling reference in strict mode, a
+child the container does not allow) has the location's path: `/components/0/tabs/1/child`.
+
+The catalog tables list each component type's Child-typed locations as data, written by `tools/catalog/gen.py` from the schema:
+property-relative pointer patterns with `*` for an array index (`tabs/*/child`), each with its kind and its top-level property's
+slot. The protocol matches every string inside a property's value against them; no code knows a component type.
 
 `time` in input records is the platform's monotonic clock in µs. These units are format 0's choice: the render and platform
 lanes may need others, and changing them adds a kind rather than reinterpreting a field.
@@ -143,7 +204,7 @@ lanes may need others, and changing them adds a kind rather than reinterpreting 
 | `boolean` | `number` is 0 or 1 |
 | `number` | `number` |
 | `string` | `text`, UTF-8 |
-| `object`, `array` | `data_write` only: an empty object or array replaces the value at `path`; its members follow as more writes to deeper paths, in the same message |
+| `object`, `array` | `data_write` only: an empty object or array replaces the value at `path`; its members follow as more writes to deeper paths, in the same message. An `array` with `number` N > 0 has the declared length N ([windowing.md](windowing.md)) |
 | `program` | `text` is a program (below): anything bound to data, computed, or structured |
 
 The protocol sends a property as a plain value when it is a literal string, number or boolean. A property becomes a program
@@ -156,6 +217,16 @@ when it is any of these:
 
 `flags` carries `records_property_action` for action properties: the core evaluates those when the user acts, not when it draws.
 
+**Action programs.** An A2UI `action` is `{"event": {"name", "context"?, "userMessage"?}}` or `{"functionCall": {...}}`. The
+protocol unwraps the first form: the property's program is the event object itself, `{name, context?, userMessage?}` with
+bindings still in it, and `flags` also carries `records_property_event`. Its blob is the same as that of the event object
+written as a plain value: nothing of the wrapper is left in it. Evaluated when the user acts, it is the action record's payload
+(below) as it is, so neither the core nor a platform unwraps anything. Every other action value is compiled as written and has
+no `records_property_event`: the `functionCall` form is the object `{"functionCall": <call>}`, its call compiled to a `call`
+op like any other (`{"functionCall": {"@call": "openUrl", "args": {"url": "x"}}}` is `string functionCall`, the args object,
+`call openUrl`, `object 1`). So is anything else an action may hold: an event that is not an object literal
+(`{"event": {"@path": "/e"}}`), a wrapper with more keys. A reader tells the forms apart by `records_property_event` alone.
+
 **The action payload.** `action.payload` is a constant program. It evaluates to an object with these keys:
 
 - `name`: a string;
@@ -163,7 +234,7 @@ when it is any of these:
 - `userMessage`: a string, only when the action has one.
 
 The protocol adds `surfaceId`, `sourceComponentId` and `timestamp` from the record's slots and `time`, then writes the A2UI
-`action` message.
+`action` message. A `digest` other than 0 goes into the action's `metadata` (see [JUI extensions](#jui-extensions)).
 
 ## Programs: the bytecode
 
@@ -206,6 +277,16 @@ It is a stack machine. Every op pushes exactly one value. A checked program leav
 With `constant_only` it also refuses `path`, `call`, `index`, `component` and `concat`. That is the form of an action payload: a
 value tree.
 
+**Templates.** Core's `formatString` returns its `value` argument as it is, so the protocol compiles the `${...}` template of a
+`formatString` call's literal `value` into ops (`protocol/src/template.c`), with the grammar of the reference expression
+parsers. Literal text becomes `string`, `\${` the text `${`, a `${path}` (absolute or relative) `path`, a quoted string,
+number, `true`, `false` or `null` its constant, and a call `name(arg: value, ...)` an `object` of its named arguments and a
+`call`. A call inside a template has no `catalogId` of its own: it gets the catalog slot of the enclosing `formatString` call
+and its function slot there, and it is checked like any other call. `${@index()}` and `${@index(offset: n)}` become `index`.
+The parts are joined by one `concat`; a template that is one literal stays a `string`. Templates nest at most 16 levels
+(`templateDepth` of `docs/limits.md`); a malformed template is refused with `EXPRESSION_ERROR` at the path of `value`.
+As elsewhere, a non-ASCII byte counts as an identifier character in a template (`docs/limits.md`).
+
 **Who does what.** The protocol lane writes the compiler: A2UI values and `${...}` templates go in, programs come out (#13, #94).
 The core lane writes the interpreter and the functions. Each side reads the other's work only through this table and this page.
 Evaluation errors, a recursion limit for instance, go back as `error` records with the A2UI code.
@@ -216,6 +297,22 @@ Evaluation errors, a recursion limit for instance, go back as `error` records wi
 2. `records_program_emit(code, count, index)`, `records_program_text(code, text, length)` (for `string`, `path` and `call`),
    `records_program_number`, and `records_program_resolve(catalog, function)` (fills in the call just emitted);
 3. `records_program_finish(out, capacity)`, which returns the blob's length, or 0 after any overflow.
+
+## Catalog tables
+
+The slots in `type`, `key` and a call's `index` point into the catalog's validation tables, `ProtocolCatalog` of
+`protocol/catalogs/catalogs.h`: per component type its properties (name, value kind, enum values, required), whether its schema
+is closed and checkable, its allowed parents and children, its [Child-typed locations](#child-locations); per function its
+arguments, return kind and callers; and the catalog's `hash`. The hash is the first 8 bytes, read as a big-endian `uint64_t`, of
+the SHA-256 of the catalog's JSON Schema file, its bytes as read; the `catalog` record carries it. The basic catalog's is
+`0x4d625000da803693`. A property's
+slot is its position in its type's list, a function's slot its position in the catalog's list. `tools/catalog/gen.py` writes
+the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
+the committed file is stale. The protocol registers the basic catalog by default (`protocol_config_default`, relaxed mode).
+
+`protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
+Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
+the names, kinds and enum values of that schema as data, not its text.
 
 ## Writing records
 
@@ -229,6 +326,31 @@ Evaluation errors, a recursion limit for instance, go back as `error` records wi
 A record that does not fit is rolled back. `failed` then stays set until the writer is opened again, so a batch writer can stop and
 retry later (backpressure).
 
+## JUI extensions
+
+Everything JUI adds to A2UI v1.0 is an extension with one key, `org_simplesoftware_jui_<name>`: the owner's reversed domain
+joined with underscores, a UAX #31 identifier as A2UI asks of third-party extensions (no dots; `a2ui_` is reserved). The same key
+is used wherever the extension shows:
+
+- in the renderer capabilities (`protocol_capabilities`, [limits.md](limits.md)) it is a root key next to `"1.0"` (the root object
+  is open, `"1.0"` is closed); its value is the extension's parameters, `{}` when it has none;
+- in `action.metadata.extensions` of an action going to the agent it carries the extension's value for that action;
+- an agent sends an extension's own message fields only to a renderer that advertises its key.
+
+| Key | Capabilities | Agent to renderer | Renderer to agent |
+|---|---|---|---|
+| `org_simplesoftware_jui_limits` | the caps of [limits.md](limits.md), name to number | — | — |
+| `org_simplesoftware_jui_window` | `{}` | `updateDataModel` may carry `"juiWindow": {"offset": O, "length": N}` (below) | — |
+| `org_simplesoftware_jui_digest` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_digest`: the action record's `digest` as 16 lowercase hex digits, only when it is not 0 |
+
+**Windows** ([windowing.md](windowing.md)). `updateDataModel` with `"juiWindow": {"offset": O, "length": N}` becomes, in one
+committed message, one `data_write {value: array, number: N}` at `path`, then the items of `value` at `path/(O + i)` as usual.
+The protocol accepts `juiWindow` in strict mode too. It refuses with `VALIDATION_FAILED`: N not an integer from 1 to
+16,777,216 (`windowLength` of [limits.md](limits.md); path `/juiWindow/length`), O not an integer ≥ 0 (`/juiWindow/offset`),
+`value` not an array or O + its length over N (`/value`). In the protocol's own copy of the data model the array holds the
+window's items only: a later write at an index below O is refused with `DATA_ERROR` ("List index is before the window"), an
+index up to N − 1 is accepted (not only up to `listIndex`), and `protocol_data_model` writes the array as the window's items.
+
 ## Changing the format
 
 - **Additive only:**
@@ -236,5 +358,7 @@ retry later (backpressure).
   - new enum values and caps go at the end of their group;
   - a new field goes in a new kind, not into an old struct. Every struct change moves the hash, and binaries built from
     different tables then refuse each other at `hello`.
+  - While `format` is 0 (before the first release), a field may also be appended at the end of an existing kind. The hash
+    moves and every binary is rebuilt from the same table.
 - **`format`** goes up only for a change that is not additive.
 - **Review.** The table and this page change in the same pull request.

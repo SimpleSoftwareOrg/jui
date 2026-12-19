@@ -73,7 +73,8 @@ uint32_t program_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTex
         frame->special_end[frame->current] = RECORDS_NONE;
     }
     frame->members++;
-    records_program_text(&protocol->program, records_op_string, key->bytes, key->length);
+    uint32_t escape = key->length > 1 && key->bytes[0] == '@' && key->bytes[1] == '@' ? 1 : 0;
+    records_program_text(&protocol->program, records_op_string, key->bytes + escape, key->length - escape);
     return 0;
 }
 
@@ -86,11 +87,25 @@ static uint32_t extra_members(const ProtocolFrame *frame, bool is_path) {
     return extra;
 }
 
+static bool escapes_valid(const ProtocolText *text) {
+    for (uint32_t i = 0; i < text->length; i++) {
+        bool escaped = i + 1 < text->length && (text->bytes[i + 1] == '0' || text->bytes[i + 1] == '1');
+        if (text->bytes[i] == '~' && !escaped) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static uint32_t reduce_path(Protocol *protocol, ProtocolFrame *frame) {
     RecordsProgramWriter *program = &protocol->program;
     uint32_t start = frame->special_key[special_path];
     if (!op_is_string(protocol, start, frame->special_end[special_path])) {
         return protocol_fail(protocol, records_code_validation_failed, "@path must be a string");
+    }
+    ProtocolText path = op_text(protocol, start + 1);
+    if (!escapes_valid(&path)) {
+        return protocol_fail(protocol, records_code_validation_failed, "Invalid path syntax");
     }
     RecordsOp binding = program->ops[start + 1];
     binding.code = records_op_path;

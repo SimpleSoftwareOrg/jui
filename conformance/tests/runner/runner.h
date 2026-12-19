@@ -1,0 +1,116 @@
+#ifndef JUI_CONFORMANCE_TESTS_RUNNER_RUNNER_H
+#define JUI_CONFORMANCE_TESTS_RUNNER_RUNNER_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "protocol/protocol.h"
+
+enum {
+    case_run = 0,
+    case_skipped = 1,
+    case_not_implemented = 2
+};
+
+enum {
+    action_messages = 0,
+    action_data = 1,
+    action_capabilities = 2
+};
+
+enum {
+    data_op_get = 0,
+    data_op_set = 1,
+    data_op_delete = 2,
+    data_op_dispose = 3,
+    data_op_mutate_input = 4
+};
+
+enum {
+    data_type_any = 0,
+    data_type_list = 1,
+    data_type_object = 2
+};
+
+enum {
+    outcome_pass = 0,
+    outcome_fail = 1,
+    outcome_not_implemented = 2,
+    outcome_skipped = 3,
+    outcome_count = 4
+};
+
+enum { runner_reason_bytes = 512 };
+
+typedef struct {
+    const char *category;
+    const char *code;
+    const char *surface_id;
+    const char *path;
+} ConformanceError;
+
+typedef struct {
+    const char *ident;
+    const char *properties;
+} ConformanceComponent;
+
+typedef struct {
+    const char *ident;
+    int32_t exists;
+    int32_t send_data_model;
+    const ConformanceComponent *components;
+    int32_t component_count;
+    const char *data_model;
+} ConformanceSurface;
+
+typedef struct {
+    const char *const *messages;
+    uint32_t message_count;
+    const ConformanceError *error;
+    const ConformanceSurface *surfaces;
+    uint32_t surface_count;
+} ConformanceStep;
+
+typedef struct {
+    uint32_t action;
+    const char *path;
+    const char *message;
+    const char *expect;
+    bool expect_absent;
+    uint32_t expect_type;
+    const ConformanceError *error;
+    const char *const *notified;
+    int32_t notified_count;
+    const char *const *value_paths;
+    const char *const *values;
+    int32_t value_count;
+} ConformanceDataStep;
+
+typedef struct {
+    const char *suite;
+    const char *name;
+    uint32_t action;
+    uint32_t status;
+    const char *reason;
+    bool strict;
+    const ProtocolCatalog *const *catalogs;
+    uint32_t catalog_count;
+    const ConformanceStep *steps;
+    const ConformanceDataStep *data_steps;
+    uint32_t step_count;
+    const char *initial;
+    const char *const *watch;
+    uint32_t watch_count;
+    const char *capabilities;
+} ConformanceCase;
+
+typedef struct {
+    uint32_t outcome;
+    uint32_t length;
+    char text[runner_reason_bytes];
+} ConformanceVerdict;
+
+void runner_run(const ConformanceCase *test_case, ConformanceVerdict *verdict);
+int32_t runner_main(int32_t argc, char **argv, const ConformanceCase *cases, uint32_t count);
+
+#endif

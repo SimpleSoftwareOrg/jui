@@ -44,6 +44,17 @@ static uint32_t check_create_room(Protocol *protocol) {
     return message->catalog_slot == RECORDS_NONE ? fail_path(protocol, records_code_validation_failed, "Catalog cap reached", surface_path) : 0;
 }
 
+static const uint8_t catalog_path[] = "/catalogId";
+
+static uint32_t check_create_catalog(Protocol *protocol) {
+    uint32_t slot = protocol->message.catalog_slot;
+    ProtocolText name = catalog_name(protocol, slot);
+    if (protocol->catalogs.configured_count > 0 && name.length > 0 && !catalog_usable(protocol, slot)) {
+        return fail_path(protocol, records_code_catalog_not_found, "Catalog not found", catalog_path);
+    }
+    return 0;
+}
+
 static uint32_t check_create(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     uint32_t code = require_surface(protocol);
@@ -62,6 +73,7 @@ static uint32_t check_create(Protocol *protocol) {
 
 static uint32_t commit_create(Protocol *protocol) {
     uint32_t code = check_create(protocol);
+    code = code != 0 ? code : check_create_catalog(protocol);
     if (code != 0) {
         return code;
     }
@@ -114,7 +126,7 @@ static uint32_t commit_kind(Protocol *protocol) {
     }
 }
 
-static uint32_t commit_version_one(Protocol *protocol) {
+uint32_t commit_version_one(Protocol *protocol) {
     return commit_kind(protocol);
 }
 
@@ -185,7 +197,7 @@ static uint32_t commit_version(Protocol *protocol) {
     if (message->version == RECORDS_NONE) {
         return fail_path(protocol, records_code_validation_failed, "Unsupported protocol version", (const uint8_t *)"");
     }
-    return commit_version_one(protocol);
+    return version_dispatch(protocol);
 }
 
 uint32_t commit_message(Protocol *protocol) {

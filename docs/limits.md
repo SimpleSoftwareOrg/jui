@@ -4,7 +4,7 @@ Every pool the render core owns, its cap and its size on x86-64 and wasm32 (the 
 is allocated at run time, and a pool that is full refuses the next item (the record is refused, the frame counts it in `refused`) instead
 of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary (core plus package windows), measured by
 `tools/budget/measure.sh` over the libraries `budgets.json` lists. The protocol binary has its own budget and its own limits
-(`docs/limits-draft.md`).
+([below](#limits-of-the-protocol-binary-01)).
 
 "Largest use" is the most any 0.1 scenario needs at any check (`scenarios/`, the gallery and the till of the demo agent included), so each
 cap shows its headroom. The caps are compile-time constants in the headers named.
@@ -86,3 +86,104 @@ its budget line is that plus 10 % (1,409,093).
 - Snapshots for replay (#26) live in the replay ring, written as records at surface and action boundaries (no copy of the engine,
   [scenarios.md](scenarios.md)); a data model too large for the ring leaves the session without a whole snapshot, and replay then
   needs the ring from the start.
+
+# Limits of the protocol binary (0.1)
+
+A2UI v1.0 leaves most sizes, counts and depths open. This page lists the cap the protocol (`//protocol`) sets for each, the
+A2UI error code a message gets when it crosses the cap, and the error message. Nothing is allocated at run time: every cap is a
+compile-time constant in `protocol/protocol.h`, `protocol/json/json.h` or `records/records.tsv`, and the whole protocol state is
+one `Protocol` struct.
+
+A refused message is rolled back as a whole: no table changes, one error line goes back with the code below, and the next
+message is parsed normally. No cap is handled by a crash, an assert or by silently dropping data the agent sent.
+
+## The caps
+
+One table, `protocol_limits` in `protocol/src/limits.c`, holds every cap below: its capability name, value, code and message.
+`protocol/tests/caps_test.c` walks that table, fills each cap one past its value and checks the code, the path and the message,
+so a cap added to the table without a test fails the suite. The same table is advertised to the agent (see below).
+
+| Capability name | Cap | Constant | Code | Message | What it bounds |
+|---|---|---|---|---|---|
+| `messageDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded | JSON nesting of one message below the envelope, counted as the reference processor counts it |
+| `stringBytes` | 8,192 bytes | `json_string_cap` | `VALIDATION_FAILED` | Malformed JSON or a string over the string cap | one JSON string after unescaping |
+| `numberBytes` | 64 bytes | `json_number_cap` | `VALIDATION_FAILED` | Malformed JSON or a string over the string cap | one JSON number literal |
+| `identifierBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Identifier exceeds the atom caps | a surface id, component id, component type or catalog id |
+| `propertyKeyBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Property key exceeds the atom caps | a component property name |
+| `componentIdBytes` | 49,152 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each |
+| `surfaces` | 16 | `records_cap_surface` | `VALIDATION_FAILED` | Surface cap reached | surfaces alive at once |
+| `catalogs` | 8 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | catalog ids seen, the empty one included |
+| `components` | 4,096 | `records_cap_component` | `VALIDATION_FAILED` | Component cap reached | components alive at once, all surfaces together |
+| `componentProperties` | 256 | `protocol_property_cap` | `VALIDATION_FAILED` | Component property cap reached | properties of one component |
+| `childReferences` | 8,192 | `protocol_edge_cap` | `VALIDATION_FAILED` | Component edge cap reached | child references (`child`, `children`, ComponentId properties) alive at once |
+| `componentDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded | the component tree below the root, checked before a message is applied |
+| `valueOps` | 256 ops | `records_cap_program_ops` | `VALIDATION_FAILED` | Property value exceeds the program caps | one compiled property value |
+| `valueStack` | 32 values | `records_cap_program_stack` | `VALIDATION_FAILED` | Property value exceeds the program caps | values pending at once while one property value is evaluated |
+| `valueBytes` | 16,384 bytes | `records_program_pool_bytes` | `VALIDATION_FAILED` | Property value exceeds the program caps | strings and numbers of one property value |
+| `messageRecordBytes` | 114,688 bytes | `protocol_record_outbox_bytes` − `protocol_record_reserve_bytes` | `VALIDATION_FAILED` | Message exceeds the record outbox | the binary records one message turns into |
+| `dataNodes` | 4,096 | `protocol_node_cap` | `DATA_ERROR` | Data model node cap reached | data-model objects, lists and scalars alive at once, all surfaces together |
+| `dataBytes` | 98,304 bytes | `protocol_value_arena_bytes` | `DATA_ERROR` | Data model arena cap reached | data-model strings and keys alive at once |
+| `dataPathBytes` | 512 bytes | `protocol_data_path_cap` | `DATA_ERROR` | Path exceeds the path cap | the `path` of `updateDataModel` |
+| `listIndex` | 4,095 | `protocol_list_index_cap` | `DATA_ERROR` | List index exceeds the list index cap | a list index on write |
+| `flatPathBytes` | 4,096 bytes | `protocol_flat_path_cap` | `DATA_ERROR` | Data path exceeds the flat path cap | the flattened path of one data-model value, as the records carry it |
+| `templateDepth` | 16 levels | `protocol_template_depth_cap` | `EXPRESSION_ERROR` | formatString nesting exceeds the depth cap | nested `${...}` and calls in one `formatString` template, compiled by the protocol |
+| `windowLength` | 16,777,216 items | `protocol_window_length_cap` | `VALIDATION_FAILED` | juiWindow length exceeds the window cap | the declared length of a `juiWindow` array ([records.md](records.md#jui-extensions)); the render core's `jui_data_length_cap` |
+
+How the caps meet:
+
+- **Component ids.** Each id costs 8 bytes of arena header plus its length, so the 4,096 components fit only with ids of
+  4 bytes on average. With 16-byte ids the id arena runs out at about 2,000 components, and the error then says so.
+- **Data model.** A whole-value replacement needs room for the old and the new value at once (the old one is freed only on
+  commit), so one surface can replace at most about half of the node cap in one message.
+- **List index.** The reference implementations cap a list index at 10,000; ours is bounded by the node cap because a sparse
+  write pads with nulls. `data_model/test_data_model_rejects_excessive_list_index` stays in the conformance baseline for this.
+  An array with a declared length (`juiWindow`) takes indexes up to its length − 1 instead, from its window's offset on.
+- **Messages.** There is no cap on the size of a message as text: the tokenizer streams, its memory is the depth and the
+  longest string. The records a message turns into are bounded by `messageRecordBytes`.
+
+## Fixed sizes that refuse nothing
+
+| Size | Constant | What happens at the edge |
+|---|---|---|
+| 256 bytes | `protocol_error_path_cap` | the path in an error line is cut there; the error itself is unchanged |
+| 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it |
+| 16,384 bytes | `protocol_json_outbox_bytes` | JSON going back to the agent waits until the host drains it (backpressure) |
+| 16,384 bytes | `protocol_record_reserve_bytes` | records waiting for render: above this, parsing pauses until render drains them |
+| 256 each | `records_cap_type`, `records_cap_key`, `records_cap_function` | the slots a record can carry for one catalog's component types, properties of a type and functions; the basic catalog uses 18, 7 and 14 |
+
+Transport framing (`platform/linux/transport`) does not exist yet; its caps (frame size, connection count) will be added here
+with it.
+
+## Advertising the caps
+
+`protocol_capabilities(config, out, capacity)` writes the renderer capabilities as one JSON line: the `a2uiRendererCapabilities`
+object of `specification/v1_0/json/renderer_capabilities.json`, with the catalog ids of the configuration and the caps above.
+
+```json
+{"1.0":{"supportedCatalogIds":["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]},
+ "org_simplesoftware_jui_limits":{"messageDepth":50,"stringBytes":8192,"numberBytes":64, ...},
+ "org_simplesoftware_jui_window":{}}
+```
+
+The caps go under the key `org_simplesoftware_jui_limits` (`protocol_limits_key`). A2UI v1.0 asks third-party extensions to
+use a UAX #31 identifier prefixed with the owner's reversed domain, joined with underscores, and reserves `a2ui_`. The `"1.0"`
+object is closed (`additionalProperties: false`), and the capabilities object has no `metadata.extensions` container, so the
+key is a sibling of `"1.0"` at the root, which the schema leaves open. An agent that does not know the key ignores it. Each
+member is a capability name of the table above with its value as a JSON number. The other JUI extensions follow the same rule
+([records.md](records.md#jui-extensions)): `org_simplesoftware_jui_window` (`{}`, no parameters) says the protocol takes `juiWindow`.
+
+## RAM
+
+`sizeof(Protocol)` is 689,304 bytes on x86-64 and 689,248 bytes on wasm32. The protocol's wasm module (`protocol_wasm32` in
+`budgets.json`) owns 783,342 bytes of static data: the `Protocol` struct, the glue's inbox and outbox buffers and the 3,008
+bytes of basic catalog tables. That is 259 KiB under the 1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB
+stack, 195 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
+(204 KiB, 32 KiB of it the window offset and declared length of every node), the component slots with their id arena
+(156 KiB) and the record outbox (128 KiB).
+
+## Not enforced yet
+
+| Spec limit | Why not yet |
+|---|---|
+| Expression depth 100 | The protocol compiles values to programs; evaluation and its depth are core's. A `formatString` template nests at most 16 levels (`templateDepth`); the reference parsers allow 100. |
+| UAX #31 identifiers | Checked for ASCII letters, digits and `_`; non-ASCII bytes are accepted as identifier characters until a property table lands. |

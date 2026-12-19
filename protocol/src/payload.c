@@ -104,6 +104,9 @@ static uint32_t data_slot(Protocol *protocol, ProtocolFrame *frame, const JsonEv
 }
 
 static uint32_t payload_rest(Protocol *protocol, const ProtocolFrame *frame, const JsonEvent *event) {
+    if (frame->current == slot_window) {
+        return window_begin(protocol, event);
+    }
     return frame->current == slot_path ? path_value(protocol, event) : skip_value(protocol, event->kind);
 }
 

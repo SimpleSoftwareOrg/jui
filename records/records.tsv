@@ -1,6 +1,7 @@
 # The JUI record format: the one table both binaries are built from (docs/records.md).
 # tools/records/gen.sh turns it into records/records.h and records/src/layouts.c; never edit those two by hand.
-# Rows are tab-separated. Change the format only additively: new kinds, enum values and caps at the end of their group.
+# Rows are tab-separated. Change the format only additively: new kinds, enum values and caps at the end of their group; while format is 0
+# a field may also go at the end of a kind (docs/records.md, "Changing the format").
 #
 # format VERSION
 # cap NAME VALUE                         a bound every receiver checks; index:NAME fields must be below it
@@ -37,6 +38,7 @@ enum	value	array	5
 enum	value	program	6
 enum	surface	send_data_model	1
 enum	property	action	1
+enum	property	event	2
 enum	pointer	down	1
 enum	pointer	up	2
 enum	pointer	move	3
@@ -60,6 +62,12 @@ enum	motion	reduced	1
 enum	a11y	focus	1
 enum	a11y	activate	2
 enum	a11y	set_value	3
+enum	a11y	increment	4
+enum	a11y	decrement	5
+enum	a11y	dismiss	6
+enum	a11y	scroll_forward	7
+enum	a11y	scroll_backward	8
+enum	a11y	long_press	9
 
 code	validation_failed	1
 code	unallowed_parent	2
@@ -169,6 +177,7 @@ field	action	u32	input
 field	action	u32	flags
 field	action	u64	time
 field	action	span	payload
+field	action	u64	digest
 
 kind	error	12	any
 field	error	u32	code

@@ -13,12 +13,13 @@ enum {
     field_metadata = 64,
     field_path = 128,
     field_value = 256,
+    field_window = 512,
     kind_create = 2,
     kind_components = 4,
     kind_data = 8,
     kind_delete = 16,
     kind_surface = kind_create | kind_components | kind_data | kind_delete,
-    payload_slot_count = 8
+    payload_slot_count = 9
 };
 
 typedef struct {
@@ -37,13 +38,12 @@ static const NamedSlot payload_slots[payload_slot_count] = {
     {"metadata", slot_metadata, field_metadata, kind_create},
     {"path", slot_path, field_path, kind_data},
     {"value", slot_value, field_value, kind_data},
+    {"juiWindow", slot_window, field_window, kind_data},
 };
 
 static const char *const kind_names[message_kind_count] = {
     "", "createSurface", "updateComponents", "updateDataModel", "deleteSurface", "callRendererFunction", "agentFunctionResponse",
 };
-
-static const char *const protocol_versions[] = {"1.0"};
 
 ProtocolFrame *frame_top(Protocol *protocol) {
     return &protocol->message.frames[protocol->message.depth];
@@ -116,20 +116,11 @@ uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTe
     return unknown_key(protocol, frame, "Unknown message key");
 }
 
-static uint32_t version_index(const ProtocolText *text) {
-    for (uint32_t i = 0; i < sizeof protocol_versions / sizeof protocol_versions[0]; i++) {
-        if (text_is(text, protocol_versions[i])) {
-            return i;
-        }
-    }
-    return RECORDS_NONE;
-}
-
 uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
     if (frame->current == slot_version) {
         ProtocolText text = {event->text, event->length};
         protocol->message.has_version = true;
-        protocol->message.version = event->kind == json_event_string ? version_index(&text) : RECORDS_NONE;
+        protocol->message.version = event->kind == json_event_string ? version_find(&text) : RECORDS_NONE;
         return event->kind == json_event_string ? 0 : protocol_fail(protocol, records_code_validation_failed, "version must be a string");
     }
     if (frame->current == slot_kind) {
@@ -163,7 +154,8 @@ uint32_t metadata_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTe
         frame->current = slot_extensions;
         return 0;
     }
-    return unknown_key(protocol, frame, "metadata only holds extensions");
+    frame->current = slot_skip;
+    return protocol_fail(protocol, records_code_validation_failed, "metadata only holds extensions");
 }
 
 uint32_t metadata_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {

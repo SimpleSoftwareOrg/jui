@@ -46,6 +46,9 @@ static const PackagesEntry app_entries[] = {
 
 const PackagesList packages_of_app = {app_entries, 1};
 static const PackagesList with_extra = {app_entries, 2};
+static const char *const other_names[] = {"Text"};
+static const PackagesEntry known_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count}, {other_id, NULL, other_names, 1}};
+static const PackagesList with_other = {known_entries, 2};
 static const PackagesEntry oversized_entries[] = {{extra_id, &extra_package, extra_names, oversized_types}};
 static const PackagesList oversized = {oversized_entries, 1};
 static const PackagesEntry nameless_entries[] = {{extra_id, &extra_package, NULL, 1}};
@@ -105,9 +108,10 @@ static void catalogs_are_found_by_name(ctest_t *test) {
 static void protocol_lists_the_linked_catalogs(ctest_t *test) {
     CHECK(test, packages_protocol(&with_extra, &linked));
     CHECK_EQ_U64(test, linked.config.catalog_count, 2);
-    CHECK_EQ_U64(test, linked.catalogs[0].component_count, jui_basic_kind_count);
-    CHECK_EQ_STR(test, linked.catalogs[0].component_names[jui_basic_text_field], "TextField");
-    CHECK_EQ_STR(test, linked.catalogs[1].component_names[0], "Extra");
+    CHECK(test, linked.linked[0] == &protocol_catalog_basic);
+    CHECK_EQ_STR(test, linked.names[jui_basic_text_field], "TextField");
+    CHECK_EQ_STR(test, linked.names[jui_basic_kind_count], "Extra");
+    CHECK(test, linked.linked[1] == &linked.catalogs[1]);
     CHECK_EQ_STR(test, linked.catalogs[1].catalog_id, extra_id);
     CHECK(test, !packages_protocol(&oversized, &linked));
     CHECK_EQ_U64(test, linked.config.catalog_count, 0);
@@ -115,12 +119,22 @@ static void protocol_lists_the_linked_catalogs(ctest_t *test) {
     CHECK_EQ_U64(test, linked.config.catalog_count, 0);
 }
 
-static void unlinked_catalog_is_refused(ctest_t *test) {
+static void protocol_refuses_unknown_catalogs(ctest_t *test) {
     open_with(&packages_of_app, other_surface);
     uint32_t length = 0;
     const uint8_t *json = protocol_json(&protocol, &length);
     CHECK(test, contains(json, length, "\"code\":\"CATALOG_NOT_FOUND\""));
     protocol_json_drained(&protocol, length);
+    CHECK_EQ_U64(test, apply_all(), 0);
+    JuiBytes name = {0, 0};
+    CHECK_EQ_U64(test, packages_settle(&engine, &packages_of_app, &errors, &name), packages_idle);
+}
+
+static void unlinked_catalog_is_refused(ctest_t *test) {
+    open_with(&with_other, other_surface);
+    uint32_t length = 0;
+    const uint8_t *json = protocol_json(&protocol, &length);
+    CHECK_EQ_U64(test, length, 0);
     CHECK_EQ_U64(test, apply_all(), 0);
     JuiBytes name = {0, 0};
     CHECK_EQ_U64(test, packages_settle(&engine, &packages_of_app, &errors, &name), packages_refused);
@@ -155,7 +169,7 @@ static void basic_surface_wants_nothing(ctest_t *test) {
 }
 
 static void full_error_writer_is_reported(ctest_t *test) {
-    open_with(&packages_of_app, other_surface);
+    open_with(&with_other, other_surface);
     CHECK_EQ_U64(test, apply_all(), 0);
     records_writer_open(&errors, error_storage, records_header_bytes, 0);
     JuiBytes name = {0, 0};
@@ -164,5 +178,6 @@ static void full_error_writer_is_reported(ctest_t *test) {
 
 CTEST_SUITE("packages", {"catalogs_are_found_by_name", catalogs_are_found_by_name},
             {"protocol_lists_the_linked_catalogs", protocol_lists_the_linked_catalogs},
+            {"protocol_refuses_unknown_catalogs", protocol_refuses_unknown_catalogs},
             {"unlinked_catalog_is_refused", unlinked_catalog_is_refused}, {"linked_package_is_registered", linked_package_is_registered},
             {"basic_surface_wants_nothing", basic_surface_wants_nothing}, {"full_error_writer_is_reported", full_error_writer_is_reported})

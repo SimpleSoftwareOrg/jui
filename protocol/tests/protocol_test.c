@@ -9,10 +9,11 @@ static Protocol protocol;
 static Capture capture;
 static Capture other;
 
-static const char *const basic_names[] = {"Text", "Button", "Column", NULL};
-static const char *const text_required[] = {"text", NULL};
-static const char *const *const basic_required[] = {text_required, NULL, NULL};
-static const ProtocolCatalog basic = {"basic", basic_names, basic_required, 3};
+static const char basic_strings[] = "Text\000Button\000Column\000text";
+static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0}};
+static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions, NULL, 0};
+static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static const char create_input[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\",\"catalogId\":\"basic\",\"components\":["
@@ -44,12 +45,12 @@ static void create_surface_records(ctest_t *test) {
 }
 
 static void catalogs_fill_types(ctest_t *test) {
-    harness_open(&protocol, false, &basic, 1);
+    harness_open(&protocol, false, basic_list, 1);
     harness_reset(&capture);
     harness_run(&protocol, create_input, 0, &capture);
     CHECK_EQ_STR(test, harness_describe(&capture),
                  "hello\ncatalog 0 3 'basic'\ncreate 0 0 0 'main' 'basic'\ncomponent 0 0 0 2 0 'root' 'Column'\n"
-                 "children 0 0 'children' list 1\ncomponent 0 1 0 0 4 'title' 'Text'\nproperty 0 1 'text' 'Hi'\n"
+                 "children 0 0 'children' list 1\ncomponent 0 1 0 0 4 'title' 'Text'\nproperty 0 1 'text'#0 'Hi'\n"
                  "property 0 1 'n' 2\nproperty 0 1 'b' true\nproperty 0 1 'z' null\ncommit 0\n");
     CHECK_EQ_U64(test, capture.json_used, 0);
 }
@@ -85,7 +86,7 @@ static void values_compile_to_programs(ctest_t *test) {
            "hello\ncatalog 0 0 'lib'\ncatalog 1 0 ''\ncreate 0 1 0 's' ''\ncomponent 0 0 1 - 4 'a' 'T'\n"
            "property 0 0 'l' [ n:1 s:x true list:1 list:3 ]\n"
            "property 0 0 'o' [ s:k path:p s:j s:v path:/q object:1 call:f/1 object:2 ]\n"
-           "property 0 0 'i' [ n:0 index ]\nproperty 0 0 'action' [ s:event s:name s:go object:1 object:1 ] action\n"
+           "property 0 0 'i' [ n:0 index ]\nproperty 0 0 'action' [ s:name s:go object:1 ] action event\n"
            "commit 0\n",
            "");
 }
@@ -153,17 +154,13 @@ static void strict_mode_refuses_unknown(ctest_t *test) {
         "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"extra\":1}}\n"
         "{\"version\":\"1.0\",\"bogus\":1,\"createSurface\":{\"surfaceId\":\"t\"}}\n"
         "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"p\",\"component\":\"T\","
-        "\"v\":{\"@path\":\"/a\",\"x\":1}}]}}\n"
-        "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"p\",\"component\":\"T\","
-        "\"child\":\"1x\"}]}}\n";
+        "\"v\":{\"@path\":\"/a\",\"x\":1}}]}}\n";
     expect_json(test, true, input,
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/extra\","
                 "\"message\":\"Unknown message field\"}}\n"
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":\"/bogus\",\"message\":\"Unknown message key\"}}\n"
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/v/x\","
-                "\"message\":\"Unknown member in a binding or call\"}}\n"
-                "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/child\","
-                "\"message\":\"Child reference must be a UAX #31 identifier\"}}\n");
+                "\"message\":\"Unknown member in a binding or call\"}}\n");
     run(false, input, &other);
     CHECK_EQ_U64(test, other.json_used, 0);
 }
@@ -379,6 +376,102 @@ static void close_surfaces_waits_for_room(ctest_t *test) {
     CHECK_EQ_U64(test, other.records_used, 48);
 }
 
+static const char topology_input[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"a\"]},{\"id\":\"a\",\"component\":\"Card\",\"child\":\"root\"}]}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Card\",\"child\":\"root\"}]}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"gone\"]}]}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"a\",\"component\":\"Text\"}]}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[]},{\"id\":\"b\",\"component\":\"Text\"}]}}\n";
+
+static const char cycle_errors[] =
+    "{\"version\":\"1.0\",\"error\":{\"code\":\"RECURSION_LIMIT_EXCEEDED\",\"surfaceId\":\"s\",\"message\":\"Circular reference detected\"}}\n"
+    "{\"version\":\"1.0\",\"error\":{\"code\":\"RECURSION_LIMIT_EXCEEDED\",\"surfaceId\":\"s\",\"message\":\"Self-reference detected\"}}\n";
+
+static const char strict_errors[] =
+    "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\","
+    "\"path\":\"/components/0/children/0\",\"message\":\"Dangling reference to a component that does not exist\"}}\n"
+    "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"message\":\"Missing root component\"}}\n"
+    "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"message\":\"Component is not reachable from root\"}}\n";
+
+static void topology_is_checked(ctest_t *test) {
+    run(true, topology_input, &capture);
+    CHECK_EQ_U64(test, capture.json_used, strlen(cycle_errors) + strlen(strict_errors));
+    CHECK(test, memcmp(capture.json, cycle_errors, strlen(cycle_errors)) == 0);
+    CHECK(test, memcmp(capture.json + strlen(cycle_errors), strict_errors, strlen(strict_errors)) == 0);
+    expect_json(test, false, topology_input, cycle_errors);
+}
+
+static const char *chain(uint32_t cards) {
+    input_start();
+    input_put("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"components\":[");
+    for (uint32_t depth = 0; depth < cards; depth++) {
+        input_put("{\"id\":\"c");
+        input_number(depth);
+        input_put("\",\"component\":\"Card\",\"child\":\"c");
+        input_number(depth + 1);
+        input_put("\"},");
+    }
+    input_put("{\"id\":\"c");
+    input_number(cards);
+    input_put("\",\"component\":\"Text\"}]}}\n");
+    return input_text();
+}
+
+static void depth_is_bounded(ctest_t *test) {
+    expect_json(test, false, chain(protocol_depth_cap), "");
+    expect_json(test, false, chain(protocol_depth_cap + 1),
+                "{\"version\":\"1.0\",\"error\":{\"code\":\"RECURSION_LIMIT_EXCEEDED\",\"surfaceId\":\"s\","
+                "\"message\":\"Global recursion limit exceeded\"}}\n");
+}
+
+static const char composed_strings[] = "Column\000Header\000Text";
+static const uint16_t composed_names[] = {0, 7};
+static const CatalogType composed_types[] = {{0, 0, 0, 0, 0, 0, 1, 1, 0, 0}, {7, 0, 0, 0, 0, 1, 0, 0, 0, 0}, {14, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+static const ProtocolCatalog composed = {"composed", "1.0", composed_strings, composed_names, composed_types, NULL, NULL, 3, 0, catalog_open_functions,
+                                         NULL, 0};
+static const ProtocolCatalog *const composed_list[] = {&composed};
+
+static void composition_is_checked(ctest_t *test) {
+    static const char input[] =
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"composed\",\"components\":["
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"h\",\"t\"]},{\"id\":\"h\",\"component\":\"Header\"},"
+        "{\"id\":\"t\",\"component\":\"Text\"}]}}\n"
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"composed\",\"components\":["
+        "{\"id\":\"root\",\"component\":\"Header\"}]}}\n"
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"composed\",\"components\":["
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"h\"]},{\"id\":\"h\",\"component\":\"Header\"}]}}\n";
+    harness_open(&protocol, false, composed_list, 1);
+    harness_reset(&capture);
+    harness_run(&protocol, input, 0, &capture);
+    static const char expected[] =
+        "{\"version\":\"1.0\",\"error\":{\"code\":\"UNALLOWED_CHILD\",\"surfaceId\":\"s\",\"path\":\"/components/0/children/1\","
+        "\"message\":\"Container cannot contain this child\"}}\n"
+        "{\"version\":\"1.0\",\"error\":{\"code\":\"UNALLOWED_PARENT\",\"surfaceId\":\"s\",\"path\":\"/components/0\","
+        "\"message\":\"Component cannot be placed under this parent\"}}\n";
+    CHECK_EQ_MEM(test, capture.json, capture.json_used, expected, strlen(expected));
+}
+
+static void message_rules(ctest_t *test) {
+    static const char input[] =
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"u\",\"catalogId\":\"nope\"}}\n"
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"m\",\"catalogId\":\"basic\",\"metadata\":{\"owner\":\"me\"}}}\n"
+        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"p\",\"catalogId\":\"basic\",\"components\":["
+        "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@path\":\"/a~2\"}}]}}\n";
+    harness_open(&protocol, false, basic_list, 1);
+    harness_reset(&capture);
+    harness_run(&protocol, input, 0, &capture);
+    CHECK(test, capture_has(&capture, "\"CATALOG_NOT_FOUND\",\"surfaceId\":\"u\",\"path\":\"/catalogId\""));
+    CHECK(test, capture_has(&capture, "\"surfaceId\":\"m\",\"path\":\"/metadata/owner\",\"message\":\"metadata only holds extensions\""));
+    CHECK(test, capture_has(&capture, "\"surfaceId\":\"p\",\"path\":\"/components/0/text"));
+    CHECK(test, capture_has(&capture, "\"message\":\"Invalid path syntax\""));
+    CHECK_EQ_U64(test, protocol.errors, 3);
+}
+
 CTEST_SUITE("protocol",
             {"create_surface_records", create_surface_records},
             {"catalogs_fill_types", catalogs_fill_types},
@@ -396,4 +489,8 @@ CTEST_SUITE("protocol",
             {"receive_refuses_bad_records", receive_refuses_bad_records},
             {"discard_drops_partial_input", discard_drops_partial_input},
             {"close_surfaces_starts_a_session", close_surfaces_starts_a_session},
-            {"close_surfaces_waits_for_room", close_surfaces_waits_for_room})
+            {"close_surfaces_waits_for_room", close_surfaces_waits_for_room},
+            {"topology_is_checked", topology_is_checked},
+            {"depth_is_bounded", depth_is_bounded},
+            {"composition_is_checked", composition_is_checked},
+            {"message_rules", message_rules})

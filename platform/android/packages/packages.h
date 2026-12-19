@@ -31,6 +31,7 @@ typedef struct {
 
 typedef struct {
     ProtocolCatalog catalogs[records_cap_catalog];
+    const ProtocolCatalog *linked[records_cap_catalog];
     const char *names[packages_name_cap];
     ProtocolConfig config;
 } PackagesProtocol;

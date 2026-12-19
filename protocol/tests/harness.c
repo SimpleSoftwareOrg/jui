@@ -5,7 +5,7 @@
 
 enum { stall_limit = 8 };
 
-void harness_open(Protocol *protocol, bool strict, const ProtocolCatalog *catalogs, uint32_t count) {
+void harness_open(Protocol *protocol, bool strict, const ProtocolCatalog *const *catalogs, uint32_t count) {
     ProtocolConfig config = {strict, catalogs, count};
     protocol_open(protocol, &config);
 }

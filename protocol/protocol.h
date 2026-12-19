@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "protocol/catalogs/catalogs.h"
 #include "protocol/json/json.h"
 #include "records/records.h"
 
@@ -26,21 +27,55 @@ enum {
     protocol_property_cap = 256,
     protocol_frame_cap = json_depth_cap + 1,
     protocol_special_count = 4,
-    protocol_limb_cap = 96
+    protocol_limb_cap = 96,
+    protocol_depth_cap = 50,
+    protocol_template_depth_cap = 16,
+    protocol_window_length_cap = 16777216,
+    protocol_walk_cap = protocol_depth_cap + 2
 };
 
 typedef struct {
-    const char *catalog_id;
-    const char *const *component_names;
-    const char *const *const *required_properties;
-    uint32_t component_count;
-} ProtocolCatalog;
-
-typedef struct {
     bool strict;
-    const ProtocolCatalog *catalogs;
+    const ProtocolCatalog *const *catalogs;
     uint32_t catalog_count;
 } ProtocolConfig;
+
+enum {
+    protocol_limit_message_depth = 0,
+    protocol_limit_string_bytes,
+    protocol_limit_number_bytes,
+    protocol_limit_identifier_bytes,
+    protocol_limit_key_bytes,
+    protocol_limit_component_id_bytes,
+    protocol_limit_surfaces,
+    protocol_limit_catalogs,
+    protocol_limit_components,
+    protocol_limit_component_properties,
+    protocol_limit_child_references,
+    protocol_limit_component_depth,
+    protocol_limit_value_ops,
+    protocol_limit_value_stack,
+    protocol_limit_value_bytes,
+    protocol_limit_message_bytes,
+    protocol_limit_data_nodes,
+    protocol_limit_data_bytes,
+    protocol_limit_data_path_bytes,
+    protocol_limit_list_index,
+    protocol_limit_flat_path_bytes,
+    protocol_limit_template_depth,
+    protocol_limit_window_length,
+    protocol_limit_count
+};
+
+typedef struct {
+    const char *name;
+    uint32_t value;
+    uint32_t code;
+    const char *message;
+} ProtocolLimit;
+
+extern const ProtocolLimit protocol_limits[protocol_limit_count];
+extern const char protocol_limits_key[];
 
 typedef struct {
     uint8_t *bytes;
@@ -69,7 +104,7 @@ typedef struct {
 } ProtocolJsonOut;
 
 typedef struct {
-    const ProtocolCatalog *configured;
+    const ProtocolCatalog *const *configured;
     uint32_t configured_count;
     uint32_t count;
     uint32_t announced;
@@ -123,6 +158,8 @@ typedef struct {
     uint16_t child_count[protocol_node_cap + 1];
     uint32_t key_block[protocol_node_cap + 1];
     uint32_t value_block[protocol_node_cap + 1];
+    uint32_t window_base[protocol_node_cap + 1];
+    uint32_t window_length[protocol_node_cap + 1];
     uint32_t free_head;
     uint32_t high_water;
     uint32_t live;
@@ -191,6 +228,8 @@ typedef struct {
     uint32_t data_root;
     uint32_t key_path_length;
     uint32_t data_path_length;
+    uint32_t window_offset;
+    uint32_t window_length;
     bool active;
     bool failed;
     bool has_version;
@@ -198,6 +237,7 @@ typedef struct {
     bool has_value;
     bool send_data_model;
     bool flat_failed;
+    bool has_window;
     ProtocolName surface_id;
     ProtocolName key;
     ProtocolComponent component;
@@ -214,6 +254,23 @@ typedef struct {
     uint16_t stack[records_cap_program_ops];
     bool key[records_cap_program_ops];
 } ProtocolTree;
+
+typedef struct {
+    uint8_t member[records_cap_component];
+    uint8_t visit[records_cap_component];
+    uint8_t catalog[records_cap_component];
+    uint16_t type[records_cap_component];
+    uint16_t batch[records_cap_component];
+    uint32_t place[records_cap_component];
+    uint16_t first[records_cap_component];
+    uint16_t count[records_cap_component];
+    uint16_t targets[protocol_edge_cap];
+    uint16_t stack[protocol_walk_cap];
+    uint16_t cursor[protocol_walk_cap];
+    uint32_t used;
+    uint32_t root;
+    uint32_t height;
+} ProtocolGraph;
 
 typedef struct {
     uint32_t lengths[protocol_frame_cap + 1];
@@ -239,12 +296,15 @@ typedef struct {
     RecordsOp scratch[records_cap_program_ops];
     ProtocolTree tree;
     ProtocolWalk walk;
+    ProtocolGraph graph;
     uint32_t limbs[protocol_limb_cap];
     uint8_t flat[protocol_flat_path_cap];
     ProtocolOutbox outbox;
     ProtocolJsonOut json;
 } Protocol;
 
+ProtocolConfig protocol_config_default(void);
+uint32_t protocol_capabilities(const ProtocolConfig *config, uint8_t *out, uint32_t capacity);
 void protocol_open(Protocol *protocol, const ProtocolConfig *config);
 uint32_t protocol_feed(Protocol *protocol, const uint8_t *bytes, uint32_t length);
 void protocol_finish(Protocol *protocol);

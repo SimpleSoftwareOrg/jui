@@ -22,6 +22,11 @@ static void write_hello(Protocol *protocol) {
     }
 }
 
+ProtocolConfig protocol_config_default(void) {
+    ProtocolConfig config = {false, protocol_catalog_defaults, protocol_catalog_default_count};
+    return config;
+}
+
 void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     protocol->strict = config->strict;
     protocol->start_pending = false;
@@ -79,6 +84,8 @@ static uint32_t value_inner(Protocol *protocol, ProtocolFrame *frame, const Json
         return program_value(protocol, frame, event);
     case context_data:
         return data_value(protocol, frame, event);
+    case context_window:
+        return window_value(protocol, frame, event);
     default:
         return skip_value(protocol, event->kind);
     }
@@ -113,6 +120,8 @@ static uint32_t key_inner(Protocol *protocol, ProtocolFrame *frame, const Protoc
         return metadata_key(protocol, frame, key);
     case context_extensions:
         return extensions_key(protocol, frame, key);
+    case context_window:
+        return window_key(protocol, frame, key);
     default:
         frame->current = slot_skip;
         return 0;
@@ -173,6 +182,8 @@ static void message_event(Protocol *protocol, const JsonEvent *event) {
         accept_key(protocol, event);
     } else if (kind == json_event_object_end || kind == json_event_array_end) {
         close_frame(protocol);
+    } else if (kind != json_event_none && protocol->message.depth > protocol_depth_cap) {
+        protocol_fail(protocol, records_code_recursion_limit_exceeded, "Global recursion limit exceeded");
     } else if (kind != json_event_none) {
         accept_value(protocol, event);
     }

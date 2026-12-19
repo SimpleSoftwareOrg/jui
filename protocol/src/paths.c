@@ -92,19 +92,45 @@ bool segment_numeric(const Protocol *protocol, uint32_t segment) {
     return text.length > 0;
 }
 
-uint32_t segment_index(const Protocol *protocol, uint32_t segment, uint32_t *value) {
-    ProtocolText text = path_segment(protocol, segment);
+uint32_t text_index(const ProtocolText *text, uint32_t *value) {
     *value = 0;
-    if (!segment_numeric(protocol, segment) || (text.length > 1 && text.bytes[0] == '0')) {
+    for (uint32_t i = 0; i < text->length; i++) {
+        if (text->bytes[i] < '0' || text->bytes[i] > '9') {
+            return index_invalid;
+        }
+    }
+    if (text->length == 0 || (text->length > 1 && text->bytes[0] == '0')) {
         return index_invalid;
     }
-    if (text.length > index_digits_cap) {
+    if (text->length > index_digits_cap) {
         return index_too_large;
     }
-    for (uint32_t i = 0; i < text.length; i++) {
-        *value = *value * decimal_base + ((uint32_t)text.bytes[i] - '0');
+    for (uint32_t i = 0; i < text->length; i++) {
+        *value = *value * decimal_base + ((uint32_t)text->bytes[i] - '0');
     }
-    return *value > protocol_list_index_cap ? index_too_large : index_valid;
+    return index_valid;
+}
+
+uint32_t segment_position(const Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *position) {
+    ProtocolText text = path_segment(protocol, segment);
+    uint32_t parsed = text_index(&text, position);
+    uint32_t declared = protocol->data.window_length[array];
+    uint32_t base = protocol->data.window_base[array];
+    if (parsed != index_valid) {
+        return parsed;
+    }
+    if (*position > (declared > 0 ? declared - 1 : protocol_list_index_cap)) {
+        return index_too_large;
+    }
+    if (*position < base) {
+        return index_outside;
+    }
+    *position -= base;
+    return index_valid;
+}
+
+uint32_t segment_index(const Protocol *protocol, uint32_t segment, uint32_t *value) {
+    return segment_position(protocol, 0, segment, value);
 }
 
 uint32_t lookup_child(const Protocol *protocol, uint32_t node, uint32_t segment) {
@@ -113,21 +139,21 @@ uint32_t lookup_child(const Protocol *protocol, uint32_t node, uint32_t segment)
         ProtocolText key = path_segment(protocol, segment);
         return node_member(protocol, node, &key);
     }
-    if (protocol->data.kind[node] == node_array && segment_index(protocol, segment, &index) == index_valid) {
+    if (protocol->data.kind[node] == node_array && segment_position(protocol, node, segment, &index) == index_valid) {
         return node_child_at(protocol, node, index);
     }
     return 0;
 }
 
-uint32_t array_index(Protocol *protocol, uint32_t segment, uint32_t *index) {
-    uint32_t parsed = segment_index(protocol, segment, index);
+uint32_t array_index(Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *index) {
+    uint32_t parsed = segment_position(protocol, array, segment, index);
     if (parsed == index_invalid) {
         return data_error(protocol, "List path has a non-numeric segment");
     }
     if (parsed == index_too_large) {
         return data_error(protocol, "List index exceeds the list index cap");
     }
-    return 0;
+    return parsed == index_outside ? data_error(protocol, "List index is before the window") : 0;
 }
 
 uint32_t step_existing(Protocol *protocol, uint32_t cursor, uint32_t segment, uint32_t *child) {
@@ -141,7 +167,7 @@ uint32_t step_existing(Protocol *protocol, uint32_t cursor, uint32_t segment, ui
     if (kind != node_array) {
         return data_error(protocol, "Cannot set path through a primitive value");
     }
-    uint32_t code = array_index(protocol, segment, &index);
+    uint32_t code = array_index(protocol, cursor, segment, &index);
     if (code == 0) {
         *child = node_child_at(protocol, cursor, index);
     }

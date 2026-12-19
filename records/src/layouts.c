@@ -2,7 +2,7 @@
 
 #include "records/records.h"
 
-const uint64_t records_layout_hash = 0x07d33f4bfbe0de24ULL;
+const uint64_t records_layout_hash = 0x964d67fae51d4ea9ULL;
 
 _Static_assert(sizeof(RecordsHello) == 32, "records.tsv: hello");
 _Static_assert(sizeof(RecordsCommit) == 24, "records.tsv: commit");
@@ -14,7 +14,7 @@ _Static_assert(sizeof(RecordsProperty) == 64, "records.tsv: property");
 _Static_assert(sizeof(RecordsChildren) == 64, "records.tsv: children");
 _Static_assert(sizeof(RecordsDataWrite) == 56, "records.tsv: data_write");
 _Static_assert(sizeof(RecordsDataDelete) == 32, "records.tsv: data_delete");
-_Static_assert(sizeof(RecordsAction) == 48, "records.tsv: action");
+_Static_assert(sizeof(RecordsAction) == 56, "records.tsv: action");
 _Static_assert(sizeof(RecordsError) == 48, "records.tsv: error");
 _Static_assert(sizeof(RecordsPointer) == 56, "records.tsv: pointer");
 _Static_assert(sizeof(RecordsKey) == 40, "records.tsv: key");

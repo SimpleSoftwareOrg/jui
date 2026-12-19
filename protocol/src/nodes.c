@@ -11,6 +11,8 @@ void nodes_open(Protocol *protocol) {
     data->high_water = 1;
     data->live = 0;
     data->kind[0] = node_free;
+    data->window_base[0] = 0;
+    data->window_length[0] = 0;
     arena_open(&data->arena, data->arena_bytes, protocol_value_arena_bytes);
 }
 
@@ -39,6 +41,8 @@ uint32_t node_allocate(Protocol *protocol, uint32_t kind) {
     data->child_count[node] = 0;
     data->key_block[node] = RECORDS_NONE;
     data->value_block[node] = RECORDS_NONE;
+    data->window_base[node] = 0;
+    data->window_length[node] = 0;
     data->live++;
     return node;
 }

@@ -60,6 +60,7 @@ enum {
     records_value_program = 6,
     records_surface_send_data_model = 1,
     records_property_action = 1,
+    records_property_event = 2,
     records_pointer_down = 1,
     records_pointer_up = 2,
     records_pointer_move = 3,
@@ -83,6 +84,12 @@ enum {
     records_a11y_focus = 1,
     records_a11y_activate = 2,
     records_a11y_set_value = 3,
+    records_a11y_increment = 4,
+    records_a11y_decrement = 5,
+    records_a11y_dismiss = 6,
+    records_a11y_scroll_forward = 7,
+    records_a11y_scroll_backward = 8,
+    records_a11y_long_press = 9,
     records_code_validation_failed = 1,
     records_code_unallowed_parent = 2,
     records_code_unallowed_child = 3,
@@ -234,6 +241,7 @@ typedef struct {
     uint32_t flags;
     uint64_t time;
     RecordsSpan payload;
+    uint64_t digest;
 } RecordsAction;
 
 typedef struct {

@@ -1,0 +1,184 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "conformance/tests/runner/internal.h"
+
+Runner runner;
+
+static const uint8_t newline[] = "\n";
+
+void runner_say(const char *text) {
+    runner_say_text(vtree_cstring(text));
+}
+
+void runner_say_text(VText text) {
+    ConformanceVerdict *verdict = runner.verdict;
+    uint32_t room = runner_reason_bytes - 1 - verdict->length;
+    uint32_t length = text.length < room ? text.length : room;
+    if (length > 0) {
+        memcpy(verdict->text + verdict->length, text.bytes, length);
+    }
+    verdict->length += length;
+    verdict->text[verdict->length] = 0;
+}
+
+uint32_t runner_fail(const char *text, const char *detail) {
+    runner_say(text);
+    runner_say(detail);
+    return outcome_fail;
+}
+
+uint32_t runner_fail_node(const char *text, uint32_t node) {
+    runner_say(text);
+    if (node != 0) {
+        runner_say_text(vtree_text(&runner.model.tree, node));
+    }
+    return outcome_fail;
+}
+
+static void drain(void) {
+    uint32_t length = 0;
+    const uint8_t *records = protocol_records(&runner.protocol, &length);
+    model_fold(&runner.model, records, length);
+    protocol_records_drained(&runner.protocol, length);
+}
+
+static uint32_t line_length(const uint8_t *bytes, uint32_t length) {
+    for (uint32_t i = 0; i < length; i++) {
+        if (bytes[i] == '\n') {
+            return i + 1;
+        }
+    }
+    return length;
+}
+
+static void take_error(const uint8_t *json, uint32_t length) {
+    VTree *tree = &runner.model.tree;
+    uint32_t root = vtree_parse(tree, json, line_length(json, length));
+    uint32_t body = vtree_member(tree, root, vtree_cstring("error"));
+    runner.error.present = true;
+    runner.error.code = vtree_member(tree, body, vtree_cstring("code"));
+    runner.error.surface = vtree_member(tree, body, vtree_cstring("surfaceId"));
+    runner.error.path = vtree_member(tree, body, vtree_cstring("path"));
+}
+
+static void read_errors(void) {
+    uint32_t length = 0;
+    const uint8_t *json = protocol_json(&runner.protocol, &length);
+    if (length > 0 && !runner.error.present) {
+        take_error(json, length);
+    }
+    protocol_json_drained(&runner.protocol, length);
+}
+
+static void push_bytes(const uint8_t *bytes, uint32_t length) {
+    uint32_t done = 0;
+    uint32_t stalls = 0;
+    while (done < length && stalls < runner_stall_limit) {
+        uint32_t used = protocol_feed(&runner.protocol, bytes + done, length - done);
+        stalls = used == 0 ? stalls + 1 : 0;
+        done += used;
+        drain();
+        read_errors();
+    }
+}
+
+bool runner_feed(const char *message) {
+    runner.error.present = false;
+    push_bytes((const uint8_t *)message, strlen(message) & UINT32_MAX);
+    push_bytes(newline, 1);
+    protocol_feed(&runner.protocol, newline, 0);
+    drain();
+    read_errors();
+    return runner.error.present;
+}
+
+bool runner_open(const ConformanceCase *test_case) {
+    if (test_case->catalog_count > records_cap_catalog) {
+        runner_say("more catalogs than the protocol's catalog cap");
+        return false;
+    }
+    ProtocolConfig config = {test_case->strict, test_case->catalogs, test_case->catalog_count};
+    model_open(&runner.model);
+    protocol_open(&runner.protocol, &config);
+    runner.error.present = false;
+    drain();
+    return true;
+}
+
+static uint32_t model_health(void) {
+    if (runner.model.tree.failed) {
+        return runner_fail("the reference model ran out of room", "");
+    }
+    return runner.model.refused > 0 ? runner_fail("the reference model refused a record", "") : outcome_pass;
+}
+
+static bool run_messages(const ConformanceStep *step) {
+    for (uint32_t i = 0; i < step->message_count; i++) {
+        if (runner_feed(step->messages[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static uint32_t unexpected_error(void) {
+    runner_fail_node("unexpected error ", runner.error.code);
+    return runner_fail_node(" at ", runner.error.path);
+}
+
+static uint32_t run_message_step(const ConformanceStep *step) {
+    bool failed = run_messages(step);
+    if (step->error != NULL) {
+        return failed ? runner_match_error(step->error) : runner_fail("expected an error, none was reported", "");
+    }
+    if (failed) {
+        return unexpected_error();
+    }
+    uint32_t outcome = model_health();
+    for (uint32_t i = 0; outcome == outcome_pass && i < step->surface_count; i++) {
+        outcome = runner_match_surface(&step->surfaces[i]);
+    }
+    return outcome;
+}
+
+static uint32_t run_message_case(const ConformanceCase *test_case) {
+    if (!runner_open(test_case)) {
+        return outcome_not_implemented;
+    }
+    uint32_t outcome = outcome_pass;
+    for (uint32_t i = 0; outcome == outcome_pass && i < test_case->step_count; i++) {
+        outcome = run_message_step(&test_case->steps[i]);
+    }
+    return outcome;
+}
+
+static uint32_t run_capabilities_case(const ConformanceCase *test_case) {
+    static uint8_t line[protocol_error_line_bytes];
+    ProtocolConfig config = {test_case->strict, test_case->catalogs, test_case->catalog_count};
+    uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
+    size_t expected = strlen(test_case->capabilities);
+    line[length] = 0;
+    if (length < expected || memcmp(line, test_case->capabilities, expected) != 0) {
+        return runner_fail("capabilities mismatch: ", (const char *)line);
+    }
+    return outcome_pass;
+}
+
+static uint32_t run_case(const ConformanceCase *test_case) {
+    if (test_case->status != case_run) {
+        runner_say(test_case->reason != NULL ? test_case->reason : "");
+        return test_case->status == case_skipped ? outcome_skipped : outcome_not_implemented;
+    }
+    if (test_case->action == action_data) {
+        return runner_data_case(test_case);
+    }
+    return test_case->action == action_capabilities ? run_capabilities_case(test_case) : run_message_case(test_case);
+}
+
+void runner_run(const ConformanceCase *test_case, ConformanceVerdict *verdict) {
+    runner.verdict = verdict;
+    verdict->length = 0;
+    verdict->text[0] = 0;
+    verdict->outcome = run_case(test_case);
+}

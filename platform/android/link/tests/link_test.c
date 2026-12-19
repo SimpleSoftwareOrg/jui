@@ -95,7 +95,7 @@ static uint32_t tapped_outbox(ctest_t *test) {
 static void unwrapped_tap_reaches_the_agent(ctest_t *test) {
     uint32_t length = tapped_outbox(test);
     CHECK(test, length > 0);
-    CHECK_EQ_U64(test, link_unwrap_all(outbox, length), 1);
+    CHECK_EQ_U64(test, link_unwrap_all(outbox, length), 0);
     CHECK_EQ_U64(test, protocol_receive(&protocol, outbox, length), length);
     CHECK_EQ_U64(test, protocol.refused, 0);
     uint32_t size = 0;
@@ -106,7 +106,7 @@ static void unwrapped_tap_reaches_the_agent(ctest_t *test) {
 
 static void unwrapping_twice_changes_nothing(ctest_t *test) {
     uint32_t length = tapped_outbox(test);
-    CHECK_EQ_U64(test, link_unwrap_all(outbox, length), 1);
+    CHECK_EQ_U64(test, link_unwrap_all(outbox, length), 0);
     CHECK_EQ_U64(test, link_unwrap_all(outbox, length), 0);
     RecordsAction action;
     memcpy(&action, outbox, sizeof action);

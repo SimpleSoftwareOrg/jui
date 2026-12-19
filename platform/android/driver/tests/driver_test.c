@@ -25,6 +25,9 @@ static const char *const basic_names[jui_basic_kind_count] = {
 };
 static const PackagesEntry app_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count}};
 static const PackagesList app_list = {app_entries, 1};
+static const char *const other_names[] = {"Text"};
+static const PackagesEntry known_entries[] = {{jui_basic_catalog_id, NULL, basic_names, jui_basic_kind_count}, {other_id, NULL, other_names, 1}};
+static const PackagesList known_list = {known_entries, 2};
 
 static Protocol protocol;
 static PackagesProtocol linked;
@@ -32,7 +35,7 @@ static _Alignas(8) uint8_t scratch[1024];
 static uint8_t texels[(size_t)driver_atlas_side * driver_atlas_side * texel_bytes];
 
 static bool show(const char *jsonl) {
-    if (!packages_protocol(&app_list, &linked) || !driver_start(&app_list)) {
+    if (!packages_protocol(&known_list, &linked) || !driver_start(&app_list)) {
         return false;
     }
     protocol_open(&protocol, &linked.config);

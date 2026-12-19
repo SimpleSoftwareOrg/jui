@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+load(":defs.bzl", c_binary = "conformance_binary")
+
+c_library(
+    name = "tree",
+    srcs = ["tests/tree/tree.c", "tests/tree/walk.c", "tests/tree/parse.c"],
+    headers = ["tests/tree/tree.h"],
+    exported_deps = ["//protocol/json:json"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "model",
+    srcs = ["tests/model/model.c", "tests/model/components.c", "tests/model/program.c", "tests/model/data.c"],
+    headers = ["tests/model/model.h", "tests/model/internal.h"],
+    exported_deps = [":tree", "//records:records"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "runner",
+    srcs = ["tests/runner/runner.c", "tests/runner/judge.c", "tests/runner/data.c", "tests/runner/cli.c"],
+    headers = ["tests/runner/runner.h", "tests/runner/internal.h"],
+    deps = [":model"],
+    exported_deps = ["//protocol:protocol"],
+)
+
+c_test(
+    name = "tree_test",
+    srcs = ["tests/tree_test.c"],
+    deps = [":tree"],
+)
+
+c_test(
+    name = "model_test",
+    srcs = ["tests/model_test.c"],
+    deps = [":model", "//protocol:protocol"],
+)
+
+c_test(
+    name = "runner_test",
+    srcs = ["tests/runner_test.c"],
+    deps = [":runner"],
+)
+
+c_binary(
+    name = "conformance",
+    srcs = [],
+    deps = [":runner", "gate//rt:require"],
+)

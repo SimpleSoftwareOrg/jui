@@ -1,0 +1,17 @@
+# A2UI conformance cases that fail today, by cause. The baseline only shrinks: conformance/run.sh fails when a case
+# outside it fails, when a case in it passes, and in CI when it holds a case the base's baseline does not.
+
+# Evaluated values: the case expects function results (formatDate, a ${...} template with pluralize and @index per list row); evaluation is core's
+multi_catalog/test_multi_catalog_function_call_catalog_id_override
+multi_catalog/test_multi_catalog_format_string_index_and_catalog_call_without_default
+
+# callRendererFunction is not parsed yet
+error_responses/test_error_response_call_renderer_function_missing_call_function
+error_responses/test_error_response_call_renderer_function_non_object_args
+error_responses/test_error_response_call_renderer_function_missing_catalog_id
+
+# Declared caps: a list index is capped at protocol_list_index_cap (4095), the suite allows 10000
+data_model/test_data_model_rejects_excessive_list_index
+
+# Transport: one JSON message per line; a JSON array or {messages: [...]} wrapper of messages is not read
+message_processor_v1_0/test_batch_message_array_and_wrapper

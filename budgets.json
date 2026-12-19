@@ -39,7 +39,7 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/json:json", "//records:records"],
+      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/json:json", "//records:records"],
       "budgets": {
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
@@ -80,6 +80,14 @@
         "gz_bytes": 49152,
         "window_bytes": 4096,
         "window_used_bytes": 4096
+      }
+    },
+    "catalog_basic_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:catalogs",
+      "ram_from": ["//protocol/catalogs:catalogs"],
+      "budgets": {
+        "owned_ram_bytes": 4096
       }
     },
     "arm64_android": {

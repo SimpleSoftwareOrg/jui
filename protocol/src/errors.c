@@ -36,10 +36,10 @@ static void result_index(ProtocolResult *result, uint32_t value) {
     }
 }
 
-static void format_path(Protocol *protocol) {
+static void format_levels(Protocol *protocol, uint32_t last) {
     ProtocolMessage *message = &protocol->message;
     message->result.path_length = 0;
-    for (uint32_t level = message->depth >= first_level ? first_level : 1; level <= message->depth; level++) {
+    for (uint32_t level = last >= first_level ? first_level : 1; level <= last; level++) {
         const ProtocolFrame *frame = &message->frames[level];
         if (frame->is_array && frame->elements > 0) {
             result_index(&message->result, frame->elements - 1);
@@ -47,6 +47,10 @@ static void format_path(Protocol *protocol) {
             result_bytes(&message->result, message->key_path + frame->segment_start, frame->segment_end - frame->segment_start);
         }
     }
+}
+
+static void format_path(Protocol *protocol) {
+    format_levels(protocol, protocol->message.depth);
 }
 
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
@@ -137,6 +141,18 @@ uint32_t protocol_fail(Protocol *protocol, uint32_t code, const char *message) {
     return report(protocol, code, message);
 }
 
+uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *argument) {
+    static const uint8_t arguments[] = "/args";
+    ProtocolResult *result = &protocol->message.result;
+    format_levels(protocol, protocol->message.depth > 0 ? protocol->message.depth - 1 : 0);
+    if (argument != NULL) {
+        result_bytes(result, arguments, sizeof arguments - 1);
+        result_byte(result, '/');
+        result_bytes(result, argument->bytes, argument->length);
+    }
+    return report(protocol, code, message);
+}
+
 uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *path) {
     protocol->message.result.path_length = 0;
     result_bytes(&protocol->message.result, path->bytes, path->length);
@@ -152,6 +168,31 @@ uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *
     if (field[0] != 0) {
         result_byte(result, '/');
         result_bytes(result, (const uint8_t *)field, text_size(field));
+    }
+    return report(protocol, code, message);
+}
+
+static void result_component(ProtocolResult *result, const ProtocolPlace *place) {
+    static const uint8_t prefix[] = "/components";
+    result->path_length = 0;
+    result_bytes(result, prefix, sizeof prefix - 1);
+    if (place->index != RECORDS_NONE) {
+        result_index(result, place->index);
+        return;
+    }
+    result_byte(result, '/');
+    result_bytes(result, place->component.bytes, place->component.length);
+}
+
+uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place) {
+    ProtocolResult *result = &protocol->message.result;
+    result_component(result, place);
+    if (place->key.length > 0) {
+        result_byte(result, '/');
+        result_bytes(result, place->key.bytes, place->key.length);
+    }
+    if (place->item != RECORDS_NONE) {
+        result_index(result, place->item);
     }
     return report(protocol, code, message);
 }
