@@ -107,6 +107,11 @@ window_module(
         "sdk_write_to",
         "sdk_overlay_children",
         "sdk_overlay_box",
+        "sdk_text_byte",
+        "sdk_scratch_clear",
+        "sdk_scratch_put",
+        "sdk_row_key",
+        "sdk_row_field",
     ],
     visibility = ["PUBLIC"],
 )

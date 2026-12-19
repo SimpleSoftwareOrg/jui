@@ -149,6 +149,9 @@ enum	sdk_option	field_mask	15
 enum	sdk_option	index_shift	12
 enum	sdk_ref	model	253
 enum	sdk_ref	argument	254
+enum	sdk_ref	row	251
+enum	sdk_ref	scratch	252
+enum	sdk_byte	end	256
 enum	sdk_overlay	modal	1
 enum	sdk_overlay	anchored	2
 enum	sdk_overlay	toast	3
@@ -355,3 +358,8 @@ fn	void	sdk_focus_move	SdkNode node
 fn	void	sdk_write_to	SdkNode node, SdkNode owner, uint32_t target, uint32_t source
 fn	void	sdk_overlay_children	SdkNode node, uint32_t first, uint32_t layer
 fn	void	sdk_overlay_box	SdkNode node, SdkPoint point, SdkSize size, uint32_t box
+fn	uint32_t	sdk_text_byte	SdkNode node, uint32_t slot, uint32_t index
+fn	void	sdk_scratch_clear	void
+fn	uint32_t	sdk_scratch_put	uint32_t byte
+fn	void	sdk_row_key	SdkNode key_node, uint32_t key_slot
+fn	uint32_t	sdk_row_field	SdkNode node, uint32_t slot, uint32_t row
