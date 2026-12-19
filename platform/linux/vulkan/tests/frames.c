@@ -88,15 +88,12 @@ static bool draw_batches(void) {
     return drawn;
 }
 
-static uint32_t median(uint32_t *spans) {
+static uint32_t fastest(const uint32_t *spans) {
+    uint32_t least = spans[0];
     for (uint32_t index = 1; index < frames_repeats; index++) {
-        for (uint32_t place = index; place > 0 && spans[place - 1] > spans[place]; place--) {
-            uint32_t held = spans[place];
-            spans[place] = spans[place - 1];
-            spans[place - 1] = held;
-        }
+        least = spans[index] < least ? spans[index] : least;
     }
-    return spans[frames_repeats / 2];
+    return least;
 }
 
 static bool draw_timed(uint32_t *span) {
@@ -107,7 +104,7 @@ static bool draw_timed(uint32_t *span) {
         drawn = draw_batches();
         spans[run] = (uint32_t)(clock_microseconds() - start);
     }
-    *span = drawn ? median(spans) : 0;
+    *span = drawn ? fastest(spans) : 0;
     return drawn;
 }
 

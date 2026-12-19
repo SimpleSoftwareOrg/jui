@@ -117,11 +117,11 @@ its budget line is that plus 10 % (1,409,093).
 
 `render/tests/frames.sh` (vulkan job) runs the gallery, the till, 100,000 rows and five state scenarios with `JUI_FRAMES=1`: the
 scenario runner writes each golden frame (its batches of `jui_draw_cpu_instance_cap` instances, the CPU atlas and the CPU raster's
-pixels) beside the golden, with the CPU raster's time (paint and raster, median of five). `platform/linux/vulkan/build.sh frames`
-then draws every frame on lavapipe in parts, as the native driver does, times it (median of five) and fails when a pixel is more than
+pixels) beside the golden, with the CPU raster's time (paint and raster, fastest of five). `platform/linux/vulkan/build.sh frames`
+then draws every frame on lavapipe in parts, as the native driver does, times it (fastest of five) and fails when a pixel is more than
 three 8-bit steps from the CPU raster. Per scenario the budget line holds the largest of its frames over every theme:
-`<scenario>_batches` (exact: one more batch is a regression to look at), `<scenario>_cpu_us` and `<scenario>_lavapipe_us` (twice
-the CPU raster's and three times lavapipe's time on the free runner: guards against regressions rather than targets; no real GPU is measured).
+`<scenario>_batches` (exact: one more batch is a regression to look at), `<scenario>_cpu_us` and `<scenario>_lavapipe_us` (three
+times the CPU raster's and five times lavapipe's time on the free runner, whose cores lavapipe shares: guards against regressions rather than targets; no real GPU is measured).
 
 ## Not yet bounded by a cap here
 

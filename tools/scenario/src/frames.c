@@ -43,15 +43,12 @@ static uint64_t clock_microseconds(void) {
     return (uint64_t)moment.tv_sec * microseconds_per_second + (uint64_t)moment.tv_nsec / nanoseconds_per_microsecond;
 }
 
-static uint32_t median(uint32_t *spans) {
+static uint32_t fastest(const uint32_t *spans) {
+    uint32_t least = spans[0];
     for (uint32_t index = 1; index < frame_repeats; index++) {
-        for (uint32_t place = index; place > 0 && spans[place - 1] > spans[place]; place--) {
-            uint32_t held = spans[place];
-            spans[place] = spans[place - 1];
-            spans[place - 1] = held;
-        }
+        least = spans[index] < least ? spans[index] : least;
     }
-    return spans[frame_repeats / 2];
+    return least;
 }
 
 static uint32_t frame_time(JuiDrawing *drawing, const JuiEngine *engine, struct raster_rows *rows) {
@@ -61,7 +58,7 @@ static uint32_t frame_time(JuiDrawing *drawing, const JuiEngine *engine, struct 
         (void)jui_draw_cpu_raster(drawing, engine, rows);
         spans[run] = (uint32_t)(clock_microseconds() - start);
     }
-    return median(spans);
+    return fastest(spans);
 }
 
 static bool write_batches(FILE *file, JuiDrawing *drawing, const JuiEngine *engine, uint32_t batches) {

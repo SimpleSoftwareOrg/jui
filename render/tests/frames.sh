@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # render/tests/frames.sh OUT.json: frame time and draw batches per scenario (#79), as a budget fragment of target scenario_frames
 # (tools/budget/record.sh). The scenario runner (JUI_FRAMES=1) writes each golden frame of the scenarios below: its draw batches,
-# the CPU raster's time (paint and raster, median of five) and the frame itself; platform/linux/vulkan/build.sh frames draws each
-# one on lavapipe (median of five) and fails when a pixel is more than three 8-bit steps from the CPU raster. Per scenario, the
+# the CPU raster's time (paint and raster, fastest of five) and the frame itself; platform/linux/vulkan/build.sh frames draws each
+# one on lavapipe (fastest of five) and fails when a pixel is more than three 8-bit steps from the CPU raster. Per scenario, the
 # largest of its frames over every theme: <scenario>_batches, <scenario>_cpu_us, <scenario>_lavapipe_us.
 #   RUNNER            the runner binary (default: built here with Buck2 for linux_release)
 #   JUI_RENDER_CACHE  scratch directory (frames, the Vulkan build)
