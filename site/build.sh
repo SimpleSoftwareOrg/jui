@@ -3,6 +3,8 @@
 # toolchains//:wasm32_release (the core //catalogs/core:wasm, the protocol wasm, the package release with its manifest), then lays out
 # beside site/'s page: the minified driver (tools/web/minify.sh), the font chunks (tools/fonts/web_fonts.sh), the shader, the demo agent
 # (demo/agent as .js, run in the page: no server), every scenario of scenarios/ with an index, and version.json with the commit.
+# catalogs/site.json is the release manifest without supportedCatalogIds: the page streams blob: URLs, which the protocol worker must not
+# extend with the a2uiRendererCapabilities query (docs/web-driver.md).
 # BUCK2 is the Buck2 client (default gate/tools/buck2), BUCK2_CONFIG its config file (default .github/ci/local.buckconfig), BUCK2_JOBS
 # its -j (default 4). Run from anywhere; needs node for the scenario index.
 set -euo pipefail
@@ -46,6 +48,11 @@ for (const group of ["basic", "packages", "demo"]) {
 }
 writeFileSync(`${base}/index.json`, JSON.stringify(list));
 ' "$out/scenarios"
+node -e '
+const { readFileSync, writeFileSync } = require("node:fs");
+const { supportedCatalogIds, ...rest } = JSON.parse(readFileSync(process.argv[1], "utf8"));
+writeFileSync(process.argv[2], JSON.stringify(rest));
+' "$out/catalogs/manifest.json" "$out/catalogs/site.json"
 printf '{"sha": "%s"}\n' "${GITHUB_SHA:-$(git rev-parse HEAD)}" > "$out/version.json"
 touch "$out/.nojekyll"
 echo "site: $(find "$out" -type f | wc -l) files, $(du -sk "$out" | cut -f1) KiB in $out"

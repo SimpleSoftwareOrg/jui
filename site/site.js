@@ -1,5 +1,6 @@
 import { startJui } from './js/main.js';
-import { contrast, motion, scheme } from './js/records.js';
+import { keyCode } from './js/keys.js';
+import { contrast, keyPhase, modifier, motion, pointerPhase, scheme, textPhase } from './js/records.js';
 import { createAgent, respond } from './agent/agent.js';
 
 const params = new URLSearchParams(location.search);
@@ -9,8 +10,14 @@ const canvas = element('screen');
 const logLimit = 200;
 const stepLimit = 3;
 const fontSizeToPercent = 6.25;
+const pointerUnit = 64;
+const inputGapMilliseconds = 16;
+const longestGapMilliseconds = 1000;
+const encoder = new TextEncoder();
+const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const microseconds = () => Math.round(performance.now() * 1000);
 const jsonLines = (messages) => messages.map((message) => `${JSON.stringify(message)}\n`).join('');
-const state = { jui: null, agent: null, feed: null, actions: 0, mode: params.get('mode') || 'system' };
+const state = { jui: null, agent: null, feed: null, actions: 0, mode: params.get('mode') || 'system', viewport: null, buttons: 0, started: false };
 
 function navigate(changes) {
   const next = new URLSearchParams(location.search);
@@ -50,6 +57,7 @@ function createFeed() {
   return {
     attach: (started) => { jui = started; pump(); },
     send: (messages) => { pending += jsonLines(messages); pump(); },
+    idle: async () => { while (busy || pending) await pause(inputGapMilliseconds); },
     streamed: (tag) => {
       if (urls.has(tag)) { URL.revokeObjectURL(urls.get(tag)); urls.delete(tag); }
       busy = false;
@@ -73,7 +81,8 @@ function onMessage(source, data) {
   if (data.type === 'action' && data.json) onAction(data.json);
   else if (data.type === 'streamed' && state.feed) state.feed.streamed(data.tag);
   else if (data.type === 'protocol-error') logLine(`protocol: ${data.json}`, true);
-  else if (data.type === 'error') { logLine(`${source}: ${data.error}`, true); if (/webgpu|adapter/i.test(data.error)) noWebGpu(); }
+  else if (data.type === 'error') { logLine(`${source}: ${data.error}`, true); if (!state.started) noRenderer(data.error); }
+  else if (data.type === 'ready' && source === 'render') { state.started = true; element('where').textContent = `drawn ${state.jui?.inWorker === false ? 'on the main thread' : 'in a worker'}`; }
   else if (data.type === 'package' && !data.loaded) logLine(`package ${data.catalog}: ${data.reason}`, true);
 }
 
@@ -92,20 +101,14 @@ function applyMode() {
   state.jui.inject((batch) => batch.preferences(Math.round(performance.now() * 1000), ...fields));
 }
 
-function noWebGpu() {
+function noRenderer(reason) {
   const notice = element('notice');
   notice.hidden = false;
-  notice.innerHTML = '<h2>This browser has no WebGPU</h2><p>JUI draws with WebGPU. Open this page in Chrome on Android 12 or later, '
-    + 'Safari on iOS 26 or later, or a current desktop Chrome, Edge or Safari. Firefox on Android has no WebGPU yet.</p>'
-    + '<p>A WebGL2 fallback is planned (<a href="https://github.com/SimpleSoftwareOrg/jui/issues/73">#73</a>).</p>';
-}
-
-async function hasWebGpu() {
-  try {
-    return Boolean(navigator.gpu && await navigator.gpu.requestAdapter());
-  } catch {
-    return false;
-  }
+  notice.innerHTML = '<h2>JUI cannot draw in this browser</h2><p>It needs WebGPU: Chrome on Android 12 or later, Safari on iOS 26 or later, '
+    + 'or a current desktop Chrome, Edge or Safari. Firefox on Android has no WebGPU yet.</p>'
+    + '<p>A WebGL2 fallback is planned (<a href="https://github.com/SimpleSoftwareOrg/jui/issues/73">#73</a>); this page uses whatever the driver can draw with.</p>'
+    + '<p class="reason"></p>';
+  notice.querySelector('.reason').textContent = `The driver said: ${String(reason).split('\n')[0]}`;
 }
 
 function parseScenario(text) {
@@ -120,7 +123,7 @@ function parseScenario(text) {
     if (entry.scenario || entry.frame !== undefined) continue;
     if (entry.version !== undefined) step.messages.push(entry);
     else if (entry.agent !== undefined) step.messages.push(...(entry.agent === 'start' ? agent.start() : lastActions.flatMap((action) => agent.act(action))));
-    else if (entry.viewport) viewport = viewport ?? entry.viewport;
+    else if (entry.viewport) viewport ??= entry.viewport;
     else if (entry.preferences) step.preferences.push(entry.preferences);
     else if (entry.expect) {
       lastActions = entry.expect.actions ?? [];
@@ -139,10 +142,47 @@ function describeInput(entry) {
 }
 
 function describeStep(step) {
-  const inputs = step.inputs.map(describeInput);
-  const shown = inputs.slice(0, stepLimit).join(', ') + (inputs.length > stepLimit ? ` and ${inputs.length - stepLimit} more` : '');
+  const played = step.inputs.filter(playable).length;
+  const byHand = step.inputs.filter((entry) => !playable(entry)).map(describeInput);
+  const shown = byHand.slice(0, stepLimit).join(', ') + (byHand.length > stepLimit ? ` and ${byHand.length - stepLimit} more` : '');
   const actions = (step.expect?.actions ?? []).map((action) => action.name).join(', ');
-  return `${step.messages.length} messages${shown ? `; then the scenario does: ${shown}` : ''}${actions ? `; expects actions: ${actions}` : ''}`;
+  return `${step.messages.length} messages${played ? `, ${played} inputs played` : ''}${shown ? `; do by hand: ${shown}` : ''}`
+    + `${actions ? `; expects actions: ${actions}` : ''}`;
+}
+
+const units = (css) => Math.round(css * (canvas.clientWidth / (state.viewport?.[0] ?? canvas.clientWidth)) * (self.devicePixelRatio || 1) * pointerUnit);
+const modifierBits = (names) => names.reduce((bits, name) => bits | (modifier[name] ?? 0), 0);
+
+const inputWriters = {
+  pointer: ([phase, x, y, ...names], batch, time) => {
+    state.buttons = phase === 'down' ? 1 : phase === 'up' ? 0 : state.buttons;
+    return batch.pointer(time, pointerPhase[phase], 1, units(x), units(y), 0, 0, state.buttons, modifierBits(names));
+  },
+  scroll: ([x, y, delta], batch, time) => batch.pointer(time, pointerPhase.scroll, 1, units(x), units(y), 0, units(delta), 0, 0),
+  key: (value, batch, time) => {
+    const [name, ...names] = [].concat(value);
+    const code = keyCode(name === 'Space' ? ' ' : name);
+    return batch.key(time, keyPhase.down, code, modifierBits(names), 0) && batch.key(time, keyPhase.up, code, modifierBits(names), 0);
+  },
+  type: (text, batch, time) => {
+    const end = encoder.encode(text).length;
+    return batch.text(time, textPhase.commit, end, end, text);
+  },
+  ime: ({ phase, text = '', start = 0, end = 0 }, batch, time) => batch.text(time, textPhase[phase], start, end, text),
+  leave: (value, batch, time) => batch.pointer(time, pointerPhase.cancel, 1, 0, 0, 0, 0, 0, 0),
+};
+
+const playable = (entry) => Object.keys(entry).some((kind) => kind in inputWriters);
+
+async function playInputs(inputs) {
+  let clock = null;
+  for (const entry of inputs.filter(playable)) {
+    const kind = Object.keys(entry).find((name) => name in inputWriters);
+    const gap = entry.time !== undefined && clock !== null ? (entry.time - clock) / 1000 : inputGapMilliseconds;
+    clock = entry.time ?? (clock ?? 0) + inputGapMilliseconds * 1000;
+    await pause(Math.min(longestGapMilliseconds, Math.max(1, gap)));
+    state.jui.inject((batch) => inputWriters[kind](entry[kind], batch, microseconds()));
+  }
 }
 
 function playPreferences(list) {
@@ -161,15 +201,26 @@ function scenarioControls(plan) {
     element('next').disabled = last;
     element('all').disabled = last;
   };
-  const play = (step) => { playPreferences(step.preferences); if (step.messages.length) state.feed.send(step.messages); };
+  let running = Promise.resolve();
+  const play = (step) => {
+    running = running.then(async () => {
+      playPreferences(step.preferences);
+      if (step.messages.length) state.feed.send(step.messages);
+      await state.feed.idle();
+      await playInputs(step.inputs);
+    });
+    return running;
+  };
   element('next').onclick = () => { index++; play(plan.steps[index]); show(); };
   element('all').onclick = () => { while (index < plan.steps.length - 1) play(plan.steps[++index]); show(); };
   element('steps').hidden = false;
   show();
+  return { first: () => play({ ...plan.steps[0], messages: [] }) };
 }
 
 function sizeCanvas(viewport) {
   if (!viewport) return;
+  state.viewport = viewport;
   const [width, height] = viewport;
   element('stage').classList.add('sized');
   Object.assign(canvas.style, { width: `${width}px`, height: `${height}px`, maxWidth: 'calc(100% - 18px)' });
@@ -223,20 +274,18 @@ async function start() {
   showVersion();
   await fillChoices();
   applyMode();
-  if (!(await hasWebGpu())) { noWebGpu(); return; }
   const { messages, plan } = await firstMessages();
-  if (plan) scenarioControls(plan);
+  const controls = plan ? scenarioControls(plan) : null;
   state.feed = createFeed();
   const stream = URL.createObjectURL(new Blob([jsonLines(messages)], { type: 'application/jsonl' }));
   state.jui = await startJui(canvas, {
-    core: 'jui.wasm', protocol: 'protocol.wasm', stream, packages: 'catalogs/manifest.json', layout: 'catalogs/manifest.json',
+    core: 'jui.wasm', protocol: 'protocol.wasm', stream, packages: 'catalogs/site.json', layout: 'catalogs/site.json',
     shader: 'quad.wgsl', fonts: 'fonts/fonts.json', replay: 'none', renderIn: params.get('render') || 'auto', onMessage,
   });
   state.feed.attach(state.jui);
-  element('where').textContent = state.jui.inWorker ? 'WebGPU in a worker' : 'WebGPU on the main thread';
   window.jui = state.jui;
   applyMode();
-  if (plan) playPreferences(plan.steps[0]?.preferences ?? []);
+  if (controls) controls.first();
 }
 
 window.siteReady = start().then(() => true, (error) => { logLine(String(error.stack || error), true); return false; });
