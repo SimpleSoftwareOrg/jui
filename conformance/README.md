@@ -37,7 +37,7 @@ its own (`runner_refused_values`). `parse_expression_template` compiles the inpu
 
 ## Count
 
-At a2ui `1dec625a` (`a2ui.version`): 651 pass, 0 fail (baseline), 97 not implemented, 135 other, of 882 cases.
+At a2ui `1dec625a` (`a2ui.version`): 651 pass, 0 fail (baseline), 96 not implemented, 135 other, of 882 cases.
 
 ## What each suite needs
 
