@@ -24,12 +24,16 @@ void context_batch_open(LocalBatch *batch, uint32_t node);
 void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value);
 void context_batch_apply(const LocalBatch *batch);
 bool context_node(uint32_t node);
+JuiValue context_slot_value(uint32_t node, uint32_t slot);
 JuiValue context_eval(uint32_t node, uint32_t slot);
 JuiBytes context_text(uint32_t node, uint32_t slot);
 uint32_t context_keep_text(JuiBytes text);
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text);
 bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path);
 void context_write(uint32_t node, JuiBytes path, const LocalValue *value);
+JuiValue context_reference(uint32_t node, uint32_t reference);
+bool context_target_path(uint32_t node, uint32_t target, JuiBytes *path);
+bool context_call(uint32_t node, uint32_t slot);
 uint32_t context_min(uint32_t first, uint32_t second);
 
 #endif

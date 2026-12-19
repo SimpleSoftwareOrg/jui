@@ -138,6 +138,18 @@ JuiApplyStatus kit_action(JuiEngine *engine, uint32_t slot, const char *name, co
     return with_program(engine, slot, "action");
 }
 
+JuiApplyStatus kit_call(JuiEngine *engine, uint32_t slot, const KitCall *call) {
+    records_program_reset(&program_writer);
+    if (call->key != 0) {
+        op_text(records_op_string, call->key);
+        op_text(records_op_string, call->value);
+    }
+    records_program_emit(&program_writer, records_op_object, call->key != 0 ? 1 : 0, 0);
+    op_text(records_op_call, call->name);
+    records_program_resolve(&program_writer, call->catalog, RECORDS_NONE);
+    return with_program(engine, slot, "action");
+}
+
 JuiApplyStatus kit_children(JuiEngine *engine, uint32_t slot, const uint32_t *children, uint32_t count) {
     RecordsChildren *record = begin(records_kind_children);
     record->surface = kit_surface;

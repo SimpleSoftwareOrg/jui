@@ -46,6 +46,9 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_option_count(node, slot)` | the length of the list in the slot (literal or bound) |
 | | `sdk_list_contains(node, slot, option)`, `sdk_list_toggle(node, slot, option, exclusive)` | whether the bound string list in `slot` holds the option's text, and add or remove it (`exclusive`: the list becomes just that text). One toggle is one batch of local writes (ChoicePicker) |
 | | `sdk_check_failed(node, slot)` | A2UI `checks`: the list of rules in the slot, each `{condition, message}`; 0 when every condition is true, else the 1-based index of the first false one, whose message is `sdk_option(slot, index - 1, sdk_option_message)`. A component with a failing check is disabled |
+| package texts | `sdk_model(text)`, `sdk_argument(text)` | references, taken by every call that takes a slot: the data-model value at the absolute path `texts[text]` of the package (in the node's surface), and the argument named `texts[text]` of the package function that is running |
+| | `sdk_write_text(node, target, source)` | write the text of `source` (a slot, option or reference) to `target`: a slot bound to a path, or `sdk_model` |
+| | `sdk_list_push(node, target, source)`, `sdk_list_pop(node, target, into)` | append the text of `source` to the string list at `target` (an absent list becomes one), and move its last item to `into` (1 when there was one). Each is one batch of local writes |
 | state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node |
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
@@ -74,8 +77,15 @@ data binding or a function call); the core evaluates it against the node's data 
 
 ```c
 typedef struct { SdkConstrain constrain; SdkMeasure measure; SdkPaint paint; SdkEvent event; } SdkComponent;
-typedef struct { uint32_t abi_hash; uint32_t catalog_hash; uint32_t component_count; const SdkComponent *components; } SdkPackage;
+typedef struct { uint32_t name; SdkCall call; } SdkFunction;
+typedef struct {
+    uint32_t abi_hash; uint32_t catalog_hash; uint32_t component_count; const SdkComponent *components;
+    uint32_t function_count; const SdkFunction *functions; uint32_t text_count; const char *const *texts;
+} SdkPackage;
 ```
+
+Write descriptors with designated initializers (`{.abi_hash = sdk_abi_hash, .components = ...}`): fields appended later then stay zero
+instead of failing `-Wmissing-field-initializers`.
 
 A frame runs three passes over the layout tree, level by level, with no recursion:
 
@@ -103,6 +113,27 @@ around it; only then does `sdk_event_scroll` reach the packages. A pointer that 
 in a scroll container drags it and cancels the press (`release` with 0); on release the speed from the pointer records' times keeps
 it gliding on later frame records, so replay gives the same offsets. Page up and down, arrow up and down, Home and End that the
 focused package does not use scroll the focused target's container, or the first container when nothing has the focus.
+
+**Package functions.** A catalog's client-side functions (A2UI `functionCall`, for example nav's `navigate` and `back`) are the
+package's `functions`: each names its function by an index into `texts`, the package's table of constant strings (function names,
+argument keys, data-model paths; at most 255 bytes each). When `sdk_action` finds that its slot is a call of a function of a package
+catalog (the call op's catalog index) and the package has a function of that name, the core runs `call(node)` instead of sending an
+action: inside it, `sdk_argument(text)` reads the call's arguments (evaluated in the node's data context) and `sdk_model(text)` names
+data-model paths, so
+
+```c
+static uint32_t navigate(SdkNode node) {
+    if (sdk_number(node, sdk_argument(text_replace)) == 0) {
+        sdk_list_push(node, sdk_model(text_stack), sdk_model(text_route));
+    }
+    sdk_write_text(node, sdk_model(text_route), sdk_argument(text_key_route));
+    return 1;
+}
+```
+
+writes `/nav/route` and `/nav/stack` with no round trip. Outside a call, `sdk_model` reads the texts of the node's own package (a
+NavItem navigating by itself). A call of an unknown function sends nothing. On the web the descriptor's `functions`, `texts` and every
+string must lie in the package's window.
 
 **Packages other than Basic.** A `catalog` record whose id is not Basic gives its catalog slot its own catalog index, and the
 core asks the driver for the package once (`jui_engine_wanted_catalog`; on the web the `host_catalog` command). Components of

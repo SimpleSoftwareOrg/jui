@@ -28,6 +28,10 @@ static bool same_key(JuiBytes text, JuiBytes key) {
     return text.length == key.length && (key.length == 0 || memcmp(text.bytes, key.bytes, key.length) == 0);
 }
 
+JuiValue jui_expr_at(const JuiData *data, uint32_t node) {
+    return node == jui_data_none ? value_blank(jui_type_absent) : value_of_node(data, node);
+}
+
 JuiValue jui_expr_key(const JuiExpr *expr, const JuiData *data, JuiValue object, JuiBytes key) {
     for (uint32_t i = 0; object.type == jui_type_object && i + 1 < object.count; i += pair_width) {
         const JuiValue *name = &expr->members[object.first + i];

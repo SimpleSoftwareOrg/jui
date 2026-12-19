@@ -173,10 +173,40 @@ static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
     return start >= window->start && start <= window->end && size <= window->end - start;
 }
 
+static bool spans(const JuiWindow *window, const void *first, uint32_t count, uint32_t size) {
+    uint64_t span = (uint64_t)count * size;
+    return count == 0 || (span <= window->end && inside(window, core_address(first), core_low_word(span)));
+}
+
+static bool text_inside(const JuiWindow *window, const char *text) {
+    uint32_t start = core_address(text);
+    if (text == 0 || !inside(window, start, 1)) {
+        return false;
+    }
+    for (uint32_t length = 0; length < window->end - start; length++) {
+        if (text[length] == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool texts_inside(const JuiWindow *window, const SdkPackage *package) {
+    if (!spans(window, package->texts, package->text_count, sizeof package->texts[0])) {
+        return false;
+    }
+    for (uint32_t i = 0; i < package->text_count; i++) {
+        if (!text_inside(window, package->texts[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool placed(const JuiWindow *window, const SdkPackage *package) {
-    uint32_t components = core_address(package->components);
-    uint64_t span = (uint64_t)package->component_count * sizeof(SdkComponent);
-    return span <= window->end && inside(window, components, core_low_word(span));
+    bool parts = spans(window, package->components, package->component_count, sizeof(SdkComponent));
+    bool functions = spans(window, package->functions, package->function_count, sizeof(SdkFunction));
+    return parts && functions && texts_inside(window, package);
 }
 
 uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {

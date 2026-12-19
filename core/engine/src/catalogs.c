@@ -54,8 +54,20 @@ uint32_t jui_engine_wanted_catalog(JuiEngine *engine, JuiBytes *name) {
     return RECORDS_NONE;
 }
 
+static bool callable(const SdkPackage *package) {
+    if (package->function_count > 0 && (package->functions == 0 || package->texts == 0)) {
+        return false;
+    }
+    for (uint32_t i = 0; i < package->function_count; i++) {
+        if (package->functions[i].call == 0 || package->functions[i].name >= package->text_count) {
+            return false;
+        }
+    }
+    return package->text_count == 0 || package->texts != 0;
+}
+
 static bool shaped(const SdkPackage *package) {
-    if (package->component_count == 0 || package->components == 0) {
+    if (package->component_count == 0 || package->components == 0 || !callable(package)) {
         return false;
     }
     for (uint32_t i = 0; i < package->component_count; i++) {

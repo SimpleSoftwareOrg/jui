@@ -53,10 +53,40 @@ static uint32_t pages_event(SdkNode node, uint32_t kind, uint32_t argument) {
 }
 
 static const SdkComponent chart_components[] = {{0, chart_measure, chart_paint, 0}, {pages_constrain, pages_measure, pages_paint, pages_event}};
-static const SdkPackage chart = {sdk_abi_hash, chart_hash, 2, chart_components};
-static const SdkPackage wrong_abi = {sdk_abi_hash + 1, chart_hash, 1, chart_components};
-static const SdkPackage wrong_catalog = {sdk_abi_hash, chart_hash + 1, 1, chart_components};
-static const SdkPackage empty = {sdk_abi_hash, chart_hash, 0, chart_components};
+enum {
+    text_navigate,
+    text_back,
+    text_route,
+    text_stack,
+    text_replace,
+    text_target,
+    text_count
+};
+
+static const char *const chart_texts[] = {"navigate", "back", "/nav/route", "/nav/stack", "replace", "route"};
+
+static uint32_t navigate(SdkNode node) {
+    uint32_t route = sdk_model(text_route);
+    if (sdk_number(node, sdk_argument(text_replace)) == 0) {
+        sdk_list_push(node, sdk_model(text_stack), route);
+    }
+    sdk_write_text(node, route, sdk_argument(text_target));
+    return 1;
+}
+
+static uint32_t back(SdkNode node) {
+    return sdk_list_pop(node, sdk_model(text_stack), sdk_model(text_route));
+}
+
+static const SdkFunction chart_functions[] = {{text_navigate, navigate}, {text_back, back}};
+static const SdkFunction nameless[] = {{text_count, back}};
+static const SdkPackage chart = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .component_count = 2, .components = chart_components,
+                                 .function_count = 2, .functions = chart_functions, .text_count = text_count, .texts = chart_texts};
+static const SdkPackage wrong_abi = {.abi_hash = sdk_abi_hash + 1, .catalog_hash = chart_hash, .component_count = 1, .components = chart_components};
+static const SdkPackage wrong_catalog = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash + 1, .component_count = 1, .components = chart_components};
+static const SdkPackage empty = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .component_count = 0, .components = chart_components};
+static const SdkPackage unnamed = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .component_count = 1, .components = chart_components,
+                                   .function_count = 1, .functions = nameless, .text_count = text_count, .texts = chart_texts};
 static const char chart_id[] = "https://example.org/chart.json";
 
 static void screen(void) {
@@ -93,6 +123,7 @@ static void wrong_packages_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_register(&engine, &wrong_abi), jui_package_abi);
     CHECK_EQ_U64(test, jui_engine_register(&engine, &wrong_catalog), jui_package_catalog);
     CHECK_EQ_U64(test, jui_engine_register(&engine, &empty), jui_package_shape);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &unnamed), jui_package_shape);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, painted, 0);
 }
@@ -140,7 +171,70 @@ static void packages_constrain_hide_and_take_events(ctest_t *test) {
     CHECK_EQ_U64(test, events, 1);
 }
 
+static void press_button(uint32_t slot) {
+    jui_engine_frame(&engine);
+    JuiRect rect = {engine.frame.point[kit_node_of(&engine, slot)], engine.frame.size[kit_node_of(&engine, slot)]};
+    kit_click(&engine, sdk_left(rect.point) + 2, sdk_top(rect.point) + 2);
+}
+
+static uint32_t data_at(const char *path) {
+    JuiBytes bytes = {0, (uint32_t)strlen(path)};
+    memcpy(&bytes.bytes, &path, sizeof path);
+    return jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), bytes);
+}
+
+static bool data_is(const char *path, const char *text) {
+    uint32_t found = data_at(path);
+    JuiBytes bytes = {0, 0};
+    if (found != jui_data_none) {
+        bytes = jui_data_text(&engine.data, found);
+    }
+    return kit_text_is(bytes, text) != 0;
+}
+
+static uint32_t stack_length(void) {
+    uint32_t found = data_at("/nav/stack");
+    return found == jui_data_none ? 0 : jui_data_count(&engine.data, found);
+}
+
+static void call_screen(void) {
+    static const uint32_t root[] = {slot_one, slot_two};
+    static const KitCall forward = {chart_catalog, "navigate", "route", "/orders"};
+    static const KitCall away = {chart_catalog, "back", 0, 0};
+    screen();
+    kit_children(&engine, slot_root, root, 2);
+    kit_component(&engine, slot_one, "go", "Button");
+    kit_call(&engine, slot_one, &forward);
+    kit_component(&engine, slot_two, "away", "Button");
+    kit_call(&engine, slot_two, &away);
+    kit_data_text(&engine, "/nav/route", "/home");
+}
+
+static void package_functions_write_the_data_model(ctest_t *test) {
+    call_screen();
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &chart), jui_package_ok);
+    press_button(slot_one);
+    CHECK(test, data_is("/nav/route", "/orders"));
+    CHECK(test, data_is("/nav/stack/0", "/home"));
+    CHECK_EQ_U64(test, stack_length(), 1);
+    CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
+    press_button(slot_two);
+    CHECK(test, data_is("/nav/route", "/home"));
+    CHECK_EQ_U64(test, stack_length(), 0);
+    press_button(slot_two);
+    CHECK(test, data_is("/nav/route", "/home"));
+}
+
+static void calls_without_a_package_send_nothing(ctest_t *test) {
+    call_screen();
+    press_button(slot_one);
+    CHECK(test, data_is("/nav/route", "/home"));
+    CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
+}
+
 CTEST_SUITE("packages",
+            { "package_functions_write_the_data_model", package_functions_write_the_data_model },
+            { "calls_without_a_package_send_nothing", calls_without_a_package_send_nothing },
             { "packages_constrain_hide_and_take_events", packages_constrain_hide_and_take_events },
             { "a_named_catalog_is_requested_once", a_named_catalog_is_requested_once },
             { "unloaded_components_draw_placeholders", unloaded_components_draw_placeholders },

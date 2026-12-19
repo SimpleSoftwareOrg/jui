@@ -43,7 +43,7 @@ bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length) {
 }
 
 void sdk_action(SdkNode node, uint32_t slot) {
-    if (!context_node(node)) {
+    if (!context_node(node) || context_call(node, slot)) {
         return;
     }
     JuiEngine *engine = context_engine();

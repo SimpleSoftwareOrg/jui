@@ -120,6 +120,8 @@ enum	sdk_option	slot_mask	255
 enum	sdk_option	field_shift	8
 enum	sdk_option	field_mask	15
 enum	sdk_option	index_shift	12
+enum	sdk_ref	model	253
+enum	sdk_ref	argument	254
 enum	sdk_event	press	0
 enum	sdk_event	release	1
 enum	sdk_event	key	2
@@ -174,14 +176,21 @@ callback	void	SdkConstrain	SdkNode node, SdkSize max
 callback	SdkSize	SdkMeasure	SdkNode node, SdkSize max
 callback	void	SdkPaint	SdkNode node, SdkPoint point, SdkSize size
 callback	uint32_t	SdkEvent	SdkNode node, uint32_t kind, uint32_t argument
+callback	uint32_t	SdkCall	SdkNode node
 field	SdkComponent	SdkConstrain	constrain
 field	SdkComponent	SdkMeasure	measure
 field	SdkComponent	SdkPaint	paint
 field	SdkComponent	SdkEvent	event
+field	SdkFunction	uint32_t	name
+field	SdkFunction	SdkCall	call
 field	SdkPackage	uint32_t	abi_hash
 field	SdkPackage	uint32_t	catalog_hash
 field	SdkPackage	uint32_t	component_count
 field	SdkPackage	const SdkComponent *	components
+field	SdkPackage	uint32_t	function_count
+field	SdkPackage	const SdkFunction *	functions
+field	SdkPackage	uint32_t	text_count
+field	SdkPackage	const char *const *	texts
 fn	uint32_t	sdk_child_count	SdkNode node
 fn	SdkNode	sdk_child	SdkNode node, uint32_t index
 fn	uint32_t	sdk_kind	SdkNode node
@@ -226,3 +235,8 @@ fn	uint32_t	sdk_focus_visible	SdkNode node
 fn	uint32_t	sdk_hovered	SdkNode node
 fn	uint32_t	sdk_pressed	SdkNode node
 fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_argument	uint32_t text
+fn	uint32_t	sdk_model	uint32_t text
+fn	void	sdk_write_text	SdkNode node, uint32_t target, uint32_t source
+fn	void	sdk_list_push	SdkNode node, uint32_t target, uint32_t source
+fn	uint32_t	sdk_list_pop	SdkNode node, uint32_t target, uint32_t into
