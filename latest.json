@@ -1,16 +1,16 @@
 {
-  "commit": "c725d4093b4f3230d7dc7047f362242e0ca58a1d",
+  "commit": "34f8f02c19c94b5444fef9aad11f530a64caa6d0",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
-      "owned_ram_bytes": 663458,
-      "file_bytes": 609800,
-      "stripped_bytes": 507832,
-      "gz_bytes": 256022,
-      "br_bytes": 213327,
-      "apk_bytes": 647445,
-      "cpu_fallback_owned_ram_bytes": 987042
+      "owned_ram_bytes": 663494,
+      "file_bytes": 611400,
+      "stripped_bytes": 508960,
+      "gz_bytes": 256469,
+      "br_bytes": 213935,
+      "apk_bytes": 651625,
+      "cpu_fallback_owned_ram_bytes": 987078
     },
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
@@ -236,8 +236,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 3200,
-      "frame_us_max": 6300
+      "frame_us_median": 5700,
+      "frame_us_max": 5800
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
