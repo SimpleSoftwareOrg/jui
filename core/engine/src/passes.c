@@ -17,6 +17,37 @@ static void list_scroll(JuiEngine *engine, uint32_t node) {
     jui_frame_scroll_register(engine, node, rect, axis);
 }
 
+static bool root_scrolls(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t kind = jui_component_kind(&engine->tables, frame->row[0]);
+    bool basic = jui_component_catalog(&engine->tables, frame->row[0]) == jui_catalog_basic;
+    bool layout = kind == jui_basic_column || kind == jui_basic_row || kind == jui_basic_card;
+    return basic && layout && !jui_frame_hidden(frame, 0);
+}
+
+static void root_size(JuiEngine *engine) {
+    JuiFrame *frame = &engine->frame;
+    frame->size[0] = engine->viewport;
+    if (!root_scrolls(engine)) {
+        return;
+    }
+    frame->current = 0;
+    SdkSize tall = sdk_size(sdk_width(engine->viewport), sdk_pack_mask);
+    uint32_t natural = sdk_height(parts_measure(engine, 0, tall));
+    if (natural > sdk_height(engine->viewport)) {
+        frame->size[0] = sdk_size(sdk_width(engine->viewport), natural);
+    }
+}
+
+static void root_scroll(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    if (node != 0 || sdk_height(frame->size[0]) <= sdk_height(engine->viewport)) {
+        return;
+    }
+    JuiRect rect = {sdk_point(0, 0), engine->viewport};
+    jui_frame_scroll_register_content(engine, 0, rect, sdk_axis_vertical, sdk_height(frame->size[0]));
+}
+
 static void default_constraints(JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->count[node]; i++) {
         frame->max[frame->first[node] + i] = frame->max[node];
@@ -74,6 +105,7 @@ static void lift(JuiEngine *engine, uint32_t node) {
 static void after_paint(JuiEngine *engine, uint32_t node) {
     jui_frame_selection_announce(engine, node);
     list_scroll(engine, node);
+    root_scroll(engine, node);
     collection_register(engine, node);
     shortcut_register(engine, node);
     jui_frame_accessibility(engine, node);
@@ -117,7 +149,7 @@ void passes_run(JuiEngine *engine) {
     constrain_pass(engine);
     measure_pass(engine);
     frame->point[0] = 0;
-    frame->size[0] = engine->viewport;
+    root_size(engine);
     overlays_open(engine);
     paint_layer(engine, jui_overlay_cap);
     uint32_t order[jui_overlay_cap];
