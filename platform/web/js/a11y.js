@@ -1,3 +1,5 @@
+import { editable } from './input.js';
+
 const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly', 'required',
   'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current'];
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
@@ -113,6 +115,12 @@ export function createA11y(canvas, send, textarea, setValue) {
     place(entry.element, node.rect, state.scale);
     return parent;
   };
+  canvas.addEventListener('mousedown', ({ offsetX, offsetY }) => {
+    const [column, row] = [offsetX * state.scale, offsetY * state.scale];
+    for (const { node: { role, flags, rect: [x, y, width, height] } } of entries.values()) {
+      if (roles[role] === 'textbox' && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y) editable(textarea, true);
+    }
+  });
   return {
     scale: (value) => { state.scale = value; alignHost(); entries.forEach(({ element, node }) => place(element, node.rect, value)); },
     apply: (bytes) => {

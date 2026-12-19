@@ -130,6 +130,12 @@ table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds
 
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
   `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed.
+- **focus**: the hidden textarea keeps the page's focus (it carries the focused node's name for assistive technology; the canvas is
+  `aria-hidden`), but it is read-only unless a text editor edits, so a phone opens its on-screen keyboard for text fields and for
+  nothing else. A press over an enabled text box of the accessibility tree makes it editable and focuses it again at once (inside the
+  gesture, which iOS needs to show the keyboard); after that the edit state decides: editing starts (Tab into a field) or stops (a tap
+  on a Button) and the textarea turns editable or read-only and is focused again, which shows or hides the keyboard. Read-only,
+  disabled and unfocused editors count as not editing; a masked one edits. The live scenarios check this at every `expect`.
 - **key**: `keydown`/`keyup` of the hidden textarea (the canvas hands its focus to it, so Tab from the page reaches the core). `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `keys.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
@@ -205,7 +211,7 @@ advertised), and the actions reach the page as `{type: 'action', json}` because 
 
 ## Preferences and themes
 
-`js/preferences.js` turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a
+`main.js` (`watchPreferences`) turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a
 `preferences` record (kind 18) at start and on every change; the theme tables, axes and slots are described in [theme.md](theme.md).
 
 ## Accessibility (#46)

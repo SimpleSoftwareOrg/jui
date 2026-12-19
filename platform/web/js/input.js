@@ -60,17 +60,26 @@ export function createInput(canvas, send) {
     selection: (text) => { state.selection = text; },
     imeArea: (x, y, width, height, edit) => {
       placeTextarea(textarea, canvas, dpr(), x, y, width, height);
-      if (edit && !state.composing) mirror(textarea, state, edit);
+      if (textarea.readOnly !== !edit) editable(textarea, !!edit);
+      if (edit.text !== undefined && !state.composing) mirror(textarea, state, edit);
     },
     cursor: (name) => { canvas.style.cursor = name; },
     destroy: () => textarea.remove(),
   };
 }
 
+export function editable(textarea, typing) {
+  textarea.readOnly = !typing;
+  if (document.activeElement !== textarea) return;
+  textarea.blur();
+  textarea.focus();
+}
+
 function createTextarea(canvas) {
   const textarea = document.createElement('textarea');
   for (const name of ['autocomplete', 'autocorrect', 'autocapitalize']) textarea.setAttribute(name, 'off');
   textarea.spellcheck = false;
+  textarea.readOnly = true;
   textarea.tabIndex = -1;
   Object.assign(textarea.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', opacity: '0', padding: '0',
     border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
@@ -125,6 +134,7 @@ function listenKeys(textarea, input) {
     if (event.isComposing || state.composing) return;
     if (!browserOwns(event)) event.preventDefault();
     send(keyPhase.down, event);
+    if (textarea.readOnly && !chord(event) && [...event.key].length === 1) add(() => committed(batch, microseconds(event), event.key));
   });
   textarea.addEventListener('keyup', (event) => {
     if (event.isComposing || state.composing) return;

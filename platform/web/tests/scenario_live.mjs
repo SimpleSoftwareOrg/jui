@@ -3,7 +3,9 @@
 // dispatches (CDP Input: mouse with modifiers, keys, typed text, IME composition) to the driver's canvas and hidden textarea, and the
 // real core (//catalogs/core:wasm) with the Ant fonts. The native runner plays the same file first (ant-light-comfortable, the web
 // core's default theme); at every `expect` the page must reach the native frame digest, and the actions the protocol worker sends must
-// match the expected ones. A `tap` presses where the native runner pressed. Lines a browser cannot produce from DOM events go in as
+// match the expected ones, and the hidden textarea must be focused and editable exactly while a text field edits (the driver's edit
+// state): a phone opens its on-screen keyboard for a focused editable textarea, so a tap on a Button or any other control must leave it
+// read-only. A `tap` presses where the native runner pressed. Lines a browser cannot produce from DOM events go in as
 // platform records through the driver's inject: `ime` phases other than preedit (delete_surrounding, selection, compose_region),
 // `leave` (a pointer cancel), `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the scenario's clipboard is the native one).
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
@@ -117,7 +119,7 @@ function subset(expected, actual) {
 
 class Live {
   constructor(session, native) {
-    Object.assign(this, { session, native, scale: 1, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, failures: [] });
+    Object.assign(this, { session, native, scale: 1, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
   }
 
   page(call) {
@@ -201,6 +203,7 @@ class Live {
       digest = await this.page('digest()');
     }
     if (digest !== wanted) this.failures.push(`line ${line}: digest ${digest}, native ${wanted}`);
+    await this.keyboardFollows(line);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();
@@ -213,6 +216,17 @@ class Live {
     if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
       this.failures.push(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
     }
+  }
+
+  async keyboardFollows(line) {
+    const deadline = Date.now() + digestWait;
+    let focus = await this.page('focus()');
+    while (focus.editing !== focus.textarea && Date.now() < deadline) {
+      await sleep(25);
+      focus = await this.page('focus()');
+    }
+    this.edited += focus.textarea ? 1 : 0;
+    if (focus.editing !== focus.textarea) this.failures.push(`line ${line}: the hidden textarea ${focus.textarea ? 'takes' : 'refuses'} typing while a text field ${focus.editing ? 'edits' : 'does not edit'}`);
   }
 
   async messages(file) {
@@ -330,7 +344,7 @@ async function runOne(session, server, path) {
   const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
   if (lines.length) live.failures.push(`console: ${lines.join(' | ')}`);
   session.events.length = 0;
-  return { name, checks: live.checks, failures: live.failures };
+  return { name, checks: live.checks, edited: live.edited, failures: live.failures };
 }
 
 async function main() {
@@ -346,7 +360,7 @@ async function main() {
         outcome = { name: basename(path), checks: 0, failures: [String(error.stack || error)] };
       }
       failed += outcome.failures.length ? 1 : 0;
-      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in Chrome (${outcome.checks} checks)`);
+      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in Chrome (${outcome.checks} checks, ${outcome.edited} with the textarea editable)`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
     }
   } finally {

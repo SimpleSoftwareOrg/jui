@@ -38,10 +38,15 @@ const commandTable = [
   (state, [pointer, length, origin, size]) => loadImage(state, decoder.decode(bytesOf(state, pointer, length)), origin, size),
 ];
 
+const editWords = 11;
+const editHeight = 9;
+const editFlags = 10;
+const editLocked = 6;
+
 function editOf(state) {
   const read = state.exports.jui_web_edit_state;
-  const words = read && new Uint32Array(state.memory.buffer, read(), 4);
-  return words && { text: decoder.decode(bytesOf(state, words[0], words[1])), start: words[2], end: words[3] };
+  const words = read && new Uint32Array(state.memory.buffer, read(), editWords);
+  return !words || (words[0] | words[editHeight] | words[editFlags]) && !(words[editFlags] & editLocked) && { text: decoder.decode(bytesOf(state, words[0], words[1])), start: words[2], end: words[3] };
 }
 
 function writeTile(state, pointer, origin, size) {
