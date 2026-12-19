@@ -117,10 +117,11 @@ export async function until(session, expression, milliseconds, what) {
   throw new Error(`timeout waiting for ${what}`);
 }
 
-const noWebgpu = /Failed to create WebGPU Context Provider/;
+// Chrome's own notices on the WebGL2 path: no WebGPU (expected there), and ANGLE's performance note on the test's pixel readback.
+const glNotices = /Failed to create WebGPU Context Provider|GL Driver Message \(OpenGL, Performance, [^)]*\): GPU stall due to ReadPixels/;
 
 export function consoleLines(session) {
-  return consoleEvents(session).filter((line) => !(webgl && noWebgpu.test(line)));
+  return consoleEvents(session).filter((line) => !(webgl && glNotices.test(line)));
 }
 
 function consoleEvents(session) {
