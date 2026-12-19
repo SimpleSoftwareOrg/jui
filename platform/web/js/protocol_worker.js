@@ -52,7 +52,7 @@ async function feedStream(reader) {
 }
 
 function advertise(url) {
-  if (!state.catalogs || !/^https?:/i.test(url)) return url;
+  if (!state.catalogs) return url;
   const target = new URL(url);
   target.searchParams.set('a2uiRendererCapabilities', JSON.stringify({ '1.0': { supportedCatalogIds: state.catalogs } }));
   return target;
