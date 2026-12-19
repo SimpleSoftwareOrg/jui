@@ -169,6 +169,7 @@ static void reset_frame(JuiFrame *frame) {
 void build_frame(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
     reset_frame(frame);
+    frame->refused = engine->item_states.dropped;
     uint32_t row = jui_surface_root(&engine->tables, engine->surface);
     if (row == jui_row_none) {
         return;
