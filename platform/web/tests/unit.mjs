@@ -85,7 +85,7 @@ const decoded = decodeUpdate(encodeNodes([
   { id: 3, parent: 1, order: 2, role: 2, flags: 0, rect: [0, 0, 1, 1], name: 'Pay' },
 ]));
 assert.equal(decoded.length, 3);
-assert.deepEqual([decoded[2].id, decoded[2].name, decoded[2].value], [3, 'Pay', '']);
+assert.deepEqual([decoded[1].description, decoded[2].id, decoded[2].name, decoded[2].description], ['For the receipt', 3, 'Pay', '']);
 assert.deepEqual([decoded[0].id, decoded[0].role, decoded[0].name, decoded[0].value], [1, 3, 'Demo', '']);
 assert.deepEqual([decoded[1].parent, decoded[1].flags, decoded[1].rect, decoded[1].name, decoded[1].value], [1, flag.focusable | flag.required, [5, -6, 7, 8], 'Mail', 'a@b.c']);
 assert.equal(flag.current, 262144);
