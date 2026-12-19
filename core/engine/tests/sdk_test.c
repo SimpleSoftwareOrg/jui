@@ -297,7 +297,19 @@ static void a_node_found_by_its_id(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_node_named(target, jui_basic_text_text), sdk_node_none);
 }
 
+static void composing_only_on_the_focused_editor(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    engine.focus.row = engine.frame.row[node];
+    engine.focus.item = engine.frame.item[node];
+    CHECK_EQ_U64(test, sdk_composing(node), 0);
+    engine.focus.compose_end = 1;
+    CHECK_EQ_U64(test, sdk_composing(node), 1);
+    CHECK_EQ_U64(test, sdk_composing(kit_node_of(&engine, slot_hidden)), 0);
+}
+
 CTEST_SUITE("sdk",
+           { "composing_only_on_the_focused_editor", composing_only_on_the_focused_editor },
            { "a_node_found_by_its_id", a_node_found_by_its_id },
            { "packages_read_bytes_and_row_fields", packages_read_bytes_and_row_fields },
            { "packages_build_text_to_draw_and_write", packages_build_text_to_draw_and_write },

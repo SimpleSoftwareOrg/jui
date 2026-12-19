@@ -286,6 +286,7 @@ void sdk_clip(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t sdk_token(uint32_t token);
 void sdk_focus(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t sdk_focused(SdkNode node);
+uint32_t sdk_composing(SdkNode node);
 void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot);
 void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot);
 void sdk_action(SdkNode node, uint32_t slot);
