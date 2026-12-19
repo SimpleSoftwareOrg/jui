@@ -2,7 +2,8 @@
 # site/build.sh OUT: the static demo site (GitHub Pages, .github/workflows/pages.yml) in OUT. Builds the web release for
 # toolchains//:wasm32_release (the core //catalogs/core:wasm, the protocol wasm, the package release with its manifest), then lays out
 # beside site/'s page: the minified driver (tools/web/minify.sh), the font chunks (tools/fonts/web_fonts.sh), the shaders (quad.wgsl, and quad.glsl for the WebGL2 fallback), the demo agent
-# (demo/agent as .js, run in the page: no server), every scenario of scenarios/ with an index, and version.json with the commit.
+# (demo/agent as .js, run in the page: no server), every scenario of scenarios/ with an index, and version.json with the commit. With
+# RUNNER (the linux scenario runner) it also bundles scenarios/found/ for findings.html (tools/scenario/explore/bundle.mjs, #281).
 # catalogs/site.json is the release manifest without supportedCatalogIds: the page streams blob: URLs, which the protocol worker must not
 # extend with the a2uiRendererCapabilities query (docs/web-driver.md).
 # BUCK2 is the Buck2 client (default gate/tools/buck2), BUCK2_CONFIG its config file (default .github/ci/local.buckconfig), BUCK2_JOBS
@@ -26,13 +27,13 @@ tools/fonts/web_fonts.sh "$out/fonts"
 tools/web/minify.sh platform/web/js "$out/js"
 tools/web/minify.sh platform/web/protocol "$out/js"
 rm -f "$out/js/debug.js"
-cp site/index.html site/site.css "$out/"
+cp site/index.html site/site.css site/findings.html site/findings.css "$out/"
 tools/web/minify.sh site "$out"
 agent="$out.agent" && rm -rf "$agent" && mkdir -p "$agent"
 for name in agent gallery packages packages_input packages_view rows till; do sed "s/\.mjs';\$/.js';/" "demo/agent/$name.mjs" > "$agent/$name.js"; done
 tools/web/minify.sh "$agent" "$out/agent"
 rm -rf "$agent"
-for group in basic packages demo; do
+for group in basic packages demo found; do
   mkdir -p "$out/scenarios/$group"
   cp scenarios/"$group"/*.jsonl "$out/scenarios/$group/"
 done
@@ -40,7 +41,7 @@ node -e '
 const { readFileSync, readdirSync, writeFileSync } = require("node:fs");
 const base = process.argv[1];
 const list = [];
-for (const group of ["basic", "packages", "demo"]) {
+for (const group of ["basic", "packages", "demo", "found"]) {
   for (const file of readdirSync(`${base}/${group}`).filter((name) => name.endsWith(".jsonl")).sort()) {
     const first = readFileSync(`${base}/${group}/${file}`, "utf8").split("\n").find((line) => line.includes("\"scenario\""));
     list.push({ path: `${group}/${file.slice(0, -6)}`, title: first ? JSON.parse(first).scenario.title ?? "" : "" });
@@ -53,6 +54,10 @@ const { readFileSync, writeFileSync } = require("node:fs");
 const { supportedCatalogIds, ...rest } = JSON.parse(readFileSync(process.argv[1], "utf8"));
 writeFileSync(process.argv[2], JSON.stringify(rest));
 ' "$out/catalogs/manifest.json" "$out/catalogs/site.json"
+if [ -n "${RUNNER:-}" ]; then
+  BUILD="${GITHUB_SHA:-$(git rev-parse HEAD)}" WORK="$out.findings" node tools/scenario/explore/bundle.mjs "$out/findings"
+  rm -rf "$out.findings"
+fi
 printf '{"sha": "%s"}\n' "${GITHUB_SHA:-$(git rev-parse HEAD)}" > "$out/version.json"
 touch "$out/.nojekyll"
 echo "site: $(find "$out" -type f | wc -l) files, $(du -sk "$out" | cut -f1) KiB in $out"

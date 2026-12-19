@@ -47,6 +47,36 @@ async function download(folder) {
   return [];
 }
 
+async function findingsPage(session, base, site) {
+  const bundle = JSON.parse(readFileSync(join(site, 'findings/findings.json'), 'utf8'));
+  await session.send('Page.navigate', { url: `${base}/findings.html` });
+  await until(session, 'document.querySelectorAll("#findings article").length', 30000, 'the findings page');
+  const loaded = '[...document.querySelectorAll("#findings article img")].slice(0, 2).every((image) => image.complete && image.naturalWidth > 0)';
+  await until(session, loaded, 10000, 'the first finding\'s frames').catch(() => false);
+  const page = await evaluate(session, `(() => {
+    const cards = [...document.querySelectorAll('#findings article')];
+    const first = [...cards[0].querySelectorAll('img')];
+    const links = cards.map((card) => [...card.querySelectorAll('.actions a')].map((link) => [link.textContent, link.href]));
+    return { cards: cards.length, about: document.getElementById('about').textContent, wide: document.documentElement.scrollWidth,
+      images: first.map((image) => image.complete && image.naturalWidth > 0), links, stored: localStorage.length + sessionStorage.length + document.cookie.length }; })()`);
+  check(`the findings page lists the bundle's ${bundle.findings.length} findings`, page.cards === bundle.findings.length && page.cards > 0, `${page.cards}`);
+  check('the findings page names the build that made the bundle', page.about.includes(bundle.build.slice(0, 7)), page.about);
+  check('the findings page fits a 390 px phone screen', page.wide <= phone.width, `${page.wide} px`);
+  check('the first finding shows the frame before and the frame at the finding', page.images.length === 2 && page.images.every(Boolean), JSON.stringify(page.images));
+  check('every frame of the bundle is a file of the site', bundle.findings.every((finding) => [finding.before, finding.at].every((name) => name && readdirSync(join(site, 'findings')).includes(name))));
+  const issues = page.links.flat().filter(([label]) => ['Accept', 'Reject', 'Duplicate'].includes(label)).map(([, href]) => new URL(href));
+  const open = bundle.findings.filter((finding) => finding.status === 'open').length;
+  check('Accept, Reject and Duplicate open a prefilled GitHub issue for every open finding', issues.length === 3 * open
+    && issues.every((url) => url.origin === 'https://github.com' && url.pathname.endsWith('/issues/new') && url.searchParams.get('title') && url.searchParams.get('labels').includes('ux-checks')));
+  check('the issue texts carry no local path', issues.every((url) => !/\/(home|data|tmp|Users)\//.test(url.searchParams.get('body'))));
+  check('the findings page stores nothing', page.stored === 0);
+  const play = page.links[0].find(([label]) => label === 'Play')[1];
+  await session.send('Page.navigate', { url: play });
+  await until(session, 'window.siteReady', 30000, 'the site');
+  await until(session, 'document.getElementById("where").textContent', 30000, 'the first frame of the found scenario');
+  check('Play opens the finding in the site\'s scenario player', true);
+}
+
 async function main() {
   const server = await serve(site);
   const { chrome, session } = await launch(profile, icd);
@@ -99,6 +129,8 @@ async function main() {
       frames > 0 && !unknown.length, unknown[0]);
     check(`the known replay gap at frame ${knownGap.frame} (#${knownGap.issue}) still occurs`, gaps.length > unknown.length, 'fixed: remove knownGap from site/test.mjs');
   } finally {
+    const base = `http://127.0.0.1:${server.address().port}/plain`;
+    await findingsPage(session, base, site).catch((error) => check('the findings page', false, error.message));
     chrome.kill('SIGTERM');
     server.close();
   }
