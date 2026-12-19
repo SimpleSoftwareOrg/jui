@@ -145,6 +145,11 @@ static void reset_editor(JuiFrame *frame) {
     frame->overlay_wanted = false;
 }
 
+static void reset_marks(JuiFrame *frame) {
+    memset(frame->hidden, 0, sizeof frame->hidden);
+    memset(&frame->marks, 0, sizeof frame->marks);
+}
+
 static void reset_frame(JuiFrame *frame) {
     frame->nodes = 0;
     frame->draw_count = 0;
@@ -154,7 +159,7 @@ static void reset_frame(JuiFrame *frame) {
     frame->target_count = 0;
     frame->a11y_count = 0;
     frame->scroll_count = 0;
-    memset(frame->hidden, 0, sizeof frame->hidden);
+    reset_marks(frame);
     frame->ink_count = 0;
     frame->overlay_count = 0;
     frame->modal_first = jui_row_none;

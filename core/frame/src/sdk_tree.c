@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+_Static_assert(jui_mark_words * jui_mark_bits == jui_frame_node_cap, "one disabled mark per frame node");
+
 uint32_t sdk_child_count(SdkNode node) {
     return context_node(node) ? context_engine()->frame.count[node] : 0;
 }
@@ -118,6 +120,25 @@ void jui_frame_hide(JuiFrame *frame, uint32_t node) {
     if (node < frame->nodes) {
         frame->hidden[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
     }
+}
+
+bool jui_frame_disabled(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t walked = node; walked < frame->nodes; walked = frame->parent[walked]) {
+        if ((frame->marks.disabled[walked / jui_mark_bits] >> (walked % jui_mark_bits) & 1) != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void sdk_disable(SdkNode node) {
+    if (context_node(node)) {
+        context_engine()->frame.marks.disabled[node / jui_mark_bits] |= (uint32_t)1 << (node % jui_mark_bits);
+    }
+}
+
+uint32_t sdk_disabled(SdkNode node) {
+    return context_node(node) && jui_frame_disabled(&context_engine()->frame, node) ? 1 : 0;
 }
 
 void sdk_hide(SdkNode child) {

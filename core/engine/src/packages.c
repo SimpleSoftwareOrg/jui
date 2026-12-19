@@ -73,7 +73,16 @@ bool parts_paint(const JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize
     return false;
 }
 
+static bool refused_input(const JuiEngine *engine, uint32_t node, uint32_t kind) {
+    uint32_t inputs = 1u << sdk_event_press | 1u << sdk_event_release | 1u << sdk_event_key | 1u << sdk_event_text |
+                      1u << sdk_event_context | 1u << sdk_event_change;
+    return kind < sdk_event_count && (inputs >> kind & 1) != 0 && jui_frame_disabled(&engine->frame, node);
+}
+
 uint32_t parts_event(const JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+    if (refused_input(engine, node, kind)) {
+        return 0;
+    }
     uint32_t component = kind_of(engine, node);
     if (component < jui_basic_kind_count && jui_basic_components[component].event != 0) {
         return jui_basic_components[component].event(node, kind, argument);

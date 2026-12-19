@@ -81,5 +81,6 @@ SdkSize form_item_measure(SdkNode node, SdkSize max) {
 void form_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     (void)point;
     (void)size;
+    sdk_a11y_name_from(sdk_child(node, 0), node, form_form_item_label);
     sdk_a11y(node, sdk_role_group, form_form_item_label);
 }
