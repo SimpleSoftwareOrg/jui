@@ -143,6 +143,19 @@ c_test(
 )
 
 c_test(
+    name = "sdk_input_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/sdk_input_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "snapshot_test",
     srcs = [
         "tests/kit.c",

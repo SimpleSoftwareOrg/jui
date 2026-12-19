@@ -73,6 +73,7 @@ static uint32_t phase_of(uint32_t phase) {
 }
 
 static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
+    engine->input_modifiers = record->modifiers;
     PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
                           scroll_of(engine, record->delta_y), record->time, record->buttons, record->modifiers};
     input_pointer(engine, &input);
@@ -183,6 +184,7 @@ static uint32_t key_of(uint32_t code, uint32_t modifiers) {
 }
 
 static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
+    engine->input_modifiers = record->modifiers;
     uint32_t mapped = key_of(record->code, record->modifiers);
     bool down = record->phase == records_key_down;
     if (down && (collection_key(engine, record) || shortcut_key(engine, record, mapped))) {

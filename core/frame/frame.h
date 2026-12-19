@@ -235,6 +235,8 @@ typedef struct {
     uint32_t editor_marks[jui_editor_cap];
     uint32_t editor_mark_flags[jui_editor_cap];
     uint32_t editor_mark_count;
+    uint32_t escape_node;
+    bool overlay_wanted;
     uint32_t editor_style;
     uint32_t shift_node;
     uint32_t shift_slot;
@@ -409,6 +411,7 @@ typedef struct {
     uint64_t wall;
     uint32_t input_cause;
     bool input_unsettled;
+    uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];
     _Alignas(8) uint8_t local[jui_local_bytes];
     uint8_t payload[jui_payload_bytes];
@@ -427,6 +430,7 @@ typedef struct {
     JuiOpenOverlay open[jui_overlay_cap];
     uint32_t open_count;
     uint32_t open_sequence;
+    bool overlay_evicted;
     JuiScope scopes[jui_scope_cap];
     uint32_t scope_count;
     JuiLongPress long_press;
@@ -445,6 +449,7 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
 uint64_t jui_frame_digest(const JuiFrame *frame);
 bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
+bool jui_frame_window_send(JuiEngine *engine, const JuiWindowReport *seen, JuiBytes path, uint32_t length);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);

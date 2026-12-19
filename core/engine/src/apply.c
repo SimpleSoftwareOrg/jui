@@ -272,6 +272,11 @@ void jui_engine_frame(JuiEngine *engine) {
     engine->input_unsettled = false;
     build_frame(engine);
     passes_run(engine);
+    if (engine->overlay_evicted) {
+        engine->overlay_evicted = false;
+        build_frame(engine);
+        passes_run(engine);
+    }
     route_flush(engine);
     scopes_settle(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);
