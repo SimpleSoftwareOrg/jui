@@ -1,0 +1,255 @@
+#include "history.h"
+
+#include "edit.h"
+
+#include <string.h>
+
+static JuiHistory *history(void) {
+    return &context_engine()->history;
+}
+
+static uint32_t value_of(JuiKind kind) {
+    switch (kind) {
+    case jui_kind_bool: return records_value_boolean;
+    case jui_kind_number: return records_value_number;
+    case jui_kind_string: return records_value_string;
+    default: return records_value_null;
+    }
+}
+
+static double number_of(const JuiData *data, uint32_t node) {
+    JuiKind kind = jui_data_kind(data, node);
+    if (kind == jui_kind_number) {
+        return jui_number_to_double(jui_data_number(data, node));
+    }
+    return kind == jui_kind_bool && jui_data_flag(data, node) ? 1 : 0;
+}
+
+static bool put_delete(RecordsWriter *writer, uint32_t surface, JuiBytes path) {
+    RecordsDataDelete *record = records_writer_start(writer, records_kind_data_delete, context_engine()->input_cause);
+    if (record == 0) {
+        return false;
+    }
+    record->surface = surface;
+    record->path = records_writer_tail(writer, path.bytes, path.length);
+    return records_writer_finish(writer) > 0;
+}
+
+static bool put_write(RecordsWriter *writer, uint32_t surface, JuiBytes path, uint32_t node) {
+    const JuiData *data = &context_engine()->data;
+    RecordsDataWrite *record = records_writer_start(writer, records_kind_data_write, context_engine()->input_cause);
+    if (record == 0) {
+        return false;
+    }
+    JuiKind kind = jui_data_kind(data, node);
+    JuiBytes text = kind == jui_kind_string ? jui_data_text(data, node) : (JuiBytes){0, 0};
+    record->surface = surface;
+    record->value = value_of(kind);
+    record->number = number_of(data, node);
+    record->path = records_writer_tail(writer, path.bytes, path.length);
+    record->text = records_writer_tail(writer, text.bytes, text.length);
+    return records_writer_finish(writer) > 0;
+}
+
+static bool put_before(RecordsWriter *writer, uint32_t surface, JuiBytes path) {
+    const JuiData *data = &context_engine()->data;
+    uint32_t root = jui_data_root(data, surface);
+    uint32_t node = root == jui_data_none ? jui_data_none : jui_data_find(data, root, path);
+    JuiKind kind = node == jui_data_none ? jui_kind_absent : jui_data_kind(data, node);
+    if (kind == jui_kind_object || kind == jui_kind_array) {
+        return false;
+    }
+    return kind == jui_kind_absent ? put_delete(writer, surface, path) : put_write(writer, surface, path, node);
+}
+
+static JuiBytes path_of(const uint8_t *bytes) {
+    const RecordsDataWrite *record = (const void *)bytes;
+    JuiBytes path = {records_span_bytes(&record->header, record->path), record->path.length};
+    return path;
+}
+
+static bool befores(RecordsWriter *writer, const LocalBatch *batch) {
+    const uint8_t *local = context_engine()->local;
+    uint32_t offset = 0;
+    while (offset < batch->writer.used) {
+        if (!put_before(writer, batch->surface, path_of(local + offset))) {
+            return false;
+        }
+        const RecordsHeader *header = (const void *)(local + offset);
+        offset += header->length;
+    }
+    return !writer->failed;
+}
+
+static bool write_change(JuiHistory *line, const LocalBatch *batch) {
+    RecordsWriter writer;
+    records_writer_open(&writer, line->bytes + line->used, jui_history_bytes - line->used, 0);
+    if (!befores(&writer, batch) || writer.used + batch->writer.used > jui_history_bytes - line->used) {
+        return false;
+    }
+    memcpy(line->bytes + line->used + writer.used, context_engine()->local, batch->writer.used);
+    JuiChange change = {line->used, writer.used, batch->writer.used, line->hint, context_engine()->input_cause};
+    line->changes[line->count] = change;
+    line->count++;
+    line->done = line->count;
+    line->used += writer.used + batch->writer.used;
+    return true;
+}
+
+static void drop_oldest(JuiHistory *line) {
+    uint32_t shift = line->count > 1 ? line->changes[1].start : line->used;
+    memmove(line->bytes, line->bytes + shift, line->used - shift);
+    for (uint32_t index = 1; index < line->count; index++) {
+        line->changes[index - 1] = line->changes[index];
+        line->changes[index - 1].start -= shift;
+    }
+    line->count--;
+    line->done = line->count;
+    line->used -= shift;
+}
+
+static bool append(JuiHistory *line, const LocalBatch *batch) {
+    while (line->count == jui_history_cap || !write_change(line, batch)) {
+        if (line->count == 0) {
+            return false;
+        }
+        drop_oldest(line);
+    }
+    return true;
+}
+
+static bool same_path(const JuiHistory *line, const JuiChange *last) {
+    JuiBytes earlier = path_of(line->bytes + last->start + last->before);
+    JuiBytes now = path_of(context_engine()->local);
+    return earlier.length == now.length && memcmp(earlier.bytes, now.bytes, now.length) == 0;
+}
+
+static bool continues(const JuiHistory *line, const JuiChange *last) {
+    uint32_t cause = context_engine()->input_cause;
+    bool typed = line->hint != jui_change_other && last->kind == line->hint && line->hint_caret == line->caret;
+    return typed || (cause != 0 && last->cause == cause);
+}
+
+static bool coalesce(JuiHistory *line, const LocalBatch *batch) {
+    JuiChange *last = line->done > 0 ? &line->changes[line->done - 1] : 0;
+    if (last == 0 || !continues(line, last) || !same_path(line, last) || last->start + last->before + batch->writer.used > jui_history_bytes) {
+        return false;
+    }
+    memcpy(line->bytes + last->start + last->before, context_engine()->local, batch->writer.used);
+    last->after = batch->writer.used;
+    line->used = last->start + last->before + last->after;
+    return true;
+}
+
+static void truncate(JuiHistory *line) {
+    line->count = line->done;
+    line->used = line->done > 0 ? line->changes[line->done - 1].start + line->changes[line->done - 1].before + line->changes[line->done - 1].after : 0;
+}
+
+void history_record(const LocalBatch *batch) {
+    JuiHistory *line = history();
+    if (batch->writer.failed || batch->writer.used == 0) {
+        return;
+    }
+    if (line->surface != batch->surface || line->count == 0) {
+        jui_frame_history_forget(context_engine(), line->surface);
+        line->surface = batch->surface;
+    }
+    truncate(line);
+    if (!coalesce(line, batch) && !append(line, batch)) {
+        jui_frame_history_forget(context_engine(), line->surface);
+    }
+    line->hint = jui_change_other;
+    line->caret = history_none;
+}
+
+void history_hint(uint32_t kind, uint32_t caret) {
+    history()->hint = kind;
+    history()->hint_caret = caret;
+}
+
+void history_caret(uint32_t caret) {
+    history()->caret = caret;
+}
+
+static void replay(JuiEngine *engine, uint32_t start, uint32_t length) {
+    uint32_t offset = start;
+    while (offset < start + length) {
+        const RecordsHeader *header = (const void *)(engine->history.bytes + offset);
+        if (header->kind == records_kind_data_write) {
+            (void)jui_frame_data_write(engine, (const void *)header);
+        } else {
+            (void)jui_frame_data_delete(engine, (const void *)header);
+        }
+        offset += header->length;
+    }
+}
+
+static void replay_change(JuiEngine *engine, uint32_t start, uint32_t length) {
+    jui_frame_enter(engine);
+    Edit edit;
+    bool editing = edit_open(&edit);
+    replay(engine, start, length);
+    if (editing) {
+        edit_follow(&edit);
+    }
+    engine->history.caret = history_none;
+}
+
+bool jui_frame_undo(JuiEngine *engine, uint32_t surface) {
+    JuiHistory *line = &engine->history;
+    if (line->done == 0 || line->surface != surface) {
+        return false;
+    }
+    line->done--;
+    replay_change(engine, line->changes[line->done].start, line->changes[line->done].before);
+    return true;
+}
+
+bool jui_frame_redo(JuiEngine *engine, uint32_t surface) {
+    JuiHistory *line = &engine->history;
+    if (line->done == line->count || line->surface != surface) {
+        return false;
+    }
+    const JuiChange *change = &line->changes[line->done++];
+    replay_change(engine, change->start + change->before, change->after);
+    return true;
+}
+
+void jui_frame_history_forget(JuiEngine *engine, uint32_t surface) {
+    JuiHistory *line = &engine->history;
+    if (surface == line->surface) {
+        line->count = 0;
+        line->done = 0;
+        line->used = 0;
+        line->caret = history_none;
+    }
+}
+
+uint32_t jui_frame_history_state(const JuiEngine *engine, uint32_t surface) {
+    const JuiHistory *line = &engine->history;
+    if (surface != line->surface) {
+        return 0;
+    }
+    return (line->done > 0 ? jui_history_can_undo : 0) | (line->done < line->count ? jui_history_can_redo : 0);
+}
+
+static uint32_t surface_of(SdkNode node) {
+    if (!context_node(node)) {
+        return history_none;
+    }
+    JuiEngine *engine = context_engine();
+    return jui_component_surface(&engine->tables, engine->frame.row[node]);
+}
+
+uint32_t sdk_undo(SdkNode node) {
+    return jui_frame_undo(context_engine(), surface_of(node)) ? 1 : 0;
+}
+
+uint32_t sdk_redo(SdkNode node) {
+    return jui_frame_redo(context_engine(), surface_of(node)) ? 1 : 0;
+}
+
+uint32_t sdk_history(SdkNode node) {
+    return jui_frame_history_state(context_engine(), surface_of(node));
+}

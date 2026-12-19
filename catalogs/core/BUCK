@@ -93,6 +93,9 @@ window_module(
         "sdk_item_size",
         "sdk_item_draw",
         "sdk_text_editor",
+        "sdk_undo",
+        "sdk_redo",
+        "sdk_history",
     ],
     visibility = ["PUBLIC"],
 )

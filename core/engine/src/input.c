@@ -240,6 +240,15 @@ static void move_focus(JuiEngine *engine, bool backward) {
     }
 }
 
+static bool history_key(JuiEngine *engine, uint32_t key, uint32_t from) {
+    if (key != sdk_key_undo && key != sdk_key_redo) {
+        return false;
+    }
+    bool focused = from != jui_row_none;
+    uint32_t surface = focused ? jui_component_surface(&engine->tables, engine->frame.row[from]) : engine->history.surface;
+    return key == sdk_key_undo ? jui_frame_undo(engine, surface) : jui_frame_redo(engine, surface);
+}
+
 void input_key(JuiEngine *engine, uint32_t key) {
     jui_frame_enter(engine);
     engine->focus.keyboard = true;
@@ -254,7 +263,7 @@ void input_key(JuiEngine *engine, uint32_t key) {
     }
     from = from == jui_row_none && key == sdk_key_escape ? overlays_top_caller(engine) : from;
     uint32_t handled = parts_bubble(engine, from, sdk_event_key, key);
-    if (handled == 0) {
+    if (handled == 0 && !history_key(engine, key, from)) {
         bool scrolled = scroll_key(engine, key);
         (void)scrolled;
     }

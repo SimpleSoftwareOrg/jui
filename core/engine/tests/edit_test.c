@@ -14,6 +14,10 @@ enum {
     key_c = 'c',
     key_v = 'v',
     key_x = 'x',
+    key_y = 'y',
+    key_z = 'z',
+    key_end = records_key_named_base + 10,
+    many_words = 80,
     key_backspace = records_key_named_base + 1,
     caret_height = 20,
     limit = 3
@@ -124,9 +128,89 @@ static void the_edit_state_counts_bytes_and_carries_the_caret(ctest_t *test) {
     CHECK(test, !jui_frame_edit_state(&engine, &state));
 }
 
+static void type_each(const char *text) {
+    char one[2] = {0, 0};
+    for (const char *cursor = text; *cursor != 0; cursor++) {
+        one[0] = *cursor;
+        kit_type(&engine, one);
+    }
+}
+
+static void undo(void) {
+    kit_key(&engine, key_z, records_modifier_control);
+}
+
+static void redo(void) {
+    kit_key(&engine, key_z, records_modifier_control | records_modifier_shift);
+}
+
+static void typing_undoes_by_word_and_redoes_exactly(ctest_t *test) {
+    screen(0, "");
+    type_each("one two");
+    undo();
+    CHECK(test, text_is("one "));
+    undo();
+    CHECK(test, text_is(""));
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), jui_history_can_redo);
+    redo();
+    CHECK(test, text_is("one "));
+    kit_key(&engine, key_y, records_modifier_control);
+    CHECK(test, text_is("one two"));
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), jui_history_can_undo);
+}
+
+static void erasing_and_pasting_undo_as_one_step(ctest_t *test) {
+    screen(0, "abc");
+    kit_key(&engine, key_end, 0);
+    kit_key(&engine, key_backspace, 0);
+    kit_key(&engine, key_backspace, 0);
+    CHECK(test, text_is("a"));
+    kit_type(&engine, "pasted text");
+    undo();
+    CHECK(test, text_is("a"));
+    undo();
+    CHECK(test, text_is("abc"));
+    redo();
+    redo();
+    CHECK(test, text_is("apasted text"));
+}
+
+static void an_agent_update_clears_the_history(ctest_t *test) {
+    screen(0, "");
+    type_each("ab");
+    kit_data_text(&engine, "/text", "agent");
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), 0);
+    undo();
+    CHECK(test, text_is("agent"));
+}
+
+static void a_full_history_forgets_the_oldest_changes(ctest_t *test) {
+    screen(0, "");
+    for (uint32_t word = 0; word < many_words; word++) {
+        type_each("w ");
+    }
+    uint32_t undone = 0;
+    while (jui_frame_undo(&engine, kit_surface)) {
+        undone++;
+    }
+    CHECK(test, undone > 0 && undone <= jui_history_cap);
+    CHECK(test, !text_is(""));
+    while (jui_frame_redo(&engine, kit_surface)) {
+        undone--;
+    }
+    CHECK_EQ_U64(test, undone, 0);
+    JuiBytes path = {(const uint8_t *)"/text", 5};
+    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), path);
+    CHECK_EQ_U64(test, jui_data_text(&engine.data, found).length, 2 * many_words);
+}
+
 CTEST_SUITE("edit",
             { "read_only_fields_select_and_copy_but_never_change", read_only_fields_select_and_copy_but_never_change },
             { "disabled_fields_neither_change_nor_select", disabled_fields_neither_change_nor_select },
             { "the_limit_stops_typing_and_pasting", the_limit_stops_typing_and_pasting },
             { "masked_fields_hide_their_text_and_never_copy", masked_fields_hide_their_text_and_never_copy },
-            { "the_edit_state_counts_bytes_and_carries_the_caret", the_edit_state_counts_bytes_and_carries_the_caret })
+            { "the_edit_state_counts_bytes_and_carries_the_caret", the_edit_state_counts_bytes_and_carries_the_caret },
+            { "typing_undoes_by_word_and_redoes_exactly", typing_undoes_by_word_and_redoes_exactly },
+            { "erasing_and_pasting_undo_as_one_step", erasing_and_pasting_undo_as_one_step },
+            { "an_agent_update_clears_the_history", an_agent_update_clears_the_history },
+            { "a_full_history_forgets_the_oldest_changes", a_full_history_forgets_the_oldest_changes })

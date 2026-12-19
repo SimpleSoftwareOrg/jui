@@ -1,4 +1,5 @@
 #include "edit.h"
+#include "history.h"
 
 #include <string.h>
 
@@ -24,6 +25,7 @@ static void commit(Edit *edit, JuiBytes text) {
     uint32_t end = focus->compose_end;
     compose(0, 0);
     edit_select(end, start);
+    history_hint(jui_change_composing, context_engine()->history.caret);
     JuiBytes none = {0, 0};
     bool removed = text.length == 0 && edit_replace(edit, start, end, none) && edit_store(edit);
     (void)removed;
@@ -33,6 +35,7 @@ static void preedit(Edit *edit, JuiBytes text, uint32_t start, uint32_t end) {
     const JuiFocus *focus = &context_engine()->focus;
     uint32_t low = composing() ? focus->compose_start : edit_low(edit);
     uint32_t high = composing() ? focus->compose_end : edit_high(edit);
+    history_hint(jui_change_composing, composing() ? context_engine()->history.caret : history_none);
     if (!edit_replace(edit, low, high, text) || !edit_store(edit)) {
         return;
     }

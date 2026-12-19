@@ -1,0 +1,40 @@
+{"scenario": {"title": "Undo and redo: typing by word, erasing, a paste, a checkbox, Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y, an agent update clears the history", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "agree"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "agree", "component": "CheckBox", "label": "I agree", "value": {"@path": "/agree"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "agree": false}}}
+{"tap": "name"}
+{"type": "h"}
+{"type": "i"}
+{"type": " "}
+{"type": "y"}
+{"type": "o"}
+{"type": "u"}
+{"expect": {"data": {"/name": "hi you"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/name": "hi "}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/name": ""}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/name": "hi "}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/name": "hi you"}}}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"expect": {"data": {"/name": "hi "}}}
+{"key": ["z", "meta"]}
+{"expect": {"data": {"/name": "hi you"}}}
+{"type": ", friend"}
+{"expect": {"data": {"/name": "hi you, friend"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/name": "hi you"}}}
+{"tap": "agree"}
+{"expect": {"data": {"/agree": true}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/agree": false, "/name": "hi you"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/agree": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "from the agent"}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/agree": true, "/name": "from the agent"}}}
