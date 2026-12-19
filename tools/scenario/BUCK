@@ -4,8 +4,13 @@ c_library(
     name = "fonts",
     srcs = ["fonts/fonts.c"],
     headers = ["fonts/fonts.h"],
+    exported_deps = [
+        "//core/replay:replay",
+        "//theme:theme",
+    ],
     deps = [
         "//core/host:text",
+        "//render:render",
         "//tools/fonts/chunks:icons_material",
         "//tools/fonts/chunks:noto_regular_cyrillic",
         "//tools/fonts/chunks:noto_regular_greek",
@@ -38,6 +43,7 @@ c_binary(
         "//core/engine:engine",
         "//core/host:host",
         "//core/replay:replay",
+        "//core/snapshot:snapshot",
         "//render/raster:raster",
         "gate//rt:require",
     ],

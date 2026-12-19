@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "snapshot",
+    srcs = [
+        "src/data.c",
+        "src/sink.c",
+        "src/snapshot.c",
+        "src/state.c",
+    ],
+    headers = ["snapshot.h"],
+    exported_deps = [
+        "//core/engine:engine",
+        "//core/replay:replay",
+    ],
+    visibility = ["PUBLIC"],
+)

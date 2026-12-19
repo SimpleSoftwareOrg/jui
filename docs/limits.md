@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any 0.1 scenario needs at any check (`scenarios/`, the gallery and the till of the demo agent included), so each
 cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 468,464 bytes on x86-64, 466,072 on wasm32)
+## Engine (`JuiEngine`, 468,544 bytes on x86-64, 466,152 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 | Pool | Header | Cap | Bytes |
 |---|---|---|---|
 | Inbox (whole records from the driver) | `core/core.h` `jui_core_inbox_bytes` | `records_cap_record_bytes` | 65,536 |
-| Replay ring (#26) | `core/replay/replay.h` `jui_replay_ring_bytes` | 64 KiB | 65,728 |
+| Replay ring and its snapshots (#26) | `core/replay/replay.h` `jui_replay_ring_bytes` | 64 KiB | 65,736 |
 | Accessibility mirror (#45) | `core/a11y/a11y.h` | 512 nodes, 4 KiB update | 21,016 |
 | Render instances | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
 | Glyph table and MSDF scratch of the atlas | `text/atlas/atlas.h` (render lane) | 256 glyphs | 75,264 |
@@ -56,7 +56,7 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
-Measured totals (`tools/budget/measure.sh`): x86_64 972,465 and wasm32 988,207 bytes of owned RAM against 1,048,576. The wasm module
+Measured totals (`tools/budget/measure.sh`): x86_64 972,691 and wasm32 988,417 bytes of owned RAM against 1,048,576. The wasm module
 fits 16 pages of linear memory (1 MiB) with a 32 KiB stack.
 
 ## CPU fallback (`//core/draw:cpu`, its own budget line)
@@ -79,4 +79,6 @@ its budget line is that plus 10 % (1,409,093).
 
 - A List of 100,000 items (#15) is laid out a window at a time (`jui_list_window`) and its data come a window at a time into an array with a
   declared length ([windowing.md](windowing.md)); a List over a plain array is still bounded by the data model (about 2,000 scalar items).
-- Snapshots of state for replay (#26) are not kept: a snapshot of the engine is half the budget.
+- Snapshots for replay (#26) live in the replay ring, written as records at surface and action boundaries (no copy of the engine,
+  [scenarios.md](scenarios.md)); a data model too large for the ring leaves the session without a whole snapshot, and replay then
+  needs the ring from the start.

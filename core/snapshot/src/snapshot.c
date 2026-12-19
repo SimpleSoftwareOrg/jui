@@ -1,0 +1,85 @@
+#include "internal.h"
+
+#include <string.h>
+
+static void write_inputs(Sink *sink, const JuiEngine *engine) {
+    RecordsViewport viewport = engine->viewport_record;
+    RecordsPreferences preferences = engine->preferences_record;
+    RecordsFrame tick;
+    memset(&tick, 0, sizeof tick);
+    tick.wall = engine->wall;
+    if (viewport.header.kind == records_kind_viewport) {
+        sink_fixed(sink, &viewport.header, records_kind_viewport, sizeof viewport);
+    }
+    if (preferences.header.kind == records_kind_preferences) {
+        sink_fixed(sink, &preferences.header, records_kind_preferences, sizeof preferences);
+    }
+    sink_fixed(sink, &tick.header, records_kind_frame, sizeof tick);
+}
+
+bool jui_snapshot_write(const JuiEngine *engine, JuiReplay *replay) {
+    Sink sink = {replay, 0, true};
+    write_inputs(&sink, engine);
+    for (uint32_t surface = 0; surface < jui_surface_cap && sink.whole; surface++) {
+        if (jui_surface_live(&engine->tables, surface)) {
+            snapshot_data(&sink, &engine->data, surface);
+        }
+    }
+    if (sink.whole) {
+        snapshot_state(&sink, engine);
+    }
+    replay->lost = replay->lost || !sink.whole;
+    return sink.whole;
+}
+
+bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay) {
+    bool acted = replay->actions_seen != 0 && engine->writer.sequence != replay->actions_seen;
+    return (replay->boundaries & jui_replay_boundary_surface) != 0 || acted;
+}
+
+void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay) {
+    if (jui_snapshot_due(engine, replay)) {
+        bool written = jui_snapshot_write(engine, replay);
+        (void)written;
+    }
+    jui_engine_frame(engine);
+    replay->actions_seen = engine->writer.sequence;
+    bool noted = jui_replay_note_digest(replay, engine->frame.digest, jui_engine_outbox(engine).length > 0);
+    (void)noted;
+}
+
+static bool complete(const JuiReplayEntry *entry, uint32_t run, JuiSnapshotState *state) {
+    if (entry->kind != jui_replay_state || entry->bytes.length < sizeof *state) {
+        return false;
+    }
+    memcpy(state, entry->bytes.bytes, sizeof *state);
+    return state->records == run && run > 0;
+}
+
+bool jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state) {
+    uint32_t position = 0;
+    uint32_t run = 0;
+    uint32_t run_start = 0;
+    bool found = false;
+    JuiReplayEntry entry;
+    JuiSnapshotState candidate;
+    uint32_t before = position;
+    while (jui_replay_next(log, &position, &entry)) {
+        run_start = entry.kind == jui_replay_snapshot && run == 0 ? before : run_start;
+        if (complete(&entry, run, &candidate)) {
+            *offset = run_start;
+            *state = candidate;
+            found = true;
+        }
+        run = entry.kind == jui_replay_snapshot ? run + 1 : 0;
+        before = position;
+    }
+    return found;
+}
+
+bool jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry) {
+    if (entry->kind == jui_replay_state) {
+        return snapshot_restore(engine, entry->bytes);
+    }
+    return entry->kind == jui_replay_snapshot && jui_engine_apply(engine, entry->bytes) == jui_apply_ok;
+}

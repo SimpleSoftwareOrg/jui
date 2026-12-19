@@ -18,7 +18,9 @@ enum {
 typedef enum {
     jui_replay_input = 1,
     jui_replay_message = 2,
-    jui_replay_frame = 3
+    jui_replay_frame = 3,
+    jui_replay_snapshot = 4,
+    jui_replay_state = 5
 } JuiReplayKind;
 
 typedef enum {
@@ -61,6 +63,8 @@ typedef struct {
     uint32_t used;
     JuiReplayMessage pending;
     uint32_t boundaries;
+    uint32_t cursor;
+    uint32_t actions_seen;
     bool lost;
 } JuiReplay;
 
@@ -72,6 +76,8 @@ bool jui_replay_note_message(JuiReplay *replay, const JuiReplayMessage *message)
 bool jui_replay_note_frame(JuiReplay *replay, const JuiReplayFrame *frame);
 bool jui_replay_note_record(JuiReplay *replay, JuiBytes record);
 bool jui_replay_note_digest(JuiReplay *replay, uint64_t digest, bool acted);
+bool jui_replay_open(JuiReplay *replay, uint32_t kind, uint32_t length);
+void jui_replay_put(JuiReplay *replay, const void *bytes, uint32_t length);
 uint32_t jui_replay_export(const JuiReplay *replay, uint8_t *out, uint32_t capacity);
 bool jui_replay_header(JuiBytes log, JuiReplayHeader *header);
 bool jui_replay_next(JuiBytes log, uint32_t *offset, JuiReplayEntry *entry);

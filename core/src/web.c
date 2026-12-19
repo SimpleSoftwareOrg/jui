@@ -2,6 +2,7 @@
 
 #include "core/core.h"
 #include "core/engine/engine.h"
+#include "core/snapshot/snapshot.h"
 #include "core/draw/draw.h"
 #include "core/src/internal.h"
 #include "platform/web/host/host.h"
@@ -139,8 +140,7 @@ uint32_t jui_web_frame(void) {
         return 0;
     }
     changed = false;
-    jui_engine_frame(&engine);
-    unrecorded += jui_replay_note_digest(&replay, engine.frame.digest, jui_engine_outbox(&engine).length > 0) ? 0 : 1;
+    jui_snapshot_frame(&engine, &replay);
     bool drawn = paint();
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);

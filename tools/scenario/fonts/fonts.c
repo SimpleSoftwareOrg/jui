@@ -1,6 +1,7 @@
 #include "tools/scenario/fonts/fonts.h"
 
 #include "core/host/fonts.h"
+#include "render/render.h"
 #include "tools/fonts/chunks/icons_material.h"
 #include "tools/fonts/chunks/noto_regular_cyrillic.h"
 #include "tools/fonts/chunks/noto_regular_greek.h"
@@ -15,8 +16,24 @@
 #include "tools/fonts/chunks/roboto_regular_greek.h"
 #include "tools/fonts/chunks/roboto_regular_latin.h"
 
+enum {
+    family_faces = 6,
+    icon_slot = 6
+};
+
+static uint64_t digests[jui_font_file_count];
+
 static bool add(uint32_t file, const unsigned char *bytes, size_t size) {
+    digests[file] = render_digest(0, bytes, size);
     return size <= UINT32_MAX && jui_fonts_add(file, bytes, (uint32_t)size);
+}
+
+void scenario_fonts_note(JuiReplay *replay, uint32_t theme) {
+    uint32_t first = theme == JUI_THEME_ID_MATERIAL ? jui_font_roboto_regular : jui_font_noto_regular;
+    for (uint32_t i = 0; i < family_faces; i++) {
+        jui_replay_set_font(replay, i, digests[first + i]);
+    }
+    jui_replay_set_font(replay, icon_slot, digests[jui_font_icons]);
 }
 
 bool scenario_fonts_load(void) {

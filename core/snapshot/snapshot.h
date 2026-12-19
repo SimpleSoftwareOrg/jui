@@ -1,0 +1,44 @@
+#ifndef JUI_CORE_SNAPSHOT_SNAPSHOT_H
+#define JUI_CORE_SNAPSHOT_SNAPSHOT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "core/engine/engine.h"
+#include "core/replay/replay.h"
+
+typedef struct {
+    uint32_t slot;
+    uint32_t first;
+    uint32_t count;
+} JuiSnapshotWindow;
+
+typedef struct {
+    uint32_t records;
+    uint32_t sequence;
+    uint32_t surface;
+    uint32_t focus_slot;
+    uint32_t focus_item;
+    uint32_t caret;
+    uint32_t anchor;
+    uint32_t pressed_slot;
+    uint32_t input_cause;
+    uint32_t outbox_sequence;
+    uint32_t window_next;
+    uint32_t rows;
+    JuiSnapshotWindow windows[jui_window_cap];
+} JuiSnapshotState;
+
+typedef struct {
+    uint32_t slot;
+    uint32_t state;
+    uint32_t extent;
+} JuiSnapshotRow;
+
+bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay);
+bool jui_snapshot_write(const JuiEngine *engine, JuiReplay *replay);
+void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay);
+bool jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state);
+bool jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry);
+
+#endif
