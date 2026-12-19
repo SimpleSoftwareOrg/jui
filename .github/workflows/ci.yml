@@ -84,6 +84,11 @@ jobs:
       - name: Text tiles and samples in wasm equal native (tools/fonts/probe)
         if: matrix.target == 'wasm32'
         run: node tools/fonts/probe/check.mjs "$(awk '$1 == "jui//tools/fonts:probe_wasm" {print $2}' "$RUNNER_TEMP/out/wasm32.wasm32_release.listing")"
+      - name: The protocol worker's transport over HTTP and a WebSocket, against the protocol wasm (platform/web/protocol/tests/transport_test.mjs)
+        if: matrix.target == 'wasm32'
+        run: |
+          protocol="$(awk '$1 == "jui//platform/web/protocol:protocol" {print $2}' "$RUNNER_TEMP/out/wasm32.wasm32_release.listing")"
+          node --experimental-websocket platform/web/protocol/tests/transport_test.mjs "$protocol"
       - name: Budget numbers of ${{ matrix.measure }} (tools/budget/measure.sh)
         env:
           MEASURE: ${{ matrix.measure }}
