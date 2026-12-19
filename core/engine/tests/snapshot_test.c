@@ -99,6 +99,22 @@ static void restored_state_draws_the_same(ctest_t *test) {
     CHECK(test, kit_text_is(text_at(&twin, "/form/note"), "hello!"));
 }
 
+static void local_texts_are_restored(ctest_t *test) {
+    user_session();
+    uint32_t note = kit_node_of(&engine, slot_note);
+    JuiLocalText *text = &engine.local_texts.texts[0];
+    text->row = engine.frame.row[note];
+    text->item = engine.frame.item[note];
+    text->length = 5;
+    memcpy(text->bytes, "draft", 5);
+    engine.local_texts.count = 1;
+    CHECK(test, restore(snapshot_log()));
+    CHECK_EQ_U64(test, twin.local_texts.count, 1);
+    CHECK_EQ_U64(test, jui_component_slot_id(&twin.tables, twin.local_texts.texts[0].row), slot_note);
+    CHECK_EQ_U64(test, twin.local_texts.texts[0].item, text->item);
+    CHECK(test, twin.local_texts.texts[0].length == 5 && memcmp(twin.local_texts.texts[0].bytes, "draft", 5) == 0);
+}
+
 static void lost_start_is_not_a_snapshot(ctest_t *test) {
     static uint8_t cut[sizeof log_bytes];
     user_session();
@@ -128,5 +144,6 @@ static void boundaries_make_snapshots_due(ctest_t *test) {
 
 CTEST_SUITE("snapshot",
             { "restored_state_draws_the_same", restored_state_draws_the_same },
+            { "local_texts_are_restored", local_texts_are_restored },
             { "lost_start_is_not_a_snapshot", lost_start_is_not_a_snapshot },
             { "boundaries_make_snapshots_due", boundaries_make_snapshots_due })
