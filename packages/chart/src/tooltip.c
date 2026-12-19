@@ -90,6 +90,5 @@ void chart_tooltip(SdkNode node, const ChartPlot *plot) {
     ChartFrame frame = chart_frame_of(node, 0, 0);
     uint32_t centre = chart_band_centre(plot, chosen - 1) / chart_quarter;
     sdk_rect(sdk_point(centre, plot->top), sdk_size(1, plot->height), sdk_box_divider);
-    sdk_layer(node);
     tip_card(&frame, plot, chosen - 1);
 }
