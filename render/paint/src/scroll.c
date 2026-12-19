@@ -1,3 +1,4 @@
+#include "core/frame/motion.h"
 #include "core/host/host.h"
 #include "render/paint/src/internal.h"
 

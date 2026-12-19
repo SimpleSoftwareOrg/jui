@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include "core/frame/motion.h"
+
 enum {
     glide_cap_ms = 100,
     glide_min_speed = 100,
@@ -325,7 +327,8 @@ void scroll_tick(JuiEngine *engine, uint64_t time) {
 }
 
 bool jui_engine_animating(const JuiEngine *engine) {
-    return engine->drag.gliding || engine->drag.springing || engine->long_press.armed || engine->wake_at != 0 || jui_scroll_bar_fading(engine);
+    bool moving = engine->drag.gliding || engine->drag.springing || jui_scroll_bar_fading(engine) || jui_feedback_alive(engine);
+    return moving || engine->long_press.armed || engine->wake_at != 0;
 }
 
 static const JuiScroll *container_of(const JuiFrame *frame, uint32_t node) {

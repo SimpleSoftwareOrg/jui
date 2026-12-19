@@ -1,5 +1,7 @@
 #include "pass.h"
 
+#include "core/frame/motion.h"
+
 static const JuiScroll *dragged_scroll(const JuiEngine *engine) {
     for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
         if (engine->frame.row[engine->frame.scrolls[i].node] == engine->drag.row) {

@@ -1,5 +1,7 @@
 #include "core/draw/draw.h"
 
+#include "core/frame/motion.h"
+
 void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas) {
     drawing->atlas = atlas;
     drawing->missing = 0;
