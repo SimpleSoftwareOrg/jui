@@ -1,0 +1,27 @@
+#include "core/host/fonts.h"
+#include "ctest/ctest.h"
+#include "tools/fonts/chunks/noto_regular_cyrillic.h"
+#include "tools/fonts/chunks/noto_regular_latin.h"
+
+static void fallback_joins_the_family(ctest_t *test) {
+    jui_fonts_reset(0);
+    CHECK(test, jui_fonts_add(jui_font_noto_regular, noto_regular_latin, (uint32_t)noto_regular_latin_len));
+    CHECK_EQ_U64(test, jui_fonts_current().regular->count, 1);
+    CHECK(test, jui_fonts_add(jui_font_noto_fallback, noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len));
+    CHECK(test, jui_fonts_present(jui_font_noto_fallback));
+    CHECK_EQ_U64(test, jui_fonts_current().regular->count, 2);
+    CHECK(test, jui_fonts_current().strong != 0);
+    CHECK_EQ_U64(test, jui_fonts_current().strong->count, 1);
+    CHECK(test, !jui_fonts_add(jui_font_noto_fallback, noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len));
+    CHECK(test, !jui_fonts_add(jui_font_file_count, noto_regular_latin, (uint32_t)noto_regular_latin_len));
+}
+
+static void the_other_family_keeps_its_own(ctest_t *test) {
+    jui_fonts_reset(0);
+    CHECK(test, jui_fonts_add(jui_font_roboto_fallback, noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len));
+    CHECK(test, jui_fonts_current().regular == 0);
+}
+
+CTEST_SUITE("fonts",
+            { "fallback_joins_the_family", fallback_joins_the_family },
+            { "the_other_family_keeps_its_own", the_other_family_keeps_its_own })

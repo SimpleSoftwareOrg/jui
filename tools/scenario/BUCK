@@ -77,3 +77,13 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "fonts_test",
+    srcs = ["tests/fonts_test.c"],
+    deps = [
+        "//core/host:text",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+        "//tools/fonts/chunks:noto_regular_latin",
+    ],
+)

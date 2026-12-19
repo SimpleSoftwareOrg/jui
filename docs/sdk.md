@@ -112,7 +112,9 @@ measurement goes through `core/host`; the core links only its header, and the fi
 `//core/host:text` measures, wraps, places carets and hits with `text/layout` on the theme's faces (Noto Sans for Ant, Roboto for
 Material, regular and strong, Latin, Cyrillic and Greek, plus the icon font); the binary hands it each font chunk
 (`jui_fonts_add`; on the web the driver copies fetched chunks into the font window, docs/web-driver.md) and, for a script whose
-chunk is not there, it falls back to fixed advances. `//core/host:tokens` answers `sdk_token` from the theme
+chunk is not there, it falls back to fixed advances. Each family has one fallback file (`jui_font_noto_fallback`,
+`jui_font_roboto_fallback`): a face the platform found for a missing script (Android `AFontMatcher`, Linux fontconfig) joins
+both weights of that family after its chunks, so the driver logs and adds it like a chunk (J17). `//core/host:tokens` answers `sdk_token` from the theme
 library (`theme/`: Ant or Material, light or dark, touch, comfortable or compact, contrast, motion and text scale from the
 preferences record). `core/draw` turns a frame into the render lane's `render_list` through `render/paint`, the one path from frame
 to display list (the web driver and the scenario runner both use it), and grows the glyph atlas until no glyph is missing. A
