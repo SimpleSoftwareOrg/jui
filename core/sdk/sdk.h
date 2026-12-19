@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 113177095
+    sdk_abi_hash = 1945461757
 };
 
 typedef uint32_t SdkNode;
@@ -98,7 +98,8 @@ enum {
     sdk_token_color_focus = 28,
     sdk_token_color_selection = 29,
     sdk_token_color_error = 30,
-    sdk_token_count = 31,
+    sdk_token_color_mask = 31,
+    sdk_token_count = 32,
 };
 
 enum {

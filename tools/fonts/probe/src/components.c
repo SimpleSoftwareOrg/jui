@@ -116,7 +116,7 @@ static uint32_t paint_sheet(int32_t scale) {
     struct render_surface surface = {(uint32_t)(sheet_width * scale / paint_scale_unit), (uint32_t)(sheet_height * scale / paint_scale_unit),
                                      atlas_side, atlas_side};
     render_list_reset(&list, storage, instance_capacity, &surface);
-    struct paint_target target = {{&list, &atlas}, {&regular, &strong, &symbols}, scale};
+    struct paint_target target = {{&list, &atlas}, {&regular, &strong, &symbols}, scale, {NULL, 0}};
     return paint_frame(&target, &frame);
 }
 

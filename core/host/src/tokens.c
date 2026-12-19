@@ -48,6 +48,7 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_color_focus] = {source_colour, JUI_THEME_COLOUR_CONTROL_OUTLINE},
     [sdk_token_color_selection] = {source_colour, JUI_THEME_COLOUR_PRIMARY_BG_HOVER},
     [sdk_token_color_error] = {source_colour, JUI_THEME_COLOUR_ERROR},
+    [sdk_token_color_mask] = {source_colour, JUI_THEME_COLOUR_BG_MASK},
 };
 
 static jui_theme_mode selected;

@@ -60,6 +60,7 @@ cap shows its headroom. The caps are compile-time constants in the headers named
 | Render instances | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
 | Glyph table and MSDF scratch of the atlas | `text/atlas/atlas.h` (render lane) | 256 glyphs | 75,264 |
 | Image pool (`JuiImages` in `core/draw/draw.h`: `render/images` bookkeeping, state and pending requests); its texels are the bottom quarter of the atlas page (`jui_draw_image_band_share`), on the GPU | `render/images/images.h` `images_capacity` | 64 images, 32 shelves | 3,176 |
+| Images painted per frame (`JuiDrawing.pictures` in `core/draw/draw.h`: each image draw's atlas texels, resolved before painting so `render/paint` draws images in order; later images in a frame paint as placeholders) | `jui_draw_picture_cap` | 32 × 24 B | 768 |
 | Atlas upload slab (tiles until the driver takes them) | `jui_core_upload_bytes` | 16 KiB | 16,384 |
 | Font window (J17, docs/web-driver.md) | `jui_core_font_window_bytes` | 160 KiB | 163,840 |
 | Host command buffer | `platform/web/host` (web lane) | | 5,124 |

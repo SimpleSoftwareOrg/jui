@@ -38,28 +38,37 @@ static uint32_t paint_icon(struct paint_target *target, const JuiDraw *draw) {
     return icons_draw(&target->canvas, target->fonts.icons, mark);
 }
 
-static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    clip_to(target, frame, draw);
-    if (draw->kind == jui_draw_rect) {
+static void paint_plain(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw, uint32_t index) {
+    uint32_t kind = draw->kind;
+    if (kind == jui_draw_rect) {
         paint_rect(target, draw);
-        return 0;
+    } else if (kind == jui_draw_image) {
+        paint_picture(target, draw, index);
+    } else if (kind == jui_draw_scrim) {
+        paint_scrim(target);
+    } else if (kind >= jui_draw_stroke && kind <= jui_draw_arc) {
+        paint_shape(target, frame, draw);
+    }
+}
+
+static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, uint32_t index) {
+    const JuiDraw *draw = &frame->draws[index];
+    clip_to(target, frame, draw);
+    if (draw->kind == jui_draw_text) {
+        return paint_text(target, frame, draw);
     }
     if (draw->kind == jui_draw_icon) {
         return paint_icon(target, draw);
     }
-    if (draw->kind > jui_draw_icon) {
-        paint_shape(target, frame, draw);
-        return 0;
-    }
-    return draw->kind == jui_draw_text ? paint_text(target, frame, draw) : 0;
+    paint_plain(target, frame, draw, index);
+    return 0;
 }
 
 uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame) {
     uint32_t missing = 0;
     for (uint32_t layer = 0; layer <= jui_clip_layer; layer += jui_clip_layer) {
         for (uint32_t index = 0; index < frame->draw_count && index < jui_draw_cap; index++) {
-            const JuiDraw *draw = &frame->draws[index];
-            missing += (draw->clip & jui_clip_layer) == layer ? paint_draw(target, frame, draw) : 0;
+            missing += (frame->draws[index].clip & jui_clip_layer) == layer ? paint_draw(target, frame, index) : 0;
         }
     }
     render_list_clip(target->canvas.list, NULL);

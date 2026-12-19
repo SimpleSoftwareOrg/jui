@@ -10,7 +10,7 @@ static const struct render_surface surface = {side, side, side, side};
 
 static uint32_t paint_boxes(int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale};
+    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_frame(&target, &frame);
 }
 
@@ -120,7 +120,7 @@ static bool placed(const struct render_instance *instance, const float *expected
 
 static struct render_instance *bar(struct paint_scroll scroll, int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale};
+    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_scrollbar(&target, &scroll) ? &storage[0] : NULL;
 }
 

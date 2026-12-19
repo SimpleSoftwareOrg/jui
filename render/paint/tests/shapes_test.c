@@ -14,7 +14,7 @@ static const struct render_surface surface = {side, side, side, side};
 
 static void paint_at(int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale};
+    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale, {NULL, 0}};
     paint_frame(&target, &frame);
 }
 
