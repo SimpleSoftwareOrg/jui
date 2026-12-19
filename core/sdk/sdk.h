@@ -5,7 +5,7 @@
 
 enum {
     sdk_abi_version = 1,
-    sdk_abi_hash = 1443292740
+    sdk_abi_hash = 433920447
 };
 
 typedef uint32_t SdkNode;
@@ -416,6 +416,14 @@ enum {
 };
 
 void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags);
+enum {
+    sdk_history_can_undo = 1,
+    sdk_history_can_redo = 2,
+};
+
+uint32_t sdk_undo(SdkNode node);
+uint32_t sdk_redo(SdkNode node);
+uint32_t sdk_history(SdkNode node);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

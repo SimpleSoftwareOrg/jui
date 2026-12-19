@@ -125,8 +125,7 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 
 **Key codes.** A key record's `code` is the logical key ([records.md](records.md)): a character's Unicode scalar (letters in either
 case), or `records_key_named_base` plus the index of a named key (Enter 0, Backspace 1, Delete 2, Tab 3, Escape 4, arrows 5–8, Home 9,
-End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31; the core keeps these indices until the protocol lane's generated table
-lands in `records/`). `core/engine/src/convert.c` turns code and modifiers into `sdk_key_*`.
+End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generated `records_named_*` table in `records/`). `core/engine/src/convert.c` turns code and modifiers into `sdk_key_*`.
 
 **Text editors (#126).** The core does the editing of the focused text editor itself, so every package gets the same behaviour:
 
@@ -151,6 +150,25 @@ lands in `records/`). `core/engine/src/convert.c` turns code and modifiers into 
   autocorrect; `jui_frame_selection` the selected text. Copy and cut leave the text in `engine.clip` and the request
   `jui_request_copy`, Ctrl+V `jui_request_paste` (`jui_engine_take_requests`): a native platform answers with the clipboard, a browser
   handles both itself (docs/web-driver.md).
+
+**Undo and redo (#127).** Every local data-model write (a text editor, `sdk_write_*`, `sdk_option` choices) is recorded in one
+bounded history (`JuiHistory`, `jui_history_cap` changes in `jui_history_bytes`). A change is a pair of record runs: the `data_write` /
+`data_delete` records that put back the values its paths had before, and the `data_write` records it applied, so undo and redo apply
+records and replay sees only the keys that caused them.
+
+- Grouping: writes caused by one input record form one change (a paste, an IME commit, a component's batch). Typing into the same text
+  editor joins the previous change while the caret has not moved since, and a new change starts at each word (a non-space typed after a
+  space); erasing joins erasing the same way; the preedits of one composition and its commit are one change. Anything else is a change
+  of its own, and a new change drops what was undone.
+- Keys: Ctrl+Z (Meta+Z) undoes, Ctrl+Shift+Z (Meta+Shift+Z) and Ctrl+Y redo, on the focused node's surface (no focus: the surface of
+  the history), when no package used the key. Undo in the focused text editor puts the caret at the end of what changed.
+- `sdk_undo(node)`, `sdk_redo(node)` (1 when something changed) and `sdk_history(node)` (`sdk_history_can_undo`, `can_redo`) act on the
+  node's surface, for a catalog's `undo` and `redo` functions and to enable their buttons.
+- Overflow: when a change does not fit, the oldest changes are forgotten until it does; one that does not fit an empty history clears it.
+  A write whose path held an object or an array (one that cannot be put back by a scalar record) clears the history too.
+- The rule for agent updates is **clear**: an agent's `data_write` or `data_delete` on the history's surface, or deleting the surface,
+  forgets the whole history, so undo never puts back a value over one the agent set. The history follows one surface: a local change on
+  another surface starts a new history.
 
 Press, key and context events that a node does not use (its `event` returns 0) go to its parent, and so on up: a press on a plain
 anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the top overlay's

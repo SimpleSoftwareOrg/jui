@@ -1,4 +1,4 @@
-#include "context.h"
+#include "history.h"
 
 #include <string.h>
 
@@ -39,6 +39,7 @@ void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value
 
 void context_batch_apply(const LocalBatch *batch) {
     JuiEngine *engine = context_engine();
+    history_record(batch);
     uint32_t offset = 0;
     while (!batch->writer.failed && offset + sizeof(RecordsHeader) <= batch->writer.used) {
         const RecordsDataWrite *record = (const void *)(engine->local + offset);

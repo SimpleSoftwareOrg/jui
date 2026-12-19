@@ -311,3 +311,8 @@ enum	sdk_editor	read_only	2
 enum	sdk_editor	disabled	4
 enum	sdk_editor	limit_shift	16
 fn	void	sdk_text_editor	SdkNode node, uint32_t slot, uint32_t flags
+enum	sdk_history	can_undo	1
+enum	sdk_history	can_redo	2
+fn	uint32_t	sdk_undo	SdkNode node
+fn	uint32_t	sdk_redo	SdkNode node
+fn	uint32_t	sdk_history	SdkNode node

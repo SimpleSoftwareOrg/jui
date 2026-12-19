@@ -60,6 +60,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     }
     jui_surface_delete(&engine->tables, record->surface);
     jui_data_close(&engine->data, record->surface);
+    jui_frame_history_forget(engine, record->surface);
     engine->surface = engine->surface == record->surface ? any_surface(&engine->tables) : engine->surface;
     return jui_apply_ok;
 }
@@ -138,9 +139,16 @@ static JuiApplyStatus children(JuiEngine *engine, const RecordsChildren *record)
 
 static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
     if (kind == records_kind_data_write) {
-        return jui_frame_data_write(engine, view);
+        const RecordsDataWrite *write = view;
+        jui_frame_history_forget(engine, write->surface);
+        return jui_frame_data_write(engine, write);
     }
-    return kind == records_kind_data_delete ? jui_frame_data_delete(engine, view) : convert_input(engine, view, kind);
+    if (kind == records_kind_data_delete) {
+        const RecordsDataDelete *erase = view;
+        jui_frame_history_forget(engine, erase->surface);
+        return jui_frame_data_delete(engine, erase);
+    }
+    return convert_input(engine, view, kind);
 }
 
 static JuiApplyStatus protocol_record(JuiEngine *engine, const void *view, uint32_t kind) {

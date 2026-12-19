@@ -9,6 +9,7 @@ c_library(
         "src/edit_input.c",
         "src/edit_keys.c",
         "src/editor.c",
+        "src/history.c",
         "src/model.c",
         "src/sdk_call.c",
         "src/sdk_draw.c",
