@@ -10,6 +10,8 @@ enum {
     icon_font = families * weights
 };
 
+_Static_assert(scripts + 1 + jui_font_fallback_more_count <= text_face_capacity, "every configured fallback family joins its font");
+
 static struct font_face faces[jui_font_file_count];
 static bool present[jui_font_file_count];
 static uint32_t atlas_face[jui_font_file_count];
