@@ -323,17 +323,6 @@ function surfaceparts() {
   T["tableCellPaddingInline"] = T["padding"]
 }
 
-function contrastratio(first, second,    bright, dim) {
-  bright = luminance(first); dim = luminance(second)
-  return (bright > dim ? bright + 0.05 : dim + 0.05) / (bright > dim ? dim + 0.05 : bright + 0.05)
-}
-
-function legible(base, text, back, ratio,    share, tried) {
-  tried = base
-  for (share = 0; share <= 100 && contrastratio(tried, back) < ratio; share += 5) tried = mix(base, text, share)
-  return tried
-}
-
 function highfamily(prefix,    strong) {
   strong = legible(T[prefix], T["colorTextBase"], T["colorBgContainer"], 7)
   T[prefix] = strong; T[prefix "Hover"] = strong; T[prefix "Active"] = strong
@@ -373,6 +362,29 @@ function shadows() {
   shadowlayers("boxShadowCard", "0 1 2 -2 0 3 6 0 0 5 12 4", "0.16 0.12 0.09")
 }
 
+function onpage(base, ratio,    ink) {
+  ink = setalpha(T["colorTextBase"], 1)
+  return legible(legible(base, ink, T["colorBgLayout"], ratio), ink, T["colorBgContainer"], ratio)
+}
+
+function solidtext(fill,    white, black) {
+  white = mk(255, 255, 255, 1); black = mk(0, 0, 0, 1)
+  if (contrastratio(white, fill) >= 4.5) return white
+  return contrastratio(black, fill) > contrastratio(white, fill) ? black : white
+}
+
+function accessible(    ratio, primary, onsolid, away, back) {
+  if (ported != "") return
+  ratio = HIGH ? 7 : 4.5
+  primary = onpage(T["colorPrimary"], ratio); onsolid = solidtext(primary)
+  away = luminance(onsolid) > 0.5 ? mk(0, 0, 0, 1) : mk(255, 255, 255, 1)
+  T["colorPrimary"] = primary; T["colorPrimaryHover"] = mix(primary, away, 15); T["colorPrimaryActive"] = mix(primary, away, 30)
+  T["colorLink"] = primary; T["colorTextLightSolid"] = onsolid; T["colorFocusRing"] = primary
+  T["colorError"] = onpage(T["colorError"], ratio)
+  back = T["colorBgContainer"]
+  T["colorTextPlaceholder"] = legible(mix(back, setalpha(T["colorTextPlaceholder"], 1), alpha(T["colorTextPlaceholder"]) * 100), setalpha(T["colorTextBase"], 1), back, 4.5)
+}
+
 function resolve() {
   commons()
   fonts()
@@ -388,4 +400,5 @@ function resolve() {
   shadows()
   controlparts()
   surfaceparts()
+  accessible()
 }

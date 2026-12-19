@@ -23,9 +23,9 @@ static void add_draw(uint32_t kind, JuiRect rect, uint32_t style, uint32_t clip)
 
 static void colours_come_from_the_host_tokens(ctest_t *test) {
     struct render_colour primary = paint_colour(sdk_token_color_primary);
-    CHECK_EQ_U64(test, primary.red, 0x16);
-    CHECK_EQ_U64(test, primary.green, 0x77);
-    CHECK_EQ_U64(test, primary.blue, 0xff);
+    CHECK_EQ_U64(test, primary.red, 0x14);
+    CHECK_EQ_U64(test, primary.green, 0x6b);
+    CHECK_EQ_U64(test, primary.blue, 0xe6);
     CHECK_EQ_U64(test, primary.alpha, 0xff);
     CHECK_EQ_U64(test, paint_colour(sdk_token_count).alpha, 0);
 }
@@ -35,9 +35,9 @@ static void variants_change_the_look(ctest_t *test) {
     struct render_box_style hovered = paint_box_style(sdk_box_button_primary | sdk_variant_hover << sdk_variant_shift, unit);
     struct render_box_style field = paint_box_style(sdk_box_field | sdk_variant_focused << sdk_variant_shift, unit);
     struct render_box_style disabled = paint_box_style(sdk_box_button_primary | sdk_variant_disabled << sdk_variant_shift, unit);
-    CHECK_EQ_U64(test, plain.fill.green, 0x77);
-    CHECK_EQ_U64(test, hovered.fill.green, 0x96);
-    CHECK_EQ_U64(test, field.border.green, 0x77);
+    CHECK_EQ_U64(test, plain.fill.green, 0x6b);
+    CHECK_EQ_U64(test, hovered.fill.green, 0x5b);
+    CHECK_EQ_U64(test, field.border.green, 0x6b);
     CHECK_EQ_U64(test, disabled.fill.alpha, 0x0a);
     CHECK_EQ_U64(test, plain.border_width, 0);
     CHECK_EQ_U64(test, (uint64_t)plain.radii[0], 6 * pixel);

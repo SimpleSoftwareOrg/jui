@@ -58,17 +58,17 @@ static void unknown_requests_are_refused(ctest_t *test) {
     CHECK_EQ_I64(test, jui_theme_select(&request, NULL), 0);
 }
 
-static void light_colours_are_the_published_ant_tokens(ctest_t *test) {
-    CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_PRIMARY), 0x1677ffffu);
+static void light_colours_are_the_ant_tokens_made_legible(ctest_t *test) {
+    CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_PRIMARY), 0x146be6ffu);
     CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_BG_CONTAINER), 0xffffffffu);
     CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_BG_LAYOUT), 0xf5f5f5ffu);
     CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_TEXT), 0x000000e0u);
-    CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_ERROR), 0xff4d4fffu);
+    CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_ERROR), 0xbf3a3bffu);
     CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_BORDER), 0xd9d9d9ffu);
 }
 
-static void dark_colours_are_the_published_ant_tokens(ctest_t *test) {
-    CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_PRIMARY), 0x1668dcffu);
+static void dark_colours_are_the_ant_tokens_made_legible(ctest_t *test) {
+    CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_PRIMARY), 0x387ee2ffu);
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_BG_CONTAINER), 0x141414ffu);
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_BG_ELEVATED), 0x1f1f1fffu);
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_TEXT), 0xffffffd9u);
@@ -196,8 +196,8 @@ CTEST_SUITE("theme",
             { "a_table_fits_its_budget", a_table_fits_its_budget },
             { "every_theme_mode_and_density_selects", every_theme_mode_and_density_selects },
             { "unknown_requests_are_refused", unknown_requests_are_refused },
-            { "light_colours_are_the_published_ant_tokens", light_colours_are_the_published_ant_tokens },
-            { "dark_colours_are_the_published_ant_tokens", dark_colours_are_the_published_ant_tokens },
+            { "light_colours_are_the_ant_tokens_made_legible", light_colours_are_the_ant_tokens_made_legible },
+            { "dark_colours_are_the_ant_tokens_made_legible", dark_colours_are_the_ant_tokens_made_legible },
             { "material_colours_are_the_baseline_scheme", material_colours_are_the_baseline_scheme },
             { "metrics_are_the_published_ant_tokens", metrics_are_the_published_ant_tokens },
             { "shadows_carry_three_layers", shadows_carry_three_layers },

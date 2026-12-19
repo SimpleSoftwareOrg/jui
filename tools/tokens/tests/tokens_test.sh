@@ -51,11 +51,11 @@ make_matrix() { # make_matrix DIRECTORY THEME SEEDFILE: a matrix of THEME alone,
 expect "hct solves the colours of material-color-utilities" 0 ${AWK:-awk} -f "$tools/hct.awk" -f "$here/hct_probe.awk" "$tools/reference/hct-grid.tsv"
 
 for mode in light dark; do
-  covers "ant $mode equals Ant Design 6.7.4" "$tools/reference/ant-6.7.4-$mode.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" comfortable
-  covers "ant $mode compact equals Ant Design's compact algorithm" "$tools/reference/ant-6.7.4-$mode-compact.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" compact
-  covers "ant $mode touch equals Ant Design over the touch seed" "$tools/reference/ant-6.7.4-$mode-touch.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" touch
-  covers "ant $mode at 200% text equals Ant Design" "$tools/reference/ant-6.7.4-$mode-scale200.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" comfortable "scale=200,contrast=normal,motion=full"
-  covers "ant $mode compact at 150% text equals Ant Design" "$tools/reference/ant-6.7.4-$mode-compact-scale150.tsv" "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" compact "scale=150,contrast=normal,motion=full"
+  covers "ant $mode equals Ant Design 6.7.4" "$tools/reference/ant-6.7.4-$mode.tsv" env PORTED=1 "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" comfortable
+  covers "ant $mode compact equals Ant Design's compact algorithm" "$tools/reference/ant-6.7.4-$mode-compact.tsv" env PORTED=1 "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" compact
+  covers "ant $mode touch equals Ant Design over the touch seed" "$tools/reference/ant-6.7.4-$mode-touch.tsv" env PORTED=1 "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" touch
+  covers "ant $mode at 200% text equals Ant Design" "$tools/reference/ant-6.7.4-$mode-scale200.tsv" env PORTED=1 "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" comfortable "scale=200,contrast=normal,motion=full"
+  covers "ant $mode compact at 150% text equals Ant Design" "$tools/reference/ant-6.7.4-$mode-compact-scale150.tsv" env PORTED=1 "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" compact "scale=150,contrast=normal,motion=full"
 done
 
 for directory in "$here"/cases/*/; do
@@ -63,7 +63,7 @@ for directory in "$here"/cases/*/; do
   make_matrix "$work/$name" ant "$directory/seed.tokens.json"
   cp "$directory/light.tokens.json" "$directory/dark.tokens.json" "$work/$name/tokens/case/"
   for mode in light dark; do
-    covers "seed $name $mode equals Ant Design" "$directory/$mode.tsv" "$tools/resolve.sh" "$work/$name/matrix.json" ant "$mode" comfortable
+    covers "seed $name $mode equals Ant Design" "$directory/$mode.tsv" env PORTED=1 "$tools/resolve.sh" "$work/$name/matrix.json" ant "$mode" comfortable
   done
 done
 
@@ -106,7 +106,7 @@ cp "$root/theme/slots.txt" "$work/alias/slots.txt"
 cp "$root"/theme/tokens/ant/*.tokens.json "$work/alias/tokens/case/"
 jq '.themes |= map(select(.theme == "ant") | .modes = {"light": ["case/seed", "case/light"]} | .densities = {"comfortable": [], "touch": [], "compact": []})' "$root/theme/matrix.json" > "$work/alias/matrix.json"
 jq '.color.info["$value"] = "{color.primary}"' "$root/theme/tokens/ant/seed.tokens.json" > "$work/alias/tokens/case/seed.tokens.json"
-covers "an alias resolves to its target" "$tools/reference/ant-6.7.4-light.tsv" "$tools/resolve.sh" "$work/alias/matrix.json" ant light comfortable
+covers "an alias resolves to its target" "$tools/reference/ant-6.7.4-light.tsv" env PORTED=1 "$tools/resolve.sh" "$work/alias/matrix.json" ant light comfortable
 jq '.color.info["$value"] = "{color.missing}"' "$root/theme/tokens/ant/seed.tokens.json" > "$work/alias/tokens/case/seed.tokens.json"
 expect "an unresolved alias is refused" 2 "$tools/resolve.sh" "$work/alias/matrix.json" ant light comfortable
 expect "a density the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light spacious
