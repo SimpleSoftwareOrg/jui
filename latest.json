@@ -1,25 +1,34 @@
 {
-  "commit": "c5bdfc30a3a24692a109213f09351c7b9dd45134",
+  "commit": "1352dc9f9fee200fef97cb79f0e9d26d35e00b98",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
       "owned_ram_bytes": 696452,
-      "file_bytes": 350736,
-      "stripped_bytes": 288976,
-      "gz_bytes": 141921,
-      "br_bytes": 121536,
-      "apk_bytes": 389397,
+      "file_bytes": 387072,
+      "stripped_bytes": 319648,
+      "gz_bytes": 157977,
+      "br_bytes": 134655,
+      "apk_bytes": 426261,
       "cpu_fallback_owned_ram_bytes": 1020036
     },
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android/agent:agent",
-      "owned_ram_bytes": 671872,
+      "owned_ram_bytes": 783784,
       "file_bytes": 12956,
       "stripped_bytes": 12828,
-      "gz_bytes": 4628,
-      "br_bytes": 4170
+      "gz_bytes": 4619,
+      "br_bytes": 4197
+    },
+    "catalog_basic_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:catalogs",
+      "owned_ram_bytes": 3008,
+      "file_bytes": 4800,
+      "stripped_bytes": 4800,
+      "gz_bytes": 2276,
+      "br_bytes": 1878
     },
     "fonts": {
       "icons_br_bytes": 3959,
@@ -64,11 +73,11 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "owned_ram_bytes": 666132,
-      "file_bytes": 63763,
-      "stripped_bytes": 60456,
-      "gz_bytes": 23133,
-      "br_bytes": 20471,
+      "owned_ram_bytes": 783348,
+      "file_bytes": 95817,
+      "stripped_bytes": 91625,
+      "gz_bytes": 35377,
+      "br_bytes": 30710,
       "linear_memory_bytes": 1048576
     },
     "wasm32": {
@@ -78,11 +87,11 @@
       "file_bytes": 163354,
       "stripped_bytes": 156267,
       "gz_bytes": 60184,
-      "br_bytes": 52191,
+      "br_bytes": 52089,
       "linear_memory_bytes": 1048576,
-      "js_bytes": 32946,
-      "js_gz_bytes": 14854,
-      "total_gz_bytes": 75038
+      "js_bytes": 33036,
+      "js_gz_bytes": 14900,
+      "total_gz_bytes": 75084
     },
     "x86_64": {
       "platform": "toolchains//:linux_release",
