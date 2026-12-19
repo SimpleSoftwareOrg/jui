@@ -1,21 +1,21 @@
 {
-  "commit": "b456d8c55c8fe193abd25b26d77baee96eb446c6",
+  "commit": "d0d84a1ae26aaf37363a4ad0a4b518da5ee949f1",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
-      "owned_ram_bytes": 683956,
-      "file_bytes": 463448,
-      "stripped_bytes": 382808,
-      "gz_bytes": 191741,
-      "br_bytes": 162030,
+      "owned_ram_bytes": 684324,
+      "file_bytes": 466240,
+      "stripped_bytes": 385288,
+      "gz_bytes": 193143,
+      "br_bytes": 163147,
       "apk_bytes": 504085,
-      "cpu_fallback_owned_ram_bytes": 1007540
+      "cpu_fallback_owned_ram_bytes": 1007908
     },
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android/agent:agent",
-      "owned_ram_bytes": 783864,
+      "owned_ram_bytes": 783880,
       "file_bytes": 14380,
       "stripped_bytes": 14252,
       "gz_bytes": 5183,
@@ -39,13 +39,13 @@
     },
     "jui_linux": {
       "artefact": "platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 943227,
-      "cpu_fallback_owned_ram_bytes": 1991803,
-      "file_bytes": 497608
+      "owned_ram_bytes": 943595,
+      "cpu_fallback_owned_ram_bytes": 1992171,
+      "file_bytes": 502128
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
-      "owned_ram_bytes": 782976
+      "owned_ram_bytes": 782992
     },
     "package_chart": {
       "platform": "toolchains//:wasm32_release",
@@ -95,10 +95,10 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/nav:wasm",
       "owned_ram_bytes": 234,
-      "file_bytes": 5690,
-      "stripped_bytes": 4614,
-      "gz_bytes": 2075,
-      "br_bytes": 1859,
+      "file_bytes": 5762,
+      "stripped_bytes": 4670,
+      "gz_bytes": 2093,
+      "br_bytes": 1875,
       "window_bytes": 2048,
       "window_used_bytes": 1264
     },
@@ -151,25 +151,25 @@
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:wasm",
-      "owned_ram_bytes": 845295,
-      "file_bytes": 1054954,
-      "stripped_bytes": 1044168,
-      "gz_bytes": 86295,
-      "br_bytes": 72886,
+      "owned_ram_bytes": 845571,
+      "file_bytes": 1057748,
+      "stripped_bytes": 1046792,
+      "gz_bytes": 87328,
+      "br_bytes": 73809,
       "linear_memory_bytes": 1048576,
-      "js_bytes": 35467,
-      "js_gz_bytes": 15920,
-      "total_gz_bytes": 102215
+      "js_bytes": 35539,
+      "js_gz_bytes": 16001,
+      "total_gz_bytes": 103329
     },
     "x86_64": {
       "platform": "toolchains//:linux_release",
       "artefact": "//core:core",
-      "owned_ram_bytes": 828249,
+      "owned_ram_bytes": 828617,
       "file_bytes": 25780,
       "stripped_bytes": 24644,
-      "gz_bytes": 6380,
-      "br_bytes": 5710,
-      "cpu_fallback_owned_ram_bytes": 1210452
+      "gz_bytes": 6378,
+      "br_bytes": 5687,
+      "cpu_fallback_owned_ram_bytes": 1210692
     }
   }
 }
