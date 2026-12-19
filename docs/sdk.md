@@ -229,7 +229,8 @@ After a Tab the engine scrolls the focused target's nearest scroll container so 
 Wheel input goes to the innermost scroll container under the pointer that can move, and what it cannot use goes to the containers
 around it; only then does `sdk_event_scroll` reach the packages. A pointer that moves more than `jui_scroll_slop` pixels after a press
 in a scroll container drags it and cancels the press (`release` with 0); on release the speed from the pointer records' times keeps
-it gliding on later frame records, so replay gives the same offsets. Page up and down, arrow up and down, Home and End that the
+it gliding on later frame records, so replay gives the same offsets; with reduced motion (the `preferences` record, #132) it stops where
+the finger lifts. Page up and down, arrow up and down, Home and End that the
 focused package does not use scroll the focused target's container, or the first container when nothing has the focus.
 
 **Package functions.** A catalog's client-side functions (A2UI `functionCall`, for example nav's `navigate` and `back`) are the

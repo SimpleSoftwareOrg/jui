@@ -120,7 +120,8 @@ bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
 bool scroll_release(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
     bool dragged = drag->dragging;
-    drag->gliding = dragged && drag->velocity >= glide_min_speed;
+    bool still = engine->preferences_record.motion == records_motion_reduced;
+    drag->gliding = dragged && !still && drag->velocity >= glide_min_speed;
     drag->remainder = 0;
     drag->dragging = false;
     drag->pressed = false;
