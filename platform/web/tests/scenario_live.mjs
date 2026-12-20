@@ -549,6 +549,8 @@ async function runOne(session, server, path) {
   await checkRing(live, server, name);
   const errors = await live.page('errors()');
   if (errors.length) live.failures.push(`the driver reported ${JSON.stringify(errors)}`);
+  await live.page('quiet()');
+  await session.send('Page.navigate', { url: 'about:blank' });
   const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
   if (lines.length) live.failures.push(`console: ${lines.join(' | ')}`);
   session.events.length = 0;
