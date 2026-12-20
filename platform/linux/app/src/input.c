@@ -124,3 +124,19 @@ void app_viewport(struct app_state *app) {
     length = linux_input_preferences(&app->input, app->options.mode, app->now);
     client_input(linux_input_records(&app->input), length);
 }
+
+static int32_t subpixels_of(const struct app_state *app, int32_t device) {
+    return (int32_t)((int64_t)device * app_subpixel * app_scale_unit / (int64_t)app->size.scale);
+}
+
+void app_tap(struct app_state *app, const AccessNode *node) {
+    int32_t across = subpixels_of(app, node->left + node->width / 2);
+    int32_t down = subpixels_of(app, node->top + node->height / 2) + app_title_height * app_subpixel;
+    struct wayland_input move = {.kind = wayland_input_move, .across = across, .down = down};
+    struct wayland_input press = {.kind = wayland_input_button, .across = across, .down = down, .button = linux_input_left_button, .pressed = true};
+    struct wayland_input release = press;
+    release.pressed = false;
+    app_input(app, &move);
+    app_input(app, &press);
+    app_input(app, &release);
+}

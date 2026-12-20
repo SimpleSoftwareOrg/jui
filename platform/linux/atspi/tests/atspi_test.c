@@ -1,0 +1,164 @@
+#include <string.h>
+
+#include "core/sdk/sdk.h"
+#include "ctest/ctest.h"
+#include "platform/linux/atspi/src/serve.h"
+#include "platform/linux/atspi/src/dbus.h"
+#include "records/records.h"
+
+enum { raw_words = 13, raw_text = 64, top = 10, pay = 11, mail = 12, hidden = 13, send = 14, caption = 15 };
+
+static AccessTree tree;
+static DbusOut call;
+static DbusOut answer;
+static DbusHeader header;
+static ServeContext context;
+static _Alignas(4) uint8_t raw[raw_words * 4 + raw_text];
+
+static void add(uint32_t identity, uint32_t parent, uint32_t role, uint32_t flags) {
+    const char *name = identity == pay ? "Pay" : identity == mail ? "Mail" : identity == caption ? "Send" : "";
+    const char *value = identity == mail ? "a@\xc3\xa9z" : "";
+    uint32_t name_length = (uint32_t)strlen(name);
+    uint32_t value_length = (uint32_t)strlen(value);
+    uint32_t words[raw_words] = {1, identity, parent, identity, role, flags, 10, 20, 100, 40, name_length, value_length, 0};
+    memset(raw, 0, sizeof raw);
+    memcpy(raw, words, sizeof words);
+    memcpy(raw + sizeof words, name, name_length);
+    memcpy(raw + sizeof words + name_length, value, value_length);
+    (void)access_apply(&tree, raw, (uint32_t)sizeof words + (name_length + value_length + 3u) / 4u * 4u);
+}
+
+static void screen(void) {
+    access_reset(&tree);
+    add(top, 0, sdk_role_group, 0);
+    add(pay, top, sdk_role_button, sdk_a11y_focusable | sdk_a11y_focused);
+    add(mail, top, sdk_role_textbox, sdk_a11y_focusable);
+    add(hidden, top, sdk_role_text, sdk_a11y_hidden);
+    context = (ServeContext){&tree, {0, 72, 240, "Demo"}, ":1.7", ":1.2", 100, {0, 0}};
+}
+
+static void begin_call(const char *path, const char *interface, const char *member, const char *signature) {
+    DbusMessage message = {dbus_call, 5, 0, path, interface, member, ":1.7", NULL, signature};
+    dbus_begin(&call, &message);
+}
+
+static DbusIn serve(void) {
+    DbusHeader reply;
+    if (!dbus_end(&call) || !dbus_parse(call.bytes, call.length, &header)) {
+        return (DbusIn){NULL, 0, 0, true};
+    }
+    serve_call(&context, call.bytes, &header, &answer);
+    bool parsed = dbus_end(&answer) && dbus_parse(answer.bytes, answer.length, &reply);
+    DbusIn reader = dbus_body(answer.bytes, &reply);
+    reader.bad = !parsed || reply.kind != dbus_return || reply.reply_serial != 5;
+    return reader;
+}
+
+static void messages_round_trip(ctest_t *test) {
+    begin_call("/org/freedesktop/DBus", "org.freedesktop.DBus", "Hello", "su");
+    dbus_text(&call, "héllo");
+    dbus_u32(&call, 42);
+    CHECK(test, dbus_end(&call));
+    CHECK(test, dbus_parse(call.bytes, call.length, &header));
+    CHECK(test, header.kind == dbus_call && header.serial == 5 && dbus_equal(header.member, "Hello"));
+    CHECK(test, dbus_equal(header.path, "/org/freedesktop/DBus") && dbus_equal(header.signature, "su"));
+    DbusIn reader = dbus_body(call.bytes, &header);
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "héllo") && dbus_in_u32(&reader) == 42 && !reader.bad);
+    CHECK_EQ_U64(test, dbus_size(call.bytes, call.length), call.length);
+    CHECK_EQ_U64(test, dbus_size(call.bytes, 8), 0);
+    CHECK(test, !dbus_parse(call.bytes, call.length - 1, &header));
+}
+
+static void roles_and_names_are_served(ctest_t *test) {
+    screen();
+    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Accessible", "GetRole", NULL);
+    DbusIn reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 43 && !reader.bad);
+    begin_call("/org/a11y/atspi/accessible/11", "org.freedesktop.DBus.Properties", "Get", "ss");
+    dbus_text(&call, "org.a11y.atspi.Accessible");
+    dbus_text(&call, "Name");
+    reader = serve();
+    DbusText signature = {(const char *)reader.bytes + reader.offset + 1, reader.bytes[reader.offset]};
+    reader.offset += 3;
+    CHECK(test, dbus_equal(signature, "s") && dbus_equal(dbus_in_text(&reader), "Pay") && !reader.bad);
+    begin_call("/org/a11y/atspi/accessible/12", "org.a11y.atspi.Accessible", "GetRoleName", NULL);
+    reader = serve();
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "entry") && !reader.bad);
+}
+
+static void buttons_take_their_label(ctest_t *test) {
+    screen();
+    add(send, top, sdk_role_button, sdk_a11y_focusable);
+    add(caption, send, sdk_role_text, 0);
+    begin_call("/org/a11y/atspi/accessible/14", "org.freedesktop.DBus.Properties", "Get", "ss");
+    dbus_text(&call, "org.a11y.atspi.Accessible");
+    dbus_text(&call, "Name");
+    DbusIn reader = serve();
+    reader.offset += 4;
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "Send") && !reader.bad);
+}
+
+static void children_follow_the_order(ctest_t *test) {
+    screen();
+    begin_call("/org/a11y/atspi/accessible/window", "org.a11y.atspi.Accessible", "GetChildren", NULL);
+    DbusIn reader = serve();
+    CHECK(test, dbus_in_u32(&reader) > 0);
+    reader.offset = (reader.offset + 7u) / 8u * 8u;
+    CHECK(test, dbus_equal(dbus_in_text(&reader), ":1.7") && dbus_equal(dbus_in_text(&reader), "/org/a11y/atspi/accessible/10"));
+    begin_call("/org/a11y/atspi/accessible/10", "org.a11y.atspi.Accessible", "GetChildAtIndex", "i");
+    dbus_u32(&call, 1);
+    reader = serve();
+    reader.offset = (reader.offset + 7u) / 8u * 8u;
+    (void)dbus_in_text(&reader);
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "/org/a11y/atspi/accessible/12") && !reader.bad);
+    begin_call("/org/a11y/atspi/accessible/10", "org.freedesktop.DBus.Properties", "Get", "ss");
+    dbus_text(&call, "org.a11y.atspi.Accessible");
+    dbus_text(&call, "ChildCount");
+    reader = serve();
+    reader.offset += 3;
+    CHECK_EQ_U64(test, dbus_in_u32(&reader), 2);
+}
+
+static void states_and_extents(ctest_t *test) {
+    screen();
+    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Accessible", "GetState", NULL);
+    DbusIn reader = serve();
+    CHECK_EQ_U64(test, dbus_in_u32(&reader), 8);
+    uint32_t low = dbus_in_u32(&reader);
+    CHECK(test, (low & (1u << 11)) != 0 && (low & (1u << 12)) != 0 && (low & (1u << 8)) != 0);
+    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Component", "GetExtents", "u");
+    dbus_u32(&call, 1);
+    reader = serve();
+    reader.offset = (reader.offset + 7u) / 8u * 8u;
+    int32_t box[4] = {(int32_t)dbus_in_u32(&reader), (int32_t)dbus_in_u32(&reader), (int32_t)dbus_in_u32(&reader), (int32_t)dbus_in_u32(&reader)};
+    CHECK(test, box[0] == 5 && box[1] == 46 && box[2] == 50 && box[3] == 20);
+}
+
+static void actions_become_requests(ctest_t *test) {
+    screen();
+    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Action", "DoAction", "i");
+    dbus_u32(&call, 0);
+    DbusIn reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 1 && context.request.action == records_a11y_activate && context.request.identity == pay);
+    begin_call("/org/a11y/atspi/accessible/12", "org.a11y.atspi.Text", "GetText", "ii");
+    dbus_u32(&call, 1);
+    dbus_u32(&call, UINT32_MAX);
+    reader = serve();
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "@\xc3\xa9z") && !reader.bad);
+}
+
+static void unknown_objects_are_errors(ctest_t *test) {
+    screen();
+    begin_call("/org/a11y/atspi/accessible/99", "org.a11y.atspi.Accessible", "GetRole", NULL);
+    CHECK(test, dbus_end(&call) && dbus_parse(call.bytes, call.length, &header));
+    serve_call(&context, call.bytes, &header, &answer);
+    DbusHeader reply;
+    CHECK(test, dbus_end(&answer) && dbus_parse(answer.bytes, answer.length, &reply));
+    CHECK(test, reply.kind == dbus_error && dbus_equal(reply.error, "org.freedesktop.DBus.Error.UnknownObject"));
+    CHECK(test, reply.serial == 101 && reply.reply_serial == 5);
+}
+
+CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles_and_names_are_served", roles_and_names_are_served},
+            {"children_follow_the_order", children_follow_the_order}, {"states_and_extents", states_and_extents},
+            {"actions_become_requests", actions_become_requests}, {"unknown_objects_are_errors", unknown_objects_are_errors},
+            {"buttons_take_their_label", buttons_take_their_label})

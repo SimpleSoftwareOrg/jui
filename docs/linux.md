@@ -12,6 +12,7 @@ the Buck2 libraries below build and test.
 | input | `platform/linux/input` (Buck2, tested) | Wayland input to platform records: positions in 1/64 device pixel below the title bar, keys as logical codes (the Unicode scalar of a printable key, or `records_key_named_base` plus the index in the named-key table of `platform/native/keys`), presses and releases, typed text and IME preedit as `text` records, the viewport without the title bar |
 | client | `platform/linux/client` (Buck2, tested against a loopback agent) | the session: `platform/linux/transport` and the protocol in, the render core (`platform/native/driver`) in the middle, action records out |
 | access | `platform/linux/access` (Buck2, tested) | the accessibility tree the core's semantic updates describe; the IME cursor follows the focused text box, and the test script finds nodes by name |
+| atspi | `platform/linux/atspi` (Buck2, tested; live in `smoke.sh` with `JUI_ATSPI_CHECK=1`) | screen readers (#71): its own D-Bus wire client (no libdbus, static buffers: a 16 KiB inbox, a 32 KiB message) asks the session bus for the accessibility bus, embeds the application in the AT-SPI registry and serves the access tree lazily, as GTK 4 does: `Accessible` (role, name, state, children in paint order, index, parent), `Component` (extents in logical window pixels, the object at a point), `Action` (`click` on a focusable node becomes a tap at its centre), `Text` (`GetText` on text boxes) and `Properties`; it sends `StateChanged:focused` when the focus moves, `ChildrenChanged` when nodes come and go and `PropertyChange:accessible-name` for focused and live nodes. Roles map to AT-SPI's (a button is `push button`, a text box `entry`, or `text` when multi-line); a button, link, tab or menu item without a name takes its first named child's. `NO_AT_BRIDGE=1` turns it off |
 | app | `platform/linux/app` | decorations (title bar, minimise, maximise, close, resize edges) drawn by the CPU rasteriser with their own small atlas; the content through Vulkan on lavapipe or the CPU rasteriser |
 | native | `platform/native` | shared with Android: the driver around the core, the package list of the app (Basic) |
 
@@ -112,6 +113,9 @@ Measured 2026-12-19 after the driver went to parts of 256 instances (#241): rend
 pool, input, decorations), the decorations' own 128-texel atlas (64 KiB) and the Wayland window (58,864 B). The title bar fits in that atlas: each run reports `title glyphs missing` and fails unless it is 0.
 
 ## Not covered here
+
+- Orca itself: the AT-SPI tree is read and clicked through libatspi in CI (the same library Orca uses), but listening to Orca read the
+  multi-page flow needs a person at a desktop with Orca.
 
 - GNOME (mutter) and KWin: only Weston (CI) and COSMIC were tried. They need a person at those desktops.
 - Bulgarian and dead-key input by hand: the xkbcommon compose path and text-input-v3 are built, and committed Cyrillic text is tested,

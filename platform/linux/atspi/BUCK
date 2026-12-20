@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "atspi",
+    srcs = [
+        "src/atspi.c",
+        "src/bus.c",
+        "src/serve.c",
+        "src/accessible.c",
+        "src/dbus.c",
+    ],
+    headers = [
+        "atspi.h",
+        "src/bus.h",
+        "src/serve.h",
+        "src/accessible.h",
+        "src/dbus.h",
+    ],
+    deps = [
+        "//core/sdk:sdk",
+        "//records:records",
+    ],
+    exported_deps = ["//platform/linux/access:access"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "atspi_test",
+    srcs = ["tests/atspi_test.c"],
+    deps = [
+        ":atspi",
+        "//core/sdk:sdk",
+        "//records:records",
+    ],
+)
