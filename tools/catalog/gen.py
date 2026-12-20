@@ -6,7 +6,10 @@ protocol/catalogs/<name>.c), const tables of protocol/catalogs/catalogs.h named 
 the catalog id and protocol version, the catalog hash (the first 8 bytes, big-endian, of the SHA-256 of SCHEMA's bytes as read),
 each component's properties (name, value kind, enum values, required, slot: the `key` of its records, its position in the list),
 whether its schema is closed and checkable, its allowedParents and allowedChildren, its Child-typed locations (property-relative
-pointer patterns, `*` for an array index), and each function's arguments, return kind and callers. LAYOUT, for a JUI package
+pointer patterns, `*` for an array index), the members of an object property or of an array property's object items (name,
+kind, required; the owning row closed when additionalProperties or unevaluatedProperties is false; one level: a member's own
+object schema with a constraint stops gen.py), the minimum and maximum of number properties and members (a sparse bounds table, $ref
+and allOf resolved), and each function's arguments, return kind and callers. LAYOUT, for a JUI package
 catalog, is the output of `tools/packages/catalog.sh json SCHEMA` (docs/packages.md): a component property's slot is then the
 layout's slot, `weight` 7, any other property (the Child-typed ones) none, 255, and the catalog's flags carry
 catalog_package_layout (the protocol then sends a listed enumeration value as its index plus one, a number).
@@ -28,6 +31,7 @@ Run with python3 -I. Exit 0: OUT written.
 
 import hashlib
 import json
+import math
 import pathlib
 import sys
 
@@ -56,7 +60,9 @@ ENVELOPE = {"id", "component", "@catalogId", "@accessibility", "@metadata", "@ch
 STANDARD_MIXINS = {"@catalogId", "@accessibility", "@metadata", "@checks"}
 COMMON_TYPES = "common_types.json"
 CALLERS = {"rendererOnly": 1, "agentOnly": 2, "rendererOrAgent": 3}
-PROPERTY_REQUIRED = 1
+PROPERTY_REQUIRED, PROPERTY_CLOSED, PROPERTY_MEMBERS = 1, 2, 4
+BOUND_MINIMUM, BOUND_MAXIMUM, BOUND_EXCLUSIVE_MINIMUM, BOUND_EXCLUSIVE_MAXIMUM = 1, 2, 4, 8
+BOUND_BYTES = 24
 TYPE_DECLARED, TYPE_CLOSED, TYPE_CHECKABLE = 1, 2, 4
 FUNCTION_CLOSED = 4
 FUNCTION_ACTIVATION = 8
@@ -139,7 +145,7 @@ def classify(schema, document):
             return branch_kind(schema[key], document)
     if isinstance(schema.get("allOf"), list) and schema["allOf"]:
         return classify(schema["allOf"][0], document)
-    kind = TYPE_KINDS.get(schema.get("type"))
+    kind = TYPE_KINDS.get(schema["type"]) if isinstance(schema.get("type"), str) else None
     if kind == "array":
         return array_kind(schema, document)
     return (kind or "any"), None
@@ -255,16 +261,82 @@ def layout_slots(name, rows, layout):
     return [listed.get(row_name, WEIGHT_SLOT if row_name == "weight" else SLOT_NONE) for row_name in names]
 
 
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def tightest(found, plain, exclusive, lower):
+    candidates = [(found[key], key == exclusive) for key in (plain, exclusive) if key in found]
+    if not candidates:
+        return None
+    if lower:
+        return max(candidates)
+    return min(candidates, key=lambda candidate: (candidate[0], not candidate[1]))
+
+
+def bound_of(schema, document):
+    found = {}
+    for part in object_parts(schema, document) if isinstance(local(schema, document), dict) else []:
+        found.update((key, float(part[key])) for key in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum") if is_number(part.get(key)))
+    low = tightest(found, "minimum", "exclusiveMinimum", True)
+    high = tightest(found, "maximum", "exclusiveMaximum", False)
+    if low is None and high is None:
+        return None
+    flags = (BOUND_MINIMUM if low else 0) | (BOUND_EXCLUSIVE_MINIMUM if low and low[1] else 0)
+    flags |= (BOUND_MAXIMUM if high else 0) | (BOUND_EXCLUSIVE_MAXIMUM if high and high[1] else 0)
+    return flags, low[0] if low else 0.0, high[0] if high else 0.0
+
+
+def member_schema(schema, kind, document):
+    schema = local(schema, document) if isinstance(schema, dict) else {}
+    if kind == "array" and isinstance(schema.get("items"), dict) and classify(schema["items"], document)[0] == "object":
+        return local(schema["items"], document)
+    return schema if kind == "object" else None
+
+
+def member_rows(schema, document):
+    rows, _, closed = object_table(schema, document, set())
+    schemas = property_schemas(schema, document, set())
+    return closed, [(name, kind, values, required, schemas.get(name, {})) for name, kind, values, required in rows]
+
+
+def is_constrained(shape, document):
+    closed, rows = shape
+    return closed or any(required or bound_of(value, document) for _, _, _, required, value in rows)
+
+
+def object_shape(schema, kind, document, where):
+    target = member_schema(schema, kind, document)
+    if target is None:
+        return None
+    closed, rows = member_rows(target, document)
+    if len(rows) > VALUE_CAP:
+        raise ValueError(f"{where} has more than {VALUE_CAP} members")
+    for name, inner, _, _, value in rows:
+        deeper = member_schema(value, inner, document)
+        if deeper is not None and is_constrained(member_rows(deeper, document), document):
+            raise ValueError(f"{where}.{name}: an object schema below a property's members is not checked (JUI checks one level)")
+    members = [(name, inner, values, required, bound_of(value, document)) for name, inner, values, required, value in rows]
+    return (closed, members) if rows or closed else None
+
+
+def property_constraints(schema, document, rows, where):
+    schemas = property_schemas(schema, document, ENVELOPE)
+    shapes = [object_shape(schemas.get(name, {}), kind, document, f"{where}.{name}") for name, kind, _, _ in rows]
+    return shapes, [bound_of(schemas.get(name, {}), document) for name, *_ in rows]
+
+
 def component_entry(name, schema, document, layout=None):
     if not isinstance(schema, dict):
         return {"name": name, "flags": 0, "properties": [], "slots": [], "parents": [], "children": [], "locations": []}
     rows, declared, closed = object_table(schema, document, ENVELOPE)
+    shapes, bounds = property_constraints(schema, document, rows, name)
     flags = (TYPE_DECLARED if declared else 0) | (TYPE_CLOSED if closed else 0) | (TYPE_CHECKABLE if is_checkable(schema, document) else 0)
     slots = schema_slots(rows) if layout is None else layout_slots(name, rows, layout)
     metadata = schema.get("metadata")
     return {"name": name, "flags": flags, "properties": rows, "slots": slots, "parents": names_of(schema, "allowedParents"),
             "children": names_of(schema, "allowedChildren"), "locations": child_locations(schema, document, rows),
-            "metadata": minified(metadata) if isinstance(metadata, dict) else None}
+            "metadata": minified(metadata) if isinstance(metadata, dict) else None, "shapes": shapes, "bounds": bounds}
 
 
 def declared_properties(schema, document):
@@ -509,9 +581,9 @@ def property_rows(rows, slots, pool, links=None):
     for index, ((name, kind, values, required), slot) in enumerate(zip(rows, slots)):
         if len(values or []) > VALUE_CAP:
             raise ValueError(f"property {name} has more than {VALUE_CAP} enum values")
-        first, count = pool.name_list(values or []), len(values or [])
-        first, count = (links or {}).get(index, (first, count))
-        out.append(f"{{{pool.text(name)}, catalog_kind_{kind}, {PROPERTY_REQUIRED if required else 0}, {first}, {count}, {slot}}}")
+        first, count, flags = pool.name_list(values or []), len(values or []), PROPERTY_REQUIRED if required else 0
+        first, count, extra = (links or {}).get(index, (first, count, 0))
+        out.append(f"{{{pool.text(name)}, catalog_kind_{kind}, {flags | extra}, {first}, {count}, {slot}}}")
     return out
 
 
@@ -530,7 +602,7 @@ def function_rows(tables, pool, properties, defaults):
         for index, (text, members) in enumerate(entry.get("defaults") or []):
             defaults.append(default_offset(pool, text))
             if members:
-                links[index] = (after + len(member_rows), len(members))
+                links[index] = (after + len(member_rows), len(members), 0)
                 member_rows.extend(members)
         properties.extend(property_rows(entry["arguments"], entry["slots"], pool, links))
         defaults.extend([0] * (len(properties) - len(defaults)))
@@ -541,11 +613,30 @@ def function_rows(tables, pool, properties, defaults):
     return functions
 
 
-def table_rows(tables, pool, locations):
+def bound_row(row, bound):
+    flags, minimum, maximum = bound
+    return f"{{{row}, {flags}, {minimum!r}, {maximum!r}}}"
+
+
+def type_members(entry, pool, properties, bounds):
+    first = len(properties)
+    after = first + len(entry["properties"])
+    links, members = {}, []
+    for index, shape in enumerate(entry.get("shapes") or []):
+        if shape is not None:
+            links[index] = (after + len(members), len(shape[1]), PROPERTY_MEMBERS | (PROPERTY_CLOSED if shape[0] else 0))
+            members.extend(shape[1])
+    properties.extend(property_rows(entry["properties"], entry["slots"], pool, links))
+    properties.extend(property_rows([member[:4] for member in members], [SLOT_NONE] * len(members), pool))
+    limits = list(entry.get("bounds") or []) + [member[4] for member in members]
+    bounds.extend(bound_row(first + index, bound) for index, bound in enumerate(limits) if bound is not None)
+
+
+def table_rows(tables, pool, locations, bounds):
     properties, types, functions = [], [], []
     for entry in tables["types"]:
         first, place = len(properties), len(locations)
-        properties.extend(property_rows(entry["properties"], entry["slots"], pool))
+        type_members(entry, pool, properties, bounds)
         locations.extend(f"{{{pool.text(pattern)}, catalog_kind_{kind}, {key}}}" for pattern, kind, key in entry["locations"])
         parents, children = pool.name_list(entry["parents"]), pool.name_list(entry["children"])
         types.append(f"{{{pool.text(entry['name'])}, {entry['flags']}, {first}, {len(entry['properties'])}, {parents}, "
@@ -569,8 +660,8 @@ def array(lines, storage, ctype, name, rows):
 
 def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"):
     pool = Pool()
-    locations = []
-    properties, types, functions, defaults = table_rows(tables, pool, locations)
+    locations, bounds = [], []
+    properties, types, functions, defaults = table_rows(tables, pool, locations, bounds)
     lines = []
     names = array(lines, storage, "uint16_t", f"{symbol}_names", [str(offset) for offset in pool.names])
     type_table = array(lines, storage, "CatalogType", f"{symbol}_types", types)
@@ -580,24 +671,26 @@ def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"
     hint_table = array(lines, storage, "uint16_t", f"{symbol}_size_hints", [str(value) for value in tables.get("hints") or []])
     default_table = array(lines, storage, "uint16_t", f"{symbol}_defaults", [str(value) for value in defaults])
     metadata_table = array(lines, storage, "uint16_t", f"{symbol}_type_metadata", [str(value) for value in type_metadata(tables, pool)])
+    bound_table = array(lines, storage, "CatalogBound", f"{symbol}_bounds", bounds)
     strings = f"{symbol}_strings"
     lines.append(f"{storage}const char {strings}[] =")
     lines.extend(f"    {c_string(text)} \"\\000\"" for text in pool.texts)
     lines.append('    "";')
     fields = [c_string(tables["id"] or ""), c_string(tables["version"]), strings, names, type_table, property_table, function_table,
               str(len(tables["types"])), str(len(tables["functions"])), str(tables["flags"]), location_table,
-              "0x%016xu" % tables.get("hash", 0), definition, hint_table, default_table, metadata_table]
+              "0x%016xu" % tables.get("hash", 0), definition, hint_table, default_table, metadata_table, bound_table, str(len(bounds))]
     lines.extend(wrapped(f"{public}const ProtocolCatalog {symbol} = {{", fields, "};"))
     return lines, pool
 
 
 def byte_count(tables):
     _, pool = emit_catalog(tables, "measure")
-    locations = []
-    properties, types, functions, defaults = table_rows(tables, Pool(), locations)
+    locations, bounds = [], []
+    properties, types, functions, defaults = table_rows(tables, Pool(), locations, bounds)
     return {"strings": pool.size + 1, "names": 2 * len(pool.names), "types": 20 * len(types), "properties": 8 * len(properties),
             "functions": 8 * len(functions), "locations": 4 * len(locations),
-            "defaults": 2 * len(defaults), "metadata": 2 * len(type_metadata(tables, Pool()))}
+            "defaults": 2 * len(defaults), "metadata": 2 * len(type_metadata(tables, Pool())),
+            "bounds": BOUND_BYTES * len(bounds)}
 
 
 def basic_extensions():

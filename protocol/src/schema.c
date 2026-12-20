@@ -121,14 +121,46 @@ typedef struct {
     uint32_t count;
     const char *message;
     ProtocolText key;
+    uint32_t item;
+    ProtocolText member;
 } SchemaFindings;
 
 static void note(SchemaFindings *findings, const char *message, const ProtocolText *key) {
     if (findings->count == 0) {
         findings->message = message;
         findings->key = *key;
+        findings->item = RECORDS_NONE;
+        findings->member = (ProtocolText){NULL, 0};
     }
     findings->count++;
+}
+
+static void note_members(SchemaFindings *findings, const ProtocolText *key, MemberFindings members) {
+    if (members.count == 0) {
+        return;
+    }
+    if (findings->count == 0) {
+        findings->message = members.message;
+        findings->key = *key;
+        findings->item = members.item;
+        findings->member = members.member;
+    }
+    findings->count += members.count;
+}
+
+static MemberFindings constraint_findings(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row) {
+    MemberFindings found = {0, NULL, RECORDS_NONE, {NULL, 0}};
+    RecordsProperty record;
+    if (outbox_record_kind(&protocol->outbox, place) != records_kind_property) {
+        return found;
+    }
+    memcpy(&record, outbox_view(&protocol->outbox) + place, sizeof record);
+    if (record.value == records_value_number) {
+        found.message = bound_refusal(catalog, row, record.number);
+        found.count = found.message != NULL ? 1 : 0;
+        return found;
+    }
+    return (catalog->properties[row].flags & catalog_property_members) != 0 ? constraint_members(protocol, place, catalog, row) : found;
 }
 
 static void store_key(Protocol *protocol, uint32_t place, uint32_t index) {
@@ -185,6 +217,7 @@ static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *
         note(findings, "Property value does not match its schema", &key);
         return;
     }
+    note_members(findings, &key, constraint_findings(protocol, place, scope->catalog, scope->entry->first + index));
     number_enum(protocol, place, scope, property);
 }
 
@@ -229,14 +262,14 @@ static uint32_t report_findings(Protocol *protocol, const SchemaFindings *findin
     if (findings->count > 1) {
         return protocol_fail_component(protocol, records_code_validation_failed, "Component does not match its schema", "");
     }
-    ProtocolPlace place = {protocol->message.components, {NULL, 0}, findings->key, RECORDS_NONE};
-    return protocol_fail_place(protocol, records_code_validation_failed, findings->message, &place);
+    ProtocolPlace place = {protocol->message.components, {NULL, 0}, findings->key, findings->item};
+    return protocol_fail_member(protocol, findings->message, &place, &findings->member);
 }
 
 uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     SchemaScope scope = {catalog, &catalog->types[type]};
-    SchemaFindings findings = {0, NULL, {NULL, 0}};
+    SchemaFindings findings = {0, NULL, {NULL, 0}, RECORDS_NONE, {NULL, 0}};
     if ((scope.entry->flags & catalog_type_declared) == 0) {
         return 0;
     }
