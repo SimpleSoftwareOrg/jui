@@ -1,5 +1,5 @@
 {
-  "commit": "cdf8c6172d664c91650e8f1e792007a256dc74c2",
+  "commit": "1b05a8dca088976b75564be53076ad68950109e6",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -222,29 +222,29 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 20218,
-      "form_states_material_lavapipe_us": 1288,
+      "form_states_material_cpu_us": 12830,
+      "form_states_material_lavapipe_us": 920,
       "gallery_batches": 4,
-      "gallery_cpu_us": 30875,
-      "gallery_lavapipe_us": 1799,
+      "gallery_cpu_us": 18794,
+      "gallery_lavapipe_us": 1270,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 15236,
-      "nav_states_lavapipe_us": 901,
+      "nav_states_cpu_us": 9660,
+      "nav_states_lavapipe_us": 992,
       "rows_batches": 2,
-      "rows_cpu_us": 6620,
-      "rows_lavapipe_us": 590,
+      "rows_cpu_us": 4069,
+      "rows_lavapipe_us": 431,
       "states_batches": 1,
-      "states_cpu_us": 11514,
-      "states_lavapipe_us": 780,
+      "states_cpu_us": 6963,
+      "states_lavapipe_us": 547,
       "states_material_batches": 1,
-      "states_material_cpu_us": 12306,
-      "states_material_lavapipe_us": 800,
+      "states_material_cpu_us": 7442,
+      "states_material_lavapipe_us": 633,
       "table_states_batches": 1,
-      "table_states_cpu_us": 8895,
-      "table_states_lavapipe_us": 579,
+      "table_states_cpu_us": 5372,
+      "table_states_lavapipe_us": 421,
       "till_batches": 1,
-      "till_cpu_us": 19919,
-      "till_lavapipe_us": 1266
+      "till_cpu_us": 11969,
+      "till_lavapipe_us": 955
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -262,8 +262,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 6000,
-      "frame_us_max": 7200
+      "frame_us_median": 5000,
+      "frame_us_max": 6800
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
