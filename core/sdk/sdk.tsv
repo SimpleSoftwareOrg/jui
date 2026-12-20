@@ -130,6 +130,7 @@ enum	sdk_role	listbox	32
 enum	sdk_role	option	33
 enum	sdk_role	tree	34
 enum	sdk_role	treeitem	35
+enum	sdk_role	radiogroup	36
 enum	sdk_a11y	disabled	1
 enum	sdk_a11y	checked	2
 enum	sdk_a11y	mixed	4

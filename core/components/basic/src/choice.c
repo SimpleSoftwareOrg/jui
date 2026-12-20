@@ -119,6 +119,10 @@ static uint32_t last_shown(SdkNode node) {
     return count;
 }
 
+static bool many_of(SdkNode node) {
+    return sdk_number(node, jui_basic_choice_variant) == jui_basic_choice_multiple;
+}
+
 static uint32_t message_index(SdkNode node) {
     return sdk_check_failed(node, jui_basic_choice_checks);
 }
@@ -209,12 +213,12 @@ void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size) {
     paint_options(node, point, size);
     paint_message(node, point, size);
     sdk_focus(node, point, size);
-    sdk_a11y(node, sdk_role_group, jui_basic_choice_label);
+    sdk_a11y(node, many_of(node) ? sdk_role_group : sdk_role_radiogroup, jui_basic_choice_label);
     sdk_a11y_state(node, message_index(node) != 0 ? sdk_a11y_invalid : 0, sdk_slot_count);
 }
 
 static uint32_t toggle(SdkNode node, uint32_t index) {
-    bool many = sdk_number(node, jui_basic_choice_variant) == jui_basic_choice_multiple;
+    bool many = many_of(node);
     if (index >= sdk_option_count(node, jui_basic_choice_options)) {
         return 1;
     }

@@ -141,6 +141,7 @@ enum {
     sdk_role_option = 33,
     sdk_role_tree = 34,
     sdk_role_treeitem = 35,
+    sdk_role_radiogroup = 36,
     sdk_a11y_disabled = 1,
     sdk_a11y_checked = 2,
     sdk_a11y_mixed = 4,

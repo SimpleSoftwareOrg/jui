@@ -185,6 +185,34 @@ static void checks_report_the_first_failure(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_check_failed(node, jui_basic_slider_label), 0);
 }
 
+static bool note_is(uint32_t index, uint32_t severity, const char *message) {
+    const JuiCheckNote *entry = &engine.frame.marks.checks[index];
+    JuiBytes text = {engine.frame.text + entry->offset, entry->length};
+    return entry->severity == severity && kit_text_is(text, message) != 0;
+}
+
+static void warnings_and_hints_do_not_fail_a_check(ctest_t *test) {
+    slider_screen();
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    kit_data_container(&engine, "/options/0/condition", records_value_object);
+    kit_data_number(&engine, "/options/0/condition/valid", 0);
+    kit_data_text(&engine, "/options/0/condition/severity", "warning");
+    kit_data_text(&engine, "/options/0/condition/message", "Short but allowed");
+    kit_data_container(&engine, "/options/1/condition", records_value_object);
+    kit_data_number(&engine, "/options/1/condition/valid", 0);
+    kit_data_text(&engine, "/options/1/condition/severity", "info");
+    kit_data_text(&engine, "/options/1/message", "Optional");
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_check_failed(node, jui_basic_slider_label), 0);
+    CHECK_EQ_U64(test, engine.frame.marks.check_count, 2);
+    CHECK(test, note_is(0, jui_severity_warning, "Short but allowed"));
+    CHECK(test, note_is(1, jui_severity_info, "Optional"));
+    kit_data_text(&engine, "/options/1/condition/severity", "error");
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_check_failed(node, jui_basic_slider_label), 2);
+}
+
 static void put_text(const char *text) {
     sdk_scratch_clear();
     for (const char *cursor = text; *cursor != 0; cursor++) {
@@ -344,6 +372,7 @@ CTEST_SUITE("sdk",
            { "local_texts_belong_to_their_node", local_texts_belong_to_their_node },
            { "hover_follows_the_pointer", hover_follows_the_pointer },
            { "checks_report_the_first_failure", checks_report_the_first_failure },
+            { "warnings_and_hints_do_not_fail_a_check", warnings_and_hints_do_not_fail_a_check },
            { "options_read_as_text", options_read_as_text },
            { "bound_list_toggles", bound_list_toggles },
            { "item_state_overflow_is_refused", item_state_overflow_is_refused },
