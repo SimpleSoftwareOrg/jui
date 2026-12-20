@@ -27,6 +27,11 @@ ProtocolConfig protocol_config_default(void) {
     return config;
 }
 
+static void calls_open(Protocol *protocol) {
+    memset(&protocol->calls, 0, sizeof protocol->calls);
+    protocol->action_metadata.held = false;
+}
+
 void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     protocol->strict = config->strict;
     protocol->allowed = config->strict ? 0 : protocol_allow_all;
@@ -37,7 +42,7 @@ void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     memset(&protocol->message, 0, sizeof protocol->message);
     catalogs_open(protocol, config);
     surfaces_open(protocol);
-    memset(&protocol->calls, 0, sizeof protocol->calls);
+    calls_open(protocol);
     slots_open(&protocol->slots);
     edges_open(protocol);
     nodes_open(protocol);

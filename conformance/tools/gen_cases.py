@@ -1041,15 +1041,17 @@ ROUTE_REASONS = {
     "test_agent_routing_schema_only_function_sends_parsed_arguments":
         "the catalog tables keep an argument's kind and requiredness, not its schema default, so a schema-only call goes with the "
         "arguments it was given",
-    "test_agent_routing_malformed_event_context_value":
-        "JUI refuses a context value with an unknown @ key when the message carrying the action arrives (strict schema), so it never "
-        "reaches evaluation",
 }
 ROUTE_STATIC = ("not applicable: the call is a static reference in the message, which a2ui_protocol.md (Execution boundary "
                 "verification) has refused at message validation with VALIDATION_FAILED; the routing steps' EXPRESSION_ERROR is for "
                 "dynamic references. The specification says both for this call, JUI follows the static rule (lead decision, as for "
                 "functions evaluate_function)")
 ROUTE_NOT_APPLICABLE = {
+    "test_agent_routing_malformed_event_context_value":
+        "not applicable: the context value {\"@unknown\": 1} breaks the single-@ directive rule (a2ui_protocol.md, Functions: a key "
+        "matching ^@([^@]|$) that is not a directive is rejected by renderers and validators; common_types.json DynamicValue), so the "
+        "message carrying the action is refused on arrival with VALIDATION_FAILED, as reserved_keys "
+        "test_disallowed_unknown_single_at_key requires, and the action never reaches evaluation",
     "test_agent_routing_non_json_argument_fails_locally":
         "not applicable: JUI receives a FunctionCall only as JSON text and its data model holds JSON values, so no argument can be "
         "NaN or an infinity",
@@ -1156,12 +1158,9 @@ def build_route_case(case, record, catalogs):
 DISPATCH_V09 = ("a v0.9 action: a bare name shorthand or a context value bound with a v0.9 path or call key, which A2UI v1.0 "
                 "reads as a literal object")
 DISPATCH_CATALOG = "dispatch_catalog"
-DISPATCH_REASONS = {
-    "metadata": "dispatch metadata (ActionDispatchOptions) is an SDK call a host makes; a JUI action record carries only its "
-                "display-list digest as metadata (docs/records.md, JUI extensions)",
-    "invalid": "JUI checks an action against the catalog schema when the message carrying it arrives (VALIDATION_FAILED); the "
-               "case dispatches an action no v1.0 message can carry and expects INVALID_ACTION",
-}
+DISPATCH_INVALID = ("not applicable: the case dispatches an action no A2UI v1.0 message can carry (an event without a string name, "
+                    "or a userMessage that is not a DynamicString); common_types.json Action makes such a message invalid, so a renderer "
+                    "refuses it on arrival with VALIDATION_FAILED (a2ui_protocol.md, Validation) and never holds the action to dispatch")
 
 
 def dispatch_v09(payload):
@@ -1172,13 +1171,9 @@ def dispatch_v09(payload):
     return any(isinstance(value, dict) and ("path" in value or "call" in value) for value in context.values())
 
 
-def dispatch_reason(case, payload):
-    if "metadata" in case:
-        return DISPATCH_REASONS["metadata"]
+def dispatch_invalid(payload):
     event = payload.get("event") or {}
-    if not isinstance(event.get("name"), str) or not isinstance(event.get("userMessage", ""), str):
-        return DISPATCH_REASONS["invalid"]
-    return None
+    return not isinstance(event.get("name"), str) or not isinstance(event.get("userMessage", ""), str)
 
 
 def dispatch_components(source, action, scope):
@@ -1222,15 +1217,15 @@ def build_dispatch_case(case, record, catalogs):
         return record
     if "functionCall" in payload and "metadata" not in case:
         return dispatch_call_case(case, record, catalogs)
-    reason = dispatch_reason(case, payload)
-    if reason is not None:
-        record.update(status="notimpl", reason=reason)
+    if dispatch_invalid(payload):
+        record.update(status="skip", reason=DISPATCH_INVALID)
         return record
     surface, source, scope = case.get("surfaceId", "main"), case.get("sourceComponentId", "dispatch_button"), case.get("scope")
     extra = {"dataModel": case["dataModel"]} if "dataModel" in case else {}
     create = surface_message(surface, catalogs.basic_id, **extra)
     update = {"version": "1.0", "updateComponents": {"surfaceId": surface, "components": dispatch_components(source, payload, scope)}}
-    spec = {"surface": surface, "source": source, "scope": scope or "", "dispatched": case.get("expectDispatched")}
+    spec = {"surface": surface, "source": source, "scope": scope or "", "dispatched": case.get("expectDispatched"),
+            "metadata": to_json(case["metadata"]) if "metadata" in case else None, "refused": "expectError" in case}
     step = {"messages": [to_json(create), to_json(update)], "error": None, "surfaces": [], "allowed": -1, "catalogs": None,
             "values": []}
     record.update(action="dispatch", catalogs=[catalogs.basic(catalogs.basic_id)], steps=[step], strict=True, expected=to_json(spec))
@@ -1238,9 +1233,8 @@ def build_dispatch_case(case, record, catalogs):
 
 
 NODE_SURFACE = "s"
-NODE_OPS = {"update_components", "set_data", "process_messages", "write"}
+NODE_OPS = {"update_components", "set_data", "process_messages", "write", "invoke"}
 NODE_REASONS = {
-    "invoke": DISPATCH_REASONS["metadata"],
     "remove_component": "A2UI v1.0 has no message that removes one component definition",
     "dispose": "disposing a resolver is an SDK call; JUI's tree lives as long as its surface",
 }
@@ -1357,6 +1351,15 @@ def node_write(step, before):
     return {"node": before.get(step["node"], -1), "property": step["property"], "value": to_json(step.get("value"))}
 
 
+def node_invoke(step, before):
+    events = (step.get("expect") or {}).get("events") or []
+    event = events[0] if len(events) == 1 else {}
+    dispatched = {"name": event.get("name"), "sourceComponentId": event.get("source_component_id"), "context": event.get("context") or {},
+                  "metadata": event.get("metadata")}
+    return {"node": before.get(step["node"], -1), "metadata": to_json(step["metadata"]) if "metadata" in step else None,
+            "refused": False, "dispatched": dispatched}
+
+
 def node_reason(case):
     for step in case.get("steps") or []:
         if step.get("op") not in NODE_OPS:
@@ -1391,6 +1394,8 @@ def build_nodes_case(case, record, catalogs):
         spec, after = node_expect(step.get("expect") or {})
         if step["op"] == "write":
             spec["write"] = node_write(step, index)
+        if step["op"] == "invoke":
+            spec["invoke"] = node_invoke(step, index)
         steps.append(node_step(node_messages(step), spec))
         index = after
     expected = {"surface": NODE_SURFACE, "booleans": node_booleans(catalog), "steps": [spec for _, spec in steps]}

@@ -121,6 +121,26 @@ static uint32_t judge(uint32_t line, uint32_t wanted) {
     return outcome_pass;
 }
 
+static bool wants_refusal(uint32_t spec) {
+    uint32_t refused = member(spec, "refused");
+    return refused != 0 && tree_of()->kind[refused] == vtree_true;
+}
+
+static uint32_t held_metadata(uint32_t spec) {
+    VTree *tree = tree_of();
+    uint32_t metadata = member(spec, "metadata");
+    VText text = metadata != 0 && tree->kind[metadata] == vtree_string ? vtree_text(tree, metadata) : (VText){NULL, 0};
+    return protocol_action_metadata(&runner.protocol, 0, text.bytes, text.length);
+}
+
+static uint32_t metadata_outcome(uint32_t spec) {
+    uint32_t code = held_metadata(spec);
+    if (wants_refusal(spec)) {
+        return code != 0 ? outcome_skipped : runner_fail("the protocol accepted dispatch metadata the case expects refused", "");
+    }
+    return code == 0 ? outcome_pass : runner_fail("the protocol refused the dispatch metadata", "");
+}
+
 static uint32_t dispatch(uint32_t spec) {
     RunnerScope scope;
     uint32_t slot = locate(spec, &scope);
@@ -131,7 +151,27 @@ static uint32_t dispatch(uint32_t spec) {
     JuiBytes payload;
     uint32_t outcome = runner_payload(&scope, &payload);
     clear_json();
+    uint32_t held = outcome == outcome_pass ? metadata_outcome(spec) : outcome_pass;
+    if (held != outcome_pass) {
+        return held == outcome_skipped ? outcome_pass : held;
+    }
     if (outcome == outcome_pass && !send_action(scope.surface, slot, payload)) {
+        return runner_fail("the protocol refused the action record", "");
+    }
+    return outcome == outcome_pass ? judge(take_line(), member(spec, "dispatched")) : outcome;
+}
+
+uint32_t runner_invoke(uint32_t surface, VText ident, uint32_t spec) {
+    RunnerScope scope = {surface, {NULL, 0}, UINT32_MAX};
+    uint32_t slot = slot_of(surface == RECORDS_NONE ? 0 : model_component(&runner.model, surface, ident));
+    if (slot == RECORDS_NONE) {
+        return runner_fail("no component to invoke", "");
+    }
+    JuiBytes payload;
+    uint32_t outcome = runner_payload(&scope, &payload);
+    clear_json();
+    outcome = outcome == outcome_pass ? metadata_outcome(spec) : outcome;
+    if (outcome == outcome_pass && !send_action(surface, slot, payload)) {
         return runner_fail("the protocol refused the action record", "");
     }
     return outcome == outcome_pass ? judge(take_line(), member(spec, "dispatched")) : outcome;

@@ -32,7 +32,8 @@ enum {
     protocol_template_depth_cap = 100,
     protocol_window_length_cap = 16777216,
     protocol_walk_cap = protocol_depth_cap + 2,
-    protocol_pending_call_cap = 32
+    protocol_pending_call_cap = 32,
+    protocol_action_metadata_cap = 512
 };
 
 enum {
@@ -111,6 +112,14 @@ typedef struct {
     uint32_t drained;
     uint32_t used;
 } ProtocolJsonOut;
+
+typedef struct {
+    uint32_t cause;
+    uint32_t length;
+    bool held;
+    uint8_t bytes[protocol_action_metadata_cap];
+    JsonTokenizer tokenizer;
+} ProtocolActionMetadata;
 
 typedef struct {
     const ProtocolCatalog *const *configured;
@@ -341,6 +350,7 @@ typedef struct {
     uint8_t flat[protocol_flat_path_cap];
     ProtocolOutbox outbox;
     ProtocolJsonOut json;
+    ProtocolActionMetadata action_metadata;
 } Protocol;
 
 ProtocolConfig protocol_config_default(void);
@@ -355,6 +365,7 @@ bool protocol_close_surfaces(Protocol *protocol);
 const uint8_t *protocol_records(const Protocol *protocol, uint32_t *length);
 void protocol_records_drained(Protocol *protocol, uint32_t length);
 uint32_t protocol_receive(Protocol *protocol, const uint8_t *records, uint32_t length);
+uint32_t protocol_action_metadata(Protocol *protocol, uint32_t cause, const uint8_t *bytes, uint32_t length);
 const uint8_t *protocol_json(const Protocol *protocol, uint32_t *length);
 void protocol_json_drained(Protocol *protocol, uint32_t length);
 uint32_t protocol_data_model(const Protocol *protocol, uint32_t surface, uint8_t *out, uint32_t capacity);
