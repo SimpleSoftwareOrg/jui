@@ -1,5 +1,5 @@
 {
-  "commit": "f54f9884a07b1e0de2914dbc09ec5007c3c78803",
+  "commit": "e9231c0d2cab4a17b93be7961446faa9acab8e12",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -113,7 +113,7 @@
       "artefact": "platform/linux/build.sh jui-linux, render side",
       "owned_ram_bytes": 930736,
       "cpu_fallback_owned_ram_bytes": 1979312,
-      "file_bytes": 782424
+      "file_bytes": 786672
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
@@ -156,10 +156,10 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/form:wasm",
       "owned_ram_bytes": 210,
-      "file_bytes": 14344,
-      "stripped_bytes": 12707,
-      "gz_bytes": 5149,
-      "br_bytes": 4626,
+      "file_bytes": 15747,
+      "stripped_bytes": 13896,
+      "gz_bytes": 5648,
+      "br_bytes": 5062,
       "window_bytes": 1024,
       "window_used_bytes": 464
     },
@@ -236,8 +236,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 3900,
-      "frame_us_max": 6200
+      "frame_us_median": 5800,
+      "frame_us_max": 7100
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
