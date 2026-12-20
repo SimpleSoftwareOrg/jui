@@ -224,15 +224,24 @@ jobs:
           JUI_RENDER_CACHE: ${{ runner.temp }}/render
           VULKAN_INCLUDE: /usr/include
         run: platform/linux/vulkan/build.sh plain
-      - name: The demo agent's gallery in the Linux window on Weston in Xvfb, clipboard included, Vulkan on lavapipe against the CPU rasteriser (platform/linux/smoke.sh)
+      - name: The demo agent's gallery in the Linux window on Weston in Xvfb, clipboard included, Vulkan on lavapipe against the CPU rasteriser, and the rows' frame time (platform/linux/smoke.sh, #55)
         env:
           JUI_RENDER_CACHE: ${{ runner.temp }}/render
           VULKAN_INCLUDE: /usr/include
+          JUI_NATIVE_TIMING: ${{ runner.temp }}/budget/native_frame.json
         run: |
           sudo apt-get install -y -qq --no-install-recommends weston xvfb libxkbcommon0 xkb-data > /dev/null
           .github/ci/setup.sh
           platform/linux/build.sh
+          mkdir -p "$RUNNER_TEMP/budget"
           platform/linux/smoke.sh
+          jq -r '"Native frame time over \(.scenario) (\(.frames) frames, Vulkan on lavapipe): median \(.frame_us_median) us, max \(.frame_us_max) us"' "$JUI_NATIVE_TIMING" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: budget-native-frame
+          path: ${{ runner.temp }}/budget/native_frame.json
+          retention-days: 90
+          if-no-files-found: error
       - name: Frame time and draw batches per scenario on lavapipe and the CPU raster, every frame on Vulkan against the CPU raster (render/tests/frames.sh, #79)
         env:
           JUI_RENDER_CACHE: ${{ runner.temp }}/render

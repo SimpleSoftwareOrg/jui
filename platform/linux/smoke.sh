@@ -12,6 +12,8 @@
 # more than eight 8-bit steps apart and fewer than 0.1% more than two apart), both runs ended on the same display-list digest and both
 # replays reproduced every digest, each run cut once and pasted twice, and a frame went to Vulkan in more than one part (the driver
 # draws 256 instances at a time).
+# JUI_NATIVE_TIMING=OUT.json also scrolls the demo agent's 100,000 rows by the wheel on Vulkan (lavapipe) and writes the frame time (the
+# driver's frame and its draw, median and max over the run) as a record fragment, target native_frame (tools/budget/record.sh).
 # Needs weston (WESTON overrides), Xvfb (XVFB overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -52,8 +54,16 @@ gallery() { # gallery MODE: one scripted run, its stderr in MODE.log
   grep -q "^jui: clipboard copies 1, pastes 2" "$out/$1.log" || { echo "smoke: the $1 run did not cut once and paste twice" >&2; exit 1; }
   replay "$1"
 }
+timing() { # the rows screen (100,000 rows) scrolled by the wheel on Vulkan: the frame time fragment for tools/budget/record.sh
+  { echo "wait Row 1"; for _ in $(seq 200); do echo "wheel 5"; echo "drawn"; done; } > "$out/rows.script"
+  timeout 180 "$out/jui-linux" --agent "http://127.0.0.1:$port/rows.jsonl" --actions "http://127.0.0.1:$port/rows/actions" --replay-upload none \
+    --script "$out/rows.script" --timing "$out/rows-timing.json" 2> "$out/rows.log" || { cat "$out/rows.log" >&2; echo "smoke: the rows run failed" >&2; exit 1; }
+  grep -E "^jui: (Vulkan|[0-9]+ frames|frame time)" "$out/rows.log"
+  jq -c '. + {scenario: "rows"}' "$out/rows-timing.json" > "$JUI_NATIVE_TIMING"
+}
 JUI_VALIDATE=1 gallery vulkan
 JUI_RASTER=cpu gallery cpu
+[ -z "${JUI_NATIVE_TIMING:-}" ] || timing
 grep -q "Vulkan on" "$out/vulkan.log" || { echo "smoke: the Vulkan run fell back to the CPU rasteriser" >&2; exit 1; }
 grep -qE "frame parts up to ([2-9]|[1-9][0-9])$" "$out/vulkan.log" || { echo "smoke: the gallery did not draw a frame in more than one part" >&2; exit 1; }
 grep -qE "renderer starts 1, resizes [1-9]" "$out/vulkan.log" || { echo "smoke: the maximized window did not keep its Vulkan renderer" >&2; exit 1; }

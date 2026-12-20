@@ -1,7 +1,8 @@
 # The demo agent's gallery in the Linux window (platform/linux/smoke.sh). Commands: wait NAME-PREFIX, tap NAME (the centre of the
 # accessibility node of that name), answered (the agent took the tap's action and its answer was applied and drawn), type TEXT,
 # key [Control+]NAME (a key name or a letter), value NAME = [TEXT], pasteable (the compositor offers text to paste), shot [FILE.ppm]
-# (default --shot), maximize (toggles the window's maximized state), resized (the window's buffer size changed since maximize), quit. The field's text is cut to the Wayland clipboard and pasted back twice, through the compositor's selection.
+# (default --shot), maximize (toggles the window's maximized state), resized (the window's buffer size changed since maximize), wheel N
+# (N wheel notches at the window's centre, negative scrolls up), drawn (the next frame is drawn, when one is due), quit. The field's text is cut to the Wayland clipboard and pasted back twice, through the compositor's selection.
 wait Body text
 tap Primary
 answered

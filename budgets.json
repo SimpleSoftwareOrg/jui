@@ -38,6 +38,12 @@
         "frame_us_median": 16667
       }
     },
+    "native_frame": {
+      "measured_by": "platform/linux/smoke.sh in the vulkan job (JUI_NATIVE_TIMING, #55): jui-linux's frame time (the driver's frame and its draw, read back into the window's buffer) while the wheel scrolls the demo agent's 100,000 rows on Vulkan (lavapipe on the free runner), median and max over the run; the budget is one frame at 60 Hz",
+      "budgets": {
+        "frame_us_median": 16667
+      }
+    },
     "scenario_frames": {
       "measured_by": "render/tests/frames.sh in the vulkan job (#79): per scenario, the largest over its golden frames in every theme of the draw batches, the CPU raster's frame time (paint and raster) and lavapipe's (fastest of five each); times (three times the CPU raster's and five times lavapipe's first measurement on the free runner, 2026-12-19; lavapipe shares the runner's cores, so its time is noisy) are regression guards, not targets",
       "budgets": {

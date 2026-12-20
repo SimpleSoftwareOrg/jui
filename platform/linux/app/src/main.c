@@ -69,7 +69,9 @@ static void draw_frame(void) {
         return;
     }
     app.size = wayland_size(app.window);
+    uint64_t begun = clock_micros(CLOCK_MONOTONIC);
     app_present(&app, pixels);
+    app_timing_note(clock_micros(CLOCK_MONOTONIC) - begun);
     follow_access();
     app_script_capture(&app, pixels);
     bool last = app.options.frame_limit > 0 && app.frames + 1 >= app.options.frame_limit;
@@ -143,12 +145,14 @@ static void run(void) {
 }
 
 static const char usage[] = "usage: jui-linux [--agent URL] [--actions URL] [--fonts DIR] [--theme ant|material] [--dark] [--frames N] [--shot FILE.ppm] "
-                            "[--script FILE] [--replay-upload URL|none]\n";
+                            "[--script FILE] [--replay-upload URL|none] [--timing FILE.json]\n";
 
 static bool replay_option(const char *name, const char *value) {
     struct app_options *options = &app.options;
     if (strcmp(name, "--replay-upload") == 0) {
         options->upload = value;
+    } else if (strcmp(name, "--timing") == 0) {
+        options->timing = value;
     } else {
         return false;
     }
@@ -202,7 +206,7 @@ static void choose_upload(void) {
 
 static bool parse(int argc, char **argv) {
     app.options = (struct app_options){"http://127.0.0.1:8040/gallery.jsonl", "http://127.0.0.1:8040/gallery/actions", NULL, NULL, NULL, NULL, NULL,
-                                       NULL, 0, JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT};
+                                       NULL, NULL, 0, JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT};
     for (int index = 1; index < argc; index++) {
         if (!option(argc, argv, &index)) {
             return false;
@@ -258,8 +262,10 @@ int main(int argc, char **argv) {
     uint32_t messages = app_render_stop();
     report(messages);
     bool uploaded = app.options.upload == NULL || app_upload_replay(app.options.upload);
+    bool timed = app.options.timing == NULL || app_timing_write(app.options.timing);
     client_close();
     wayland_close(app.window);
     bool short_run = app.options.frame_limit > 0 && app.frames < app.options.frame_limit;
-    return messages > 0 || short_run || app.chrome.missing > 0 || !uploaded || app_script_failed() || !app_script_done() ? 1 : 0;
+    bool failed = messages > 0 || short_run || app.chrome.missing > 0 || !uploaded || !timed;
+    return failed || app_script_failed() || !app_script_done() ? 1 : 0;
 }
