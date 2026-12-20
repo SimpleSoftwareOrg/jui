@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "exit_code",
+    srcs = ["src/exit_code.c"],
+    headers = ["src/exit_code.h"],
+    exported_deps = ["//platform/linux/launch:launch"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "exit_code_test",
+    srcs = ["tests/exit_code_test.c"],
+    deps = [":exit_code"],
+)

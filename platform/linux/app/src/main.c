@@ -1,24 +1,102 @@
 #define _GNU_SOURCE 1
 
+#include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "app.h"
+#include "exit_code.h"
 #include "platform/linux/atspi/atspi.h"
 #include "records/records.h"
 #include "theme/theme_axes.h"
 
-enum { micros = 1000000, nanos_per_micro = 1000, millis = 1000, pixel_bytes = 4, red = 0, blue = 2, script_wait_ms = 20, poll_extra = 2 };
+enum {
+    micros = 1000000,
+    nanos_per_micro = 1000,
+    nanos_per_milli = 1000000,
+    millis = 1000,
+    pixel_bytes = 4,
+    red = 0,
+    blue = 2,
+    script_wait_ms = 20,
+    poll_extra = 3,
+    stop_backstop_ms = 800
+};
 
 static struct app_state app;
 static volatile sig_atomic_t upload_wanted;
+static volatile sig_atomic_t stop_wanted;
+static volatile sig_atomic_t decided_exit_code = launch_exit_ok;
+static int stop_pipe[2] = {-1, -1};
+static timer_t stop_timer;
+static bool stop_timer_ready;
+static bool upload_skip_noted;
+
+static void record_exit_code(int32_t code) {
+    decided_exit_code = (sig_atomic_t)exit_code_pick((int32_t)decided_exit_code, code, stop_wanted != 0);
+}
 
 static void want_upload(int signal_number) {
     upload_wanted = signal_number;
+}
+
+static void want_stop(int signal_number) {
+    int saved = errno;
+    bool first = stop_wanted == 0;
+    stop_wanted = signal_number;
+    if (first) {
+        uint8_t byte = 1;
+        if (stop_pipe[1] >= 0) {
+            ssize_t written = write(stop_pipe[1], &byte, sizeof byte);
+            (void)written;
+        }
+        if (stop_timer_ready) {
+            struct itimerspec once = {{0, 0}, {0, (long)stop_backstop_ms * nanos_per_milli}};
+            (void)timer_settime(stop_timer, 0, &once, NULL);
+        }
+    }
+    errno = saved;
+}
+
+static void stop_now(int signal_number) {
+    (void)signal_number;
+    _exit((int)decided_exit_code);
+}
+
+static void install_timer(void) {
+    struct sigevent event;
+    memset(&event, 0, sizeof event);
+    event.sigev_notify = SIGEV_SIGNAL;
+    event.sigev_signo = SIGALRM;
+    stop_timer_ready = timer_create(CLOCK_MONOTONIC, &event, &stop_timer) == 0;
+    if (!stop_timer_ready) {
+        fprintf(stderr, "jui: no SIGTERM backstop timer\n");
+    }
+}
+
+static void install_signals(void) {
+    if (pipe2(stop_pipe, O_NONBLOCK | O_CLOEXEC) != 0) {
+        stop_pipe[0] = -1;
+        stop_pipe[1] = -1;
+    }
+    install_timer();
+    struct sigaction action;
+    memset(&action, 0, sizeof action);
+    action.sa_handler = want_upload;
+    action.sa_flags = SA_RESTART;
+    (void)sigaction(SIGUSR1, &action, NULL);
+    action.sa_handler = want_stop;
+    action.sa_flags = 0;
+    (void)sigaction(SIGTERM, &action, NULL);
+    action.sa_handler = stop_now;
+    action.sa_flags = 0;
+    (void)sigaction(SIGALRM, &action, NULL);
 }
 
 static uint64_t clock_micros(clockid_t clock) {
@@ -125,10 +203,33 @@ static void serve_accessibility(void) {
     }
 }
 
+static void wait_events(struct pollfd *watched, uint32_t count, int32_t delay_ms) {
+    (void)poll(watched, count, delay_ms);
+}
+
+static bool skip_upload(void) {
+    if (stop_wanted == 0) {
+        return false;
+    }
+    if (app.options.upload != NULL && !upload_skip_noted) {
+        upload_skip_noted = true;
+        fputs("jui: replay upload skipped (SIGTERM)\n", stderr);
+    }
+    return true;
+}
+
 static void step(bool scripted) {
-    struct pollfd watched[poll_extra + client_poll_count] = {{wayland_fd(app.window), POLLIN, 0}, {atspi_descriptor(), POLLIN, 0}};
+    struct pollfd watched[poll_extra + client_poll_count] = {
+        {wayland_fd(app.window), POLLIN, 0},
+        {atspi_descriptor(), POLLIN, 0},
+        {stop_pipe[0], POLLIN, 0},
+    };
     uint32_t count = poll_extra + client_descriptors(watched + poll_extra, client_poll_count);
-    (void)poll(watched, count, wait_ms(scripted));
+    wait_events(watched, count, wait_ms(scripted));
+    if (stop_wanted != 0) {
+        app.running = false;
+        return;
+    }
     app.running = wayland_dispatch(app.window, 0) && app.running;
     app.now = clock_micros(CLOCK_MONOTONIC);
     app.wall = clock_micros(CLOCK_REALTIME) / millis;
@@ -141,101 +242,79 @@ static void step(bool scripted) {
     app_clipboard(&app);
     app.dirty = app_fallback_step(&app) || app.dirty;
     app.dirty = app_script_step(&app) || app.dirty;
+    if (app_script_failed()) {
+        record_exit_code(launch_exit_check_failed);
+    }
     if (upload_wanted != 0) {
         upload_wanted = 0;
-        (void)app_upload_replay(app.options.upload);
+        if (!skip_upload()) {
+            (void)app_upload_replay(app.options.upload);
+        }
+    }
+}
+
+static void watch_transport(void) {
+    ClientReport seen = client_report();
+    app.watch = launch_watch(&app.launch, &seen.transport);
+    if (app.watch.stop) {
+        bool error = app.watch.code == launch_exit_connect_failed || app.watch.code == launch_exit_disconnected;
+        if (error) {
+            record_exit_code(app.watch.code);
+        }
+        app.running = false;
     }
 }
 
 static void run(void) {
-    while (app.running && !wayland_closed(app.window)) {
+    while (app.running && stop_wanted == 0 && !wayland_closed(app.window)) {
         bool scripted = !app_script_done();
         step(scripted);
+        if (stop_wanted != 0) {
+            break;
+        }
+        watch_transport();
         bool counted = app.options.frame_limit > 0 && app.frames >= app.options.frame_limit;
         app.running = app.running && !counted && !(app.options.script != NULL && app_script_done());
         app.dirty = app.dirty || (app.options.frame_limit > 0 && !scripted);
     }
 }
 
-static const char usage[] = "usage: jui-linux [--agent URL] [--actions URL] [--fonts DIR] [--theme ant|material] [--dark] [--frames N] [--shot FILE.ppm] "
-                            "[--script FILE] [--replay-upload URL|none] [--timing FILE.json]\n";
-
-static bool replay_option(const char *name, const char *value) {
-    struct app_options *options = &app.options;
-    if (strcmp(name, "--replay-upload") == 0) {
-        options->upload = value;
-    } else if (strcmp(name, "--timing") == 0) {
-        options->timing = value;
-    } else {
-        return false;
-    }
-    return true;
-}
-
-static bool option(int argc, char **argv, int *index) {
-    const char *name = argv[*index];
-    const char *value = *index + 1 < argc ? argv[*index + 1] : NULL;
-    struct app_options *options = &app.options;
-    if (strcmp(name, "--dark") == 0) {
-        options->mode = JUI_THEME_MODE_DARK;
-        return true;
-    }
-    *index += 1;
-    if (value == NULL) {
-        return false;
-    }
-    if (strcmp(name, "--agent") == 0) {
-        options->stream_url = value;
-    } else if (strcmp(name, "--actions") == 0) {
-        options->action_url = value;
-    } else if (strcmp(name, "--fonts") == 0) {
-        options->fonts = value;
-    } else if (strcmp(name, "--script") == 0) {
-        options->script = value;
-    } else if (strcmp(name, "--shot") == 0) {
-        options->shot = value;
-    } else if (strcmp(name, "--frames") == 0) {
-        options->frame_limit = (uint32_t)strtoul(value, NULL, 10);
-    } else if (strcmp(name, "--theme") == 0) {
-        options->theme = strcmp(value, "material") == 0 ? JUI_THEME_ID_MATERIAL : JUI_THEME_ID_ANT;
-    } else {
-        return replay_option(name, value);
-    }
-    return true;
-}
-
-static void choose_upload(void) {
-    static const char actions[] = "/actions";
-    struct app_options *options = &app.options;
-    size_t length = strlen(options->action_url);
-    bool derived = options->upload == NULL && length >= sizeof actions - 1 && length < sizeof app.upload_url &&
-                   strcmp(options->action_url + length - (sizeof actions - 1), actions) == 0;
-    if (derived) {
-        int written = snprintf(app.upload_url, sizeof app.upload_url, "%.*s/replay", (int)(length - (sizeof actions - 1)), options->action_url);
-        options->upload = written > 0 && written < (int)sizeof app.upload_url ? app.upload_url : NULL;
-    }
-    options->upload = options->upload != NULL && strcmp(options->upload, "none") == 0 ? NULL : options->upload;
+static void apply_launch_options(void) {
+    app.options = (struct app_options){
+        app.launch.stream_url,
+        app.launch.action_url,
+        app.launch.fonts,
+        app.launch.script,
+        app.launch.shot,
+        NULL,
+        NULL,
+        app.launch.upload,
+        app.launch.timing,
+        app.launch.frame_limit,
+        app.launch.theme,
+        app.launch.mode,
+    };
 }
 
 static bool parse(int argc, char **argv) {
-    app.options = (struct app_options){"http://127.0.0.1:8040/gallery.jsonl", "http://127.0.0.1:8040/gallery/actions", NULL, NULL, NULL, NULL, NULL,
-                                       NULL, NULL, 0, JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT};
-    for (int index = 1; index < argc; index++) {
-        if (!option(argc, argv, &index)) {
-            return false;
-        }
+    if (!launch_parse(&app.launch, argc, argv)) {
+        return false;
     }
-    choose_upload();
+    apply_launch_options();
     return app.options.script == NULL || app_script_open(app.options.script);
 }
 
-static bool start(void) {
+static bool start(LaunchOutcome *outcome) {
     ClientConfig config = {app.options.stream_url, app.options.action_url, {app.options.theme, app.options.mode, JUI_THEME_DENSITY_COMFORTABLE}};
     if (!client_open(&config)) {
         fprintf(stderr, "jui: the agent URL or the theme was refused\n");
+        outcome->url_refused = true;
+        record_exit_code(launch_exit_bad_args);
         return false;
     }
     if (!app_fonts_load(&app) || !app_chrome_open(&app)) {
+        outcome->setup_failed = true;
+        record_exit_code(launch_exit_setup_failed);
         return false;
     }
     linux_input_open(&app.input);
@@ -247,6 +326,8 @@ static bool start(void) {
     app.window = wayland_open("JUI");
     if (app.window == NULL) {
         fprintf(stderr, "jui: no Wayland compositor answered (WAYLAND_DISPLAY, XDG_RUNTIME_DIR)\n");
+        outcome->setup_failed = true;
+        record_exit_code(launch_exit_setup_failed);
         return false;
     }
     return true;
@@ -262,29 +343,65 @@ static void report(uint32_t messages) {
     fprintf(stderr, "jui: clipboard copies %u, pastes %u, files saved %u\n", app.copies, app.pastes, app.save.saved);
 }
 
+static void close_handles(void) {
+    client_close();
+    atspi_close();
+    wayland_close(app.window);
+    if (stop_pipe[0] >= 0) {
+        close(stop_pipe[0]);
+        close(stop_pipe[1]);
+    }
+    if (stop_timer_ready) {
+        (void)timer_delete(stop_timer);
+        stop_timer_ready = false;
+    }
+}
+
+static void record_pre_upload(LaunchOutcome *outcome, uint32_t messages) {
+    outcome->watch = app.watch;
+    outcome->short_run = app.options.frame_limit > 0 && app.frames < app.options.frame_limit;
+    outcome->script_failed = app_script_failed();
+    outcome->script_incomplete = !app_script_done();
+    outcome->missing_glyphs = app.chrome.missing;
+    outcome->validation_messages = messages;
+    record_exit_code(launch_exit_code(outcome));
+}
+
+static int32_t finish_run(LaunchOutcome *outcome) {
+    uint32_t messages = app_render_stop();
+    report(messages);
+    record_pre_upload(outcome, messages);
+    bool uploaded = app.options.upload == NULL || skip_upload() || app_upload_replay(app.options.upload);
+    bool timed = app.options.timing == NULL || app_timing_write(app.options.timing);
+    close_handles();
+    if (stop_wanted != 0) {
+        return (int32_t)decided_exit_code;
+    }
+    outcome->timing_failed = !timed;
+    outcome->upload_failed = !uploaded;
+    int32_t code = launch_exit_code(outcome);
+    record_exit_code(code);
+    return code;
+}
+
 int main(int argc, char **argv) {
+    install_signals();
+    LaunchOutcome outcome;
+    memset(&outcome, 0, sizeof outcome);
     if (!parse(argc, argv)) {
-        fputs(usage, stderr);
-        return 2;
+        fputs(launch_usage, stderr);
+        outcome.bad_arguments = true;
+        record_exit_code(launch_exit_bad_args);
+        return (int32_t)decided_exit_code;
     }
     app_pin_lavapipe();
-    signal(SIGUSR1, want_upload);
-    if (!start()) {
-        return 1;
+    if (!start(&outcome)) {
+        return (int32_t)decided_exit_code;
     }
     app.running = true;
     app.dirty = true;
     app.cpu = getenv("JUI_RASTER") != NULL && strcmp(getenv("JUI_RASTER"), "cpu") == 0;
     app.downloads[0] = native_save_folder(getenv("XDG_DOWNLOAD_DIR"), getenv("HOME"), app.downloads, sizeof app.downloads) ? app.downloads[0] : 0;
     run();
-    uint32_t messages = app_render_stop();
-    report(messages);
-    bool uploaded = app.options.upload == NULL || app_upload_replay(app.options.upload);
-    bool timed = app.options.timing == NULL || app_timing_write(app.options.timing);
-    client_close();
-    atspi_close();
-    wayland_close(app.window);
-    bool short_run = app.options.frame_limit > 0 && app.frames < app.options.frame_limit;
-    bool failed = messages > 0 || short_run || app.chrome.missing > 0 || !uploaded || !timed;
-    return failed || app_script_failed() || !app_script_done() ? 1 : 0;
+    return finish_run(&outcome);
 }

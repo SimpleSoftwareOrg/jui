@@ -34,18 +34,18 @@ URL with `/actions` replaced by `/replay`), `--timing FILE.json`.
 `JUI_RASTER=cpu` draws with the CPU rasteriser, `JUI_VALIDATE=1` turns on the Khronos validation layer. The Vulkan loader is pinned to
 lavapipe unless `VK_DRIVER_FILES` is set.
 
-The argument parsing and exit-code decision live in `//platform/linux/launch`; `jui-linux`'s `main.c` does not call them yet.
+The argument parsing and exit-code decision live in `//platform/linux/launch`, and `jui-linux`'s `main.c` calls them.
 
 | Code | Meaning | When it happens |
 |---|---|---|
-| 0 | ok | window closed by the user, `SIGTERM`, clean stream end (`http://` or `ws://` with `--exit-on-disconnect`), or a test run that passed |
+| 0 | ok | window closed by the user, `SIGTERM` (exits 0 within one second, except that a code already decided before the signal — `2`, `5`, `3`, `4`, or `1` — is kept, including when the 800 ms backstop timer ends the process; an option that had not finished at the signal, such as `--frames` not reached or `--script` not done, is not a decided code; skips any replay upload not yet started, printing `jui: replay upload skipped (SIGTERM)` to stderr when one was configured), clean stream end (`http://` or `ws://` with `--exit-on-disconnect`), or a test run that passed |
 | 1 | check failed | a test option check failed (`--frames` not reached, `--script` failed or not done, missing title glyphs, validation messages, `--timing` not written, or replay upload failed) |
 | 2 | bad arguments | an option or argument was refused, or the stream URL was refused by the transport at start |
 | 3 | cannot connect | with `--exit-on-disconnect`, no session opened yet (`sessions == 0`) and at least one failure occurred (`failures >= 1`) |
 | 4 | disconnected | with `--exit-on-disconnect`, a session had opened (`sessions >= 1`) and the transport returned to `waiting` or `connecting` |
-| 5 | setup failed | Wayland, GPU or font setup failed |
+| 5 | setup failed | Wayland or font setup failed (a Vulkan failure falls back to the CPU rasteriser, reported on stderr) |
 
-Precedence (first match wins): `2` (bad arguments or refused URL), then `5` (setup failed), then `3` or `4` (connection watch), then `1` (test check failed), otherwise `0`.
+Precedence (first match wins): `2` (bad arguments or refused URL), then `5` (setup failed), then `3` or `4` (connection watch), then `1` (test check failed). `SIGTERM` exits `0`, except that a code already decided before the signal is kept (ranked by that same precedence); an option that had not finished at the signal (`--frames` not reached, `--script` not done) is not a decided code. Otherwise `0`.
 
 Fonts are the theme family's per-script chunks and the icon font, mapped read-only from the font directory and handed to the core
 (J17). The text atlas is 512 texels square: on Vulkan its texels live in the GPU image and glyph tiles go up as they are made; the CPU

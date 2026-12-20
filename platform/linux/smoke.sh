@@ -100,3 +100,4 @@ sys.exit(0 if largest <= 8 and share < 0.001 else 1)
 PY
 "$here/skeleton.sh" "$out"
 [ -z "${JUI_ATSPI_CHECK:-}" ] || atspi_check
+bash "$here/disconnect.sh"
