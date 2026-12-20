@@ -17,6 +17,12 @@ model, where the agent, `sendDataModel` and replay see it; paging and edits reac
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
 | `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend` | none | a key figure: an integer with `precision` digits after the separator, so money is minor units and nothing is floating point |
 
+**Assistive tech.** The DataGrid is a `grid` and each DataColumn header a `columnheader`. Every visible row is an a11y row entry
+(`sdk_a11y_row`, core #457) keyed by its data row: its row index counts the header (the first body row is 2) out of the view's rows
+plus one, it is `selected` when chosen and `active` (the active descendant) at the cursor, and its cells follow with their column
+index and the text the cell shows (a formatted figure; booleans are `checked` instead of named). A grid gives at most 60 entries a
+frame: every visible row, then as many cells per row as fit.
+
 Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileName)` exports the grid's rows as RFC 4180 CSV.
 
 **CSV export.** `exportCsv` finds the DataGrid whose id is `grid` in the caller's surface (`sdk_node_named`) and saves
@@ -124,7 +130,6 @@ Still missing, each waiting for an SDK or host addition (core and platform lanes
 | Shift+Space range selection, Shift-click | a selection anchor over package-drawn rows, or `sdk_select` for rows of an array keyed by a field | #51 |
 | inline editing | an editor over a cell: `sdk_text_editor` on a rectangle of the grid with a row-field target, and a write of a row field | #52 |
 | CSV export on Android and Linux | the share sheet and the save dialog for the core's save stage (the web downloads it) | #53 |
-| rows and cells for assistive tech | grid, row and cell roles, row and column index, the cursor row as the active descendant, for a package that draws its own rows (#368) | a11y |
 
 Also needed: a horizontal wheel or trackpad (`delta_x` reaches no package: the core keeps only `delta_y`) and a touch drag for
 sideways scrolling, and frame timing in the scenario runner for #55 (the scenario

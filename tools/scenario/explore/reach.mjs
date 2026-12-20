@@ -25,7 +25,7 @@ const walkLimit = 640;
 const walkBatch = 32;
 const arrowCap = 40;
 const interactiveNames = ['button', 'checkbox', 'textbox', 'tab', 'menuitem', 'link', 'radio', 'switch', 'slider', 'date_time', 'combobox',
-  'option', 'treeitem'];
+  'columnheader', 'option', 'treeitem'];
 const compositeNames = ['tablist', 'menu', 'list', 'listbox', 'tree', 'grid', 'radiogroup'];
 const openingWords = ['version', 'viewport', 'frame', 'preferences', 'expect'];
 const arrows = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'];

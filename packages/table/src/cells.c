@@ -48,6 +48,23 @@ static void draw_check(SdkNode grid, uint32_t field, SdkNode column, SdkPoint po
     sdk_rect(box, sdk_size(mark, mark), sdk_number(grid, field) != 0 ? sdk_box_check_on : sdk_box_check_off);
 }
 
+static uint32_t cell_text(SdkNode grid, uint32_t field, uint32_t type) {
+    bool figure = type == table_data_column_type_number || type == table_data_column_type_money;
+    return figure ? figure_text(grid, field, type) : field;
+}
+
+void table_cell_name(SdkNode grid, uint32_t row, SdkNode column, uint32_t entry) {
+    uint32_t type = table_type(column);
+    uint32_t field = table_row_ref(grid, row, column);
+    if (type == table_data_column_type_boolean) {
+        sdk_a11y_row_state(entry, sdk_number(grid, field) != 0 ? sdk_a11y_checked : 0);
+        return;
+    }
+    if (sdk_text_length(grid, field) > 0) {
+        sdk_a11y_row_text(entry, cell_text(grid, field, type));
+    }
+}
+
 void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point) {
     uint32_t type = table_type(column);
     uint32_t field = table_row_ref(grid, row, column);
@@ -58,8 +75,7 @@ void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
         draw_check(grid, field, column, point);
         return;
     }
-    bool figure = type == table_data_column_type_number || type == table_data_column_type_money;
-    uint32_t text = figure ? figure_text(grid, field, type) : field;
+    uint32_t text = cell_text(grid, field, type);
     uint32_t inner = sdk_width(sdk_text_size(grid, text, sdk_style_body, 0));
     uint32_t left = sdk_left(point) + aligned(align_of(column, type), sdk_width(sdk_child_size(column)), inner);
     uint32_t top = sdk_top(point) + table_centered(table_row_height(), sdk_token(sdk_token_line_height_body));
