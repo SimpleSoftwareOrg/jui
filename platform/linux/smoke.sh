@@ -14,6 +14,8 @@
 # draws 256 instances at a time).
 # JUI_NATIVE_TIMING=OUT.json also scrolls the demo agent's 100,000 rows by the wheel on Vulkan (lavapipe) and writes the frame time (the
 # driver's frame and its draw, median and max over the run) as a record fragment, target native_frame (tools/budget/record.sh).
+# JUI_ATSPI_CHECK=1 also runs the gallery under a private session bus (dbus-run-session) and reads and clicks it over AT-SPI
+# (platform/linux/atspi/tests/live.py: python3 with gi and the Atspi typelib, PYTHON overrides; at-spi2-core for the bus).
 # Needs weston (WESTON overrides), Xvfb (XVFB overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -61,6 +63,17 @@ timing() { # the rows screen (100,000 rows) scrolled by the wheel on Vulkan: the
   grep -E "^jui: (Vulkan|[0-9]+ frames|frame time)" "$out/rows.log"
   jq -c '. + {scenario: "rows"}' "$out/rows-timing.json" > "$JUI_NATIVE_TIMING"
 }
+atspi_check() { # the gallery under a private session bus with the AT-SPI bus, read and clicked as a screen reader does (atspi/tests/live.py)
+  local before after
+  before="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"
+  dbus-run-session -- bash -c '"$1" --agent "$2" --actions "$3" --replay-upload none --frames 1000000 2> "$4" & app=$!
+    "$5" -I "$6"; code=$?; sleep 1; kill "$app"; wait "$app" 2> /dev/null; exit "$code"' atspi "$out/jui-linux" \
+    "http://127.0.0.1:$port/gallery.jsonl" "http://127.0.0.1:$port/gallery/actions" "$out/atspi.log" "${PYTHON:-python3}" "$here/atspi/tests/live.py" \
+    || { cat "$out/atspi.log" >&2; echo "smoke: the AT-SPI check failed" >&2; exit 1; }
+  after="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"
+  [ "$after" -gt "$before" ] || { echo "smoke: the AT-SPI click did not reach the agent" >&2; exit 1; }
+  echo "smoke: the AT-SPI click reached the agent"
+}
 JUI_VALIDATE=1 gallery vulkan
 JUI_RASTER=cpu gallery cpu
 [ -z "${JUI_NATIVE_TIMING:-}" ] || timing
@@ -85,3 +98,4 @@ share = sum(1 for value in differences if value > 2) / len(differences)
 print(f"smoke: {first[0].decode()} Vulkan against CPU, largest difference {largest}, {share:.5%} of channels more than 2 apart")
 sys.exit(0 if largest <= 8 and share < 0.001 else 1)
 PY
+[ -z "${JUI_ATSPI_CHECK:-}" ] || atspi_check

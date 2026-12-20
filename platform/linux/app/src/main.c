@@ -8,9 +8,11 @@
 #include <time.h>
 
 #include "app.h"
+#include "platform/linux/atspi/atspi.h"
+#include "records/records.h"
 #include "theme/theme_axes.h"
 
-enum { micros = 1000000, nanos_per_micro = 1000, millis = 1000, pixel_bytes = 4, red = 0, blue = 2, script_wait_ms = 20, poll_extra = 1 };
+enum { micros = 1000000, nanos_per_micro = 1000, millis = 1000, pixel_bytes = 4, red = 0, blue = 2, script_wait_ms = 20, poll_extra = 2 };
 
 static struct app_state app;
 static volatile sig_atomic_t upload_wanted;
@@ -113,8 +115,18 @@ static void take_input(void) {
     }
 }
 
+static void serve_accessibility(void) {
+    AtspiPlace place = {0, app_title_pixels(&app), app.size.scale, "JUI"};
+    AtspiRequest request = atspi_step(&app.access, place);
+    const AccessNode *node = request.action == records_a11y_activate ? access_node(&app.access, request.identity) : NULL;
+    if (node != NULL) {
+        app_tap(&app, node);
+        app.dirty = true;
+    }
+}
+
 static void step(bool scripted) {
-    struct pollfd watched[poll_extra + client_poll_count] = {{wayland_fd(app.window), POLLIN, 0}};
+    struct pollfd watched[poll_extra + client_poll_count] = {{wayland_fd(app.window), POLLIN, 0}, {atspi_descriptor(), POLLIN, 0}};
     uint32_t count = poll_extra + client_descriptors(watched + poll_extra, client_poll_count);
     (void)poll(watched, count, wait_ms(scripted));
     app.running = wayland_dispatch(app.window, 0) && app.running;
@@ -122,6 +134,7 @@ static void step(bool scripted) {
     app.wall = clock_micros(CLOCK_REALTIME) / millis;
     app.dirty = client_step(app.now) || app.dirty;
     take_input();
+    serve_accessibility();
     if ((app.dirty || app.again) && wayland_ready(app.window)) {
         draw_frame();
     }
@@ -227,6 +240,10 @@ static bool start(void) {
     }
     linux_input_open(&app.input);
     access_reset(&app.access);
+    const char *bridge = getenv("NO_AT_BRIDGE");
+    if ((bridge == NULL || strcmp(bridge, "1") != 0) && atspi_open(getenv("DBUS_SESSION_BUS_ADDRESS"))) {
+        fprintf(stderr, "jui: AT-SPI on the accessibility bus\n");
+    }
     app.window = wayland_open("JUI");
     if (app.window == NULL) {
         fprintf(stderr, "jui: no Wayland compositor answered (WAYLAND_DISPLAY, XDG_RUNTIME_DIR)\n");
@@ -264,6 +281,7 @@ int main(int argc, char **argv) {
     bool uploaded = app.options.upload == NULL || app_upload_replay(app.options.upload);
     bool timed = app.options.timing == NULL || app_timing_write(app.options.timing);
     client_close();
+    atspi_close();
     wayland_close(app.window);
     bool short_run = app.options.frame_limit > 0 && app.frames < app.options.frame_limit;
     bool failed = messages > 0 || short_run || app.chrome.missing > 0 || !uploaded || !timed;

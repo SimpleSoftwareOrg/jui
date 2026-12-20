@@ -92,10 +92,6 @@ static void fail(const struct app_state *app, const char *why) {
     script.done = true;
 }
 
-static int32_t logical(const struct app_state *app, int32_t device) {
-    return (int32_t)((int64_t)device * app_subpixel * app_scale_unit / (int64_t)app->size.scale);
-}
-
 static void mark(void) {
     ClientReport report = client_report();
     script.marked_actions = report.transport.actions_sent;
@@ -106,19 +102,6 @@ static bool answered(const struct app_state *app) {
     ClientReport report = client_report();
     bool applied = report.transport.actions_sent > script.marked_actions && report.driver.applied > script.marked_applied;
     return applied && !app->dirty && !app->again;
-}
-
-static void tap(struct app_state *app, const AccessNode *node) {
-    mark();
-    int32_t across = logical(app, node->left + node->width / 2);
-    int32_t down = logical(app, node->top + node->height / 2) + app_title_height * app_subpixel;
-    struct wayland_input move = {.kind = wayland_input_move, .across = across, .down = down};
-    struct wayland_input press = {.kind = wayland_input_button, .across = across, .down = down, .button = linux_input_left_button, .pressed = true};
-    struct wayland_input release = press;
-    release.pressed = false;
-    app_input(app, &move);
-    app_input(app, &press);
-    app_input(app, &release);
 }
 
 static bool wheel(struct app_state *app) {
@@ -217,7 +200,8 @@ static bool waiting(const struct app_state *app) {
 
 static bool act(struct app_state *app) {
     if (strcmp(script.command, "tap") == 0) {
-        tap(app, access_named(&app->access, script.argument, false));
+        mark();
+        app_tap(app, access_named(&app->access, script.argument, false));
         return true;
     }
     if (strcmp(script.command, "type") == 0) {
