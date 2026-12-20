@@ -22,7 +22,7 @@ prove() {
   [ "$loops" = - ] || bounds+=(--unwindset "$loops")
   if [ "${SHOW_LOOPS:-0}" = 1 ]; then "$cbmc" -I . "${files[@]}" --show-loops | grep '^Loop'; return; fi
   start=$SECONDS
-  timeout "$budget" "$cbmc" -I . "${files[@]}" "${checks[@]}" "${bounds[@]}" --sat-solver cadical --trace > "$out/$name.log" 2>&1
+  timeout "$budget" "$cbmc" -I . "${files[@]}" "${checks[@]}" "${bounds[@]}" --sat-solver cadical --trace ${VERBOSITY:+--verbosity "$VERBOSITY"} > "$out/$name.log" 2>&1
   code=$?
   if [ "$code" = 0 ]; then
     echo "ok   $name ($((SECONDS - start)) s)"
@@ -31,7 +31,7 @@ prove() {
   [ "$code" = 124 ] && echo "FAIL $name: over its budget of $budget s" || echo "FAIL $name: exit $code ($((SECONDS - start)) s)"
   grep -E '^\[.*\] .*: FAILURE$|^(ERROR|error):|PARSING ERROR|CONVERSION ERROR' "$out/$name.log" | head -n 40 | sed 's/^/  /'
   grep -c '^Unwinding loop' "$out/$name.log" | sed 's/^/  unwinding steps: /'
-  tail -n 4 "$out/$name.log" | sed 's/^/  last: /'
+  tail -n "${TAIL:-4}" "$out/$name.log" | sed 's/^/  last: /'
   return 1
 }
 

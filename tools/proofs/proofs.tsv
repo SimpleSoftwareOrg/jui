@@ -1,3 +1,5 @@
 data_find	200	10	jui_data_init.0:2049,jui_data_init.1:17,jui_arena_init.0:4097	tools/proofs/data_find_proof.c core/data/src/*.c core/arena/src/arena.c tools/proofs/proof.c tools/proofs/seed.c
 data_write	200	14	jui_data_init.0:2049,jui_data_init.1:17,jui_arena_init.0:4097	tools/proofs/data_write_proof.c core/data/src/*.c core/arena/src/arena.c tools/proofs/proof.c tools/proofs/seed.c
 records_check	300	10	proof_bytes.0:65	tools/proofs/records_check_proof.c records/src/records.c records/src/layouts.c tools/proofs/proof.c
+records_program	300	6	proof_bytes.0:73	tools/proofs/records_program_proof.c records/src/program.c records/src/layouts.c tools/proofs/proof.c
+data_init	150	10	jui_data_init.0:2049,jui_data_init.1:17,jui_arena_init.0:4097	tools/proofs/data_init_proof.c core/data/src/*.c core/arena/src/arena.c

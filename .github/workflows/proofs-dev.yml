@@ -13,8 +13,7 @@ jobs:
         with:
           persist-credentials: false
       - run: echo "CBMC=$(tools/proofs/cbmc.sh "$RUNNER_TEMP/cbmc")" >> "$GITHUB_ENV"
-      - run: SHOW_LOOPS=1 tools/proofs/run.sh records_check
-      - run: OUT="$RUNNER_TEMP/proofs" tools/proofs/run.sh
+      - run: VERBOSITY=8 TAIL=12 OUT="$RUNNER_TEMP/proofs" tools/proofs/run.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
