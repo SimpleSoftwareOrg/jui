@@ -56,6 +56,7 @@ void runner_rows_open(const ConformanceCase *test_case);
 void runner_rows_settle(void);
 void runner_rows_close(void);
 uint32_t runner_match_row(const ConformanceComponent *expected);
+uint32_t runner_match_core(const char *ident, uint32_t wanted);
 uint32_t runner_data_case(const ConformanceCase *test_case);
 uint32_t runner_message_case(const ConformanceCase *test_case);
 uint32_t runner_renderer_case(const ConformanceCase *test_case);
