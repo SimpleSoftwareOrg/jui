@@ -9,6 +9,8 @@
 #include "core/engine/engine.h"
 #include "tools/scenario/invariants/invariants.h"
 
+enum { timing_kind_message = 0, timing_kind_input = 1, timing_kind_count = 2 };
+
 enum {
     step_records = 1,
     step_check = 2,
@@ -49,6 +51,12 @@ uint32_t runner_contrast(Invariants *checks, JuiEngine *engine);
 bool runner_contrast_open(void);
 struct raster_rows;
 bool runner_frames_wanted(void);
+uint64_t runner_timing_now(void);
+void runner_timing_part(uint64_t started);
+void runner_timing_message(void);
+void runner_timing_input(void);
+void runner_timing_framed(void);
+bool runner_timing_write(const char *directory);
 bool runner_frame_write(JuiDrawing *drawing, const JuiEngine *engine, struct raster_rows *rows, const char *image_path);
 bool runner_fonts(void);
 bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine);

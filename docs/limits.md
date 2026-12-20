@@ -123,6 +123,12 @@ three 8-bit steps from the CPU raster. Per scenario the budget line holds the la
 `<scenario>_batches` (exact: one more batch is a regression to look at), `<scenario>_cpu_us` and `<scenario>_lavapipe_us` (three
 times the CPU raster's and five times lavapipe's time on the free runner, whose cores lavapipe shares: guards against regressions rather than targets; no real GPU is measured).
 
+The same run times the core's side of each A2UI message and each input (#79): `<scenario>_message_ns` is the largest time over every
+theme to apply one message's records (the records of one scenario line; the JSON side is the protocol worker's), and
+`<scenario>_input_ns` the largest time from an input's first record to the end of the engine frame that shows it (layout, hit test,
+accessibility and the snapshot; painting is in `_cpu_us`). Single runs, so the budgets are five times the free runner's first
+measurement: guards, not targets.
+
 ## Not yet bounded by a cap here
 
 - A List of 100,000 items (#15) is laid out a window at a time (`jui_list_window`) and its data come a window at a time into an array with a
