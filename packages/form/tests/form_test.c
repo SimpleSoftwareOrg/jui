@@ -92,6 +92,21 @@ static void dates_parse_and_format(ctest_t *test) {
     CHECK_EQ_MEM(test, text, form_date_format(date, text), "2026-03-07", form_date_bytes);
 }
 
+static bool same_date(FormDate first, FormDate second) {
+    return first.year == second.year && first.month == second.month && first.day == second.day;
+}
+
+static void serials_round_trip(ctest_t *test) {
+    uint32_t start = form_serial((FormDate){2024, 2, 28});
+    CHECK(test, same_date(form_date_of(start + 1), (FormDate){2024, 2, 29}));
+    CHECK(test, same_date(form_date_of(start + 2), (FormDate){2024, 3, 1}));
+    CHECK(test, same_date(form_date_of(form_serial((FormDate){1999, 12, 31}) + 1), (FormDate){2000, 1, 1}));
+    CHECK_EQ_U64(test, form_serial((FormDate){2027, 1, 1}) - form_serial((FormDate){2026, 1, 1}), 365);
+    CHECK(test, same_date(form_date_of(form_months_moved(form_serial((FormDate){2026, 1, 31}), 1)), (FormDate){2026, 2, 28}));
+    CHECK(test, same_date(form_date_of(form_months_moved(form_serial((FormDate){2026, 1, 15}), -1)), (FormDate){2025, 12, 15}));
+    CHECK(test, same_date(form_date_of(form_months_moved(form_serial((FormDate){2024, 2, 29}), 12)), (FormDate){2025, 2, 28}));
+}
+
 static void calendars_know_weeks(ctest_t *test) {
     CHECK_EQ_U64(test, form_weekday((FormDate){2026, 12, 19}), 5);
     CHECK_EQ_U64(test, form_weekday((FormDate){2024, 2, 29}), 3);
@@ -121,4 +136,5 @@ CTEST_SUITE("form",
             { "currencies_know_their_digits", currencies_know_their_digits },
             { "dates_parse_and_format", dates_parse_and_format },
             { "calendars_know_weeks", calendars_know_weeks },
+            { "serials_round_trip", serials_round_trip },
             { "search_matches_word_starts", search_matches_word_starts })
