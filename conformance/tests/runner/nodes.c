@@ -239,6 +239,12 @@ static uint32_t judge_data(uint32_t list) {
     return outcome_pass;
 }
 
+static uint32_t judge_outbound(uint32_t spec) {
+    uint32_t outcome = judge_silent(member(spec, "silent"));
+    outcome = outcome == outcome_pass ? judge_errors(member(spec, "errors")) : outcome;
+    return outcome == outcome_pass && nodes_watched_seen() ? runner_fail("a record carries the dropped theme", "") : outcome;
+}
+
 static uint32_t judge_step(uint32_t spec) {
     uint32_t outcome = judge_nodes(member(spec, "nodes"));
     outcome = outcome == outcome_pass ? judge_counts(member(spec, "emissions"), false, false, "emissions") : outcome;
@@ -246,8 +252,7 @@ static uint32_t judge_step(uint32_t spec) {
     outcome = outcome == outcome_pass ? judge_counts(member(spec, "metadata"), false, true, "metadata emissions") : outcome;
     outcome = outcome == outcome_pass ? judge_same(member(spec, "same"), false) : outcome;
     outcome = outcome == outcome_pass ? judge_same(member(spec, "fresh"), true) : outcome;
-    outcome = outcome == outcome_pass ? judge_silent(member(spec, "silent")) : outcome;
-    outcome = outcome == outcome_pass ? judge_errors(member(spec, "errors")) : outcome;
+    outcome = outcome == outcome_pass ? judge_outbound(spec) : outcome;
     return outcome == outcome_pass ? judge_data(member(spec, "data")) : outcome;
 }
 
@@ -306,7 +311,7 @@ static uint32_t invoke(uint32_t spec) {
     return runner_invoke(model_surface(&runner.model, surface_ident), ident, spec);
 }
 
-static uint32_t run_step(const ConformanceStep *step, uint32_t spec) {
+static uint32_t prepare_step(uint32_t spec) {
     uint32_t write = member(spec, "write") != 0 ? member(spec, "write") : member(spec, "input");
     uint32_t outcome = outcome_pass;
     uint32_t length = 0;
@@ -317,6 +322,12 @@ static uint32_t run_step(const ConformanceStep *step, uint32_t spec) {
         outcome = compose_write(write) ? feed_one(message_text) : runner_fail("no binding to write through", "");
     }
     outcome = outcome == outcome_pass && member(spec, "invoke") != 0 ? invoke(member(spec, "invoke")) : outcome;
+    nodes_watch(member(spec, "absent") != 0 ? vtree_text(tree_of(), member(spec, "absent")) : vtree_cstring(""));
+    return outcome;
+}
+
+static uint32_t run_step(const ConformanceStep *step, uint32_t spec) {
+    uint32_t outcome = prepare_step(spec);
     runner.protocol.allowed = step->allowed >= 0 ? (uint32_t)step->allowed : runner.allowed;
     for (uint32_t i = 0; i < step->message_count && outcome == outcome_pass; i++) {
         outcome = feed_one(step->messages[i]);

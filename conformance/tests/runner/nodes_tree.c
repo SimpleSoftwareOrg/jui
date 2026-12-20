@@ -71,6 +71,24 @@ static void keep_key(const RecordsProperty *record) {
     }
 }
 
+static VText watched;
+static bool watched_seen;
+
+void nodes_watch(VText text) {
+    watched = text;
+    watched_seen = false;
+}
+
+bool nodes_watched_seen(void) {
+    return watched_seen;
+}
+
+static void look(const uint8_t *bytes, uint32_t length) {
+    for (uint32_t offset = 0; watched.length > 0 && watched.length <= length && offset <= length - watched.length; offset++) {
+        watched_seen = watched_seen || memcmp(bytes + offset, watched.bytes, watched.length) == 0;
+    }
+}
+
 void runner_nodes_fold(const uint8_t *records, uint32_t length) {
     uint32_t place = 0;
     while (active && place < length) {
@@ -84,6 +102,7 @@ void runner_nodes_fold(const uint8_t *records, uint32_t length) {
             keep_key(view);
         }
         JuiBytes record = {records + place, size};
+        look(record.bytes, size);
         (void)jui_engine_apply(&engine, record);
         place += size;
     }

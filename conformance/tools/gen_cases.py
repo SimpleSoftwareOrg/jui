@@ -1455,7 +1455,8 @@ def build_nodes_case(case, record, catalogs):
 
 VIEW_KEYS = {"id", "type", "children", "state", "occupiesLayout"}
 VIEW_STATES = {"pending", "resolved", "unknown-type", "cyclic"}
-VIEW_EXPECTS = {"expectViewTree", "expectDataModel", "expectOutbound", "expectSameViewIdentity", "expectNewViewIdentity"}
+VIEW_EXPECTS = {"expectViewTree", "expectDataModel", "expectOutbound", "expectSameViewIdentity", "expectNewViewIdentity",
+                "expectThemeAbsent", "expectErrors"}
 VIEW_REASONS = {
     "user_gesture": "a gesture on a Button runs its action through the render core's input path, which the runner does not drive",
     "programmatic_invoke": "a programmatic invoke is an SDK call; JUI runs an action only from user input",
@@ -1464,7 +1465,6 @@ VIEW_REASONS = {
     "expectActiveSubscriptions": "binding subscriptions are an SDK's reactive bookkeeping; the core re-reads bindings each frame",
     "expectDisposedNodes": "binding subscriptions are an SDK's reactive bookkeeping; the core re-reads bindings each frame",
     "expectSurfaceRemoved": "the runner does not yet judge a removed view",
-    "expectThemeAbsent": "a theme is the host's (theme/), not a rendered node's",
     "checks": "a node's validation state (isValid, validationErrors) is the component's, read through @checks, which the "
               "runner does not yet expose per node",
 }
@@ -1539,6 +1539,10 @@ def view_expect(step):
             "fresh": [positions[item] for item in step.get("expectNewViewIdentity") or [] if item in positions],
             "data": [{"path": "", "value": step["expectDataModel"]}] if "expectDataModel" in step else [],
             "silent": step.get("expectOutbound") == [], "errors": view_errors(step) if step.get("op") == "process_messages" else None}
+    themes = [key for message in step.get("messages") or [] if isinstance(message, dict)
+              for key in ((message.get("createSurface") or {}).get("theme") or {})]
+    if step.get("expectThemeAbsent") and themes:
+        spec["absent"] = themes[0]
     if step.get("op") == "user_input":
         spec["input"] = {"id": step.get("targetNode"), "property": "value", "value": to_json(step.get("inputValue"))}
     return spec

@@ -37,5 +37,7 @@ VText nodes_pending_ident(uint32_t node);
 VText nodes_pointer(uint32_t node);
 bool nodes_a11y(uint32_t node, uint32_t *role, uint32_t *flags, VText *label);
 bool nodes_occupies(uint32_t node);
+void nodes_watch(VText text);
+bool nodes_watched_seen(void);
 
 #endif
