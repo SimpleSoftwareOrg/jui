@@ -30,6 +30,7 @@ typedef struct {
     uint32_t outbox_sequence;
     uint32_t window_next;
     uint32_t rows;
+    uint32_t local_bytes;
     JuiSnapshotWindow windows[jui_window_cap];
     uint32_t scope_count;
     JuiDrag drag;
