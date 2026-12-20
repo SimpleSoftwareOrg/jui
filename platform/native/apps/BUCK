@@ -14,38 +14,23 @@ c_library(
 )
 
 c_library(
-    name = "gallery",
-    srcs = ["src/gallery.c"],
-    deps = [
-        ":names",
-        "//packages/nav:nav",
-        "//protocol/catalogs:nav",
-    ],
-    exported_deps = ["//platform/native/packages:packages"],
-    visibility = ["//platform/..."],
-)
-
-c_library(
-    name = "desktop",
-    srcs = ["src/desktop.c"],
+    name = "all",
+    srcs = ["src/all.c"],
     deps = [":names"] + ["//packages/{}:{}".format(name, name) for name in packages] + ["//protocol/catalogs:{}".format(name) for name in packages],
     exported_deps = ["//platform/native/packages:packages"],
     visibility = ["//platform/..."],
 )
 
-[
-    c_test(
-        name = "{}_test".format(app),
-        srcs = ["tests/apps_test.c"],
-        deps = [
-            ":" + app,
-            ":names",
-            "//core/components/basic:basic",
-            "//core/engine:engine",
-            "//core/host:text",
-            "//platform/native/packages:packages",
-            "//protocol/catalogs:catalogs",
-        ],
-    )
-    for app in ["gallery", "desktop"]
-]
+c_test(
+    name = "all_test",
+    srcs = ["tests/apps_test.c"],
+    deps = [
+        ":all",
+        ":names",
+        "//core/components/basic:basic",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//platform/native/packages:packages",
+        "//protocol/catalogs:catalogs",
+    ],
+)

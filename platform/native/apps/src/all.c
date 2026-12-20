@@ -17,7 +17,7 @@ static const char *const pos_names[] = {"Keypad", "ProductGrid", "ProductTile", 
 static const char *const chart_names[] = {"Series", "LineChart", "BarChart", "PieChart", "ScatterChart", "HeatMap", "Kpi"};
 static const char *const edit_names[] = {"HistoryButton"};
 
-static const PackagesEntry desktop_entries[] = {
+static const PackagesEntry all_entries[] = {
     {jui_basic_catalog_id, 0, apps_basic_names, jui_basic_kind_count, 0},
     {apps_nav_id, &nav_descriptor, apps_nav_names, apps_nav_types, &protocol_catalog_nav},
     {"io.github.simplesoftwareorg.jui.overlay.v1", &overlay_descriptor, overlay_names, sizeof overlay_names / sizeof overlay_names[0],
@@ -31,4 +31,4 @@ static const PackagesEntry desktop_entries[] = {
     {"io.github.simplesoftwareorg.jui.edit.v1", &edit_descriptor, edit_names, sizeof edit_names / sizeof edit_names[0], &protocol_catalog_edit},
 };
 
-const PackagesList packages_of_app = {desktop_entries, sizeof desktop_entries / sizeof desktop_entries[0]};
+const PackagesList packages_of_app = {all_entries, sizeof all_entries / sizeof all_entries[0]};

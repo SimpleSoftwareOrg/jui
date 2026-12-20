@@ -25,7 +25,7 @@ c_android_so(
         "//core/a11y:a11y",
         "//core/host:text",
         "//platform/android/agent:agent",
-        "//platform/native/apps:gallery",
+        "//platform/native/apps:all",
         "//platform/android/cpu:cpu",
         "//platform/native/driver:driver",
         "//platform/android/fetch:fetch",
