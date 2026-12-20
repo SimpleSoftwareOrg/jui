@@ -349,6 +349,12 @@ JuiApplyStatus kit_type(JuiEngine *engine, const char *text) {
     return finish(engine);
 }
 
+JuiApplyStatus kit_route(JuiEngine *engine, const char *route) {
+    RecordsRoute *record = begin(records_kind_route);
+    record->route = tail_text(route);
+    return finish(engine);
+}
+
 JuiApplyStatus kit_frame(JuiEngine *engine, uint64_t wall) {
     RecordsFrame *record = begin(records_kind_frame);
     record->wall = wall;

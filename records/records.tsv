@@ -314,3 +314,7 @@ field	agent_call	index:surface	surface
 field	agent_call	u32	flags
 field	agent_call	span	call_id
 field	agent_call	span	program
+
+kind	route	24	platform
+field	route	u64	time
+field	route	span	route

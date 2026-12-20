@@ -24,6 +24,10 @@ enum {
     kind_frame = 17,
     kind_preferences = 18,
     kind_a11y_action = 19,
+    kind_route = 24,
+    key_save = 0x110000 + 21,
+    key_route = 0x110000 + 22,
+    key_route_back = 0x110000 + 23,
     a11y_activate = 2,
     a11y_capacity = 1024,
     a11y_node_words = 12,
@@ -74,6 +78,8 @@ enum stat {
     stat_contrast,
     stat_motion,
     stat_scale,
+    stat_routes,
+    stat_route_tail,
     stat_count
 };
 
@@ -244,12 +250,40 @@ static void on_pointer(const uint8_t *record) {
     note(host_cursor(over_button() ? 1 : 0));
 }
 
+static uint8_t route_name[] = "page-0";
+static uint32_t routes_pushed;
+
+static void on_route_key(uint32_t key) {
+    if (key == key_route) {
+        route_name[sizeof route_name - 2] = (uint8_t)('1' + routes_pushed++ % 9);
+        note(host_route(0, route_name, sizeof route_name - 1));
+    }
+    if (key == key_route_back) {
+        note(host_route(2, route_name, 0));
+    }
+}
+
 static void on_key(const uint8_t *record) {
     stats[stat_key]++;
     stats[stat_last_key] = read_u32(record, 28);
     if (read_u32(record, 24) == phase_down && read_u32(record, 28) == key_dark) {
         stats[stat_dark] ^= 1;
     }
+    if (read_u32(record, 24) == phase_down && read_u32(record, 28) == key_save) {
+        note(host_save_begin(0, (const uint8_t *)"stub.csv", 8));
+        note(host_save(0, (const uint8_t *)"a,b\n", 4));
+        note(host_save(1, (const uint8_t *)"1,2\n", 4));
+    }
+    if (read_u32(record, 24) == phase_down) {
+        on_route_key(read_u32(record, 28));
+    }
+}
+
+static void on_route(const uint8_t *record) {
+    uint32_t offset = read_u32(record, 24);
+    uint32_t length = read_u32(record, 28);
+    stats[stat_routes]++;
+    stats[stat_route_tail] = length > 0 ? record[offset + length - 1] : 0;
 }
 
 static void on_text(const uint8_t *record) {
@@ -308,6 +342,8 @@ static void apply(const uint8_t *record, uint32_t kind) {
         on_viewport(record);
     } else if (kind == kind_preferences) {
         on_preferences(record);
+    } else if (kind == kind_route) {
+        on_route(record);
     } else if (kind == kind_a11y_action) {
         on_a11y_action(record);
     } else if (kind == kind_frame) {

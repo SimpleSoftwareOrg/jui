@@ -14,6 +14,7 @@ c_library(
         "src/packages.c",
         "src/passes.c",
         "src/property.c",
+        "src/route.c",
         "src/scopes.c",
         "src/scroll.c",
         "src/select.c",
@@ -268,6 +269,19 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/lines_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "calls_test",
+    srcs = [
+        "tests/calls_test.c",
+        "tests/kit.c",
     ],
     deps = [
         ":engine",

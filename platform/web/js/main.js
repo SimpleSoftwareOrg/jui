@@ -91,6 +91,7 @@ export function createInput(canvas, send) {
       if (edit.text !== undefined && !state.composing) mirror(textarea, state, edit);
     },
     cursor: (name) => { canvas.style.cursor = name; },
+    route: (text) => add(() => batch.route(clock(), text)),
     destroy: () => textarea.remove(),
   };
 }
@@ -489,7 +490,25 @@ function hostMessage(session, data) {
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
   else if (data.type === 'cursor') input.cursor(data.code === 0 ? 'default' : 'pointer');
   else if (data.type === 'a11y' && session.a11y) session.a11y.apply(data.bytes);
+  else if (data.type === 'save') save(session, data);
+  else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
+  else if (data.type === 'route') history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
   listener('render', data);
+}
+
+// Host calls (docs/web-driver.md): a save's chunks become one Blob, downloaded under its name; a route change is a history entry, and
+// the way back (popstate) a route record.
+const mimes = ['text/csv', 'text/plain', 'application/json', 'application/octet-stream'];
+
+function save(session, { mime, name, bytes, end }) {
+  if (name !== undefined) session.saving = { name, type: mimes[mime], parts: [] };
+  const saving = session.saving;
+  if (bytes) saving?.parts.push(bytes);
+  if (!end || !saving) return;
+  session.saving = null;
+  const link = Object.assign(document.createElement('a'), { download: saving.name, href: URL.createObjectURL(new Blob(saving.parts, { type: saving.type })) });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
 function startProtocol(session) {
@@ -568,8 +587,10 @@ export async function startJui(canvas, options = {}) {
   };
   const leave = () => { uploadReplay(true); };
   addEventListener('pagehide', leave);
+  const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
+  addEventListener('popstate', back);
   return { debug, inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    stop: () => { removeEventListener('pagehide', leave); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
+    stop: () => { removeEventListener('pagehide', leave); removeEventListener('popstate', back); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }
 
 export { RecordBatch, role };

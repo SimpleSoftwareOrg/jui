@@ -23,7 +23,10 @@ enum {
     host_op_catalog,
     host_op_atlas_tile,
     host_op_atlas_image,
-    host_op_clipboard
+    host_op_clipboard,
+    host_op_save_begin,
+    host_op_save,
+    host_op_route
 };
 
 bool host_pipeline(const uint8_t *source, uint32_t length);
@@ -40,6 +43,9 @@ bool host_log(const char *text, uint32_t length);
 bool host_a11y(const void *update, uint32_t length);
 bool host_catalog(const char *identifier, uint32_t length);
 bool host_clipboard(uint32_t requests, const uint8_t *clip, uint32_t length);
+bool host_save_begin(uint32_t mime, const uint8_t *name, uint32_t length);
+bool host_save(uint32_t end, const uint8_t *bytes, uint32_t length);
+bool host_route(uint32_t how, const uint8_t *route, uint32_t length);
 
 const uint32_t *host_commands(void);
 uint32_t host_command_count(void);

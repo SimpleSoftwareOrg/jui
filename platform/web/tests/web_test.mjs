@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { RecordBatch, textPhase } from '../js/records.js';
 
 const [stage, profile, icd] = process.argv.slice(2);
-const stat = { records: 0, hello: 1, pointer: 2, key: 3, text: 4, viewport: 5, frame: 6, lastKey: 7, committed: 8, preedit: 9, actions: 13, dark: 14, drawn: 15, dropped: 16, contrast: 17, motion: 18, scale: 19 };
+const stat = { records: 0, hello: 1, pointer: 2, key: 3, text: 4, viewport: 5, frame: 6, lastKey: 7, committed: 8, preedit: 9, actions: 13, dark: 14, drawn: 15, dropped: 16, contrast: 17, motion: 18, scale: 19, routes: 20, routeTail: 21 };
 const results = [];
 let failures = 0;
 
@@ -18,7 +18,7 @@ const near = (pixel, expected, tolerance = 2) => pixel.every((channel, index) =>
 const hex = (text) => [1, 3, 5].map((at) => parseInt(text.slice(at, at + 2), 16)).concat(255);
 
 const page = (jui, expression) => evaluate(jui.session, expression);
-const stats = async (jui) => (await page(jui, 'jui.debug({command:"stats",count:20}).then(r=>JSON.stringify(r.stats))').then(JSON.parse));
+const stats = async (jui) => (await page(jui, 'jui.debug({command:"stats",count:22}).then(r=>JSON.stringify(r.stats))').then(JSON.parse));
 const pixels = async (jui, points) => JSON.parse(await page(jui, `jui.debug({command:"pixels",points:${JSON.stringify(points)}}).then(r=>JSON.stringify(r.pixels))`));
 
 async function waitStat(jui, index, predicate, what) {
@@ -159,6 +159,30 @@ async function a11yScenario(jui, label) {
   check(`${label}: an assistive-technology click reaches the core and the live region announces the result`, after.some((node) => node.name === `Sent ${sent + 1}`), JSON.stringify(after));
 }
 
+const functionKey = (jui, key, code) => ['rawKeyDown', 'keyUp'].reduce((done, type) => done.then(() => jui.session.send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: code })), Promise.resolve());
+
+async function hostCallsScenario(jui, label) {
+  await page(jui, `(() => { window.saved = []; HTMLAnchorElement.prototype.click = function () { fetch(this.href).then((reply) => reply.text()).then((text) => window.saved.push([this.download, text])); }; return 1; })()`);
+  await functionKey(jui, 'F2', 113);
+  const saved = await until(jui.session, 'window.saved.length ? JSON.stringify(window.saved) : null', 5000, 'download');
+  check(`${label}: a save downloads its chunks as one file under its name`, saved === JSON.stringify([['stub.csv', 'a,b\n1,2\n']]), saved);
+  await functionKey(jui, 'F3', 114);
+  await until(jui.session, 'location.hash === "#page-1" ? "x" : null', 5000, 'first route');
+  await functionKey(jui, 'F3', 114);
+  const pushed = await until(jui.session, 'location.hash === "#page-2" ? String(history.length) : null', 5000, 'second route').catch(() => null);
+  check(`${label}: a route change pushes a history entry`, pushed !== null, await page(jui, 'location.hash'));
+  await page(jui, 'history.back()');
+  const back = await waitStat(jui, stat.routes, (value) => value >= 1, 'route record');
+  check(`${label}: going back sends the earlier route as a route record`, back[stat.routeTail] === '1'.charCodeAt(0), JSON.stringify(back));
+  await functionKey(jui, 'F3', 114);
+  await until(jui.session, 'location.hash === "#page-3" ? "x" : null', 5000, 'third route');
+  await functionKey(jui, 'F4', 115);
+  const popped = await until(jui.session, 'location.hash === "#page-1" ? "x" : null', 5000, 'route back').catch(() => null);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const after = await stats(jui);
+  check(`${label}: a route back pops the history entry and sends no route record`, popped !== null && after[stat.routes] === back[stat.routes], `${await page(jui, 'location.hash')} ${after[stat.routes]}`);
+}
+
 async function run(jui, base, query, label, withText) {
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm${query}`, label);
   const adapter = JSON.parse(await page(jui, 'jui.debug({command:"adapter"}).then(r=>JSON.stringify(r.adapter))'));
@@ -168,6 +192,7 @@ async function run(jui, base, query, label, withText) {
   if (withText) await textScenario(jui, label);
   if (withText) await preferencesScenario(jui, label);
   if (withText) await a11yScenario(jui, label);
+  if (withText) await hostCallsScenario(jui, label);
   await themeScenario(jui, label);
   await scenePixels(jui, `${label} dark`, false);
 }

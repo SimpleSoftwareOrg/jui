@@ -45,10 +45,20 @@ static int32_t signed_of(uint32_t value) {
     return value < INT32_MAX ? (int32_t)value : INT32_MAX;
 }
 
+static bool publish_calls(JuiEngine *engine, uint32_t requests) {
+    JuiSaveChunk chunk = (requests & jui_request_save) != 0 ? jui_engine_save_take(engine) : (JuiSaveChunk){0};
+    bool begun = (chunk.flags & jui_save_begun) == 0 || host_save_begin(chunk.mime, chunk.name.bytes, chunk.name.length);
+    bool saved = (requests & jui_request_save) == 0 || host_save((chunk.flags & jui_save_ended) != 0, chunk.bytes.bytes, chunk.bytes.length);
+    JuiRouteChange change = jui_engine_route_take(engine);
+    bool routed = (requests & jui_request_route) == 0 || host_route(change.how, change.text.bytes, change.text.length);
+    return begun && saved && routed;
+}
+
 bool core_publish_edit(JuiEngine *engine) {
     JuiEditState state;
     uint32_t requests = jui_engine_take_requests(engine);
-    bool asked = requests == 0 || host_clipboard(requests, engine->clip, engine->clip_length);
+    uint32_t clipboard = requests & (jui_request_copy | jui_request_paste);
+    bool asked = (clipboard == 0 || host_clipboard(clipboard, engine->clip, engine->clip_length)) && publish_calls(engine, requests);
     bool focused = jui_frame_edit_state(engine, &state);
     fill(engine, &state);
     words[word_text] = focused ? words[word_text] : 0;

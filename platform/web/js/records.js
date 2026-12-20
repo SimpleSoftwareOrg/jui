@@ -58,15 +58,23 @@ export class RecordBatch {
     return this.record('hello', [layoutHash, layoutVersion, selfRole]) >= 0;
   }
 
-  text(time, phase, cursorStart, cursorEnd, string) {
+  spanned(name, values, string) {
     const body = encoder.encode(string);
-    const start = this.record('text', [time, phase, cursorStart, cursorEnd], body.length);
+    const start = this.record(name, values, body.length);
     if (start < 0) return false;
-    const [offset] = fields.text.at(-1);
-    this.view.setUint32(start + offset, body.length ? sizes.text : 0, true);
+    const [offset] = fields[name].at(-1);
+    this.view.setUint32(start + offset, body.length ? sizes[name] : 0, true);
     this.view.setUint32(start + offset + 4, body.length, true);
-    this.bytes.set(body, start + sizes.text);
+    this.bytes.set(body, start + sizes[name]);
     return true;
+  }
+
+  text(time, phase, cursorStart, cursorEnd, string) {
+    return this.spanned('text', [time, phase, cursorStart, cursorEnd], string);
+  }
+
+  route(time, string) {
+    return this.spanned('route', [time], string);
   }
 
   setValue(time, node, value) {

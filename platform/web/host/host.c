@@ -78,6 +78,18 @@ bool host_clipboard(uint32_t requests, const uint8_t *clip, uint32_t length) {
     return push(host_op_clipboard, requests, address(clip), length, 0);
 }
 
+bool host_save_begin(uint32_t mime, const uint8_t *name, uint32_t length) {
+    return push(host_op_save_begin, mime, address(name), length, 0);
+}
+
+bool host_save(uint32_t end, const uint8_t *bytes, uint32_t length) {
+    return push(host_op_save, end, address(bytes), length, 0);
+}
+
+bool host_route(uint32_t how, const uint8_t *route, uint32_t length) {
+    return push(host_op_route, how, address(route), length, 0);
+}
+
 const uint32_t *host_commands(void) {
     return &commands[0][0];
 }
