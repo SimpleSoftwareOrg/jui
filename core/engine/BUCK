@@ -303,3 +303,16 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "mounted_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/mounted_test.c",
+    ],
+    deps = [
+        ":walk",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)

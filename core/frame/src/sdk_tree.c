@@ -157,7 +157,9 @@ uint32_t sdk_disabled(SdkNode node) {
 
 void sdk_hide(SdkNode child) {
     if (context_node(child)) {
-        jui_frame_hide(&context_engine()->frame, child);
+        JuiFrame *frame = &context_engine()->frame;
+        jui_frame_hide(frame, child);
+        frame->unmounted[child / jui_frame_hidden_bits] |= (uint32_t)1 << (child % jui_frame_hidden_bits);
     }
 }
 

@@ -208,6 +208,7 @@ typedef struct {
     SdkPoint point[jui_frame_node_cap];
     uint32_t depth[jui_frame_node_cap];
     uint32_t hidden[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t unmounted[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiMarks marks;
     uint32_t current;
     uint32_t nodes;
