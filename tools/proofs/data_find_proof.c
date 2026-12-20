@@ -3,7 +3,7 @@
 #include "tools/proofs/seed.h"
 
 enum {
-    path_capacity = 8,
+    path_capacity = 6,
     pointer_capacity = 24,
     surface = 0
 };

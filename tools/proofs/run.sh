@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tools/proofs/run.sh [NAME ...]: the bounded CBMC proofs of tools/proofs/proofs.tsv (#78), or the NAMEd ones, JOBS at a time (default:
-# one per processor). Each row: name, time budget in seconds, unwind bound, per-loop bounds (--unwindset, "-" for none), sources (globs
-# from the root). A proof passes when CBMC proves every property inside its budget: array bounds, pointers, signed and unsigned
+# one per processor). Each row: name, time budget in seconds, unwind bound, per-loop bounds (--unwindset, "-" for none), more CBMC
+# options ("-" for none), sources (globs from the root). A proof passes when CBMC proves every property inside its budget: array bounds, pointers, signed and unsigned
 # overflow, pointer arithmetic, division, shifts, conversions, the harness's own claims, and that no loop needs more than its bound
 # (--unwinding-assertions), so the claims hold for every input up to the harness's capacities. CBMC is $CBMC (default: cbmc on PATH;
 # tools/proofs/cbmc.sh fetches the pinned release). OUT keeps each proof's log (default: buck-out/proofs). SHOW_LOOPS=1 lists the loop
@@ -15,11 +15,15 @@ checks=(--bounds-check --pointer-check --signed-overflow-check --unsigned-overfl
   --undefined-shift-check --conversion-check --unwinding-assertions)
 
 prove() {
-  local name="$1" budget unwind loops sources files bounds start code
-  IFS=$'\t' read -r _ budget unwind loops sources < <(awk -F '\t' -v n="$name" '$1 == n' tools/proofs/proofs.tsv)
+  local name="$1" budget unwind loops flags sources files bounds extra start code
+  IFS=$'\t' read -r _ budget unwind loops flags sources < <(awk -F '\t' -v n="$name" '$1 == n' tools/proofs/proofs.tsv)
   read -r -a files <<< "$(echo $sources)"
   bounds=(--unwind "$unwind")
   [ "$loops" = - ] || bounds+=(--unwindset "$loops")
+  if [ "$flags" != - ]; then
+    read -r -a extra <<< "$flags"
+    bounds+=("${extra[@]}")
+  fi
   if [ "${SHOW_LOOPS:-0}" = 1 ]; then "$cbmc" -I . "${files[@]}" --show-loops | grep '^Loop'; return; fi
   start=$SECONDS
   timeout "$budget" "$cbmc" -I . "${files[@]}" "${checks[@]}" "${bounds[@]}" --sat-solver cadical --trace ${VERBOSITY:+--verbosity "$VERBOSITY"} > "$out/$name.log" 2>&1
