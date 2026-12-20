@@ -14,7 +14,7 @@ const fontCap = 8;
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const rightButton = 2;
-const kinds = { input: 1, message: 2, frame: 3, snapshot: 4, state: 5 };
+const kinds = { input: 1, message: 2, frame: 3, snapshot: 4, state: 5, package: 6 };
 
 function headerBytes(table) {
   return 4 + 4 + 8 + 8 + 8 * table.caps.catalog + 8 * fontCap + 4 + 4;
@@ -147,12 +147,13 @@ export function sessionLines(table, parsed, options) {
   for (const { kind, body } of parsed.entries) {
     if (kind === kinds.input) lines.push(inputLine(table, body));
     else if (kind === kinds.frame) lines.push({ expect: { digest: frameDigest(body) } });
+    else if (kind === kinds.package) lines.push({ packages: 'load', bound: new DataView(body.buffer, body.byteOffset, body.byteLength).getUint32(0, true) });
     else if (kind === kinds.message && options.messages) lines.push(options.messages.shift() ?? { missing: 'message' });
     else if (kind === kinds.message && previous !== kinds.message) {
       lines.push(turns === 0 ? { agent: 'start' } : { agent: 'respond', actions: [] });
       turns += 1;
     }
-    previous = kind === kinds.snapshot || kind === kinds.state ? previous : kind;
+    previous = kind === kinds.snapshot || kind === kinds.state || kind === kinds.package ? previous : kind;
   }
   return lines;
 }
@@ -236,6 +237,7 @@ export function convertSession(table, bytes, options) {
   const header = {
     title: options.title ?? `Session ${session.version ?? parsed.header.build} (${session.device ?? 'unknown device'}), replayed from its ring`,
     matrix: [options.matrix], cadence: 'checks', ...(onPhone(table, parsed) ? { device: 'phone' } : {}),
+    ...(parsed.entries.some(({ kind }) => kind === kinds.package) ? { packages: 'late' } : {}),
     ...(messages ? {} : { agent: options.agent ?? session.screen ?? null }),
     session: { build: parsed.header.build, ...session },
   };

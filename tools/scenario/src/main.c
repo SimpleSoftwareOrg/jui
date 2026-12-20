@@ -117,7 +117,7 @@ static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
         return true;
     }
     if (tag == step_packages) {
-        session_packages();
+        session_packages(read_word(payload.bytes));
         return true;
     }
     if (tag == step_tap) {

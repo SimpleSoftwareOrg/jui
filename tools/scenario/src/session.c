@@ -56,9 +56,15 @@ static void load_packages(void) {
     }
 }
 
-void session_packages(void) {
-    late = false;
-    load_packages();
+void session_packages(uint32_t bound) {
+    if (bound == 0) {
+        late = false;
+        load_packages();
+        return;
+    }
+    packages_bind(&engine, bound);
+    bool noted = jui_snapshot_note_packages(&engine, &replay);
+    (void)noted;
 }
 
 JuiApplyStatus session_apply(JuiBytes record) {
