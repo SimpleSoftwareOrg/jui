@@ -1,6 +1,6 @@
-import { flagNames, roles } from '../js/invariants.mjs';
+import { roles } from '../js/invariants.mjs';
 
-export const generatorVersion = 1;
+export const generatorVersion = 2;
 
 const frameMicroseconds = 16000;
 const longPressMicroseconds = 700000;
@@ -9,13 +9,14 @@ const dragMoves = 4;
 const flingMoves = 2;
 const flingMicroseconds = 8000;
 const unsigned = 4294967296;
+const none = 4294967295;
 const golden = 0x9e3779b9;
-const focusedBit = 2 ** flagNames.indexOf('focused');
 const editableRoles = new Set(['textbox']);
-const keys = [['Tab'], ['Tab', 'shift'], ['ArrowDown'], ['ArrowUp'], ['ArrowLeft'], ['ArrowRight'], ['Enter'], ['Space'], ['Escape'], ['Home'], ['End']];
+const keys = [['Tab'], ['Tab', 'shift'], ['ArrowDown'], ['ArrowUp'], ['ArrowLeft'], ['ArrowRight'], ['Enter'], ['Space'], ['Escape'], ['Home'], ['End'],
+  ['PageDown'], ['PageUp'], ['ArrowDown', 'shift'], ['ArrowUp', 'shift'], ['Space', 'shift'], ['ContextMenu']];
 const wheel = [-400, -120, -40, 40, 120, 400];
 const viewports = [[320, 480], [360, 640], [390, 844], [480, 640], [768, 1024], [1024, 768]];
-const pointerKinds = { tap: 4, long_press: 1, double_tap: 1, drag: 1, fling: 1, wheel: 1 };
+const pointerKinds = { tap: 4, long_press: 1, double_tap: 1, drag: 1, fling: 1, wheel: 1, hover: 1, right_click: 0.5, shift_tap: 0.5 };
 const globalKinds = { page: 2, key: 3, text: 1, ime: 0.5, viewport: 0.3, preferences: 0.3 };
 const typingBoost = 6;
 const pages = [-1500, -600, 600, 1500];
@@ -116,6 +117,9 @@ function pointerAction(random, clock, kind, point, viewport) {
     return [...tap(clock, point), { pointer: ['down', ...point], time: clock.next(doubleTapMicroseconds) }, { pointer: ['up', ...point], time: clock.next() }];
   }
   if (kind === 'wheel') return [{ scroll: [...point, pick(random, wheel)], time: clock.next() }];
+  if (kind === 'hover') return [{ hover: point, time: clock.next() }, { hover: point, time: clock.next(longPressMicroseconds) }];
+  if (kind === 'right_click') return [{ pointer: ['down', ...point, 'right'], time: clock.next() }, { pointer: ['up', ...point, 'right'], time: clock.next() }];
+  if (kind === 'shift_tap') return [{ pointer: ['down', ...point, 'shift'], time: clock.next() }, { pointer: ['up', ...point, 'shift'], time: clock.next() }];
   const distance = Math.round((20 + random() * 280) * (random() < 0.5 ? -1 : 1));
   const vertical = random() < 0.7;
   const end = [point[0] + (vertical ? 0 : distance), point[1] + (vertical ? distance : 0)].map((value, axis) => Math.min(Math.max(value, 0), viewport[axis] - 1));
@@ -156,13 +160,13 @@ export function stateOf(result, types, names) {
   const a11y = new Map();
   for (const [slot, item, role, flags] of result?.a11y ?? []) if (!a11y.has(`${slot} ${item}`)) a11y.set(`${slot} ${item}`, { role: roles[role] ?? role, flags });
   const typeOf = (slot) => types.get(names.components[slot]?.componentId) ?? 'unknown';
-  const focused = [...a11y.entries()].find(([, entry]) => entry.flags & focusedBit);
-  const focusSlot = focused ? Number(focused[0].split(' ')[0]) : null;
+  const [focusSlot, focusItem] = result?.focus ?? [none, none];
+  const focused = focusSlot === none ? null : a11y.get(`${focusSlot} ${focusItem}`) ?? a11y.get(`${focusSlot} ${none}`) ?? { role: 'none', flags: 0 };
   return {
     places: result?.places ?? [],
     a11y,
     typeOf,
-    focus: focused ? { type: typeOf(focusSlot), flags: focused[1].flags, editable: editableRoles.has(focused[1].role) } : null,
+    focus: focused ? { type: typeOf(focusSlot), flags: focused.flags, editable: editableRoles.has(focused.role) } : null,
   };
 }
 

@@ -366,13 +366,16 @@ RUNNER=... node tools/scenario/explore/explore.mjs --start gallery --seed 7 --se
   [--viewport 390x844] [--scale 2] [--text-scale 150] [--pointer touch] [--out DIR] [--trace FILE]
 ```
 
-- **The start** is a demo agent screen (`gallery`, `till`, `rows` or another) or a scenario file whose lines become the opening. It also
+- **The start** is a demo agent screen (`gallery`, `till`, `rows` or another), a package area (`table`, `nav`, `overlay`, `form`, `pos`,
+  `chart`: the opening of `scenarios/packages/<area>.jsonl`, up to its first input), or a scenario file whose lines become the opening. It also
   takes the viewport, scale, text scale, pointer and matrix entry of the variant. Findings that the opening alone already shows are
   background, not findings.
 - **The generator** works in batch mode: after each run it reads the last frame's targets (`place` lines in the check dump: slot, item,
   left, top, width and height on screen, and whether the target is hidden) and its a11y nodes, then picks one action:
-  - pointer: tap, long press, double tap, drag or fling at the centre, an edge, a corner or inside a target; or a wheel over it;
-  - keys: Tab, Shift+Tab, the arrows, Enter, Space, Escape, Home and End;
+  - pointer: tap, Shift+tap, right click, long press, double tap, drag or fling at the centre, an edge, a corner or inside a target; a
+    hover that rests there; or a wheel over it;
+  - keys: Tab, Shift+Tab, the arrows (also with Shift), Enter, Space, Shift+Space, Escape, Home, End, PageUp, PageDown and ContextMenu;
+  - the focused node is the check dump's `focus` line (generator 2; generator 1 read a flag the dump never set, so it never boosted text);
   - text from a grammar (a long sentence, a long single word, emoji, Cyrillic, Greek, spaces, digits, a paste of about 600 bytes), and
     IME preedits then a commit;
   - a page scroll, a viewport resize, a preferences change;
