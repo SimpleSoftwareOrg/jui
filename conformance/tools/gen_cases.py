@@ -1456,15 +1456,12 @@ def build_nodes_case(case, record, catalogs):
 VIEW_KEYS = {"id", "type", "children", "state", "occupiesLayout"}
 VIEW_STATES = {"pending", "resolved", "unknown-type", "cyclic"}
 VIEW_EXPECTS = {"expectViewTree", "expectDataModel", "expectOutbound", "expectSameViewIdentity", "expectNewViewIdentity",
-                "expectThemeAbsent", "expectErrors"}
+                "expectThemeAbsent", "expectErrors", "expectDisposedNodes", "expectSurfaceRemoved", "expectActiveSubscriptions"}
 VIEW_REASONS = {
     "user_gesture": "a gesture on a Button runs its action through the render core's input path, which the runner does not drive",
     "programmatic_invoke": "a programmatic invoke is an SDK call; JUI runs an action only from user input",
     "unmount_surface": "unmounting a view is a UI framework call; JUI's tree lives as long as its surface",
     "expectAccessibilityTree": "the role and state mapping and inferred labels are core/a11y's (see accessibility)",
-    "expectActiveSubscriptions": "binding subscriptions are an SDK's reactive bookkeeping; the core re-reads bindings each frame",
-    "expectDisposedNodes": "binding subscriptions are an SDK's reactive bookkeeping; the core re-reads bindings each frame",
-    "expectSurfaceRemoved": "the runner does not yet judge a removed view",
     "checks": "a node's validation state (isValid, validationErrors) is the component's, read through @checks, which the "
               "runner does not yet expose per node",
 }
@@ -1525,6 +1522,8 @@ def view_reason(case):
             return VIEW_REASONS["checks"]
         if any(node.get("state", "pending") not in VIEW_STATES for node, _, _ in flat):
             return f"a node state the core does not report ({next(node['state'] for node, _, _ in flat if node.get('state', 'pending') not in VIEW_STATES)})"
+        if step.get("expectActiveSubscriptions", 0) != 0:
+            return "a non-zero listener count is an SDK's reactive bookkeeping; the core re-reads a mounted node's bindings each frame"
         if step.get("expectErrors") and view_errors(step) is None:
             return "the errors a step expects come without their outbound error messages"
         if step.get("expectOutbound") and (step.get("op") != "process_messages" or view_errors(step) is None):
@@ -1543,6 +1542,8 @@ def view_expect(step):
               for key in ((message.get("createSurface") or {}).get("theme") or {})]
     if step.get("expectThemeAbsent") and themes:
         spec["absent"] = themes[0]
+    spec.update(gone=step.get("expectDisposedNodes") or [], removed=bool(step.get("expectSurfaceRemoved"))
+                or step.get("expectActiveSubscriptions") == 0)
     if step.get("op") == "user_input":
         spec["input"] = {"id": step.get("targetNode"), "property": "value", "value": to_json(step.get("inputValue"))}
     return spec
@@ -1556,7 +1557,14 @@ def view_surface(case):
     return "main"
 
 
+VIEW_NOT_APPLICABLE = ("not applicable: unmount_surface is a UI framework's view call with no A2UI message; a JUI surface has "
+                       "no view apart from itself, and its mounted nodes go with deleteSurface (delete_surface_unmounts_view)")
+
+
 def build_view_case(case, record, catalogs):
+    if any(step.get("op") == "unmount_surface" for step in case.get("steps") or []):
+        record.update(status="skip", reason=VIEW_NOT_APPLICABLE)
+        return record
     reason = view_reason(case)
     if reason is not None:
         record.update(status="notimpl", reason=reason)
@@ -1568,7 +1576,7 @@ def build_view_case(case, record, catalogs):
     steps = [node_step(node_messages(step), view_expect(step)) for step in case.get("steps") or []]
     cycles = any(item.get("code") == "CYCLIC_REFERENCE" for step in case.get("steps") or [] for item in step.get("expectErrors") or [])
     for step, _ in steps:
-        step["allowed"] = ALLOWANCES["allowDanglingReferences"] | (PROTOCOL_ALLOW_CYCLES if cycles else 0)
+        step["allowed"] = ALLOWANCES["allowDanglingReferences"] | ALLOWANCES["allowOrphanComponents"] | (PROTOCOL_ALLOW_CYCLES if cycles else 0)
     booleans = {}
     for catalog in catalog_list:
         booleans.update(node_booleans(catalog))

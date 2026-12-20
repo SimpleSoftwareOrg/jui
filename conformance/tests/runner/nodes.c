@@ -239,10 +239,35 @@ static uint32_t judge_data(uint32_t list) {
     return outcome_pass;
 }
 
+static uint32_t node_named(VText ident) {
+    for (uint32_t node = 0; node < nodes_frame()->count; node++) {
+        if (vtree_same_text(vtree_text(tree_of(), member(nodes_model(node), "id")), ident)) {
+            return node;
+        }
+    }
+    return UINT32_MAX;
+}
+
+static uint32_t judge_gone(uint32_t list) {
+    for (uint32_t item = list == 0 ? 0 : tree_of()->first[list]; item != 0; item = tree_of()->next[item]) {
+        if (node_named(vtree_text(tree_of(), item)) != UINT32_MAX) {
+            return runner_fail("a removed component is still mounted: ", "");
+        }
+    }
+    return outcome_pass;
+}
+
+static uint32_t judge_removed(uint32_t spec) {
+    uint32_t removed = member(spec, "removed");
+    bool empty = removed == 0 || tree_of()->kind[removed] != vtree_true || nodes_frame()->count == 0;
+    return empty ? judge_gone(member(spec, "gone")) : runner_fail("the deleted surface still has mounted nodes", "");
+}
+
 static uint32_t judge_outbound(uint32_t spec) {
     uint32_t outcome = judge_silent(member(spec, "silent"));
     outcome = outcome == outcome_pass ? judge_errors(member(spec, "errors")) : outcome;
-    return outcome == outcome_pass && nodes_watched_seen() ? runner_fail("a record carries the dropped theme", "") : outcome;
+    outcome = outcome == outcome_pass && nodes_watched_seen() ? runner_fail("a record carries the dropped theme", "") : outcome;
+    return outcome == outcome_pass ? judge_removed(spec) : outcome;
 }
 
 static uint32_t judge_step(uint32_t spec) {
@@ -262,15 +287,6 @@ static void put(VText text) {
     memcpy(message_text + message_length, text.bytes, length);
     message_length += length;
     message_text[message_length] = 0;
-}
-
-static uint32_t node_named(VText ident) {
-    for (uint32_t node = 0; node < nodes_frame()->count; node++) {
-        if (vtree_same_text(vtree_text(tree_of(), member(nodes_model(node), "id")), ident)) {
-            return node;
-        }
-    }
-    return UINT32_MAX;
 }
 
 static bool compose_write(uint32_t write) {
