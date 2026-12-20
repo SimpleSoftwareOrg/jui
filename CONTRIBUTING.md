@@ -67,6 +67,7 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build or
 | `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |
 | `gate` | house rules, the tests of `tools/`, the gate's structure check |
+| `proofs` | the bounded CBMC proofs of `tools/proofs/proofs.tsv`, each within its time budget, with CBMC 6.11.0 from the upstream Ubuntu 24.04 package pinned by sha256 (`tools/proofs/cbmc.sh`, `run.sh`; [docs/proofs.md](docs/proofs.md)) |
 | `budget` | joins the numbers into one record and holds them to `budgets.json` (below) |
 | `ledger` | on `main` only: adds the record to the branch `ledger` |
 | `ci green` | the one check to require: every job above succeeded |
