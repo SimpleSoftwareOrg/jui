@@ -133,6 +133,14 @@ static void dispatch(RoutePipeline *pipeline) {
     end_pipeline(pipeline);
 }
 
+static void keep_return(RoutePipeline *pipeline) {
+    if (route_state.return_count < route_list_cap) {
+        route_state.returns[route_state.return_count] = pipeline->result;
+        route_state.return_count++;
+    }
+    end_pipeline(pipeline);
+}
+
 static bool keep_entry(RoutePipeline *pipeline, uint32_t node) {
     VTree *tree = tree_of();
     bool message = pipeline->step->has_message && pipeline->next + 1 == pipeline->count;
@@ -173,6 +181,7 @@ static bool advance_one(RoutePipeline *pipeline) {
         end_pipeline(pipeline);
         return false;
     }
+    pipeline->result = pipeline->event ? pipeline->result : value_node(value);
     pipeline->next++;
     return true;
 }
@@ -184,7 +193,7 @@ static void advance(RoutePipeline *pipeline) {
         if (pipeline->event) {
             dispatch(pipeline);
         } else {
-            end_pipeline(pipeline);
+            keep_return(pipeline);
         }
     }
 }
@@ -202,6 +211,7 @@ void route_start_pipeline(const ConformanceRouteStep *step, uint32_t first, bool
             pipeline->step = step;
             pipeline->context = vtree_add(tree_of(), vtree_object);
             pipeline->message = 0;
+            pipeline->result = 0;
             return;
         }
     }

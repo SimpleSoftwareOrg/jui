@@ -36,6 +36,7 @@ typedef struct {
     const ConformanceRouteStep *step;
     uint32_t context;
     uint32_t message;
+    uint32_t result;
 } RoutePipeline;
 
 typedef struct {
@@ -52,6 +53,8 @@ typedef struct {
     uint32_t error_count;
     uint32_t actions[route_list_cap];
     uint32_t action_count;
+    uint32_t returns[route_list_cap];
+    uint32_t return_count;
     uint32_t local[records_cap_catalog];
     uint32_t surface;
     uint32_t default_slot;

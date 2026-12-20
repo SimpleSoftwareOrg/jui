@@ -164,11 +164,12 @@ static bool same_errors(const char *expected) {
     return true;
 }
 
-static bool same_values(const char *expected) {
+static bool same_values(const ConformanceRouteStep *step) {
     for (uint32_t i = 0; i < route_state.binding_count; i++) {
         values[i] = route_state.bindings[i].node;
     }
-    return expected == NULL || same_list(values, route_state.binding_count, expected, false);
+    bool returned = step->returns == NULL || same_list(route_state.returns, route_state.return_count, step->returns, false);
+    return returned && (step->values == NULL || same_list(values, route_state.binding_count, step->values, false));
 }
 
 static const char *const kind_names[] = {"free", "null", "true", "false", "number", "string", "object", "array", "slot"};
@@ -208,7 +209,7 @@ static uint32_t judge(const ConformanceRouteStep *step) {
         say_list("errors differ: ", route_state.errors, route_state.error_count);
         return outcome_fail;
     }
-    if (!same_values(step->values)) {
+    if (!same_values(step)) {
         say_list("values differ: ", values, route_state.binding_count);
         return outcome_fail;
     }
@@ -226,6 +227,7 @@ static uint32_t run_step(const ConformanceRouteStep *step, uint32_t index, uint3
     route_state.sent_count = 0;
     route_state.error_count = 0;
     route_state.action_count = 0;
+    route_state.return_count = 0;
     uint32_t outcome = act(step, first);
     route_pump();
     runner.verdict->length = 0;

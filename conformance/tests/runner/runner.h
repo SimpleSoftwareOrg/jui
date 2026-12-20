@@ -221,6 +221,7 @@ typedef struct {
     const char *values;
     const char *actions;
     const char *rule;
+    const char *returns;
 } ConformanceRouteStep;
 
 typedef struct {
