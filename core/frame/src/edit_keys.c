@@ -89,7 +89,7 @@ static uint32_t vertical(const Edit *edit, int32_t step) {
     uint32_t node = engine->frame.editor_node;
     uint32_t style = edit_plain(engine->frame.editor_style);
     JuiBytes shown = edit_shown(node, engine->focus.slot, engine->frame.editor_style);
-    uint32_t width = sdk_width(engine->frame.size[node]);
+    uint32_t width = edit_wrap_width(node);
     SdkPoint caret_point = jui_host_text_point(shown, style, width, edit->caret);
     uint32_t line = line_height(style);
     if (step < 0 && sdk_top(caret_point) < line) {

@@ -7,10 +7,10 @@ enum {
     slot_note,
     key_up = records_key_named_base + records_named_arrow_up,
     key_down = records_key_named_base + records_named_arrow_down,
-    first_line_end = 24,
-    second_line_start = 25,
+    first_line_end = 19,
+    second_line_start = 20,
     text_end = 39,
-    above_end = 14
+    above_end = 19
 };
 
 static JuiEngine engine;
