@@ -47,6 +47,8 @@ uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument);
 void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point);
 void table_report_view(SdkNode grid, uint32_t first, uint32_t count);
 void table_write_sort(SdkNode column, uint32_t state);
+void table_export_resume(SdkNode grid);
+uint32_t table_export_csv(SdkNode node, uint32_t grid_text, uint32_t name_text);
 
 SdkSize table_grid_measure(SdkNode node, SdkSize max);
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size);

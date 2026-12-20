@@ -9,8 +9,33 @@ static const SdkComponent table_components[table_kind_count] = {
     [table_statistic] = {0, table_figure_measure, table_figure_paint, 0},
 };
 
-const SdkPackage table_descriptor = {
-    .abi_hash = sdk_abi_hash, .catalog_hash = table_catalog_hash, .component_count = table_kind_count, .components = table_components};
+enum {
+    text_export,
+    text_grid,
+    text_file_name,
+    text_total
+};
+
+enum {
+    call_total = 1
+};
+
+static const char *const table_texts[text_total] = {"exportCsv", "grid", "fileName"};
+
+static uint32_t export_csv(SdkNode node) {
+    return table_export_csv(node, text_grid, text_file_name);
+}
+
+static const SdkFunction table_calls[call_total] = {{text_export, export_csv}};
+
+const SdkPackage table_descriptor = {.abi_hash = sdk_abi_hash,
+                                     .catalog_hash = table_catalog_hash,
+                                     .component_count = table_kind_count,
+                                     .components = table_components,
+                                     .function_count = call_total,
+                                     .functions = table_calls,
+                                     .text_count = text_total,
+                                     .texts = table_texts};
 
 const SdkPackage *table_package(void) {
     return &table_descriptor;

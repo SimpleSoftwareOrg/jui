@@ -47,33 +47,6 @@ uint32_t table_format_fixed(int64_t value, uint32_t precision, uint8_t *out, uin
     return used;
 }
 
-static bool special(uint8_t byte) {
+bool table_csv_special(uint32_t byte) {
     return byte == ',' || byte == '"' || byte == '\n' || byte == '\r';
-}
-
-static uint32_t needed(const uint8_t *text, uint32_t length, bool *quoted) {
-    uint32_t total = length;
-    *quoted = false;
-    for (uint32_t i = 0; i < length; i++) {
-        *quoted = *quoted || special(text[i]);
-        total += text[i] == '"' ? 1 : 0;
-    }
-    return *quoted ? total + table_halves : total;
-}
-
-uint32_t table_csv_field(const uint8_t *text, uint32_t length, uint8_t *out, uint32_t capacity) {
-    bool quoted = false;
-    uint32_t total = needed(text, length, &quoted);
-    if (total > capacity) {
-        return total;
-    }
-    uint32_t used = quoted ? put(out, 0, '"') : 0;
-    for (uint32_t i = 0; i < length; i++) {
-        used = text[i] == '"' ? put(out, used, '"') : used;
-        used = put(out, used, text[i]);
-    }
-    if (quoted) {
-        (void)put(out, used, '"');
-    }
-    return total;
 }

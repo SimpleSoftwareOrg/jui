@@ -23,6 +23,7 @@ export function parseResult(text) {
     else if (word === 'target') result.targets.push(rest.map(Number));
     else if (word === 'place') result.places.push(rest.map(Number));
     else if (word === 'focus') result.focus = rest.map(Number);
+    else if (word === 'saved') result.saved = { ended: rest[0] === '1', name: Buffer.from(rest[1], 'hex').toString(), text: rest[2] === '-' ? '' : Buffer.from(rest[2], 'hex').toString() };
     else if (word === 'modal') result.modal = Number(rest[0]);
     else if (word === 'caret') result.caret = rest[0] === 'none' ? null : rest.map(Number);
     else if (word === 'edit') result.edit = rest[0] === 'none' ? null : { selection: rest.slice(0, 2).map(Number), compose: rest.slice(2).map(Number) };
@@ -99,6 +100,9 @@ export class Checker {
     for (const [componentId, wanted] of Object.entries(expect.a11yRows ?? {})) {
       const mismatch = rowsMismatch(this.names, result.a11yRows, componentId, wanted);
       if (mismatch) this.fail(check, `a11yRows ${componentId}: ${mismatch}`);
+    }
+    if (expect.saved !== undefined && !matches(expect.saved, result.saved ?? null)) {
+      this.fail(check, `saved: expected ${JSON.stringify(expect.saved)}, got ${JSON.stringify(result.saved ?? null)}`);
     }
     if (expect.golden !== undefined) this.checkGolden(check, result);
   }

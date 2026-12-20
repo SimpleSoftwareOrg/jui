@@ -64,14 +64,11 @@ static void fixed_point_figures_need_no_floats(ctest_t *test) {
 }
 
 static void csv_fields_quote_what_they_must(ctest_t *test) {
-    uint8_t out[buffer_bytes];
-    const uint8_t plain[] = "Sofia";
-    const uint8_t tricky[] = "say \"hi\", twice";
-    CHECK_EQ_U64(test, table_csv_field(plain, 5, out, buffer_bytes), 5);
-    CHECK_EQ_MEM(test, out, 5, "Sofia", 5);
-    uint32_t length = table_csv_field(tricky, 15, out, buffer_bytes);
-    CHECK_EQ_MEM(test, out, length, "\"say \"\"hi\"\", twice\"", 19);
-    CHECK_EQ_U64(test, table_csv_field(tricky, 15, out, 4), 19);
+    const char special[] = ",\"\r\n";
+    for (uint32_t i = 0; special[i] != 0; i++) {
+        CHECK(test, table_csv_special((uint8_t)special[i]));
+    }
+    CHECK(test, !table_csv_special('a') && !table_csv_special(' ') && !table_csv_special(';'));
 }
 
 static void sorting_is_stable_both_ways(ctest_t *test) {
