@@ -3,6 +3,7 @@
 # characters, IME commits), over every scenario on the ant-light entry. Cadence and density run on every PR in ci.yml. Not part of
 # `ci green`: a broken relation is a finding to ticket (an issue plus an opt-out), not a broken build. Runs every night and by hand.
 # The webkit job plays the live scenarios by touch in Playwright's WebKit in its official Docker image (platform/web/tests/webkit.sh, #282).
+# The android job boots an x86_64 emulator (software GPU) and checks the native host's software keyboard by adb taps (platform/android/tests/keyboard.sh, #283).
 name: nightly
 on:
   schedule:
@@ -86,3 +87,60 @@ jobs:
             grep -E '^(FAIL|skip|  )|webkit.sh:' "$RUNNER_TEMP/webkit.txt" | head -n 100 | sed 's/^/    /' || true
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: The APK (android_release)
+        run: |
+          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms toolchains//:android_release \
+            --show-full-output //platform/android:jui_apk > "$RUNNER_TEMP/apk.listing"
+          awk '$1 == "jui//platform/android:jui_apk" { print "APK=" $2 }' "$RUNNER_TEMP/apk.listing" >> "$GITHUB_ENV"
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: An x86_64 Android 14 emulator, software GPU (platform/android/tests/emulator.sh)
+        env:
+          JUI_ANDROID_CACHE: ${{ runner.temp }}/android
+        run: platform/android/tests/emulator.sh start
+      - name: The software keyboard by taps on the native host (platform/android/tests/keyboard.sh, #283)
+        env:
+          JUI_ANDROID_CACHE: ${{ runner.temp }}/android
+        run: |
+          export PATH="$JUI_ANDROID_CACHE/emulator-sdk/platform-tools:$PATH"
+          code=0
+          platform/android/tests/keyboard.sh "$APK" "$RUNNER_TEMP/keyboard.json" > "$RUNNER_TEMP/keyboard.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/keyboard.txt"
+          {
+            echo "### Android keyboard on the emulator (platform/android/tests/keyboard.sh)"
+            echo
+            sed 's/^/    /' "$RUNNER_TEMP/keyboard.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Stop the emulator
+        if: always()
+        env:
+          JUI_ANDROID_CACHE: ${{ runner.temp }}/android
+        run: platform/android/tests/emulator.sh stop
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: nightly-android
+          path: |
+            ${{ runner.temp }}/keyboard.json
+            ${{ runner.temp }}/keyboard.json.log
+            ${{ runner.temp }}/keyboard.txt
+            ${{ runner.temp }}/android/emulator.log
+          retention-days: 14
+          if-no-files-found: ignore
