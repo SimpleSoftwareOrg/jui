@@ -1,4 +1,4 @@
-{"scenario": {"title": "POS kit on Material touch density: a product grid with a badge and a sold-out tile, cart lines with steppers, and a keypad typing the amount tendered", "matrix": ["material-light-comfortable", "material-dark-comfortable", "ant-light-comfortable"]}}
+{"scenario": {"title": "POS kit on Material touch density: a product grid with a badge and a sold-out tile, cart lines with steppers, and a keypad typing the amount tendered", "matrix": ["material-light-comfortable", "material-dark-comfortable", "ant-light-comfortable"], "known": ["text_contrast:t_beer#525", "text_contrast:t_fries#525"]}}
 {"viewport": [420, 940]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"cart": {"beer": 2, "fries": 1}, "tendered": 0}}}

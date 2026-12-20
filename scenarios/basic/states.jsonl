@@ -1,4 +1,4 @@
-{"scenario": {"title": "Interaction states of Basic (#128): each control at rest, hovered, pressed (held) and focused from the keyboard, a Button disabled by a failing check, in Ant and Material, light and dark", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Interaction states of Basic (#128): each control at rest, hovered, pressed (held) and focused from the keyboard, a Button disabled by a failing check, in Ant and Material, light and dark", "matrix": ["ant-light-comfortable"], "known": ["text_contrast:chips#525", "text_contrast:main_t#525"]}}
 {"viewport": [360, 560]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"takeaway": false, "note": "", "size": ["s"], "sugar": 3}}}

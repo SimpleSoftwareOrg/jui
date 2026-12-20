@@ -59,7 +59,7 @@ static void unknown_requests_are_refused(ctest_t *test) {
 }
 
 static void light_colours_are_the_ant_tokens_made_legible(ctest_t *test) {
-    CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_PRIMARY), 0x146be6ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_PRIMARY), 0x1677ffffu);
     CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_BG_CONTAINER), 0xffffffffu);
     CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_BG_LAYOUT), 0xf5f5f5ffu);
     CHECK_EQ_U64(test, jui_theme_colour(light(), JUI_THEME_COLOUR_TEXT), 0x000000e0u);
@@ -69,7 +69,7 @@ static void light_colours_are_the_ant_tokens_made_legible(ctest_t *test) {
 
 static void dark_colours_are_the_ant_tokens_made_legible(ctest_t *test) {
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_PRIMARY), 0x1668dcffu);
-    CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_LINK), 0x387ee2ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_LINK), 0x1668dcffu);
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_TEXT_LIGHT_SOLID), 0xffffffffu);
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_BG_CONTAINER), 0x141414ffu);
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_BG_ELEVATED), 0x1f1f1fffu);

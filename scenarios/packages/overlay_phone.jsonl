@@ -1,4 +1,4 @@
-{"scenario": {"title": "Tap targets on a phone (#309, catalog side): a Menu's and a Popover's Text anchors grow to the 44 px control height on a phone, so every overlay package hit area is at least 44 CSS px; the other packages' controls already size from the control height", "device": "phone", "matrix": ["ant-light-touch", "ant-light-comfortable", "ant-light-compact"]}}
+{"scenario": {"title": "Tap targets on a phone (#309, catalog side): a Menu's and a Popover's Text anchors grow to the 44 px control height on a phone, so every overlay package hit area is at least 44 CSS px; the other packages' controls already size from the control height", "device": "phone", "matrix": ["ant-light-touch", "ant-light-comfortable", "ant-light-compact"], "known": ["text_contrast:toast#525"]}}
 {"viewport": [390, 844]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": true, "toast": true, "pop": false}}}

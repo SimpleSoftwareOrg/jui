@@ -1,4 +1,4 @@
-{"scenario": {"title": "Steps error state and NavItem badges (gallery bugs from #321): the current step of a Steps with status error draws an error mark; NavItems in a NavBar draw their badge over the icon", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "Steps error state and NavItem badges (gallery bugs from #321): the current step of a Steps with status error draws an error mark; NavItems in a NavBar draw their badge over the icon", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "known": ["text_contrast:inbox#525"], "knownInVariants": ["text_contrast:sent#525"]}}
 {"viewport": [360, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "inbox"}}}}

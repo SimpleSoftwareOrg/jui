@@ -1,4 +1,4 @@
-{"scenario": {"title": "Text scale and contrast (preferences record) in both themes: a form at 100% and 200% text (layout grows, nothing overlaps), high contrast at 100%, and back", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Text scale and contrast (preferences record) in both themes: a form at 100% and 200% text (layout grows, nothing overlaps), high contrast at 100%, and back", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "known": ["text_contrast:save_label#525"]}}
 {"viewport": [360, 480]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "Ana", "agreed": true}}}

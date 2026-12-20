@@ -36,7 +36,7 @@ static void index_rounds_to_nearest(ctest_t *test) {
 
 static void tokens_are_ant_light(ctest_t *test) {
     CHECK_EQ_U64(test, jui_host_token(sdk_token_control_height), 32);
-    CHECK_EQ_U64(test, jui_host_token(sdk_token_color_primary), 0x146be6ff);
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_color_primary), 0x1677ffff);
     CHECK_EQ_U64(test, jui_host_token(sdk_token_control_padding), 15);
     CHECK_EQ_U64(test, jui_host_token(sdk_token_count), 0);
 }

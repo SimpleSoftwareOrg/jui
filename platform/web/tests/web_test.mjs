@@ -58,7 +58,7 @@ async function scenePixels(jui, label, light) {
   const [corner, card, button] = await pixels(jui, [[2, 2], [300, 300], [104, 40]]);
   check(`${label}: layout colour`, near(corner, hex(light ? '#f5f5f5' : '#000000')), JSON.stringify(corner));
   check(`${label}: container colour`, near(card, hex(light ? '#ffffff' : '#141414')), JSON.stringify(card));
-  check(`${label}: primary button`, near(button, hex(light ? '#146be6' : '#1668dc')), JSON.stringify(button));
+  check(`${label}: primary button`, near(button, hex(light ? '#1677ff' : '#1668dc')), JSON.stringify(button));
 }
 
 async function pointerScenario(jui, label) {

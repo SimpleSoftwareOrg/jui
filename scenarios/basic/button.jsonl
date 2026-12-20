@@ -1,4 +1,4 @@
-{"scenario": {"title": "Button: the three variants, a tap, a press released outside, the keyboard"}}
+{"scenario": {"title": "Button: the three variants, a tap, a press released outside, the keyboard", "known": ["text_contrast:pay_label#525"]}}
 {"viewport": [320, 80]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

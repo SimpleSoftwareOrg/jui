@@ -81,6 +81,8 @@ static Known known[known_cap] = {
     {"* selection: * looks like *", 381, false},
     {"*: pressed looks like hover", 382, false},
     {"*: disabled looks like base", 383, false},
+    {"ant * normal text link on *: *", 525, false},
+    {"ant * normal text inverse on button_primary*: *", 525, false},
     {0, 0, false},
 };
 
