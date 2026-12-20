@@ -1,0 +1,23 @@
+name: proofs-dev
+on:
+  push:
+    branches: [lane-checks/78-cbmc]
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: echo "CBMC=$(tools/proofs/cbmc.sh "$RUNNER_TEMP/cbmc")" >> "$GITHUB_ENV"
+      - run: SHOW_LOOPS=1 tools/proofs/run.sh data_find | grep -E '^Loop' | grep -vE '^Loop (path|tree|proof|member|top|put|ancestors|read|build|settle|jui_data_find|jui_data_pointer|jui_data_item|unescaped)' || true
+      - run: OUT="$RUNNER_TEMP/proofs" tools/proofs/run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: proofs
+          path: ${{ runner.temp }}/proofs
+          retention-days: 3
