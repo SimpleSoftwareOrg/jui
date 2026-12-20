@@ -59,7 +59,6 @@ void form_scratch_date(uint32_t serial);
 void form_draw_bytes(SdkNode node, const uint8_t *text, uint32_t length, SdkPoint point);
 void form_choose(SdkNode option);
 bool form_chosen(SdkNode option);
-FormDate form_today(void);
 
 void form_select_constrain(SdkNode node, SdkSize max);
 SdkSize form_select_measure(SdkNode node, SdkSize max);

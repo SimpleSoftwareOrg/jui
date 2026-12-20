@@ -33,11 +33,8 @@ they only need numbers and flags.
 `packages/form/src/sdk_next.c` holds the package's text helpers over the SDK text reading (#259): `form_read_text` copies a
 text slot's bytes (`sdk_text_byte`), `form_write_text` writes bytes through the scratch text (`sdk_scratch_put`,
 `sdk_write_text(node, slot, sdk_ref_scratch)`), and `form_draw_bytes` draws package-made text (money, ranges). Choosing goes
-through `sdk_parent` and the list writes (`sdk_list_has`, `sdk_list_pick`, `sdk_list_flip`; `src/select.c`). Still stubbed:
-
-| Stub | SDK addition (core lane) | For |
-|---|---|---|
-| `form_today()` | today's date from the frame clock (the core sees only the wall clock of the frame record) | the Calendar's default month |
+through `sdk_parent` and the list writes (`sdk_list_has`, `sdk_list_pick`, `sdk_list_flip`; `src/select.c`). `form_today()` reads
+today from `sdk_today()` (days since 1970-01-01, UTC).
 
 Also needed: an `error` text style and box (red), an `expandMore` icon for the Select (it shows `moreVert` today), combobox, listbox and option roles (the Select is a button with
 expanded state and its options list items today), the searchable Select's typed filter (a local text, as #452), and locale data for separators (today

@@ -428,7 +428,8 @@ enum {
     sdk_abi_fn_sdk_save_write = (sdk_abi_fn_sdk_save_begin * 31ULL + 71124286ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_save_end = (sdk_abi_fn_sdk_save_write * 31ULL + 1458399829ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_route_changed = (sdk_abi_fn_sdk_save_end * 31ULL + 1160657485ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_route_changed
+    sdk_abi_fn_sdk_today = (sdk_abi_fn_sdk_route_changed * 31ULL + 365884240ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_today
 };
 
 #endif
