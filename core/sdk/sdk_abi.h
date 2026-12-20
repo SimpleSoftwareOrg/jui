@@ -387,7 +387,9 @@ enum {
     sdk_abi_fn_sdk_disable = (sdk_abi_enum_sdk_variant_error * 31ULL + 1822163721ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_disabled = (sdk_abi_fn_sdk_disable * 31ULL + 1489813136ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_a11y_name_from = (sdk_abi_fn_sdk_disabled * 31ULL + 863808475ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_a11y_name_from
+    sdk_abi_fn_sdk_text_point = (sdk_abi_fn_sdk_a11y_name_from * 31ULL + 755896356ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_text_hit = (sdk_abi_fn_sdk_text_point * 31ULL + 969977462ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_text_hit
 };
 
 #endif
