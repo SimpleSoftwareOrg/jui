@@ -114,7 +114,7 @@ void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) 
     }
     JuiFrame *frame = &context_engine()->frame;
     JuiBytes text = scrolled(node, slot, point, style);
-    uint32_t width = (style & sdk_text_one_line) != 0 ? 0 : sdk_width(frame->size[node]);
+    uint32_t width = (style & sdk_text_one_line) != 0 ? 0 : room(frame, node, point);
     JuiRect rect = {point, jui_host_text_size(text, plain(style), width)};
     uint32_t drawn = plain(style) == sdk_style_body ? ink_of(frame, node) : plain(style);
     if (text.length > 0) {
@@ -141,7 +141,13 @@ uint32_t sdk_text_index(SdkNode node, uint32_t slot, uint32_t style, uint32_t of
 }
 
 static uint32_t wrap_width(SdkNode node) {
-    return sdk_width(context_engine()->frame.size[node]);
+    const JuiFrame *frame = &context_engine()->frame;
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        if (frame->draws[i].kind == jui_draw_text && frame->draws[i].node == node) {
+            return room(frame, node, frame->draws[i].point);
+        }
+    }
+    return sdk_width(frame->size[node]);
 }
 
 SdkPoint sdk_text_point(SdkNode node, uint32_t slot, uint32_t style, uint32_t index) {
