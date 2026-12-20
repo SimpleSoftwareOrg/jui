@@ -1,4 +1,4 @@
-{"scenario": {"title": "DataGrid columns scroll sideways between pinned ones: Left and Right in the rows move the unpinned columns a column at a time, never past the last, with a divider on each pinned edge that has columns under it; the DataPager's size changer (over 50 rows) steps the page size with Down and Up (or a tap), keeps the first row in view and sends the action", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "DataGrid columns scroll sideways between pinned ones: Left and Right in the rows, or a sideways wheel (sdk_scroll_sideways, core #469), move the unpinned columns a column at a time, never past the last, with a divider on each pinned edge that has columns under it; the DataPager's size changer (over 50 rows) steps the page size with Down and Up (or a tap), keeps the first row in view and sends the action", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [400, 260]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso", "q1": 100, "q2": 200, "q3": 300, "q4": 400, "total": 1000}, {"id": "r1", "name": "Latte", "q1": 101, "q2": 201, "q3": 301, "q4": 401, "total": 1001}, {"id": "r2", "name": "Mocha", "q1": 102, "q2": 202, "q3": 302, "q4": 402, "total": 1002}], "page": 3, "size": 10}}}
@@ -14,6 +14,10 @@
 {"key": "ArrowLeft"}
 {"key": "ArrowLeft"}
 {"expect": {"golden": "start_again"}}
+{"scroll": [200, 56, 0, 120]}
+{"expect": {"golden": "wheel_right"}}
+{"scroll": [200, 56, 0, -120]}
+{"expect": {"golden": "wheel_back"}}
 {"key": "Tab"}
 {"key": "Tab"}
 {"key": "ArrowDown"}

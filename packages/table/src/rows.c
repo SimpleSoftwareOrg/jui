@@ -5,7 +5,6 @@ enum {
     cursor_shift = 20,
     cursor_mask = 63,
     skip_shift = 26,
-    scroll_back_shift = 16,
     wheel_column = 120
 };
 
@@ -91,11 +90,11 @@ static uint32_t slid(SdkNode grid, uint32_t steps, bool back) {
 }
 
 static uint32_t scrolled(SdkNode grid, uint32_t argument) {
-    if (table_shift_held()) {
-        return slid(grid, table_more((argument & sdk_pack_mask) / wheel_column, 1), (argument >> scroll_back_shift) != 0);
+    if (table_shift_held() || (argument & sdk_scroll_sideways) != 0) {
+        return slid(grid, table_more((argument & sdk_pack_mask) / wheel_column, 1), (argument & sdk_scroll_back) != 0);
     }
     uint32_t steps = table_more((argument & sdk_pack_mask) / table_row_height(), 1);
-    uint32_t first = stepped(table_first_row(grid), steps, (argument >> scroll_back_shift) != 0);
+    uint32_t first = stepped(table_first_row(grid), steps, (argument & sdk_scroll_back) != 0);
     uint32_t before = sdk_state(grid);
     keep(grid, first, table_cursor_row(grid));
     return sdk_state(grid) != before ? 1 : 0;
@@ -162,7 +161,7 @@ static uint32_t key_pressed(SdkNode grid, uint32_t key) {
 
 uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
-    case sdk_event_scroll: return (argument & sdk_scroll_sideways) != 0 ? 0 : scrolled(node, argument);
+    case sdk_event_scroll: return scrolled(node, argument);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_key: return key_pressed(node, argument);
     default: return 0;
