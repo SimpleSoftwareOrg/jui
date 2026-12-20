@@ -210,6 +210,7 @@ typedef struct {
     SdkPoint point[jui_frame_node_cap];
     uint32_t depth[jui_frame_node_cap];
     uint32_t hidden[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t unmounted[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiMarks marks;
     uint32_t current;
     uint32_t nodes;
@@ -465,6 +466,7 @@ JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
 JuiRouteChange jui_engine_route_take(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
+bool jui_frame_mounted(const JuiFrame *frame, uint32_t node);
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);
 void jui_frame_scrim(JuiEngine *engine, uint32_t node);

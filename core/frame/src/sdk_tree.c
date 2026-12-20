@@ -157,8 +157,19 @@ uint32_t sdk_disabled(SdkNode node) {
 
 void sdk_hide(SdkNode child) {
     if (context_node(child)) {
-        jui_frame_hide(&context_engine()->frame, child);
+        JuiFrame *frame = &context_engine()->frame;
+        jui_frame_hide(frame, child);
+        frame->unmounted[child / jui_frame_hidden_bits] |= (uint32_t)1 << (child % jui_frame_hidden_bits);
     }
+}
+
+bool jui_frame_mounted(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t walked = node; walked < frame->nodes; walked = frame->parent[walked]) {
+        if ((frame->unmounted[walked / jui_frame_hidden_bits] >> (walked % jui_frame_hidden_bits) & 1) != 0) {
+            return false;
+        }
+    }
+    return node < frame->nodes;
 }
 
 static uint32_t node_of_row(const JuiFrame *frame, uint32_t row) {

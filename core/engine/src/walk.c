@@ -28,6 +28,7 @@ bool jui_walk_node(const JuiEngine *engine, uint32_t node, JuiWalkNode *out) {
     out->count = frame->count[node];
     out->data = frame->context[node];
     out->item = frame->index[node];
+    out->mounted = jui_frame_mounted(frame, node);
     return true;
 }
 

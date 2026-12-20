@@ -143,6 +143,20 @@ c_test(
 )
 
 c_test(
+    name = "mounted_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/mounted_test.c",
+    ],
+    deps = [
+        ":engine",
+        ":walk",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "rows_test",
     srcs = [
         "tests/kit.c",
