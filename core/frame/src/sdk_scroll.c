@@ -93,7 +93,7 @@ uint32_t jui_scroll_limit(const JuiScroll *scroll) {
 
 static uint32_t scroll_content(const JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
     uint32_t own = along(engine->frame.size[node], axis);
-    bool grown = engine->frame.parent[node] == jui_row_none && own > along(rect.size, axis);
+    bool grown = own > along(rect.size, axis);
     return grown ? own : content_of(engine, node);
 }
 
