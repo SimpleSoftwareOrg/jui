@@ -41,11 +41,11 @@ void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint text = form_field_box(node, form_auto_complete_label, point, sdk_size(sdk_width(size), field));
     uint32_t length = sdk_text_length(node, form_auto_complete_value);
     uint32_t slot = length > 0 ? form_auto_complete_value : form_auto_complete_placeholder;
+    sdk_text_editor(node, form_auto_complete_value, 0);
     sdk_text_draw(node, slot, text, (length > 0 ? sdk_style_body : sdk_style_placeholder) | sdk_text_one_line);
     if (sdk_focused(node) != 0) {
         paint_caret(node, text);
     }
-    sdk_text_editor(node, form_auto_complete_value, 0);
     if (showing(node)) {
         place_suggestions(node, sdk_point(sdk_left(point), sdk_top(point) + field), sdk_width(size));
     } else {

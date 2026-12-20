@@ -163,11 +163,11 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(field, box, box_variant(node, focused));
     paint_message(node, field, box);
     sdk_clip(node, field, box);
+    sdk_text_editor(node, value_slot(node), editor_flags(node));
     paint_value(node, text_origin(field));
     if (focused) {
         paint_caret(node, text_origin(field), inner_width(box));
     }
-    sdk_text_editor(node, value_slot(node), editor_flags(node));
     sdk_focus(node, field, box);
     field_semantics(node);
 }
