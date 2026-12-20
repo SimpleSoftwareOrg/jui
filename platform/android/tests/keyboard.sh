@@ -3,6 +3,7 @@
 # on the device adb talks to (the emulator; ANDROID_SERIAL picks one), serves the demo agent's gallery (platform/android/serve.mjs on
 # 127.0.0.1:8040, which the emulator reaches as 10.0.2.2:8040), starts the app and reads its accessibility tree with `uiautomator dump`
 # (JuiAccess, the virtual nodes TalkBack reads; a node is named by its own and its children's text). Then, by `adb shell input tap` at a node's centre:
+#   0. every node with text starts below the status bar (its inset from dumpsys window): the host applies the window insets;
 #   1. the gallery's first text field (class android.widget.EditText): the input method reports the keyboard shown (dumpsys input_method);
 #   2. typed text (`input text`) reaches that field's accessibility text;
 #   3. the Primary button, with the keyboard still up: the keyboard hides and the agent receives the button's action.
@@ -52,6 +53,19 @@ for node in tree.parse(sys.argv[1]).iter("node"):
 ' "$work/tree.xml" "$1" "$2"
 }
 
+top_of_text() {
+  python3 -I -c '
+import re, sys, xml.etree.ElementTree as tree
+tops = [int(re.findall(r"-?\d+", node.get("bounds"))[1]) for node in tree.parse(sys.argv[1]).iter("node")
+        if node.get("package") == "dev.jui.gallery" and ((node.get("text") or "") + (node.get("content-desc") or "")).strip()]
+print(min(tops) if tops else -1)
+' "$work/tree.xml"
+}
+
+status_bar() {
+  adb shell dumpsys window | tr -d '\r' | grep -o 'type=statusBars, [^}]*insetsSize=Insets{left=0, top=[0-9]*' | head -1 | grep -o '[0-9]*$'
+}
+
 keyboard_shown() {
   local state
   state="$(adb shell dumpsys input_method | tr -d '\r')"
@@ -90,6 +104,10 @@ for _ in $(seq 30); do
   sleep 1
 done
 check "the gallery's tree has a text field and the Primary button" "$([ -n "$field" ] && [ -n "$button" ] && echo 1 || echo 0)"
+inset="$(status_bar || true)"
+top="$(top_of_text)"
+echo "status bar ${inset:-?} px, first text at ${top} px"
+check "the content starts below the status bar" "$([ -n "$inset" ] && [ "$top" -ge "$inset" ] && echo 1 || echo 0)"
 
 if [ -n "$field" ] && [ -n "$button" ]; then
   wait_for hidden || true
