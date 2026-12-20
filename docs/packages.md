@@ -24,7 +24,7 @@ package is its own `.wasm`, loaded into a fixed window of the render worker's on
 - a component's **type index** is its place in `components`;
 - a property's **slot** is its place among the component's properties, leaving out `component`, `weight` (slot 7 of every component),
   and the child references (`child`, `children` and every property of type `Child` or `ChildList`), which become children records in
-  that order. At most 7 slots per component;
+  that order. The first 7 take slots 0 to 6, the next 8 take slots 8 to 15 (slot 7 stays `weight`), so at most 15 per component;
 - an enumeration value reads as its index plus one through `sdk_number` (0: absent);
 - the **catalog hash** is the one definition of [records.md](records.md#catalog-tables): the first 8 bytes, big-endian, of the SHA-256
   of the catalog's JSON Schema file as read (`catalog.sh hash`, `0x765eb70eb1d6c3de` for nav). The protocol's generated tables carry it

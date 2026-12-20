@@ -3,7 +3,7 @@
 # an A2UI v1.0 catalog document; docs/packages.md "Catalogs"). A component's type index is its place in `components`; a property's slot
 # is its place among the component's properties (`properties`, or those of every `allOf` entry, in order), leaving out `component`,
 # `child`, `children` and every property of type Child or ChildList (children records, in order, not slots) and `weight` (slot 7 of
-# every component, the SDK's sdk_slot_weight). At most 7 slots per component.
+# every component, the SDK's sdk_slot_weight): the first 7 take slots 0 to 6, the next 8 take slots 8 to 15. At most 15 per component.
 #   layout   the catalog's binary layout as text: the catalog id, then one line per component, `Name<TAB>property,property,...`
 #   hash     the catalog hash: the first 8 bytes of the SHA-256 of the catalog file, its bytes as read, as 0x and 16 hex digits
 #            (docs/records.md). The protocol's `catalog` record carries it; the package descriptor carries its low 32 bits, and the
@@ -22,12 +22,12 @@ model="$(jq -e -c '
   def props: [(.properties // {} | to_entries[]), (.allOf // [] | .[] | .properties // {} | to_entries[])]
     | map(select((.key | IN("component", "weight", "child", "children")) or (.value["$ref"] // "" | test("/(Child|ChildList)$")) | not));
   {catalogId, components: [.components | to_entries | to_entries[] | {name: .value.key, kind: .key,
-    properties: [.value.value | props | to_entries[] | {name: .value.key, slot: .key, values: (.value.value.enum // [])}]}
+    properties: [.value.value | props | to_entries[] | {name: .value.key, slot: (if .key < 7 then .key else .key + 1 end), values: (.value.value.enum // [])}]}
     + (.value.value.metadata.extensions.juiSizeHint // null | if . then {sizeHint: .} else {} end)]}' "$catalog")" \
   || { echo "catalog: $catalog is not a catalog with catalogId and components" >&2; exit 1; }
 jq -e '.catalogId | type == "string" and length > 0' <<< "$model" > /dev/null || { echo "catalog: $catalog has no catalogId" >&2; exit 1; }
-wide="$(jq -r '.components[] | select((.properties | length) > 7) | .name' <<< "$model")"
-[ -z "$wide" ] || { echo "catalog: $catalog: more than 7 properties in $wide" >&2; exit 1; }
+wide="$(jq -r '.components[] | select((.properties | length) > 15) | .name' <<< "$model")"
+[ -z "$wide" ] || { echo "catalog: $catalog: more than 15 properties in $wide" >&2; exit 1; }
 layout() { jq -r '.catalogId, (.components[] | "\(.name)\t\(.properties | map(.name) | join(","))")' <<< "$model"; }
 hash="0x$(sha256sum < "$catalog" | cut -c1-16)"
 case "$mode" in
