@@ -41,7 +41,7 @@ SdkSize display_tree_measure(SdkNode node, SdkSize max) {
 
 void display_tree_paint(SdkNode node, SdkPoint point, SdkSize size) {
     stack_children(node, point, sdk_width(size), sdk_text_hash(node, display_tree_selection));
-    sdk_a11y(node, sdk_role_list, sdk_slot_count);
+    sdk_a11y(node, sdk_role_tree, sdk_slot_count);
 }
 
 bool display_tree_open(SdkNode node) {
@@ -126,7 +126,7 @@ void display_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
         stack_children(node, sdk_point(sdk_left(point) + display_indent, sdk_top(point) + line), inner, sdk_state(node));
     }
     sdk_focus(node, point, sdk_size(sdk_width(size), line));
-    sdk_a11y(node, sdk_role_listitem, display_tree_item_label);
+    sdk_a11y(node, sdk_role_treeitem, display_tree_item_label);
     uint32_t parent = sdk_child_count(node) > 0 ? sdk_a11y_has_expanded : 0;
     uint32_t open = display_tree_open(node) ? sdk_a11y_expanded : 0;
     sdk_a11y_state(node, sdk_a11y_has_selected | (selected(node) ? sdk_a11y_selected : 0) | parent | open, sdk_slot_count);
