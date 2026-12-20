@@ -226,6 +226,36 @@ static uint32_t shown_offset(uint32_t node, uint32_t slot, uint32_t style, uint3
     return offset > shift ? offset - shift : 0;
 }
 
+static void underline_run(JuiRect rect, uint32_t left, uint32_t right, uint32_t top) {
+    uint32_t thickness = sdk_token(sdk_token_caret_width);
+    uint32_t below = top > thickness ? top - thickness : 0;
+    JuiRect line = {sdk_point(sdk_left(rect.point) + left, sdk_top(rect.point) + below), sdk_size(right > left ? right - left : 0, thickness)};
+    context_draw(jui_draw_rect, line, sdk_box_caret, (JuiBytes){0, 0});
+}
+
+static JuiBytes glyph_before(JuiBytes text, uint32_t index) {
+    uint32_t from = edit_byte(text, index - 1);
+    JuiBytes glyph = {text.bytes + from, edit_byte(text, index) - from};
+    return glyph;
+}
+
+static void underline_lines(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style) {
+    const JuiFocus *focus = &context_engine()->focus;
+    JuiBytes text = edit_shown(node, slot, style);
+    SdkPoint start = sdk_text_point(node, slot, style, focus->compose_start);
+    for (uint32_t i = focus->compose_start + 1; i <= focus->compose_end; i++) {
+        SdkPoint here = sdk_text_point(node, slot, style, i);
+        if (i < focus->compose_end && sdk_top(here) == sdk_top(start)) {
+            continue;
+        }
+        JuiBytes glyph = glyph_before(text, i);
+        SdkPoint last = sdk_text_point(node, slot, style, i - 1);
+        uint32_t right = sdk_left(last) + jui_host_text_offset(glyph, edit_plain(style), 1);
+        underline_run(rect, sdk_left(start), right, sdk_top(start) + sdk_height(jui_host_text_size(glyph, edit_plain(style), 0)));
+        start = here;
+    }
+}
+
 void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style) {
     JuiEngine *engine = context_engine();
     const JuiFocus *focus = &engine->focus;
@@ -237,12 +267,13 @@ void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style) 
     if (focus->compose_end <= focus->compose_start) {
         return;
     }
+    if ((style & sdk_text_one_line) == 0) {
+        underline_lines(node, slot, rect, style);
+        return;
+    }
     uint32_t start_x = shown_offset(node, slot, style, focus->compose_start);
     uint32_t end_x = shown_offset(node, slot, style, focus->compose_end);
-    uint32_t thickness = sdk_token(sdk_token_caret_width);
-    uint32_t below = sdk_height(rect.size) > thickness ? sdk_height(rect.size) - thickness : 0;
-    JuiRect line = {sdk_point(sdk_left(rect.point) + start_x, sdk_top(rect.point) + below), sdk_size(end_x > start_x ? end_x - start_x : 0, thickness)};
-    context_draw(jui_draw_rect, line, sdk_box_caret, (JuiBytes){0, 0});
+    underline_run(rect, start_x, end_x, sdk_height(rect.size));
 }
 
 static uint32_t common_prefix(JuiBytes now, JuiBytes was, uint32_t shorter) {
