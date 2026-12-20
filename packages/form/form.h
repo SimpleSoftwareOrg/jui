@@ -21,12 +21,15 @@ typedef struct {
     uint8_t decimal;
     uint8_t group;
     uint32_t digits;
+    bool before;
 } FormMoneyStyle;
 
 extern const SdkPackage form_descriptor;
 const SdkPackage *form_package(void);
 uint32_t form_currency_digits(const uint8_t *code);
 uint32_t form_money_format(int64_t minor, FormMoneyStyle style, uint8_t *out, uint32_t capacity);
+FormMoneyStyle form_money_locale(const uint8_t *tag, uint32_t length);
+uint32_t form_money_text(int64_t minor, FormMoneyStyle style, const uint8_t *code, uint8_t *out, uint32_t capacity);
 bool form_money_parse(const uint8_t *text, uint32_t length, FormMoneyStyle style, int64_t *minor);
 uint32_t form_date_format(FormDate date, uint8_t *out);
 bool form_date_parse(const uint8_t *text, uint32_t length, FormDate *date);

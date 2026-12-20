@@ -1,0 +1,40 @@
+{"scenario": {"title": "MoneyInput (#65): integer minor units only; the locale sets the separators and the currency's place (bg-BG and de-DE after, en-US and ja before); the currency sets the minor digits (EUR 2, JPY 0, KWD 3); digits append, Backspace drops one, Delete clears; minus flips the sign only when min is below 0; Up and Down step one major unit within min and max; a digit past max is refused; below min the field shows the error border", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [400, 900]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"lev": 0, "euro": 123456, "dollar": 0, "yen": 1500, "dinar": 1234, "deposit": 100}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["lev", "euro", "dollar", "yen", "dinar", "deposit"]}, {"id": "lev", "component": "MoneyInput", "label": "Price", "value": {"@path": "/lev"}, "currency": "EUR", "locale": "bg-BG", "max": 99999}, {"id": "euro", "component": "MoneyInput", "label": "Preis", "value": {"@path": "/euro"}, "currency": "EUR", "locale": "de-DE"}, {"id": "dollar", "component": "MoneyInput", "label": "Refund", "value": {"@path": "/dollar"}, "currency": "USD", "locale": "en-US", "min": -50000, "max": 50000}, {"id": "yen", "component": "MoneyInput", "label": "Yen", "value": {"@path": "/yen"}, "currency": "JPY", "locale": "ja"}, {"id": "dinar", "component": "MoneyInput", "label": "Dinar", "value": {"@path": "/dinar"}, "currency": "KWD", "locale": "en-GB"}, {"id": "deposit", "component": "MoneyInput", "label": "Deposit", "value": {"@path": "/deposit"}, "currency": "EUR", "locale": "bg-BG", "min": 500}]}}
+{"expect": {"golden": "locales"}}
+{"tap": "lev"}
+{"type": "12345"}
+{"expect": {"data": {"/lev": 12345}}}
+{"type": "67"}
+{"expect": {"data": {"/lev": 12345}}}
+{"key": "Backspace"}
+{"expect": {"data": {"/lev": 1234}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/lev": 1334}}}
+{"type": "-"}
+{"expect": {"data": {"/lev": 1334}}}
+{"key": "Delete"}
+{"expect": {"data": {"/lev": 0}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"type": "-"}
+{"expect": {"golden": "minus-pending", "data": {"/dollar": 0}}}
+{"type": "250"}
+{"expect": {"data": {"/dollar": -250}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/dollar": -350}}}
+{"type": "-"}
+{"expect": {"data": {"/dollar": 350}}}
+{"type": "999"}
+{"expect": {"data": {"/dollar": 35099}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/dollar": 35199}}}
+{"key": "Tab"}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/yen": 1501}}}
+{"key": "Tab"}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/dinar": 234}}}
+{"expect": {"golden": "typed"}}

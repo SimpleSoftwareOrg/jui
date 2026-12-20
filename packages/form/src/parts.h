@@ -42,6 +42,8 @@ SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max);
 uint32_t form_states(SdkNode node);
 SdkPoint form_field_box(SdkNode node, uint32_t label, SdkPoint point, SdkSize size);
 SdkPoint form_field_draw(SdkNode node, uint32_t label, SdkPoint point, SdkSize size);
+SdkPoint form_field_marked(SdkNode node, uint32_t label, SdkPoint point, SdkSize size, uint32_t extra);
+SdkPoint form_field_box_marked(SdkNode node, uint32_t label, SdkPoint point, SdkSize size, uint32_t extra);
 uint32_t form_field_line(SdkNode node, uint32_t label);
 
 uint32_t form_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);

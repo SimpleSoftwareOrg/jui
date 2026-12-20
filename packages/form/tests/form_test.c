@@ -51,8 +51,8 @@ static void another_catalog_hash_is_refused(ctest_t *test) {
 
 static void money_formats_in_minor_units(ctest_t *test) {
     uint8_t text[form_money_bytes];
-    FormMoneyStyle euro = {',', ' ', 2};
-    FormMoneyStyle yen = {'.', ',', 0};
+    FormMoneyStyle euro = {',', ' ', 2, false};
+    FormMoneyStyle yen = {'.', ',', 0, true};
     uint32_t length = form_money_format(123456789, euro, text, form_money_bytes);
     CHECK_EQ_MEM(test, text, length, "1 234 567,89", 12);
     length = form_money_format(-7, euro, text, form_money_bytes);
@@ -62,8 +62,29 @@ static void money_formats_in_minor_units(ctest_t *test) {
     CHECK_EQ_U64(test, form_money_format(1000000, euro, text, 4), 0);
 }
 
+static FormMoneyStyle money_in(const char *tag, uint32_t digits) {
+    FormMoneyStyle style = form_money_locale((const uint8_t *)tag, (uint32_t)strlen(tag));
+    style.digits = digits;
+    return style;
+}
+
+static void money_follows_the_locale(ctest_t *test) {
+    uint8_t text[form_money_bytes];
+    uint32_t length = form_money_text(-123456, money_in("en-US", 2), (const uint8_t *)"USD", text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "-$1,234.56", 10);
+    length = form_money_text(123456, money_in("de-DE", 2), (const uint8_t *)"EUR", text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "1.234,56 \xE2\x82\xAC", 12);
+    length = form_money_text(123456, money_in("bg-BG", 2), (const uint8_t *)"BGN", text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "1 234,56 BGN", 12);
+    length = form_money_text(1500, money_in("ja", 0), (const uint8_t *)"JPY", text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "\xC2\xA5" "1,500", 7);
+    length = form_money_text(990, money_in("pt-BR", 2), (const uint8_t *)"BRL", text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "BRL 9,90", 8);
+    CHECK_EQ_U64(test, form_money_text(1000000, money_in("", 2), (const uint8_t *)"EUR", text, 8), 0);
+}
+
 static void money_parses_without_floats(ctest_t *test) {
-    FormMoneyStyle euro = {',', ' ', 2};
+    FormMoneyStyle euro = {',', ' ', 2, false};
     int64_t minor = 0;
     CHECK(test, form_money_parse((const uint8_t *)"1 234,5", 7, euro, &minor) && minor == 123450);
     CHECK(test, form_money_parse((const uint8_t *)"-3", 2, euro, &minor) && minor == -300);
@@ -133,6 +154,7 @@ CTEST_SUITE("form",
             { "another_catalog_hash_is_refused", another_catalog_hash_is_refused },
             { "money_formats_in_minor_units", money_formats_in_minor_units },
             { "money_parses_without_floats", money_parses_without_floats },
+            { "money_follows_the_locale", money_follows_the_locale },
             { "currencies_know_their_digits", currencies_know_their_digits },
             { "dates_parse_and_format", dates_parse_and_format },
             { "calendars_know_weeks", calendars_know_weeks },
