@@ -1,4 +1,4 @@
-import { now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './records.js';
+import { now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './main.js';
 
 // Package windows and the package loader (docs/web-driver.md, Packages).
 export const registerStatus = ['ok', 'slot', 'abi', 'catalog', 'bounds', 'shape'];

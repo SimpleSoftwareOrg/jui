@@ -50,6 +50,6 @@ refused twice 's/^field\tframe\tu32\treserved$/field\tframe\tu32\tframe/'
 refused short_field 's/^field\tframe\tu32\treserved$/field\tframe\tu32\tre/'
 refused kind_gap 's/^kind\tframe\t17\tplatform$/kind\tframe\t18\tplatform/'
 
-node "$here/web_records_test.mjs" > /dev/null || fail "platform/web/js/records.js does not write the table's layout"
+node "$here/web_records_test.mjs" > /dev/null || fail "platform/web/js/main.js does not write the table's layout"
 [ "$failures" = 0 ] || exit 1
 echo "gen_test: the generated files are current, the hash follows the layout, 6 bad tables refused"

@@ -16,7 +16,7 @@ One table, `records/records.tsv`, lists every cap, enum, error code, bytecode op
 - `platform/web/js/records_layout.js`: the layout of what the web page writes (`hello` and the platform's input kinds),
   as an ES module that ships with the page, so it is kept small. It exports `layoutHash` (a BigInt), `layoutVersion`,
   `headerBytes`, `alignment`, one `enum_<group>` object per enum group the page uses (not `value`, `surface`, `property`, `named`, `accessibility`, `live`), and `kind`, `sizes` and `fields[kind]` for those
-  kinds. `fields[kind]` lists `[offset, type]` per field in table order. `platform/web/js/records.js` writes records
+  kinds. `fields[kind]` lists `[offset, type]` per field in table order. `platform/web/js/main.js` writes records
   through it and hand-writes no offset or number; `tools/records/tests/web_records_test.mjs` checks every field against
   the table.
 

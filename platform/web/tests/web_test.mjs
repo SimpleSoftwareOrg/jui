@@ -2,7 +2,7 @@ import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { RecordBatch, textPhase } from '../js/records.js';
+import { RecordBatch, textPhase } from '../js/main.js';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const stat = { records: 0, hello: 1, pointer: 2, key: 3, text: 4, viewport: 5, frame: 6, lastKey: 7, committed: 8, preedit: 9, actions: 13, dark: 14, drawn: 15, dropped: 16, contrast: 17, motion: 18, scale: 19, routes: 20, routeTail: 21 };
