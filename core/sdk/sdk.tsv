@@ -121,6 +121,15 @@ enum	sdk_role	slider	23
 enum	sdk_role	progressbar	24
 enum	sdk_role	tooltip	25
 enum	sdk_role	date_time	26
+enum	sdk_role	grid	27
+enum	sdk_role	row	28
+enum	sdk_role	cell	29
+enum	sdk_role	columnheader	30
+enum	sdk_role	combobox	31
+enum	sdk_role	listbox	32
+enum	sdk_role	option	33
+enum	sdk_role	tree	34
+enum	sdk_role	treeitem	35
 enum	sdk_a11y	disabled	1
 enum	sdk_a11y	checked	2
 enum	sdk_a11y	mixed	4
@@ -141,6 +150,8 @@ enum	sdk_a11y	live_polite	65536
 enum	sdk_a11y	live_assertive	131072
 enum	sdk_a11y	current	262144
 enum	sdk_a11y	multiline	524288
+enum	sdk_a11y	active	1048576
+enum	sdk_a11y	positioned	2097152
 enum	sdk_option	label	0
 enum	sdk_option	value	1
 enum	sdk_option	message	2
@@ -295,6 +306,12 @@ fn	SdkNode	sdk_node_named	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_now_ms	void
 fn	void	sdk_wake_after	SdkNode node, uint32_t delay
 fn	void	sdk_a11y_description	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_a11y_row	SdkNode node, uint32_t row, uint32_t column, uint32_t role
+fn	void	sdk_a11y_row_box	uint32_t entry, SdkPoint point, SdkSize size
+fn	void	sdk_a11y_row_text	uint32_t entry, uint32_t slot
+fn	void	sdk_a11y_row_position	uint32_t entry, uint32_t axis, uint32_t index, uint32_t count
+fn	void	sdk_a11y_row_state	uint32_t entry, uint32_t flags
+fn	void	sdk_a11y_row_level	uint32_t entry, uint32_t level
 enum	sdk_path	unit	4
 enum	sdk_path	none	65535
 enum	sdk_pen	width_mask	255

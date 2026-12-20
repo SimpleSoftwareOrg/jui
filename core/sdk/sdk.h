@@ -132,6 +132,15 @@ enum {
     sdk_role_progressbar = 24,
     sdk_role_tooltip = 25,
     sdk_role_date_time = 26,
+    sdk_role_grid = 27,
+    sdk_role_row = 28,
+    sdk_role_cell = 29,
+    sdk_role_columnheader = 30,
+    sdk_role_combobox = 31,
+    sdk_role_listbox = 32,
+    sdk_role_option = 33,
+    sdk_role_tree = 34,
+    sdk_role_treeitem = 35,
     sdk_a11y_disabled = 1,
     sdk_a11y_checked = 2,
     sdk_a11y_mixed = 4,
@@ -152,6 +161,8 @@ enum {
     sdk_a11y_live_assertive = 131072,
     sdk_a11y_current = 262144,
     sdk_a11y_multiline = 524288,
+    sdk_a11y_active = 1048576,
+    sdk_a11y_positioned = 2097152,
     sdk_option_label = 0,
     sdk_option_value = 1,
     sdk_option_message = 2,
@@ -317,6 +328,12 @@ SdkNode sdk_node_named(SdkNode node, uint32_t slot);
 uint32_t sdk_now_ms(void);
 void sdk_wake_after(SdkNode node, uint32_t delay);
 void sdk_a11y_description(SdkNode node, uint32_t slot);
+uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role);
+void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size);
+void sdk_a11y_row_text(uint32_t entry, uint32_t slot);
+void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count);
+void sdk_a11y_row_state(uint32_t entry, uint32_t flags);
+void sdk_a11y_row_level(uint32_t entry, uint32_t level);
 enum {
     sdk_path_unit = 4,
     sdk_path_none = 65535,

@@ -18,6 +18,7 @@ c_library(
         "src/sdk_local.c",
         "src/sdk_option.c",
         "src/sdk_reading.c",
+        "src/sdk_rows.c",
         "src/sdk_overlay.c",
         "src/sdk_scroll.c",
         "src/sdk_shapes.c",
@@ -31,7 +32,7 @@ c_library(
         "src/accessibility.c",
         "src/write.c",
     ],
-    headers = ["calls.h", "frame.h", "hints.h", "input.h", "marks.h", "reads.h", "scroll.h", "states.h"],
+    headers = ["calls.h", "frame.h", "hints.h", "input.h", "marks.h", "reads.h", "rows.h", "scroll.h", "states.h"],
     deps = ["//core/host:host"],
     exported_deps = [
         "//core/data:data",

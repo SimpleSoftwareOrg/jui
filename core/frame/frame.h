@@ -11,6 +11,7 @@
 #include "core/frame/input.h"
 #include "core/frame/marks.h"
 #include "core/frame/reads.h"
+#include "core/frame/rows.h"
 #include "core/frame/states.h"
 #include "core/scroll/scroll.h"
 #include "core/sdk/sdk.h"
@@ -221,6 +222,7 @@ typedef struct {
     uint32_t target_count;
     JuiA11y a11y[jui_a11y_cap];
     uint32_t a11y_count;
+    JuiA11yRows a11y_rows;
     JuiScroll scrolls[jui_scroll_cap];
     uint32_t scroll_count;
     uint32_t ink_node[jui_ink_cap];
