@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "save",
+    srcs = ["src/save.c"],
+    headers = ["save.h"],
+    exported_deps = ["//core/frame:frame"],
+    visibility = ["//platform/..."],
+)
+
+c_test(name = "save_test", srcs = ["tests/save_test.c"], deps = [":save"])

@@ -7,6 +7,7 @@
 #include "platform/linux/access/access.h"
 #include "platform/linux/client/client.h"
 #include "platform/linux/input/input.h"
+#include "platform/native/save/save.h"
 #include "platform/linux/wayland/wayland.h"
 #include "render/render.h"
 #include "text/layout/layout.h"
@@ -90,6 +91,8 @@ struct app_state {
     uint32_t failures;
     uint32_t copies;
     uint32_t pastes;
+    struct native_save save;
+    char downloads[native_save_path_bytes];
     bool dirty;
     bool again;
     bool running;

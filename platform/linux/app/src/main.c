@@ -259,7 +259,7 @@ static void report(uint32_t messages) {
     fprintf(stderr, "jui: agent sessions %u, records applied %u, refused %u, actions sent %u, failed %u, digest %016llx, validation %u\n",
             seen.transport.sessions, seen.driver.applied, seen.driver.refused, seen.transport.actions_sent, seen.transport.actions_failed,
             (unsigned long long)seen.digest, messages);
-    fprintf(stderr, "jui: clipboard copies %u, pastes %u\n", app.copies, app.pastes);
+    fprintf(stderr, "jui: clipboard copies %u, pastes %u, files saved %u\n", app.copies, app.pastes, app.save.saved);
 }
 
 int main(int argc, char **argv) {
@@ -275,6 +275,7 @@ int main(int argc, char **argv) {
     app.running = true;
     app.dirty = true;
     app.cpu = getenv("JUI_RASTER") != NULL && strcmp(getenv("JUI_RASTER"), "cpu") == 0;
+    app.downloads[0] = native_save_folder(getenv("XDG_DOWNLOAD_DIR"), getenv("HOME"), app.downloads, sizeof app.downloads) ? app.downloads[0] : 0;
     run();
     uint32_t messages = app_render_stop();
     report(messages);
