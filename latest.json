@@ -1,5 +1,5 @@
 {
-  "commit": "25bde29d6b55fd46299ad8001adc4b3173ba7c27",
+  "commit": "ded0b82ca7e5f4ea38b4c06fd3c00ae312b1aa66",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -222,29 +222,29 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 23615,
-      "form_states_material_lavapipe_us": 1693,
+      "form_states_material_cpu_us": 20226,
+      "form_states_material_lavapipe_us": 1214,
       "gallery_batches": 4,
-      "gallery_cpu_us": 35855,
-      "gallery_lavapipe_us": 2504,
+      "gallery_cpu_us": 30720,
+      "gallery_lavapipe_us": 1767,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 17769,
-      "nav_states_lavapipe_us": 1279,
+      "nav_states_cpu_us": 15239,
+      "nav_states_lavapipe_us": 898,
       "rows_batches": 2,
-      "rows_cpu_us": 7760,
-      "rows_lavapipe_us": 817,
+      "rows_cpu_us": 6612,
+      "rows_lavapipe_us": 580,
       "states_batches": 1,
-      "states_cpu_us": 13453,
-      "states_lavapipe_us": 1069,
+      "states_cpu_us": 11510,
+      "states_lavapipe_us": 772,
       "states_material_batches": 1,
-      "states_material_cpu_us": 14287,
-      "states_material_lavapipe_us": 1304,
+      "states_material_cpu_us": 12245,
+      "states_material_lavapipe_us": 1006,
       "table_states_batches": 1,
-      "table_states_cpu_us": 10390,
-      "table_states_lavapipe_us": 831,
+      "table_states_cpu_us": 8905,
+      "table_states_lavapipe_us": 587,
       "till_batches": 1,
-      "till_cpu_us": 23143,
-      "till_lavapipe_us": 1786
+      "till_cpu_us": 19857,
+      "till_lavapipe_us": 1315
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -262,8 +262,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 6700,
-      "frame_us_max": 10800
+      "frame_us_median": 8200,
+      "frame_us_max": 8800
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
