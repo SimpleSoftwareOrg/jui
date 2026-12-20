@@ -462,13 +462,6 @@ uint32_t sdk_save_begin(SdkNode node, uint32_t slot, uint32_t mime);
 uint32_t sdk_save_write(SdkNode node, uint32_t slot);
 void sdk_save_end(void);
 void sdk_route_changed(SdkNode node, uint32_t slot, uint32_t how);
-uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role, SdkPoint point, SdkSize size);
-uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role);
-void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size);
-void sdk_a11y_row_text(uint32_t entry, uint32_t slot);
-void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count);
-void sdk_a11y_row_state(uint32_t entry, uint32_t flags);
-void sdk_a11y_row_level(uint32_t entry, uint32_t level);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

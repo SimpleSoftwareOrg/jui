@@ -423,14 +423,7 @@ enum {
     sdk_abi_fn_sdk_save_write = (sdk_abi_fn_sdk_save_begin * 31ULL + 71124286ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_save_end = (sdk_abi_fn_sdk_save_write * 31ULL + 1458399829ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_route_changed = (sdk_abi_fn_sdk_save_end * 31ULL + 1160657485ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_a11y_row = (sdk_abi_fn_sdk_route_changed * 31ULL + 1134678381ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_a11y_row = (sdk_abi_fn_sdk_a11y_row * 31ULL + 793983622ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_a11y_row_box = (sdk_abi_fn_sdk_a11y_row * 31ULL + 1642415425ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_a11y_row_text = (sdk_abi_fn_sdk_a11y_row_box * 31ULL + 1642597220ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_a11y_row_position = (sdk_abi_fn_sdk_a11y_row_text * 31ULL + 857904109ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_a11y_row_state = (sdk_abi_fn_sdk_a11y_row_position * 31ULL + 316840088ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_a11y_row_level = (sdk_abi_fn_sdk_a11y_row_state * 31ULL + 1727133008ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_a11y_row_level
+    sdk_abi_hash = sdk_abi_fn_sdk_route_changed
 };
 
 #endif
