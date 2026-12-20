@@ -124,6 +124,16 @@ code=0
 OUT="$ring/low_check" node "$root/tools/scenario/js/ring_check.mjs" "$low_ring" "$ring/low.jsonl" > "$ring/low.report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'text_contrast: label: caption text at [0-9.]*:1' "$ring/low.report" \
   || broken "ring_check does not run text_contrast on the browser's frames (exit $code)"
+node --input-type=module -e "
+import { readFileSync } from 'node:fs';
+import { flagNames, roles } from '$root/tools/scenario/js/invariants.mjs';
+const rows = readFileSync('$root/core/sdk/sdk.tsv', 'utf8').split('\\n').map((line) => line.split('\\t'));
+const camel = (name) => name.replace(/_([a-z])/g, (all, letter) => letter.toUpperCase());
+const sdkRoles = rows.filter((row) => row[1] === 'sdk_role').map((row) => [Number(row[3]), row[2]]);
+const sdkFlags = rows.filter((row) => row[1] === 'sdk_a11y').map((row) => [Math.log2(Number(row[3])), camel(row[2])]);
+const wrong = [...sdkRoles.filter(([at, name]) => roles[at] !== name), ...sdkFlags.filter(([at, name]) => flagNames[at] !== name)];
+if (wrong.length > 0 || roles.length !== sdkRoles.length || flagNames.length !== sdkFlags.length) { console.error(JSON.stringify(wrong)); process.exit(1); }
+" || broken "invariants.mjs roles or flagNames differ from core/sdk/sdk.tsv"
 fixture="$root/tools/scenario/tests/sessions/till_touch.bin"
 code=0
 OUT="$session/fixture" node "$root/tools/scenario/js/from_replay.mjs" "$fixture" > "$session/fixture.jsonl" 2> "$session/fixture.report" || code=$?
