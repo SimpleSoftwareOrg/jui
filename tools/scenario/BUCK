@@ -38,6 +38,7 @@ c_binary(
         "src/frames.c",
         "src/main.c",
         "src/raster.c",
+        "src/saved.c",
         "src/packages.c",
         "src/pictures.c",
         "src/session.c",

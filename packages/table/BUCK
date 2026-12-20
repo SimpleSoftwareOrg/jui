@@ -7,6 +7,7 @@ c_library(
         "src/cells.c",
         "src/clauses.c",
         "src/details.c",
+        "src/export.c",
         "src/format.c",
         "src/grid.c",
         "src/order.c",

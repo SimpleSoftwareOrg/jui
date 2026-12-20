@@ -196,5 +196,5 @@ bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
     done = done && dump_caret(file, engine) && dump_focus(file, engine);
     done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine) && dump_rows(file, engine);
-    return done && dump_targets(file, engine) && dump_draws(file, engine);
+    return done && dump_targets(file, engine) && dump_draws(file, engine) && runner_saved_dump(file);
 }

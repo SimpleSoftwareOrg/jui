@@ -36,6 +36,7 @@ bool session_theme(const Theme *theme) {
 void session_start(const Theme *theme) {
     chosen = *theme;
     jui_engine_init(&engine);
+    runner_saved_reset();
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     scenario_fonts_note(&replay, theme->theme);
     invariants_start(&checks, 0);
@@ -77,6 +78,7 @@ JuiApplyStatus session_apply(JuiBytes record) {
 void session_frame(void) {
     load_packages();
     jui_snapshot_frame(&engine, &replay);
+    runner_saved_take(&engine);
     runner_timing_framed();
     unsettled = false;
     invariants_frame(&checks, &engine);

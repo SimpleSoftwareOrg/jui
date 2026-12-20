@@ -56,7 +56,7 @@ typedef struct {
 extern const SdkPackage table_descriptor;
 const SdkPackage *table_package(void);
 uint32_t table_format_fixed(int64_t value, uint32_t precision, uint8_t *out, uint32_t capacity);
-uint32_t table_csv_field(const uint8_t *text, uint32_t length, uint8_t *out, uint32_t capacity);
+bool table_csv_special(uint32_t byte);
 void table_sort(const int64_t *keys, uint16_t *order, uint32_t count, bool descending);
 void table_sort_order(int64_t *keys, uint16_t *order, uint32_t count, bool descending);
 bool table_number_passes(int64_t value, uint32_t operation, int64_t bound);

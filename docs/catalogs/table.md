@@ -19,6 +19,16 @@ model, where the agent, `sendDataModel` and replay see it; paging and edits reac
 
 Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileName)` exports the grid's rows as RFC 4180 CSV.
 
+**CSV export.** `exportCsv` finds the DataGrid whose id is `grid` in the caller's surface (`sdk_node_named`) and saves
+`fileName.csv` (`grid.csv` when `fileName` is missing) through the core's save stage (`sdk_save_begin`, `write`, `end`): a header
+line of the column titles (the field when a column has no title), then the rows in the grid's view order (sorted and filtered as
+shown), every column, raw field text (numbers unformatted). A field holding a comma, quote or line break is quoted with its quotes
+doubled; lines end in CRLF. Bytes go out in chunks of up to 240 (the scratch); when the 8 KiB stage is full the export keeps its
+place (row, column, chunk) in the grid's local text (`sdk_ref_local`, core state, so snapshots and replay cover it) and goes on in
+the grid's paint on the next frames (`sdk_wake_after`). A second export of a grid that is still exporting, a grid with no
+columns or an id that is not a DataGrid does nothing. The host turns the save into a download on the web; the Android and Linux
+hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/table_export.jsonl` checks the bytes (`saved`).
+
 ### Cell types
 
 | `type` | Shown | Sorted by | Filter operators | Editor |
@@ -113,7 +123,7 @@ Still missing, each waiting for an SDK or host addition (core and platform lanes
 | column resize | pointer moves while a press is held (a drag) reaching a package, and keys with modifiers on a header (Alt+Left/Right) | #51 |
 | Shift+Space range selection, Shift-click | a selection anchor over package-drawn rows, or `sdk_select` for rows of an array keyed by a field | #51 |
 | inline editing | an editor over a cell: `sdk_text_editor` on a rectangle of the grid with a row-field target, and a write of a row field | #52 |
-| CSV export | a host request to save bytes (web download, Android share sheet, Linux save dialog) and a way for a package function to hand the core bytes longer than the 256-byte scratch | #53 |
+| CSV export on Android and Linux | the share sheet and the save dialog for the core's save stage (the web downloads it) | #53 |
 | rows and cells for assistive tech | grid, row and cell roles, row and column index, the cursor row as the active descendant, for a package that draws its own rows (#368) | a11y |
 
 Also needed: a horizontal wheel or trackpad (`delta_x` reaches no package: the core keeps only `delta_y`) and a touch drag for
