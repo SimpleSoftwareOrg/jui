@@ -13,10 +13,12 @@
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included).
-// Time runs for real but for a held press: from a press until its release the page's input stamps and frame times read the runner's
-// clock (the scenario time since the press, as the native runner counts it), so a late frame on a slow runner never turns a press the
-// scenario holds into the core's 500 ms long press, and one the scenario times (a `frame` line 600 ms on) becomes one at that step: a
-// `frame` line makes the page draw one frame then, as the native runner does, even when nothing else would wake the render loop.
+// Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line (nor
+// an `expect` while a button is still down), the page's input stamps and frame times read the runner's clock (the scenario time since
+// the press, as the native runner counts it), so a late frame on a slow runner never turns a press the scenario holds into the core's
+// 500 ms long press, one the scenario times (a `frame` line 600 ms on) becomes one at that step, and the presses of a double or triple
+// press stay as far apart as the scenario puts them however slowly the browser answers between them: a `frame` line makes the page
+// draw one frame then, as the native runner does, even when nothing else would wake the render loop.
 // A scenario whose header says "packages": "late" holds the page's package loads until its {"packages": "load"} line, as the native runner does.
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
@@ -166,21 +168,23 @@ class Live {
     const next = value.time ?? this.clock + stepMicroseconds;
     if (value.time !== undefined || next > this.clock) await sleep(Math.max(1, Math.round((next - this.clock) / 1000)));
     this.clock = next;
-    if (this.pressedAt !== undefined) await this.page(`hold(${(this.clock - this.pressedAt) / 1000})`);
+    if (this.heldFrom !== undefined) await this.page(`hold(${(this.clock - this.heldFrom) / 1000})`);
   }
 
   async press() {
-    this.pressedAt = this.clock;
+    if (this.heldFrom !== undefined) return;
+    this.heldFrom = this.clock;
     await this.page('hold(0)');
+  }
+
+  async letGo() {
+    if (this.heldFrom === undefined) return;
+    this.heldFrom = undefined;
+    await this.page('hold(null)');
   }
 
   async frame(line) {
     if (!(await this.page('frame()'))) this.failures.push(`line ${line}: the page drew no frame for the frame tick`);
-  }
-
-  async release() {
-    this.pressedAt = undefined;
-    await this.page('hold(null)');
   }
 
   mouse(type, x, y, modifiers = [], extra = {}) {
@@ -200,7 +204,6 @@ class Live {
     const phase = fields[0];
     if (phase === 'down') await this.press();
     await this.dispatch(fields);
-    if (phase === 'up' || phase === 'cancel') await this.release();
   }
 
   dispatch([phase, x, y, ...names]) {
@@ -237,7 +240,6 @@ class Live {
     await sleep(stepMicroseconds / 1000);
     this.buttons = 0;
     await (touch ? this.finger('touchEnd', cssX, cssY) : this.mouse('mouseReleased', cssX, cssY));
-    await this.release();
   }
 
   async key(value) {
@@ -391,7 +393,12 @@ class Live {
     if (!(await this.page('packages()'))) this.failures.push(`line ${line}: no catalog waited for the late load`);
   }
 
+  keepsHold(step) {
+    return step.pointer !== undefined || step.tap !== undefined || step.frame !== undefined || (step.expect !== undefined && this.buttons !== 0);
+  }
+
   async step(step) {
+    if (!this.keepsHold(step)) await this.letGo();
     if (step.messages) return this.messages(step.messages);
     if (step.expect) return this.expect(step.expect, step.line);
     if (step.packages) return this.loadPackages(step.line);
@@ -535,6 +542,7 @@ async function runOne(session, server, path) {
     if (!step.expect && !step.messages && step.frame === undefined) await live.keyboardFollows(step.line, false);
     await trace(live, step, name);
   }
+  await live.letGo();
   Object.assign(live, { steps, path });
   await checkRing(live, server, name);
   const errors = await live.page('errors()');
