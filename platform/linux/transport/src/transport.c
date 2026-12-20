@@ -9,7 +9,7 @@ enum {
 };
 
 static const char *const error_names[transport_error_count] = {
-    "none", "resolve", "connect", "socket", "closed", "timeout", "status", "head", "body", "handshake", "frame", "random"};
+    "none", "resolve", "connect", "socket", "closed", "timeout", "status", "head", "body", "handshake", "frame", "random", "path"};
 
 static uint64_t or_default(uint64_t value, uint64_t fallback) {
     return value == 0 ? fallback : value;
@@ -17,7 +17,8 @@ static uint64_t or_default(uint64_t value, uint64_t fallback) {
 
 static bool action_url_fits(Transport *transport, const char *text) {
     bool absent = text == NULL || text[0] == 0;
-    bool parsed = !absent && url_parse(&transport->action_url, text);
+    uint32_t ignored = transport_error_none;
+    bool parsed = !absent && url_parse(&transport->action_url, text, &ignored);
     if (!parsed) {
         memset(&transport->action_url, 0, sizeof transport->action_url);
     }
@@ -37,8 +38,10 @@ bool transport_open(Transport *transport, const TransportConfig *config) {
     transport->random_used = transport_random_bytes;
     transport->reset_pending = false;
     protocol_open(&transport->protocol, &config->protocol);
-    bool stream = url_parse(&transport->stream_url, config->stream_url);
+    uint32_t error = transport_error_none;
+    bool stream = url_parse(&transport->stream_url, config->stream_url, &error);
     bool action = action_url_fits(transport, config->action_url);
+    transport->status.error = error;
     transport->status.state = stream && action ? transport_state_waiting : transport_state_ended;
     return stream && action;
 }
@@ -49,6 +52,14 @@ void transport_close(Transport *transport) {
     transport->status.state = transport_state_ended;
 }
 
+static uint32_t lines_process(Transport *transport, TransportLink *link) {
+    uint32_t fed = feed_link(transport, link, UINT64_MAX);
+    while (fed > 0 && link_available(link) > 0 && !link->stalled) {
+        fed = feed_link(transport, link, UINT64_MAX);
+    }
+    return transport_error_none;
+}
+
 static uint32_t link_work(Transport *transport, TransportLink *link) {
     switch (link->phase) {
     case phase_head:
@@ -57,6 +68,8 @@ static uint32_t link_work(Transport *transport, TransportLink *link) {
         return body_process(transport, link);
     case phase_frames:
         return frames_process(transport, link);
+    case phase_lines:
+        return lines_process(transport, link);
     default:
         return transport_error_none;
     }
@@ -104,8 +117,17 @@ static uint32_t link_traffic(Transport *transport, TransportLink *link) {
     return error;
 }
 
+static uint32_t link_next_phase(const Transport *transport, const TransportLink *link) {
+    bool raw = link->role == link_stream && transport->stream_url.scheme == transport_scheme_unix;
+    return raw ? phase_lines : phase_head;
+}
+
 static uint32_t link_step(Transport *transport, TransportLink *link) {
-    uint32_t error = link->phase == phase_connecting ? socket_finish_connect(link) : transport_error_none;
+    uint32_t before = link->phase;
+    uint32_t error = before == phase_connecting ? socket_finish_connect(link, link_next_phase(transport, link)) : transport_error_none;
+    if (error == transport_error_none && before == phase_connecting && link->phase == phase_lines) {
+        session_opened(transport);
+    }
     if (error == transport_error_none && link->phase > phase_connecting) {
         error = link_traffic(transport, link);
     }

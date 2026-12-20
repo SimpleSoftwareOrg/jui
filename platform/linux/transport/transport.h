@@ -14,6 +14,7 @@ enum {
     transport_out_bytes = protocol_json_outbox_bytes + transport_request_bytes,
     transport_host_bytes = 256,
     transport_path_bytes = 1024,
+    transport_unix_path_max = 107,
     transport_port_bytes = 8,
     transport_message_cap = 1048576,
     transport_key_bytes = 24,
@@ -25,7 +26,8 @@ enum {
 enum {
     transport_scheme_none = 0,
     transport_scheme_http = 1,
-    transport_scheme_ws = 2
+    transport_scheme_ws = 2,
+    transport_scheme_unix = 3
 };
 
 enum {
@@ -48,7 +50,8 @@ enum {
     transport_error_handshake = 9,
     transport_error_frame = 10,
     transport_error_random = 11,
-    transport_error_count = 12
+    transport_error_path = 12,
+    transport_error_count = 13
 };
 
 typedef struct {

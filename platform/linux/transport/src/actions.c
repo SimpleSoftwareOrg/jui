@@ -33,6 +33,16 @@ static void frame_lines(Transport *transport) {
     }
 }
 
+static void send_lines(Transport *transport) {
+    const uint8_t *bytes = NULL;
+    uint32_t length = next_line(transport, &bytes);
+    while (length > 0 && link_append(&transport->stream, bytes, length)) {
+        protocol_json_drained(&transport->protocol, length);
+        transport->status.actions_sent++;
+        length = next_line(transport, &bytes);
+    }
+}
+
 static void post_next(Transport *transport, uint64_t now) {
     TransportLink *action = &transport->action;
     const uint8_t *bytes = NULL;
@@ -58,9 +68,12 @@ static bool action_late(const Transport *transport, uint64_t now) {
 
 void actions_step(Transport *transport, uint64_t now) {
     uint32_t state = transport->status.state;
-    if (transport->stream_url.scheme == transport_scheme_ws) {
-        if (state == transport_state_open) {
+    uint32_t scheme = transport->stream_url.scheme;
+    if (scheme == transport_scheme_ws || scheme == transport_scheme_unix) {
+        if (state == transport_state_open && scheme == transport_scheme_ws) {
             frame_lines(transport);
+        } else if (state == transport_state_open) {
+            send_lines(transport);
         } else if (state == transport_state_ended) {
             drop_lines(transport);
         }

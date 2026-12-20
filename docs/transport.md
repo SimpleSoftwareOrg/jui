@@ -14,6 +14,7 @@ blocks but for name resolution (below), so the window drives it from its own `po
 |---|---|
 | `http://host[:port]/path` | stream: `GET path` with `Accept: application/jsonl`; the response body is the agent's JSONL |
 | `ws://host[:port]/path` | stream and actions over one WebSocket (RFC 6455): one text message per A2UI message |
+| `unix:PATH` | stream and actions over one `AF_UNIX` stream socket at absolute `PATH` (at most 107 bytes): JSONL in both directions |
 | `http://host[:port]/path` as the action URL | HTTP only: one `POST` per action line, `Content-Type: application/json`, on its own short-lived connection; the response body is JSONL and is fed into the same protocol |
 
 The port defaults to 80; `host` is a name, an IPv4 address or `[IPv6]`. **No TLS in this version**: `https://` and `wss://` are
@@ -38,9 +39,9 @@ The caller owns all storage: one `Transport` (651,576 bytes on x86-64: the `Prot
 | `transport_close(transport)` | closes the sockets |
 | `transport_websocket_accept(key, accept)` | the `Sec-WebSocket-Accept` of a 24-byte key (SHA-1 and base64), for servers and tests |
 
-`TransportConfig`: `stream_url`, `action_url` (NULL or empty for none; ignored for `ws://`), `protocol` (the `ProtocolConfig`),
+`TransportConfig`: `stream_url`, `action_url` (NULL or empty for none; ignored for `ws://` and `unix:`), `protocol` (the `ProtocolConfig`),
 `retry_first_microseconds` (default 250 ms), `retry_cap_microseconds` (default 8 s), `open_timeout_microseconds` (default 5 s,
-from the connect to the end of the response head).
+from the connect to the end of the response head, or to the connect completing for `unix:`).
 
 ```c
 static Transport transport;
@@ -101,21 +102,43 @@ not look inside the lines. An `agentFunctionResponse` comes back on the stream o
   with one), ping answered with pong, pongs ignored, a close answered. Refused: binary frames, masked server frames, reserved bits,
   control frames over 125 bytes or fragmented, a message over 1 MiB. Text is not checked for UTF-8 here: the protocol's tokenizer
   checks it. No extensions, no subprotocol.
+- **Unix-domain socket (`unix:PATH`)**:
+  - `PATH` must be absolute (start with `/`) and at most 107 bytes (`transport_unix_path_max`, leaving room for the terminating zero
+    in `sockaddr_un.sun_path`). Anything else after `unix:` (empty, relative, or 108 bytes or more) is refused by `transport_open`
+    with error `transport_error_path` (`"path"`).
+  - The client opens a non-blocking `AF_UNIX` `SOCK_STREAM` socket and connects to `PATH`. There is no name resolution, no handshake
+    and no head: once connected, `state` becomes `open`, `sessions` increments, `failures` resets and `http_status` stays 0. The open
+    timeout covers the connect call until the connection completes. A failed connect (missing file, refused, permission) is
+    `transport_error_connect` with the usual backoff.
+  - **Framing, server to client**: raw JSONL, the same as an `http://` stream body—one A2UI message per line, fed into the protocol
+    as bytes arrive. Backpressure stops reading the socket while the protocol refuses input.
+  - **Framing, client to server**: on the same connection, each JSON line the protocol produces (actions, errors and the other
+    messages under [Messages to the agent](#messages-to-the-agent)) is written as is, one line ending in `\n`. `action_url` is ignored.
+    While `state` is `ended`, lines are dropped and counted.
+  - **End of a connection**: there is no close frame on a raw socket and no clean end over `unix:`. The server closing the connection
+    (EOF) or any socket error is a disconnect, whether at a line boundary or inside a line: a cut line is discarded
+    (`protocol_discard`), the `surface_delete` batch of the old session comes out, the backoff applies (`retry_first` doubling up to
+    `retry_cap`), and the next connection is a new A2UI session. `transport_close` by the caller is the only way to stop.
+  - **Access control**: the client does not check the server's identity. Access is controlled solely by the socket file's mode (and
+    its directory's), which the server sets (for example `0600`).
 
 ## Tools and tests
 
 `a2ui_fetch URL [ACTIONS_URL]` (`//platform/linux/transport:a2ui_fetch`) connects, steps until the stream ends (or three failures
 in a row), and prints one line per record: sequence, kind and key fields. Against the demo agent
 (`node demo/agent/server.mjs --port 8040`), `a2ui_fetch http://127.0.0.1:8040/till.jsonl` prints 92 records in three messages
-and ends cleanly; `gallery.jsonl` gives 543.
+and ends cleanly; `gallery.jsonl` gives 543. `a2ui_fetch unix:PATH` connects to a local Unix-domain socket (and prints the error name
+if the URL is refused).
 
-`transport_test` runs a scripted loopback server (127.0.0.1, port 0) in the test's own thread and drives `transport_step` with
-explicit times, so nothing depends on sleeping: the RFC 6455 sample key, URLs, `Content-Length`, chunked with chunk edges inside a
+`transport_test` runs a scripted loopback server (127.0.0.1, port 0) and Unix-domain socket server (in a temporary directory under
+`/tmp`, mode 0600) in the test's own thread and drives `transport_step` with explicit times, so nothing depends on sleeping: the RFC
+6455 sample key, URLs (including valid, relative and over-long `unix:` paths), `Content-Length`, chunked with chunk edges inside a
 JSON line and inside a UTF-8 sequence (and extensions and trailers), close-delimited, non-2xx and a refused transfer coding with the
 backoff, WebSocket fragments around a ping and a 16-bit length, close 1000, refused frames and a bad accept, a disconnect inside a
-message followed by a reconnect (no partial records, the `surface_delete` batch, then the new session), backpressure on a 4 MB
-stream while nothing drains, an action round trip over HTTP and over a WebSocket, the open timeout and the capped backoff, and a
-refused connection. The protocol's own tests cover `protocol_idle`, `protocol_discard` and `protocol_close_surfaces`.
+message followed by a reconnect (no partial records, the `surface_delete` batch, then the new session) over HTTP and over `unix:`,
+backpressure on a 4 MB stream while nothing drains, an action round trip over HTTP, WebSocket and `unix:`, the open timeout and the
+capped backoff, and a refused connection over TCP and over `unix:`. The protocol's own tests cover `protocol_idle`,
+`protocol_discard` and `protocol_close_surfaces`.
 
 ## Web
 
