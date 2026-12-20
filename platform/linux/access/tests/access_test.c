@@ -86,6 +86,32 @@ static void focus_is_found(ctest_t *test) {
     CHECK(test, focused != NULL && strcmp(access_name(&tree, focused), "Pay now") == 0);
 }
 
+static void add_row(uint32_t row, uint32_t column, uint32_t role, const char *name) {
+    JuiFrame *frame = &engine.frame;
+    JuiA11yRow *entry = &frame->a11y_rows.rows[frame->a11y_rows.count++];
+    uint32_t length = (uint32_t)strlen(name);
+    memcpy(frame->text + frame->text_used, name, length);
+    *entry = (JuiA11yRow){1, row, column, role, 0, sdk_point(10, 50), sdk_size(100, 20), frame->text_used, length, {6, 900, column, 3, 2}};
+    frame->text_used += length;
+}
+
+static void rows_carry_positions(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    access_reset(&tree);
+    screen("Pay now", false);
+    add_row(6, 0, sdk_role_treeitem, "Beans");
+    add_row(6, 2, sdk_role_cell, "Latte");
+    CHECK(test, mirror_into_tree());
+    const AccessNode *item = access_named(&tree, "Beans", false);
+    const AccessNode *cell = access_named(&tree, "Latte", false);
+    CHECK(test, item != NULL && item->role == sdk_role_treeitem && (item->flags & sdk_a11y_positioned) != 0);
+    CHECK(test, item != NULL && access_position(&tree, item, 0) == 6 && access_position(&tree, item, 1) == 900);
+    CHECK(test, item != NULL && access_position(&tree, item, 4) == 2 && strcmp(access_value(&tree, item), "") == 0);
+    CHECK(test, cell != NULL && access_position(&tree, cell, 2) == 2 && access_position(&tree, cell, 3) == 3);
+    CHECK(test, cell != NULL && item != NULL && cell->parent == item->identity);
+    CHECK(test, access_named(&tree, "Pay now", false) != NULL);
+}
+
 static void cut_updates_are_refused(ctest_t *test) {
     jui_a11y_reset(&mirror);
     access_reset(&tree);
@@ -149,4 +175,4 @@ static void long_text_is_clipped(ctest_t *test) {
 CTEST_SUITE("linux_access", {"first_update_fills_the_tree", first_update_fills_the_tree},
             {"changes_and_removals_follow", changes_and_removals_follow}, {"focus_is_found", focus_is_found},
             {"cut_updates_are_refused", cut_updates_are_refused}, {"text_survives_churn", text_survives_churn},
-            {"long_text_is_clipped", long_text_is_clipped})
+            {"long_text_is_clipped", long_text_is_clipped}, {"rows_carry_positions", rows_carry_positions})

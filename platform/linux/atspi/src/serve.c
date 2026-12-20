@@ -6,7 +6,7 @@
 #include "core/sdk/sdk.h"
 #include "records/records.h"
 
-enum { struct_alignment = 8, word_alignment = 4, box_words = 4, layer_widget = 3, scale_unit = 120, utf8_follow = 0xc0, utf8_continuation = 0x80 };
+enum { attribute_digits = 12, struct_alignment = 8, word_alignment = 4, box_words = 4, layer_widget = 3, scale_unit = 120, utf8_follow = 0xc0, utf8_continuation = 0x80 };
 
 typedef bool (*ServeMethod)(ServeContext *context, AccessibleObject object, DbusIn *reader, DbusOut *out);
 
@@ -218,6 +218,22 @@ static bool empty_array(ServeContext *context, AccessibleObject object, DbusIn *
     return true;
 }
 
+static bool attributes(ServeContext *context, AccessibleObject object, DbusIn *reader, DbusOut *out) {
+    (void)reader;
+    AccessibleAttribute list[accessible_attribute_cap];
+    uint32_t count = accessible_attributes(context->tree, object, list);
+    char number[attribute_digits];
+    dbus_open(out, struct_alignment);
+    for (uint32_t index = 0; index < count; index++) {
+        dbus_struct(out);
+        dbus_text(out, list[index].name);
+        snprintf(number, sizeof number, "%u", (unsigned)list[index].value);
+        dbus_text(out, number);
+    }
+    dbus_close(out);
+    return true;
+}
+
 static bool role(ServeContext *context, AccessibleObject object, DbusIn *reader, DbusOut *out) {
     (void)context;
     (void)reader;
@@ -388,7 +404,7 @@ static const struct {
     {accessible_interface, "GetRoleName", "s", role_name},
     {accessible_interface, "GetLocalizedRoleName", "s", role_name},
     {accessible_interface, "GetState", "au", state},
-    {accessible_interface, "GetAttributes", "a{ss}", empty_array},
+    {accessible_interface, "GetAttributes", "a{ss}", attributes},
     {accessible_interface, "GetApplication", "(so)", application},
     {accessible_interface, "GetInterfaces", "as", interfaces},
     {"org.a11y.atspi.Component", "GetExtents", "(iiii)", extents},

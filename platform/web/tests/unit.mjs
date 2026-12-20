@@ -65,12 +65,14 @@ function encodeNodes(nodes) {
     const name = text.encode(node.name);
     const value = text.encode(node.value || '');
     const description = text.encode(node.description || '');
-    const bytes = new Uint8Array(12 * 4 + Math.ceil((name.length + value.length + description.length) / 4) * 4);
+    const position = node.position || [];
+    const start = (12 + position.length) * 4;
+    const bytes = new Uint8Array(start + Math.ceil((name.length + value.length + description.length) / 4) * 4);
     const view = new DataView(bytes.buffer);
-    [node.id, node.parent, node.order, node.role, node.flags, ...node.rect, name.length, value.length, description.length].forEach((word, index) => view.setInt32(index * 4, word, true));
-    bytes.set(name, 48);
-    bytes.set(value, 48 + name.length);
-    bytes.set(description, 48 + name.length + value.length);
+    [node.id, node.parent, node.order, node.role, node.flags, ...node.rect, name.length, value.length, description.length, ...position].forEach((word, index) => view.setInt32(index * 4, word, true));
+    bytes.set(name, start);
+    bytes.set(value, start + name.length);
+    bytes.set(description, start + name.length + value.length);
     return bytes;
   });
   const out = new Uint8Array(4 + parts.reduce((sum, part) => sum + part.length, 0));
@@ -90,6 +92,15 @@ assert.deepEqual([decoded[0].id, decoded[0].role, decoded[0].name, decoded[0].va
 assert.deepEqual([decoded[1].parent, decoded[1].flags, decoded[1].rect, decoded[1].name, decoded[1].value], [1, flag.focusable | flag.required, [5, -6, 7, 8], 'Mail', 'a@b.c']);
 assert.equal(flag.current, 262144);
 console.log('ok   accessibility update decoding');
+
+const rows = decodeUpdate(encodeNodes([
+  { id: 7, parent: 1, order: 3, role: 28, flags: flag.positioned | flag.active, rect: [0, 20, 100, 20], name: 'Latte', position: [5, 100, 0, 3, 0] },
+  { id: 8, parent: 7, order: 4, role: 35, flags: flag.positioned, rect: [0, 20, 50, 20], name: 'Beans', position: [2, 9, 0, 0, 2] },
+  { id: 9, parent: 1, order: 5, role: 2, flags: 0, rect: [0, 0, 1, 1], name: 'Pay' },
+]));
+assert.deepEqual(rows.map(({ id, name, position }) => [id, name, position]), [[7, 'Latte', [5, 100, 0, 3, 0]], [8, 'Beans', [2, 9, 0, 0, 2]], [9, 'Pay', []]]);
+assert.deepEqual([flag.active, flag.positioned], [1048576, 2097152]);
+console.log('ok   row entries: five position words before the texts');
 
 const valued = new RecordBatch(256);
 assert.ok(valued.setValue(12, 7, 'Жо'));

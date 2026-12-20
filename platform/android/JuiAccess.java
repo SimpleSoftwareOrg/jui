@@ -27,6 +27,8 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private static final int NODE_WORDS = 12;
     private static final int DISABLED = 1;
     private static final int CHECKED = 2;
+    private static final int EXPANDED = 8;
+    private static final int HAS_EXPANDED = 16;
     private static final int SELECTED = 32;
     private static final int HAS_SELECTED = 64;
     private static final int FOCUSED = 128;
@@ -38,6 +40,13 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private static final int LIVE_POLITE = 65536;
     private static final int LIVE_ASSERTIVE = 131072;
     private static final int MULTI_LINE = 524288;
+    private static final int ACTIVE = 1048576;
+    private static final int POSITIONED = 2097152;
+    private static final int POSITION_WORDS = 5;
+    private static final int ROLE_GRID = 27;
+    private static final int ROLE_COLUMN_HEADER = 30;
+    private static final int ROLE_LISTBOX = 32;
+    private static final int ROLE_TREE = 34;
     private static final int ROLE_TEXT = 1;
     private static final int ROLE_GROUP = 3;
     private static final int ROLE_IMAGE = 4;
@@ -49,6 +58,10 @@ final class JuiAccess extends AccessibilityNodeProvider {
         "android.view.View", "android.widget.TextView", "android.widget.Button", "android.view.ViewGroup", "android.widget.ImageView",
         "android.widget.CheckBox", "android.widget.EditText", "android.widget.ListView", "android.view.View", "android.view.View",
     };
+    private static final String[] GRID_CLASSES = {
+        "android.widget.GridView", "android.view.View", "android.view.View", "android.view.View", "android.widget.Spinner",
+        "android.widget.ListView", "android.view.View", "android.widget.ListView", "android.view.View",
+    };
 
     static final class Node {
         int id;
@@ -59,6 +72,9 @@ final class JuiAccess extends AccessibilityNodeProvider {
         final Rect box = new Rect();
         String name = "";
         String value = "";
+        final int[] position = new int[POSITION_WORDS];
+        int rows;
+        int columns;
         final List<Node> children = new ArrayList<Node>();
 
         boolean has(int flag) {
@@ -83,6 +99,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private final int[] origin = new int[2];
     private final int[] corner = new int[2];
     private int focused = NOBODY;
+    private int active = NOBODY;
     private int hovered = NOBODY;
     private int insetLeft;
     private int insetTop;
@@ -101,6 +118,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         }
         link();
         announce(HOST_VIEW_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        activate();
         for (int id : spoken) {
             announce(id, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         }
@@ -110,7 +128,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private int read(ByteBuffer words, byte[] update, int at) {
         int id = words.getInt(at);
         int flags = words.getInt(at + 4 * WORD);
-        int text = at + NODE_WORDS * WORD;
+        int text = at + (NODE_WORDS + ((flags & POSITIONED) != 0 ? POSITION_WORDS : 0)) * WORD;
         int nameLength = Math.max(0, Math.min(words.getInt(at + 9 * WORD), update.length - text));
         int valueLength = Math.max(0, Math.min(words.getInt(at + 10 * WORD), update.length - text - nameLength));
         int describedLength = Math.max(0, Math.min(words.getInt(at + 11 * WORD), update.length - text - nameLength - valueLength));
@@ -156,12 +174,53 @@ final class JuiAccess extends AccessibilityNodeProvider {
         int left = insetLeft + words.getInt(at + 5 * WORD);
         int top = insetTop + words.getInt(at + 6 * WORD);
         node.box.set(left, top, left + words.getInt(at + 7 * WORD), top + words.getInt(at + 8 * WORD));
+        for (int word = 0; word < POSITION_WORDS; word++) {
+            node.position[word] = node.has(POSITIONED) ? words.getInt(at + (NODE_WORDS + word) * WORD) : 0;
+        }
+    }
+
+    private static String classOf(Node node) {
+        if (node != null && node.role >= ROLE_GRID && node.role < ROLE_GRID + GRID_CLASSES.length) {
+            return GRID_CLASSES[node.role - ROLE_GRID];
+        }
+        return CLASSES[node != null && node.role >= 0 && node.role < CLASSES.length ? node.role : 0];
+    }
+
+    private static boolean collects(Node node) {
+        return node.role == ROLE_GRID || node.role == ROLE_LIST || node.role == ROLE_LISTBOX || node.role == ROLE_TREE;
+    }
+
+    private void count(Node node) {
+        Node parent = nodes.get(node.parent);
+        for (int depth = 0; parent != null && !collects(parent) && depth < nodes.size(); depth++) {
+            parent = nodes.get(parent.parent);
+        }
+        if (parent != null && node.has(POSITIONED)) {
+            parent.rows = Math.max(parent.rows, node.position[1]);
+            parent.columns = Math.max(parent.columns, node.position[3]);
+        }
+    }
+
+    private void activate() {
+        int now = NOBODY;
+        for (Node node : nodes.values()) {
+            now = node.has(ACTIVE) ? node.id : now;
+        }
+        if (now != active && now != NOBODY) {
+            announce(now, AccessibilityEvent.TYPE_VIEW_FOCUSED);
+        }
+        active = now;
     }
 
     private void link() {
         roots.clear();
         for (Node node : nodes.values()) {
             node.children.clear();
+            node.rows = 0;
+            node.columns = 0;
+        }
+        for (Node node : nodes.values()) {
+            count(node);
         }
         for (Node node : nodes.values()) {
             Node parent = nodes.get(node.parent);
@@ -195,7 +254,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private AccessibilityNodeInfo describe(Node node) {
         AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(host, node.id);
         info.setPackageName(host.getContext().getPackageName());
-        info.setClassName(CLASSES[node.role >= 0 && node.role < CLASSES.length ? node.role : 0]);
+        info.setClassName(classOf(node));
         Node parent = nodes.get(node.parent);
         if (parent == null) {
             info.setParent(host);
@@ -208,7 +267,24 @@ final class JuiAccess extends AccessibilityNodeProvider {
         place(info, node);
         label(info, node);
         state(info, node);
+        collect(info, node);
         return info;
+    }
+
+    private static void collect(AccessibilityNodeInfo info, Node node) {
+        if (node.rows > 0 || node.columns > 0) {
+            info.setCollectionInfo(AccessibilityNodeInfo.CollectionInfo.obtain(node.rows, Math.max(1, node.columns), false));
+        }
+        if (node.has(POSITIONED)) {
+            int row = Math.max(0, node.position[0] - 1);
+            int column = Math.max(0, node.position[2] - 1);
+            boolean heading = node.role == ROLE_COLUMN_HEADER;
+            info.setCollectionItemInfo(AccessibilityNodeInfo.CollectionItemInfo.obtain(row, 1, column, 1, heading, node.has(SELECTED)));
+        }
+        if (node.has(HAS_EXPANDED)) {
+            info.addAction(node.has(EXPANDED) ? AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
+                                              : AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
+        }
     }
 
     private void place(AccessibilityNodeInfo info, Node node) {
@@ -249,7 +325,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         info.setEnabled(!node.has(DISABLED));
         info.setClickable(actionable);
         info.setFocusable(actionable);
-        info.setFocused(node.has(FOCUSED));
+        info.setFocused(node.has(FOCUSED) || node.has(ACTIVE));
         info.setScreenReaderFocusable(actionable || speaks(node) && !insideAction(node));
         info.setCheckable(node.has(HAS_CHECKED));
         info.setChecked(node.has(CHECKED));
@@ -293,6 +369,8 @@ final class JuiAccess extends AccessibilityNodeProvider {
             case AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS:
                 return clear(node);
             case AccessibilityNodeInfo.ACTION_CLICK:
+            case AccessibilityNodeInfo.ACTION_EXPAND:
+            case AccessibilityNodeInfo.ACTION_COLLAPSE:
             case AccessibilityNodeInfo.ACTION_FOCUS:
                 return click(node);
             default:
@@ -401,7 +479,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
             if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
                 event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT);
             }
-            event.setClassName(CLASSES[node != null && node.role >= 0 && node.role < CLASSES.length ? node.role : 0]);
+            event.setClassName(classOf(node));
             if (node != null && !node.name.isEmpty()) {
                 event.getText().add(node.name);
             }
