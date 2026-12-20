@@ -1,6 +1,7 @@
 # The nightly metamorphic relations of docs/scenarios.md (Variants), on a GitHub-hosted runner: text scale (100/150/200 % with the
 # target_reachable invariant), device scale (dpr 1/2/3), theme (light, dark, high contrast) and input coalescing (split moves, typed
-# characters, IME commits), over every scenario on the ant-light entry. Cadence and density run on every PR in ci.yml. Not part of
+# characters, IME commits), over every scenario on the ant-light entry; control_reachable (#472) on its whole matrix in light and dark.
+# Cadence and density run on every PR in ci.yml. Not part of
 # `ci green`: a broken relation is a finding to ticket (an issue plus an opt-out), not a broken build. Runs every night and by hand.
 # The webkit job plays the live scenarios by touch in Playwright's WebKit in its official Docker image (platform/web/tests/webkit.sh, #282).
 name: nightly
@@ -50,6 +51,18 @@ jobs:
             grep -E '^(FAIL|  )' "$RUNNER_TEMP/variants.txt" | head -n 100 | sed 's/^/    /' || true
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=nightly variants::$((SECONDS - start))s exit=$code"
+          exit "$code"
+      - name: Every control by keyboard and by touch, whole matrix in light and dark (tools/scenario/explore/reach.mjs, #472)
+        if: success() || failure()
+        run: |
+          start=$SECONDS
+          runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
+          code=0
+          RUNNER="$runner" OUT="$RUNNER_TEMP/reach" node tools/scenario/explore/reach.mjs --modes light,dark > "$RUNNER_TEMP/reach.txt" || code=$?
+          cat "$RUNNER_TEMP/reach.txt"
+          { echo "### control_reachable (tools/scenario/explore/reach.mjs)"; echo; tail -n 1 "$RUNNER_TEMP/reach.txt"; echo
+            grep -v '^control_reachable:' "$RUNNER_TEMP/reach.txt" | head -n 100 | sed 's/^/    /' || true; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=nightly control_reachable::$((SECONDS - start))s exit=$code"
           exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

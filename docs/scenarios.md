@@ -163,6 +163,25 @@ the text scale relation.
 The runner options behind them (`runner.h`): `option_checks_only` (256), `option_extra_frames` (512) and a 16-bit seed from bit 16, in
 the options step.
 
+## Every control by keyboard and by touch
+
+`tools/scenario/explore/reach.mjs` (`control_reachable`, #472) plays a scenario's opening screen (its lines up to the first input, without
+the expectations) in the stepping runner and asks of every interactive control (an a11y node with role button, checkbox, textbox, tab,
+menuitem, link, radio, switch, slider, date_time, combobox, option or treeitem that is not disabled or hidden) two things:
+
+- **keyboard**: Tab or Shift+Tab focuses it, or an arrow key does from a Tab stop of a composite (a stop whose role is tablist, menu, list,
+  listbox, tree, grid or radiogroup, or a component with more than one control among its items). Each walk runs until focus comes back
+  to its first stop; when both walks close, a control that only one of them reaches is a `shift_tab` finding;
+- **touch**: it has a pointer target that is not hidden and has a size.
+
+Controls under an open modal (targets before the frame's `modal_first`, the `modal` line of a check) are inert and not asked about. The
+check dump's `focus SLOT ITEM` line is the engine's focus. By default it runs the gallery and every package scenario (one per distinct
+opening) in ant and material, light, in the touch, comfortable and compact densities, at 100 and 200 % text. CI runs touch and compact at
+100 % on every PR (about 4 s); the nightly runs all of it in light and dark. A finding names the component, what fails and the entries; a
+known one goes in the scenario header as `"knownReach": ["control_reachable:componentId#issue"]`, and an entry that excuses nothing fails
+the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
+`--arrows off`.
+
 ## Looks lint
 
 `//tools/looks:looks_test` (#274) needs no scenario. It resolves every look of `render/paint` against the theme tokens, in Ant and

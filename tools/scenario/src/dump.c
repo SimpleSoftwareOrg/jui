@@ -164,12 +164,20 @@ static bool dump_caret(FILE *file, JuiEngine *engine) {
     return done && fprintf(file, "edit %u %u %u %u\n", state.selection_start, state.selection_end, state.compose_start, state.compose_end) > 0;
 }
 
+static bool dump_focus(FILE *file, const JuiEngine *engine) {
+    uint32_t row = engine->focus.row;
+    uint32_t slot = row != jui_row_none ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
+    bool done = fprintf(file, "focus %u %u\n", slot, row != jui_row_none ? engine->focus.item : RECORDS_NONE) > 0;
+    uint32_t first = engine->frame.modal_first <= engine->frame.target_count ? engine->frame.modal_first : RECORDS_NONE;
+    return done && fprintf(file, "modal %u\n", first) > 0;
+}
+
 bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes paths) {
     bool done = fprintf(file, "digest %016" PRIx64 "\n", engine->frame.digest) > 0;
     done = done && fprintf(file, "applied %u refused %u first %u status %u\n", applied->applied, applied->refused, applied->first_refused,
                            applied->first_status) > 0;
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
-    done = done && dump_caret(file, engine);
+    done = done && dump_caret(file, engine) && dump_focus(file, engine);
     done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine);
     return done && dump_targets(file, engine) && dump_draws(file, engine);
 }

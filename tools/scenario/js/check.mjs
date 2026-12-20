@@ -18,6 +18,8 @@ export function parseResult(text) {
     else if (word === 'a11y') result.a11y.push(rest.map(Number));
     else if (word === 'target') result.targets.push(rest.map(Number));
     else if (word === 'place') result.places.push(rest.map(Number));
+    else if (word === 'focus') result.focus = rest.map(Number);
+    else if (word === 'modal') result.modal = Number(rest[0]);
     else if (word === 'caret') result.caret = rest[0] === 'none' ? null : rest.map(Number);
     else if (word === 'edit') result.edit = rest[0] === 'none' ? null : { selection: rest.slice(0, 2).map(Number), compose: rest.slice(2).map(Number) };
   }
