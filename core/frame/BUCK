@@ -4,6 +4,7 @@ c_library(
     name = "frame",
     srcs = [
         "src/action.c",
+        "src/checks.c",
         "src/context.c",
         "src/edit.c",
         "src/edit_input.c",

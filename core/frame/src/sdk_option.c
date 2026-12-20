@@ -191,17 +191,6 @@ void sdk_list_pick(SdkNode item, SdkNode owner, uint32_t target, uint32_t source
     }
 }
 
-uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
-    uint32_t count = sdk_option_count(node, slot);
-    for (uint32_t i = 0; i < count; i++) {
-        JuiValue condition = context_eval(node, sdk_option(slot, i, sdk_option_condition));
-        if (!jui_eval_boolean(&context_engine()->expr, &context_engine()->data, condition)) {
-            return i + 1;
-        }
-    }
-    return 0;
-}
-
 void sdk_write_text(SdkNode node, uint32_t target, uint32_t source) {
     JuiBytes path = {0, 0};
     if ((target & sdk_option_slot_mask) == sdk_ref_local) {
