@@ -86,7 +86,7 @@ async function live() {
   const base = new URL(params.get('plan'), location.href);
   controlClock();
   const jui = await open(plan, base);
-  await hold(jui, null);
+  await hold(jui, plan.timed ? 0 : null);
   if (plan.late) await jui.debug({ command: 'packages', hold: true });
   let streams = 0;
   return {

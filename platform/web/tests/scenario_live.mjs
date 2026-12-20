@@ -19,6 +19,7 @@
 // 500 ms long press, one the scenario times (a `frame` line 600 ms on) becomes one at that step, and the presses of a double or triple
 // press stay as far apart as the scenario puts them however slowly the browser answers between them: a `frame` line makes the page
 // draw one frame then, as the native runner does, even when nothing else would wake the render loop.
+// A scenario with a timed `frame` line ({"frame": wall, "time": µs}) reads the runner's clock from the page's start to its end.
 // A scenario whose header says "packages": "late" holds the page's package loads until its {"packages": "load"} line, as the native runner does.
 // The page counts as settled (after a `messages` line, and before the keyboard checks of an input step) only once its digest stays the
 // same and no package load is in flight or still to be drawn (the debug `busy`: the frame a landing wakes has run): a component's
@@ -120,6 +121,9 @@ function nativeRun(name, path) {
   return { digests, taps: nativeTaps(log), log };
 }
 
+// A timer the core starts on the first frame (a Toast's duration) then counts scenario time, not the time a loaded machine takes.
+const timedSteps = (steps) => steps.some((step) => step.frame !== undefined && step.time !== undefined);
+
 function planOf(name, path) {
   const entries = readScenario(path);
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
@@ -147,7 +151,8 @@ function planOf(name, path) {
   flush();
   const { theme, density } = liveTheme(path);
   const late = header.packages === 'late';
-  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, late, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : 'worker', replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+  const timed = timedSteps(steps);
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, late, timed, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : 'worker', replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
     layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   return steps;
 }
@@ -181,7 +186,7 @@ class Live {
   }
 
   async letGo() {
-    if (this.heldFrom === undefined) return;
+    if (this.heldFrom === undefined || this.timed) return;
     this.heldFrom = undefined;
     await this.page('hold(null)');
   }
@@ -525,6 +530,7 @@ async function runOne(session, server, path) {
   const native = nativeRun(name, path);
   const steps = planOf(name, path);
   const live = new Live(session, native);
+  if (timedSteps(steps)) Object.assign(live, { timed: true, heldFrom: 0 });
   live.phone = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario?.device === 'phone';
   await session.send('Page.navigate', { url: 'about:blank' });
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
