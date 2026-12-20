@@ -14,7 +14,7 @@ void form_option_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint text = sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point) + top);
     sdk_text_draw(node, form_select_option_label, text, sdk_style_body | sdk_text_one_line);
     sdk_focus(node, point, size);
-    sdk_a11y(node, sdk_role_listitem, form_select_option_label);
+    sdk_a11y(node, sdk_role_option, form_select_option_label);
     sdk_a11y_state(node, sdk_a11y_has_selected | (chosen ? sdk_a11y_selected : 0), sdk_slot_count);
 }
 

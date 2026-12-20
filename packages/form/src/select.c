@@ -103,7 +103,7 @@ void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
     } else {
         form_hide_from(node, 0);
     }
-    sdk_a11y(node, sdk_role_button, form_select_label);
+    sdk_a11y(node, sdk_role_combobox, form_select_label);
     sdk_a11y_state(node, sdk_a11y_has_expanded | (open ? sdk_a11y_expanded : 0), sdk_slot_count);
 }
 
