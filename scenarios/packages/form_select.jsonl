@@ -1,4 +1,4 @@
-{"scenario": {"title": "Select and AutoComplete (Ant Select/AutoComplete, Material select/autocomplete): a tap opens the list over later fields; a tap on an option writes its value, closes the list and returns focus; Down opens and enters the list, Up/Down/Home/End walk it, Enter picks, Escape closes; a multiple Select toggles values and stays open; AutoComplete edits through the core editor (IME), sends its action on every edit, Down enters its suggestions and Enter takes one", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "Select and AutoComplete (Ant Select/AutoComplete, Material select/autocomplete): a tap opens the list over later fields; a tap on an option writes its value, closes the list and returns focus; Down opens and enters the list, Up/Down/Home/End walk it, Enter picks, Escape closes; a multiple Select toggles values and stays open; AutoComplete edits through the core editor (IME), sends its action on every edit, Down enters its suggestions and Enter takes one; an IME composition in the AutoComplete sends no change notice until it commits (sdk_composing, core #455)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [360, 360]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drink": [], "open": false, "extras": [], "more": false, "guest": ""}}}
@@ -39,3 +39,9 @@
 {"key": "ArrowDown"}
 {"key": "Enter"}
 {"expect": {"data": {"/guest": "Iva Koleva"}, "actions": [{"name": "suggest", "context": {"text": "Iva Koleva"}}]}}
+{"key": "End"}
+{"ime": {"phase": "preedit", "text": "a", "start": 1, "end": 1}}
+{"expect": {"data": {"/guest": "Iva Kolevaa"}}}
+{"ime": {"phase": "preedit", "text": ""}}
+{"type": "a"}
+{"expect": {"data": {"/guest": "Iva Kolevaa"}, "actions": [{"name": "suggest", "context": {"text": "Iva Kolevaa"}}]}}

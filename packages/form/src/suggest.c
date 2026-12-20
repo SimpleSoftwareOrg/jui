@@ -73,6 +73,9 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
 }
 
 static uint32_t changed(SdkNode node) {
+    if (sdk_composing(node) != 0) {
+        return 1;
+    }
     uint32_t hash = sdk_text_hash(node, form_auto_complete_value);
     if (hash != sdk_state(node) && sdk_text_length(node, form_auto_complete_value) > 0) {
         sdk_set_state(node, hash);
