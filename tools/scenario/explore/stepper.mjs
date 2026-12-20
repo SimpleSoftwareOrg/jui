@@ -6,7 +6,8 @@
 // const stepper = new Stepper(context); const { result, findings } = await stepper.advance(lines); ... await stepper.close();
 // advance() takes the scenario so far, ending in an `expect` line; it compiles it, sends the steps after the last check already sent and
 // waits for the facts of the new last check. Steps before a check never change when lines are added after it, so only the tail is sent.
-// When the new lines hold more than one check, the findings are those of all their frames and the result is the last check's.
+// When the new lines hold more than one check, the findings are those of all their frames, the result is the last check's and results
+// holds every new check's, in order.
 // `messages` holds the agent's messages of the last compile, for the component types of the findings.
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -59,8 +60,13 @@ export class Stepper {
     this.waiting = null;
     const lines = facts.split('\n');
     const findings = lines.filter((line) => line.startsWith('found ')).map(parseFinding);
-    const last = lines.findLastIndex((line) => line.startsWith('checked '));
-    resolve({ result: parseResult(lines.slice(last + 1).filter((line) => !line.startsWith('found ')).join('\n')), findings });
+    const results = [[]];
+    for (const line of lines) {
+      if (line.startsWith('checked ')) results.push([]);
+      else if (!line.startsWith('found ')) results.at(-1).push(line);
+    }
+    const parsed = results.map((each) => parseResult(each.join('\n')));
+    resolve({ result: parsed.at(-1), results: parsed, findings });
   }
 
   compile(lines) {
