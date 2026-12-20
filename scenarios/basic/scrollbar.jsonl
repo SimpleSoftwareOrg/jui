@@ -43,3 +43,5 @@
 {"pointer": ["down", 230, 140]}
 {"pointer": ["up", 230, 140]}
 {"expect": {"actions": [{"name": "pick"}]}}
+{"frame": 1766000002000, "time": 2000000}
+{"expect": {}}
