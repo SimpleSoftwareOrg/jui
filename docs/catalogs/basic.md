@@ -63,6 +63,9 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
 Every control draws hover, pressed and keyboard focus through the paint variants. The focus outline is described in docs/theme.md.
 
 - **Release, not press.** Button, CheckBox and ChoicePicker act on release inside the control. A press that is cancelled, or that leaves the control, changes nothing.
+- **Checks on fields.** TextField and DateTimeInput read `@checks` from slot 8 (after `weight` at 7, core #453). While a check
+  fails the field draws the error variant, shows the first failing check's message on one caption line under the box, and is
+  announced as invalid; the message line is part of the measured height.
 - **Disabled Button.** A Button with a failing `checks` is disabled:
   - it draws the disabled variant;
   - it takes no press;
