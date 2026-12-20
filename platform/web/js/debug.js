@@ -68,8 +68,22 @@ function holdPackages(state, hold) {
   return waiting.length;
 }
 
+// Package loads in flight, for the live runner's `busy`: a load the core asked for redraws when it lands, so a page is not settled
+// while one is still compiling.
+function watchPackages(packages) {
+  if (!packages || packages.pending !== undefined) return;
+  const load = packages.load;
+  packages.pending = 0;
+  packages.load = (catalog) => {
+    packages.pending++;
+    return load(catalog).finally(() => { packages.pending--; });
+  };
+}
+
 export async function run(state, message) {
   const reply = { type: 'debug', id: message.id };
+  watchPackages(state.packages);
+  if (message.command === 'busy') reply.busy = state.packages?.pending > 0;
   if (message.command === 'clock') setClock(message);
   if (message.command === 'frame') reply.framed = await nextFrame(state);
   if (message.command === 'stats') {

@@ -100,6 +100,7 @@ async function live() {
     },
     inject: (entry) => { replay(jui, entry); return true; },
     digest: async () => (await jui.debug({ command: 'digest' })).digest,
+    busy: async () => (await jui.debug({ command: 'busy' })).busy,
     upload: () => jui.uploadReplay(),
     actions: () => messages.filter((message) => message.type === 'action').map((message) => message.json),
     errors: () => messages.filter((message) => ['error', 'rejected', 'protocol-error'].includes(message.type)),
