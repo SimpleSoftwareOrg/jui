@@ -313,6 +313,8 @@ export function createA11y(canvas, send, textarea, setValue) {
   canvas.after(host);
   const entries = new Map();
   const state = { scale: 1 };
+  const covered = ({ node, element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ node: { flags, rect: [left, top, across, down] }, element: other }) =>
+    !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
   const alignHost = () => {
     const box = canvas.getBoundingClientRect();
     Object.assign(host.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
@@ -358,8 +360,10 @@ export function createA11y(canvas, send, textarea, setValue) {
   };
   canvas.addEventListener('mousedown', ({ offsetX, offsetY }) => {
     const [column, row] = [offsetX * state.scale, offsetY * state.scale];
-    for (const { node: { role, flags, rect: [x, y, width, height] } } of entries.values()) {
-      if (roles[role] === 'textbox' && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y) {
+    for (const entry of entries.values()) {
+      const { role, flags, rect: [x, y, width, height] } = entry.node;
+      if (roles[role] === 'textbox' && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
+        && !covered(entry, [column, row, 1, 1])) {
         textarea.readOnly = false;
         textarea.focus(still);
       }
@@ -375,7 +379,10 @@ export function createA11y(canvas, send, textarea, setValue) {
       touched.forEach(reorder);
       const focused = nodes.find((node) => node.flags & flag.focused);
       if (focused) [textarea, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
-      if (focused) textarea.field = roles[focused.role] === 'textbox' && focused.rect;
+      if (focused) state.focused = focused.id;
+      const field = entries.get(state.focused);
+      textarea.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
+      if (!textarea.field) textarea.style.pointerEvents = 'none';
     },
     destroy: () => host.remove(),
   };
