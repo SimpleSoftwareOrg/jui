@@ -98,4 +98,5 @@ share = sum(1 for value in differences if value > 2) / len(differences)
 print(f"smoke: {first[0].decode()} Vulkan against CPU, largest difference {largest}, {share:.5%} of channels more than 2 apart")
 sys.exit(0 if largest <= 8 and share < 0.001 else 1)
 PY
+"$here/skeleton.sh" "$out"
 [ -z "${JUI_ATSPI_CHECK:-}" ] || atspi_check
