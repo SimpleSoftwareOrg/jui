@@ -385,7 +385,7 @@ function accessible(    ratio, primary, link, onsolid, away, back) {
   if (ported != "") return
   ratio = HIGH ? 7 : 4.5
   link = onpage(T["colorPrimary"], ratio)
-  primary = luminance(solidtext(link)) > 0.5 ? link : whitefill(T["colorPrimary"], ratio); onsolid = solidtext(primary)
+  primary = HIGH || luminance(solidtext(link)) > 0.5 ? link : whitefill(T["colorPrimary"], ratio); onsolid = solidtext(primary)
   away = luminance(onsolid) > 0.5 ? mk(0, 0, 0, 1) : mk(255, 255, 255, 1)
   T["colorPrimary"] = primary; T["colorPrimaryHover"] = mix(primary, away, 15); T["colorPrimaryActive"] = mix(primary, away, 30)
   T["colorLink"] = link; T["colorTextLightSolid"] = onsolid; T["colorFocusRing"] = link
