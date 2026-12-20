@@ -28,9 +28,14 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - name: The scenario runner for the findings bundle (linux_release, #281)
+        run: |
+          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms toolchains//:linux_release \
+            --show-full-output //tools/scenario:runner > "$RUNNER_TEMP/runner.listing"
       - name: Build and lay out the site (site/build.sh)
         run: |
           start=$SECONDS
+          export RUNNER="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
           BUCK2_JOBS="$(nproc)" site/build.sh "$RUNNER_TEMP/site"
           echo "::notice title=metrics::site build=$((SECONDS - start))s files=$(find "$RUNNER_TEMP/site" -type f | wc -l) bytes=$(du -sb "$RUNNER_TEMP/site" | cut -f1)"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

@@ -399,6 +399,32 @@ explorer starts a new runner on the kept lines in one `advance`. Shrinking still
 steps as the batch explorer did, three to six times faster (150 steps on the gallery: 7.6 s down to 1.3 s). `tests/step_test.mjs`
 checks that stepping gives every check and finding of batch mode, one check at a time and all in one advance.
 
+### The findings page
+
+`site/findings.html` lists the findings for review on a phone, with no backend (#281). It reads a bundle written by
+`RUNNER=... node tools/scenario/explore/bundle.mjs OUT [FILES | DIRECTORIES]`. By default the bundle covers `scenarios/found/`. For
+each finding, the bundle replays its scenario and keeps:
+
+- the CPU raster of the frame at the finding;
+- the frame before the last input;
+- the scenario itself;
+- the class (the rule), the explorer's signature, the matrix entry, the charter (seed, generator, start, pointer, viewport) and the
+  issues of its `known` entries;
+- the rule's text from the table above, as the rationale.
+
+A committed finding that no longer fires (its fix landed) is shown as fixed: the frame before its last input and the frame now, its
+issues from the title, and only Play and Scenario.
+
+`findings.json` names the build. The page shows each finding with Play (the scenario in the site's player; `scenarios/found/` is a group
+of the site's scenario list) and its file. Accept, Reject and Duplicate open a prefilled GitHub issue:
+
+- Accept carries `ux-checks` and the lane.
+- Reject asks for the reason for the not-a-bug list.
+
+The page stores nothing. The Pages build bundles `scenarios/found/` (`RUNNER` for `site/build.sh`). The explore workflow writes the
+bundle of its own findings with the page into its artifact as `page/`; serve that folder to review it. `site/test.sh` checks the page
+on a 390 px screen.
+
 ## Scroll physics
 
 `tools/scenario/physics/physics.mjs` (#275) records the scroll curves of `core/engine/src/scroll.c` per platform profile and compares
