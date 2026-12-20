@@ -57,6 +57,13 @@ JuiApplyStatus kit_frame(JuiEngine *engine, uint64_t wall);
 JuiApplyStatus kit_tick(JuiEngine *engine, uint64_t time);
 JuiApplyStatus kit_preferences(JuiEngine *engine, uint32_t motion, uint32_t scroll);
 JuiApplyStatus kit_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, uint64_t hash);
+typedef struct {
+    uint64_t hash;
+    const uint16_t *pairs;
+    uint32_t types;
+} KitHints;
+
+JuiApplyStatus kit_hinted_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, KitHints hints);
 JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type);
 JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length);
 

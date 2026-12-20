@@ -84,6 +84,16 @@ JuiApplyStatus kit_catalog(JuiEngine *engine, uint32_t catalog, const char *iden
     return finish(engine);
 }
 
+JuiApplyStatus kit_hinted_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, KitHints hints) {
+    RecordsCatalog *record = begin(records_kind_catalog);
+    record->catalog = catalog;
+    record->catalog_hash = hints.hash;
+    record->type_count = hints.types;
+    record->catalog_id = tail_text(identifier);
+    record->size_hints = tail(hints.pairs, hints.types * 2 * (uint32_t)sizeof hints.pairs[0]);
+    return finish(engine);
+}
+
 JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type) {
     RecordsComponent *record = begin(records_kind_component);
     record->surface = kit_surface;

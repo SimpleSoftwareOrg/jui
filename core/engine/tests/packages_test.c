@@ -119,6 +119,21 @@ static void unloaded_components_draw_placeholders(ctest_t *test) {
     CHECK(test, engine.frame.draw_count > 0);
 }
 
+static void a_hinted_placeholder_keeps_the_package_box(ctest_t *test) {
+    static const uint16_t pairs[] = {0, chart_height};
+    screen();
+    KitHints hints = {chart_hash, pairs, 1};
+    CHECK_EQ_U64(test, kit_hinted_catalog(&engine, chart_catalog, chart_id, hints), jui_apply_ok);
+    jui_engine_frame(&engine);
+    uint32_t node = kit_node_of(&engine, slot_chart);
+    CHECK_EQ_U64(test, sdk_height(engine.frame.size[node]), chart_height);
+    CHECK_EQ_U64(test, engine.size_hints.count, 1);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &chart), jui_package_ok);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, painted, 1);
+    CHECK_EQ_U64(test, sdk_height(engine.frame.size[kit_node_of(&engine, slot_chart)]), chart_height);
+}
+
 static void wrong_packages_are_refused(ctest_t *test) {
     screen();
     CHECK_EQ_U64(test, jui_engine_register(&engine, 0), jui_package_bounds);
@@ -295,5 +310,6 @@ CTEST_SUITE("packages",
             { "packages_constrain_hide_and_take_events", packages_constrain_hide_and_take_events },
             { "a_named_catalog_is_requested_once", a_named_catalog_is_requested_once },
             { "unloaded_components_draw_placeholders", unloaded_components_draw_placeholders },
+            { "a_hinted_placeholder_keeps_the_package_box", a_hinted_placeholder_keeps_the_package_box },
             { "wrong_packages_are_refused", wrong_packages_are_refused },
             { "a_registered_package_measures_and_paints", a_registered_package_measures_and_paints })
