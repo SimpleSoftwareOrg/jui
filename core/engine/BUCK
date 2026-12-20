@@ -13,6 +13,7 @@ c_library(
         "src/overlay.c",
         "src/packages.c",
         "src/passes.c",
+        "src/press.c",
         "src/property.c",
         "src/route.c",
         "src/scopes.c",
