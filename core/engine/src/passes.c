@@ -48,6 +48,38 @@ static void root_scroll(JuiEngine *engine, uint32_t node) {
     jui_frame_scroll_register(engine, 0, rect, sdk_axis_vertical);
 }
 
+static bool basic_row(const JuiEngine *engine, uint32_t node) {
+    uint32_t row = engine->frame.row[node];
+    bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic;
+    return basic && jui_component_kind(&engine->tables, row) == jui_basic_row;
+}
+
+static uint32_t row_content(const JuiFrame *frame, uint32_t node) {
+    uint32_t start = sdk_left(frame->point[node]);
+    uint32_t end = start;
+    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
+        uint32_t reach = sdk_left(frame->point[child]) + sdk_width(frame->size[child]);
+        bool flowed = !jui_frame_hidden(frame, child) && jui_frame_overlay_of(frame, child) == jui_overlay_cap;
+        end = flowed && reach > end ? reach : end;
+    }
+    return end - start;
+}
+
+static void row_scroll(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    if (!basic_row(engine, node) || jui_frame_scroll_of(frame, node) != 0) {
+        return;
+    }
+    uint32_t content = row_content(frame, node);
+    JuiRect rect = {frame->point[node], frame->size[node]};
+    if (content <= sdk_width(rect.size)) {
+        return;
+    }
+    frame->size[node] = sdk_size(content, sdk_height(rect.size));
+    sdk_clip(node, rect.point, rect.size);
+    jui_frame_scroll_register(engine, node, rect, sdk_axis_horizontal);
+}
+
 static void default_constraints(JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->count[node]; i++) {
         frame->max[frame->first[node] + i] = frame->max[node];
@@ -106,6 +138,7 @@ static void after_paint(JuiEngine *engine, uint32_t node) {
     jui_frame_selection_announce(engine, node);
     list_scroll(engine, node);
     root_scroll(engine, node);
+    row_scroll(engine, node);
     collection_register(engine, node);
     shortcut_register(engine, node);
     jui_frame_accessibility(engine, node);
