@@ -3,7 +3,8 @@
 #include "core/host/host.h"
 #include "render/paint/src/internal.h"
 
-enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, low_byte = 0, pixel_mask = 0xFFFF, channel_full = 255 };
+enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, low_byte = 0 };
+enum { pixel_mask = 0xFFFF, channel_full = 255 };
 
 struct render_colour paint_colour(uint32_t token) {
     if (token >= sdk_token_count) {
