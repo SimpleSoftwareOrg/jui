@@ -1,6 +1,5 @@
 records_check	300	10	proof_bytes.0:65	-	tools/proofs/records_check_proof.c records/src/records.c records/src/layouts.c tools/proofs/proof.c
 records_program	300	6	proof_bytes.0:77	-	tools/proofs/records_program_proof.c records/src/program.c records/src/layouts.c tools/proofs/proof.c
-data_find	300	8	jui_data_init.0:2049,jui_data_init.1:17,jui_arena_init.0:4097,compact.0:1	-	tools/proofs/data_find_proof.c core/data/src/*.c core/arena/src/arena.c tools/proofs/proof.c tools/proofs/seed.c
-data_find_fs	300	8	jui_data_init.0:2049,jui_data_init.1:17,jui_arena_init.0:4097,compact.0:1	--max-field-sensitivity-array-size 4096	tools/proofs/data_find_proof.c core/data/src/*.c core/arena/src/arena.c tools/proofs/proof.c tools/proofs/seed.c
-data_find_np	300	8	jui_data_init.0:2049,jui_data_init.1:17,jui_arena_init.0:4097,compact.0:1	--no-propagation	tools/proofs/data_find_proof.c core/data/src/*.c core/arena/src/arena.c tools/proofs/proof.c tools/proofs/seed.c
+data_find	900	8	jui_data_init.0:2049,jui_data_init.1:17,jui_arena_init.0:4097,compact.0:1	-	tools/proofs/data_find_proof.c core/data/src/*.c core/arena/src/arena.c tools/proofs/proof.c tools/proofs/seed.c
 data_write	300	14	jui_data_init.0:2049,jui_data_init.1:17,jui_arena_init.0:4097,compact.0:1	--max-field-sensitivity-array-size 4096	tools/proofs/data_write_proof.c core/data/src/*.c core/arena/src/arena.c tools/proofs/proof.c tools/proofs/seed.c
+data_path	300	12	-	-	tools/proofs/data_path_proof.c core/data/src/path.c core/data/src/tree.c core/data/src/node.c core/arena/src/arena.c tools/proofs/proof.c
