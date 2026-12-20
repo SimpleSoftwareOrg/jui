@@ -1,5 +1,5 @@
 {
-  "commit": "a3e62090ecf101cb521bfd0225e108ad142551eb",
+  "commit": "38b9d860d1a348876ef5c39e18ebdf41728da183",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -60,11 +60,11 @@
     "catalog_form_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:form",
-      "owned_ram_bytes": 1061,
-      "file_bytes": 2212,
-      "stripped_bytes": 2212,
-      "gz_bytes": 1142,
-      "br_bytes": 961
+      "owned_ram_bytes": 1179,
+      "file_bytes": 2330,
+      "stripped_bytes": 2330,
+      "gz_bytes": 1213,
+      "br_bytes": 1018
     },
     "catalog_nav_wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -113,7 +113,7 @@
       "artefact": "platform/linux/build.sh jui-linux, render side",
       "owned_ram_bytes": 1008200,
       "cpu_fallback_owned_ram_bytes": 2056776,
-      "file_bytes": 897960
+      "file_bytes": 902096
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
@@ -122,8 +122,8 @@
     "native_frame": {
       "frames": 203,
       "dropped": 0,
-      "frame_us_median": 4237,
-      "frame_us_max": 48524,
+      "frame_us_median": 4303,
+      "frame_us_max": 49023,
       "scenario": "rows"
     },
     "package_chart": {
@@ -163,10 +163,10 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/form:wasm",
       "owned_ram_bytes": 354,
-      "file_bytes": 21259,
-      "stripped_bytes": 19060,
-      "gz_bytes": 7969,
-      "br_bytes": 7085,
+      "file_bytes": 21635,
+      "stripped_bytes": 19419,
+      "gz_bytes": 8078,
+      "br_bytes": 7187,
       "window_bytes": 1024,
       "window_used_bytes": 656
     },
@@ -217,41 +217,41 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "owned_ram_bytes": 821963,
-      "file_bytes": 130213,
-      "stripped_bytes": 124921,
-      "gz_bytes": 48828,
-      "br_bytes": 42449,
+      "owned_ram_bytes": 822081,
+      "file_bytes": 130325,
+      "stripped_bytes": 125033,
+      "gz_bytes": 48909,
+      "br_bytes": 42522,
       "linear_memory_bytes": 1048576,
       "js_bytes": 4779,
       "js_gz_bytes": 2207,
-      "total_gz_bytes": 51035
+      "total_gz_bytes": 51116
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 20945,
-      "form_states_material_lavapipe_us": 1351,
+      "form_states_material_cpu_us": 20921,
+      "form_states_material_lavapipe_us": 1248,
       "gallery_batches": 4,
-      "gallery_cpu_us": 30679,
-      "gallery_lavapipe_us": 1778,
+      "gallery_cpu_us": 30668,
+      "gallery_lavapipe_us": 1789,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 15239,
-      "nav_states_lavapipe_us": 890,
+      "nav_states_cpu_us": 15247,
+      "nav_states_lavapipe_us": 887,
       "rows_batches": 2,
-      "rows_cpu_us": 6614,
-      "rows_lavapipe_us": 583,
+      "rows_cpu_us": 6610,
+      "rows_lavapipe_us": 587,
       "states_batches": 1,
-      "states_cpu_us": 11520,
-      "states_lavapipe_us": 769,
+      "states_cpu_us": 11531,
+      "states_lavapipe_us": 877,
       "states_material_batches": 1,
-      "states_material_cpu_us": 12237,
-      "states_material_lavapipe_us": 818,
+      "states_material_cpu_us": 12240,
+      "states_material_lavapipe_us": 803,
       "table_states_batches": 1,
-      "table_states_cpu_us": 8932,
-      "table_states_lavapipe_us": 725,
+      "table_states_cpu_us": 8902,
+      "table_states_lavapipe_us": 582,
       "till_batches": 1,
-      "till_cpu_us": 19828,
-      "till_lavapipe_us": 1288
+      "till_cpu_us": 19827,
+      "till_lavapipe_us": 1282
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -269,8 +269,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 4000,
-      "frame_us_max": 7500
+      "frame_us_median": 3600,
+      "frame_us_max": 6100
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
