@@ -274,6 +274,8 @@ void sdk_ink(SdkNode node, uint32_t style);
 uint32_t sdk_text_length(SdkNode node, uint32_t slot);
 uint32_t sdk_text_offset(SdkNode node, uint32_t slot, uint32_t style, uint32_t index);
 uint32_t sdk_text_index(SdkNode node, uint32_t slot, uint32_t style, uint32_t offset);
+SdkPoint sdk_text_point(SdkNode node, uint32_t slot, uint32_t style, uint32_t index);
+uint32_t sdk_text_hit(SdkNode node, uint32_t slot, uint32_t style, SdkPoint point);
 uint32_t sdk_text_edit(SdkNode node, uint32_t slot, uint32_t edit, uint32_t argument);
 void sdk_rect(SdkPoint point, SdkSize size, uint32_t box);
 void sdk_icon(SdkPoint point, SdkSize size, uint32_t icon, uint32_t style);

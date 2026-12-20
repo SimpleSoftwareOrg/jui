@@ -50,6 +50,8 @@ window_module(
         "sdk_text_length",
         "sdk_text_offset",
         "sdk_text_index",
+        "sdk_text_point",
+        "sdk_text_hit",
         "sdk_text_edit",
         "sdk_rect",
         "sdk_icon",

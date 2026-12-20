@@ -140,6 +140,30 @@ uint32_t sdk_text_index(SdkNode node, uint32_t slot, uint32_t style, uint32_t of
     return context_node(node) ? jui_host_text_index(shown(node, slot, style), plain(style), offset + edit_shift(node, slot, style)) : 0;
 }
 
+static uint32_t wrap_width(SdkNode node) {
+    return sdk_width(context_engine()->frame.size[node]);
+}
+
+SdkPoint sdk_text_point(SdkNode node, uint32_t slot, uint32_t style, uint32_t index) {
+    if (!context_node(node)) {
+        return sdk_point(0, 0);
+    }
+    if ((style & sdk_text_one_line) != 0) {
+        return sdk_point(sdk_text_offset(node, slot, style, index), 0);
+    }
+    return jui_host_text_point(shown(node, slot, style), plain(style), wrap_width(node), index);
+}
+
+uint32_t sdk_text_hit(SdkNode node, uint32_t slot, uint32_t style, SdkPoint point) {
+    if (!context_node(node)) {
+        return 0;
+    }
+    if ((style & sdk_text_one_line) != 0) {
+        return sdk_text_index(node, slot, style, sdk_left(point));
+    }
+    return jui_host_text_hit(shown(node, slot, style), plain(style), wrap_width(node), point);
+}
+
 static uint32_t erased(const Edit *edit, uint32_t kind) {
     JuiBytes text = edit_text(edit);
     if (kind == sdk_edit_erase_back) {

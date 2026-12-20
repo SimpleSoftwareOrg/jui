@@ -252,6 +252,8 @@ fn	void	sdk_ink	SdkNode node, uint32_t style
 fn	uint32_t	sdk_text_length	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_text_offset	SdkNode node, uint32_t slot, uint32_t style, uint32_t index
 fn	uint32_t	sdk_text_index	SdkNode node, uint32_t slot, uint32_t style, uint32_t offset
+fn	SdkPoint	sdk_text_point	SdkNode node, uint32_t slot, uint32_t style, uint32_t index
+fn	uint32_t	sdk_text_hit	SdkNode node, uint32_t slot, uint32_t style, SdkPoint point
 fn	uint32_t	sdk_text_edit	SdkNode node, uint32_t slot, uint32_t edit, uint32_t argument
 fn	void	sdk_rect	SdkPoint point, SdkSize size, uint32_t box
 fn	void	sdk_icon	SdkPoint point, SdkSize size, uint32_t icon, uint32_t style

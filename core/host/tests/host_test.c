@@ -69,6 +69,17 @@ static void theme_switches_to_dark(ctest_t *test) {
     CHECK_EQ_U64(test, jui_host_token(sdk_token_color_container), 0xffffffff);
 }
 
+static void wrapped_carets_follow_the_lines(ctest_t *test) {
+    JuiBytes wrapped = text("Hello world again");
+    CHECK_EQ_U64(test, jui_host_text_point(wrapped, sdk_style_body, 100, 6), sdk_point(48, 0));
+    CHECK_EQ_U64(test, jui_host_text_point(wrapped, sdk_style_body, 100, 12), sdk_point(0, 22));
+    CHECK_EQ_U64(test, jui_host_text_point(wrapped, sdk_style_body, 100, 17), sdk_point(40, 22));
+    CHECK_EQ_U64(test, jui_host_text_hit(wrapped, sdk_style_body, 100, sdk_point(2, 30)), 12);
+    CHECK_EQ_U64(test, jui_host_text_hit(wrapped, sdk_style_body, 100, sdk_point(999, 30)), 17);
+    CHECK_EQ_U64(test, jui_host_text_hit(wrapped, sdk_style_body, 100, sdk_point(999, 0)), 11);
+    CHECK_EQ_U64(test, jui_host_text_hit(wrapped, sdk_style_body, 100, sdk_point(50, 0)), 6);
+}
+
 CTEST_SUITE("host_stub",
             { "one_line_without_limit", one_line_without_limit },
             { "a_phone_floors_the_control_height_at_44", a_phone_floors_the_control_height_at_44 },
@@ -77,4 +88,5 @@ CTEST_SUITE("host_stub",
             { "index_rounds_to_nearest", index_rounds_to_nearest },
             { "tokens_are_ant_light", tokens_are_ant_light },
             { "theme_switches_to_dark", theme_switches_to_dark },
-            { "preferences_pick_the_mode", preferences_pick_the_mode })
+            { "preferences_pick_the_mode", preferences_pick_the_mode },
+            { "wrapped_carets_follow_the_lines", wrapped_carets_follow_the_lines })
