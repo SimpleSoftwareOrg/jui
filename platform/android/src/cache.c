@@ -18,6 +18,7 @@ struct cache_state {
     char path[android_path_bytes];
     char temporary[android_path_bytes];
     char remote[android_path_bytes];
+    char saves[android_path_bytes];
 };
 
 static struct cache_state cache;
@@ -46,6 +47,17 @@ static bool join(char *target, const char *first, const char *second) {
     return written > 0 && written < android_path_bytes;
 }
 
+static void make_saves(const char *base) {
+    if (!join(cache.saves, base, "saves") || (mkdir(cache.saves, cache_directory_mode) != 0 && errno != EEXIST)) {
+        android_note("save cache directory not made", errno, 0);
+        cache.saves[0] = 0;
+    }
+}
+
+const char *android_cache_saves(void) {
+    return cache.saves;
+}
+
 bool android_cache_start(ANativeActivity *activity) {
     JNIEnv *env = activity->env;
     jstring path = cache_path_of(env, activity->clazz);
@@ -55,6 +67,7 @@ bool android_cache_start(ANativeActivity *activity) {
         return false;
     }
     bool joined = join(cache.directory, chars, "fonts");
+    make_saves(chars);
     (*env)->ReleaseStringUTFChars(env, path, chars);
     if (!joined || (mkdir(cache.directory, cache_directory_mode) != 0 && errno != EEXIST)) {
         android_note("font cache directory not made", errno, 0);

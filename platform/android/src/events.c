@@ -40,6 +40,21 @@ static bool motion(struct input_inbox *inbox, const AInputEvent *event) {
     return written;
 }
 
+static bool routed_back;
+
+static bool went_back(struct input_inbox *inbox, const struct input_key *pressed) {
+    if (pressed->keycode != AKEYCODE_BACK) {
+        return false;
+    }
+    if (!pressed->pressed || pressed->repeat > 0) {
+        bool swallowed = routed_back;
+        routed_back = routed_back && pressed->pressed;
+        return swallowed;
+    }
+    routed_back = android_route_back(inbox, pressed->time);
+    return routed_back;
+}
+
 static bool key(struct input_inbox *inbox, const AInputEvent *event) {
     int32_t action = AKeyEvent_getAction(event);
     if (action != AKEY_EVENT_ACTION_DOWN && action != AKEY_EVENT_ACTION_UP) {
@@ -52,7 +67,7 @@ static bool key(struct input_inbox *inbox, const AInputEvent *event) {
         .meta = (uint32_t)AKeyEvent_getMetaState(event),
         .repeat = (uint32_t)AKeyEvent_getRepeatCount(event),
     };
-    return input_write_press(inbox, &pressed);
+    return went_back(inbox, &pressed) || input_write_press(inbox, &pressed);
 }
 
 static bool translate(const AInputEvent *event) {

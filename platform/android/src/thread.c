@@ -11,6 +11,7 @@ struct shared_state {
     pthread_cond_t handled_signal;
     struct lifecycle_mailbox mailbox;
     struct input_inbox inbox;
+    struct input_routes routes;
     ANativeWindow *incoming;
     pthread_t thread;
     uint32_t posted;
@@ -116,6 +117,16 @@ void android_inbox_close(bool wrote) {
         post_locked(&event);
     }
     unlock();
+}
+
+void android_route_changed(uint32_t how, const uint8_t *text, uint32_t length) {
+    lock();
+    input_route_changed(&shared.routes, how, text, length);
+    unlock();
+}
+
+bool android_route_back(struct input_inbox *inbox, uint64_t time) {
+    return input_route_back(&shared.routes, inbox, time);
 }
 
 void android_inbox_close_edit(bool wrote) {

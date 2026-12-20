@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "core/frame/calls.h"
 #include "platform/android/input/input.h"
 #include "platform/android/lifecycle/lifecycle.h"
 #include "render/render.h"
@@ -74,6 +75,7 @@ void android_ime_request(bool shown);
 void android_ime_edit(const uint8_t *bytes, uint32_t length);
 void android_ime_copy(const uint8_t *bytes, uint32_t length);
 void android_ime_paste(void);
+void android_ime_save(const char *path, uint32_t mime);
 void android_ime_stop(void);
 
 bool android_access_start(JNIEnv *env, jclass view_class, jobject view);
@@ -108,6 +110,10 @@ void android_vulkan_stop(void);
 extern const struct android_chunk android_chunks[android_chunk_count];
 extern const struct android_chunk android_icons;
 bool android_cache_start(ANativeActivity *activity);
+const char *android_cache_saves(void);
+void android_save_chunk(const JuiSaveChunk *chunk);
+void android_route_changed(uint32_t how, const uint8_t *text, uint32_t length);
+bool android_route_back(struct input_inbox *inbox, uint64_t time);
 bool android_chunk_load(const struct android_chunk *chunk, struct android_mapped *mapped);
 bool android_map_file(const char *path, struct android_mapped *mapped);
 void android_unmap(struct android_mapped *mapped);

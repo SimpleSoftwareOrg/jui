@@ -146,7 +146,7 @@ static void follow_edit(void) {
     }
 }
 
-static void follow_clipboard(void) {
+static void follow_requests(void) {
     uint32_t requests = driver_requests();
     JuiBytes clip = driver_clip();
     if ((requests & jui_request_copy) != 0 && clip.length > 0) {
@@ -154,6 +154,14 @@ static void follow_clipboard(void) {
     }
     if ((requests & jui_request_paste) != 0) {
         android_ime_paste();
+    }
+    if ((requests & jui_request_route) != 0) {
+        JuiRouteChange change = driver_route_take();
+        android_route_changed(change.how, change.text.bytes, change.text.length);
+    }
+    if ((requests & jui_request_save) != 0) {
+        JuiSaveChunk chunk = driver_save_take();
+        android_save_chunk(&chunk);
     }
 }
 
@@ -197,7 +205,7 @@ const struct render_list *frame_build(bool *again) {
     tell_access();
     follow_edit();
     follow_keyboard();
-    follow_clipboard();
+    follow_requests();
     tell_report(list);
     *again = streaming || refreshed || driver_access_pending();
     return list;

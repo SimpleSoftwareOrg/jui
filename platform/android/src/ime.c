@@ -13,22 +13,25 @@
 
 enum ime_constants { ime_numbers = 3, ime_ends = 2, ime_burst = 16, ime_clip_bytes = jui_edit_bytes };
 
-enum ime_signal { ime_hidden, ime_shown, ime_edit, ime_copy, ime_paste, ime_signal_count };
+enum ime_signal { ime_hidden, ime_shown, ime_edit, ime_copy, ime_paste, ime_save, ime_signal_count };
 
 struct ime_methods {
     jmethodID show;
     jmethodID edit;
     jmethodID copy;
     jmethodID paste;
+    jmethodID save;
 };
 
 struct ime_outbox {
     pthread_mutex_t lock;
     uint32_t edit_length;
     uint32_t copy_length;
+    uint32_t save_length;
     bool edit_waiting;
     uint8_t edit[input_edit_header_bytes + jui_edit_bytes];
     uint8_t copy[ime_clip_bytes];
+    uint8_t save[android_path_bytes + 1];
 };
 
 struct ime_state {
@@ -42,6 +45,8 @@ struct ime_state {
 
 static struct ime_state ime = {.ends = {-1, -1}};
 static struct ime_outbox outbox = {.lock = PTHREAD_MUTEX_INITIALIZER};
+
+_Static_assert(sizeof ime.taken >= sizeof outbox.save, "a save path fits the taken buffer");
 
 static bool cleared(JNIEnv *env, const char *what) {
     if (!(*env)->ExceptionCheck(env)) {
@@ -120,7 +125,9 @@ static bool bind(JNIEnv *env, jclass view_class, jobject activity) {
     found->edit = (*env)->GetMethodID(env, view_class, "edit", "([B)V");
     found->copy = (*env)->GetMethodID(env, view_class, "copy", "([B)V");
     found->paste = (*env)->GetMethodID(env, view_class, "paste", "()V");
-    bool complete = attach != NULL && found->show != NULL && found->edit != NULL && found->copy != NULL && found->paste != NULL;
+    found->save = (*env)->GetMethodID(env, view_class, "save", "([B)V");
+    bool looked_up = found->show != NULL && found->edit != NULL && found->copy != NULL && found->paste != NULL && found->save != NULL;
+    bool complete = attach != NULL && looked_up;
     jobject view = complete ? (*env)->CallStaticObjectMethod(env, view_class, attach, activity) : NULL;
     ime.view = view == NULL ? NULL : (*env)->NewGlobalRef(env, view);
     return !cleared(env, "ime view not attached") && ime.view != NULL;
@@ -157,6 +164,14 @@ static void hand_copy(void) {
     call_with_bytes(ime.methods.copy, ime.taken, length);
 }
 
+static void hand_save(void) {
+    lock();
+    uint32_t length = outbox.save_length;
+    memcpy(ime.taken, outbox.save, length);
+    unlock();
+    call_with_bytes(ime.methods.save, ime.taken, length);
+}
+
 static void hand_on(const bool *seen, uint32_t shown) {
     JNIEnv *env = ime.env;
     if (seen[ime_edit]) {
@@ -172,6 +187,9 @@ static void hand_on(const bool *seen, uint32_t shown) {
     if (seen[ime_paste]) {
         (*env)->CallVoidMethod(env, ime.view, ime.methods.paste);
         (void)cleared(env, "ime paste failed");
+    }
+    if (seen[ime_save]) {
+        hand_save();
     }
 }
 
@@ -245,6 +263,16 @@ void android_ime_copy(const uint8_t *bytes, uint32_t length) {
 
 void android_ime_paste(void) {
     post_signal(ime_paste);
+}
+
+void android_ime_save(const char *path, uint32_t mime) {
+    uint32_t length = (uint32_t)strnlen(path, android_path_bytes);
+    lock();
+    outbox.save[0] = (uint8_t)mime;
+    memcpy(outbox.save + 1, path, length);
+    outbox.save_length = length + 1u;
+    unlock();
+    post_signal(ime_save);
 }
 
 void android_ime_stop(void) {
