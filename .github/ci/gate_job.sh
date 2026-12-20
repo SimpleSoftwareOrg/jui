@@ -35,6 +35,7 @@ check "Budget numbers of the WebGL2 backend" 'platform/web/gl/budget.sh "$RUNNER
 check "The generated record header is current (tools/records/tests)" 'tools/records/tests/gen_test.sh'
 check "The package catalogs' protocol tables are current" 'tools/catalog/tests/gen_test.sh'
 check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/tests/windows_test.sh'
+check "Triage and ledger of the nightly fuzz campaign (tools/fuzz/tests)" 'tools/fuzz/tests/triage_test.sh > /dev/null'
 check "The gate's structure check, no baseline (.github/ci/gate.sh)" '.github/ci/gate.sh'
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   { echo "### Gate job"; echo; echo "| Check | Result | Time |"; echo "|---|---|---|"; printf '%s\n' "${rows[@]}"; } >> "$GITHUB_STEP_SUMMARY"

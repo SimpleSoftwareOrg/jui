@@ -5,6 +5,8 @@
 # `ci green`: a broken relation is a finding to ticket (an issue plus an opt-out), not a broken build. Runs every night and by hand.
 # The webkit job plays the live scenarios by touch in Playwright's WebKit in its official Docker image (platform/web/tests/webkit.sh, #282).
 # The android job boots an x86_64 emulator (software GPU) and checks the native host's software keyboard by adb taps (platform/android/tests/keyboard.sh, #283).
+# The fuzz jobs (#77) give each c_fuzz target 14 minutes of fork-mode libFuzzer under ASan + UBSan (tools/fuzz/campaign.sh); the grown
+# corpus and the ledger of nights live in the Actions cache, and a finding on main is filed as an issue with its reproducer.
 name: nightly
 on:
   schedule:
@@ -156,4 +158,66 @@ jobs:
             ${{ runner.temp }}/keyboard.txt
             ${{ runner.temp }}/android/emulator.log
           retention-days: 14
+          if-no-files-found: ignore
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: //conformance:fold_fuzz
+            name: fold_fuzz
+          - target: //protocol:protocol_fuzz
+            name: protocol_fuzz
+          - target: //records:records_fuzz
+            name: records_fuzz
+    name: fuzz ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: The corpus and ledger of the nights before
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/fuzz-state
+          key: fuzz-${{ matrix.name }}-${{ github.run_id }}
+          restore-keys: fuzz-${{ matrix.name }}-
+      - name: 14 minutes of fork-mode libFuzzer under ASan + UBSan, findings triaged and filed (tools/fuzz/campaign.sh, #77)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FILE_ISSUES: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          start=$SECONDS
+          code=0
+          tools/fuzz/campaign.sh "$TARGET" 840 "$RUNNER_TEMP/fuzz-state" "$RUNNER_TEMP/fuzz-out" > "$RUNNER_TEMP/fuzz.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/fuzz.txt"
+          { echo "### Fuzz campaign: $TARGET (tools/fuzz/campaign.sh)"; echo; grep -E '^(fuzz |ledger: |triage: )' "$RUNNER_TEMP/fuzz.txt" | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=nightly fuzz ${TARGET##*:}::$((SECONDS - start))s exit=$code"
+          exit "$code"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        with:
+          path: ${{ runner.temp }}/fuzz-state
+          key: fuzz-${{ matrix.name }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-findings-${{ matrix.name }}
+          path: |
+            ${{ runner.temp }}/fuzz-out/findings
+            ${{ runner.temp }}/fuzz-out/triage
+            ${{ runner.temp }}/fuzz-out/fuzz.log
+          retention-days: 30
           if-no-files-found: ignore
