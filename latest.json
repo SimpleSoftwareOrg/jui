@@ -1,5 +1,5 @@
 {
-  "commit": "ad9e0e931e04eb1d653ed1f5165cba13f616e669",
+  "commit": "a3e62090ecf101cb521bfd0225e108ad142551eb",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -120,10 +120,10 @@
       "owned_ram_bytes": 806424
     },
     "native_frame": {
-      "frames": 202,
+      "frames": 203,
       "dropped": 0,
-      "frame_us_median": 4338,
-      "frame_us_max": 53311,
+      "frame_us_median": 4237,
+      "frame_us_max": 48524,
       "scenario": "rows"
     },
     "package_chart": {
@@ -229,29 +229,29 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 21131,
-      "form_states_material_lavapipe_us": 1387,
+      "form_states_material_cpu_us": 20945,
+      "form_states_material_lavapipe_us": 1351,
       "gallery_batches": 4,
-      "gallery_cpu_us": 31516,
-      "gallery_lavapipe_us": 1909,
+      "gallery_cpu_us": 30679,
+      "gallery_lavapipe_us": 1778,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 15389,
-      "nav_states_lavapipe_us": 956,
+      "nav_states_cpu_us": 15239,
+      "nav_states_lavapipe_us": 890,
       "rows_batches": 2,
-      "rows_cpu_us": 7097,
-      "rows_lavapipe_us": 631,
+      "rows_cpu_us": 6614,
+      "rows_lavapipe_us": 583,
       "states_batches": 1,
-      "states_cpu_us": 12264,
-      "states_lavapipe_us": 815,
+      "states_cpu_us": 11520,
+      "states_lavapipe_us": 769,
       "states_material_batches": 1,
-      "states_material_cpu_us": 12789,
-      "states_material_lavapipe_us": 851,
+      "states_material_cpu_us": 12237,
+      "states_material_lavapipe_us": 818,
       "table_states_batches": 1,
-      "table_states_cpu_us": 9438,
-      "table_states_lavapipe_us": 643,
+      "table_states_cpu_us": 8932,
+      "table_states_lavapipe_us": 725,
       "till_batches": 1,
-      "till_cpu_us": 21325,
-      "till_lavapipe_us": 1366
+      "till_cpu_us": 19828,
+      "till_lavapipe_us": 1288
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -269,8 +269,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 3100,
-      "frame_us_max": 8700
+      "frame_us_median": 4000,
+      "frame_us_max": 7500
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
