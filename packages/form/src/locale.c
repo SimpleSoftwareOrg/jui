@@ -23,11 +23,11 @@ static const MoneySymbol money_symbols[] = {
     {{'J', 'P', 'Y'}, 2, {0xC2, 0xA5, 0}},
 };
 
-static uint8_t lower(uint8_t byte) {
-    return byte >= 'A' && byte <= 'Z' ? (uint8_t)(byte + upper_to_lower) : byte;
+static uint32_t lower(uint8_t byte) {
+    return byte >= 'A' && byte <= 'Z' ? (uint32_t)byte + upper_to_lower : byte;
 }
 
-static bool among(const uint8_t *languages, uint32_t bytes, const uint8_t *language) {
+static bool among(const uint8_t *languages, uint32_t bytes, const uint32_t *language) {
     bool found = false;
     for (uint32_t i = 0; i + language_bytes <= bytes; i += language_bytes) {
         found = found || (languages[i] == language[0] && languages[i + 1] == language[1]);
@@ -40,11 +40,11 @@ static bool brazil(const uint8_t *tag, uint32_t length) {
 }
 
 FormMoneyStyle form_money_locale(const uint8_t *tag, uint32_t length) {
-    FormMoneyStyle style = {',', ' ', 0, false};
+    FormMoneyStyle style = {',', ' ', 0, false, {'E', 'U', 'R'}};
     if (length < language_bytes || (length > language_bytes && tag[language_bytes] != '-')) {
         return style;
     }
-    uint8_t language[language_bytes] = {lower(tag[0]), lower(tag[1])};
+    uint32_t language[language_bytes] = {lower(tag[0]), lower(tag[1])};
     bool point_group = among(point_group_languages, sizeof point_group_languages - 1, language);
     bool space_group = among(space_group_languages, sizeof space_group_languages - 1, language);
     style.decimal = point_group || space_group ? ',' : '.';
@@ -70,24 +70,36 @@ static uint32_t put_symbol(uint8_t *out, uint32_t used, MoneySymbol symbol) {
     return used + symbol.length;
 }
 
-uint32_t form_money_text(int64_t minor, FormMoneyStyle style, const uint8_t *code, uint8_t *out, uint32_t capacity) {
-    MoneySymbol symbol = symbol_of(code);
-    uint32_t negative = minor < 0 ? 1 : 0;
-    uint32_t spaced = symbol.length == code_bytes ? 1 : 0;
-    uint32_t head = negative + (style.before ? symbol.length + spaced : 0);
-    uint32_t tail = style.before ? 0 : symbol.length + 1;
-    uint32_t count = 0;
-    if (head + tail < capacity && minor != INT64_MIN) {
-        count = form_money_format(negative != 0 ? -minor : minor, style, out + head, capacity - head - tail);
+typedef struct {
+    uint32_t negative;
+    uint32_t spaced;
+    uint32_t head;
+    uint32_t tail;
+    bool before;
+} MoneyPlace;
+
+static MoneyPlace place_of(int64_t minor, FormMoneyStyle style, MoneySymbol symbol) {
+    MoneyPlace place = {minor < 0 ? 1 : 0, symbol.length == code_bytes ? 1 : 0, 0, 0, style.before};
+    place.head = place.negative + (style.before ? symbol.length + place.spaced : 0);
+    place.tail = style.before ? 0 : symbol.length + 1;
+    return place;
+}
+
+static uint32_t placed(uint8_t *out, MoneyPlace place, MoneySymbol symbol, uint32_t count) {
+    out[0] = place.negative != 0 ? '-' : out[0];
+    if (place.before) {
+        out[put_symbol(out, place.negative, symbol)] = place.spaced != 0 ? ' ' : out[place.head];
+        return place.head + count;
     }
-    if (count == 0) {
-        return 0;
-    }
-    out[0] = negative != 0 ? '-' : out[0];
-    if (style.before) {
-        out[put_symbol(out, negative, symbol)] = spaced != 0 ? ' ' : out[head];
-        return head + count;
-    }
-    out[head + count] = ' ';
-    return put_symbol(out, head + count + 1, symbol);
+    out[place.head + count] = ' ';
+    return put_symbol(out, place.head + count + 1, symbol);
+}
+
+uint32_t form_money_text(int64_t minor, FormMoneyStyle style, uint8_t *out, uint32_t capacity) {
+    MoneySymbol symbol = symbol_of(style.code);
+    MoneyPlace place = place_of(minor, style, symbol);
+    bool room = place.head + place.tail < capacity && minor != INT64_MIN;
+    int64_t magnitude = place.negative != 0 && room ? -minor : minor;
+    uint32_t count = room ? form_money_format(magnitude, style, out + place.head, capacity - place.head - place.tail) : 0;
+    return count == 0 ? 0 : placed(out, place, symbol, count);
 }

@@ -59,10 +59,12 @@ SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max) {
 }
 
 SdkPoint form_field_draw(SdkNode node, uint32_t label, SdkPoint point, SdkSize size) {
-    return form_field_marked(node, label, point, size, 0);
+    return form_field_marked(node, label, (FormBox){point, size}, 0);
 }
 
-SdkPoint form_field_marked(SdkNode node, uint32_t label, SdkPoint point, SdkSize size, uint32_t extra) {
+SdkPoint form_field_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra) {
+    SdkPoint point = box.point;
+    SdkSize size = box.size;
     uint32_t top = sdk_top(point) + form_field_line(node, label);
     uint32_t state = (sdk_hovered(node) != 0 ? sdk_variant_hover : 0) | (sdk_focused(node) != 0 ? sdk_variant_focused : 0) | extra;
     sdk_text_draw(node, label, point, sdk_style_caption);
@@ -72,13 +74,14 @@ SdkPoint form_field_marked(SdkNode node, uint32_t label, SdkPoint point, SdkSize
 }
 
 SdkPoint form_field_box(SdkNode node, uint32_t label, SdkPoint point, SdkSize size) {
-    return form_field_box_marked(node, label, point, size, 0);
+    return form_field_box_marked(node, label, (FormBox){point, size}, 0);
 }
 
-SdkPoint form_field_box_marked(SdkNode node, uint32_t label, SdkPoint point, SdkSize size, uint32_t extra) {
+SdkPoint form_field_box_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra) {
+    SdkPoint point = box.point;
     uint32_t top = sdk_top(point) + form_field_line(node, label);
-    sdk_focus(node, sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)));
-    return form_field_marked(node, label, point, size, extra);
+    sdk_focus(node, sdk_point(sdk_left(point), top), sdk_size(sdk_width(box.size), sdk_token(sdk_token_control_height)));
+    return form_field_marked(node, label, box, extra);
 }
 
 uint32_t form_states(SdkNode node) {

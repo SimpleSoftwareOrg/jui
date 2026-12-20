@@ -9,12 +9,12 @@ enum {
     negative_pending = 1
 };
 
-static FormMoneyStyle money_style(SdkNode node, uint8_t *code) {
+static FormMoneyStyle money_style(SdkNode node) {
     uint8_t tag[locale_bytes];
     uint32_t length = form_read_text(node, form_money_input_locale, tag, locale_bytes);
     FormMoneyStyle style = form_money_locale(tag, length);
-    (void)form_read_text(node, form_money_input_currency, code, code_bytes);
-    style.digits = form_currency_digits(code);
+    (void)form_read_text(node, form_money_input_currency, style.code, code_bytes);
+    style.digits = form_currency_digits(style.code);
     return style;
 }
 
@@ -33,18 +33,17 @@ SdkSize form_money_measure(SdkNode node, SdkSize max) {
 }
 
 static uint32_t shown(SdkNode node, int32_t value, uint8_t *text) {
-    uint8_t code[code_bytes] = {'E', 'U', 'R'};
-    FormMoneyStyle style = money_style(node, code);
+    FormMoneyStyle style = money_style(node);
     uint32_t sign = pending(node) && value == 0 ? 1 : 0;
     text[0] = '-';
-    return form_money_text(value, style, code, text + sign, shown_bytes - sign) + sign;
+    return form_money_text(value, style, text + sign, shown_bytes - sign) + sign;
 }
 
 void form_money_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint8_t text[shown_bytes];
     int32_t value = sdk_number(node, form_money_input_value);
     uint32_t invalid = outside(node, value) ? sdk_variant_error : 0;
-    SdkPoint inside = form_field_box_marked(node, form_money_input_label, point, size, invalid);
+    SdkPoint inside = form_field_box_marked(node, form_money_input_label, (FormBox){point, size}, invalid);
     uint32_t length = shown(node, value, text);
     if (value == 0 && sdk_focused(node) == 0 && sdk_text_length(node, form_money_input_placeholder) > 0) {
         sdk_text_draw(node, form_money_input_placeholder, inside, sdk_style_placeholder);
@@ -96,9 +95,8 @@ static bool typed(SdkNode node, uint32_t code_point) {
 }
 
 static int32_t major_unit(SdkNode node) {
-    uint8_t code[code_bytes] = {'E', 'U', 'R'};
     int32_t unit = 1;
-    for (uint32_t i = money_style(node, code).digits; i > 0; i--) {
+    for (uint32_t i = money_style(node).digits; i > 0; i--) {
         unit *= decimal_base;
     }
     return unit;
