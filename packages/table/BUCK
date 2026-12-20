@@ -14,6 +14,7 @@ c_library(
         "src/order.c",
         "src/package.c",
         "src/pager.c",
+        "src/resize.c",
         "src/rows.c",
         "src/select.c",
         "src/values.c",
