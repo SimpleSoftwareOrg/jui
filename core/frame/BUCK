@@ -32,7 +32,7 @@ c_library(
         "src/accessibility.c",
         "src/write.c",
     ],
-    headers = ["calls.h", "frame.h", "hints.h", "input.h", "marks.h", "reads.h", "rows.h", "scroll.h", "states.h"],
+    headers = ["calls.h", "drags.h", "frame.h", "hints.h", "input.h", "marks.h", "reads.h", "rows.h", "scroll.h", "states.h"],
     deps = ["//core/host:host"],
     exported_deps = [
         "//core/data:data",

@@ -8,8 +8,7 @@ bool parts_inside(JuiRect rect, SdkPoint point) {
 }
 
 enum {
-    right_button = 2,
-    halves = 2
+    right_button = 2
 };
 
 static bool reaches(const JuiFrame *frame, uint32_t node, JuiRect rect, SdkPoint point) {
@@ -200,6 +199,7 @@ static void leave(JuiEngine *engine) {
     engine->focus.hover_row = jui_row_none;
     engine->focus.hover_item = jui_row_none;
     bar_leave(engine);
+    capture_release(engine);
     bool dragged = scroll_release(engine, engine->clock);
     (void)dragged;
     parts_cancel_press(engine);
@@ -237,7 +237,9 @@ void input_tick(JuiEngine *engine) {
 }
 
 static void move(JuiEngine *engine, const PointerInput *pointer) {
-    if (bar_move(engine, pointer)) {
+    if (capture_move(engine, pointer->point)) {
+        engine->long_press.armed = false;
+    } else if (bar_move(engine, pointer)) {
         engine->long_press.armed = false;
     } else if (select_drag(engine, pointer->point)) {
         engine->long_press.armed = false;
@@ -258,9 +260,13 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     }
     scroll_press(engine, pointer->point, pointer->time);
     press(engine, pointer);
+    if (capture_press(engine, pointer->point)) {
+        engine->drag.pressed = false;
+    }
 }
 
 static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
+    capture_release(engine);
     if (bar_release(engine)) {
         engine->drag.bar_row = jui_row_none;
         if (engine->preferences_record.scroll == records_scroll_desktop) {
@@ -457,27 +463,6 @@ void input_key(JuiEngine *engine, uint32_t key) {
 
 uint32_t parts_focused_target(const JuiEngine *engine) {
     return target_of(&engine->frame, engine->focus.row, engine->focus.item);
-}
-
-void input_text(JuiEngine *engine, uint32_t code_point) {
-    jui_frame_enter(engine);
-    uint32_t index = target_of(&engine->frame, engine->focus.row, engine->focus.item);
-    if (index != jui_row_none) {
-        uint32_t handled = parts_event(engine, engine->frame.targets[index].node, sdk_event_text, code_point);
-        (void)handled;
-    }
-}
-
-void input_context(JuiEngine *engine) {
-    jui_frame_enter(engine);
-    engine->focus.keyboard = true;
-    uint32_t index = target_of(&engine->frame, engine->focus.row, engine->focus.item);
-    if (index != jui_row_none) {
-        const JuiTarget *target = &engine->frame.targets[index];
-        SdkPoint middle = sdk_point(sdk_width(target->rect.size) / halves, sdk_height(target->rect.size) / halves);
-        uint32_t used = parts_bubble(engine, target->node, sdk_event_context, middle);
-        (void)used;
-    }
 }
 
 uint32_t input_first_within(const JuiEngine *engine, uint32_t node) {

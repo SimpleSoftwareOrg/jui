@@ -94,6 +94,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_layer(node)` | the rest of the node's paint and all of its subtree go on the overlay layer: drawn after every other draw of the frame and unclipped. No package uses it today: Tooltip and Popover are `sdk_overlay` layers, and the chart tooltip draws with its chart so a modal's scrim covers it |
 | theme | `sdk_token(token)` | a theme token (`sdk_token_*`): sizes in pixels, colours as 0xRRGGBBAA |
 | focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
+| | `sdk_drag_area(node, point, size)` | a press on the node's target inside this rectangle captures the pointer: until release every move sends `sdk_event_drag` to the node, with the pointer from the node's origin (clamped at 0), and no scroll container takes the drag (a Slider's track, a column's resize edge); 32 areas a frame, past that refused |
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
 | | `sdk_composing(node)` | 1 while `node` is the focused editor and an IME composition is open: a change notice in between (`""`, `"I"`) is a composing one; the committed text comes after the composition ends |
 | | `sdk_focus_visible(node)` | 1 when the node has the focus and the last input was a key (draw the focus ring only then) |

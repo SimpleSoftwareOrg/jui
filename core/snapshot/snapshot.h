@@ -38,6 +38,7 @@ typedef struct {
     uint32_t packages;
     uint32_t reserved;
     JuiPressShown press;
+    JuiCapture capture;
 } JuiSnapshotState;
 
 typedef struct {

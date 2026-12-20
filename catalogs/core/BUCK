@@ -52,6 +52,7 @@ window_module(
         "sdk_text_index",
         "sdk_text_point",
         "sdk_text_hit",
+        "sdk_drag_area",
         "sdk_text_edit",
         "sdk_rect",
         "sdk_icon",

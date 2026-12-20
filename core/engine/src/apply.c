@@ -268,6 +268,12 @@ static void host_records_reset(JuiEngine *engine) {
     jui_host_phone(false);
 }
 
+static void clear_pointer(JuiEngine *engine) {
+    memset(&engine->item_states, 0, sizeof engine->item_states);
+    memset(&engine->press_shown, 0, sizeof engine->press_shown);
+    memset(&engine->capture, 0, sizeof engine->capture);
+}
+
 void jui_engine_init(JuiEngine *engine) {
     jui_tables_init(&engine->tables);
     jui_data_init(&engine->data);
@@ -278,8 +284,7 @@ void jui_engine_init(JuiEngine *engine) {
     engine->surface = jui_row_none;
     engine->viewport = 0;
     engine->primary_modifier = records_modifier_control;
-    memset(&engine->item_states, 0, sizeof engine->item_states);
-    memset(&engine->press_shown, 0, sizeof engine->press_shown);
+    clear_pointer(engine);
     engine->scale = jui_scale_unit;
     engine->wall = 0;
     overlays_reset(engine);
