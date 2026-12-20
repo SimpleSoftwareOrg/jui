@@ -236,6 +236,20 @@ static void shoot(uint32_t node, const NodeShot *last, NodeShot *shot) {
     shot->created = true;
 }
 
+bool nodes_a11y(uint32_t node, uint32_t *role, uint32_t *flags, VText *label) {
+    const JuiFrame *frame = &engine.frame;
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        const JuiA11y *entry = &frame->a11y[i];
+        if (entry->node == node) {
+            *role = entry->role;
+            *flags = entry->flags;
+            *label = (VText){frame->text + entry->text_offset, entry->text_length};
+            return true;
+        }
+    }
+    return false;
+}
+
 void nodes_settle(void) {
     jui_engine_frame(&engine);
     next.count = jui_walk_count(&engine);

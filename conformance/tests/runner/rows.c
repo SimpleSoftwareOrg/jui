@@ -2,7 +2,12 @@
 
 #include "conformance/tests/runner/nodes.h"
 
-enum { decimal_base = 10, row_digits_cap = 6 };
+enum { decimal_base = 10, row_digits_cap = 6, role_count = 26, checked_flag = 2 };
+
+static const char *const role_names[role_count] = {"none", "text", "button", "group", "img", "checkbox", "textbox", "list", "listitem",
+                                                    "separator", "status", "alert", "dialog", "tablist", "tab", "tabpanel", "menu",
+                                                    "menuitem", "navigation", "heading", "link", "radio", "switch", "slider",
+                                                    "progressbar", "tooltip"};
 
 static bool rows_on;
 
@@ -76,4 +81,47 @@ uint32_t runner_match_row(const ConformanceComponent *expected) {
     }
     vtree_release(tree_of(), wanted);
     return outcome;
+}
+
+static uint32_t plain_node(VText ident) {
+    const NodeFrame *frame = nodes_frame();
+    for (uint32_t node = 0; rows_on && node < frame->count; node++) {
+        uint32_t named = vtree_member(tree_of(), nodes_model(node), vtree_cstring("id"));
+        if (named != 0 && vtree_same_text(vtree_text(tree_of(), named), ident)) {
+            return node + 1;
+        }
+    }
+    return 0;
+}
+
+static bool core_holds(uint32_t role, uint32_t flags, VText label, uint32_t member) {
+    VTree *tree = tree_of();
+    VText key = vtree_key(tree, member);
+    if (vtree_same_text(key, vtree_cstring("label"))) {
+        return vtree_same_text(label, vtree_text(tree, member));
+    }
+    if (vtree_same_text(key, vtree_cstring("role"))) {
+        return role < role_count && vtree_same_text(vtree_cstring(role_names[role]), vtree_text(tree, member));
+    }
+    bool checked = (flags & checked_flag) != 0;
+    return vtree_same_text(key, vtree_cstring("checked")) && (tree->kind[member] == vtree_true) == checked;
+}
+
+uint32_t runner_match_core(const char *ident, uint32_t wanted) {
+    uint32_t found = plain_node(vtree_cstring(ident));
+    uint32_t role = 0;
+    uint32_t flags = 0;
+    VText label = {NULL, 0};
+    if (found == 0 || !nodes_a11y(found - 1, &role, &flags, &label)) {
+        return runner_fail("no accessibility entry for component ", ident);
+    }
+    for (uint32_t member = tree_of()->first[wanted]; member != 0; member = tree_of()->next[member]) {
+        if (!core_holds(role, flags, label, member)) {
+            runner_fail("accessibility tree mismatch on component ", ident);
+            runner_say(": ");
+            runner_say_text(vtree_key(tree_of(), member));
+            return outcome_fail;
+        }
+    }
+    return outcome_pass;
 }

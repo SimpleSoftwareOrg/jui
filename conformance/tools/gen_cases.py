@@ -1047,28 +1047,39 @@ def created_surface(messages, known):
     return known
 
 
+CORE_ROLES = {"none", "text", "button", "group", "img", "checkbox", "textbox", "list", "listitem", "separator", "status", "alert", "dialog",
+              "tablist", "tab", "tabpanel", "menu", "menuitem", "navigation", "heading", "link", "radio", "switch", "slider",
+              "progressbar", "tooltip"}
+CORE_ATTRIBUTES = {"role", "checked"}
+
+
 def accessibility_expectations(tree, declared):
-    components = []
+    components, core = [], False
     for ident, expected in tree.items():
-        extra = sorted(set(expected) - ACCESSIBILITY_ATTRIBUTES)
+        extra = sorted(set(expected) - ACCESSIBILITY_ATTRIBUTES - CORE_ATTRIBUTES)
         if extra:
-            return None, f"the accessibility tree's {extra[0]} comes from the core's role and state mapping (core/a11y)"
-        inferred = sorted(set(expected) - declared.get(ident, set()))
+            return None, False, f"the accessibility tree's {extra[0]} is not in the core's frame entries (core/a11y)"
+        if expected.get("role", "none") not in CORE_ROLES:
+            return None, False, f"the core has no {expected['role']} role (sdk_role_*) for {ident}"
+        inferred = {key for key in expected if key in CORE_ATTRIBUTES or key not in declared.get(ident, set())}
+        entry = {"@accessibility": {key: value for key, value in expected.items() if key not in inferred}}
         if inferred:
-            return None, f"the {inferred[0]} of {ident} is inferred from its visible text by the core (core/a11y)"
-        components.append({"id": ident, "@accessibility": expected})
-    return components, None
+            entry["@accessibility"]["@core"] = {key: expected[key] for key in sorted(inferred)}
+            core = True
+        components.append({"id": ident, **entry})
+    return components, core, None
 
 
 def build_accessibility_case(case, record, catalogs):
     declared = declared_attributes(all_messages(case))
     pairs = [(step.get("messages") or [], step.get("assertions") or {}) for step in case.get("steps") or []]
     pairs = pairs or [(case.get("messages") or [], case.get("assertions") or {})]
-    steps, surface = [], None
+    steps, surface, engine = [], None, False
     for raw, assertions in pairs:
         messages = unbatched(raw)
         surface = created_surface(messages, surface)
-        components, reason = accessibility_expectations(assertions.get("accessibilityTree") or {}, declared)
+        components, core, reason = accessibility_expectations(assertions.get("accessibilityTree") or {}, declared)
+        engine = engine or core
         if reason:
             record.update(status="notimpl", reason=reason)
             return record
@@ -1076,7 +1087,8 @@ def build_accessibility_case(case, record, catalogs):
                     "metadata": None, "accessibility": True}
         steps.append({"messages": [to_json(message) for message in messages], "error": None, "surfaces": [expected], "allowed": -1,
                       "catalogs": None})
-    record.update(action="accessibility", catalogs=catalogs.for_case(case), steps=steps, strict=False)
+    record.update(action="accessibility", catalogs=catalogs.for_case(case), steps=steps, strict=False,
+                  expected=to_json({"rows": True}) if engine else None)
     return record
 
 
