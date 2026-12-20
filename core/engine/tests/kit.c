@@ -300,6 +300,15 @@ JuiApplyStatus kit_right_press(JuiEngine *engine, uint32_t left, uint32_t top) {
     return finish(engine);
 }
 
+JuiApplyStatus kit_scroll_sideways(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta) {
+    RecordsPointer *record = begin(records_kind_pointer);
+    record->phase = records_pointer_scroll;
+    record->pos_x = (int32_t)left * jui_pointer_unit;
+    record->pos_y = (int32_t)top * jui_pointer_unit;
+    record->delta_x = delta * jui_pointer_unit;
+    return finish(engine);
+}
+
 JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta) {
     Pointer pointer = {records_pointer_scroll, left, top, delta, 0};
     return pointer_record(engine, pointer);

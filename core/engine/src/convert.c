@@ -39,7 +39,6 @@ enum {
     lead_four_bits = 0x07,
     lead_three = 0xe0,
     lead_four = 0xf0,
-    scroll_back = 1 << sdk_pack_shift,
     key_pair = 2
 };
 
@@ -59,7 +58,7 @@ static uint32_t position_of(const JuiEngine *engine, int32_t position) {
 static uint32_t scroll_of(const JuiEngine *engine, int32_t delta) {
     int32_t magnitude = delta < 0 ? -delta : delta;
     uint32_t amount = position_of(engine, magnitude);
-    return delta < 0 ? amount | scroll_back : amount;
+    return delta < 0 ? amount | sdk_scroll_back : amount;
 }
 
 static uint32_t phase_of(uint32_t phase) {
@@ -76,7 +75,14 @@ static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     engine->input_modifiers = record->modifiers;
     PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
                           scroll_of(engine, record->delta_y), record->time, record->buttons, record->modifiers};
-    input_pointer(engine, &input);
+    bool wheel = input.phase == jui_pointer_scroll;
+    if (!wheel || record->delta_y != 0 || record->delta_x == 0) {
+        input_pointer(engine, &input);
+    }
+    if (wheel && record->delta_x != 0) {
+        input.amount = scroll_of(engine, record->delta_x) | sdk_scroll_sideways;
+        input_pointer(engine, &input);
+    }
     return jui_apply_ok;
 }
 

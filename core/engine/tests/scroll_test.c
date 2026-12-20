@@ -65,6 +65,18 @@ static void wheel_clamps_to_the_content(ctest_t *test) {
     CHECK_EQ_U64(test, offset_now(), 0);
 }
 
+static void sideways_wheel_moves_only_a_row_list(ctest_t *test) {
+    items_screen();
+    kit_scroll_sideways(&engine, 50, 50, 30);
+    CHECK_EQ_U64(test, offset_now(), 0);
+    kit_text(&engine, slot_root, "direction", "horizontal");
+    jui_engine_frame(&engine);
+    kit_scroll_sideways(&engine, 50, 50, 30);
+    CHECK_EQ_U64(test, offset_now(), 30);
+    kit_scroll_sideways(&engine, 50, 50, -10);
+    CHECK_EQ_U64(test, offset_now(), 20);
+}
+
 static void part_of_a_row_shifts_the_content(ctest_t *test) {
     items_screen();
     kit_scroll(&engine, 50, 50, 37);
@@ -317,6 +329,7 @@ static void keys_page_and_jump(ctest_t *test) {
 
 CTEST_SUITE("scroll",
            { "wheel_clamps_to_the_content", wheel_clamps_to_the_content },
+           { "sideways_wheel_moves_only_a_row_list", sideways_wheel_moves_only_a_row_list },
            { "part_of_a_row_shifts_the_content", part_of_a_row_shifts_the_content },
            { "drag_follows_the_pointer_after_the_slop", drag_follows_the_pointer_after_the_slop },
            { "inertia_glides_and_stops", inertia_glides_and_stops },
