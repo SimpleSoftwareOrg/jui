@@ -29,6 +29,7 @@ c_library(
         "//core/components/basic:basic",
         "//core/eval:eval",
         "//core/host:host",
+        "//text/layout:layout",
     ],
     exported_deps = ["//core/frame:frame"],
     visibility = ["PUBLIC"],

@@ -20,13 +20,21 @@ enum {
     many_words = 80,
     key_backspace = records_key_named_base + 1,
     caret_height = 20,
-    limit = 3
+    limit = 3,
+    seen_capacity = 16,
+    replacement_point = 0xFFFD,
+    latin_e_acute = 0xE9,
+    cyrillic_ya = 0x042F,
+    greek_omega = 0x03A9,
+    emoji_grin = 0x1F600
 };
 
 static JuiEngine engine;
 static uint32_t flags_now;
 static uint32_t changes;
 static uint32_t editor_slot;
+static uint32_t seen_points[seen_capacity];
+static uint32_t seen_count;
 
 static SdkSize editor_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none && max > 0 ? sdk_size(editor_width, editor_height) : 0;
@@ -43,6 +51,9 @@ static void editor_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static uint32_t editor_event(SdkNode node, uint32_t kind, uint32_t argument) {
     changes += kind == sdk_event_change ? 1 : 0;
+    if (kind == sdk_event_text && seen_count < seen_capacity) {
+        seen_points[seen_count++] = argument;
+    }
     return kind == sdk_event_text && sdk_text_edit(node, editor_slot, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
 }
 
@@ -265,6 +276,27 @@ static void a_local_editor_keeps_its_text_off_the_model(ctest_t *test) {
     CHECK_EQ_U64(test, engine.local_texts.count, 0);
 }
 
+static void type_and_expect(ctest_t *test, const char *bytes, const uint32_t *expected, uint32_t count) {
+    seen_count = 0;
+    CHECK_EQ_U64(test, kit_type(&engine, bytes), jui_apply_ok);
+    CHECK_EQ_U64(test, seen_count, count);
+    for (uint32_t i = 0; i < count && i < seen_count; i++) {
+        CHECK_EQ_U64(test, seen_points[i], expected[i]);
+    }
+}
+
+static void malformed_utf8_reaches_input_text_as_replacement(ctest_t *test) {
+    static const uint32_t flanked[] = {'A', replacement_point, 'B'};
+    static const uint32_t truncated[] = {'A', replacement_point};
+    static const uint32_t valid[] = {latin_e_acute, cyrillic_ya, greek_omega, emoji_grin};
+    screen(0, "");
+    type_and_expect(test, "A\xC0\xAF" "B", flanked, 3);
+    type_and_expect(test, "A\xED\xA0\x80" "B", flanked, 3);
+    type_and_expect(test, "A\xF4\x90\x80\x80" "B", flanked, 3);
+    type_and_expect(test, "A\xE2\x82", truncated, 2);
+    type_and_expect(test, "\xC3\xA9\xD0\xAF\xCE\xA9\xF0\x9F\x98\x80", valid, 4);
+}
+
 CTEST_SUITE("edit",
             { "read_only_fields_select_and_copy_but_never_change", read_only_fields_select_and_copy_but_never_change },
             { "disabled_fields_neither_change_nor_select", disabled_fields_neither_change_nor_select },
@@ -277,4 +309,5 @@ CTEST_SUITE("edit",
             { "an_agent_update_clears_the_history", an_agent_update_clears_the_history },
             { "every_record_that_changes_the_text_sends_one_notice", every_record_that_changes_the_text_sends_one_notice },
             { "a_full_history_forgets_the_oldest_changes", a_full_history_forgets_the_oldest_changes },
-            { "a_local_editor_keeps_its_text_off_the_model", a_local_editor_keeps_its_text_off_the_model })
+            { "a_local_editor_keeps_its_text_off_the_model", a_local_editor_keeps_its_text_off_the_model },
+            { "malformed_utf8_reaches_input_text_as_replacement", malformed_utf8_reaches_input_text_as_replacement })
