@@ -53,7 +53,7 @@ mkdir -p "$out/fonts" && cp "$root/tools/fonts/chunks/"*.ttf "$out/fonts/"
 vulkan_include="${VULKAN_INCLUDE:-$(JUI_RENDER_CACHE="$cache" "$here/vulkan/build.sh" headers)}"
 "$here/vulkan/build.sh" spirv "$out/gen"
 libraries=(records protocol protocol/json core/a11y core/arena core/components/basic core/data core/draw core/engine core/eval core/expr core/frame
-  core/host core/replay core/snapshot core/tables icons render render/paint render/shade render/raster render/images theme text/atlas
+  core/host core/replay core/scroll core/snapshot core/tables icons render render/paint render/shade render/raster render/images theme text/atlas
   text/breaks text/edit text/font text/glyph text/layout text/msdf platform/native/driver platform/native/packages platform/native/replay
   platform/linux/transport platform/linux/input platform/linux/access platform/linux/client platform/linux/fallback
   packages/nav packages/overlay packages/table packages/form packages/display packages/pos packages/chart packages/edit)

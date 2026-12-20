@@ -24,13 +24,5 @@
     "settleMaxMs": 600
   },
   "carry": true,
-  "known": {
-    "rates": "#426",
-    "release:2000": "#423",
-    "release:300": "#423",
-    "release:4000": "#423",
-    "release:8000": "#423",
-    "rest:1000": "#425",
-    "rest:300": "#425"
-  }
+  "known": {}
 }

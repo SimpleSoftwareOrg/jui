@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "scroll",
+    srcs = [
+        "src/fling.c",
+        "src/velocity.c",
+    ],
+    headers = ["scroll.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "scroll_test", srcs = ["tests/scroll_test.c"], deps = [":scroll"])

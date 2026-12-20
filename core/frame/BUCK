@@ -35,6 +35,7 @@ c_library(
         "//core/data:data",
         "//core/eval:eval",
         "//core/expr:expr",
+        "//core/scroll:scroll",
         "//core/sdk:sdk",
         "//core/tables:tables",
         "//records:records",
