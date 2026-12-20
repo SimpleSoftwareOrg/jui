@@ -30,7 +30,8 @@ prove() {
   fi
   [ "$code" = 124 ] && echo "FAIL $name: over its budget of $budget s" || echo "FAIL $name: exit $code ($((SECONDS - start)) s)"
   grep -E '^\[.*\] .*: FAILURE$|^(ERROR|error):|PARSING ERROR|CONVERSION ERROR' "$out/$name.log" | head -n 40 | sed 's/^/  /'
-  grep -vE '^Unwinding loop|^Not unwinding' "$out/$name.log" | tail -n 6 | sed 's/^/  last: /'
+  grep -c '^Unwinding loop' "$out/$name.log" | sed 's/^/  unwinding steps: /'
+  tail -n 4 "$out/$name.log" | sed 's/^/  last: /'
   return 1
 }
 

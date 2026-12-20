@@ -18,9 +18,9 @@ static void check_bounds(void) {
 }
 
 static JuiScalar any_scalar(void) {
-    JuiScalar scalar = {(JuiKind)proof_any_below(jui_kind_array + 1), proof_any_byte() != 0, {0, 0}, {value, 0}};
-    scalar.number.mantissa = (int64_t)proof_any_word();
-    scalar.number.scale = proof_any_word();
+    JuiScalar scalar = {(JuiKind)proof_any_below(jui_kind_array + 1), nondet_byte() != 0, {0, 0}, {value, 0}};
+    scalar.number.mantissa = (int64_t)nondet_word();
+    scalar.number.scale = nondet_word();
     scalar.text.length = proof_bytes(value, value_capacity);
     return scalar;
 }

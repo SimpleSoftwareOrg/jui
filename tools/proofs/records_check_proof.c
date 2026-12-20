@@ -28,7 +28,7 @@ static void check_spans(const uint8_t *bytes, const RecordsHeader *header) {
 static void check_child(const void *view) {
     const RecordsChildren *children = view;
     uint32_t component = 0;
-    if (records_child(children, proof_any_word(), &component)) {
+    if (records_child(children, nondet_word(), &component)) {
         __CPROVER_assert(component < records_cap_component, "a child is a component slot");
     }
 }
