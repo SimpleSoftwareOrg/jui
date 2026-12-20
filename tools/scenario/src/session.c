@@ -71,6 +71,7 @@ JuiApplyStatus session_apply(JuiBytes record) {
 void session_frame(void) {
     load_packages();
     jui_snapshot_frame(&engine, &replay);
+    runner_timing_framed();
     unsettled = false;
     invariants_frame(&checks, &engine);
     if (runner_contrast(&checks, &engine) > 0) {

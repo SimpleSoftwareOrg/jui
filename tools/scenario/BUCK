@@ -42,6 +42,7 @@ c_binary(
         "src/pictures.c",
         "src/session.c",
         "src/tap.c",
+        "src/timing.c",
         "src/trace.c",
     ],
     deps = [

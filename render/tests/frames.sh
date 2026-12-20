@@ -3,7 +3,9 @@
 # (tools/budget/record.sh). The scenario runner (JUI_FRAMES=1) writes each golden frame of the scenarios below: its draw batches,
 # the CPU raster's time (paint and raster, fastest of five) and the frame itself; platform/linux/vulkan/build.sh frames draws each
 # one on lavapipe (fastest of five) and fails when a pixel is more than three 8-bit steps from the CPU raster. Per scenario, the
-# largest of its frames over every theme: <scenario>_batches, <scenario>_cpu_us, <scenario>_lavapipe_us.
+# largest of its frames over every theme: <scenario>_batches, <scenario>_cpu_us, <scenario>_lavapipe_us. The runner also times each A2UI
+# message (applying its records) and each input (from its first record to the end of the frame that shows it); per scenario, the
+# largest over every theme: <scenario>_message_ns, <scenario>_input_ns.
 #   RUNNER            the runner binary (default: built here with Buck2 for linux_release)
 #   JUI_RENDER_CACHE  scratch directory (frames, the Vulkan build)
 set -euo pipefail
@@ -27,9 +29,12 @@ JUI_FRAMES=1 RUNNER="$runner" OUT="$frames" tools/scenario/run.sh "${paths[@]}" 
   || { tail -n 20 "$cache/frames.log" >&2; exit 1; }
 mapfile -t files < <(cd "$frames" && find . -name '*.frame' | sort)
 (cd "$frames" && "$root/platform/linux/vulkan/build.sh" frames "${files[@]}") > "$cache/frames.tsv"
+(cd "$frames" && find . -name timing.tsv | sort | while read -r file; do sed "s|^|$file\t|" "$file"; done) > "$cache/timing.tsv"
 awk -F '\t' 'BEGIN { OFS = "" }
+  FILENAME ~ /timing/ { split($1, parts, "/"); name = parts[3]; if ($5 > spans[name "_" $2 "_ns"]) spans[name "_" $2 "_ns"] = $5; next }
   { split($1, parts, "/"); name = parts[3]; names[name] = 1
     if ($2 > batches[name]) batches[name] = $2; if ($4 > cpu[name]) cpu[name] = $4; if ($5 > gpu[name]) gpu[name] = $5 }
   END { line = "{\"target\": \"scenario_frames\""
     for (name in names) line = line ", \"" name "_batches\": " batches[name] ", \"" name "_cpu_us\": " cpu[name] ", \"" name "_lavapipe_us\": " gpu[name]
-    print line, "}" }' "$cache/frames.tsv" | jq -S . > "$target"
+    for (key in spans) line = line ", \"" key "\": " spans[key]
+    print line, "}" }' "$cache/frames.tsv" "$cache/timing.tsv" | jq -S . > "$target"

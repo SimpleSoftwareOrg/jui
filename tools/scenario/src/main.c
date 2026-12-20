@@ -57,6 +57,22 @@ static void around_record(uint32_t kind, bool before) {
     }
 }
 
+static void apply_record(JuiBytes record, uint32_t kind) {
+    bool input = kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text;
+    if (input) {
+        runner_timing_input();
+    }
+    uint64_t started = runner_timing_now();
+    JuiApplyStatus status = session_apply(record);
+    if (kind < records_kind_pointer) {
+        runner_timing_part(started);
+    }
+    applied.applied++;
+    applied.first_status = applied.refused == 0 ? status : applied.first_status;
+    applied.first_refused = applied.refused == 0 ? applied.applied : applied.first_refused;
+    applied.refused += status != jui_apply_ok ? 1 : 0;
+}
+
 static void apply_batch(JuiBytes batch, bool burst) {
     uint32_t offset = 0;
     if (burst) {
@@ -72,14 +88,11 @@ static void apply_batch(JuiBytes batch, bool burst) {
         if (!burst) {
             around_record(kind, true);
         }
-        JuiApplyStatus status = session_apply(record);
+        apply_record(record, kind);
         around_record(kind, false);
-        applied.applied++;
-        applied.first_status = applied.refused == 0 ? status : applied.first_status;
-        applied.first_refused = applied.refused == 0 ? applied.applied : applied.first_refused;
-        applied.refused += status != jui_apply_ok ? 1 : 0;
         offset += length;
     }
+    runner_timing_message();
 }
 
 static bool run_check(const Check *check) {
@@ -189,5 +202,6 @@ int main(int count, char **arguments) {
     bool done = length > 0 && (stepping || run_steps(arguments[argument_out], length));
     JuiBytes recorded = {steps, length};
     done = runner_found_close() && runner_trace_close() && done && session_verify(recorded, arguments[argument_out]);
+    done = runner_timing_write(arguments[argument_out]) && done;
     return done ? EXIT_SUCCESS : EXIT_FAILURE;
 }
