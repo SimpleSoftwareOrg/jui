@@ -484,8 +484,7 @@ async function checkRing(live, server, name) {
 
 function sessionGap(live) {
   const header = readScenario(live.path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
-  const packaged = readScenario(live.path).some((entry) => /"@?catalogId":"(?!https:\/\/a2ui\.org\/)/.test(JSON.stringify(entry.value)));
-  return header.variants?.['cadence.every'] ?? (packaged ? '#449: the native session replay binds packages at the first frame' : null);
+  return header.variants?.['cadence.every'] ?? null;
 }
 
 function sessionToScenario(live, body, name) {

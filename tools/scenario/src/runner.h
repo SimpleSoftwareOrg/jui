@@ -67,7 +67,7 @@ void session_start(const Theme *theme);
 JuiApplyStatus session_apply(JuiBytes record);
 void session_options(uint32_t options);
 void session_frame(void);
-void session_packages(void);
+void session_packages(uint32_t bound);
 void session_settle(void);
 bool runner_found_open(const char *directory);
 void runner_found(const Invariants *checks, const JuiEngine *engine);

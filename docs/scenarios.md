@@ -26,7 +26,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"type": "text"}` | committed text (typing, IME result, paste) |
 | `{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}` | a text record of another phase (`preedit`, `delete_surrounding`, `selection`, `compose_region`; [records.md](records.md)): `start` and `end` are its `cursor_start` and `cursor_end` |
 | `{"burst": [{"key": "Tab"}, {"key": "Home"}]}` | input lines (pointer, key, type, ime, ...) delivered together with no frame between them, as a host that batches the input of one frame does; the runner draws once before the first |
-| `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders |
+| `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders. With `"bound": MASK` only the catalog slots of the mask bind (a session's package entry, #449) |
 | `{"tap": "componentId"}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as drawn now (a scroll's sub-row rest taken off); `item` picks one instance of a template |
 | `{"record": "pointer", "values": {...}}` | any platform record (`pointer` and after in [records.md](records.md)) with these field values, for input the lines above cannot say (a touch pointer id, held buttons, a key release, a numbered frame tick); a `text` value is a string |
 | `{"expect": {...}}` | a check: draws a frame, then compares (below) |
@@ -331,8 +331,9 @@ The flow for a bug report with a session attached:
 
 Tests: `self_test.sh` converts the till scenario's own ring and runs the result, then flips one frame digest and expects a replay gap at that
 frame. The live web test (`platform/web/tests/scenario_live.mjs`) saves each live scenario's ring from headless Chrome as a session (touch and
-mouse input, real times) and requires the same digests natively. It skips the scenarios whose packages load while the page draws (#449: the converter and ring_check bind them at the first frame) and
-those whose `cadence.every` variant is opted out, since a session draws a frame after every record and meets the same bug.
+mouse input, real times) and requires the same digests natively. A ring's package entry (`jui_replay_package`) becomes a
+`{"packages": "load", "bound": MASK}` line under a `"packages": "late"` header, and ring_check binds at the same entries (#449), so a package
+binds natively where the page bound it. It skips the scenarios whose `cadence.every` variant is opted out, since a session draws a frame after every record and meets the same bug.
 
 ## Browser rings under the native invariants
 
