@@ -37,7 +37,8 @@ static FormDayMarks marks_of(SdkNode node) {
     uint32_t last = ranged(node) ? form_serial_in(node, form_calendar_range_end) : 0;
     last = (sdk_state(node) & picking_end) != 0 ? cursor_day : last;
     last = last != 0 && first != 0 ? last : first;
-    FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, form_calendar_marked, false, false, false};
+    FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, form_calendar_marked, false, false,
+                          false};
     marks.ring = sdk_focus_visible(node) != 0;
     marks.preview = (sdk_state(node) & picking_end) != 0;
     marks.week = weekly(node);
