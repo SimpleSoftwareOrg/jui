@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "core/arena/arena.h"
+#include "core/bytes/bytes.h"
 
 enum {
     jui_data_node_cap = 2048,
@@ -53,11 +54,6 @@ typedef struct {
     int64_t mantissa;
     uint32_t scale;
 } JuiNumber;
-
-typedef struct {
-    const uint8_t *bytes;
-    uint32_t length;
-} JuiBytes;
 
 typedef struct {
     JuiKind kind;

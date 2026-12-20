@@ -1,4 +1,4 @@
-#include "core/eval/src/regex.h"
+#include "core/regex/src/internal.h"
 
 static RegexSpace space;
 
@@ -142,20 +142,20 @@ bool regex_eat(RegexScanner *scanner, uint32_t point) {
     return true;
 }
 
-RegexVerdict regex_test(JuiBytes pattern, JuiBytes value) {
+JuiRegexVerdict jui_regex_test(JuiBytes pattern, JuiBytes value) {
     if (lead_count(pattern) > regex_pattern_cap) {
-        return regex_too_long;
+        return jui_regex_too_long;
     }
     if (!utf8_valid(pattern) || !regex_parse(&space, pattern)) {
-        return regex_unsupported;
+        return jui_regex_unsupported;
     }
-    RegexVerdict verdict = regex_check(&space);
-    if (verdict != regex_found) {
+    JuiRegexVerdict verdict = regex_check(&space);
+    if (verdict != jui_regex_found) {
         return verdict;
     }
     uint32_t length = lead_count(value);
     if (length > regex_value_cap || !utf8_valid(value)) {
-        return regex_missing;
+        return jui_regex_missing;
     }
-    return regex_run(&space, value, length) ? regex_found : regex_missing;
+    return regex_run(&space, value, length) ? jui_regex_found : jui_regex_missing;
 }

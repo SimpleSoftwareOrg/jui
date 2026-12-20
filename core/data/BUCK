@@ -13,7 +13,7 @@ c_library(
         "src/write.c",
     ],
     headers = ["data.h"],
-    exported_deps = ["//core/arena:arena"],
+    exported_deps = ["//core/arena:arena", "//core/bytes:bytes"],
     visibility = ["PUBLIC"],
 )
 

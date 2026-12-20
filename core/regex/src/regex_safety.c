@@ -1,4 +1,4 @@
-#include "core/eval/src/regex.h"
+#include "core/regex/src/internal.h"
 
 static void set_clear(uint64_t *set) {
     for (uint32_t i = 0; i < regex_set_words; i++) {
@@ -234,16 +234,16 @@ static bool any_adjacent(RegexSpace *space) {
     return false;
 }
 
-RegexVerdict regex_check(RegexSpace *space) {
+JuiRegexVerdict regex_check(RegexSpace *space) {
     regex_measure(space);
     if (any_nested(space)) {
-        return regex_nested;
+        return jui_regex_nested;
     }
     if (any_overlapping(space)) {
-        return regex_overlapping;
+        return jui_regex_overlapping;
     }
     if (any_adjacent(space)) {
-        return regex_adjacent;
+        return jui_regex_adjacent;
     }
-    return regex_found;
+    return jui_regex_found;
 }

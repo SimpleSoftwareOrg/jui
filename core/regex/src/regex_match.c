@@ -1,4 +1,4 @@
-#include "core/eval/src/regex.h"
+#include "core/regex/src/internal.h"
 
 typedef struct {
     const uint8_t *bytes;
