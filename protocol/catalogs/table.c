@@ -25,6 +25,7 @@ static const CatalogFunction protocol_catalog_table_functions[] = {{398, catalog
 static const CatalogLocation protocol_catalog_table_locations[] = {{76, catalog_kind_child_list, 7}, {76, catalog_kind_child_list, 4},
     {308, catalog_kind_component_id, 2}};
 static const uint16_t protocol_catalog_table_size_hints[] = {0, 352, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0};
+static const uint16_t protocol_catalog_table_type_metadata[] = {409, 0, 465, 0, 0, 0};
 static const char protocol_catalog_table_strings[] =
     "rows" "\000"
     "rowKey" "\000"
@@ -81,7 +82,9 @@ static const char protocol_catalog_table_strings[] =
     "grid" "\000"
     "fileName" "\000"
     "exportCsv" "\000"
+    "{\"extensions\":{\"juiSizeHint\":{\"width\":0,\"height\":352}}}" "\000"
+    "{\"extensions\":{\"juiSizeHint\":{\"width\":0,\"height\":32}}}" "\000"
     "";
 const ProtocolCatalog protocol_catalog_table = {"io.github.simplesoftwareorg.jui.table.v1", "1.0", protocol_catalog_table_strings,
     protocol_catalog_table_names, protocol_catalog_table_types, protocol_catalog_table_properties, protocol_catalog_table_functions, 6, 1, 4,
-    protocol_catalog_table_locations, 0x6d56306afd7eb608u, NULL, protocol_catalog_table_size_hints, NULL};
+    protocol_catalog_table_locations, 0x6d56306afd7eb608u, NULL, protocol_catalog_table_size_hints, NULL, protocol_catalog_table_type_metadata};

@@ -16,7 +16,7 @@ enum {
     protocol_id_cap = 255,
     protocol_id_room = 256,
     protocol_id_index_slots = 8192,
-    protocol_id_arena_bytes = 49152,
+    protocol_id_arena_bytes = 73728,
     protocol_edge_cap = 8192,
     protocol_node_cap = 4096,
     protocol_value_arena_bytes = 98304,

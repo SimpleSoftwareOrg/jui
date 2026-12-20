@@ -12,7 +12,7 @@ static const char basic_strings[] = "Text\000Button\000Column\000text";
 static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0, 0}};
 static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions,
-                                      NULL, 0, NULL, NULL, NULL};
+                                      NULL, 0, NULL, NULL, NULL, NULL};
 static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static void run(bool strict, const char *input, Capture *into) {
@@ -271,7 +271,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_number_bytes, fill_number_bytes, "/value", true},
     {protocol_limit_identifier_bytes, fill_identifier_bytes, "/components/0/id", true},
     {protocol_limit_key_bytes, fill_key_bytes, "/components/0/kkkkkkkk", false},
-    {protocol_limit_component_id_bytes, fill_component_id_bytes, "/components/188/id", true},
+    {protocol_limit_component_id_bytes, fill_component_id_bytes, "/components/281/id", true},
     {protocol_limit_surfaces, fill_surfaces, "/surfaceId", true},
     {protocol_limit_catalogs, fill_catalogs, "/components/15/@catalogId", true},
     {protocol_limit_components, fill_components, "/components/0/id", true},

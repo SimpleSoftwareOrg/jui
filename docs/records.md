@@ -450,6 +450,9 @@ links them as member rows after all argument rows (`first`, `count` of its row; 
 members stops `gen.py`. A `callAgentFunction` carries its arguments with these defaults applied (a2ui_protocol.md, Agent function
 calls: `args` with the schema's defaults applied): a missing argument with a default gets it, and an argument given as an object
 gets its missing members' defaults; an argument's own object default carries its members' defaults too.
+A component definition's `metadata` (`{"extensions": {...}}`, A2UI v1.0 catalog_definition.json) is kept the same way, minified
+JSON offset plus one per type in `ProtocolCatalog.type_metadata` (NULL when no component has one); nothing in JUI reads it yet but
+the conformance runner, as an SDK's loaded catalog exposes it.
 The enumeration values of a property are listed in schema order; in a catalog with a package layout that order numbers them
 (index plus one, [above](#values)).
 Slots are below 248, the first [reserved key](#accessibility-attributes). `tools/catalog/gen.py` writes
@@ -489,7 +492,7 @@ that edits a schema, with `python3 -I tools/catalog/gen.py catalogs/<name>/catal
 <(tools/packages/catalog.sh json catalogs/<name>/catalog.json)`; the generator stays the protocol lane's, and a new catalog's
 library (`protocol/catalogs/BUCK`) and declaration (`catalogs.h`) are added by the protocol lane. `gen_test.sh` prints that command
 when a table is stale, and checks each package's slots against `packages/<name>/src/catalog.h` (`tools/catalog/tests/slots.py`).
-Table bytes (strings, names, types, properties, functions, locations, defaults, as `gen.py` prints them): basic 3,046, nav 1,391, overlay
+Table bytes (strings, names, types, properties, functions, locations, defaults, metadata, as `gen.py` prints them): basic 3,046, nav 1,391, overlay
 1,349, table 917; on wasm32 the libraries own 3,244 (with the Basic extension listing), 1,420, 1,452 and 1,018 bytes (`catalog_<name>_wasm32` in `budgets.json`).
 
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,

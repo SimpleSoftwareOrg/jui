@@ -89,6 +89,7 @@ typedef struct {
     const char *definition;
     const uint16_t *size_hints;
     const uint16_t *defaults;
+    const uint16_t *type_metadata;
 } ProtocolCatalog;
 
 extern const ProtocolCatalog protocol_catalog_basic;

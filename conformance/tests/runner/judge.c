@@ -125,7 +125,7 @@ bool runner_values_match(uint32_t actual, const char *expected) {
 static bool property_matches(uint32_t surface, uint32_t actual, uint32_t wanted) {
     VTree *tree = &runner.model.tree;
     uint32_t value = 0;
-    if (vtree_equal(tree, actual, wanted)) {
+    if (vtree_equal(tree, actual, wanted) || (actual == 0 && tree->kind[wanted] == vtree_null)) {
         return true;
     }
     if (!runner_expression(actual) || runner_expression(wanted) || runner_evaluate(surface, actual, &value) != outcome_pass) {

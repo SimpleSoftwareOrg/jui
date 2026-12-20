@@ -261,8 +261,10 @@ def component_entry(name, schema, document, layout=None):
     rows, declared, closed = object_table(schema, document, ENVELOPE)
     flags = (TYPE_DECLARED if declared else 0) | (TYPE_CLOSED if closed else 0) | (TYPE_CHECKABLE if is_checkable(schema, document) else 0)
     slots = schema_slots(rows) if layout is None else layout_slots(name, rows, layout)
+    metadata = schema.get("metadata")
     return {"name": name, "flags": flags, "properties": rows, "slots": slots, "parents": names_of(schema, "allowedParents"),
-            "children": names_of(schema, "allowedChildren"), "locations": child_locations(schema, document, rows)}
+            "children": names_of(schema, "allowedChildren"), "locations": child_locations(schema, document, rows),
+            "metadata": minified(metadata) if isinstance(metadata, dict) else None}
 
 
 def declared_properties(schema, document):
@@ -516,7 +518,7 @@ def property_rows(rows, slots, pool, links=None):
 def default_offset(pool, text):
     offset = 0 if text is None else pool.text(text) + 1
     if offset > 0xFFFF:
-        raise ValueError("the catalog's strings pass 64 KiB with argument defaults")
+        raise ValueError("the catalog's strings pass 64 KiB")
     return offset
 
 
@@ -553,6 +555,11 @@ def table_rows(tables, pool, locations):
     return properties, types, functions, defaults if any(defaults) else []
 
 
+def type_metadata(tables, pool):
+    offsets = [default_offset(pool, entry.get("metadata")) for entry in tables["types"]]
+    return offsets if any(offsets) else []
+
+
 def array(lines, storage, ctype, name, rows):
     if not rows:
         return "NULL"
@@ -572,13 +579,14 @@ def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"
     location_table = array(lines, storage, "CatalogLocation", f"{symbol}_locations", locations)
     hint_table = array(lines, storage, "uint16_t", f"{symbol}_size_hints", [str(value) for value in tables.get("hints") or []])
     default_table = array(lines, storage, "uint16_t", f"{symbol}_defaults", [str(value) for value in defaults])
+    metadata_table = array(lines, storage, "uint16_t", f"{symbol}_type_metadata", [str(value) for value in type_metadata(tables, pool)])
     strings = f"{symbol}_strings"
     lines.append(f"{storage}const char {strings}[] =")
     lines.extend(f"    {c_string(text)} \"\\000\"" for text in pool.texts)
     lines.append('    "";')
     fields = [c_string(tables["id"] or ""), c_string(tables["version"]), strings, names, type_table, property_table, function_table,
               str(len(tables["types"])), str(len(tables["functions"])), str(tables["flags"]), location_table,
-              "0x%016xu" % tables.get("hash", 0), definition, hint_table, default_table]
+              "0x%016xu" % tables.get("hash", 0), definition, hint_table, default_table, metadata_table]
     lines.extend(wrapped(f"{public}const ProtocolCatalog {symbol} = {{", fields, "};"))
     return lines, pool
 
@@ -589,7 +597,7 @@ def byte_count(tables):
     properties, types, functions, defaults = table_rows(tables, Pool(), locations)
     return {"strings": pool.size + 1, "names": 2 * len(pool.names), "types": 20 * len(types), "properties": 8 * len(properties),
             "functions": 8 * len(functions), "locations": 4 * len(locations),
-            "defaults": 2 * len(defaults)}
+            "defaults": 2 * len(defaults), "metadata": 2 * len(type_metadata(tables, Pool()))}
 
 
 def basic_extensions():
