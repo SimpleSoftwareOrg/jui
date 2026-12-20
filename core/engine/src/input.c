@@ -178,7 +178,7 @@ static uint32_t offer_scroll(JuiEngine *engine, uint32_t node, uint32_t stop, ui
 }
 
 static void scroll(JuiEngine *engine, SdkPoint point, uint32_t amount) {
-    uint32_t stop = scroll_owner(engine, point);
+    uint32_t stop = scroll_owner(engine, point, amount);
     uint32_t node = offer_scroll(engine, deepest_at(&engine->frame, point), stop, amount);
     if (node != jui_row_none && node != stop) {
         return;
