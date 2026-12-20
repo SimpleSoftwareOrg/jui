@@ -169,9 +169,12 @@ static uint32_t match_attributes(uint32_t surface, uint32_t component, const Con
     uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected->properties, strlen(expected->properties) & UINT32_MAX);
     uint32_t actual = vtree_member(tree, component, envelope);
     uint32_t outcome = wanted == 0 ? runner_fail("cannot read the expected attributes of ", expected->ident) : outcome_pass;
+    uint32_t core = wanted == 0 ? 0 : vtree_member(tree, wanted, vtree_cstring("@core"));
+    outcome = outcome == outcome_pass && core != 0 ? runner_match_core(expected->ident, core) : outcome;
     for (uint32_t member = tree->first[vtree_member(tree, wanted, envelope)]; outcome == outcome_pass && member != 0; member = tree->next[member]) {
         VText key = vtree_key(tree, member);
-        if (!vtree_equal(tree, resolved(surface, vtree_member(tree, actual, key)), member)) {
+        bool own = !vtree_same_text(key, vtree_cstring("@core"));
+        if (own && !vtree_equal(tree, resolved(surface, vtree_member(tree, actual, key)), member)) {
             outcome = runner_fail("accessibility attribute mismatch on component ", expected->ident);
             runner_say(": ");
             runner_say_text(key);
