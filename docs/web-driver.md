@@ -9,14 +9,15 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 
 | Party | Files | Does |
 |---|---|---|
-| main thread | `main.js` (input, the hidden textarea and the accessibility mirror too), `records.js` (records and the channels) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
+| main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
 | render worker | `render_host.js` (also the worker entry, WebGPU included) | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
 | protocol worker | `render_host.js` again, started with a `protocol` message | the only party that touches JSON: streams a source into binary records, turns action records back out |
 
 `render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
-request and does not ship. Both workers run the one module `render_host.js` and the main thread imports only `records.js` beside
-`main.js`: every shipped file is gzipped on its own, so fewer files cost fewer bytes (the WebGPU path's JS is held to 16,384 B gz).
+request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
+the main thread loads `main.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
+fewer bytes (the WebGPU path's JS is held to 16,384 B gz).
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
@@ -134,8 +135,8 @@ must equal the one grown after the worker is ready.
 ## Input records (main thread)
 
 All records are the platform records of [`records/records.tsv`](../records/records.tsv): 16-byte header (length, kind, flags, sequence,
-cause), fixed fields, text tail by span (offset from the record start), length a multiple of 8. `records.js` writes them; a change of the
-table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
+cause), fixed fields, text tail by span (offset from the record start), length a multiple of 8. `main.js` writes them; a change of the
+table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
 
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
   `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed.

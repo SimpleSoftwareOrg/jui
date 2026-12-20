@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as layout from '../../../platform/web/js/records_layout.js';
-import { RecordBatch, wholePrefix } from '../../../platform/web/js/records.js';
+import { RecordBatch, wholePrefix } from '../../../platform/web/js/main.js';
 
 const table = readFileSync(new URL('../../../records/records.tsv', import.meta.url), 'utf8').split('\n').map((line) => line.split('\t'));
 const names = (kind) => table.filter((cells) => cells[0] === 'field' && cells[1] === kind).map((cells) => cells[3]);

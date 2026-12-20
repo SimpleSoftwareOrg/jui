@@ -1,5 +1,5 @@
 import { keyCode, scrollProfile, startJui } from './js/main.js';
-import { contrast, keyPhase, modifier, motion, pointerPhase, scheme, scroll, textPhase } from './js/records.js';
+import { contrast, keyPhase, modifier, motion, pointerPhase, scheme, scroll, textPhase } from './js/main.js';
 import { createAgent, respond } from './agent/agent.js';
 
 const params = new URLSearchParams(location.search);
