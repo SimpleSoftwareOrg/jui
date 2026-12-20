@@ -68,7 +68,9 @@ static void light_colours_are_the_ant_tokens_made_legible(ctest_t *test) {
 }
 
 static void dark_colours_are_the_ant_tokens_made_legible(ctest_t *test) {
-    CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_PRIMARY), 0x387ee2ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_PRIMARY), 0x1668dcffu);
+    CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_LINK), 0x387ee2ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_TEXT_LIGHT_SOLID), 0xffffffffu);
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_BG_CONTAINER), 0x141414ffu);
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_BG_ELEVATED), 0x1f1f1fffu);
     CHECK_EQ_U64(test, jui_theme_colour(dark(), JUI_THEME_COLOUR_TEXT), 0xffffffd9u);
