@@ -35,6 +35,7 @@ static void show_column(SdkNode grid, SdkNode column, SdkPoint point, uint32_t r
         sdk_place(column, point, hidden ? 0 : sdk_size(table_column_width(column), table_row_height()));
     } else if (!hidden) {
         table_draw_cell(grid, row, column, point);
+        table_cell_a11y(grid, row, column, point);
     }
 }
 
@@ -105,6 +106,7 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index
         sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_selection);
     }
     paint_check(grid, point, selected);
+    table_row_a11y(grid, point, size, index);
     walk_row(grid, point, size, row);
     sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + line - thin), sdk_size(sdk_width(size), thin), sdk_box_divider);
     if (index == table_cursor_row(grid) && sdk_focus_visible(grid) != 0) {
@@ -119,6 +121,7 @@ static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size) {
     uint32_t count = table_row_count(grid);
     uint32_t shown = count > first ? table_less(view, count - first) : 0;
     SdkPoint body = sdk_point(sdk_left(point), sdk_top(point) + line);
+    table_a11y_plan(shown);
     for (uint32_t i = 0; i < shown; i++) {
         paint_row(grid, sdk_point(sdk_left(point), sdk_top(body) + line * i), size, first + i);
     }
@@ -139,7 +142,7 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     walk_row(node, point, size, header_row);
     paint_rows(node, point, size);
     paint_edges(node, point, size);
-    sdk_a11y(node, sdk_role_list, sdk_slot_count);
+    sdk_a11y(node, sdk_role_grid, sdk_slot_count);
     sdk_a11y_state(node, 0, sdk_slot_count);
 }
 
@@ -172,7 +175,7 @@ void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_left(point) < table_hidden) {
         sdk_focus(node, point, size);
     }
-    sdk_a11y(node, sdk_role_button, table_data_column_title);
+    sdk_a11y(node, sdk_role_columnheader, table_data_column_title);
 }
 
 uint32_t table_column_event(SdkNode node, uint32_t kind, uint32_t argument) {
