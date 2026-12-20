@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "snapshot",
@@ -14,4 +14,13 @@ c_library(
         "//core/replay:replay",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "snapshot_item_states_test",
+    srcs = ["tests/snapshot_item_states_test.c"],
+    deps = [
+        ":snapshot",
+        "//core/host:text",
+    ],
 )

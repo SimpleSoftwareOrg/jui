@@ -119,6 +119,19 @@ uint32_t sdk_anchor(SdkNode node) {
     return context_node(node) ? keyed_state(node, context_engine()->frame.item[node] ^ anchor_bit) : 0;
 }
 
+void jui_frame_item_states_forget(JuiEngine *engine, uint32_t surface) {
+    JuiItemStates *states = &engine->item_states;
+    uint32_t i = 0;
+    while (i < states->count) {
+        if (jui_component_surface(&engine->tables, states->items[i].row) == surface) {
+            states->count--;
+            states->items[i] = states->items[states->count];
+        } else {
+            i++;
+        }
+    }
+}
+
 void sdk_set_anchor(SdkNode node, uint32_t value) {
     if (context_node(node)) {
         JuiEngine *engine = context_engine();

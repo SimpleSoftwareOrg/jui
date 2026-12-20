@@ -343,3 +343,15 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "surface_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/surface_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
