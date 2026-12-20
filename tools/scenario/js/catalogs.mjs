@@ -42,6 +42,17 @@ function locations(definition, document) {
   return found;
 }
 
+function hintsOf(components) {
+  if (!components.some((component) => component.sizeHint)) return new Uint8Array(0);
+  const bytes = new Uint8Array(components.length * 4);
+  const view = new DataView(bytes.buffer);
+  for (const component of components.filter((each) => each.sizeHint)) {
+    view.setUint16(component.kind * 4, component.sizeHint.width ?? 0, true);
+    view.setUint16(component.kind * 4 + 2, component.sizeHint.height ?? 0, true);
+  }
+  return bytes;
+}
+
 function modelOf(root, path) {
   const result = spawnSync('bash', [join(root, 'tools/packages/catalog.sh'), 'json', path], { encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`catalog.sh json ${path}: ${result.stderr}`);
@@ -52,7 +63,7 @@ function modelOf(root, path) {
     slots: new Map(component.properties.map((property) => [property.name, property])),
     locations: locations(document.components[component.name] ?? {}, document),
   }]));
-  return { hash: BigInt(model.hash), types };
+  return { hash: BigInt(model.hash), types, hints: hintsOf(model.components) };
 }
 
 export function loadCatalogs(root) {

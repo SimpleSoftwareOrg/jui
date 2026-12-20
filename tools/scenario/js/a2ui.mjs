@@ -106,7 +106,8 @@ export class Compiler {
     if (slot === undefined) {
       slot = this.ids.addCatalog(catalogId);
       const model = this.models().get(catalogId);
-      this.emit('catalog', { catalog: slot, type_count: model ? model.types.size : 0, catalog_hash: model ? model.hash : 0, catalog_id: catalogId });
+      this.emit('catalog', { catalog: slot, type_count: model ? model.types.size : 0, catalog_hash: model ? model.hash : 0, catalog_id: catalogId,
+        size_hints: model?.hints ?? new Uint8Array(0) });
     }
     return slot;
   }
