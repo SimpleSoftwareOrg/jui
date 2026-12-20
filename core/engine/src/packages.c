@@ -42,6 +42,17 @@ static const SdkComponent *loaded_part(const JuiEngine *engine, uint32_t node) {
     return package != 0 && kind < package->component_count ? &package->components[kind] : 0;
 }
 
+static SdkSize placeholder(const JuiEngine *engine, uint32_t node, SdkSize max) {
+    uint32_t row = engine->frame.row[node];
+    uint32_t catalog = jui_component_catalog(&engine->tables, row);
+    bool remote = catalog > jui_catalog_basic && catalog < jui_catalog_count;
+    SdkSize hint = remote ? catalogs_hint(engine, catalog - jui_catalog_basic - 1, jui_component_kind(&engine->tables, row)) : 0;
+    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : jui_placeholder_width;
+    width = sdk_width(hint) > 0 ? parts_min(sdk_width(hint), sdk_width(max)) : width;
+    uint32_t height = sdk_height(hint) > 0 ? sdk_height(hint) : sdk_token(sdk_token_control_height);
+    return sdk_size(width, height);
+}
+
 SdkSize parts_measure(const JuiEngine *engine, uint32_t node, SdkSize max) {
     uint32_t kind = kind_of(engine, node);
     if (kind < jui_basic_kind_count && jui_basic_components[kind].measure != 0) {
@@ -51,8 +62,7 @@ SdkSize parts_measure(const JuiEngine *engine, uint32_t node, SdkSize max) {
     if (part != 0) {
         return part->measure(node, max);
     }
-    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : jui_placeholder_width;
-    return sdk_size(width, sdk_token(sdk_token_control_height));
+    return placeholder(engine, node, max);
 }
 
 bool parts_unbound(const JuiEngine *engine, uint32_t node) {

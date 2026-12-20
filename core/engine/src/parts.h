@@ -27,6 +27,7 @@ typedef struct {
 } PropertyInput;
 
 uint32_t parts_catalog_named(JuiBytes name);
+SdkSize catalogs_hint(const JuiEngine *engine, uint32_t slot, uint32_t kind);
 JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record);
 void catalogs_reset(JuiEngine *engine);
 uint32_t parts_kind_named(JuiBytes name);

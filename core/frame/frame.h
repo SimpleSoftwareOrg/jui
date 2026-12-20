@@ -7,6 +7,7 @@
 #include "core/data/data.h"
 #include "core/expr/expr.h"
 #include "core/frame/calls.h"
+#include "core/frame/hints.h"
 #include "core/frame/input.h"
 #include "core/frame/marks.h"
 #include "core/frame/reads.h"
@@ -402,6 +403,7 @@ typedef struct {
     uint8_t catalog_name[records_cap_catalog][jui_catalog_name_bytes];
     uint32_t catalog_name_length[records_cap_catalog];
     uint32_t catalog_wanted;
+    JuiSizeHints size_hints;
     const SdkPackage *packages[records_cap_catalog];
     uint32_t surface;
     SdkSize viewport;
