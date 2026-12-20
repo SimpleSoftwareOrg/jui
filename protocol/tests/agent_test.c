@@ -25,7 +25,7 @@ static const CatalogFunction agent_functions[] = {
     {26, catalog_kind_any, catalog_function_renderer | catalog_function_agent, 1, 2},
 };
 static const ProtocolCatalog agents = {"agents", "1.0", agent_strings, NULL, agent_types, agent_properties, agent_functions, 1, 4, 0, NULL, 0,
-                                       "{\"catalogId\":\"agents\"}", NULL, agent_defaults};
+                                       "{\"catalogId\":\"agents\"}", NULL, agent_defaults, NULL};
 static const ProtocolCatalog *const agent_list[] = {&agents};
 
 #define CREATE "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"agents\"}}\n"

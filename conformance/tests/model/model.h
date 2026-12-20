@@ -21,6 +21,7 @@ typedef struct {
     uint32_t surface_name[records_cap_surface];
     uint32_t data_root[records_cap_surface];
     uint32_t metadata[records_cap_surface];
+    uint32_t surface_catalog[records_cap_surface];
     uint32_t catalog_name[records_cap_catalog];
     uint32_t owner[records_cap_component];
     uint32_t component[records_cap_component];

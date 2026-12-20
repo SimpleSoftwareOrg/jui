@@ -62,7 +62,7 @@ SUITES = [
 SUPPORTED_ACTIONS = {"route_agent_function", "validate", "parse_expression_template", "process_messages", "data_model", "get_renderer_capabilities", "get_renderer_data_model", "handle_rpc",
                      "measure_growth", "validate_common_type", "from_json", "to_json", "round_trip", "validation_schema", "derive",
                      "evaluate_function", "accessibility_check", "dispatch_action", "resolve_nodes",
-                     "render_surface"}
+                     "render_surface", "select_catalog"}
 CHECK_EXPECT_KEYS = ("isValid", "validationErrors", "validationResults", "validationResult")
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata", *CHECK_EXPECT_KEYS}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
@@ -83,9 +83,6 @@ RPC_NOT_APPLICABLE = {
                         "the protocol always writes callAgentFunction to its JSON outbox",
 }
 NOT_IMPLEMENTED_ACTIONS = {
-    "select_catalog": "select_catalog asks an SDK surface model (defaultCatalogId, supportedCatalogIds) which catalog a component "
-                      "or call resolves to; JUI resolves the same with @catalogId and catalogId in messages, and the runner does "
-                      "not yet read a component's resolved catalog to compare with expectSelected",
 }
 URL_POLICY = ("the URL security policy is a proposal (specification/proposals/url_security_policy.md), not part of A2UI v1.0; "
               "the suite's own README says no core harness runs it yet (#4045)")
@@ -104,7 +101,7 @@ OPS = {"null": "records_op_null", "true": "records_op_true", "false": "records_o
        "string": "records_op_string", "list": "records_op_list", "object": "records_op_object"}
 LITERAL_CAP = 4000
 VALUE_OPS_CAP = 256
-ID_ARENA_BYTES = 49152
+ID_ARENA_BYTES = 73728
 ID_BLOCK_HEADER = 8
 PROBE_CATALOG = "probe"
 UNIONS = ("anyComponent", "anyFunction")
@@ -826,7 +823,7 @@ CATALOG_NOT_APPLICABLE = {
     "derive": "deriving a catalog is an agent SDK call (catalog pruning); a JUI renderer registers whole catalogs",
 }
 CATALOG_EXPECT_KEYS = {"catalogId", "protocolVersion", "components", "functions", "matchesBuiltinCatalog", "selfContained",
-                       "validComponents", "invalidComponents"}
+                       "validComponents", "invalidComponents", "componentMetadata"}
 CATALOG_REASONS = {
     "test_v10_catalog_from_json_leaf_defs": "the tables keep a value's kind only: no pattern, minimum or nested object schema of a "
                                             "leaf $def is checked (catalog_kind_object and catalog_kind_array take any value)",
@@ -880,6 +877,7 @@ def catalog_check(case, document, catalog_id, a2ui_dir):
             "components": entry_names(expect["components"]) if "components" in expect else None,
             "functions": function_expectations(expect["functions"]) if "functions" in expect else None,
             "builtin": bool(expect.get("matchesBuiltinCatalog")),
+            "metadata": [(name, to_json(value) if value is not None else None) for name, value in (expect.get("componentMetadata") or {}).items()],
             "contained": -1 if "selfContained" not in expect else int(catalog_gen.is_self_contained(document) == expect["selfContained"])}
 
 
@@ -894,8 +892,7 @@ def build_catalog_case(case, record, catalogs):
         record.update(status="skip", reason=f"protocol version {version} (the version the case expects the catalog to load with)")
         return record
     if extra or case["name"] in CATALOG_REASONS:
-        record.update(status="notimpl", reason=CATALOG_REASONS.get(case["name"]) or f"expect key {extra[0]}: the tables keep no "
-                                                                                    f"component metadata")
+        record.update(status="notimpl", reason=CATALOG_REASONS.get(case["name"]) or f"expect key {extra[0]}")
         return record
     document, digest = catalog_document(case, catalogs.a2ui_dir)
     catalog_id = case.get("catalogId") or (document or {}).get("catalogId")
@@ -931,6 +928,54 @@ def evaluation_surface(case, catalogs):
         return {"catalogId": "basic"}, [catalogs.basic("basic")]
     surface = {key: value for key, value in (case.get("surface") or {}).items() if key == "catalogId"}
     return surface, [entry for path in case.get("catalogPaths") or [] for entry in catalogs.from_path(path, "1.0")[:1]]
+
+
+SELECT_SURFACE_ERROR = "CatalogError"
+
+
+def select_catalogs(args, catalogs):
+    surface = args.get("surface") or {}
+    versions = {name: normalize_version((spec or {}).get("protocolVersion")) or "1.0" for name, spec in (args.get("catalogs") or {}).items()}
+    return [catalogs.inline({"catalogId": name}, name, versions.get(name, "1.0")) for name in surface.get("supportedCatalogIds") or []]
+
+
+def select_components(args):
+    components = []
+    for ident, spec in (args.get("components") or {}).items():
+        item = {key: value for key, value in spec.items() if key != "catalogId"}
+        item.update({"id": ident, **({"@catalogId": spec["catalogId"]} if "catalogId" in spec else {})})
+        components.append(item)
+    if "functionCall" in args:
+        components.append({"id": "probe", "component": "Probe", "@catalogId": PROBE_CATALOG, "value": args["functionCall"]})
+    for name, spec in (args.get("catalogs") or {}).items():
+        if normalize_version((spec or {}).get("protocolVersion")) not in (None, "1.0"):
+            components.append({"id": f"uses_{name}", "component": "Probe", "@catalogId": name})
+    return components
+
+
+def select_expectation(case, args, surface_id):
+    if "expectSelected" not in case:
+        return []
+    components = select_components(args)
+    last = components[-1]
+    own = None if case["expectSelected"] == (args.get("surface") or {}).get("defaultCatalogId") else case["expectSelected"]
+    wanted = {"value": {**last["value"], "catalogId": case["expectSelected"]}} if last["id"] == "probe" else {"@catalogId": own}
+    return [{"id": surface_id, "exists": True, "send_data_model": None, "components": [dict(wanted, id=last["id"])], "data_model": None,
+             "metadata": None, "subset": True, "checks": None}]
+
+
+def build_select_case(case, record, catalogs):
+    args = case.get("args") or {}
+    surface = args.get("surface") or {}
+    surface_id = surface.get("id", "main")
+    update = {"version": "1.0", "updateComponents": {"surfaceId": surface_id, "components": select_components(args)}}
+    category = (case.get("expectError") or {}).get("category")
+    step = {"messages": [to_json(surface_message(surface_id, surface.get("defaultCatalogId"))), to_json(update)],
+            "error": expected_error(case["expectError"]) if category == SELECT_SURFACE_ERROR else None,
+            "surfaces": select_expectation(case, args, surface_id), "allowed": 7, "catalogs": None, "values": []}
+    record.update(action="validate", catalogs=select_catalogs(args, catalogs) + probe_catalog("DynamicValue")[:1], steps=[step],
+                  strict=False)
+    return record
 
 
 def build_evaluate_case(case, record, catalogs):
@@ -1518,6 +1563,8 @@ def build_case(suite, case, catalogs):
         return build_evaluate_case(case, record, catalogs)
     if action == "dispatch_action":
         return build_dispatch_case(case, record, catalogs)
+    if action == "select_catalog":
+        return build_select_case(case, record, catalogs)
     if action == "resolve_nodes":
         return build_nodes_case(case, record, catalogs)
     if action == "render_surface":
@@ -1775,12 +1822,17 @@ class Emitter:
             body = ", ".join(f"{{{self.text(name)}, {returns}, {callers}}}" for name, returns, callers in functions)
             self.lines.append(f"static const ConformanceFunction {rows}[] = {{{body}}};")
         components = self.string_array(check["components"]) if check["components"] is not None else "NULL"
+        metadata = check.get("metadata") or []
+        names = self.string_array([item for item, _ in metadata]) if metadata else "NULL"
+        values = self.name("metadata") if metadata else "NULL"
+        if metadata:
+            self.lines.append(f"static const char *const {values}[] = {{{', '.join(self.text(value) for _, value in metadata)}}};")
         name = self.name("check")
         self.lines.append(
             f"static const ConformanceCatalogCheck {name} = {{{self.text(check['refusal'])}, {'true' if check['refused'] else 'false'}, "
             f"{self.text(check['message'])}, {self.text(check['catalog_id'])}, {self.text(check['version'])}, {components}, "
             f"{-1 if check['components'] is None else len(check['components'])}, {rows}, {-1 if functions is None else len(functions)}, "
-            f"{'true' if check['builtin'] else 'false'}, {check['contained']}}};")
+            f"{'true' if check['builtin'] else 'false'}, {check['contained']}, {names}, {values}, {len(metadata)}}};")
         return "&" + name
 
     def case(self, record):

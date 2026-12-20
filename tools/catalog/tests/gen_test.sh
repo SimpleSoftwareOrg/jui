@@ -118,6 +118,11 @@ jq '.components |= (to_entries | .[0].value.metadata.extensions.juiSizeHint = {"
 grep -q 'protocol_catalog_hinted_size_hints\[\] = {0, 48, 0, 0' "$work/hinted.c" || fail "the first component's juiSizeHint is not 0 wide and 48 high"
 if grep -q 'size_hints' "$work/small.c"; then fail "a catalog without a juiSizeHint has size hints"; fi
 if grep -q '_defaults' "$work/small.c"; then fail "a catalog without argument defaults has a defaults table"; fi
+if grep -q '_type_metadata' "$work/small.c"; then fail "a catalog without component metadata has a metadata table"; fi
+jq '.components.Deck.metadata = {"extensions": {"com_example_trace": 1}}' "$work/small.json" > "$work/meta.json"
+"$python" -I "$gen" "$work/meta.json" "$work/meta.c" meta > /dev/null || fail "a catalog with component metadata does not generate"
+grep -q 'protocol_catalog_meta_type_metadata\[\] = {0, [1-9][0-9]*};' "$work/meta.c" &&
+  grep -qF '"{\"extensions\":{\"com_example_trace\":1}}" "\000"' "$work/meta.c" || fail "Deck does not carry its metadata"
 cat > "$work/quote.json" <<'JSON'
 {"catalogId": "quote", "components": {}, "functions": {"quote": {"type": "object", "properties": {"@call": {"const": "quote"},
   "args": {"type": "object", "properties": {"symbol": {"type": "string"}, "currency": {"type": "string", "default": "USD"},

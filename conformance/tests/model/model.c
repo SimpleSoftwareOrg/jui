@@ -58,6 +58,7 @@ static void surface_create(Model *model, const RecordsSurfaceCreate *record) {
     model->metadata[surface] = 0;
     model->active[surface] = true;
     model->send_data_model[surface] = (record->flags & records_surface_send_data_model) != 0;
+    model->surface_catalog[surface] = record->catalog;
     model->surface_name[surface] = vtree_add_text(tree, vtree_string, model_span(&record->header, record->surface_id));
     model->data_root[surface] = vtree_add(tree, vtree_object);
 }
@@ -88,6 +89,11 @@ static void component_record(Model *model, const RecordsComponent *record) {
     model->owner[slot] = record->surface;
     model_member(model, object, "id", vtree_add_text(tree, vtree_string, model_span(&record->header, record->component_id)));
     model_member(model, object, "component", vtree_add_text(tree, vtree_string, model_span(&record->header, record->type_name)));
+    bool own = record->surface < records_cap_surface && record->catalog != model->surface_catalog[record->surface];
+    if (own && record->catalog < records_cap_catalog && model->catalog_name[record->catalog] != 0) {
+        VText catalog = vtree_text(tree, model->catalog_name[record->catalog]);
+        model_member(model, object, "@catalogId", vtree_add_text(tree, vtree_string, catalog));
+    }
 }
 
 static uint32_t plain_value(Model *model, uint32_t value, double number, VText text) {

@@ -161,7 +161,7 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `numberBytes` | 64 bytes | `json_number_cap` | `VALIDATION_FAILED` | Malformed JSON or a string over the string cap | one JSON number literal |
 | `identifierBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Identifier exceeds the atom caps | a surface id, component id, component type or catalog id |
 | `propertyKeyBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Property key exceeds the atom caps | a component property name |
-| `componentIdBytes` | 49,152 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each |
+| `componentIdBytes` | 73,728 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each: room for the `components` cap of 4,096 with ids of up to 10 bytes |
 | `surfaces` | 16 | `records_cap_surface` | `VALIDATION_FAILED` | Surface cap reached | surfaces alive at once |
 | `catalogs` | 16 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | distinct catalog ids one connection names, the empty one included (a surface without `catalogId`); Basic and the eight JUI packages take 9 |
 | `components` | 4,096 | `records_cap_component` | `VALIDATION_FAILED` | Component cap reached | components alive at once, all surfaces together |

@@ -24,6 +24,7 @@ static const CatalogProperty protocol_catalog_chart_properties[] = {{0, catalog_
 static const CatalogLocation protocol_catalog_chart_locations[] = {{123, catalog_kind_child_list, 6}, {123, catalog_kind_child_list, 5},
     {123, catalog_kind_child_list, 2}};
 static const uint16_t protocol_catalog_chart_size_hints[] = {0, 0, 0, 200, 0, 200, 0, 200, 0, 200, 0, 200, 0, 0};
+static const uint16_t protocol_catalog_chart_type_metadata[] = {0, 278, 278, 278, 278, 278, 0};
 static const char protocol_catalog_chart_strings[] =
     "values" "\000"
     "label" "\000"
@@ -65,7 +66,8 @@ static const char protocol_catalog_chart_strings[] =
     "percent" "\000"
     "format" "\000"
     "Kpi" "\000"
+    "{\"extensions\":{\"juiSizeHint\":{\"width\":0,\"height\":200}}}" "\000"
     "";
 const ProtocolCatalog protocol_catalog_chart = {"io.github.simplesoftwareorg.jui.chart.v1", "1.0", protocol_catalog_chart_strings,
     protocol_catalog_chart_names, protocol_catalog_chart_types, protocol_catalog_chart_properties, NULL, 7, 0, 4, protocol_catalog_chart_locations,
-    0x53dafcdc95355d5bu, NULL, protocol_catalog_chart_size_hints, NULL};
+    0x53dafcdc95355d5bu, NULL, protocol_catalog_chart_size_hints, NULL, protocol_catalog_chart_type_metadata};
