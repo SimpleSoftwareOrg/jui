@@ -21,8 +21,8 @@
 // draw one frame then, as the native runner does, even when nothing else would wake the render loop.
 // A scenario whose header says "packages": "late" holds the page's package loads until its {"packages": "load"} line, as the native runner does.
 // The page counts as settled (after a `messages` line, and before the keyboard checks of an input step) only once its digest stays the
-// same and no package load is in flight (the debug `busy`): a component's package may land after the frames it first draws, and
-// input sent before it lands misses the component, as a native run never does.
+// same and no package load is in flight or still to be drawn (the debug `busy`: the frame a landing wakes has run): a component's
+// package may land after the frames it first draws, and input sent before the component is drawn misses it, as a native run never does.
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
