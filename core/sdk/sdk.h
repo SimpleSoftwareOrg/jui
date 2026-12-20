@@ -20,7 +20,7 @@ enum {
     sdk_node_none = 65535,
     sdk_slot_first = 0,
     sdk_slot_weight = 7,
-    sdk_slot_count = 8,
+    sdk_slot_count = 16,
     sdk_style_body = 0,
     sdk_style_caption = 1,
     sdk_style_strong = 2,

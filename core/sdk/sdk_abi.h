@@ -13,7 +13,7 @@ enum {
     sdk_abi_enum_sdk_node_none = (sdk_abi_enum_sdk_scroll_sideways * 31ULL + 1384013057ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_slot_first = (sdk_abi_enum_sdk_node_none * 31ULL + 1674386545ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_slot_weight = (sdk_abi_enum_sdk_slot_first * 31ULL + 1101047647ULL) % 2147483647ULL,
-    sdk_abi_enum_sdk_slot_count = (sdk_abi_enum_sdk_slot_weight * 31ULL + 1792609634ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_slot_count = (sdk_abi_enum_sdk_slot_weight * 31ULL + 1139173735ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_style_body = (sdk_abi_enum_sdk_slot_count * 31ULL + 1020715014ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_style_caption = (sdk_abi_enum_sdk_style_body * 31ULL + 695512881ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_style_strong = (sdk_abi_enum_sdk_style_caption * 31ULL + 1895884883ULL) % 2147483647ULL,
