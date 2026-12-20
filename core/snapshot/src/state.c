@@ -242,6 +242,8 @@ static bool sized(const JuiSnapshotState *state, uint32_t length) {
     uint32_t locals_end = scopes_end + state->local_bytes;
     bool fits = state->local_bytes <= jui_snapshot_local_cap && state->rows <= jui_row_cap;
     return fits && length == locals_end + state->rows * sizeof(JuiSnapshotRow);
+}
+
 static void restore_pointer(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->press_shown = state->press;
     engine->press_shown.row = row_of(engine, state->press.row);
