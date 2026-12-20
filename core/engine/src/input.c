@@ -8,8 +8,7 @@ bool parts_inside(JuiRect rect, SdkPoint point) {
 }
 
 enum {
-    right_button = 2,
-    halves = 2
+    right_button = 2
 };
 
 static bool reaches(const JuiFrame *frame, uint32_t node, JuiRect rect, SdkPoint point) {
@@ -464,27 +463,6 @@ void input_key(JuiEngine *engine, uint32_t key) {
 
 uint32_t parts_focused_target(const JuiEngine *engine) {
     return target_of(&engine->frame, engine->focus.row, engine->focus.item);
-}
-
-void input_text(JuiEngine *engine, uint32_t code_point) {
-    jui_frame_enter(engine);
-    uint32_t index = target_of(&engine->frame, engine->focus.row, engine->focus.item);
-    if (index != jui_row_none) {
-        uint32_t handled = parts_event(engine, engine->frame.targets[index].node, sdk_event_text, code_point);
-        (void)handled;
-    }
-}
-
-void input_context(JuiEngine *engine) {
-    jui_frame_enter(engine);
-    engine->focus.keyboard = true;
-    uint32_t index = target_of(&engine->frame, engine->focus.row, engine->focus.item);
-    if (index != jui_row_none) {
-        const JuiTarget *target = &engine->frame.targets[index];
-        SdkPoint middle = sdk_point(sdk_width(target->rect.size) / halves, sdk_height(target->rect.size) / halves);
-        uint32_t used = parts_bubble(engine, target->node, sdk_event_context, middle);
-        (void)used;
-    }
 }
 
 uint32_t input_first_within(const JuiEngine *engine, uint32_t node) {

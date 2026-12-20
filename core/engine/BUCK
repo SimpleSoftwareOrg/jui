@@ -11,6 +11,7 @@ c_library(
         "src/convert.c",
         "src/diagnose.c",
         "src/capture.c",
+        "src/focused.c",
         "src/input.c",
         "src/overlay.c",
         "src/packages.c",
