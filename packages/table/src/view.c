@@ -27,6 +27,7 @@ static TableClause clauses[table_clause_cap];
 static Bound bounds[table_clause_cap];
 static uint8_t clause_text[table_text_cap];
 static uint8_t cell_text[table_cell_cap];
+static uint8_t other_cell[table_cell_cap];
 
 TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity) {
     uint32_t used = 0;
@@ -136,10 +137,17 @@ static void filter_rows(SdkNode grid, uint32_t total) {
 static void sort_rows(SdkNode grid) {
     uint32_t count = bind(grid, table_read(grid, table_data_grid_sort, clause_text, table_text_cap), false);
     for (uint32_t i = count; i > 0; i--) {
+        SdkNode column = bounds[i - 1].column;
+        bool descending = bounds[i - 1].clause.mark == table_sort_down;
         for (uint32_t j = 0; j < view.count; j++) {
-            keys[j] = row_key(grid, view.order[j], bounds[i - 1].column);
+            keys[j] = row_key(grid, view.order[j], column);
         }
-        table_sort_order(keys, view.order, view.count, bounds[i - 1].clause.mark == table_sort_down);
+        if (table_type(column) == table_data_column_type_text) {
+            TableTextSort sort = {0, grid, column, cell_text, other_cell, table_cell_cap, descending};
+            table_sort_texts(keys, view.order, view.count, &sort);
+        } else {
+            table_sort_order(keys, view.order, view.count, descending);
+        }
     }
 }
 
