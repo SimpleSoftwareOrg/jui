@@ -55,7 +55,10 @@ check "the header carries its low word" grep -qx "#define test_catalog_hash 0x${
 sed 's/"size"/"extent"/' "$work/catalog.json" > "$work/renamed.json"
 check "renaming a property changes the hash" test "$("$catalog" hash "$work/catalog.json")" != "$("$catalog" hash "$work/renamed.json")"
 jq '.components.Pane.properties += {a: {}, b: {}, c: {}, d: {}, e: {}, f: {}}' "$work/catalog.json" > "$work/wide.json"
-check "more than 7 slots fail" fails "$catalog" hash "$work/wide.json"
+check "the eighth property skips weight to slot 8" \
+  test "$("$catalog" json "$work/wide.json" | jq -c '[.components[0].properties[] | select(.name == "f" or .name == "e") | .slot]')" = '[6,8]'
+jq '.components.Pane.properties += {g: {}, h: {}, i: {}, j: {}, k: {}, l: {}, m: {}, n: {}}' "$work/wide.json" > "$work/wider.json"
+check "more than 15 properties fail" fails "$catalog" hash "$work/wider.json"
 check "the committed generated files are current" "$here/../check.sh"
 probe="$here/../../../catalogs/nav/probe_$$.c"
 : > "$probe"
