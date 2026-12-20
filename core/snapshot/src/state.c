@@ -4,8 +4,14 @@
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
+typedef struct {
+    uint32_t slot;
+    uint32_t item;
+    uint32_t length;
+} LocalHead;
+
 enum {
-    local_head = 3 * sizeof(uint32_t),
+    local_head = sizeof(LocalHead),
     jui_snapshot_local_cap = sizeof(uint32_t) + jui_local_text_cap * (local_head + jui_local_text_bytes)
 };
 
@@ -89,26 +95,26 @@ static void put_locals(Sink *sink, const JuiEngine *engine) {
     jui_replay_put(sink->replay, &texts->count, sizeof texts->count);
     for (uint32_t i = 0; i < texts->count && i < jui_local_text_cap; i++) {
         const JuiLocalText *text = &texts->texts[i];
-        uint32_t head[] = {slot_of(engine, text->row), text->item, text->length};
-        jui_replay_put(sink->replay, head, sizeof head);
+        LocalHead head = {slot_of(engine, text->row), text->item, text->length};
+        jui_replay_put(sink->replay, &head, sizeof head);
         jui_replay_put(sink->replay, text->bytes, text->length);
     }
 }
 
 static uint32_t restore_local(JuiEngine *engine, JuiLocalText *text, JuiBytes rest) {
-    uint32_t head[3] = {0, 0, 0};
+    LocalHead head = {0, 0, 0};
     if (rest.length < sizeof head) {
         return 0;
     }
-    memcpy(head, rest.bytes, sizeof head);
-    if (head[2] > jui_local_text_bytes || rest.length - sizeof head < head[2]) {
+    memcpy(&head, rest.bytes, sizeof head);
+    if (head.length > jui_local_text_bytes || rest.length - sizeof head < head.length) {
         return 0;
     }
-    text->row = row_of(engine, head[0]);
-    text->item = head[1];
-    text->length = head[2];
-    memcpy(text->bytes, rest.bytes + sizeof head, head[2]);
-    return (uint32_t)sizeof head + head[2];
+    text->row = row_of(engine, head.slot);
+    text->item = head.item;
+    text->length = head.length;
+    memcpy(text->bytes, rest.bytes + sizeof head, head.length);
+    return local_head + head.length;
 }
 
 static bool restore_locals(JuiEngine *engine, JuiBytes bytes) {
