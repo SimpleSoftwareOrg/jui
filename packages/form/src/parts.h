@@ -34,6 +34,7 @@ typedef struct {
     bool ring;
     bool preview;
     bool week;
+    uint32_t start;
 } FormDayMarks;
 
 uint32_t form_less(uint32_t first, uint32_t second);
@@ -85,7 +86,8 @@ bool form_allowed(const FormDayMarks *marks, uint32_t serial);
 uint32_t form_month_inset(SdkNode node);
 void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks);
 void form_month_a11y(SdkNode node, const FormDayMarks *marks);
-uint32_t form_cursor_moved(uint32_t serial, uint32_t key);
+uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);
+uint32_t form_week_start(SdkNode node, uint32_t slot);
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where);
 SdkSize form_calendar_measure(SdkNode node, SdkSize max);
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size);

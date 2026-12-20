@@ -38,7 +38,9 @@ static FormDayMarks marks_of(SdkNode node) {
     last = (sdk_state(node) & picking_end) != 0 ? cursor_day : last;
     last = last != 0 && first != 0 ? last : first;
     FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, form_calendar_marked, false, false,
-                          false};
+                          false, form_week_start(node, form_calendar_first_day_of_week)};
+    marks.least = form_serial_in(node, form_calendar_min);
+    marks.most = form_serial_in(node, form_calendar_max);
     marks.ring = sdk_focus_visible(node) != 0;
     marks.preview = (sdk_state(node) & picking_end) != 0;
     marks.week = weekly(node);
@@ -63,13 +65,8 @@ static void finish(SdkNode node, uint32_t state) {
     sdk_action(node, form_calendar_action);
 }
 
-static void choose(SdkNode node, uint32_t serial) {
+static void choose_range(SdkNode node, uint32_t serial) {
     uint32_t first = form_serial_in(node, form_calendar_value);
-    if (!ranged(node)) {
-        form_write_serial(node, form_calendar_value, serial, form_date_bytes);
-        finish(node, serial);
-        return;
-    }
     if ((sdk_state(node) & picking_end) == 0 || first == 0) {
         form_write_serial(node, form_calendar_value, serial, form_date_bytes);
         form_write_serial(node, form_calendar_range_end, serial, form_date_bytes);
@@ -78,6 +75,19 @@ static void choose(SdkNode node, uint32_t serial) {
     }
     form_write_serial(node, form_calendar_value, form_less(first, serial), form_date_bytes);
     form_write_serial(node, form_calendar_range_end, form_more(first, serial), form_date_bytes);
+    finish(node, serial);
+}
+
+static void choose(SdkNode node, uint32_t serial) {
+    FormDayMarks marks = marks_of(node);
+    if (!form_allowed(&marks, serial)) {
+        return;
+    }
+    if (ranged(node)) {
+        choose_range(node, serial);
+        return;
+    }
+    form_write_serial(node, form_calendar_value, serial, form_date_bytes);
     finish(node, serial);
 }
 
@@ -119,7 +129,7 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
         sdk_set_state(node, sdk_state(node) & form_serial_mask);
         return 1;
     }
-    uint32_t next = form_cursor_moved(cursor(node), key);
+    uint32_t next = form_cursor_moved(cursor(node), key, form_week_start(node, form_calendar_first_day_of_week));
     if (next == 0 || next > form_serial_mask) {
         return 0;
     }

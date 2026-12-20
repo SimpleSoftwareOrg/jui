@@ -162,6 +162,20 @@
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Whether the calendar is shown; the picker writes it."
         },
+        "firstDayOfWeek": {
+          "type": "string",
+          "description": "The weekday in the first column of the grid (locales differ: Monday in most of Europe, Sunday in the US, Saturday in parts of the Middle East).",
+          "enum": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "default": "monday"
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }
@@ -223,6 +237,28 @@
         "action": {
           "$ref": "common_types.json#/$defs/Action",
           "description": "Sent after the user chooses a day or pages to another month."
+        },
+        "min": {
+          "type": "string",
+          "description": "The first day that can be chosen (YYYY-MM-DD); days before it are drawn disabled and refuse a tap or Enter."
+        },
+        "max": {
+          "type": "string",
+          "description": "The last day that can be chosen (YYYY-MM-DD); days after it are drawn disabled and refuse a tap or Enter."
+        },
+        "firstDayOfWeek": {
+          "type": "string",
+          "description": "The weekday in the first column of the grid (locales differ: Monday in most of Europe, Sunday in the US, Saturday in parts of the Middle East).",
+          "enum": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "default": "monday"
         },
         "weight": {
           "$ref": "#/$defs/Weight"

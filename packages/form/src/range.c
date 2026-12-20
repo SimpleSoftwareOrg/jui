@@ -39,7 +39,7 @@ static FormDayMarks marks_of(SdkNode node) {
     uint32_t last = (sdk_state(node) & picking_end) != 0 ? cursor_day : form_serial_in(node, form_date_range_picker_end);
     last = last != 0 && first != 0 ? last : first;
     FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, sdk_slot_count, false, false,
-                          false};
+                          false, form_week_start(node, form_date_range_picker_first_day_of_week)};
     marks.least = form_serial_in(node, form_date_range_picker_min);
     marks.most = form_serial_in(node, form_date_range_picker_max);
     marks.ring = sdk_focus_visible(node) != 0;
@@ -192,7 +192,7 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
         pick(node, cursor(node));
         return 1;
     }
-    uint32_t next = form_cursor_moved(cursor(node), key);
+    uint32_t next = form_cursor_moved(cursor(node), key, form_week_start(node, form_date_range_picker_first_day_of_week));
     if (next == 0 || next > form_serial_mask) {
         return 0;
     }
