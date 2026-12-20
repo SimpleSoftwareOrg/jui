@@ -1,4 +1,4 @@
-{"scenario": {"title": "CheckBox: off, a tap writes true to its binding, Space writes false, the model drives it back", "variants": {"textScale.150": "#328: the root does not scroll, content past the viewport is unreachable", "textScale.200": "#328: the root does not scroll, content past the viewport is unreachable"}}}
+{"scenario": {"title": "CheckBox: off, a tap writes true to its binding, Space writes false, the model drives it back"}}
 {"viewport": [240, 80]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"agree": false, "news": true}}}

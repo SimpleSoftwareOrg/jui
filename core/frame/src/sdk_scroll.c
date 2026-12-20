@@ -91,6 +91,12 @@ uint32_t jui_scroll_limit(const JuiScroll *scroll) {
     return scroll->content > view ? scroll->content - view : 0;
 }
 
+static uint32_t scroll_content(const JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
+    uint32_t own = along(engine->frame.size[node], axis);
+    bool grown = engine->frame.parent[node] == jui_row_none && own > along(rect.size, axis);
+    return grown ? own : content_of(engine, node);
+}
+
 void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
     JuiFrame *frame = &engine->frame;
     if (node >= frame->nodes || frame->scroll_count >= jui_scroll_cap) {
@@ -101,7 +107,7 @@ void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, u
     scroll->node = node;
     scroll->rect = rect;
     scroll->axis = axis == sdk_axis_horizontal ? sdk_axis_horizontal : sdk_axis_vertical;
-    scroll->content = content_of(engine, node);
+    scroll->content = scroll_content(engine, node, rect, scroll->axis);
     uint32_t state = jui_component_state(&engine->tables, frame->row[node]);
     scroll->offset = context_min(state, jui_scroll_limit(scroll));
     scroll->remainder = scroll->offset > frame->shift[node] ? scroll->offset - frame->shift[node] : 0;

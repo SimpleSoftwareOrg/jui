@@ -170,10 +170,21 @@ static uint32_t deepest_at(const JuiFrame *frame, SdkPoint point) {
     return jui_row_none;
 }
 
-static void scroll(JuiEngine *engine, SdkPoint point, uint32_t amount) {
-    uint32_t node = scroll_wheel(engine, point, amount) ? jui_row_none : deepest_at(&engine->frame, point);
-    while (node != jui_row_none && parts_event(engine, node, sdk_event_scroll, amount) == 0) {
+static uint32_t offer_scroll(JuiEngine *engine, uint32_t node, uint32_t stop, uint32_t amount) {
+    while (node != jui_row_none && node != stop && parts_event(engine, node, sdk_event_scroll, amount) == 0) {
         node = engine->frame.parent[node];
+    }
+    return node;
+}
+
+static void scroll(JuiEngine *engine, SdkPoint point, uint32_t amount) {
+    uint32_t stop = scroll_owner(engine, point, amount);
+    uint32_t node = offer_scroll(engine, deepest_at(&engine->frame, point), stop, amount);
+    if (node != jui_row_none && node != stop) {
+        return;
+    }
+    if (!scroll_wheel(engine, point, amount) && node == stop) {
+        offer_scroll(engine, stop, jui_row_none, amount);
     }
 }
 

@@ -1,4 +1,4 @@
-{"scenario": {"title": "A one-line TextField never wraps: typing past its width scrolls the text so the caret stays inside the field, Home and End and a press move the caret and the view follows (checked on every frame by the runner's invariants)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "variants": {"textScale.200": "#328: the root does not scroll, content past the viewport is unreachable"}}}
+{"scenario": {"title": "A one-line TextField never wraps: typing past its width scrolls the text so the caret stays inside the field, Home and End and a press move the caret and the view follows (checked on every frame by the runner's invariants)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [240, 160]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "", "code": "A long value that does not fit"}}}

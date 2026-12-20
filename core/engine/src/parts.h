@@ -54,6 +54,7 @@ bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
 bool parts_inside(JuiRect rect, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);
 void parts_cancel_press(JuiEngine *engine);
+uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point, uint32_t amount);
 bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
 const JuiScroll *scroll_of_row(const JuiFrame *frame, uint32_t row);
 uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
