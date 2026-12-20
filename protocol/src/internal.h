@@ -417,6 +417,7 @@ bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, 
 bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call);
 ProtocolText constant_text(const ConstantTree *tree, uint32_t node);
 void constant_write(ProtocolWriter *writer, const ConstantTree *tree, uint32_t root);
+void defaults_write(ProtocolWriter *writer, const ProtocolCatalog *catalog, const CatalogFunction *entry, const ConstantTree *tree);
 
 bool batch_begin(Protocol *protocol, const JsonEvent *event);
 bool batch_wrapper(const Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);

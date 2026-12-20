@@ -1037,11 +1037,6 @@ def build_accessibility_case(case, record, catalogs):
 
 ROUTE_AS = {None: "route_as_binding", "binding": "route_as_binding", "check": "route_as_check", "action": "route_as_action",
             "event": "route_as_event"}
-ROUTE_REASONS = {
-    "test_agent_routing_schema_only_function_sends_parsed_arguments":
-        "the catalog tables keep an argument's kind and requiredness, not its schema default, so a schema-only call goes with the "
-        "arguments it was given",
-}
 ROUTE_STATIC = ("not applicable: the call is a static reference in the message, which a2ui_protocol.md (Execution boundary "
                 "verification) has refused at message validation with VALIDATION_FAILED; the routing steps' EXPRESSION_ERROR is for "
                 "dynamic references. The specification says both for this call, JUI follows the static rule (lead decision, as for "
@@ -1131,9 +1126,6 @@ def route_step(step, first, surface_catalog):
 def build_route_case(case, record, catalogs):
     if case.get("name") in ROUTE_NOT_APPLICABLE:
         record.update(status="skip", reason=ROUTE_NOT_APPLICABLE[case["name"]])
-        return record
-    if case.get("name") in ROUTE_REASONS:
-        record.update(status="notimpl", reason=ROUTE_REASONS[case["name"]])
         return record
     surface = case.get("surface") or {}
     create = surface_message("main", surface.get("catalogId"))

@@ -246,7 +246,9 @@ static void write_request(ProtocolWriter *writer, const Protocol *protocol, cons
     writer_member(writer, "catalogId", false);
     writer_string(writer, catalog.bytes, catalog.length);
     writer_member(writer, "args", false);
-    constant_write(writer, &request->tree, request->tree.count - 1);
+    const ProtocolCatalog *table = catalog_table(protocol, request->catalog);
+    uint32_t index = table == NULL ? RECORDS_NONE : catalog_function(table, &request->name);
+    defaults_write(writer, table, index == RECORDS_NONE ? NULL : &table->functions[index], &request->tree);
     writer_text(writer, "}}}");
 }
 

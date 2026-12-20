@@ -18,10 +18,12 @@ static const CatalogProperty protocol_catalog_nav_properties[] = {{0, catalog_ki
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {639, catalog_kind_enum, 0, 61, 2, 0},
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {660, catalog_kind_dynamic_number, 1, 0, 0, 0},
     {688, catalog_kind_enum, 0, 63, 2, 1}, {713, catalog_kind_enum, 0, 65, 3, 2}, {19, catalog_kind_child_list, 1, 0, 0, 255},
-    {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {726, catalog_kind_boolean, 0, 0, 0, 1}};
-static const CatalogFunction protocol_catalog_nav_functions[] = {{734, catalog_kind_void, 5, 30, 2}, {743, catalog_kind_void, 5, 32, 0}};
+    {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {732, catalog_kind_boolean, 0, 0, 0, 1}};
+static const CatalogFunction protocol_catalog_nav_functions[] = {{740, catalog_kind_void, 5, 30, 2}, {749, catalog_kind_void, 5, 32, 0}};
 static const CatalogLocation protocol_catalog_nav_locations[] = {{19, catalog_kind_child_list, 3}, {19, catalog_kind_child_list, 1},
     {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 3}, {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 3}};
+static const uint16_t protocol_catalog_nav_defaults[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    727};
 static const char protocol_catalog_nav_strings[] =
     "route" "\000"
     "routes" "\000"
@@ -112,10 +114,11 @@ static const char protocol_catalog_nav_strings[] =
     "finish" "\000"
     "status" "\000"
     "Steps" "\000"
+    "false" "\000"
     "replace" "\000"
     "navigate" "\000"
     "back" "\000"
     "";
 const ProtocolCatalog protocol_catalog_nav = {"io.github.simplesoftwareorg.jui.nav.v1", "1.0", protocol_catalog_nav_strings,
     protocol_catalog_nav_names, protocol_catalog_nav_types, protocol_catalog_nav_properties, protocol_catalog_nav_functions, 7, 2, 4,
-    protocol_catalog_nav_locations, 0x765eb70eb1d6c3deu, NULL, NULL};
+    protocol_catalog_nav_locations, 0x765eb70eb1d6c3deu, NULL, NULL, protocol_catalog_nav_defaults};
