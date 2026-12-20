@@ -1,5 +1,5 @@
 {
-  "commit": "ee1b6f116cf496cde52a312999ebd102603bdfde",
+  "commit": "25bde29d6b55fd46299ad8001adc4b3173ba7c27",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -222,29 +222,29 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 15387,
-      "form_states_material_lavapipe_us": 1347,
+      "form_states_material_cpu_us": 23615,
+      "form_states_material_lavapipe_us": 1693,
       "gallery_batches": 4,
-      "gallery_cpu_us": 21318,
-      "gallery_lavapipe_us": 1872,
+      "gallery_cpu_us": 35855,
+      "gallery_lavapipe_us": 2504,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 11241,
-      "nav_states_lavapipe_us": 943,
+      "nav_states_cpu_us": 17769,
+      "nav_states_lavapipe_us": 1279,
       "rows_batches": 2,
-      "rows_cpu_us": 5002,
-      "rows_lavapipe_us": 629,
+      "rows_cpu_us": 7760,
+      "rows_lavapipe_us": 817,
       "states_batches": 1,
-      "states_cpu_us": 8408,
-      "states_lavapipe_us": 827,
+      "states_cpu_us": 13453,
+      "states_lavapipe_us": 1069,
       "states_material_batches": 1,
-      "states_material_cpu_us": 9024,
-      "states_material_lavapipe_us": 846,
+      "states_material_cpu_us": 14287,
+      "states_material_lavapipe_us": 1304,
       "table_states_batches": 1,
-      "table_states_cpu_us": 6434,
-      "table_states_lavapipe_us": 629,
+      "table_states_cpu_us": 10390,
+      "table_states_lavapipe_us": 831,
       "till_batches": 1,
-      "till_cpu_us": 14433,
-      "till_lavapipe_us": 1346
+      "till_cpu_us": 23143,
+      "till_lavapipe_us": 1786
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -262,8 +262,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 2700,
-      "frame_us_max": 4700
+      "frame_us_median": 6700,
+      "frame_us_max": 10800
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
