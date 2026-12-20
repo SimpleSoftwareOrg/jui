@@ -327,6 +327,12 @@ SdkNode sdk_node_named(SdkNode node, uint32_t slot);
 uint32_t sdk_now_ms(void);
 void sdk_wake_after(SdkNode node, uint32_t delay);
 void sdk_a11y_description(SdkNode node, uint32_t slot);
+uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role);
+void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size);
+void sdk_a11y_row_text(uint32_t entry, uint32_t slot);
+void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count);
+void sdk_a11y_row_state(uint32_t entry, uint32_t flags);
+void sdk_a11y_row_level(uint32_t entry, uint32_t level);
 enum {
     sdk_path_unit = 4,
     sdk_path_none = 65535,
@@ -444,12 +450,6 @@ enum {
 void sdk_disable(SdkNode node);
 uint32_t sdk_disabled(SdkNode node);
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot);
-uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role);
-void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size);
-void sdk_a11y_row_text(uint32_t entry, uint32_t slot);
-void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count);
-void sdk_a11y_row_state(uint32_t entry, uint32_t flags);
-void sdk_a11y_row_level(uint32_t entry, uint32_t level);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
