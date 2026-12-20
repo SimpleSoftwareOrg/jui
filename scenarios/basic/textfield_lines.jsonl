@@ -1,0 +1,14 @@
+{"scenario": {"title": "longText TextField grows to its wrapped text (#410 sdk_text_point / sdk_text_hit): a tap on the second line puts the caret there, Up and Down move it a line, Shift+Down selects across the wrap", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [240, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "Window table please and a high chair for the little one"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note"]}, {"id": "note", "component": "TextField", "label": "Note", "variant": "longText", "value": {"@path": "/note"}}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 16, 62]}
+{"pointer": ["up", 16, 62]}
+{"type": "#"}
+{"expect": {"golden": "second-line"}}
+{"key": "ArrowUp"}
+{"type": "^"}
+{"key": ["ArrowDown", "shift"]}
+{"expect": {"golden": "selected"}}
