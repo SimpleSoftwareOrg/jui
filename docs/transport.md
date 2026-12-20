@@ -68,7 +68,7 @@ for (;;) {
   The transport waits `retry_first`, doubling per failure in a row up to `retry_cap` (the count restarts once a connection opens), and
   connects again.
 - **A message cut by a disconnect never reaches the render core**: records are exposed only per committed message, and the partial
-  input is dropped (`protocol_discard`).
+  input is dropped (`protocol_discard`, which also ends a batch the cut message was in, so the next session starts outside it).
 - **A new connection is a new A2UI session.** At the disconnect the transport emits `surface_delete` for every open surface of the
   old session as one committed batch (`protocol_close_surfaces`), drops the JSON still queued for the old agent, and aborts an action
   `POST` in flight. The batch comes before any record of the new session, so a re-sent `createSurface` never collides. If the record
