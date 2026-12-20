@@ -177,6 +177,7 @@ enum {
     sdk_ref_row = 251,
     sdk_ref_scratch = 252,
     sdk_ref_local = 250,
+    sdk_ref_argument_path = 249,
     sdk_byte_end = 256,
     sdk_overlay_modal = 1,
     sdk_overlay_anchored = 2,
@@ -319,6 +320,7 @@ uint32_t sdk_pressed(SdkNode node);
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot);
 uint32_t sdk_argument(uint32_t text);
 uint32_t sdk_model(uint32_t text);
+uint32_t sdk_argument_path(uint32_t text);
 void sdk_write_text(SdkNode node, uint32_t target, uint32_t source);
 void sdk_list_push(SdkNode node, uint32_t target, uint32_t source);
 uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into);

@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 390,480 bytes on x86-64, 388,032 on wasm32)
+## Engine (`JuiEngine`, 414,592 bytes on x86-64, 412,160 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -27,6 +27,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Program writer (constants back to programs) | `records_cap_program_ops` | 256 ops | 21,516 | |
 | Agent function calls (#31, `core/eval/src/route.c`): each routed call's id, `agent_call` program (arguments and the `call` op) and answer, and the errors waiting for the frame | `core/eval/eval.h` `jui_route_call_cap`, `jui_route_program_bytes`, `jui_route_value_bytes`, `jui_route_error_cap` | 16 calls of 384 + 384 B, 8 errors | 14,432 | |
 | Routing scratch (the arguments as a constant, a decoded answer, the canonical argument hash, the template map) and one renderer function's answer (`jui_eval_rpc`) | `core/eval/src/route_value.c`, `core/eval/src/rpc.c` | 64 values, 2 KiB | 7,320 | |
+| Local function names (#523: per catalog slot, the `catalog` record's `functions` and the bound package's functions, as 64-bit hashes; [sdk.md](sdk.md#package-entry)) | `core/eval/eval.h` `jui_route_name_cap` | 32 names | 392 | 5 (nav, edit, table) |
 | Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 32,768 (16 columns) | 238 (gallery) |
 | Draws | `jui_draw_cap` | 512 | 16,384 | 225 (gallery) |
 | Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 1,024 | 4,096 | 336 (the chart package's 7 by 24 heat map golden: two points a cell). Sized for one dashboard: a line chart of three 120-point series with their areas (360), eight 30-point sparklines (240), a 7 by 24 heat map (336) and two 14-bar charts (56), 992 points; held at 4 KiB or less by the lead's RAM decision |

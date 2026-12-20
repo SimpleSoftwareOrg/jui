@@ -11,7 +11,7 @@ static uint32_t program_length;
 static uint64_t outbox[1024];
 static uint64_t inbox[256];
 static RecordsWriter sender;
-static JuiRoute route = {0, 0, 0, false, true, false, NULL, jui_route_all_remote};
+static JuiRoute route = {0, 0, 0, false, true, false, NULL, jui_route_all_remote, NULL};
 
 static void text_op(uint32_t code, const char *text) {
     records_program_text(&writer, code, (const uint8_t *)text, (uint32_t)strlen(text));

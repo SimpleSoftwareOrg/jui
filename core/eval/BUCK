@@ -16,6 +16,7 @@ c_library(
         "src/regex_safety.c",
         "src/regex_tree.c",
         "src/route.c",
+        "src/route_names.c",
         "src/route_value.c",
         "src/rpc.c",
         "src/run.c",

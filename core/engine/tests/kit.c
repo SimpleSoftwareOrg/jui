@@ -94,6 +94,15 @@ JuiApplyStatus kit_hinted_catalog(JuiEngine *engine, uint32_t catalog, const cha
     return finish(engine);
 }
 
+JuiApplyStatus kit_listed_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, KitListed listed) {
+    RecordsCatalog *record = begin(records_kind_catalog);
+    record->catalog = catalog;
+    record->catalog_hash = listed.hash;
+    record->catalog_id = tail_text(identifier);
+    record->functions = tail(listed.names, listed.length);
+    return finish(engine);
+}
+
 JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type) {
     RecordsComponent *record = begin(records_kind_component);
     record->surface = kit_surface;
@@ -130,6 +139,12 @@ static JuiApplyStatus with_program(JuiEngine *engine, uint32_t slot, const char 
     uint32_t length = records_program_finish(&program_writer, program, sizeof program);
     RecordsProperty *record = property(slot, key, records_value_program);
     record->text = tail(program, length);
+    return finish(engine);
+}
+
+JuiApplyStatus kit_program(JuiEngine *engine, uint32_t slot, const char *key, JuiBytes bytes) {
+    RecordsProperty *record = property(slot, key, records_value_program);
+    record->text = tail(bytes.bytes, bytes.length);
     return finish(engine);
 }
 
