@@ -64,6 +64,14 @@ typedef struct {
 } KitHints;
 
 JuiApplyStatus kit_hinted_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, KitHints hints);
+typedef struct {
+    uint64_t hash;
+    const char *names;
+    uint32_t length;
+} KitListed;
+
+JuiApplyStatus kit_listed_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, KitListed listed);
+JuiApplyStatus kit_program(JuiEngine *engine, uint32_t slot, const char *key, JuiBytes program);
 JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type);
 JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length);
 

@@ -20,15 +20,6 @@ uint32_t context_min(uint32_t first, uint32_t second) {
     return first < second ? first : second;
 }
 
-static uint32_t remote_slots(const JuiEngine *engine) {
-    uint32_t remote = 0;
-    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
-        bool open = engine->catalog_of[slot] == jui_catalog_basic || engine->catalog_of[slot] == jui_catalog_count;
-        remote |= open ? 1u << slot : 0;
-    }
-    return remote;
-}
-
 JuiValue context_slot_value(uint32_t node, uint32_t slot) {
     JuiValue value;
     memset(&value, 0, sizeof value);
@@ -36,8 +27,8 @@ JuiValue context_slot_value(uint32_t node, uint32_t slot) {
     uint32_t row = active_engine->frame.row[node];
     JuiExprInput input = {jui_component_field(&active_engine->tables, row, slot), &active_engine->data,
                           active_engine->frame.context[node], item == jui_row_none ? 0 : item};
-    JuiRoute route = {jui_component_surface(&active_engine->tables, row), RECORDS_NONE, 0, false, true, false, 0,
-                      remote_slots(active_engine)};
+    JuiRoute route = {jui_component_surface(&active_engine->tables, row), RECORDS_NONE, 0, false, true, false, 0, jui_route_all_remote,
+                      &active_engine->route_names};
     if (input.program.length == 0 || jui_eval_route(&active_engine->expr, input, &route, &value).state != jui_routed_value) {
         memset(&value, 0, sizeof value);
     }
@@ -76,7 +67,7 @@ JuiValue context_eval(uint32_t node, uint32_t slot) {
     if (!context_node(node)) {
         return value;
     }
-    if (base == sdk_ref_model || base == sdk_ref_argument) {
+    if (base == sdk_ref_model || base == sdk_ref_argument || base == sdk_ref_argument_path) {
         return context_reference(node, slot);
     }
     if (base == sdk_ref_row || base == sdk_ref_scratch) {

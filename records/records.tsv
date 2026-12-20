@@ -163,6 +163,7 @@ field	catalog	u32	type_count
 field	catalog	u64	catalog_hash
 field	catalog	span	catalog_id
 field	catalog	span	size_hints
+field	catalog	span	functions
 
 kind	surface_create	4	protocol
 field	surface_create	index:surface	surface

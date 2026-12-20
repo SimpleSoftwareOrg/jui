@@ -181,7 +181,8 @@ static JuiExprStatus elsewhere(JuiExpr *expr, const JuiData *data) {
         return eval_fail("Unknown system function: ", expr->called);
     }
     uint32_t slot = called_slot(expr, active);
-    bool remote = slot >= records_cap_catalog || (active->remote >> slot & 1u) != 0;
+    bool listed = jui_eval_names_has(active->names, slot, expr->called);
+    bool remote = !listed && (slot >= records_cap_catalog || (active->remote >> slot & 1u) != 0);
     if (!active->listener || !remote) {
         eval_note_reset("Function not found: ", expr->called);
         return jui_expr_unknown_function;
@@ -224,8 +225,12 @@ static JuiRoutedState state_of(JuiExprStatus status, uint32_t marker) {
     return marker == route_failed ? jui_routed_quiet : jui_routed_waiting;
 }
 
+static bool captured(const JuiExpr *expr) {
+    return expr->capture && (active->names == NULL || jui_eval_names_has(active->names, called_slot(expr, active), expr->called));
+}
+
 static JuiExprStatus called(JuiExpr *expr, const JuiData *data) {
-    return expr->capture ? jui_eval_answer(expr, data) : route_answer(expr, data);
+    return captured(expr) ? jui_eval_answer(expr, data) : route_answer(expr, data);
 }
 
 static JuiExprStatus route_run(JuiExpr *expr, JuiExprInput input, JuiValue *result) {

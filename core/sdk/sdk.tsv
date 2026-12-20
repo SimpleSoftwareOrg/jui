@@ -166,6 +166,7 @@ enum	sdk_ref	argument	254
 enum	sdk_ref	row	251
 enum	sdk_ref	scratch	252
 enum	sdk_ref	local	250
+enum	sdk_ref	argument_path	249
 enum	sdk_byte	end	256
 enum	sdk_overlay	modal	1
 enum	sdk_overlay	anchored	2
@@ -295,6 +296,7 @@ fn	uint32_t	sdk_pressed	SdkNode node
 fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_argument	uint32_t text
 fn	uint32_t	sdk_model	uint32_t text
+fn	uint32_t	sdk_argument_path	uint32_t text
 fn	void	sdk_write_text	SdkNode node, uint32_t target, uint32_t source
 fn	void	sdk_list_push	SdkNode node, uint32_t target, uint32_t source
 fn	uint32_t	sdk_list_pop	SdkNode node, uint32_t target, uint32_t into

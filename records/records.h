@@ -216,6 +216,7 @@ typedef struct {
     uint64_t catalog_hash;
     RecordsSpan catalog_id;
     RecordsSpan size_hints;
+    RecordsSpan functions;
 } RecordsCatalog;
 
 typedef struct {

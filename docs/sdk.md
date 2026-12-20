@@ -57,6 +57,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_visible_range(node, slot, first, count)` | in `paint`: the rows `first`… `first + count - 1` of the windowed array bound to `slot` are on screen; when one of them is not loaded the core sends the `jui.visibleRange` action ([windowing.md](windowing.md)) once per change, as a List does (a package that draws its own rows: DataGrid) |
 | | `sdk_check_failed(node, slot)` | A2UI `checks`: the list of rules in the slot, each `{condition, message}`; 0 when every condition is true, else the 1-based index of the first false one, whose message is `sdk_option(slot, index - 1, sdk_option_message)`. A component with a failing check is disabled |
 | package texts | `sdk_model(text)`, `sdk_argument(text)` | references, taken by every call that takes a slot: the data-model value at the absolute path `texts[text]` of the package (in the node's surface), and the argument named `texts[text]` of the package function that is running |
+| | `sdk_argument_path(text)` | a reference, read and written like `sdk_model`, to the data-model value at the absolute path that the argument named `texts[text]` of the running package function holds as text (`incrementCounter`'s `path: "/counter"`); outside a call, or when the argument is not a text starting with `/`, it reads nothing and writes nothing |
 | | `sdk_write_text(node, target, source)` | write the text of `source` (a slot, option or reference) to `target`: a slot bound to a path, or `sdk_model` |
 | | `sdk_ref_local` | a slot, on any node, for text the node keeps for itself and binds to nothing: a filter query, a cell being edited. `sdk_write_text(node, sdk_ref_local, source)` sets it (empty text frees it), every text call reads it, and `sdk_text_editor(node, sdk_ref_local, flags)` makes the core edit it like a bound field (caret, selection, IME, clipboard, `sdk_event_change`) without writing the data model or the undo history. The core keeps `jui_local_text_cap` (2) of them, `jui_local_text_bytes` (256) each; a write past either is refused and counted in `frame.refused` (an editor just stops taking text). Deleting the surface clears them |
 | | `sdk_write_text(node, sdk_row_field(rows_node, rows_slot, row), source)` | a row-field reference as the target writes field *key* of item `row` (`/rows/3/price`): a DataGrid cell editor commits `sdk_ref_local` into its row this way |
@@ -295,7 +296,33 @@ static uint32_t navigate(SdkNode node) {
 ```
 
 writes `/nav/route` and `/nav/stack` with no round trip. Outside a call, `sdk_model` reads the texts of the node's own package (a
-NavItem navigating by itself). A call of an unknown function sends nothing. On the web the descriptor's `functions`, `texts` and every
+NavItem navigating by itself). A function that computes a value writes it where an argument points, with `sdk_argument_path`:
+
+```c
+static uint32_t increment(SdkNode node) {
+    uint32_t counter = sdk_argument_path(text_path);
+    sdk_write_number(node, counter, sdk_number(node, counter) + sdk_number(node, sdk_argument(text_step)));
+    return 1;
+}
+```
+
+runs `{"functionCall": {"@call": "incrementCounter", "args": {"path": "/counter", "step": 5}}}` (A2UI conformance) as one local
+write, recorded in the undo history like any other. Routing:
+
+- One package per catalog. A call goes to the package bound to its catalog slot (the call op's `count`): the call's own
+  `catalogId`, or the surface's default catalog when it has none. A package that brings only functions may bind to the Basic
+  catalog (its `catalog_hash` equals the Basic slot's non-zero `catalog_hash`), so a host adds functions to Basic surfaces
+  (`incrementCounter` in a Basic surface with no `catalogId`); a package with components never binds to Basic, whose components are
+  the core's.
+- A function is local in a slot when the slot's `catalog` record lists it (`functions`, [records.md](records.md#kinds)) or the
+  bound package declares it. Every other call that is not a core function goes to the agent as an `agent_call`, whatever the slot
+  (`JuiRoute.names`, `core/eval`). A listed function whose package is not registered yet sends nothing.
+- The arguments are evaluated first, under the same rules: an argument that calls an agent function (`lookupAccount` of another
+  catalog) sends its `agent_call`, and the package function does not run while that call is pending or after it failed (the
+  failure is the usual `EXPRESSION_ERROR`); the user acts again once it is answered, and the cached answer feeds the call. The
+  action is not queued.
+- The engine keeps the local names as 64-bit hashes per slot, `jui_route_name_cap` (32) of them (`JuiEngine.route_names`; more are
+  counted in `dropped` and go to the agent). On the web the descriptor's `functions`, `texts` and every
 string must lie in the package's window.
 
 **Packages other than Basic.** A `catalog` record whose id is not Basic gives its catalog slot its own catalog index, and the

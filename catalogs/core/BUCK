@@ -78,6 +78,7 @@ window_module(
         "sdk_check_failed",
         "sdk_argument",
         "sdk_model",
+        "sdk_argument_path",
         "sdk_write_text",
         "sdk_list_push",
         "sdk_list_pop",
