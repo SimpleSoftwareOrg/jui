@@ -10,7 +10,7 @@ enum {
     form_week_days = 7,
     form_month_rows = 6,
     form_icon_calendar = 5,
-    form_icon_down = 27,
+    form_icon_down = 59,
     form_year_months = 12,
     form_serial_mask = 0xFFFFF,
     form_hit_none = 0,
