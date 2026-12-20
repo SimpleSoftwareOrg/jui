@@ -1,16 +1,16 @@
 {
-  "commit": "f3ac1d4d3ee2eadfdb22c3692e4500732da58157",
+  "commit": "d0b9d7d0163063560948932aefe030e3102b25cf",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
-      "owned_ram_bytes": 663950,
-      "file_bytes": 620672,
-      "stripped_bytes": 516928,
-      "gz_bytes": 260216,
-      "br_bytes": 217097,
+      "owned_ram_bytes": 663958,
+      "file_bytes": 621416,
+      "stripped_bytes": 517440,
+      "gz_bytes": 260430,
+      "br_bytes": 216821,
       "apk_bytes": 659817,
-      "cpu_fallback_owned_ram_bytes": 987534
+      "cpu_fallback_owned_ram_bytes": 987542
     },
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
@@ -111,9 +111,9 @@
     },
     "jui_linux": {
       "artefact": "platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 930736,
-      "cpu_fallback_owned_ram_bytes": 1979312,
-      "file_bytes": 786832
+      "owned_ram_bytes": 930744,
+      "cpu_fallback_owned_ram_bytes": 1979320,
+      "file_bytes": 786912
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
@@ -223,21 +223,21 @@
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:wasm",
-      "owned_ram_bytes": 895095,
-      "file_bytes": 1208625,
-      "stripped_bytes": 1194517,
-      "gz_bytes": 125877,
-      "br_bytes": 104940,
+      "owned_ram_bytes": 895103,
+      "file_bytes": 1209031,
+      "stripped_bytes": 1194891,
+      "gz_bytes": 126063,
+      "br_bytes": 105130,
       "linear_memory_bytes": 983040,
       "js_bytes": 37318,
       "js_gz_bytes": 15362,
-      "total_gz_bytes": 141239
+      "total_gz_bytes": 141425
     },
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 2800,
-      "frame_us_max": 7900
+      "frame_us_median": 3500,
+      "frame_us_max": 8500
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
@@ -247,11 +247,11 @@
     "x86_64": {
       "platform": "toolchains//:linux_release",
       "artefact": "//core:core",
-      "owned_ram_bytes": 873527,
+      "owned_ram_bytes": 873535,
       "file_bytes": 26566,
       "stripped_bytes": 25430,
-      "gz_bytes": 6619,
-      "br_bytes": 5912,
+      "gz_bytes": 6618,
+      "br_bytes": 5889,
       "cpu_fallback_owned_ram_bytes": 1248610
     }
   }
