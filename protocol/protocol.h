@@ -40,6 +40,7 @@ enum {
     protocol_allow_orphans = 1,
     protocol_allow_dangling = 2,
     protocol_allow_missing_root = 4,
+    protocol_allow_cycles = 8,
     protocol_allow_all = protocol_allow_orphans | protocol_allow_dangling | protocol_allow_missing_root
 };
 

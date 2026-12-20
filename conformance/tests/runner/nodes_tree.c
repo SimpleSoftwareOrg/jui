@@ -250,8 +250,23 @@ bool nodes_a11y(uint32_t node, uint32_t *role, uint32_t *flags, VText *label) {
     return false;
 }
 
+bool nodes_occupies(uint32_t node) {
+    const JuiFrame *frame = &engine.frame;
+    bool hidden = (frame->hidden[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
+    return node < frame->nodes && !hidden && sdk_height(frame->size[node]) > 0;
+}
+
+static void pump_outbox(void) {
+    JuiBytes outbox = jui_engine_outbox(&engine);
+    if (outbox.length > 0) {
+        (void)protocol_receive(&runner.protocol, outbox.bytes, outbox.length);
+    }
+    jui_engine_outbox_clear(&engine);
+}
+
 void nodes_settle(void) {
     jui_engine_frame(&engine);
+    pump_outbox();
     next.count = jui_walk_count(&engine);
     for (uint32_t node = 0; node < next.count; node++) {
         shoot(node, node < current.count ? &current.shots[node] : NULL, &next.shots[node]);

@@ -120,12 +120,19 @@ static uint32_t judge_pending(uint32_t node, uint32_t spec) {
     return named ? outcome_pass : node_fail("pending id differs: ", node, nodes_pending_ident(node));
 }
 
+static uint32_t judge_occupies(uint32_t node, uint32_t spec) {
+    uint32_t wanted = member(spec, "occupies");
+    bool occupies = wanted == 0 || tree_of()->kind[wanted] == vtree_true;
+    return wanted == 0 || nodes_occupies(node) == occupies ? outcome_pass : node_fail("layout space differs", node, vtree_cstring(""));
+}
+
 static uint32_t judge_node(uint32_t node, uint32_t spec) {
     uint32_t parent = whole(member(spec, "parent"));
     if (parent != nodes_unchecked && nodes_frame()->shots[node].parent != parent) {
         return node_fail("parent differs", node, vtree_cstring(""));
     }
     uint32_t outcome = judge_pending(node, spec);
+    outcome = outcome == outcome_pass ? judge_occupies(node, spec) : outcome;
     if (outcome != outcome_pass || nodes_pending(node)) {
         return outcome;
     }
@@ -182,6 +189,41 @@ static uint32_t judge_silent(uint32_t silent) {
     return quiet ? outcome_pass : runner_fail("the renderer sent a message to the agent", "");
 }
 
+static bool holds(VText line, VText part) {
+    for (uint32_t offset = 0; part.length <= line.length && offset <= line.length - part.length; offset++) {
+        if (memcmp(line.bytes + offset, part.bytes, part.length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static uint32_t judge_error(VText line, uint32_t wanted) {
+    bool matched = true;
+    for (uint32_t pair = tree_of()->first[wanted]; pair != 0 && matched; pair = tree_of()->next[pair]) {
+        matched = holds(line, vtree_text(tree_of(), pair));
+    }
+    return matched ? outcome_pass : runner_fail("the renderer sent another message to the agent: ", "");
+}
+
+static uint32_t judge_errors(uint32_t list) {
+    uint32_t length = 0;
+    const uint8_t *bytes = protocol_json(&runner.protocol, &length);
+    uint32_t start = 0;
+    uint32_t item = list == 0 ? 0 : tree_of()->first[list];
+    for (uint32_t end = 0; list != 0 && end < length; end++) {
+        if (bytes[end] != '\n') {
+            continue;
+        }
+        if (item == 0 || judge_error((VText){bytes + start, end - start}, item) != outcome_pass) {
+            return runner_fail("an outbound message differs from the expected errors", "");
+        }
+        item = tree_of()->next[item];
+        start = end + 1;
+    }
+    return item == 0 ? outcome_pass : runner_fail("the renderer did not report an expected error", "");
+}
+
 static uint32_t judge_data(uint32_t list) {
     uint32_t surface = model_surface(&runner.model, surface_ident);
     for (uint32_t item = list == 0 ? 0 : tree_of()->first[list]; item != 0; item = tree_of()->next[item]) {
@@ -205,6 +247,7 @@ static uint32_t judge_step(uint32_t spec) {
     outcome = outcome == outcome_pass ? judge_same(member(spec, "same"), false) : outcome;
     outcome = outcome == outcome_pass ? judge_same(member(spec, "fresh"), true) : outcome;
     outcome = outcome == outcome_pass ? judge_silent(member(spec, "silent")) : outcome;
+    outcome = outcome == outcome_pass ? judge_errors(member(spec, "errors")) : outcome;
     return outcome == outcome_pass ? judge_data(member(spec, "data")) : outcome;
 }
 
