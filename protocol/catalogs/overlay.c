@@ -118,4 +118,4 @@ static const char protocol_catalog_overlay_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_overlay = {"io.github.simplesoftwareorg.jui.overlay.v1", "1.0", protocol_catalog_overlay_strings,
     protocol_catalog_overlay_names, protocol_catalog_overlay_types, protocol_catalog_overlay_properties, NULL, 8, 0, 4,
-    protocol_catalog_overlay_locations, 0x894573672fc7c500u, NULL, NULL, NULL};
+    protocol_catalog_overlay_locations, 0x894573672fc7c500u, NULL, NULL, NULL, NULL};

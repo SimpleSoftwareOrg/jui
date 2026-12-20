@@ -20,6 +20,7 @@ static const CatalogProperty protocol_catalog_display_properties[] = {{0, catalo
 static const CatalogLocation protocol_catalog_display_locations[] = {{23, catalog_kind_child_list, 3}, {23, catalog_kind_child_list, 4},
     {23, catalog_kind_child_list, 3}, {650, catalog_kind_component_id, 3}};
 static const uint16_t protocol_catalog_display_size_hints[] = {0, 0, 0, 0, 0, 0, 0, 0, 160, 160};
+static const uint16_t protocol_catalog_display_type_metadata[] = {0, 0, 0, 0, 702};
 static const char protocol_catalog_display_strings[] =
     "selection" "\000"
     "lines" "\000"
@@ -112,7 +113,8 @@ static const char protocol_catalog_display_strings[] =
     "level" "\000"
     "size" "\000"
     "QRCode" "\000"
+    "{\"extensions\":{\"juiSizeHint\":{\"width\":160,\"height\":160}}}" "\000"
     "";
 const ProtocolCatalog protocol_catalog_display = {"io.github.simplesoftwareorg.jui.display.v1", "1.0", protocol_catalog_display_strings,
     protocol_catalog_display_names, protocol_catalog_display_types, protocol_catalog_display_properties, NULL, 5, 0, 4,
-    protocol_catalog_display_locations, 0xdf9af83acd938ebbu, NULL, protocol_catalog_display_size_hints, NULL};
+    protocol_catalog_display_locations, 0xdf9af83acd938ebbu, NULL, protocol_catalog_display_size_hints, NULL, protocol_catalog_display_type_metadata};

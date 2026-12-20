@@ -203,6 +203,9 @@ typedef struct {
     int32_t function_count;
     bool builtin;
     int32_t contained;
+    const char *const *metadata_names;
+    const char *const *metadata_values;
+    int32_t metadata_count;
 } ConformanceCatalogCheck;
 
 typedef struct {

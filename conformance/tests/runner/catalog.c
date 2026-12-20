@@ -123,6 +123,38 @@ static uint32_t check_identity(const ProtocolCatalog *catalog, const Conformance
     return check->contained == 0 ? runner_fail("the catalog is not self-contained", "") : outcome_pass;
 }
 
+static const char *type_metadata(const ProtocolCatalog *catalog, const char *name) {
+    for (uint32_t i = 0; i < catalog->type_count; i++) {
+        uint32_t offset = catalog->type_metadata == NULL ? 0 : catalog->type_metadata[i];
+        if (strcmp(text_at(catalog, catalog->types[i].name), name) == 0) {
+            return offset == 0 ? NULL : text_at(catalog, offset - 1);
+        }
+    }
+    return NULL;
+}
+
+static bool same_json(const char *actual, const char *wanted) {
+    if (actual == NULL || wanted == NULL) {
+        return actual == wanted;
+    }
+    VTree *tree = &runner.model.tree;
+    uint32_t left = vtree_parse(tree, (const uint8_t *)actual, strlen(actual) & UINT32_MAX);
+    uint32_t right = vtree_parse(tree, (const uint8_t *)wanted, strlen(wanted) & UINT32_MAX);
+    bool same = left != 0 && right != 0 && vtree_equal(tree, left, right);
+    vtree_release(tree, left);
+    vtree_release(tree, right);
+    return same;
+}
+
+static uint32_t check_metadata(const ProtocolCatalog *catalog, const ConformanceCatalogCheck *check) {
+    for (int32_t i = 0; i < check->metadata_count; i++) {
+        if (!same_json(type_metadata(catalog, check->metadata_names[i]), check->metadata_values[i])) {
+            return runner_fail("the loaded catalog has other metadata on ", check->metadata_names[i]);
+        }
+    }
+    return outcome_pass;
+}
+
 static uint32_t check_refusal(const ConformanceCatalogCheck *check) {
     if (check->refused && check->refusal == NULL) {
         return runner_fail("the catalog loaded, a refusal was expected", "");
@@ -145,6 +177,7 @@ static uint32_t check_loaded(const ConformanceCase *test_case) {
     uint32_t outcome = check_identity(catalog, check);
     outcome = outcome == outcome_pass ? check_components(catalog, check) : outcome;
     outcome = outcome == outcome_pass ? check_functions(catalog, check) : outcome;
+    outcome = outcome == outcome_pass ? check_metadata(catalog, check) : outcome;
     return outcome == outcome_pass && test_case->step_count > 0 ? runner_message_case(test_case) : outcome;
 }
 
