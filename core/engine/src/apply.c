@@ -237,7 +237,16 @@ static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     engine->input_unsettled = engine->input_unsettled || user;
 }
 
+static bool record_aligned(const uint8_t *bytes) {
+    uintptr_t address = 0;
+    memcpy(&address, &bytes, sizeof address);
+    return address % records_align == 0;
+}
+
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
+    if (!record_aligned(record.bytes)) {
+        return jui_apply_malformed;
+    }
     uint32_t length = records_check(record.bytes, record.length);
     if (length == 0 || length != record.length) {
         return jui_apply_malformed;
