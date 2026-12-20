@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# .github/ci/gate_job.sh: every check of ci.yml's gate job, in its order, so a local run that passes passes in CI too. CI's gate job runs
+# this script after setup.sh. Locally run it from the root (no setup.sh needed when gate/ is checked out): RUNNER_TEMP defaults to
+# buck-out/gate-job, BUCK2 to gate/tools/buck2 (set it to your Buck2 client if that wrapper does not run here).
+# Each check runs even after one fails; the list of failed checks ends the output, and the job summary gets a table when
+# GITHUB_STEP_SUMMARY is set. Writes RUNNER_TEMP/budget/webgl2.json (the budget-webgl2 artifact). Exit 0: every check passed.
+set -uo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$root"
+export RUNNER_TEMP="${RUNNER_TEMP:-$root/buck-out/gate-job}"
+export BUCK2="${BUCK2:-gate/tools/buck2}"
+mkdir -p "$RUNNER_TEMP/budget"
+failed=()
+rows=()
+check() {
+  local name="$1"
+  shift
+  local start=$SECONDS
+  echo "::group::$name"
+  if bash -euo pipefail -c "$*"; then
+    rows+=("| $name | pass | $((SECONDS - start)) s |")
+  else
+    failed+=("$name")
+    rows+=("| $name | **fail** | $((SECONDS - start)) s |")
+  fi
+  echo "::endgroup::"
+}
+check "House rules of the C files (tools/style)" 'tools/style/tests/style_test.sh > /dev/null; tools/style/check.sh'
+check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check_test.sh; tools/budget/tests/ledger_test.sh'
+check "The component SDK header matches its table (tools/sdk)" 'tools/sdk/tests/gen_test.sh'
+check "The Android app's font chunks match faces.tsv" 'platform/android/fonts_check.sh'
+check "Tests of the theme compiler (tools/tokens/tests)" 'tools/tokens/tests/tokens_test.sh'
+check "Minifier of the web JS (tools/web/tests)" 'tools/web/tests/minify_test.sh'
+check "Budget numbers of the WebGL2 backend" 'platform/web/gl/budget.sh "$RUNNER_TEMP/budget/webgl2.json"'
+check "The generated record header is current (tools/records/tests)" 'tools/records/tests/gen_test.sh'
+check "The package catalogs' protocol tables are current" 'tools/catalog/tests/gen_test.sh'
+check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/tests/windows_test.sh'
+check "The gate's structure check, no baseline (.github/ci/gate.sh)" '.github/ci/gate.sh'
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  { echo "### Gate job"; echo; echo "| Check | Result | Time |"; echo "|---|---|---|"; printf '%s\n' "${rows[@]}"; } >> "$GITHUB_STEP_SUMMARY"
+fi
+if [ "${#failed[@]}" -gt 0 ]; then
+  printf 'gate_job: failed: %s\n' "${failed[@]}" >&2
+  exit 1
+fi
+echo "gate_job: every check passed"
