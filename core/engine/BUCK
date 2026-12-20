@@ -127,6 +127,18 @@ c_test(
 )
 
 c_test(
+    name = "rows_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/rows_test.c",
+    ],
+    deps = [
+        ":walk",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "window_test",
     srcs = [
         "tests/kit.c",

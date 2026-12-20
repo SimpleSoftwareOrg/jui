@@ -28,6 +28,7 @@ typedef struct {
 
 JuiApplyStatus kit_call(JuiEngine *engine, uint32_t slot, const KitCall *call);
 JuiApplyStatus kit_wrapped_call(JuiEngine *engine, uint32_t slot, const KitCall *call);
+JuiApplyStatus kit_index(JuiEngine *engine, uint32_t slot, const char *key, uint32_t offset);
 JuiApplyStatus kit_children(JuiEngine *engine, uint32_t slot, const uint32_t *children, uint32_t count);
 JuiApplyStatus kit_child_at(JuiEngine *engine, uint32_t slot, const char *location, uint32_t child);
 JuiApplyStatus kit_template(JuiEngine *engine, uint32_t slot, uint32_t item, const char *path);
