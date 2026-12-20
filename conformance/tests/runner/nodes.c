@@ -263,11 +263,35 @@ static uint32_t judge_removed(uint32_t spec) {
     return empty ? judge_gone(member(spec, "gone")) : runner_fail("the deleted surface still has mounted nodes", "");
 }
 
+static uint32_t judge_declared(uint32_t node, uint32_t wanted) {
+    uint32_t held = member(nodes_model(node), "@accessibility");
+    for (uint32_t pair = wanted == 0 ? 0 : tree_of()->first[wanted]; pair != 0; pair = tree_of()->next[pair]) {
+        uint32_t actual = held == 0 ? 0 : vtree_member(tree_of(), held, vtree_key(tree_of(), pair));
+        if (actual == 0 || !vtree_equal(tree_of(), actual, pair)) {
+            return node_fail("accessibility attribute differs: ", node, vtree_key(tree_of(), pair));
+        }
+    }
+    return outcome_pass;
+}
+
+static uint32_t judge_a11y(uint32_t list) {
+    uint32_t outcome = outcome_pass;
+    for (uint32_t item = list == 0 ? 0 : tree_of()->first[list]; item != 0 && outcome == outcome_pass; item = tree_of()->next[item]) {
+        VText ident = vtree_text(tree_of(), member(item, "id"));
+        uint32_t node = node_named(ident);
+        uint32_t core = member(item, "core");
+        outcome = node == UINT32_MAX ? runner_fail("no node for an accessibility entry", "") : judge_declared(node, member(item, "model"));
+        outcome = outcome == outcome_pass && core != 0 ? runner_match_core_text(ident, core) : outcome;
+    }
+    return outcome;
+}
+
 static uint32_t judge_outbound(uint32_t spec) {
     uint32_t outcome = judge_silent(member(spec, "silent"));
     outcome = outcome == outcome_pass ? judge_errors(member(spec, "errors")) : outcome;
     outcome = outcome == outcome_pass && nodes_watched_seen() ? runner_fail("a record carries the dropped theme", "") : outcome;
-    return outcome == outcome_pass ? judge_removed(spec) : outcome;
+    outcome = outcome == outcome_pass ? judge_removed(spec) : outcome;
+    return outcome == outcome_pass ? judge_a11y(member(spec, "a11y")) : outcome;
 }
 
 static uint32_t judge_step(uint32_t spec) {

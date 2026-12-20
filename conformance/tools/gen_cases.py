@@ -1456,12 +1456,12 @@ def build_nodes_case(case, record, catalogs):
 VIEW_KEYS = {"id", "type", "children", "state", "occupiesLayout"}
 VIEW_STATES = {"pending", "resolved", "unknown-type", "cyclic"}
 VIEW_EXPECTS = {"expectViewTree", "expectDataModel", "expectOutbound", "expectSameViewIdentity", "expectNewViewIdentity",
-                "expectThemeAbsent", "expectErrors", "expectDisposedNodes", "expectSurfaceRemoved", "expectActiveSubscriptions"}
+                "expectThemeAbsent", "expectErrors", "expectDisposedNodes", "expectSurfaceRemoved", "expectActiveSubscriptions",
+                "expectAccessibilityTree"}
 VIEW_REASONS = {
     "user_gesture": "a gesture on a Button runs its action through the render core's input path, which the runner does not drive",
     "programmatic_invoke": "a programmatic invoke is an SDK call; JUI runs an action only from user input",
     "unmount_surface": "unmounting a view is a UI framework call; JUI's tree lives as long as its surface",
-    "expectAccessibilityTree": "the role and state mapping and inferred labels are core/a11y's (see accessibility)",
     "checks": "a node's validation state (isValid, validationErrors) is the component's, read through @checks, which the "
               "runner does not yet expose per node",
 }
@@ -1542,11 +1542,21 @@ def view_expect(step):
               for key in ((message.get("createSurface") or {}).get("theme") or {})]
     if step.get("expectThemeAbsent") and themes:
         spec["absent"] = themes[0]
+    spec["a11y"] = view_a11y(step.get("expectAccessibilityTree") or {})
     spec.update(gone=step.get("expectDisposedNodes") or [], removed=bool(step.get("expectSurfaceRemoved"))
                 or step.get("expectActiveSubscriptions") == 0)
     if step.get("op") == "user_input":
         spec["input"] = {"id": step.get("targetNode"), "property": "value", "value": to_json(step.get("inputValue"))}
     return spec
+
+
+def view_a11y(tree):
+    entries = []
+    for ident, expected in tree.items():
+        core = {key: value for key, value in expected.items() if key in ("label", "role", "checked")}
+        model = {key: value for key, value in expected.items() if key not in core}
+        entries.append({"id": ident, "model": model, **({"core": core} if core else {})})
+    return entries
 
 
 def view_surface(case):
