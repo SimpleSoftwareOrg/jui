@@ -5,7 +5,10 @@ enum {
     slot_root,
     slot_icon,
     slot_label,
-    slot_button
+    slot_button,
+    slot_save,
+    slot_save_text,
+    slot_note
 };
 
 static JuiEngine engine;
@@ -72,7 +75,27 @@ static void a_description_is_bound(ctest_t *test) {
     CHECK_EQ_U64(test, found, 1);
 }
 
+static void a_button_is_named_by_its_content(ctest_t *test) {
+    put_screen();
+    kit_component(&engine, slot_save_text, "save_text", "Text");
+    kit_text(&engine, slot_save_text, "text", "Save Changes");
+    kit_component(&engine, slot_save, "save", "Button");
+    kit_child_at(&engine, slot_save, "child", slot_save_text);
+    kit_action(&engine, slot_save, "save", "");
+    kit_component(&engine, slot_note, "note", "Text");
+    kit_text(&engine, slot_note, "text", "Synced");
+    const uint32_t children[] = {slot_save, slot_button, slot_icon, slot_note};
+    kit_children(&engine, slot_root, children, 4);
+    jui_engine_frame(&engine);
+    const JuiA11y *save = entry_of(slot_save);
+    CHECK(test, save != 0);
+    CHECK_EQ_U64(test, save->role, sdk_role_button);
+    CHECK(test, kit_text_is(text_of(save), "Save Changes"));
+    CHECK(test, kit_text_is(text_of(entry_of(slot_button)), "Close order"));
+}
+
 CTEST_SUITE("accessibility",
             { "a_label_replaces_the_name", a_label_replaces_the_name },
             { "a_label_names_a_silent_component", a_label_names_a_silent_component },
-            { "a_description_is_bound", a_description_is_bound })
+            { "a_description_is_bound", a_description_is_bound },
+            { "a_button_is_named_by_its_content", a_button_is_named_by_its_content })

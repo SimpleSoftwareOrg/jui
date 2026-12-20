@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/action.c",
         "src/checks.c",
+        "src/content_name.c",
         "src/context.c",
         "src/edit.c",
         "src/edit_input.c",
