@@ -8,6 +8,7 @@ c_library(
         "src/dates.c",
         "src/field.c",
         "src/layout.c",
+        "src/locale.c",
         "src/money.c",
         "src/package.c",
         "src/range.c",

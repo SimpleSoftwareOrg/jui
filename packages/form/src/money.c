@@ -57,7 +57,7 @@ static uint32_t reversed(uint64_t number, FormMoneyStyle style, uint8_t *digits)
 }
 
 uint32_t form_money_format(int64_t minor, FormMoneyStyle style, uint8_t *out, uint32_t capacity) {
-    uint8_t digits[form_money_bytes * form_halves];
+    uint8_t digits[form_money_bytes];
     uint64_t magnitude = minor < 0 ? (uint64_t)(-(minor + 1)) + 1 : (uint64_t)minor;
     style.digits = form_less(style.digits, digits_cap);
     uint32_t count = reversed(magnitude, style, digits);
