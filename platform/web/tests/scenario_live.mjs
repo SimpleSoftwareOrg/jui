@@ -30,6 +30,7 @@
 // a frame at every frame the browser drew, every invariant on each (in the touch pass as a touch run, unless the scenario also sent mouse
 // events), and a violation fails the scenario with the browser frame, the input before it, and whether the native run shows it too or
 // only the browser's cadence does.
+// The ring is read once the page has settled, so an animation still running after the last step (a press wave) ends before the upload.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -545,6 +546,7 @@ async function runOne(session, server, path) {
     await trace(live, step, name);
   }
   await live.letGo();
+  await live.settle();
   Object.assign(live, { steps, path });
   await checkRing(live, server, name);
   const errors = await live.page('errors()');
