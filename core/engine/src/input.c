@@ -91,7 +91,7 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
         return;
     }
     engine->focus.caret_reveal = true;
-    press_begin(engine, target->row, target->item, relative(&engine->frame, target, pointer->point));
+    press_begin(engine, target, relative(&engine->frame, target, pointer->point), pointer->time);
     arm_long_press(engine, target, pointer->point, pointer->time);
     bool used = parts_bubble(engine, target->node, sdk_event_press, relative(&engine->frame, target, pointer->point)) != 0;
     if (!collection_press(engine, target, kept) && !used) {
@@ -124,20 +124,20 @@ static void release(JuiEngine *engine, const PointerInput *pointer) {
     if (index != jui_row_none) {
         const JuiTarget *target = &engine->frame.targets[index];
         bool inside = reaches(&engine->frame, target->node, target->rect, pointer->point);
-        press_let_go(engine, inside);
+        press_let_go(engine, inside, pointer->time);
         uint32_t handled = parts_event(engine, target->node, sdk_event_release, inside ? 1 : 0);
         (void)handled;
         if (inside) {
             collection_release(engine, target, pointer->modifiers);
         }
     }
-    press_let_go(engine, false);
+    press_let_go(engine, false, pointer->time);
 }
 
 void parts_cancel_press(JuiEngine *engine) {
     uint32_t index = target_of(&engine->frame, engine->focus.pressed_row, engine->focus.item);
     engine->focus.pressed_row = jui_row_none;
-    press_let_go(engine, false);
+    press_let_go(engine, false, engine->clock);
     if (index != jui_row_none) {
         uint32_t handled = parts_event(engine, engine->frame.targets[index].node, sdk_event_release, 0);
         (void)handled;

@@ -109,6 +109,16 @@ static void material_ripple_fades_after_release(ctest_t *test) {
     CHECK(test, !jui_engine_animating(&engine));
 }
 
+static void material_ripple_starts_at_its_first_frame(ctest_t *test) {
+    button_screen(JUI_THEME_ID_MATERIAL, records_motion_full);
+    clock_now += 5000 * millisecond;
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){press_left, press_top, clock_now});
+    kit_tick(&engine, clock_now);
+    uint32_t first = width_of(feedback());
+    tick(100);
+    CHECK(test, width_of(feedback()) > first);
+}
+
 static void ant_click(void) {
     button_screen(JUI_THEME_ID_ANT, records_motion_full);
     pointer(records_pointer_down);
@@ -165,6 +175,7 @@ CTEST_SUITE("feedback",
            { "ease_follows_the_theme_curve", ease_follows_the_theme_curve },
            { "material_ripple_grows_while_held", material_ripple_grows_while_held },
            { "material_ripple_fades_after_release", material_ripple_fades_after_release },
+           { "material_ripple_starts_at_its_first_frame", material_ripple_starts_at_its_first_frame },
            { "ant_wave_waits_for_the_click", ant_wave_waits_for_the_click },
            { "ant_wave_spreads_after_a_click", ant_wave_spreads_after_a_click },
            { "no_wave_when_the_press_is_not_a_click", no_wave_when_the_press_is_not_a_click },
