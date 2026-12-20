@@ -11,7 +11,8 @@ enum {
     table_label_width = 120,
     table_triangle_corners = 3,
     table_cell_cap = 64,
-    table_field_cap = 64
+    table_field_cap = 64,
+    table_skip_cap = 63
 };
 
 uint32_t table_less(uint32_t first, uint32_t second);
@@ -20,6 +21,12 @@ uint32_t table_centered(uint32_t outer, uint32_t inner);
 uint32_t table_fill(SdkSize max, uint32_t fallback);
 void table_hide_from(SdkNode node, uint32_t first);
 uint32_t table_row_height(void);
+uint32_t table_pin_of(SdkNode column);
+uint32_t table_column_width(SdkNode column);
+uint32_t table_lead_width(SdkNode grid);
+uint32_t table_side_width(SdkNode grid, uint32_t pin);
+uint32_t table_skip_limit(SdkNode grid);
+uint32_t table_column_skip(SdkNode grid);
 
 TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
 uint32_t table_type(SdkNode column);

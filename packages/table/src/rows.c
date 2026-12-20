@@ -1,10 +1,11 @@
 #include "parts.h"
 
 enum {
-    first_mask = 16777215,
-    cursor_shift = 24,
-    cursor_mask = 255,
-    scroll_back_shift = 16
+    first_mask = 1048575,
+    cursor_shift = 20,
+    cursor_mask = 63,
+    skip_shift = 26,
+    wheel_column = 120
 };
 
 uint32_t table_first_row(SdkNode grid) {
@@ -13,6 +14,10 @@ uint32_t table_first_row(SdkNode grid) {
 
 uint32_t table_cursor_row(SdkNode grid) {
     return table_first_row(grid) + (sdk_state(grid) >> cursor_shift & cursor_mask);
+}
+
+uint32_t table_column_skip(SdkNode grid) {
+    return table_less(sdk_state(grid) >> skip_shift, table_skip_limit(grid));
 }
 
 static uint32_t view_rows(SdkNode grid) {
@@ -27,10 +32,14 @@ static uint32_t last_first(SdkNode grid) {
     return count > view ? count - view : 0;
 }
 
+static void pack(SdkNode grid, uint32_t top, uint32_t offset, uint32_t skip) {
+    sdk_set_state(grid, table_less(top, first_mask) | offset << cursor_shift | skip << skip_shift);
+}
+
 static void keep(SdkNode grid, uint32_t first, uint32_t cursor) {
-    uint32_t top = table_less(first, last_first(grid));
+    uint32_t top = table_less(table_less(first, last_first(grid)), first_mask);
     uint32_t offset = cursor > top ? table_less(cursor - top, cursor_mask) : 0;
-    sdk_set_state(grid, (top & first_mask) | offset << cursor_shift);
+    pack(grid, top, offset, table_column_skip(grid));
 }
 
 static void move_cursor(SdkNode grid, uint32_t cursor) {
@@ -72,9 +81,20 @@ static bool key_target(SdkNode grid, uint32_t key, uint32_t *target) {
     return step > 0;
 }
 
+static uint32_t slid(SdkNode grid, uint32_t steps, bool back) {
+    uint32_t before = sdk_state(grid);
+    uint32_t skip = table_less(stepped(table_column_skip(grid), steps, back), table_skip_limit(grid));
+    uint32_t top = table_first_row(grid);
+    pack(grid, top, table_cursor_row(grid) - top, skip);
+    return sdk_state(grid) != before ? 1 : 0;
+}
+
 static uint32_t scrolled(SdkNode grid, uint32_t argument) {
+    if (table_shift_held() || (argument & sdk_scroll_sideways) != 0) {
+        return slid(grid, table_more((argument & sdk_pack_mask) / wheel_column, 1), (argument & sdk_scroll_back) != 0);
+    }
     uint32_t steps = table_more((argument & sdk_pack_mask) / table_row_height(), 1);
-    uint32_t first = stepped(table_first_row(grid), steps, (argument >> scroll_back_shift) != 0);
+    uint32_t first = stepped(table_first_row(grid), steps, (argument & sdk_scroll_back) != 0);
     uint32_t before = sdk_state(grid);
     keep(grid, first, table_cursor_row(grid));
     return sdk_state(grid) != before ? 1 : 0;
@@ -128,6 +148,9 @@ static uint32_t key_pressed(SdkNode grid, uint32_t key) {
     if (key == sdk_key_select_all) {
         return select_all(grid);
     }
+    if (key == sdk_key_left || key == sdk_key_right) {
+        return slid(grid, 1, key == sdk_key_left);
+    }
     uint32_t target = 0;
     if (!key_target(grid, key, &target)) {
         return 0;
@@ -138,7 +161,7 @@ static uint32_t key_pressed(SdkNode grid, uint32_t key) {
 
 uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
-    case sdk_event_scroll: return (argument & sdk_scroll_sideways) != 0 ? 0 : scrolled(node, argument);
+    case sdk_event_scroll: return scrolled(node, argument);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_key: return key_pressed(node, argument);
     default: return 0;

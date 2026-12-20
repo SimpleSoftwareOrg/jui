@@ -408,7 +408,7 @@ class Live {
     if (step.hover) return this.mouse('mouseMoved', step.hover[0], step.hover[1], [], { button: 'none' });
     if (step.leave) return this.cancel();
     if (step.scroll && webkit) return this.wheel(step.scroll);
-    if (step.scroll) return this.mouse('mouseWheel', step.scroll[0], step.scroll[1], [], { button: 'none', deltaX: 0, deltaY: step.scroll[2] });
+    if (step.scroll) return this.mouse('mouseWheel', step.scroll[0], step.scroll[1], [], { button: 'none', deltaX: step.scroll[3] ?? 0, deltaY: step.scroll[2] });
     if (step.tap !== undefined) return this.tap();
     if (step.key !== undefined) return this.key(step.key);
     if (step.type !== undefined) return this.type(step.type);

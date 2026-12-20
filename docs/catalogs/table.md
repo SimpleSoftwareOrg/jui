@@ -80,9 +80,20 @@ The package builds for the web and natively, registers with the core and runs in
   and sorted stay as they are, so the same grid works in both modes. Clauses for a field no column shows are ignored.
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
+- **Pinned columns and sideways scrolling (#51).** Columns pinned to the start or the end stay at their edge; the unpinned columns
+  between them scroll a whole column at a time: Left and Right in the rows, or Shift with the wheel. The grid never scrolls past the
+  last column, draws only the columns that fit whole (as Ant's `scroll.x` with `fixed` columns), and draws a divider on each pinned
+  edge that has columns under it. A header scrolled out of view takes no focus. The scroll position lives in the grid's state word
+  next to the first row and the cursor (first row 20 bits, cursor 6, columns 6), so replay keeps it; rows past 1,048,575 are not
+  reached.
 - **DataPager (#51).** Numbered pages as Ant and Material draw them: previous, up to seven page cells (first, last, the current page with
   its neighbours, an ellipsis for each gap), next. A tap on a cell goes to its page; Left and Right turn pages, Home and End go to the
-  ends; each turn writes `page` and sends `action`.
+  ends; each turn writes `page` and sends `action`. Over 50 rows (Ant's `showSizeChanger` default) a size changer follows the pages:
+  a tap or Down picks the next of 10, 20, 50 and 100 rows per page, Up the one before; it writes `pageSize`, moves `page` so the
+  first row on screen stays on the page shown, and sends `action`.
+- **Memory (#49).** All of the package's memory is static (the window table, `owned_ram_bytes`): a grid over 100 rows and one over
+  100,000 windowed rows use the same bytes; the data model keeps one window (`scenarios/packages/table_window.jsonl` checks
+  `$count` 100,000 with four rows loaded).
 - **Descriptions and Statistic (#54).** The Statistic's figure is drawn by the core (`sdk_value_draw`: an int32 with `precision`
   decimals, no floating point) with its prefix, suffix and a trend triangle.
 - Tested natively (`packages/table/tests`): figure formatting with grouping and minor units, CSV field quoting, the stable sort, the
@@ -105,7 +116,8 @@ Still missing, each waiting for an SDK or host addition (core and platform lanes
 | CSV export | a host request to save bytes (web download, Android share sheet, Linux save dialog) and a way for a package function to hand the core bytes longer than the 256-byte scratch | #53 |
 | rows and cells for assistive tech | grid, row and cell roles, row and column index, the cursor row as the active descendant, for a package that draws its own rows (#368) | a11y |
 
-Also needed: horizontal scrolling of the unpinned columns, and frame timing in the scenario runner for #55 (the scenario
+Also needed: a horizontal wheel or trackpad (`delta_x` reaches no package: the core keeps only `delta_y`) and a touch drag for
+sideways scrolling, and frame timing in the scenario runner for #55 (the scenario
 `scenarios/packages/table_window.jsonl` is the benchmark's input: 100,000 rows, End, PageUp, Home, the wheel).
 
 ## Scenarios
@@ -117,6 +129,7 @@ Also needed: horizontal scrolling of the unpinned columns, and frame timing in t
 | `scenarios/packages/table_window.jsonl` | 100,000 windowed rows: press, End, PageUp, Home, the wheel; the data model keeps one window |
 | `scenarios/packages/table_pager.jsonl` | pager keys and actions, the numbered pages, light and dark |
 | `scenarios/packages/table_details.jsonl` | Descriptions and the Statistic's figure, light and dark |
+| `scenarios/packages/table_scroll.jsonl` | pinned start and end columns with four unpinned ones scrolled by Left and Right, the pinned edge dividers, the pager's size changer (Ant, Material) |
 | `scenarios/packages/table_reach.jsonl` | keyboard reach (below) |
 
 ## Keyboard reach (#44)

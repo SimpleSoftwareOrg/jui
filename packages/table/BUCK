@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "table",
     srcs = [
+        "src/across.c",
         "src/cells.c",
         "src/clauses.c",
         "src/details.c",
