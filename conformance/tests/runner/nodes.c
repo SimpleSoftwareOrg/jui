@@ -254,6 +254,15 @@ static uint32_t feed_one(const char *message) {
     return outcome_pass;
 }
 
+static uint32_t invoke(uint32_t spec) {
+    uint32_t node = whole(member(spec, "node"));
+    if (node >= nodes_frame()->count) {
+        return runner_fail("no node to invoke", "");
+    }
+    VText ident = vtree_text(tree_of(), member(nodes_model(node), "id"));
+    return runner_invoke(model_surface(&runner.model, surface_ident), ident, spec);
+}
+
 static uint32_t run_step(const ConformanceStep *step, uint32_t spec) {
     uint32_t write = member(spec, "write") != 0 ? member(spec, "write") : member(spec, "input");
     uint32_t outcome = outcome_pass;
@@ -264,6 +273,7 @@ static uint32_t run_step(const ConformanceStep *step, uint32_t spec) {
     if (write != 0) {
         outcome = compose_write(write) ? feed_one(message_text) : runner_fail("no binding to write through", "");
     }
+    outcome = outcome == outcome_pass && member(spec, "invoke") != 0 ? invoke(member(spec, "invoke")) : outcome;
     runner.protocol.allowed = step->allowed >= 0 ? (uint32_t)step->allowed : runner.allowed;
     for (uint32_t i = 0; i < step->message_count && outcome == outcome_pass; i++) {
         outcome = feed_one(step->messages[i]);

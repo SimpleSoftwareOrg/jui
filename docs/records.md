@@ -326,6 +326,13 @@ op like any other (`{"functionCall": {"@call": "openUrl", "args": {"url": "x"}}}
 
 The protocol adds `surfaceId`, `sourceComponentId` and `timestamp` from the record's slots and `time`, then writes the A2UI
 `action` message. A `digest` other than 0 goes into the action's `metadata` (see [JUI extensions](#jui-extensions)).
+A host may attach its own dispatch metadata (A2UI v1.0 `action.metadata`, renderer_to_agent.json) to the action an input causes:
+`protocol_action_metadata(protocol, cause, bytes, length)` takes the JSON `{"extensions": {...}}` before the host passes the
+`action` record on, and holds it for the next `action` record only, which carries it when its header's `cause` equals `cause`
+(the input record's `sequence`). The keys of `extensions` must be UAX #31 identifiers other than `org_simplesoftware_jui_digest`;
+the object holds nothing else, and its minified extensions take at most 512 bytes (`protocol_action_metadata_cap`). Anything else
+returns `VALIDATION_FAILED` and holds nothing, so the host dispatches the action without metadata or not at all; empty bytes clear
+it. The extensions follow the digest in `metadata.extensions`.
 
 **Text phases.** All offsets are UTF-8 bytes of the focused field's text.
 

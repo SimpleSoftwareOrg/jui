@@ -25,6 +25,7 @@ typedef struct {
     ProtocolText component;
     uint64_t time;
     uint64_t digest;
+    ProtocolText extensions;
     uint32_t members[member_count];
 } ActionParts;
 
@@ -55,15 +56,28 @@ static void write_action(ProtocolWriter *writer, const ConstantTree *tree, const
     writer_raw(writer, "\"", 1);
 }
 
-static void write_metadata(ProtocolWriter *writer, uint64_t digest) {
-    if (digest == 0) {
+static void host_extensions(Protocol *protocol, const RecordsAction *action, ActionParts *parts) {
+    ProtocolActionMetadata *metadata = &protocol->action_metadata;
+    bool held = metadata->held && metadata->cause == action->header.cause;
+    parts->extensions.bytes = metadata->bytes;
+    parts->extensions.length = held ? metadata->length : 0;
+    metadata->held = false;
+}
+
+static void write_metadata(ProtocolWriter *writer, const ActionParts *parts) {
+    if (parts->digest == 0 && parts->extensions.length == 0) {
         return;
     }
     writer_text(writer, ",\"metadata\":{\"extensions\":{");
-    writer_member(writer, extension_digest_key, true);
-    writer_raw(writer, "\"", 1);
-    writer_hex(writer, digest);
-    writer_text(writer, "\"}}");
+    if (parts->digest != 0) {
+        writer_member(writer, extension_digest_key, true);
+        writer_raw(writer, "\"", 1);
+        writer_hex(writer, parts->digest);
+        writer_raw(writer, "\"", 1);
+        writer_text(writer, parts->extensions.length == 0 ? "" : ",");
+    }
+    writer_raw(writer, parts->extensions.bytes, parts->extensions.length);
+    writer_text(writer, "}}");
 }
 
 static void write_action_tail(ProtocolWriter *writer, const ConstantTree *tree, const ActionParts *parts) {
@@ -77,7 +91,7 @@ static void write_action_tail(ProtocolWriter *writer, const ConstantTree *tree, 
         writer_member(writer, "userMessage", false);
         constant_write(writer, tree, parts->members[member_message]);
     }
-    write_metadata(writer, parts->digest);
+    write_metadata(writer, parts);
     writer_text(writer, "}}");
 }
 
@@ -109,6 +123,7 @@ bool action_json(Protocol *protocol, const uint8_t *record, bool *valid) {
     RecordsAction action;
     ActionParts parts;
     memcpy(&action, record, sizeof action);
+    host_extensions(protocol, &action, &parts);
     *valid = action_names(protocol, &action, &parts) && action_tree(protocol, record, &action, &tree);
     if (!*valid) {
         return false;

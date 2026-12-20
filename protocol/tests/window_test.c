@@ -148,10 +148,52 @@ static void action_digest_goes_to_metadata(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.refused, 0);
 }
 
+static const char host_extensions[] = " {\"extensions\": {\"com_example\": [1, {\"a\": null}], \"b\": \"x\"}}\n";
+
+static void host_metadata_joins_the_digest(ctest_t *test) {
+    static const uint64_t digests[] = {0xffull, 0, 0};
+    static const uint32_t causes[] = {0, 0, 5};
+    static const char *const endings[] = {(",\"metadata\":{\"extensions\":{\"org_simplesoftware_jui_digest\":\"00000000000000ff\","
+                                           "\"com_example\":[1,{\"a\":null}],\"b\":\"x\"}}}}\n"),
+                                          ",\"metadata\":{\"extensions\":{\"com_example\":[1,{\"a\":null}],\"b\":\"x\"}}}}\n", "}}\n"};
+    run(false, CREATE);
+    input_start();
+    for (uint32_t i = 0; i < sizeof digests / sizeof digests[0]; i++) {
+        uint32_t held = protocol_action_metadata(&protocol, causes[i], (const uint8_t *)host_extensions, sizeof host_extensions - 1);
+        CHECK_EQ_U64(test, held, 0);
+        uint32_t length = action_record(digests[i]);
+        CHECK_EQ_U64(test, protocol_receive(&protocol, (const uint8_t *)inbound, length), length);
+        input_put(action_head);
+        input_put(endings[i]);
+    }
+    harness_drain(&protocol, &capture);
+    CHECK_EQ_MEM(test, capture.json, capture.json_used, input_text(), input_length());
+}
+
+static void host_metadata_refusals(ctest_t *test) {
+    static const char *const refused[] = {"{\"extensions\":{\"com-example\":1}}", "{\"extensions\":{\"org_simplesoftware_jui_digest\":1}}",
+                                          "{\"other\":{}}", "{\"extensions\":[]}", "{\"extensions\":{}} x", "[]", "{\"extensions\":{\"a\":}",
+                                          "{\"extensions\":{},\"extensions\":{}}", "{\"extensions\":{\"a\":1}"};
+    static uint8_t long_text[protocol_action_metadata_cap + 64];
+    run(false, CREATE);
+    for (uint32_t i = 0; i < sizeof refused / sizeof refused[0]; i++) {
+        uint32_t code = protocol_action_metadata(&protocol, 0, (const uint8_t *)refused[i], (uint32_t)strlen(refused[i]));
+        CHECK_EQ_U64(test, code, records_code_validation_failed);
+    }
+    memset(long_text, 'a', sizeof long_text);
+    memcpy(long_text, "{\"extensions\":{\"a\":\"", 20);
+    memcpy(long_text + sizeof long_text - 4, "\"}}\n", 4);
+    CHECK_EQ_U64(test, protocol_action_metadata(&protocol, 0, long_text, sizeof long_text), records_code_validation_failed);
+    CHECK_EQ_U64(test, protocol_action_metadata(&protocol, 0, (const uint8_t *)"{}", 2), 0);
+    CHECK(test, !protocol.action_metadata.held || protocol.action_metadata.length == 0);
+}
+
 CTEST_SUITE("window",
             {"window_declares_then_writes_items", window_declares_then_writes_items},
             {"new_window_replaces_the_old", new_window_replaces_the_old},
             {"window_refusals_name_the_field", window_refusals_name_the_field},
             {"unknown_window_fields_follow_the_mode", unknown_window_fields_follow_the_mode},
             {"window_bounds_later_writes", window_bounds_later_writes},
-            {"action_digest_goes_to_metadata", action_digest_goes_to_metadata})
+            {"action_digest_goes_to_metadata", action_digest_goes_to_metadata},
+            {"host_metadata_joins_the_digest", host_metadata_joins_the_digest},
+            {"host_metadata_refusals", host_metadata_refusals})

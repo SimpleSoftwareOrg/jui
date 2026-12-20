@@ -64,6 +64,7 @@ uint32_t runner_catalog_case(const ConformanceCase *test_case);
 uint32_t runner_route_case(const ConformanceCase *test_case);
 uint32_t runner_dispatch_case(const ConformanceCase *test_case);
 uint32_t runner_payload(const RunnerScope *scope, JuiBytes *payload);
+uint32_t runner_invoke(uint32_t surface, VText ident, uint32_t spec);
 void runner_shadow_open(void);
 void runner_shadow_fold(const uint8_t *records, uint32_t length);
 void runner_nodes_fold(const uint8_t *records, uint32_t length);
