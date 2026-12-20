@@ -19,6 +19,7 @@ static const CatalogProperty protocol_catalog_display_properties[] = {{0, catalo
     {32, catalog_kind_number, 0, 0, 0, 7}};
 static const CatalogLocation protocol_catalog_display_locations[] = {{23, catalog_kind_child_list, 3}, {23, catalog_kind_child_list, 4},
     {23, catalog_kind_child_list, 3}, {650, catalog_kind_component_id, 3}};
+static const uint16_t protocol_catalog_display_size_hints[] = {0, 0, 0, 0, 0, 0, 0, 0, 160, 160};
 static const char protocol_catalog_display_strings[] =
     "selection" "\000"
     "lines" "\000"
@@ -114,4 +115,4 @@ static const char protocol_catalog_display_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_display = {"io.github.simplesoftwareorg.jui.display.v1", "1.0", protocol_catalog_display_strings,
     protocol_catalog_display_names, protocol_catalog_display_types, protocol_catalog_display_properties, NULL, 5, 0, 4,
-    protocol_catalog_display_locations, 0x2237c9d463b4dd8eu, NULL, NULL};
+    protocol_catalog_display_locations, 0xdf9af83acd938ebbu, NULL, protocol_catalog_display_size_hints};

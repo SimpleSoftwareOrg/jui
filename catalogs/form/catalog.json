@@ -55,7 +55,15 @@
         "component",
         "value",
         "children"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 60
+          }
+        }
+      }
     },
     "SelectOption": {
       "type": "object",
@@ -114,7 +122,15 @@
       "required": [
         "component",
         "value"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 60
+          }
+        }
+      }
     },
     "DateRangePicker": {
       "type": "object",
@@ -154,7 +170,15 @@
         "component",
         "start",
         "end"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 60
+          }
+        }
+      }
     },
     "Calendar": {
       "type": "object",
@@ -207,7 +231,15 @@
       "required": [
         "component",
         "value"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 252,
+            "height": 288
+          }
+        }
+      }
     },
     "MoneyInput": {
       "type": "object",
@@ -252,7 +284,15 @@
         "component",
         "value",
         "currency"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 60
+          }
+        }
+      }
     },
     "Form": {
       "type": "object",

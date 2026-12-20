@@ -251,7 +251,15 @@
       "required": [
         "component",
         "value"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 160,
+            "height": 160
+          }
+        }
+      }
     }
   },
   "functions": {},

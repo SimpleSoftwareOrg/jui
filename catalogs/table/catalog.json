@@ -59,7 +59,15 @@
         "component",
         "rows",
         "children"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 352
+          }
+        }
+      }
     },
     "DataColumn": {
       "type": "object",
@@ -157,7 +165,15 @@
         "component",
         "page",
         "total"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 32
+          }
+        }
+      }
     },
     "Descriptions": {
       "type": "object",
