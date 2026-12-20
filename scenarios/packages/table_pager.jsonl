@@ -1,4 +1,4 @@
-{"scenario": {"title": "DataPager: arrow keys and taps turn pages within the total, each turn sends the action", "known": ["text_contrast:root#408"]}}
+{"scenario": {"title": "DataPager: arrow keys and taps turn pages within the total, each turn sends the action"}}
 {"viewport": [360, 80]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 0, "size": 25}}}
