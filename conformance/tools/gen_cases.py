@@ -1456,9 +1456,8 @@ def build_nodes_case(case, record, catalogs):
 VIEW_KEYS = {"id", "type", "children", "state", "occupiesLayout"}
 VIEW_STATES = {"pending", "resolved", "unknown-type", "cyclic"}
 VIEW_EXPECTS = {"expectViewTree", "expectDataModel", "expectOutbound", "expectSameViewIdentity", "expectNewViewIdentity",
-                "expectThemeAbsent", "expectErrors"}
+                "expectThemeAbsent", "expectErrors", "expectActions"}
 VIEW_REASONS = {
-    "user_gesture": "a gesture on a Button runs its action through the render core's input path, which the runner does not drive",
     "programmatic_invoke": "a programmatic invoke is an SDK call; JUI runs an action only from user input",
     "unmount_surface": "unmounting a view is a UI framework call; JUI's tree lives as long as its surface",
     "expectAccessibilityTree": "the role and state mapping and inferred labels are core/a11y's (see accessibility)",
@@ -1527,8 +1526,9 @@ def view_reason(case):
             return f"a node state the core does not report ({next(node['state'] for node, _, _ in flat if node.get('state', 'pending') not in VIEW_STATES)})"
         if step.get("expectErrors") and view_errors(step) is None:
             return "the errors a step expects come without their outbound error messages"
-        if step.get("expectOutbound") and (step.get("op") != "process_messages" or view_errors(step) is None):
-            return VIEW_REASONS["user_gesture"]
+        gesture = step.get("op") == "user_gesture" and "expectActions" in step
+        if step.get("expectOutbound") and not gesture and (step.get("op") != "process_messages" or view_errors(step) is None):
+            return "the outbound messages of this step are neither errors nor the actions of a gesture"
     return None
 
 
@@ -1543,6 +1543,8 @@ def view_expect(step):
               for key in ((message.get("createSurface") or {}).get("theme") or {})]
     if step.get("expectThemeAbsent") and themes:
         spec["absent"] = themes[0]
+    if step.get("op") == "user_gesture":
+        spec.update(tap=step.get("targetNode"), actions=step.get("expectActions"))
     if step.get("op") == "user_input":
         spec["input"] = {"id": step.get("targetNode"), "property": "value", "value": to_json(step.get("inputValue"))}
     return spec

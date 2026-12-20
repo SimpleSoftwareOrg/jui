@@ -275,12 +275,39 @@ bool nodes_occupies(uint32_t node) {
     return node < frame->nodes && !hidden && sdk_height(frame->size[node]) > 0;
 }
 
+static uint32_t tap_sequence = 1;
+static _Alignas(8) uint8_t tap_bytes[sizeof(RecordsPointer) + sizeof(uint64_t)];
+
+static void pointer(uint32_t phase, uint32_t left, uint32_t top) {
+    RecordsWriter writer;
+    records_writer_open(&writer, tap_bytes, sizeof tap_bytes, tap_sequence++);
+    RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, 0);
+    record->phase = phase;
+    record->pos_x = (int32_t)(left * jui_pointer_unit);
+    record->pos_y = (int32_t)(top * jui_pointer_unit);
+    JuiBytes bytes = {tap_bytes, records_writer_finish(&writer)};
+    (void)jui_engine_apply(&engine, bytes);
+}
+
 static void pump_outbox(void) {
     JuiBytes outbox = jui_engine_outbox(&engine);
     if (outbox.length > 0) {
         (void)protocol_receive(&runner.protocol, outbox.bytes, outbox.length);
     }
     jui_engine_outbox_clear(&engine);
+}
+
+bool nodes_tap(uint32_t node) {
+    if (!nodes_occupies(node)) {
+        return false;
+    }
+    const JuiFrame *frame = &engine.frame;
+    uint32_t left = sdk_left(frame->point[node]) + sdk_width(frame->size[node]) / 2;
+    uint32_t top = sdk_top(frame->point[node]) + sdk_height(frame->size[node]) / 2;
+    pointer(records_pointer_down, left, top);
+    pointer(records_pointer_up, left, top);
+    nodes_settle();
+    return true;
 }
 
 void nodes_settle(void) {
