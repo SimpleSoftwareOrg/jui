@@ -301,8 +301,8 @@ static void draw(void) {
     if (viewport_due()) {
         write_viewport();
     }
-    frame_begin();
     consume_inbox();
+    frame_begin();
     worker.drawn = frame_build(&worker.again);
     if (!present_frame(worker.drawn, &atlas, &worker.origin)) {
         android_note("frame failed", worker.frames, worker.drawn->count);
