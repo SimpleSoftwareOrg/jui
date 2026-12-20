@@ -3,7 +3,7 @@
 #include "core/host/host.h"
 #include "render/paint/src/internal.h"
 
-enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, channel_full = 255 };
+enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, low_byte = 0, pixel_mask = 0xFFFF, channel_full = 255 };
 
 struct render_colour paint_colour(uint32_t token) {
     if (token >= sdk_token_count) {
@@ -46,8 +46,15 @@ static uint8_t pick_layer(const struct paint_look *look, uint32_t variants) {
     return (variants & sdk_variant_disabled) != 0 ? paint_none : layer;
 }
 
+static uint8_t channel_of(uint32_t value) {
+    uint8_t bytes[word_bytes];
+    uint32_t bounded = value < channel_full ? value : channel_full;
+    memcpy(bytes, &bounded, sizeof bytes);
+    return bytes[low_byte];
+}
+
 static uint8_t blend(uint32_t top, uint32_t bottom, uint32_t alpha) {
-    return (uint8_t)((top * alpha + bottom * (channel_full - alpha)) / channel_full);
+    return channel_of((top * alpha + bottom * (channel_full - alpha)) / channel_full);
 }
 
 struct render_colour paint_over(struct render_colour top, struct render_colour bottom) {
@@ -56,7 +63,7 @@ struct render_colour paint_over(struct render_colour top, struct render_colour b
     }
     uint32_t alpha = top.alpha + bottom.alpha * (channel_full - top.alpha) / channel_full;
     return (struct render_colour){blend(top.red, bottom.red, top.alpha), blend(top.green, bottom.green, top.alpha),
-                                  blend(top.blue, bottom.blue, top.alpha), (uint8_t)alpha};
+                                  blend(top.blue, bottom.blue, top.alpha), channel_of(alpha)};
 }
 
 static struct render_colour pick_fill(const struct paint_look *look, uint32_t variants) {
