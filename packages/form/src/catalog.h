@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_FORM_SRC_CATALOG_H
 #define JUI_PACKAGES_FORM_SRC_CATALOG_H
 
-#define form_catalog_hash 0xe3323902u
+#define form_catalog_hash 0x69570431u
 
 enum {
     form_select = 0,
@@ -34,6 +34,7 @@ enum {
     form_date_range_picker_min = 3,
     form_date_range_picker_max = 4,
     form_date_range_picker_open = 5,
+    form_date_range_picker_first_day_of_week = 6,
     form_calendar_value = 0,
     form_calendar_range_end = 1,
     form_calendar_month = 2,
@@ -41,6 +42,9 @@ enum {
     form_calendar_mode = 4,
     form_calendar_marked = 5,
     form_calendar_action = 6,
+    form_calendar_min = 8,
+    form_calendar_max = 9,
+    form_calendar_first_day_of_week = 10,
     form_money_input_label = 0,
     form_money_input_value = 1,
     form_money_input_currency = 2,
@@ -60,10 +64,24 @@ enum {
 enum {
     form_select_mode_single = 1,
     form_select_mode_multiple = 2,
+    form_date_range_picker_first_day_of_week_monday = 1,
+    form_date_range_picker_first_day_of_week_tuesday = 2,
+    form_date_range_picker_first_day_of_week_wednesday = 3,
+    form_date_range_picker_first_day_of_week_thursday = 4,
+    form_date_range_picker_first_day_of_week_friday = 5,
+    form_date_range_picker_first_day_of_week_saturday = 6,
+    form_date_range_picker_first_day_of_week_sunday = 7,
     form_calendar_view_month = 1,
     form_calendar_view_week = 2,
     form_calendar_mode_single = 1,
     form_calendar_mode_range = 2,
+    form_calendar_first_day_of_week_monday = 1,
+    form_calendar_first_day_of_week_tuesday = 2,
+    form_calendar_first_day_of_week_wednesday = 3,
+    form_calendar_first_day_of_week_thursday = 4,
+    form_calendar_first_day_of_week_friday = 5,
+    form_calendar_first_day_of_week_saturday = 6,
+    form_calendar_first_day_of_week_sunday = 7,
     form_form_layout_horizontal = 1,
     form_form_layout_vertical = 2,
     form_form_layout_inline = 3,
