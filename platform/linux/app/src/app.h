@@ -69,6 +69,7 @@ struct app_options {
     const char *replay;
     const char *session;
     const char *upload;
+    const char *timing;
     uint32_t frame_limit;
     uint32_t theme;
     uint32_t mode;
@@ -127,5 +128,7 @@ bool app_script_done(void);
 bool app_script_failed(void);
 bool app_upload_replay(const char *url);
 void app_save(const char *path, const uint8_t *pixels, struct wayland_size size);
+void app_timing_note(uint64_t micros);
+bool app_timing_write(const char *path);
 
 #endif

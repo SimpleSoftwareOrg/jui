@@ -1,12 +1,13 @@
 #define _GNU_SOURCE 1
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "app.h"
 #include "core/sdk/sdk.h"
 
-enum { script_bytes = 16384, deadline_micros = 30000000, key_pair = 2, keysym_space = 0x20 };
+enum { script_bytes = 16384, deadline_micros = 30000000, key_pair = 2, keysym_space = 0x20, wheel_line = 640, wheel_lines_most = 100 };
 
 struct script_state {
     char text[script_bytes];
@@ -20,6 +21,7 @@ struct script_state {
     bool shot_taken;
     uint32_t marked_actions;
     uint32_t marked_applied;
+    uint32_t marked_frames;
     char command[app_line_bytes];
     char argument[app_line_bytes];
     struct wayland_size before;
@@ -119,6 +121,22 @@ static void tap(struct app_state *app, const AccessNode *node) {
     app_input(app, &release);
 }
 
+static bool wheel(struct app_state *app) {
+    char *end = NULL;
+    long lines = strtol(script.argument, &end, 10);
+    if (end == script.argument || *end != 0 || lines == 0 || lines < -wheel_lines_most || lines > wheel_lines_most) {
+        return false;
+    }
+    int32_t across = app->size.width / 2 * app_subpixel;
+    int32_t down = app->size.height / 2 * app_subpixel;
+    struct wayland_input move = {.kind = wayland_input_move, .across = across, .down = down};
+    struct wayland_input scroll = {.kind = wayland_input_scroll, .across = across, .down = down, .caret = (int32_t)lines * wheel_line};
+    app_input(app, &move);
+    app_input(app, &scroll);
+    app->dirty = true;
+    return true;
+}
+
 static bool type(struct app_state *app) {
     struct wayland_input text = {.kind = wayland_input_text};
     size_t length = strlen(script.argument);
@@ -188,6 +206,9 @@ static bool waiting(const struct app_state *app) {
     if (strcmp(script.command, "answered") == 0) {
         return !answered(app);
     }
+    if (strcmp(script.command, "drawn") == 0) {
+        return app->frames == script.marked_frames && (app->dirty || app->again);
+    }
     if (strcmp(script.command, "resized") == 0) {
         return app->size.buffer_width == script.before.buffer_width && app->size.buffer_height == script.before.buffer_height;
     }
@@ -205,6 +226,9 @@ static bool act(struct app_state *app) {
     if (strcmp(script.command, "key") == 0) {
         return key(app);
     }
+    if (strcmp(script.command, "wheel") == 0) {
+        return wheel(app);
+    }
     if (strcmp(script.command, "upload") == 0) {
         return app_upload_replay(app->options.upload);
     }
@@ -214,7 +238,7 @@ static bool act(struct app_state *app) {
         return true;
     }
     script.done = script.done || strcmp(script.command, "quit") == 0;
-    bool waits = strcmp(script.command, "pasteable") == 0 || strcmp(script.command, "resized") == 0;
+    bool waits = strcmp(script.command, "pasteable") == 0 || strcmp(script.command, "resized") == 0 || strcmp(script.command, "drawn") == 0;
     return waits || strcmp(script.command, "wait") == 0 || strcmp(script.command, "value") == 0 || strcmp(script.command, "shot") == 0 ||
            strcmp(script.command, "answered") == 0 || strcmp(script.command, "quit") == 0;
 }
@@ -226,6 +250,7 @@ static bool begin_next(struct app_state *app) {
     }
     script.deadline = app->now + deadline_micros;
     script.shot_taken = false;
+    script.marked_frames = app->frames;
     return true;
 }
 
