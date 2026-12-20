@@ -58,3 +58,6 @@ index	name	glyph	codepoint
 56	volumeOff	volume_off	E038
 57	volumeUp	volume_up	E039
 58	warning	warning	E03A
+59	expandMore	expand_more	E03B
+60	expandLess	expand_less	E03C
+61	chevronRight	chevron_right	E03D

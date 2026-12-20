@@ -41,6 +41,7 @@ ICONS = [
     ("skipPrevious", "skip_previous"), ("star", "star.fill"), ("starHalf", "star_half"), ("starOff", "star"), ("stop", "stop"),
     ("upload", "upload"), ("visibility", "visibility"), ("visibilityOff", "visibility_off"), ("volumeDown", "volume_down"),
     ("volumeMute", "volume_mute"), ("volumeOff", "volume_off"), ("volumeUp", "volume_up"), ("warning", "warning"),
+    ("expandMore", "expand_more"), ("expandLess", "expand_less"), ("chevronRight", "chevron_right"),
 ]
 ICON_AXES = {"FILL": 0, "GRAD": 0, "opsz": 24, "wght": 400}
 ICON_UNITS = 384
@@ -50,8 +51,8 @@ ICON_NOTICE = f"""The icon font icons-material-*.ttf in this directory is a modi
 by Google, licensed under the Apache License, Version 2.0 (Apache-2.0-MaterialSymbols.txt).
 Source: {ICON_SOURCE}.
 Changes, made by tools/fonts/cut.py: instanced at {", ".join(f"{axis} {value}" for axis, value in ICON_AXES.items())}
-(the filled glyphs are the font's own .fill glyphs); subset to the {len(ICONS)} icons of the A2UI basic catalogue listed in
-icons.tsv; rescaled to {ICON_UNITS} units per em; character map replaced by U+{ICON_FIRST:04X} onwards in catalogue order;
+(the filled glyphs are the font's own .fill glyphs); subset to the {len(ICONS)} icons listed in icons.tsv (the A2UI basic
+catalogue's, then JUI's own: expand and chevron marks); rescaled to {ICON_UNITS} units per em; character map replaced by U+{ICON_FIRST:04X} onwards in catalogue order;
 hinting, layout, naming and variation tables removed.
 """
 
