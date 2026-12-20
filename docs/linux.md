@@ -25,11 +25,27 @@ $JUI_RENDER_CACHE/linux/jui-linux                          # the gallery of the 
 $JUI_RENDER_CACHE/linux/jui-linux --agent http://127.0.0.1:8040/till.jsonl --actions http://127.0.0.1:8040/till/actions --theme material
 ```
 
-Options: `--agent URL` (the A2UI stream), `--actions URL` (where actions are posted), `--fonts DIR` (the font chunks, default `fonts/`
-beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`, `--frames N`, `--shot FILE.ppm`, `--script FILE`,
-`--replay-upload URL|none` (where the replay ring goes, below; default the actions URL with `/actions` replaced by `/replay`).
+Options: `--agent URL` (the A2UI stream), `--actions URL` (where actions are posted), `--connect unix:PATH` (connect stream and actions
+over one Unix-domain socket; must start with `unix:` and cannot be combined with `--agent` or `--actions`, with no actions URL and no
+derived replay upload URL), `--exit-on-disconnect` (exit on connection failure, disconnect or clean end instead of reconnecting),
+`--fonts DIR` (the font chunks, default `fonts/` beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`,
+`--frames N`, `--shot FILE.ppm`, `--script FILE`, `--replay-upload URL|none` (where the replay ring goes, below; default the actions
+URL with `/actions` replaced by `/replay`), `--timing FILE.json`.
 `JUI_RASTER=cpu` draws with the CPU rasteriser, `JUI_VALIDATE=1` turns on the Khronos validation layer. The Vulkan loader is pinned to
 lavapipe unless `VK_DRIVER_FILES` is set.
+
+The argument parsing and exit-code decision live in `//platform/linux/launch`; `jui-linux`'s `main.c` does not call them yet.
+
+| Code | Meaning | When it happens |
+|---|---|---|
+| 0 | ok | window closed by the user, `SIGTERM`, clean stream end (`http://` or `ws://` with `--exit-on-disconnect`), or a test run that passed |
+| 1 | check failed | a test option check failed (`--frames` not reached, `--script` failed or not done, missing title glyphs, validation messages, `--timing` not written, or replay upload failed) |
+| 2 | bad arguments | an option or argument was refused, or the stream URL was refused by the transport at start |
+| 3 | cannot connect | with `--exit-on-disconnect`, no session opened yet (`sessions == 0`) and at least one failure occurred (`failures >= 1`) |
+| 4 | disconnected | with `--exit-on-disconnect`, a session had opened (`sessions >= 1`) and the transport returned to `waiting` or `connecting` |
+| 5 | setup failed | Wayland, GPU or font setup failed |
+
+Precedence (first match wins): `2` (bad arguments or refused URL), then `5` (setup failed), then `3` or `4` (connection watch), then `1` (test check failed), otherwise `0`.
 
 Fonts are the theme family's per-script chunks and the icon font, mapped read-only from the font directory and handed to the core
 (J17). The text atlas is 512 texels square: on Vulkan its texels live in the GPU image and glyph tiles go up as they are made; the CPU
