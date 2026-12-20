@@ -1,4 +1,4 @@
-{"scenario": {"title": "Press feedback (#299): Ant's wave spreads from the border after a click and fades; Material's ripple grows from the press point while held and fades after release, over the state layer; reduced motion keeps the static pressed look; fixed time steps", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "known": ["text_contrast:pay_label#462"]}}
+{"scenario": {"title": "Press feedback (#299): Ant's wave spreads from the border after a click and fades; Material's ripple grows from the press point while held and fades after release, over the state layer; reduced motion keeps the static pressed look; fixed time steps", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [320, 80]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

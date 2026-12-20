@@ -258,6 +258,8 @@ typedef struct {
     SdkPoint point;
     uint64_t down_at;
     uint64_t up_at;
+    bool down_waits;
+    bool up_waits;
 } JuiPress;
 
 typedef struct {

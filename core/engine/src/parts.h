@@ -17,9 +17,9 @@ uint32_t parts_event(const JuiEngine *engine, uint32_t node, uint32_t kind, uint
 uint32_t parts_min(uint32_t first, uint32_t second);
 bool parts_unbound(const JuiEngine *engine, uint32_t node);
 void input_press_frame(JuiEngine *engine);
-void press_begin(JuiEngine *engine, uint32_t row, uint32_t item, SdkPoint origin);
+void press_begin(JuiEngine *engine, const JuiTarget *target, SdkPoint origin, uint64_t time);
 void press_hold_unseen(JuiEngine *engine);
-void press_let_go(JuiEngine *engine, bool clicked);
+void press_let_go(JuiEngine *engine, bool clicked, uint64_t time);
 
 typedef struct {
     uint32_t kind;
