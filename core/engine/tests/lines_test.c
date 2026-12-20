@@ -7,10 +7,10 @@ enum {
     slot_note,
     key_up = records_key_named_base + records_named_arrow_up,
     key_down = records_key_named_base + records_named_arrow_down,
-    first_line_end = 24,
-    second_line_start = 25,
+    first_line_end = 19,
+    second_line_start = 20,
     text_end = 39,
-    above_end = 14
+    above_end = 19
 };
 
 static JuiEngine engine;
@@ -61,6 +61,22 @@ static void points_and_hits_follow_the_wrap(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_top(sdk_text_point(note, jui_basic_field_value, one_line, second_line_start)), 0);
 }
 
+static void wrapped_text_keeps_the_right_padding(ctest_t *test) {
+    note_screen("longText");
+    uint32_t note = kit_node_of(&engine, slot_note);
+    uint32_t right = sdk_left(engine.frame.point[note]) + sdk_width(engine.frame.size[note]);
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->kind == jui_draw_text && draw->node == note) {
+            uint32_t inset = sdk_left(draw->point) - sdk_left(engine.frame.point[note]);
+            CHECK(test, sdk_left(draw->point) + sdk_width(draw->size) + inset <= right);
+            found++;
+        }
+    }
+    CHECK(test, found > 0);
+}
+
 static void up_is_not_the_editors_on_one_line(ctest_t *test) {
     note_screen("shortText");
     CHECK_EQ_U64(test, after_key(key_up), text_end);
@@ -69,4 +85,5 @@ static void up_is_not_the_editors_on_one_line(ctest_t *test) {
 CTEST_SUITE("lines",
             { "up_and_down_move_a_line_in_long_text", up_and_down_move_a_line_in_long_text },
             { "points_and_hits_follow_the_wrap", points_and_hits_follow_the_wrap },
+           { "wrapped_text_keeps_the_right_padding", wrapped_text_keeps_the_right_padding },
             { "up_is_not_the_editors_on_one_line", up_is_not_the_editors_on_one_line })

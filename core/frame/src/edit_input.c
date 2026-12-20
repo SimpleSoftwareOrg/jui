@@ -98,7 +98,7 @@ static uint32_t lines_at(const JuiFrame *frame, uint32_t slot, SdkPoint inner) {
     uint32_t left = sdk_left(inner) > sdk_left(frame->editor_point) ? sdk_left(inner) - sdk_left(frame->editor_point) : 0;
     uint32_t top = sdk_top(inner) > sdk_top(frame->editor_point) ? sdk_top(inner) - sdk_top(frame->editor_point) : 0;
     JuiBytes shown = edit_shown(node, slot, frame->editor_style);
-    return jui_host_text_hit(shown, edit_plain(frame->editor_style), sdk_width(frame->size[node]), sdk_point(left, top));
+    return jui_host_text_hit(shown, edit_plain(frame->editor_style), edit_wrap_width(node), sdk_point(left, top));
 }
 
 static uint32_t index_at(SdkPoint point) {

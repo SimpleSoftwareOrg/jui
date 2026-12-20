@@ -114,7 +114,7 @@ void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) 
     }
     JuiFrame *frame = &context_engine()->frame;
     JuiBytes text = scrolled(node, slot, point, style);
-    uint32_t width = (style & sdk_text_one_line) != 0 ? 0 : sdk_width(frame->size[node]);
+    uint32_t width = (style & sdk_text_one_line) != 0 ? 0 : room(frame, node, point);
     JuiRect rect = {point, jui_host_text_size(text, plain(style), width)};
     uint32_t drawn = plain(style) == sdk_style_body ? ink_of(frame, node) : plain(style);
     if (text.length > 0) {
@@ -140,8 +140,14 @@ uint32_t sdk_text_index(SdkNode node, uint32_t slot, uint32_t style, uint32_t of
     return context_node(node) ? jui_host_text_index(shown(node, slot, style), plain(style), offset + edit_shift(node, slot, style)) : 0;
 }
 
-static uint32_t wrap_width(SdkNode node) {
-    return sdk_width(context_engine()->frame.size[node]);
+uint32_t edit_wrap_width(SdkNode node) {
+    const JuiFrame *frame = &context_engine()->frame;
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        if (frame->draws[i].kind == jui_draw_text && frame->draws[i].node == node) {
+            return room(frame, node, frame->draws[i].point);
+        }
+    }
+    return sdk_width(frame->size[node]);
 }
 
 SdkPoint sdk_text_point(SdkNode node, uint32_t slot, uint32_t style, uint32_t index) {
@@ -151,7 +157,7 @@ SdkPoint sdk_text_point(SdkNode node, uint32_t slot, uint32_t style, uint32_t in
     if ((style & sdk_text_one_line) != 0) {
         return sdk_point(sdk_text_offset(node, slot, style, index), 0);
     }
-    return jui_host_text_point(shown(node, slot, style), plain(style), wrap_width(node), index);
+    return jui_host_text_point(shown(node, slot, style), plain(style), edit_wrap_width(node), index);
 }
 
 uint32_t sdk_text_hit(SdkNode node, uint32_t slot, uint32_t style, SdkPoint point) {
@@ -161,7 +167,7 @@ uint32_t sdk_text_hit(SdkNode node, uint32_t slot, uint32_t style, SdkPoint poin
     if ((style & sdk_text_one_line) != 0) {
         return sdk_text_index(node, slot, style, sdk_left(point));
     }
-    return jui_host_text_hit(shown(node, slot, style), plain(style), wrap_width(node), point);
+    return jui_host_text_hit(shown(node, slot, style), plain(style), edit_wrap_width(node), point);
 }
 
 static uint32_t erased(const Edit *edit, uint32_t kind) {
