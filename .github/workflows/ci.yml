@@ -171,43 +171,19 @@ jobs:
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/guard.sh
-      - name: House rules of the C files (tools/style/check.sh)
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Every check of the gate job, as a local run does (.github/ci/gate_job.sh)
         run: |
-          tools/style/tests/style_test.sh > /dev/null
-          tools/style/check.sh
-      - name: Tests of the budget tools (tools/budget/tests)
-        run: |
-          tools/budget/tests/check_test.sh
-          tools/budget/tests/ledger_test.sh
-      - name: The component SDK header matches its table (tools/sdk)
-        run: tools/sdk/tests/gen_test.sh
-      - name: The Android app's font chunks match faces.tsv (platform/android/fonts_check.sh)
-        run: platform/android/fonts_check.sh
-      - name: Tests of the theme compiler (tools/tokens/tests)
-        run: tools/tokens/tests/tokens_test.sh
-      - name: Minifier of the web JS (tools/web/tests)
-        run: tools/web/tests/minify_test.sh
-      - name: Budget numbers of the WebGL2 backend (platform/web/gl/budget.sh)
-        run: |
-          mkdir -p "$RUNNER_TEMP/budget"
-          platform/web/gl/budget.sh "$RUNNER_TEMP/budget/webgl2.json"
+          start=$SECONDS
+          .github/ci/gate_job.sh
+          echo "gate job in $((SECONDS - start)) s"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
         with:
           name: budget-webgl2
           path: ${{ runner.temp }}/budget/webgl2.json
-      - name: The generated record header is current (tools/records/tests)
-        run: tools/records/tests/gen_test.sh
-      - name: The package catalogs' protocol tables are current (tools/catalog/tests/gen_test.sh)
-        run: tools/catalog/tests/gen_test.sh
-      - name: Package windows and catalogs, generated files current, no C under catalogs/ (tools/packages/tests)
-        run: tools/packages/tests/windows_test.sh
-      - name: Gate and pinned Buck2
-        run: .github/ci/setup.sh
-      - name: The gate's structure check, no baseline (.github/ci/gate.sh)
-        run: |
-          start=$SECONDS
-          .github/ci/gate.sh
-          echo "gate in $((SECONDS - start)) s"
+          if-no-files-found: ignore
 
   vulkan:
     runs-on: ubuntu-24.04
