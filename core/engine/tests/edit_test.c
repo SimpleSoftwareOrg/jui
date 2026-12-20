@@ -26,14 +26,15 @@ enum {
 static JuiEngine engine;
 static uint32_t flags_now;
 static uint32_t changes;
+static uint32_t editor_slot;
 
 static SdkSize editor_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none && max > 0 ? sdk_size(editor_width, editor_height) : 0;
 }
 
 static void editor_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_text_draw(node, 0, point, sdk_style_body);
-    sdk_text_editor(node, 0, flags_now);
+    sdk_text_draw(node, editor_slot, point, sdk_style_body);
+    sdk_text_editor(node, editor_slot, flags_now);
     sdk_focus(node, point, size);
     if (sdk_focused(node) != 0) {
         sdk_rect(point, sdk_size(1, caret_height), sdk_box_caret);
@@ -42,14 +43,15 @@ static void editor_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static uint32_t editor_event(SdkNode node, uint32_t kind, uint32_t argument) {
     changes += kind == sdk_event_change ? 1 : 0;
-    return kind == sdk_event_text && sdk_text_edit(node, 0, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
+    return kind == sdk_event_text && sdk_text_edit(node, editor_slot, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
 }
 
 static const SdkComponent components[] = {{0, editor_measure, editor_paint, editor_event}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = editor_hash, .component_count = 1, .components = components};
 
-static void screen(uint32_t flags, const char *text) {
+static void screen_on(uint32_t slot, uint32_t flags, const char *text) {
     static const uint32_t root[] = {slot_editor};
+    editor_slot = slot;
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, 400, 300);
@@ -65,6 +67,10 @@ static void screen(uint32_t flags, const char *text) {
     jui_engine_frame(&engine);
     kit_click(&engine, 2, 2);
     jui_engine_frame(&engine);
+}
+
+static void screen(uint32_t flags, const char *text) {
+    screen_on(0, flags, text);
 }
 
 static bool text_is(const char *text) {
@@ -243,6 +249,22 @@ static void a_full_history_forgets_the_oldest_changes(ctest_t *test) {
     CHECK_EQ_U64(test, jui_data_text(&engine.data, found).length, 2 * many_words);
 }
 
+static void a_local_editor_keeps_its_text_off_the_model(ctest_t *test) {
+    screen_on(sdk_ref_local, 0, "kept");
+    changes = 0;
+    kit_type(&engine, "abc");
+    kit_key(&engine, key_backspace, 0);
+    jui_frame_enter(&engine);
+    uint32_t node = kit_node_of(&engine, slot_editor);
+    CHECK_EQ_U64(test, sdk_text_length(node, sdk_ref_local), 2);
+    CHECK_EQ_U64(test, sdk_text_byte(node, sdk_ref_local, 1), 'b');
+    CHECK(test, text_is("kept"));
+    CHECK(test, changes >= 2);
+    kit_key(&engine, key_a, records_modifier_control);
+    kit_key(&engine, key_backspace, 0);
+    CHECK_EQ_U64(test, engine.local_texts.count, 0);
+}
+
 CTEST_SUITE("edit",
             { "read_only_fields_select_and_copy_but_never_change", read_only_fields_select_and_copy_but_never_change },
             { "disabled_fields_neither_change_nor_select", disabled_fields_neither_change_nor_select },
@@ -254,4 +276,5 @@ CTEST_SUITE("edit",
             { "a_paste_after_typing_is_its_own_step", a_paste_after_typing_is_its_own_step },
             { "an_agent_update_clears_the_history", an_agent_update_clears_the_history },
             { "every_record_that_changes_the_text_sends_one_notice", every_record_that_changes_the_text_sends_one_notice },
-            { "a_full_history_forgets_the_oldest_changes", a_full_history_forgets_the_oldest_changes })
+            { "a_full_history_forgets_the_oldest_changes", a_full_history_forgets_the_oldest_changes },
+            { "a_local_editor_keeps_its_text_off_the_model", a_local_editor_keeps_its_text_off_the_model })

@@ -163,6 +163,7 @@ enum {
     sdk_ref_argument = 254,
     sdk_ref_row = 251,
     sdk_ref_scratch = 252,
+    sdk_ref_local = 250,
     sdk_byte_end = 256,
     sdk_overlay_modal = 1,
     sdk_overlay_anchored = 2,

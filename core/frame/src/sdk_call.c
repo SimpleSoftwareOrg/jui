@@ -61,6 +61,9 @@ JuiValue context_reference(uint32_t node, uint32_t reference) {
 }
 
 bool context_target_path(uint32_t node, uint32_t target, JuiBytes *path) {
+    if ((target & sdk_option_slot_mask) == sdk_ref_row) {
+        return context_node(node) && context_row_path(target, path);
+    }
     if ((target & sdk_option_slot_mask) != sdk_ref_model) {
         return context_slot_path(node, target, path);
     }

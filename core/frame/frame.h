@@ -445,6 +445,7 @@ typedef struct {
     uint32_t primary_modifier;
     JuiItemStates item_states;
     JuiPressShown press_shown;
+    JuiLocalTexts local_texts;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
