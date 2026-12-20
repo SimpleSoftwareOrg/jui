@@ -26,6 +26,7 @@ static const CatalogProperty protocol_catalog_form_properties[] = {{0, catalog_k
     {303, catalog_kind_component_id, 1, 0, 0, 255}, {70, catalog_kind_number, 0, 0, 0, 7}};
 static const CatalogLocation protocol_catalog_form_locations[] = {{61, catalog_kind_child_list, 6}, {61, catalog_kind_child_list, 4},
     {61, catalog_kind_child_list, 3}, {303, catalog_kind_component_id, 4}};
+static const uint16_t protocol_catalog_form_size_hints[] = {0, 60, 0, 0, 0, 60, 0, 60, 252, 288, 0, 60, 0, 0, 0, 0};
 static const char protocol_catalog_form_strings[] =
     "label" "\000"
     "value" "\000"
@@ -71,4 +72,4 @@ static const char protocol_catalog_form_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_form = {"io.github.simplesoftwareorg.jui.form.v1", "1.0", protocol_catalog_form_strings,
     protocol_catalog_form_names, protocol_catalog_form_types, protocol_catalog_form_properties, NULL, 8, 0, 4, protocol_catalog_form_locations,
-    0x231140194bea407du, NULL, NULL};
+    0x4c08ea43e3323902u, NULL, protocol_catalog_form_size_hints};

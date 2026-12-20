@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_DISPLAY_SRC_CATALOG_H
 #define JUI_PACKAGES_DISPLAY_SRC_CATALOG_H
 
-#define display_catalog_hash 0x63b4dd8eu
+#define display_catalog_hash 0xcd938ebbu
 
 enum {
     display_tree = 0,

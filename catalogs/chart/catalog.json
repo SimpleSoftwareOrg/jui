@@ -93,7 +93,15 @@
       "required": [
         "component",
         "children"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 200
+          }
+        }
+      }
     },
     "BarChart": {
       "type": "object",
@@ -134,7 +142,15 @@
       "required": [
         "component",
         "children"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 200
+          }
+        }
+      }
     },
     "PieChart": {
       "type": "object",
@@ -171,7 +187,15 @@
       "required": [
         "component",
         "values"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 200
+          }
+        }
+      }
     },
     "ScatterChart": {
       "type": "object",
@@ -200,7 +224,15 @@
       "required": [
         "component",
         "children"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 200
+          }
+        }
+      }
     },
     "HeatMap": {
       "type": "object",
@@ -243,7 +275,15 @@
         "component",
         "values",
         "columns"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 200
+          }
+        }
+      }
     },
     "Kpi": {
       "type": "object",
