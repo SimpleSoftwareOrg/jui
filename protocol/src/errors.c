@@ -222,3 +222,12 @@ uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *mess
     place_path(protocol, place);
     return report(protocol, code, message);
 }
+
+uint32_t protocol_fail_member(Protocol *protocol, const char *message, const ProtocolPlace *place, const ProtocolText *member) {
+    place_path(protocol, place);
+    if (member->length > 0) {
+        result_byte(&protocol->message.result, '/');
+        result_bytes(&protocol->message.result, member->bytes, member->length);
+    }
+    return report(protocol, records_code_validation_failed, message);
+}

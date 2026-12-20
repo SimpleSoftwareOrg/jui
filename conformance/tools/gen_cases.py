@@ -825,8 +825,9 @@ CATALOG_NOT_APPLICABLE = {
 CATALOG_EXPECT_KEYS = {"catalogId", "protocolVersion", "components", "functions", "matchesBuiltinCatalog", "selfContained",
                        "validComponents", "invalidComponents", "componentMetadata"}
 CATALOG_REASONS = {
-    "test_v10_catalog_from_json_leaf_defs": "the tables keep a value's kind only: no pattern, minimum or nested object schema of a "
-                                            "leaf $def is checked (catalog_kind_object and catalog_kind_array take any value)",
+    "test_v10_catalog_from_json_leaf_defs": "only pattern is missing: the tables check minimum, maximum and one level of nested "
+                                            "object schemas (required, closed), but a string's pattern needs the regex of core/eval, "
+                                            "which the protocol links once core's regex is split into its own library",
 }
 OTHER_CATALOG = "other-catalog"
 

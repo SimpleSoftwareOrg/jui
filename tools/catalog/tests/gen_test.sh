@@ -2,7 +2,8 @@
 # tools/catalog/tests/gen_test.sh [A2UI_DIR]: each package catalog catalogs/<name>/catalog.json has its checked-in table
 # protocol/catalogs/<name>.c, as tools/catalog/gen.py makes it with the package layout of tools/packages/catalog.sh, with that file's
 # hash, its property slots those of packages/<name>/src/catalog.h (slots.py), listed in protocol/catalogs/known.c, and no table is
-# left without its catalog; a small catalog gives the expected tables, Child-typed locations and hash. With A2UI_DIR, an
+# left without its catalog; a small catalog gives the expected tables, Child-typed locations and hash; leaf $defs give
+# their bounds and member rows, and a constraint below a property's members stops gen.py. With A2UI_DIR, an
 # a2ui checkout (at the commit of conformance/a2ui.version), also the checked-in protocol/catalogs/basic.c is what gen.py makes of its
 # basic catalog, with that file's hash. PYTHON overrides python3. Exit 0: all hold; 1: one failed (printed); 2: usage.
 set -euo pipefail
@@ -137,6 +138,29 @@ grep -q 'protocol_catalog_quote_defaults\[\] = {0, [1-9][0-9]*, 0, [1-9][0-9]*};
 jq '.functions.quote.properties.args.properties.options.properties.extendedHours = {"type": "object", "properties": {"deep": {"default": 1}}}' \
   "$work/quote.json" > "$work/deep.json"
 if "$python" -I "$gen" "$work/deep.json" "$work/deep.c" deep > /dev/null 2>&1; then fail "a default below an argument's members is accepted"; fi
+if grep -q '_bounds' "$work/small.c" || ! tr -d ' \n' < "$work/small.c" | grep -qF 'NULL,NULL,NULL,NULL,0};'; then
+  fail "a catalog without minimum or maximum has a bounds table"
+fi
+cat > "$work/leaf.json" <<'JSON'
+{"catalogId": "leaf", "components": {"Select": {"type": "object", "properties": {"component": {"const": "Select"},
+  "weight": {"$ref": "#/$defs/Weight"}, "options": {"type": "array", "items": {"$ref": "#/$defs/Option"}},
+  "composite": {"$ref": "#/$defs/Composite"}}}},
+  "$defs": {"Weight": {"type": "number", "minimum": 1, "exclusiveMaximum": 10},
+    "Option": {"type": "object", "properties": {"label": {"type": "string"}, "value": {"type": "string"}}, "required": ["label", "value"]},
+    "Composite": {"type": "object", "allOf": [{"$ref": "#/$defs/Option"}, {"properties": {"disabled": {"type": "boolean"}}}],
+      "unevaluatedProperties": false}}}
+JSON
+"$python" -I "$gen" "$work/leaf.json" "$work/leaf.c" leaf > /dev/null || fail "a catalog with leaf \$defs does not generate"
+grep -q 'protocol_catalog_leaf_bounds\[\] = {{0, 11, 1.0, 10.0}};' "$work/leaf.c" &&
+  tr -d ' \n' < "$work/leaf.c" | grep -qF 'protocol_catalog_leaf_bounds,1};' ||
+  fail "weight does not carry its minimum 1 and exclusive maximum 10 in the bounds table"
+grep -q '{[0-9]*, catalog_kind_array, 4, 3, 2, 1}' "$work/leaf.c" && grep -q '{[0-9]*, catalog_kind_object, 6, 5, 3, 2}' "$work/leaf.c" ||
+  fail "options does not link its items' two member rows, or the closed composite its three"
+grep -q '{[0-9]*, catalog_kind_string, 1, 0, 0, 255}, {[0-9]*, catalog_kind_boolean, 0, 0, 0, 255}};' "$work/leaf.c" ||
+  fail "the composite's member rows do not keep the required value and the optional disabled"
+jq '."$defs".Composite.allOf[1].properties.nested = {"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"]}' \
+  "$work/leaf.json" > "$work/nested.json"
+if "$python" -I "$gen" "$work/nested.json" "$work/nested.c" nested > /dev/null 2>&1; then fail "a required member below a property's members is accepted"; fi
 sed 's/"cards"/"a\/b"/' "$work/small.json" > "$work/slash.json"
 if "$python" -I "$gen" "$work/slash.json" "$work/slash.c" 2> /dev/null; then fail "a Child-typed location under a key with / generated"; fi
 if "$python" -I "$gen" "$work/missing.json" "$work/missing.c" 2> /dev/null; then fail "a missing schema generated"; fi

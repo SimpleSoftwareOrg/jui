@@ -15,7 +15,7 @@ static RecordsProgramWriter writer_program;
 static const char open_strings[] = "Text\000Column\000text";
 static const CatalogType open_types[] = {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const ProtocolCatalog open = {"open", "1.0", open_strings, NULL, open_types, NULL, NULL, 2, 0, catalog_open_functions, NULL, 0,
-                                     "{\"catalogId\":\"open\"}", NULL, NULL, NULL};
+                                     "{\"catalogId\":\"open\"}", NULL, NULL, NULL, NULL, 0};
 static const ProtocolCatalog *const open_list[] = {&open};
 
 #define BASIC "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
