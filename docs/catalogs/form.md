@@ -21,6 +21,10 @@ Inputs beyond Basic and the layout that holds them. Every value lives in the dat
 Every component also takes `weight`. Validation: a field's Basic `checks` write the item's `error` when the form's action runs;
 the agent may write `error` too. With `summary`, the form lists every error above itself, each focusing its field.
 
+For assistive tech a Calendar (and a DateRangePicker's open month) is a `grid` named by its month: each shown week is an a11y row
+entry (`sdk_a11y_row`, core #457) and each day a cell named by its ISO date, `selected` inside the chosen range, `disabled`
+outside `min`/`max`, and `active` (the active descendant) at the cursor day.
+
 ## Status
 
 Done and tested natively (`packages/form/tests`, 9 tests): money formatting and parsing in minor units (grouping, sign, overflow

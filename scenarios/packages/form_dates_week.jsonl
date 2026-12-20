@@ -1,11 +1,11 @@
-{"scenario": {"title": "Calendar with firstDayOfWeek sunday and min/max (core #453 slots 8 to 10): the weekday row starts on Su, a tap picks the day under it, Home and End go to Sunday and Saturday, days past max are drawn disabled and Enter on one changes nothing", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "variants": {"textScale.200": "#328: the root does not scroll, content past the viewport is unreachable"}}}
+{"scenario": {"title": "Calendar with firstDayOfWeek sunday and min/max (core #453 slots 8 to 10): the weekday row starts on Su, a tap picks the day under it, Home and End go to Sunday and Saturday, the month is a grid of week rows and day cells for assistive tech (core #457, the cursor day active), days past max are drawn disabled and Enter on one changes nothing", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "variants": {"textScale.200": "#328: the root does not scroll, content past the viewport is unreachable"}}}
 {"viewport": [360, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "", "shown": "2026-12"}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["us"]}, {"id": "us", "component": "Calendar", "value": {"@path": "/day"}, "month": {"@path": "/shown"}, "min": "2026-12-05", "max": "2026-12-20", "firstDayOfWeek": "sunday"}]}}
 {"expect": {"golden": "sunday-first"}}
 {"tap": "us"}
-{"expect": {"data": {"/day": "2026-12-16"}}}
+{"expect": {"data": {"/day": "2026-12-16"}, "a11y": {"us": {"role": "grid"}}, "a11yRows": {"us": {"count": 36, "entries": [{"row": 3, "role": "row", "position": [4, 0, 0, 7]}, {"row": 3, "column": 4, "role": "cell", "name": "2026-12-16", "active": true, "position": [0, 0, 4, 7]}, {"row": 1, "column": 3, "role": "cell", "name": "2026-12-01", "active": false}]}}}}
 {"key": "Home"}
 {"key": "Enter"}
 {"expect": {"data": {"/day": "2026-12-13"}}}
