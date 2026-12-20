@@ -177,7 +177,10 @@ table changes `records.js` and `tests/unit.mjs` with it. Encoded in microseconds
   in on focus). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
   for its selection handles and the Copy / Cut / Paste / Select All menu. Taps there place the browser's caret, which the selection
   record passes on; its position follows the browser's font, not JUI's glyphs, so it can be a character off. With a mouse the
-  textarea stays the caret's size, under the canvas.
+  textarea stays the caret's size, under the canvas. An overlay over the field (an option list, a menu, a toast: any accessibility box
+  that overlaps the field and is neither its ancestor nor its descendant) turns the textarea's pointer events off, so a tap on the
+  overlay reaches the canvas and the core; a tap on an overlay over a field likewise does not focus the textarea
+  (`scenarios/packages/form_select_over.jsonl`: a Select's open list over a focused AutoComplete).
 - `tests/clipboard_test.mjs` (Chrome, real core): type, select all, copy, paste at the caret, undo the paste in one step, cut, paste
   back, and copy a selection made in the textarea. WebKit joins when #282 lands; the iPhone check is the owner's.
 
