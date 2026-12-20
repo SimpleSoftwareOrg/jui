@@ -7,6 +7,7 @@
 #include "platform/linux/access/access.h"
 #include "platform/linux/client/client.h"
 #include "platform/linux/input/input.h"
+#include "platform/linux/launch/launch.h"
 #include "platform/native/save/save.h"
 #include "platform/linux/wayland/wayland.h"
 #include "render/render.h"
@@ -97,7 +98,8 @@ struct app_state {
     bool again;
     bool running;
     bool cpu;
-    char upload_url[app_url_bytes];
+    LaunchOptions launch;
+    LaunchWatch watch;
 };
 
 int32_t app_device(const struct app_state *app, int32_t logical);

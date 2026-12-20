@@ -166,8 +166,11 @@ static void chrome(struct app_state *app, uint8_t *pixels) {
 bool app_present(struct app_state *app, uint8_t *pixels) {
     app->again = false;
     chrome(app, pixels);
-    if (app->cpu || !content_vulkan(app, pixels)) {
+    if (!app->cpu && !content_vulkan(app, pixels)) {
+        fprintf(stderr, "jui: Vulkan setup failed, falling back to CPU rasteriser\n");
         app->cpu = true;
+    }
+    if (app->cpu) {
         content_cpu(app, pixels);
     }
     return true;
