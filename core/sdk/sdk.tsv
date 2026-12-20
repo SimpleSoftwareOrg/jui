@@ -265,6 +265,7 @@ fn	void	sdk_clip	SdkNode node, SdkPoint point, SdkSize size
 fn	uint32_t	sdk_token	uint32_t token
 fn	void	sdk_focus	SdkNode node, SdkPoint point, SdkSize size
 fn	uint32_t	sdk_focused	SdkNode node
+fn	uint32_t	sdk_composing	SdkNode node
 fn	void	sdk_a11y	SdkNode node, uint32_t role, uint32_t slot
 fn	void	sdk_a11y_state	SdkNode node, uint32_t flags, uint32_t value_slot
 fn	void	sdk_action	SdkNode node, uint32_t slot
@@ -290,6 +291,7 @@ fn	void	sdk_image	SdkNode node, uint32_t slot, SdkPoint point, SdkSize size
 fn	void	sdk_overlay	SdkNode node, uint32_t layer
 fn	void	sdk_focus_scope	SdkNode node, uint32_t trap
 fn	SdkNode	sdk_parent	SdkNode node
+fn	SdkNode	sdk_node_named	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_now_ms	void
 fn	void	sdk_wake_after	SdkNode node, uint32_t delay
 fn	void	sdk_a11y_description	SdkNode node, uint32_t slot

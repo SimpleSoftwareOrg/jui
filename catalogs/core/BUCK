@@ -59,6 +59,7 @@ window_module(
         "sdk_token",
         "sdk_focus",
         "sdk_focused",
+        "sdk_composing",
         "sdk_a11y",
         "sdk_a11y_state",
         "sdk_action",
@@ -130,6 +131,7 @@ window_module(
         "sdk_save_write",
         "sdk_save_end",
         "sdk_route_changed",
+        "sdk_node_named",
     ],
     visibility = ["PUBLIC"],
 )

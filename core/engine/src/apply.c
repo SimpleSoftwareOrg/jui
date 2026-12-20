@@ -77,10 +77,11 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
 static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *record) {
     JuiBytes identifier = span_of(&record->header, record->component_id);
     uint32_t chosen = record->catalog < records_cap_catalog ? engine->catalog_of[record->catalog] : jui_catalog_count;
-    JuiDefinition definition = {record->surface, record->component, jui_catalog_basic, 0, false};
+    JuiDefinition definition = {record->surface, record->component, jui_catalog_basic, 0, false, 0};
     definition.catalog = chosen == jui_catalog_count ? jui_surface_catalog(&engine->tables, record->surface) : chosen;
     bool basic = definition.catalog == jui_catalog_basic;
     definition.kind = basic ? parts_kind_named(span_of(&record->header, record->type_name)) : record->type;
+    definition.id_hash = jui_tables_hash(identifier);
     definition.root = identifier.length + 1 == sizeof root_identifier && memcmp(identifier.bytes, root_identifier, identifier.length) == 0;
     uint32_t row = jui_row_none;
     return from_tables(jui_component_define(&engine->tables, &definition, &row));
@@ -137,7 +138,7 @@ static JuiApplyStatus template_children(JuiEngine *engine, uint32_t row, const R
 static void mount_pending(JuiEngine *engine, uint32_t parent) {
     JuiBytes listed = jui_component_field(&engine->tables, parent, jui_field_children);
     uint32_t surface = jui_component_surface(&engine->tables, parent);
-    JuiDefinition pending = {surface, 0, jui_component_catalog(&engine->tables, parent), jui_kind_pending, false};
+    JuiDefinition pending = {surface, 0, jui_component_catalog(&engine->tables, parent), jui_kind_pending, false, 0};
     uint32_t count = jui_children_count(listed);
     for (uint32_t i = 0; i < count; i++) {
         bool found = jui_children_at(listed, i, &pending.slot);

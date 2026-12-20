@@ -109,6 +109,11 @@ uint32_t sdk_focused(SdkNode node) {
     return engine->focus.row == engine->frame.row[node] && engine->focus.item == engine->frame.item[node] ? 1 : 0;
 }
 
+uint32_t sdk_composing(SdkNode node) {
+    const JuiEngine *engine = context_engine();
+    return sdk_focused(node) != 0 && engine->focus.compose_end > engine->focus.compose_start ? 1 : 0;
+}
+
 void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     if (!context_node(node)) {
         return;

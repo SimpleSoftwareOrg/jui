@@ -2,6 +2,9 @@
 
 #include "block.h"
 
+static const uint32_t hash_basis = 2166136261u;
+static const uint32_t hash_prime = 16777619u;
+
 void jui_tables_init(JuiTables *tables) {
     JuiArenaStorage storage = {tables->bytes, jui_row_arena_capacity, tables->offsets, jui_arena_handles};
     jui_arena_init(&tables->arena, storage);
@@ -55,6 +58,14 @@ static bool definition_valid(const JuiTables *tables, const JuiDefinition *defin
            definition->slot < records_cap_component;
 }
 
+static void keep_definition(JuiTables *tables, uint32_t row, const JuiDefinition *definition) {
+    tables->surface[row] = definition->surface;
+    tables->catalog[row] = definition->catalog;
+    tables->kind[row] = definition->kind;
+    tables->id_hash[row] = definition->id_hash;
+    tables->flags[row] = flag_dirty;
+}
+
 JuiTablesStatus jui_component_define(JuiTables *tables, const JuiDefinition *definition, uint32_t *row) {
     if (!definition_valid(tables, definition)) {
         return jui_tables_missing;
@@ -67,10 +78,24 @@ JuiTablesStatus jui_component_define(JuiTables *tables, const JuiDefinition *def
     if (*row == jui_row_none || !block_clear(tables, *row)) {
         return jui_tables_full;
     }
-    tables->surface[*row] = definition->surface;
-    tables->catalog[*row] = definition->catalog;
-    tables->kind[*row] = definition->kind;
-    tables->flags[*row] = flag_dirty;
+    keep_definition(tables, *row, definition);
     tables->surface_root[definition->surface] = definition->root ? *row : tables->surface_root[definition->surface];
     return jui_tables_ok;
+}
+
+uint32_t jui_tables_hash(JuiBytes bytes) {
+    uint32_t hash = hash_basis;
+    for (uint32_t i = 0; i < bytes.length; i++) {
+        hash = (hash ^ bytes.bytes[i]) * hash_prime;
+    }
+    return hash;
+}
+
+uint32_t jui_component_named(const JuiTables *tables, uint32_t surface, uint32_t id_hash) {
+    for (uint32_t row = 0; row < jui_row_cap; row++) {
+        if (block_is_row(tables, row) && tables->surface[row] == surface && tables->id_hash[row] == id_hash) {
+            return row;
+        }
+    }
+    return jui_row_none;
 }

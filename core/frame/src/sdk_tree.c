@@ -160,3 +160,22 @@ void sdk_hide(SdkNode child) {
         jui_frame_hide(&context_engine()->frame, child);
     }
 }
+
+static uint32_t node_of_row(const JuiFrame *frame, uint32_t row) {
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        if (frame->row[node] == row) {
+            return node;
+        }
+    }
+    return sdk_node_none;
+}
+
+SdkNode sdk_node_named(SdkNode node, uint32_t slot) {
+    if (!context_node(node)) {
+        return sdk_node_none;
+    }
+    JuiEngine *engine = context_engine();
+    uint32_t surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
+    uint32_t row = jui_component_named(&engine->tables, surface, jui_tables_hash(context_text(node, slot)));
+    return row != jui_row_none ? node_of_row(&engine->frame, row) : sdk_node_none;
+}
