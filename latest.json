@@ -1,5 +1,5 @@
 {
-  "commit": "9a1fc71ef8bb44a7c5f1e0930fdd1b9fc5d351cc",
+  "commit": "4a8b4cd880a454f6db07bbe7599b8dfa45c717e2",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -222,29 +222,29 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 20500,
-      "form_states_material_lavapipe_us": 1249,
+      "form_states_material_cpu_us": 13423,
+      "form_states_material_lavapipe_us": 987,
       "gallery_batches": 4,
-      "gallery_cpu_us": 30674,
-      "gallery_lavapipe_us": 1785,
+      "gallery_cpu_us": 19969,
+      "gallery_lavapipe_us": 1482,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 15234,
-      "nav_states_lavapipe_us": 901,
+      "nav_states_cpu_us": 9982,
+      "nav_states_lavapipe_us": 724,
       "rows_batches": 2,
-      "rows_cpu_us": 6611,
-      "rows_lavapipe_us": 567,
+      "rows_cpu_us": 4382,
+      "rows_lavapipe_us": 504,
       "states_batches": 1,
-      "states_cpu_us": 11517,
-      "states_lavapipe_us": 764,
+      "states_cpu_us": 7438,
+      "states_lavapipe_us": 676,
       "states_material_batches": 1,
-      "states_material_cpu_us": 12241,
-      "states_material_lavapipe_us": 806,
+      "states_material_cpu_us": 8223,
+      "states_material_lavapipe_us": 690,
       "table_states_batches": 1,
-      "table_states_cpu_us": 8903,
-      "table_states_lavapipe_us": 584,
+      "table_states_cpu_us": 5803,
+      "table_states_lavapipe_us": 526,
       "till_batches": 1,
-      "till_cpu_us": 19838,
-      "till_lavapipe_us": 1284
+      "till_cpu_us": 12911,
+      "till_lavapipe_us": 1154
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -262,8 +262,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 6300,
-      "frame_us_max": 7900
+      "frame_us_median": 3100,
+      "frame_us_max": 8900
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
