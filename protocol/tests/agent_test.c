@@ -11,16 +11,21 @@ static uint64_t inbound[512];
 static uint8_t program[512];
 static RecordsProgramWriter writer_program;
 
-static const char agent_strings[] = "Text\000ask\000q\000secret\000confirm";
+static const char agent_strings[] = "Text\000ask\000q\000secret\000confirm\000fill\000o\000x\000\"d\"\000false";
 static const CatalogType agent_types[] = {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
-static const CatalogProperty agent_properties[] = {{9, catalog_kind_string, catalog_property_required, 0, 0, catalog_slot_none}};
+static const CatalogProperty agent_properties[] = {{9, catalog_kind_string, catalog_property_required, 0, 0, catalog_slot_none},
+                                                   {9, catalog_kind_string, 0, 0, 0, catalog_slot_none},
+                                                   {31, catalog_kind_object, 0, 3, 1, catalog_slot_none},
+                                                   {33, catalog_kind_any, 0, 0, 0, catalog_slot_none}};
+static const uint16_t agent_defaults[] = {0, 36, 0, 40};
 static const CatalogFunction agent_functions[] = {
     {5, catalog_kind_any, catalog_function_renderer | catalog_function_agent | catalog_function_closed, 0, 1},
     {11, catalog_kind_any, catalog_function_agent, 0, 0},
     {18, catalog_kind_any, catalog_function_renderer | catalog_function_activation, 0, 0},
+    {26, catalog_kind_any, catalog_function_renderer | catalog_function_agent, 1, 2},
 };
-static const ProtocolCatalog agents = {"agents", "1.0", agent_strings, NULL, agent_types, agent_properties, agent_functions, 1, 3, 0, NULL, 0,
-                                       "{\"catalogId\":\"agents\"}", NULL};
+static const ProtocolCatalog agents = {"agents", "1.0", agent_strings, NULL, agent_types, agent_properties, agent_functions, 1, 4, 0, NULL, 0,
+                                       "{\"catalogId\":\"agents\"}", NULL, agent_defaults};
 static const ProtocolCatalog *const agent_list[] = {&agents};
 
 #define CREATE "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"agents\"}}\n"
@@ -180,6 +185,32 @@ static void synced_surfaces_attach_their_model(ctest_t *test) {
     CHECK_EQ_MEM(test, capture.json, capture.json_used, expected, strlen(expected));
 }
 
+static uint32_t fill_program(const char *given) {
+    records_program_reset(&writer_program);
+    records_program_text(&writer_program, records_op_string, (const uint8_t *)"o", 1);
+    if (given != NULL) {
+        records_program_text(&writer_program, records_op_string, (const uint8_t *)"x", 1);
+        records_program_text(&writer_program, records_op_string, (const uint8_t *)given, (uint32_t)strlen(given));
+    }
+    records_program_emit(&writer_program, records_op_object, given != NULL ? 1 : 0, 0);
+    records_program_emit(&writer_program, records_op_object, 1, 0);
+    records_program_text(&writer_program, records_op_call, (const uint8_t *)"fill", 4);
+    records_program_resolve(&writer_program, RECORDS_NO_CATALOG, RECORDS_NONE);
+    return records_program_finish(&writer_program, program, sizeof program);
+}
+
+static void schema_defaults_fill_the_arguments(ctest_t *test) {
+    static const char *const given[] = {NULL, "y"};
+    static const char *const args[] = {"\"args\":{\"o\":{\"x\":false},\"q\":\"d\"}}}}", "\"args\":{\"o\":{\"x\":\"y\"},\"q\":\"d\"}}}}"};
+    start(CREATE);
+    for (uint32_t i = 0; i < 2; i++) {
+        uint32_t length = agent_call(i == 0 ? "f1" : "f2", fill_program(given[i]));
+        CHECK_EQ_U64(test, protocol_receive(&protocol, (const uint8_t *)inbound, length), length);
+        harness_drain(&protocol, &capture);
+        CHECK(test, capture_has(&capture, args[i]));
+    }
+}
+
 CTEST_SUITE("agent",
             {"calls_reach_the_agent", calls_reach_the_agent},
             {"agent_errors_reach_the_core", agent_errors_reach_the_core},
@@ -188,4 +219,5 @@ CTEST_SUITE("agent",
             {"bad_responses_are_errors", bad_responses_are_errors},
             {"malformed_records_are_refused", malformed_records_are_refused},
             {"activation_gates_declared_functions", activation_gates_declared_functions},
-            {"synced_surfaces_attach_their_model", synced_surfaces_attach_their_model})
+            {"synced_surfaces_attach_their_model", synced_surfaces_attach_their_model},
+            {"schema_defaults_fill_the_arguments", schema_defaults_fill_the_arguments})

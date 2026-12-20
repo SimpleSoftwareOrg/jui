@@ -444,6 +444,12 @@ For a catalog with a package layout (`tools/packages/catalog.sh json`, [packages
 the place among the properties without `component`, `weight` and the Child-typed ones, `weight` 7, the Child-typed ones none
 (`catalog_slot_none`, sent as `RECORDS_NONE`). Otherwise (Basic, which the core resolves by name, and the conformance suites' catalogs)
 it is the position in the type's list. A function's slot is its position in the catalog's list, an argument's its position.
+An argument's JSON Schema `default` is kept as minified JSON in the strings, offset plus one in `ProtocolCatalog.defaults`, one
+entry per property row (0: none; the table is NULL when no argument has one). An object argument whose members declare defaults
+links them as member rows after all argument rows (`first`, `count` of its row; kind `any`); a default deeper than an argument's
+members stops `gen.py`. A `callAgentFunction` carries its arguments with these defaults applied (a2ui_protocol.md, Agent function
+calls: `args` with the schema's defaults applied): a missing argument with a default gets it, and an argument given as an object
+gets its missing members' defaults; an argument's own object default carries its members' defaults too.
 The enumeration values of a property are listed in schema order; in a catalog with a package layout that order numbers them
 (index plus one, [above](#values)).
 Slots are below 248, the first [reserved key](#accessibility-attributes). `tools/catalog/gen.py` writes
@@ -483,7 +489,7 @@ that edits a schema, with `python3 -I tools/catalog/gen.py catalogs/<name>/catal
 <(tools/packages/catalog.sh json catalogs/<name>/catalog.json)`; the generator stays the protocol lane's, and a new catalog's
 library (`protocol/catalogs/BUCK`) and declaration (`catalogs.h`) are added by the protocol lane. `gen_test.sh` prints that command
 when a table is stale, and checks each package's slots against `packages/<name>/src/catalog.h` (`tools/catalog/tests/slots.py`).
-Table bytes (strings, names, types, properties, functions, locations, as `gen.py` prints them): basic 3,046, nav 1,321, overlay
+Table bytes (strings, names, types, properties, functions, locations, defaults, as `gen.py` prints them): basic 3,046, nav 1,391, overlay
 1,349, table 917; on wasm32 the libraries own 3,244 (with the Basic extension listing), 1,420, 1,452 and 1,018 bytes (`catalog_<name>_wasm32` in `budgets.json`).
 
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,

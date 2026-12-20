@@ -100,4 +100,4 @@ static const char protocol_catalog_pos_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_pos = {"io.github.simplesoftwareorg.jui.pos.v1", "1.0", protocol_catalog_pos_strings,
     protocol_catalog_pos_names, protocol_catalog_pos_types, protocol_catalog_pos_properties, NULL, 4, 0, 4, protocol_catalog_pos_locations,
-    0x5a7e1e49aafa373cu, NULL, protocol_catalog_pos_size_hints};
+    0x5a7e1e49aafa373cu, NULL, protocol_catalog_pos_size_hints, NULL};

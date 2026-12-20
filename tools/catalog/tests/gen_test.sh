@@ -117,6 +117,21 @@ jq '.components |= (to_entries | .[0].value.metadata.extensions.juiSizeHint = {"
   fail "a catalog with a juiSizeHint does not generate"
 grep -q 'protocol_catalog_hinted_size_hints\[\] = {0, 48, 0, 0' "$work/hinted.c" || fail "the first component's juiSizeHint is not 0 wide and 48 high"
 if grep -q 'size_hints' "$work/small.c"; then fail "a catalog without a juiSizeHint has size hints"; fi
+if grep -q '_defaults' "$work/small.c"; then fail "a catalog without argument defaults has a defaults table"; fi
+cat > "$work/quote.json" <<'JSON'
+{"catalogId": "quote", "components": {}, "functions": {"quote": {"type": "object", "properties": {"@call": {"const": "quote"},
+  "args": {"type": "object", "properties": {"symbol": {"type": "string"}, "currency": {"type": "string", "default": "USD"},
+  "options": {"type": "object", "properties": {"extendedHours": {"type": "boolean", "default": false}}}}}}}}}
+JSON
+"$python" -I "$gen" "$work/quote.json" "$work/quote.c" quote > /dev/null || fail "a catalog with argument defaults does not generate"
+grep -q 'protocol_catalog_quote_properties\[\] = {{[0-9]*, catalog_kind_string, 0, 0, 0, [0-9]*}, {[0-9]*, catalog_kind_string, 0, 0, 0, [0-9]*},' "$work/quote.c" &&
+  grep -q '{[0-9]*, catalog_kind_object, 0, 3, 1, [0-9]*}, {[0-9]*, catalog_kind_any, 0, 0, 0, 255}};' "$work/quote.c" ||
+  fail "options does not link its one member row after the arguments"
+grep -q 'protocol_catalog_quote_defaults\[\] = {0, [1-9][0-9]*, 0, [1-9][0-9]*};' "$work/quote.c" && grep -q '"\\"USD\\"" "\\000"' "$work/quote.c" &&
+  grep -q '"false" "\\000"' "$work/quote.c" || fail "currency and options.extendedHours do not carry their defaults"
+jq '.functions.quote.properties.args.properties.options.properties.extendedHours = {"type": "object", "properties": {"deep": {"default": 1}}}' \
+  "$work/quote.json" > "$work/deep.json"
+if "$python" -I "$gen" "$work/deep.json" "$work/deep.c" deep > /dev/null 2>&1; then fail "a default below an argument's members is accepted"; fi
 sed 's/"cards"/"a\/b"/' "$work/small.json" > "$work/slash.json"
 if "$python" -I "$gen" "$work/slash.json" "$work/slash.c" 2> /dev/null; then fail "a Child-typed location under a key with / generated"; fi
 if "$python" -I "$gen" "$work/missing.json" "$work/missing.c" 2> /dev/null; then fail "a missing schema generated"; fi

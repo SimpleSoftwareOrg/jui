@@ -265,6 +265,41 @@ def component_entry(name, schema, document, layout=None):
             "children": names_of(schema, "allowedChildren"), "locations": child_locations(schema, document, rows)}
 
 
+def declared_properties(schema, document):
+    found = {}
+    for part in object_parts(schema, document):
+        if isinstance(part.get("properties"), dict):
+            found.update({name: local(value, document) for name, value in part["properties"].items()})
+    return {name: value if isinstance(value, dict) else {} for name, value in found.items()}
+
+
+def member_defaults(schema, document, argument):
+    found = {}
+    for name, value in declared_properties(schema, document).items():
+        if any("default" in inner for inner in declared_properties(value, document).values()):
+            raise ValueError(f"argument {argument}: a default below an argument's members is not applied (JUI fills one level)")
+        if "default" in value:
+            found[name] = value["default"]
+    return found
+
+
+def minified(value):
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+
+def argument_defaults(arguments, document, rows):
+    declared = declared_properties(arguments, document) if isinstance(arguments, dict) else {}
+    found = []
+    for name, *_ in rows:
+        schema = declared.get(name, {})
+        members = member_defaults(schema, document, name)
+        value = schema.get("default")
+        if isinstance(value, dict):
+            value = {**members, **value}
+        found.append((minified(value) if "default" in schema else None, [(key, minified(item)) for key, item in members.items()]))
+    return found
+
+
 def function_entry(name, schema, document):
     schema = local(schema, document) if isinstance(schema, dict) else {}
     arguments = local((schema.get("properties") or {}).get("args") or {}, document)
@@ -273,7 +308,7 @@ def function_entry(name, schema, document):
     returns = RETURN_KINDS.get(schema.get("returnType"), "any")
     activation = FUNCTION_ACTIVATION if schema.get("requiresUserActivation") is True else 0
     return {"name": name, "flags": callers | (FUNCTION_CLOSED if closed else 0) | activation, "returns": returns, "arguments": rows,
-            "slots": schema_slots(rows)}
+            "slots": schema_slots(rows), "defaults": argument_defaults(arguments, document, rows)}
 
 
 def normalize_version(version):
@@ -467,14 +502,41 @@ def wrapped(prefix, items, suffix):
     return lines
 
 
-def property_rows(rows, slots, pool):
+def property_rows(rows, slots, pool, links=None):
     out = []
-    for (name, kind, values, required), slot in zip(rows, slots):
+    for index, ((name, kind, values, required), slot) in enumerate(zip(rows, slots)):
         if len(values or []) > VALUE_CAP:
             raise ValueError(f"property {name} has more than {VALUE_CAP} enum values")
-        first = pool.name_list(values or [])
-        out.append(f"{{{pool.text(name)}, catalog_kind_{kind}, {PROPERTY_REQUIRED if required else 0}, {first}, {len(values or [])}, {slot}}}")
+        first, count = pool.name_list(values or []), len(values or [])
+        first, count = (links or {}).get(index, (first, count))
+        out.append(f"{{{pool.text(name)}, catalog_kind_{kind}, {PROPERTY_REQUIRED if required else 0}, {first}, {count}, {slot}}}")
     return out
+
+
+def default_offset(pool, text):
+    offset = 0 if text is None else pool.text(text) + 1
+    if offset > 0xFFFF:
+        raise ValueError("the catalog's strings pass 64 KiB with argument defaults")
+    return offset
+
+
+def function_rows(tables, pool, properties, defaults):
+    functions, member_rows = [], []
+    after = len(properties) + sum(len(entry["arguments"]) for entry in tables["functions"])
+    for entry in tables["functions"]:
+        first, links = len(properties), {}
+        for index, (text, members) in enumerate(entry.get("defaults") or []):
+            defaults.append(default_offset(pool, text))
+            if members:
+                links[index] = (after + len(member_rows), len(members))
+                member_rows.extend(members)
+        properties.extend(property_rows(entry["arguments"], entry["slots"], pool, links))
+        defaults.extend([0] * (len(properties) - len(defaults)))
+        functions.append(f"{{{pool.text(entry['name'])}, catalog_kind_{entry['returns']}, {entry['flags']}, {first}, {len(entry['arguments'])}}}")
+    for name, text in member_rows:
+        properties.append(f"{{{pool.text(name)}, catalog_kind_any, 0, 0, 0, {SLOT_NONE}}}")
+        defaults.append(default_offset(pool, text))
+    return functions
 
 
 def table_rows(tables, pool, locations):
@@ -486,11 +548,9 @@ def table_rows(tables, pool, locations):
         parents, children = pool.name_list(entry["parents"]), pool.name_list(entry["children"])
         types.append(f"{{{pool.text(entry['name'])}, {entry['flags']}, {first}, {len(entry['properties'])}, {parents}, "
                      f"{len(entry['parents'])}, {children}, {len(entry['children'])}, {place}, {len(entry['locations'])}}}")
-    for entry in tables["functions"]:
-        first = len(properties)
-        properties.extend(property_rows(entry["arguments"], entry["slots"], pool))
-        functions.append(f"{{{pool.text(entry['name'])}, catalog_kind_{entry['returns']}, {entry['flags']}, {first}, {len(entry['arguments'])}}}")
-    return properties, types, functions
+    defaults = [0] * len(properties)
+    functions = function_rows(tables, pool, properties, defaults)
+    return properties, types, functions, defaults if any(defaults) else []
 
 
 def array(lines, storage, ctype, name, rows):
@@ -503,7 +563,7 @@ def array(lines, storage, ctype, name, rows):
 def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"):
     pool = Pool()
     locations = []
-    properties, types, functions = table_rows(tables, pool, locations)
+    properties, types, functions, defaults = table_rows(tables, pool, locations)
     lines = []
     names = array(lines, storage, "uint16_t", f"{symbol}_names", [str(offset) for offset in pool.names])
     type_table = array(lines, storage, "CatalogType", f"{symbol}_types", types)
@@ -511,13 +571,14 @@ def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"
     function_table = array(lines, storage, "CatalogFunction", f"{symbol}_functions", functions)
     location_table = array(lines, storage, "CatalogLocation", f"{symbol}_locations", locations)
     hint_table = array(lines, storage, "uint16_t", f"{symbol}_size_hints", [str(value) for value in tables.get("hints") or []])
+    default_table = array(lines, storage, "uint16_t", f"{symbol}_defaults", [str(value) for value in defaults])
     strings = f"{symbol}_strings"
     lines.append(f"{storage}const char {strings}[] =")
     lines.extend(f"    {c_string(text)} \"\\000\"" for text in pool.texts)
     lines.append('    "";')
     fields = [c_string(tables["id"] or ""), c_string(tables["version"]), strings, names, type_table, property_table, function_table,
               str(len(tables["types"])), str(len(tables["functions"])), str(tables["flags"]), location_table,
-              "0x%016xu" % tables.get("hash", 0), definition, hint_table]
+              "0x%016xu" % tables.get("hash", 0), definition, hint_table, default_table]
     lines.extend(wrapped(f"{public}const ProtocolCatalog {symbol} = {{", fields, "};"))
     return lines, pool
 
@@ -525,9 +586,10 @@ def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"
 def byte_count(tables):
     _, pool = emit_catalog(tables, "measure")
     locations = []
-    properties, types, functions = table_rows(tables, Pool(), locations)
+    properties, types, functions, defaults = table_rows(tables, Pool(), locations)
     return {"strings": pool.size + 1, "names": 2 * len(pool.names), "types": 20 * len(types), "properties": 8 * len(properties),
-            "functions": 8 * len(functions), "locations": 4 * len(locations)}
+            "functions": 8 * len(functions), "locations": 4 * len(locations),
+            "defaults": 2 * len(defaults)}
 
 
 def basic_extensions():
