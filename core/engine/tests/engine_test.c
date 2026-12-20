@@ -298,6 +298,21 @@ static void same_records_same_digest(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.digest, twin.frame.digest);
 }
 
+static void unaligned_record_is_refused(ctest_t *test) {
+    static _Alignas(records_align) uint8_t buffer[sizeof(RecordsCommit) + 1];
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, sizeof(RecordsCommit), 1);
+    CHECK(test, records_writer_start(&writer, records_kind_commit, 0) != NULL);
+    uint32_t length = records_writer_finish(&writer);
+    CHECK_EQ_U64(test, length, sizeof(RecordsCommit));
+    jui_engine_init(&engine);
+    JuiBytes aligned = {buffer, length};
+    CHECK_EQ_U64(test, jui_engine_apply(&engine, aligned), jui_apply_ok);
+    memmove(buffer + 1, buffer, length);
+    JuiBytes shifted = {buffer + 1, length};
+    CHECK_EQ_U64(test, jui_engine_apply(&engine, shifted), jui_apply_malformed);
+}
+
 static void bad_records_are_refused(ctest_t *test) {
     static _Alignas(8) uint8_t short_record[8] = {8, 0, 0, 0, 1, 0, 0, 0};
     jui_engine_init(&engine);
@@ -357,6 +372,7 @@ CTEST_SUITE("engine",
             { "list_renders_a_window", list_renders_a_window },
             { "same_records_same_digest", same_records_same_digest },
             { "bad_records_are_refused", bad_records_are_refused },
+            { "unaligned_record_is_refused", unaligned_record_is_refused },
             { "unknown_type_draws_placeholder", unknown_type_draws_placeholder },
             { "enums_arrive_as_names", enums_arrive_as_names },
             { "surface_metadata_is_kept", surface_metadata_is_kept })
