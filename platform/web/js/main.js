@@ -474,7 +474,7 @@ function listenClipboard(target, input) {
   });
 }
 
-const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline'.split(' ');
+const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned'.split(' ');
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
 const action = { focus: 1, activate: 2, longPress: 9 };
 const textboxRole = 6;
@@ -485,7 +485,8 @@ const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
 export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]) || keyActions[key] || 0;
 
 const nodeWords = 12;
-const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox'.split(' ');
+const positionWords = 5;
+const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem'.split(' ');
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'hidden', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
@@ -497,12 +498,13 @@ export function decodeUpdate(bytes) {
   let at = 1;
   for (let index = 0; index < words[0] && at + nodeWords <= words.length; index++) {
     const [id, parent, order, role, flags, ...rect] = words.subarray(at, at + 9);
-    const text = (at + nodeWords) * 4;
     const [nameLength, valueLength, describedLength] = words.subarray(at + 9, at + nodeWords);
+    const position = [...words.subarray(at + nodeWords, at + nodeWords + (flags & flag.positioned ? positionWords : 0))];
+    const text = (at + nodeWords + position.length) * 4;
     const valueEnd = text + nameLength + valueLength;
-    nodes.push({ id, parent, order, role, flags, rect, name: decoder.decode(bytes.subarray(text, text + nameLength)),
+    nodes.push({ id, parent, order, role, flags, rect, position, name: decoder.decode(bytes.subarray(text, text + nameLength)),
       value: decoder.decode(bytes.subarray(text + nameLength, valueEnd)), description: decoder.decode(bytes.subarray(valueEnd, valueEnd + describedLength)) });
-    at += nodeWords + Math.ceil((nameLength + valueLength + describedLength) / 4);
+    at += nodeWords + position.length + Math.ceil((nameLength + valueLength + describedLength) / 4);
   }
   return nodes;
 }
@@ -523,6 +525,15 @@ function applyState(element, { flags, name, value, role, description }) {
   if (!element.children.length && element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
   toggle(element, 'aria-label', labelled && name ? name : null);
   toggle(element, 'aria-valuetext', value && role !== 6 ? value : null);
+}
+
+function applyPosition(element, { flags, role, position: [row, rows, column, columns, level] }) {
+  const set = (target, values) => Object.entries(values).forEach(([name, word]) => toggle(target, `aria-${name}`, word || null));
+  const owner = element.parentElement.closest('[tabindex]');
+  const grid = role > 27 && role < 31 && element.parentElement.closest('[role=grid]');
+  set(element, grid ? { rowindex: row, colindex: column, level } : { posinset: row, setsize: rows, level });
+  if (grid) set(grid, { rowcount: rows, colcount: columns });
+  if (owner && (flags & flag.active || owner.getAttribute('aria-activedescendant') === element.id)) set(owner, { activedescendant: flags & flag.active && element.id });
 }
 
 function place(element, [x, y, width, height], scale, [left, top] = [0, 0]) {
@@ -586,6 +597,7 @@ export function createA11y(canvas, send, textarea, setValue) {
     const parent = parentElement(node);
     if (entry.element.parentElement !== parent) parent.append(entry.element);
     applyState(entry.element, node);
+    applyPosition(entry.element, node);
     [entry.element, ...entry.element.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(Number(element.dataset.id))));
     return parent;
   };

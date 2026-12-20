@@ -56,7 +56,7 @@ static const struct {
     {sdk_a11y_has_expanded, state_expandable}, {sdk_a11y_focusable, state_focusable}, {sdk_a11y_focused, state_focused},
     {sdk_a11y_has_selected, state_selectable}, {sdk_a11y_selected, state_selected},   {sdk_a11y_mixed, state_indeterminate},
     {sdk_a11y_required, state_required},   {sdk_a11y_invalid, state_invalid},       {sdk_a11y_has_checked, state_checkable},
-    {sdk_a11y_read_only, state_read_only}, {sdk_a11y_multiline, state_multi_line},
+    {sdk_a11y_read_only, state_read_only}, {sdk_a11y_multiline, state_multi_line},     {sdk_a11y_active, state_active},
 };
 
 AccessibleObject accessible_object(const AccessTree *tree, DbusText path) {
@@ -206,4 +206,34 @@ AccessibleObject accessible_at_point(const AccessTree *tree, int32_t across, int
         best = contains(node, across, down) && smaller ? node : best;
     }
     return (AccessibleObject){best != NULL ? accessible_node : accessible_window, best};
+}
+
+static bool table_part(uint32_t role) {
+    return role == sdk_role_row || role == sdk_role_cell || role == sdk_role_columnheader;
+}
+
+static uint32_t add_attribute(AccessibleAttribute *attributes, uint32_t count, const char *name, uint32_t value) {
+    if (value == 0) {
+        return count;
+    }
+    attributes[count] = (AccessibleAttribute){name, value};
+    return count + 1;
+}
+
+uint32_t accessible_attributes(const AccessTree *tree, AccessibleObject object, AccessibleAttribute *attributes) {
+    if (object.kind != accessible_node || (object.node->flags & sdk_a11y_positioned) == 0) {
+        return 0;
+    }
+    uint32_t position[access_positions];
+    for (uint32_t word = 0; word < access_positions; word++) {
+        position[word] = access_position(tree, object.node, word);
+    }
+    bool table = table_part(object.node->role);
+    uint32_t count = add_attribute(attributes, 0, table ? "rowindex" : "posinset", position[0]);
+    count = add_attribute(attributes, count, table ? "rowcount" : "setsize", position[1]);
+    if (table) {
+        count = add_attribute(attributes, count, "colindex", position[2]);
+        count = add_attribute(attributes, count, "colcount", position[3]);
+    }
+    return add_attribute(attributes, count, "level", position[4]);
 }

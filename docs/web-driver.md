@@ -309,6 +309,14 @@ read-only, required, invalid, busy, hidden, removed, polite and assertive live r
 selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline: a TextField of the `longText` variant; Android
 `setMultiLine`), `active` (`sdk_a11y_active`: the active descendant of its focused ancestor, aria-activedescendant) and `positioned` (five
 position words follow, see above). A row entry's parent is its row (a cell) or the node that drew it (a row).
+The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` and its grid
+`aria-rowcount` and `aria-colcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)
+`aria-posinset` and `aria-setsize`, and every one `aria-level` when given; the nearest focusable ancestor of an `active` entry points at it
+with `aria-activedescendant`, which is removed when that entry stops being active. Android maps the same words to `CollectionInfo`
+(rows and columns on the nearest grid, list, listbox or tree) and `CollectionItemInfo` (0-based row and column, column headers as headings),
+gives `expanded` nodes the expand or collapse action and sends a focus event for a new active entry. Linux serves them as AT-SPI object
+attributes (`rowindex`, `rowcount`, `colindex`, `colcount` on table parts, `posinset` and `setsize` on other row entries, `level`) and an
+`active` entry with the AT-SPI `active` state.
 
 A click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action,
 argument; the actions are `records_a11y_*`, [docs/records.md](records.md#accessibility-actions)), so the core handles it as it handles a pointer

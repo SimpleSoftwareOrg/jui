@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "core/sdk/sdk.h"
@@ -6,7 +7,8 @@
 #include "platform/linux/atspi/src/dbus.h"
 #include "records/records.h"
 
-enum { raw_words = 13, raw_text = 64, top = 10, pay = 11, mail = 12, hidden = 13, send = 14, caption = 15 };
+enum { raw_words = 13, raw_text = 64, top = 10, pay = 11, mail = 12, hidden = 13, send = 14, caption = 15, cell = 16, branch = 17 };
+enum { attribute_text = 96, state_active_bit = 1 };
 
 static AccessTree tree;
 static DbusOut call;
@@ -26,6 +28,12 @@ static void add(uint32_t identity, uint32_t parent, uint32_t role, uint32_t flag
     memcpy(raw + sizeof words, name, name_length);
     memcpy(raw + sizeof words + name_length, value, value_length);
     (void)access_apply(&tree, raw, (uint32_t)sizeof words + (name_length + value_length + 3u) / 4u * 4u);
+}
+
+static void add_positioned(uint32_t identity, uint32_t role, const uint32_t *position) {
+    uint32_t words[raw_words + access_positions] = {1, identity, top, identity, role, sdk_a11y_positioned | sdk_a11y_active, 10, 20, 100, 40};
+    memcpy(words + raw_words, position, access_positions * sizeof *position);
+    (void)access_apply(&tree, (const uint8_t *)words, (uint32_t)sizeof words);
 }
 
 static void screen(void) {
@@ -158,7 +166,42 @@ static void unknown_objects_are_errors(ctest_t *test) {
     CHECK(test, reply.serial == 101 && reply.reply_serial == 5);
 }
 
+static void attributes_of(const char *path, char *text) {
+    begin_call(path, "org.a11y.atspi.Accessible", "GetAttributes", NULL);
+    DbusIn reader = serve();
+    uint32_t end = dbus_in_u32(&reader);
+    reader.offset = (reader.offset + 7u) / 8u * 8u;
+    end += reader.offset;
+    text[0] = 0;
+    while (!reader.bad && reader.offset < end) {
+        reader.offset = (reader.offset + 7u) / 8u * 8u;
+        DbusText name = dbus_in_text(&reader);
+        DbusText value = dbus_in_text(&reader);
+        size_t used = strlen(text);
+        snprintf(text + used, attribute_text - used, "%.*s=%.*s ", (int)name.length, name.text, (int)value.length, value.text);
+    }
+}
+
+static void positions_become_attributes(ctest_t *test) {
+    screen();
+    const uint32_t cell_position[access_positions] = {3, 40, 2, 5, 0};
+    const uint32_t branch_position[access_positions] = {2, 7, 0, 0, 3};
+    add_positioned(cell, sdk_role_cell, cell_position);
+    add_positioned(branch, sdk_role_treeitem, branch_position);
+    char text[attribute_text];
+    attributes_of("/org/a11y/atspi/accessible/16", text);
+    CHECK(test, strcmp(text, "rowindex=3 rowcount=40 colindex=2 colcount=5 ") == 0);
+    attributes_of("/org/a11y/atspi/accessible/17", text);
+    CHECK(test, strcmp(text, "posinset=2 setsize=7 level=3 ") == 0);
+    attributes_of("/org/a11y/atspi/accessible/11", text);
+    CHECK(test, text[0] == 0);
+    begin_call("/org/a11y/atspi/accessible/17", "org.a11y.atspi.Accessible", "GetState", NULL);
+    DbusIn reader = serve();
+    CHECK_EQ_U64(test, dbus_in_u32(&reader), 8);
+    CHECK(test, (dbus_in_u32(&reader) & (1u << state_active_bit)) != 0);
+}
+
 CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles_and_names_are_served", roles_and_names_are_served},
             {"children_follow_the_order", children_follow_the_order}, {"states_and_extents", states_and_extents},
             {"actions_become_requests", actions_become_requests}, {"unknown_objects_are_errors", unknown_objects_are_errors},
-            {"buttons_take_their_label", buttons_take_their_label})
+            {"buttons_take_their_label", buttons_take_their_label}, {"positions_become_attributes", positions_become_attributes})
