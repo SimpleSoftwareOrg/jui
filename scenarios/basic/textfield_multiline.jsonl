@@ -1,5 +1,5 @@
 {"scenario": {"title": "TextField semantics: shortText is a one-line textbox, longText is multi-line (sdk_a11y_multiline, aria-multiline); the one_line invariant holds for the one-line box only", "matrix": ["ant-light-comfortable"]}}
-{"viewport": [320, 200]}
+{"viewport": [320, 360]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "Ada", "note": "Window table, please, and a high chair for the little one"}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "note"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "note", "component": "TextField", "label": "Note", "variant": "longText", "value": {"@path": "/note"}}]}}

@@ -43,34 +43,76 @@ static uint32_t label_height(SdkNode node) {
     return sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap);
 }
 
-SdkSize basic_field_measure(SdkNode node, SdkSize max) {
-    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : basic_field_width;
-    return sdk_size(width, label_height(node) + sdk_token(sdk_token_control_height));
-}
-
-static SdkPoint text_origin(SdkPoint field) {
-    uint32_t inset = basic_centered(sdk_token(sdk_token_control_height), sdk_token(sdk_token_line_height_body));
-    return sdk_point(sdk_left(field) + sdk_token(sdk_token_control_padding), sdk_top(field) + inset);
+static bool long_text(SdkNode node) {
+    return !is_date(node) && sdk_number(node, jui_basic_field_variant) == jui_basic_field_long;
 }
 
 static uint32_t value_style(SdkNode node) {
-    uint32_t line = sdk_number(node, jui_basic_field_variant) == jui_basic_field_long ? 0 : sdk_text_one_line;
+    uint32_t line = long_text(node) ? 0 : sdk_text_one_line;
     return (obscured(node) ? sdk_style_body | sdk_text_masked : sdk_style_body) | line;
 }
 
-static void paint_caret(SdkNode node, SdkPoint origin) {
+static uint32_t text_inset(void) {
+    return basic_centered(sdk_token(sdk_token_control_height), sdk_token(sdk_token_line_height_body));
+}
+
+static uint32_t inner_width(SdkSize box) {
+    uint32_t sides = sdk_token(sdk_token_control_padding) * basic_halves;
+    return sdk_width(box) > sides ? sdk_width(box) - sides : 0;
+}
+
+static uint32_t box_height(SdkNode node, uint32_t width) {
+    uint32_t control = sdk_token(sdk_token_control_height);
+    if (!long_text(node)) {
+        return control;
+    }
+    SdkSize wrapped = sdk_text_size(node, jui_basic_field_value, value_style(node), inner_width(sdk_size(width, control)));
+    uint32_t text = sdk_height(wrapped) + text_inset() * basic_halves;
+    return text > control ? text : control;
+}
+
+SdkSize basic_field_measure(SdkNode node, SdkSize max) {
+    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : basic_field_width;
+    return sdk_size(width, label_height(node) + box_height(node, width));
+}
+
+static SdkPoint text_origin(SdkPoint field) {
+    return sdk_point(sdk_left(field) + sdk_token(sdk_token_control_padding), sdk_top(field) + text_inset());
+}
+
+static SdkPoint moved(SdkPoint origin, SdkPoint offset) {
+    return sdk_point(sdk_left(origin) + sdk_left(offset), sdk_top(origin) + sdk_top(offset));
+}
+
+static void select_line(SdkPoint origin, SdkPoint from, uint32_t right) {
+    uint32_t span = right > sdk_left(from) ? right - sdk_left(from) : 0;
+    sdk_rect(moved(origin, from), sdk_size(span, sdk_token(sdk_token_line_height_body)), sdk_box_selection);
+}
+
+static void paint_selection(SdkPoint origin, SdkPoint first, SdkPoint last, uint32_t right) {
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    if (sdk_top(first) == sdk_top(last)) {
+        select_line(origin, first, sdk_left(last));
+        return;
+    }
+    select_line(origin, first, right);
+    for (uint32_t top = sdk_top(first) + line; top < sdk_top(last); top += line) {
+        select_line(origin, sdk_point(0, top), right);
+    }
+    select_line(origin, sdk_point(0, sdk_top(last)), sdk_left(last));
+}
+
+static void paint_caret(SdkNode node, SdkPoint origin, uint32_t right) {
     uint32_t slot = value_slot(node);
     uint32_t caret = sdk_text_edit(node, slot, sdk_edit_caret, 0);
     uint32_t anchor = sdk_text_edit(node, slot, sdk_edit_anchor, 0);
-    uint32_t line = sdk_token(sdk_token_line_height_body);
-    uint32_t caret_x = sdk_text_offset(node, slot, value_style(node), caret);
-    uint32_t anchor_x = sdk_text_offset(node, slot, value_style(node), anchor);
-    if (anchor_x != caret_x) {
-        uint32_t from = anchor_x < caret_x ? anchor_x : caret_x;
-        uint32_t span = anchor_x < caret_x ? caret_x - anchor_x : anchor_x - caret_x;
-        sdk_rect(sdk_point(sdk_left(origin) + from, sdk_top(origin)), sdk_size(span, line), sdk_box_selection);
+    SdkPoint caret_at = sdk_text_point(node, slot, value_style(node), caret);
+    SdkPoint anchor_at = sdk_text_point(node, slot, value_style(node), anchor);
+    if (anchor != caret) {
+        paint_selection(origin, anchor < caret ? anchor_at : caret_at, anchor < caret ? caret_at : anchor_at, right);
     }
-    sdk_rect(sdk_point(sdk_left(origin) + caret_x, sdk_top(origin)), sdk_size(sdk_token(sdk_token_caret_width), line), sdk_box_caret);
+    SdkSize bar = sdk_size(sdk_token(sdk_token_caret_width), sdk_token(sdk_token_line_height_body));
+    sdk_rect(moved(origin, caret_at), bar, sdk_box_caret);
 }
 
 static void field_semantics(SdkNode node) {
@@ -90,7 +132,7 @@ static void paint_value(SdkNode node, SdkPoint origin) {
 void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t above = label_height(node);
     SdkPoint field = sdk_point(sdk_left(point), sdk_top(point) + above);
-    SdkSize box = sdk_size(sdk_width(size), sdk_token(sdk_token_control_height));
+    SdkSize box = sdk_size(sdk_width(size), box_height(node, sdk_width(size)));
     bool focused = sdk_focused(node) != 0;
     basic_disable(node, disabled_slot(node));
     if (above > 0) {
@@ -101,7 +143,7 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_clip(node, field, box);
     paint_value(node, text_origin(field));
     if (focused) {
-        paint_caret(node, text_origin(field));
+        paint_caret(node, text_origin(field), inner_width(box));
     }
     sdk_text_editor(node, value_slot(node), editor_flags(node));
     sdk_focus(node, field, box);
@@ -128,8 +170,11 @@ static bool accepts(SdkNode node, uint32_t code_point) {
 
 static uint32_t press_at(SdkNode node, uint32_t slot, SdkPoint where) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t offset = sdk_left(where) > padding ? sdk_left(where) - padding : 0;
-    uint32_t caret = sdk_text_edit(node, slot, sdk_edit_caret_to, sdk_text_index(node, slot, value_style(node), offset));
+    uint32_t above = text_inset();
+    uint32_t left = sdk_left(where) > padding ? sdk_left(where) - padding : 0;
+    uint32_t top = sdk_top(where) > above ? sdk_top(where) - above : 0;
+    uint32_t index = sdk_text_hit(node, slot, value_style(node), sdk_point(left, top));
+    uint32_t caret = sdk_text_edit(node, slot, sdk_edit_caret_to, index);
     return caret != sdk_node_none ? 1 : 0;
 }
 
