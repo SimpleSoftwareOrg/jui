@@ -1,0 +1,133 @@
+#include <string.h>
+
+#include "core/snapshot/snapshot.h"
+#include "ctest/ctest.h"
+
+enum {
+    test_surface = 0,
+    slot_root = 0,
+    slot_first = 1,
+    slot_second = 2,
+    test_item_count = 3,
+    test_dropped = 2
+};
+
+static JuiEngine engine;
+static JuiEngine twin;
+static JuiReplay replay;
+static _Alignas(8) uint8_t record_buffer[1024];
+static uint8_t log_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
+static RecordsWriter writer;
+static uint32_t next_sequence = 1;
+
+static void *begin_record(uint32_t kind) {
+    records_writer_open(&writer, record_buffer, sizeof record_buffer, next_sequence++);
+    return records_writer_start(&writer, kind, 0);
+}
+
+static RecordsSpan tail_text(const char *text) {
+    return records_writer_tail(&writer, text, (uint32_t)strlen(text));
+}
+
+static bool finish_record(JuiEngine *target) {
+    JuiBytes bytes = {record_buffer, records_writer_finish(&writer)};
+    return jui_engine_apply(target, bytes) == jui_apply_ok;
+}
+
+static bool add_component(JuiEngine *target, uint32_t slot, const char *identifier, const char *type) {
+    RecordsComponent *record = begin_record(records_kind_component);
+    record->surface = test_surface;
+    record->component = slot;
+    record->catalog = 0;
+    record->type = RECORDS_NONE;
+    record->component_id = tail_text(identifier);
+    record->type_name = tail_text(type);
+    return finish_record(target);
+}
+
+static bool add_surface(JuiEngine *target) {
+    jui_engine_init(target);
+    RecordsCatalog *catalog = begin_record(records_kind_catalog);
+    catalog->catalog = 0;
+    catalog->catalog_id = tail_text("https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json");
+    bool applied = finish_record(target);
+    RecordsSurfaceCreate *surface = begin_record(records_kind_surface_create);
+    surface->surface = test_surface;
+    surface->catalog = 0;
+    surface->surface_id = tail_text("main");
+    applied = applied && finish_record(target);
+    applied = applied && add_component(target, slot_root, "root", "Column");
+    applied = applied && add_component(target, slot_first, "first", "Text");
+    applied = applied && add_component(target, slot_second, "second", "Text");
+    jui_engine_frame(target);
+    return applied;
+}
+
+static JuiBytes write_snapshot(void) {
+    jui_replay_init(&replay, 1);
+    (void)jui_snapshot_write(&engine, &replay);
+    JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
+    return log;
+}
+
+static bool restore_snapshot(JuiBytes log) {
+    uint32_t offset = 0;
+    static JuiSnapshotState state;
+    if (!jui_snapshot_find(log, &offset, &state)) {
+        return false;
+    }
+    JuiReplayEntry entry;
+    bool applied = true;
+    bool more = jui_replay_next(log, &offset, &entry);
+    while (more && applied) {
+        applied = jui_snapshot_apply(&twin, &entry);
+        more = entry.kind != jui_replay_state && jui_replay_next(log, &offset, &entry);
+    }
+    return applied;
+}
+
+static void populate_item_states(JuiEngine *target) {
+    uint32_t first_row = jui_component_row(&target->tables, slot_first);
+    uint32_t second_row = jui_component_row(&target->tables, slot_second);
+    target->item_states.items[0] = (JuiItemState){second_row, 7, 11};
+    target->item_states.items[1] = (JuiItemState){first_row, 3, 29};
+    target->item_states.items[2] = (JuiItemState){second_row, 1, 47};
+    target->item_states.count = test_item_count;
+    target->item_states.dropped = test_dropped;
+}
+
+static void item_states_are_restored_in_order(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    next_sequence = 1;
+    CHECK(test, add_surface(&twin));
+    populate_item_states(&engine);
+    twin.item_states.items[0] = (JuiItemState){jui_component_row(&twin.tables, slot_root), 99, 123};
+    twin.item_states.count = 1;
+    twin.item_states.dropped = 9;
+    CHECK(test, restore_snapshot(write_snapshot()));
+    CHECK_EQ_U64(test, twin.item_states.count, test_item_count);
+    CHECK_EQ_U64(test, twin.item_states.dropped, test_dropped);
+    for (uint32_t i = 0; i < test_item_count; i++) {
+        uint32_t want_slot = jui_component_slot_id(&engine.tables, engine.item_states.items[i].row);
+        uint32_t got_slot = jui_component_slot_id(&twin.tables, twin.item_states.items[i].row);
+        CHECK_EQ_U64(test, got_slot, want_slot);
+        CHECK_EQ_U64(test, twin.item_states.items[i].item, engine.item_states.items[i].item);
+        CHECK_EQ_U64(test, twin.item_states.items[i].value, engine.item_states.items[i].value);
+    }
+}
+
+static void empty_item_states_clear_target(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    next_sequence = 1;
+    CHECK(test, add_surface(&twin));
+    populate_item_states(&twin);
+    CHECK(test, restore_snapshot(write_snapshot()));
+    CHECK_EQ_U64(test, twin.item_states.count, 0);
+    CHECK_EQ_U64(test, twin.item_states.dropped, 0);
+}
+
+CTEST_SUITE("snapshot_item_states",
+            { "item_states_are_restored_in_order", item_states_are_restored_in_order },
+            { "empty_item_states_clear_target", empty_item_states_clear_target })

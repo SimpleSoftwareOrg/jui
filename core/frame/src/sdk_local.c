@@ -64,3 +64,18 @@ bool context_local_put(uint32_t node, JuiBytes text) {
     kept->length = text.length;
     return true;
 }
+
+void jui_frame_local_texts_forget(JuiEngine *engine, uint32_t surface) {
+    JuiLocalTexts *texts = &engine->local_texts;
+    uint32_t i = 0;
+    while (i < texts->count) {
+        if (jui_component_surface(&engine->tables, texts->texts[i].row) != surface) {
+            i++;
+            continue;
+        }
+        texts->count--;
+        if (i < texts->count) {
+            memcpy(&texts->texts[i], &texts->texts[texts->count], sizeof texts->texts[i]);
+        }
+    }
+}

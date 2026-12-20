@@ -64,12 +64,12 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     if (!jui_surface_live(&engine->tables, record->surface)) {
         return jui_apply_integrity;
     }
+    jui_frame_item_states_forget(engine, record->surface);
+    jui_frame_local_texts_forget(engine, record->surface);
     jui_surface_delete(&engine->tables, record->surface);
     jui_data_close(&engine->data, record->surface);
     jui_eval_route_forget(record->surface);
     jui_frame_history_forget(engine, record->surface);
-    engine->item_states.count = 0;
-    engine->local_texts.count = 0;
     engine->surface = engine->surface == record->surface ? any_surface(&engine->tables) : engine->surface;
     return jui_apply_ok;
 }

@@ -481,6 +481,8 @@ void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input);
 bool jui_frame_undo(JuiEngine *engine, uint32_t surface);
 bool jui_frame_redo(JuiEngine *engine, uint32_t surface);
 void jui_frame_history_forget(JuiEngine *engine, uint32_t surface);
+void jui_frame_item_states_forget(JuiEngine *engine, uint32_t surface);
+void jui_frame_local_texts_forget(JuiEngine *engine, uint32_t surface);
 uint32_t jui_frame_history_state(const JuiEngine *engine, uint32_t surface);
 void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick);
 bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state);
