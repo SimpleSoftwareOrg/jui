@@ -9,6 +9,7 @@ c_library(
         "src/catalogs.c",
         "src/collection.c",
         "src/convert.c",
+        "src/diagnose.c",
         "src/input.c",
         "src/overlay.c",
         "src/packages.c",
@@ -281,6 +282,19 @@ c_test(
     name = "calls_test",
     srcs = [
         "tests/calls_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "diagnose_test",
+    srcs = [
+        "tests/diagnose_test.c",
         "tests/kit.c",
     ],
     deps = [

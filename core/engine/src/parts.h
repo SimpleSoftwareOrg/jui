@@ -36,6 +36,7 @@ JuiBytes parts_property_program(JuiEngine *engine, const PropertyInput *input);
 JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind);
 uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text);
 void build_frame(JuiEngine *engine);
+bool diagnose_node(JuiEngine *engine, uint32_t node);
 void passes_run(JuiEngine *engine);
 void window_report(JuiEngine *engine);
 void window_reset(JuiEngine *engine);

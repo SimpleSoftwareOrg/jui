@@ -113,6 +113,16 @@ bool jui_component_dirty(const JuiTables *tables, uint32_t row) {
     return block_is_row(tables, row) && (tables->flags[row] & flag_dirty) != 0;
 }
 
+bool jui_component_noted(const JuiTables *tables, uint32_t row, JuiNote note) {
+    return block_is_row(tables, row) && (tables->flags[row] & note) != 0;
+}
+
+void jui_component_note(JuiTables *tables, uint32_t row, JuiNote note) {
+    if (block_is_row(tables, row)) {
+        tables->flags[row] |= note;
+    }
+}
+
 void jui_tables_clean(JuiTables *tables) {
     for (uint32_t row = 0; row < jui_row_cap; row++) {
         tables->flags[row] &= UINT32_MAX - flag_dirty;

@@ -132,6 +132,8 @@ code	recursion_limit_exceeded	11
 code	data_error	12
 code	invalid_action	13
 code	invalid_reserved_key	14
+code	unknown_component_type	15
+code	cyclic_reference	16
 
 op	null	1	0	1	none
 op	true	2	0	1	none
