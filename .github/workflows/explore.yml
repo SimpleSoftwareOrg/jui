@@ -13,8 +13,8 @@ on:
         description: Seed (the same seed and generator version give the same steps)
         default: "1"
       screens:
-        description: Demo screens or scenario files to start from, space separated
-        default: gallery till rows
+        description: Demo screens, package areas or scenario files to start from, space separated
+        default: gallery till rows table nav overlay form pos chart
       pointer:
         description: mouse or touch
         default: mouse
@@ -29,7 +29,7 @@ defaults:
 jobs:
   explore:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

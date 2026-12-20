@@ -8,10 +8,12 @@ import { loadCatalogs } from '../js/catalogs.mjs';
 import { screens } from '../../../demo/agent/agent.mjs';
 import { Clock, generate, generatorVersion, seeded, stateOf } from './generate.mjs';
 import { matrixIds, play, runOf } from './play.mjs';
+import { openingOf } from './reach.mjs';
 import { shrink } from './shrink.mjs';
 import { Stepper } from './stepper.mjs';
 
-const usage = 'usage: explore.mjs --start gallery|till|rows|SCENARIO.jsonl [--seed N] [--steps N | --seconds N] [--matrix ENTRY] '
+const areas = ['table', 'nav', 'overlay', 'form', 'pos', 'chart'];
+const usage = 'usage: explore.mjs --start gallery|till|rows|table|nav|overlay|form|pos|chart|SCENARIO.jsonl [--seed N] [--steps N | --seconds N] [--matrix ENTRY] '
   + '[--viewport WIDTHxHEIGHT] [--scale N] [--text-scale 100|150|200] [--pointer mouse|touch] [--out DIR] [--trace FILE] [--episode N] [--shrink-runs N]';
 const wall = 1766000000000;
 const keepDull = 0.5;
@@ -33,6 +35,17 @@ function argumentsOf(list) {
   return options;
 }
 
+function areaOpening(options, header, viewport, variant) {
+  const file = join(dirname(fileURLToPath(import.meta.url)), `../../../scenarios/packages/${options.start}.jsonl`);
+  const scale = options.textScale;
+  const start = openingOf(file, 100);
+  const shown = start.lines.findLast((line) => line.viewport)?.viewport;
+  if (shown) variant.viewport = shown.slice(0, 2);
+  const lines = shown ? start.lines : [viewport, ...start.lines];
+  const preferences = scale === 100 ? [] : [{ preferences: { textScale: scale }, time: start.time }];
+  return { header: { ...start.header, ...header, pointer: options.pointer === 'touch' ? 'touch' : undefined }, lines: [...lines, ...preferences, { expect: {} }], variant };
+}
+
 function opening(options) {
   const [width, height] = options.viewport.split('x').map(Number);
   const variant = { viewport: [width, height], scale: options.scale };
@@ -46,6 +59,7 @@ function opening(options) {
   if (screens[options.start]) {
     return { header: { ...header, agent: options.start }, lines: [viewport, ...preferences, { frame: wall, time: 32000 }, { agent: 'start' }, { expect: {} }], variant };
   }
+  if (areas.includes(options.start)) return areaOpening(options, header, viewport, variant);
   const entries = readScenario(options.start).map((entry) => entry.value);
   const given = entries.find((entry) => entry.scenario)?.scenario ?? {};
   const lines = entries.filter((entry) => !entry.scenario);
