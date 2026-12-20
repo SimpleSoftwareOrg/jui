@@ -71,6 +71,13 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build or
 | `ledger` | on `main` only: adds the record to the branch `ledger` |
 | `ci green` | the one check to require: every job above succeeded |
 
+`.github/workflows/nightly.yml` runs every night and by hand, outside `ci green`. Besides the scenario relations, WebKit and Android,
+its `fuzz` jobs give each `c_fuzz` target 14 minutes of fork-mode libFuzzer under ASan + UBSan, one process per processor
+(`tools/fuzz/campaign.sh`). The grown corpus and a ledger of nights stay in the Actions cache (`fuzz-<target>-*`); the job summary
+prints the fuzzing hours since the last finding (`tools/fuzz/ledger.sh`). A finding on `main` is minimised and filed as an issue
+titled `fuzz: <target>: <kind> in <function>`, with the reproducer as Base64 and the report, or commented on the open issue of that
+title (`tools/fuzz/triage.sh`). Add the reproducer to the target's `tests/corpus/` with the fix, so `build linux` replays it.
+
 ## Budgets
 
 `budgets.json` holds, per target, the platform, the artefact that ships, the libraries whose static data count as owned RAM, and the
