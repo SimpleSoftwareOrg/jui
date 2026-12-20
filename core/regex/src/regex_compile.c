@@ -1,4 +1,4 @@
-#include "core/eval/src/regex.h"
+#include "core/regex/src/regex.h"
 
 typedef struct {
     uint32_t minimum;

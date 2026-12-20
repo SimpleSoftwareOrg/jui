@@ -1,4 +1,4 @@
-#include "core/eval/src/regex.h"
+#include "core/regex/src/regex.h"
 
 static void set_clear(uint64_t *set) {
     for (uint32_t i = 0; i < regex_set_words; i++) {

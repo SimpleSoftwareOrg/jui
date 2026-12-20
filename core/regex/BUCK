@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "regex",
+    srcs = [
+        "src/regex.c",
+        "src/regex_class.c",
+        "src/regex_compile.c",
+        "src/regex_match.c",
+        "src/regex_parse.c",
+        "src/regex_safety.c",
+        "src/regex_tree.c",
+    ],
+    headers = [
+        "regex.h",
+        "src/regex.h",
+    ],
+    exported_deps = ["//core/data:data"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "pattern_test", srcs = ["tests/pattern_test.c"], deps = [":regex"])

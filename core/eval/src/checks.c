@@ -1,5 +1,5 @@
 #include "internal.h"
-#include "regex.h"
+#include "core/regex/regex.h"
 
 enum {
     pair_width = 2

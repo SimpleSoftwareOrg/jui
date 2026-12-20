@@ -1,22 +1,11 @@
-#ifndef JUI_CORE_EVAL_SRC_REGEX_H
-#define JUI_CORE_EVAL_SRC_REGEX_H
+#ifndef JUI_CORE_REGEX_SRC_REGEX_H
+#define JUI_CORE_REGEX_SRC_REGEX_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "core/data/data.h"
+#include "core/regex/regex.h"
 
-typedef enum {
-    regex_found,
-    regex_missing,
-    regex_unsupported,
-    regex_too_long,
-    regex_nested,
-    regex_overlapping,
-    regex_adjacent
-} RegexVerdict;
-
-RegexVerdict regex_test(JuiBytes pattern, JuiBytes value);
 
 enum {
     regex_pattern_cap = 256,

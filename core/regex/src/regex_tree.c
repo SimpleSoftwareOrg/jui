@@ -1,4 +1,4 @@
-#include "core/eval/src/regex.h"
+#include "core/regex/src/regex.h"
 
 enum {
     group_bits = 8,
