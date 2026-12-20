@@ -235,6 +235,10 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 `RUNNER` names a runner binary (default: Buck2 builds `//tools/scenario:runner` for `linux_release`), `OUT` the output directory
 (default `buck-out/scenarios`). CI runs both scripts in the `build linux` job.
 
+In CI the scenario step saves each check's output and `tools/scenario/summary.mjs` writes one table to the job summary: every check, pass
+or fail, its count line and opt-out count, the first failures, and the known entries and opt-outs that scenario headers gain against the
+base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownReach`, `variants`), so a reviewer sees what a PR excuses.
+
 ## How it runs
 
 1. `tools/scenario/js/compile.mjs` turns the file into steps: batches of binary records, taps and checks. It reads the record layouts
