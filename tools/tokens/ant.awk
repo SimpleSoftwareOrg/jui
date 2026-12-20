@@ -377,13 +377,18 @@ function solidtext(fill,    white, black) {
   return contrastratio(black, fill) > contrastratio(white, fill) ? black : white
 }
 
-function accessible(    ratio, primary, onsolid, away, back) {
+function whitefill(base, ratio) {
+  return legible(base, mk(0, 0, 0, 1), mk(255, 255, 255, 1), ratio)
+}
+
+function accessible(    ratio, primary, link, onsolid, away, back) {
   if (ported != "") return
   ratio = HIGH ? 7 : 4.5
-  primary = onpage(T["colorPrimary"], ratio); onsolid = solidtext(primary)
+  link = onpage(T["colorPrimary"], ratio)
+  primary = luminance(solidtext(link)) > 0.5 ? link : whitefill(T["colorPrimary"], ratio); onsolid = solidtext(primary)
   away = luminance(onsolid) > 0.5 ? mk(0, 0, 0, 1) : mk(255, 255, 255, 1)
   T["colorPrimary"] = primary; T["colorPrimaryHover"] = mix(primary, away, 15); T["colorPrimaryActive"] = mix(primary, away, 30)
-  T["colorLink"] = primary; T["colorTextLightSolid"] = onsolid; T["colorFocusRing"] = primary
+  T["colorLink"] = link; T["colorTextLightSolid"] = onsolid; T["colorFocusRing"] = link
   T["colorError"] = onpage(T["colorError"], ratio)
   T["colorError"] = legible(T["colorError"], setalpha(T["colorTextBase"], 1), overlaid(T["colorStateHover"], T["colorBgElevated"]), ratio)
   T["colorError"] = legible(T["colorError"], setalpha(T["colorTextBase"], 1), overlaid(T["colorStateFocus"], T["colorBgElevated"]), ratio)
