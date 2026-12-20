@@ -114,15 +114,15 @@ report="$ring/check.report"
 [ "$code" = 1 ] || broken "a ring whose extra frame shows a violation exited $code, not 1"
 grep -q '^browser frame 5 (after {"key":"Tab"} at [0-9]* µs): focus_visible_after_move: four: focused node is off the viewport (only at browser cadence)' \
   "$report" || broken "ring_check does not name the browser frame, the input before it, the rule and that only the browser's cadence shows it"
-pager="$root/scenarios/packages/table_pager.jsonl"
-OUT="$ring/pager" "$root/tools/scenario/run.sh" "$pager" > /dev/null || broken "table_pager fails natively"
-pager_ring="$ring/pager/packages/table_pager/ant-light-comfortable/replay.log"
-OUT="$ring/pager_known" node "$root/tools/scenario/js/ring_check.mjs" "$pager_ring" "$pager" > "$ring/pager_known.report" 2>&1 \
+low="$root/tools/scenario/tests/ring/low_contrast.jsonl"
+OUT="$ring/low" "$root/tools/scenario/run.sh" "$low" > /dev/null || broken "the low-contrast ring case fails natively with its known entry"
+low_ring="$ring/low/ring/low_contrast/ant-light-comfortable/replay.log"
+OUT="$ring/low_known" node "$root/tools/scenario/js/ring_check.mjs" "$low_ring" "$low" > "$ring/low_known.report" 2>&1 \
   || broken "ring_check fails a ring whose low-contrast text the scenario lists in known"
-sed -e 's/, "known": \["text_contrast:root#408"\]//' "$pager" > "$ring/pager.jsonl"
+sed -e 's/, "known": \["text_contrast:label#493"\]//' "$low" > "$ring/low.jsonl"
 code=0
-OUT="$ring/pager_check" node "$root/tools/scenario/js/ring_check.mjs" "$pager_ring" "$ring/pager.jsonl" > "$ring/pager.report" 2>&1 || code=$?
-[ "$code" = 1 ] && grep -q 'text_contrast: root: link text at [0-9.]*:1' "$ring/pager.report" \
+OUT="$ring/low_check" node "$root/tools/scenario/js/ring_check.mjs" "$low_ring" "$ring/low.jsonl" > "$ring/low.report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'text_contrast: label: caption text at [0-9.]*:1' "$ring/low.report" \
   || broken "ring_check does not run text_contrast on the browser's frames (exit $code)"
 fixture="$root/tools/scenario/tests/sessions/till_touch.bin"
 code=0
