@@ -128,6 +128,15 @@ Measured 2026-12-19 after the driver went to parts of 256 instances (#241): rend
 256 render instances; a frame of more instances is drawn in parts), the app (130,216 B: the accessibility tree with a 32 KiB shared text
 pool, input, decorations), the decorations' own 128-texel atlas (64 KiB) and the Wayland window (58,864 B). The title bar fits in that atlas: each run reports `title glyphs missing` and fails unless it is 0.
 
+## Stub server on a Unix socket
+
+```sh
+node tools/stub/server.mjs "$XDG_RUNTIME_DIR/jui-skeleton.sock"
+$JUI_RENDER_CACHE/linux/jui-linux --agent "unix:$XDG_RUNTIME_DIR/jui-skeleton.sock" --replay-upload none
+```
+
+The socket's directory must be private to the user. The window shows `Count: 0` and an `Add` button; each click increments the counter by one.
+
 ## Not covered here
 
 - Orca itself: the AT-SPI tree is read and clicked through libatspi in CI (the same library Orca uses), but listening to Orca read the
