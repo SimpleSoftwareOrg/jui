@@ -66,8 +66,9 @@ async function run() {
   return { name: scenario.name || params.get('scenario'), digest, canvas, actions, errors };
 }
 
-// The live runner's clock (scenario_live.mjs): while it holds a press, input stamps and frame times on the page and in the render worker
-// read the runner's time, the press's start plus the scenario time since, not the wall; the worker keeps the document's time base.
+// The live runner's clock (scenario_live.mjs): while it holds a pointer sequence (from a press to the first step that is not a pointer,
+// tap or frame line), input stamps and frame times on the page and in the render worker read the runner's time, the sequence's start
+// plus the scenario time since, not the wall; the worker keeps the document's time base.
 function controlClock() {
   performance.now = () => clock.at ?? realNow();
   Object.defineProperty(Event.prototype, 'timeStamp', { get() { return clock.at ?? realStamp.call(this); } });
