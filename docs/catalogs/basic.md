@@ -30,6 +30,7 @@ advertise them as `org_simplesoftware_jui_basic`.
 | Button | `juiShortcut` | DynamicString | a keyboard shortcut of the Button (`"Mod+S"`, `"Ctrl+Shift+P"`, `"Delete"`, `"F2"`): pressing it activates the Button without moving the focus (`sdk_shortcut`, [sdk.md](../sdk.md)) |
 | List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
 | List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
+| TextField, CheckBox, ChoicePicker, Slider, DateTimeInput | `disabled` | DynamicBoolean | while true the input takes no focus, no tap and no change, draws the disabled look and is announced as disabled (ChoicePicker keeps it in slot 8, after `weight` at 7) |
 
 ## Video and AudioPlayer
 
