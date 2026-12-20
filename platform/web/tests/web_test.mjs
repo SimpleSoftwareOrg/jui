@@ -65,11 +65,11 @@ async function pointerScenario(jui, label) {
   await mouse(jui, 'mouseMoved', 104, 40);
   await waitStat(jui, stat.pointer, (value) => value >= 1, 'pointer move');
   await settle(jui);
-  check(`${label}: hover colour from the theme`, near((await pixels(jui, [[104, 40]]))[0], hex('#115bc4')));
+  check(`${label}: hover colour from the theme`, near((await pixels(jui, [[104, 40]]))[0], hex('#4096ff')));
   await mouse(jui, 'mousePressed', 104, 40, 1);
   const pressed = await waitStat(jui, stat.actions, (value) => value >= 1, 'action');
   await settle(jui);
-  check(`${label}: pressed colour from the theme`, near((await pixels(jui, [[104, 40]]))[0], hex('#0e4ba1')));
+  check(`${label}: pressed colour from the theme`, near((await pixels(jui, [[104, 40]]))[0], hex('#0958d9')));
   check(`${label}: pointer down became a record and an action`, pressed[stat.pointer] >= 2 && pressed[stat.actions] === 1);
   const action = await until(jui.session, 'window.juiMessages.find(m => m.source === "protocol" && m.type === "action") ? "yes" : null', 10000, 'action at protocol');
   check(`${label}: the action reaches the protocol worker`, action === 'yes');
