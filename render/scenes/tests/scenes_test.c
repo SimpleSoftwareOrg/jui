@@ -24,7 +24,7 @@ static const struct scene_golden goldens[scenes_count] = {
     {scenes_shadows, 5, 0x75773b02e3b94c1au, 0xf05af806c35b82f5u},
     {scenes_field_glyphs, 3, 0x14f9c9c3fa045c81u, 0x8bb521badc50c255u},
     {scenes_fractional, 2, 0xcf9b146da55607cdu, 0xc6a03322577ef807u},
-    {scenes_images, 4, 0x62d5ef0246157ee2u, 0x042f2a127ac53b2du},
+    {scenes_images, 4, 0x62d5ef0246157ee2u, 0x78a1d6f77fa0183du},
     {scenes_strokes, 16, 0xdb4b3f7e7551db11u, 0xe0f652b65cea89e8u},
     {scenes_fills, 36, 0x5ed5d420b2c67a3eu, 0xc0cca5bea807cc4eu},
     {scenes_arcs, 9, 0xdc7c67a8ab52af69u, 0x2f0919fae489894cu},

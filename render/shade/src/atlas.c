@@ -3,6 +3,11 @@
 static const float byte_maximum = 255.0f;
 static const uint32_t texel_bytes = 4;
 static const float half = 0.5f;
+static const float texel_steps = 1024.0f;
+
+static float quantized(float texel) {
+    return (float)shade_floor(texel * texel_steps + half) / texel_steps;
+}
 
 struct texel_axis {
     uint32_t low;
@@ -20,7 +25,7 @@ static uint32_t clamped_index(int32_t index, uint32_t size) {
 static struct texel_axis axis_of(float coordinate, uint32_t size) {
     float texel = coordinate * (float)size - half;
     float bound = (float)size + 1.0f;
-    texel = texel < -1.0f ? -1.0f : (texel > bound ? bound : texel);
+    texel = quantized(texel < -1.0f ? -1.0f : (texel > bound ? bound : texel));
     int32_t low = shade_floor(texel);
     struct texel_axis axis = {clamped_index(low, size), clamped_index(low + 1, size), texel - (float)low};
     return axis;
