@@ -1,5 +1,5 @@
 {
-  "commit": "39ab45988bcbef4269b031f92fc8f687e17c0c39",
+  "commit": "652063126edc52cdcffff94c874a4c36c4259442",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -222,29 +222,29 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 20216,
-      "form_states_material_lavapipe_us": 1214,
+      "form_states_material_cpu_us": 12436,
+      "form_states_material_lavapipe_us": 987,
       "gallery_batches": 4,
-      "gallery_cpu_us": 30707,
-      "gallery_lavapipe_us": 1791,
+      "gallery_cpu_us": 19361,
+      "gallery_lavapipe_us": 1344,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 15216,
-      "nav_states_lavapipe_us": 895,
+      "nav_states_cpu_us": 9364,
+      "nav_states_lavapipe_us": 710,
       "rows_batches": 2,
-      "rows_cpu_us": 6614,
-      "rows_lavapipe_us": 573,
+      "rows_cpu_us": 4061,
+      "rows_lavapipe_us": 440,
       "states_batches": 1,
-      "states_cpu_us": 11512,
-      "states_lavapipe_us": 757,
+      "states_cpu_us": 7333,
+      "states_lavapipe_us": 692,
       "states_material_batches": 1,
-      "states_material_cpu_us": 12238,
-      "states_material_lavapipe_us": 791,
+      "states_material_cpu_us": 7903,
+      "states_material_lavapipe_us": 696,
       "table_states_batches": 1,
-      "table_states_cpu_us": 8907,
-      "table_states_lavapipe_us": 596,
+      "table_states_cpu_us": 5923,
+      "table_states_lavapipe_us": 509,
       "till_batches": 1,
-      "till_cpu_us": 19843,
-      "till_lavapipe_us": 1256
+      "till_cpu_us": 12310,
+      "till_lavapipe_us": 991
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -255,15 +255,15 @@
       "gz_bytes": 129616,
       "br_bytes": 107880,
       "linear_memory_bytes": 983040,
-      "js_bytes": 37379,
-      "js_gz_bytes": 15382,
-      "total_gz_bytes": 144998
+      "js_bytes": 37711,
+      "js_gz_bytes": 15530,
+      "total_gz_bytes": 145146
     },
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 3300,
-      "frame_us_max": 5800
+      "frame_us_median": 6900,
+      "frame_us_max": 7400
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
