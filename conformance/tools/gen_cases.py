@@ -336,9 +336,6 @@ def step_allowed(step):
     return sum(bit for key, bit in ALLOWANCES.items() if config.get(key))
 
 
-TEMPLATE_ROW_REASON = ("the case expects the components a collection template makes per list item ({id}): expanding templates "
-                      "is the core's (core/engine), and the runner's reference model holds the protocol's records only")
-
 
 def sent_component_ids(case):
     found = set()
@@ -379,9 +376,6 @@ def scope_errors(raw, error):
 
 
 def build_message_case(case, catalogs=None, held=None):
-    row = template_row(case)
-    if row:
-        return None, TEMPLATE_ROW_REASON.format(id=row)
     steps = []
     for step in message_steps(case):
         added = None
@@ -1561,6 +1555,7 @@ def build_case(suite, case, catalogs):
     else:
         record["catalogs"] = catalogs.for_case(case)
         steps, reason = build_message_case(case, catalogs, record["catalogs"])
+        record["expected"] = to_json({"rows": True}) if template_row(case) else None
     if reason:
         record.update(status="notimpl", reason=reason)
         return record

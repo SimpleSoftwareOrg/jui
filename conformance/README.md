@@ -37,7 +37,7 @@ its own (`runner_refused_values`). `parse_expression_template` compiles the inpu
 
 ## Count
 
-At a2ui `1dec625a` (`a2ui.version`): 681 pass, 0 fail (baseline), 34 not implemented, 169 other, of 884 cases.
+At a2ui `1dec625a` (`a2ui.version`): 685 pass, 0 fail (baseline), 30 not implemented, 169 other, of 884 cases.
 
 ## What each suite needs
 
@@ -52,7 +52,7 @@ At a2ui `1dec625a` (`a2ui.version`): 681 pass, 0 fail (baseline), 34 not impleme
 | functions `validate`, index_function, expressions `validate` with an expected error | refusal at message validation | protocol | pass; a static `formatString` template's parse error is `VALIDATION_FAILED` with the reference parser's message (lead decision) |
 | functions `evaluate_function` with a CatalogError | catalog resolution of a call | protocol | pass |
 | functions `evaluate_function` (150) and `validate` with values, expressions `parse_expression_template` (105) and `validate` with values, index_function outside a list | evaluating basic functions and `formatString` templates: the protocol's program, then `core/eval` | protocol, core (`core/eval`) | pass. A call to an `agentOnly` function is a static reference in the message the runner writes, so the protocol refuses it on arrival with `VALIDATION_FAILED`, as the specification requires for static references (a2ui_protocol.md, execution boundary verification: `EXPRESSION_ERROR` is for dynamic references only); the expected ExpressionError holds by the rule [above](#evaluation) |
-| index_function in a list (3), multi_catalog `validate` with a `${@index()}` row (1) | the components a collection template makes per list item | core (`core/engine`) | not implemented: the runner's model holds the protocol's records, not the core's expanded rows |
+| index_function in a list (3), multi_catalog `validate` with a `${@index()}` row (1) | the components a collection template makes per list item | protocol, core (`core/engine` walk) | pass: a case that expects a row `<id>_<n>` also folds its records into the engine (`tests/runner/rows.c`); the row is the walk node of component `<id>` with item index `n`, its properties read with `jui_walk_value` (each item its own `@index` and item-relative values), a number compared as text for a string property |
 | validation_result | evaluating `@checks` rules: `ValidationResult` objects, severities, order, reactive recovery | core (`core/eval`), runner | 7 pass: the runner evaluates each `@checks` condition with `core/eval` against the surface's data model, coerces it as the specification's CheckRule rules say (`tests/runner/checks.c`) and compares `isValid`, `validationErrors`, `validationResults` and `validationResult` |
 | multi_catalog `select_catalog` | which catalog a component or call resolves to (an SDK surface model's `supportedCatalogIds`) | protocol | not implemented: maps onto `@catalogId` in messages once the runner reads a component's resolved catalog |
 | message_processor_scaling | time per message as a surface grows | protocol | 2 pass: a `children` array streams into its `children` record, so 800 or 4000 children are not bound by `valueOps`. 1 not implemented: the composition case keeps 4,001 component ids alive at once, 66,902 bytes, past `componentIdBytes` (49,152, [limits.md](../docs/limits.md)). The runner judges such cases by counted work, not wall time (`tests/runner/scaling.c`: bytes fed, feed calls, and record and JSON bytes out, so the result is the same on every machine) |

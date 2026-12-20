@@ -169,6 +169,7 @@ static uint32_t run_message_step(const ConformanceStep *step) {
     runner.protocol.allowed = step->allowed >= 0 ? (uint32_t)step->allowed : runner.allowed;
     bool failed = run_messages(step);
     runner.protocol.allowed = runner.allowed;
+    runner_rows_settle();
     if (step->error != NULL) {
         return judge_expected(step, failed);
     }
@@ -183,11 +184,13 @@ static uint32_t run_message_step(const ConformanceStep *step) {
 }
 
 uint32_t runner_message_case(const ConformanceCase *test_case) {
+    runner_rows_open(test_case);
     runner_open(test_case);
     uint32_t outcome = outcome_pass;
     for (uint32_t i = 0; outcome == outcome_pass && i < test_case->step_count; i++) {
         outcome = run_message_step(&test_case->steps[i]);
     }
+    runner_rows_close();
     return outcome;
 }
 

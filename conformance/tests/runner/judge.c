@@ -199,7 +199,7 @@ static uint32_t match_components(uint32_t surface, const ConformanceSurface *exp
     for (int32_t i = 0; outcome == outcome_pass && i < expected->component_count; i++) {
         const ConformanceComponent *wanted = &expected->components[i];
         uint32_t component = model_component(&runner.model, surface, vtree_cstring(wanted->ident));
-        outcome = component == 0 ? runner_fail("missing component ", wanted->ident) : match_properties(surface, component, wanted);
+        outcome = component == 0 ? runner_match_row(wanted) : match_properties(surface, component, wanted);
     }
     uint32_t count = model_component_count(&runner.model, surface);
     if (outcome == outcome_pass && !expected->subset && (int64_t)count != expected->component_count) {
