@@ -43,8 +43,9 @@ static void session_connect(Transport *transport, uint64_t now) {
     stream->started_at = now;
     transport->status.state = transport_state_connecting;
     uint32_t error = socket_open(stream, url);
+    bool is_unix = url->scheme == transport_scheme_unix;
     bool websocket = url->scheme == transport_scheme_ws;
-    bool requested = error == transport_error_none && (websocket ? http_upgrade(transport, stream, url) : http_get(stream, url));
+    bool requested = is_unix || (error == transport_error_none && (websocket ? http_upgrade(transport, stream, url) : http_get(stream, url)));
     if (error == transport_error_none && !requested) {
         error = transport_error_random;
     }

@@ -14,7 +14,8 @@ enum {
     phase_head = 2,
     phase_body = 3,
     phase_frames = 4,
-    phase_done = 5
+    phase_lines = 5,
+    phase_done = 6
 };
 
 enum { body_length = 0, body_chunked = 1, body_close = 2 };
@@ -39,10 +40,10 @@ void link_consume(TransportLink *link, uint32_t length);
 bool link_append(TransportLink *link, const void *bytes, uint32_t length);
 uint32_t link_out_room(TransportLink *link);
 
-bool url_parse(TransportUrl *url, const char *text);
+bool url_parse(TransportUrl *url, const char *text, uint32_t *error);
 
 uint32_t socket_open(TransportLink *link, const TransportUrl *url);
-uint32_t socket_finish_connect(TransportLink *link);
+uint32_t socket_finish_connect(TransportLink *link, uint32_t next_phase);
 uint32_t socket_receive(TransportLink *link);
 uint32_t socket_flush(TransportLink *link);
 void socket_close(TransportLink *link);

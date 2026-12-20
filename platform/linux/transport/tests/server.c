@@ -8,6 +8,8 @@
 #include <stddef.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #include "platform/linux/transport/transport.h"
@@ -33,6 +35,28 @@ bool server_open(TestServer *server) {
     return true;
 }
 
+bool server_open_unix(TestServer *server, const char *path) {
+    memset(server, 0, offsetof(TestServer, request));
+    server->peer = -1;
+    server->listener = -1;
+    struct sockaddr_un address;
+    memset(&address, 0, sizeof address);
+    size_t length = path == NULL ? 0 : strlen(path);
+    if (length == 0 || length >= sizeof address.sun_path) {
+        return false;
+    }
+    address.sun_family = AF_UNIX;
+    memcpy(address.sun_path, path, length);
+    server->listener = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    const void *view = &address;
+    if (server->listener < 0 || bind(server->listener, view, sizeof address) != 0 || chmod(path, 0600) != 0 ||
+        listen(server->listener, 8) != 0) {
+        return false;
+    }
+    memcpy(server->unix_path, path, length + 1);
+    return true;
+}
+
 void server_hang_up(TestServer *server) {
     if (server->peer >= 0) {
         close(server->peer);
@@ -47,6 +71,10 @@ void server_close(TestServer *server) {
         close(server->listener);
     }
     server->listener = -1;
+    if (server->unix_path[0] != 0) {
+        (void)unlink(server->unix_path);
+        server->unix_path[0] = 0;
+    }
 }
 
 static void accept_peer(TestServer *server) {
