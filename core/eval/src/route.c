@@ -189,6 +189,13 @@ static JuiExprStatus elsewhere(JuiExpr *expr, const JuiData *data) {
     return route_remote(expr, data, active);
 }
 
+static JuiExprStatus local_call(JuiExpr *expr, const JuiData *data, EvalFunction function) {
+    if (function == eval_open_url && !active->activated) {
+        return eval_fail("Function requires user activation: ", expr->called);
+    }
+    return eval_local(expr, data, function);
+}
+
 static JuiExprStatus route_answer(JuiExpr *expr, const JuiData *data) {
     EvalFunction function = eval_function_of(expr->called);
     uint32_t marker = route_marker_in(expr, expr->arguments);
@@ -197,7 +204,7 @@ static JuiExprStatus route_answer(JuiExpr *expr, const JuiData *data) {
     }
     bool part = expr->position > 0 && route_in_template(expr->position - 1);
     if (local_here(expr, function)) {
-        JuiExprStatus status = eval_local(expr, data, function);
+        JuiExprStatus status = local_call(expr, data, function);
         return part && status != jui_expr_ok ? soft(expr, status) : status;
     }
     if (part) {

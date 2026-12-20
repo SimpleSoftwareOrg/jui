@@ -136,8 +136,9 @@ static bool error_matches(uint32_t actual, uint32_t wanted) {
     VText code = vtree_text(tree, vtree_member(tree, actual, vtree_cstring("code")));
     VText message = vtree_text(tree, vtree_member(tree, actual, vtree_cstring("message")));
     uint32_t expected_message = vtree_member(tree, wanted, vtree_cstring("message"));
-    VText expected_code = vtree_text(tree, vtree_member(tree, wanted, vtree_cstring("code")));
-    if (!same_code(code, expected_code) || !same_call(actual, wanted)) {
+    uint32_t expected_code = vtree_member(tree, wanted, vtree_cstring("code"));
+    bool coded = expected_code == 0 || same_code(code, vtree_text(tree, expected_code));
+    if (!coded || !same_call(actual, wanted)) {
         return false;
     }
     if (expected_message == 0) {
@@ -172,6 +173,10 @@ static bool same_values(const ConformanceRouteStep *step) {
     return returned && (step->values == NULL || same_list(values, route_state.binding_count, step->values, false));
 }
 
+static bool same_data(const char *expected) {
+    return expected == NULL || runner_values_match(route_data_node(), expected);
+}
+
 static const char *const kind_names[] = {"free", "null", "true", "false", "number", "string", "object", "array", "slot"};
 static const char *const told_keys[] = {"@call", "code", "message", "name"};
 
@@ -200,6 +205,8 @@ static void say_list(const char *label, const uint32_t *list, uint32_t count) {
     }
 }
 
+static uint32_t judge_effects(const ConformanceRouteStep *step);
+
 static uint32_t judge(const ConformanceRouteStep *step) {
     if (!same_list(route_state.sent, route_state.sent_count, step->outbound != NULL ? step->outbound : "[]", step->any_order)) {
         say_list("outbound calls differ: ", route_state.sent, route_state.sent_count);
@@ -213,9 +220,16 @@ static uint32_t judge(const ConformanceRouteStep *step) {
         say_list("values differ: ", values, route_state.binding_count);
         return outcome_fail;
     }
+    return judge_effects(step);
+}
+
+static uint32_t judge_effects(const ConformanceRouteStep *step) {
     if (!same_list(route_state.actions, route_state.action_count, step->actions != NULL ? step->actions : "[]", false)) {
         say_list("actions differ: ", route_state.actions, route_state.action_count);
         return outcome_fail;
+    }
+    if (!same_data(step->data)) {
+        return runner_fail("the data model differs from the step's", "");
     }
     return route_state.overflow ? runner_fail("the route harness ran out of room", "") : outcome_pass;
 }

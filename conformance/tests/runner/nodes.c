@@ -109,12 +109,27 @@ static uint32_t judge_metadata(uint32_t node, uint32_t spec) {
     return same ? outcome_pass : node_fail("metadata differs", node, vtree_cstring(""));
 }
 
+static uint32_t judge_pending(uint32_t node, uint32_t spec) {
+    uint32_t wanted = member(spec, "pending");
+    bool pending = wanted != 0 && tree_of()->kind[wanted] == vtree_true;
+    if (wanted != 0 && nodes_pending(node) != pending) {
+        return node_fail("pending state differs", node, vtree_cstring(""));
+    }
+    uint32_t ident = member(spec, "id");
+    bool named = !nodes_pending(node) || ident == 0 || vtree_same_text(vtree_text(tree_of(), ident), nodes_pending_ident(node));
+    return named ? outcome_pass : node_fail("pending id differs: ", node, nodes_pending_ident(node));
+}
+
 static uint32_t judge_node(uint32_t node, uint32_t spec) {
     uint32_t parent = whole(member(spec, "parent"));
     if (parent != nodes_unchecked && nodes_frame()->shots[node].parent != parent) {
         return node_fail("parent differs", node, vtree_cstring(""));
     }
-    uint32_t outcome = judge_member(node, spec, "id", "id");
+    uint32_t outcome = judge_pending(node, spec);
+    if (outcome != outcome_pass || nodes_pending(node)) {
+        return outcome;
+    }
+    outcome = judge_member(node, spec, "id", "id");
     outcome = outcome == outcome_pass ? judge_member(node, spec, "type", "component") : outcome;
     outcome = outcome == outcome_pass ? judge_pointer(node, spec) : outcome;
     outcome = outcome == outcome_pass ? judge_props(node, spec) : outcome;
@@ -249,9 +264,11 @@ static uint32_t run_step(const ConformanceStep *step, uint32_t spec) {
     if (write != 0) {
         outcome = compose_write(write) ? feed_one(message_text) : runner_fail("no binding to write through", "");
     }
+    runner.protocol.allowed = step->allowed >= 0 ? (uint32_t)step->allowed : runner.allowed;
     for (uint32_t i = 0; i < step->message_count && outcome == outcome_pass; i++) {
         outcome = feed_one(step->messages[i]);
     }
+    runner.protocol.allowed = runner.allowed;
     return outcome == outcome_pass ? judge_step(spec) : outcome;
 }
 

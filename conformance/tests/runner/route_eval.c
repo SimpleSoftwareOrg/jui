@@ -16,7 +16,8 @@ static VTree *tree_of(void) {
 static JuiRouted evaluate(uint32_t probe, uint32_t scope, bool fresh, JuiValue *value) {
     const RouteProbe *held = &route_state.probes[probe];
     const JuiData *data = runner_shadow_data();
-    JuiRoute route = {route_state.surface, route_state.default_slot, scope, scope != 0, route_state.route->listener, fresh, route_state.local,
+    bool activated = scope != 0 && !route_state.inactive;
+    JuiRoute route = {route_state.surface, route_state.default_slot, scope, activated, route_state.route->listener, fresh, route_state.local,
                      jui_route_all_remote};
     JuiExprInput input = {{held->bytes, held->length}, data, jui_data_root(data, route_state.surface), jui_expr_no_item};
     JuiRouted routed = {jui_routed_value, jui_expr_ok, false};
@@ -47,6 +48,14 @@ static uint32_t value_node(JuiValue value) {
     JuiSpace space = {constant, sizeof constant};
     uint32_t size = jui_expr_constant(&route_state.machine, runner_shadow_data(), value, space);
     return size == 0 ? vtree_add(tree_of(), vtree_null) : model_program_bytes(&runner.model, constant, size);
+}
+
+uint32_t route_data_node(void) {
+    JuiValue root;
+    memset(&root, 0, sizeof root);
+    root.type = jui_type_node;
+    root.node = route_state.surface < records_cap_surface ? jui_data_root(runner_shadow_data(), route_state.surface) : jui_data_none;
+    return root.node != jui_data_none ? value_node(root) : vtree_add(tree_of(), vtree_null);
 }
 
 static bool check_passes(JuiRouted routed, JuiValue value) {
@@ -170,6 +179,7 @@ static bool stopped(RoutePipeline *pipeline, JuiRouted routed) {
 
 static bool advance_one(RoutePipeline *pipeline) {
     JuiValue value;
+    route_state.inactive = pipeline->step->inactive;
     JuiRouted routed = evaluate(pipeline->first + pipeline->next, pipeline->scope, false, &value);
     if (stopped(pipeline, routed)) {
         return false;

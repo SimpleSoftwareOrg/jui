@@ -3,6 +3,7 @@
 #include "conformance/tests/runner/nodes.h"
 #include "core/engine/engine.h"
 #include "core/eval/eval.h"
+#include "protocol/src/internal.h"
 
 enum { nodes_constant_bytes = 65536 };
 
@@ -86,6 +87,19 @@ void runner_nodes_fold(const uint8_t *records, uint32_t length) {
         (void)jui_engine_apply(&engine, record);
         place += size;
     }
+}
+
+bool nodes_pending(uint32_t node) {
+    JuiWalkNode walked;
+    return jui_walk_node(&engine, node, &walked) && walked.kind == jui_kind_pending;
+}
+
+VText nodes_pending_ident(uint32_t node) {
+    JuiWalkNode walked;
+    bool found = jui_walk_node(&engine, node, &walked) && walked.component < records_cap_component;
+    ProtocolText text = found ? slot_text(&runner.protocol, walked.component) : (ProtocolText){NULL, 0};
+    VText ident = {text.bytes, text.length};
+    return ident;
 }
 
 uint32_t nodes_model(uint32_t node) {
