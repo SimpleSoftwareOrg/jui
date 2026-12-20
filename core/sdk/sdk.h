@@ -191,7 +191,8 @@ enum {
     sdk_event_context = 7,
     sdk_event_dismiss = 8,
     sdk_event_change = 9,
-    sdk_event_count = 10,
+    sdk_event_route = 11,
+    sdk_event_count = 12,
     sdk_key_enter = 1,
     sdk_key_space = 2,
     sdk_key_backspace = 3,
@@ -438,6 +439,13 @@ enum {
     sdk_modifier_alt = 4,
     sdk_modifier_meta = 8,
     sdk_modifier_primary = 16,
+    sdk_mime_csv = 0,
+    sdk_mime_text = 1,
+    sdk_mime_json = 2,
+    sdk_mime_binary = 3,
+    sdk_route_push = 0,
+    sdk_route_replace = 1,
+    sdk_route_back = 2,
 };
 
 uint32_t sdk_modifiers(void);
@@ -450,6 +458,17 @@ enum {
 void sdk_disable(SdkNode node);
 uint32_t sdk_disabled(SdkNode node);
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot);
+uint32_t sdk_save_begin(SdkNode node, uint32_t slot, uint32_t mime);
+uint32_t sdk_save_write(SdkNode node, uint32_t slot);
+void sdk_save_end(void);
+void sdk_route_changed(SdkNode node, uint32_t slot, uint32_t how);
+uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role, SdkPoint point, SdkSize size);
+uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role);
+void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size);
+void sdk_a11y_row_text(uint32_t entry, uint32_t slot);
+void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count);
+void sdk_a11y_row_state(uint32_t entry, uint32_t flags);
+void sdk_a11y_row_level(uint32_t entry, uint32_t level);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
