@@ -304,6 +304,7 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot);
 void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot);
 void sdk_action(SdkNode node, uint32_t slot);
 void sdk_scroll(SdkNode node, SdkPoint point, SdkSize size, uint32_t axis);
+void sdk_drag_area(SdkNode node, SdkPoint point, SdkSize size);
 void sdk_hide(SdkNode child);
 uint32_t sdk_text_hash(SdkNode node, uint32_t slot);
 uint32_t sdk_option(uint32_t slot, uint32_t index, uint32_t field);
@@ -463,7 +464,6 @@ uint32_t sdk_save_begin(SdkNode node, uint32_t slot, uint32_t mime);
 uint32_t sdk_save_write(SdkNode node, uint32_t slot);
 void sdk_save_end(void);
 void sdk_route_changed(SdkNode node, uint32_t slot, uint32_t how);
-void sdk_drag_area(SdkNode node, SdkPoint point, SdkSize size);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
