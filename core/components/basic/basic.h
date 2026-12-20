@@ -74,6 +74,7 @@ enum {
     jui_basic_choice_display = 4,
     jui_basic_choice_filterable = 5,
     jui_basic_choice_checks = 6,
+    jui_basic_choice_disabled = 8,
     jui_basic_tabs_tabs = 0,
     jui_basic_media_url = 0,
     jui_basic_video_poster = 1,

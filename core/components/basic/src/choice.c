@@ -203,6 +203,7 @@ static void paint_options(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    basic_disable(node, jui_basic_choice_disabled);
     sdk_text_draw(node, jui_basic_choice_label, point, sdk_style_caption | sdk_text_one_line);
     paint_filter(node, point, sdk_width(size));
     paint_options(node, point, size);

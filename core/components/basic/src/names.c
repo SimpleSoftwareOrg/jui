@@ -107,6 +107,7 @@ static const JuiBasicProperty choice_properties[] = {
     {"displayStyle", jui_basic_choice_display, choice_styles, COUNT_OF(choice_styles)},
     {"filterable", jui_basic_choice_filterable, 0, 0},
     {"@checks", jui_basic_choice_checks, 0, 0},
+    {"disabled", jui_basic_choice_disabled, 0, 0},
 };
 
 static const JuiBasicProperty tabs_properties[] = {
