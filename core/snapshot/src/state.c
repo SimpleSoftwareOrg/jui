@@ -243,7 +243,7 @@ static bool sized(const JuiSnapshotState *state, uint32_t length) {
 }
 
 bool snapshot_restore(JuiEngine *engine, JuiBytes bytes) {
-    JuiSnapshotState state;
+    static JuiSnapshotState state;
     memcpy(&state, bytes.bytes, bytes.length < sizeof state ? 0 : sizeof state);
     if (bytes.length < sizeof state || !sized(&state, bytes.length)) {
         return false;
