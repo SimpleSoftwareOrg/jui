@@ -19,6 +19,14 @@ static uint32_t disabled_slot(SdkNode node) {
     return is_date(node) ? jui_basic_date_disabled : jui_basic_field_disabled;
 }
 
+static uint32_t checks_slot(SdkNode node) {
+    return is_date(node) ? jui_basic_date_checks : jui_basic_field_checks;
+}
+
+static uint32_t message_height(SdkNode node) {
+    return sdk_check_failed(node, checks_slot(node)) != 0 ? sdk_token(sdk_token_line_height_caption) : 0;
+}
+
 static bool obscured(SdkNode node) {
     return !is_date(node) && sdk_number(node, jui_basic_field_variant) == jui_basic_field_obscured;
 }
@@ -73,7 +81,7 @@ static uint32_t box_height(SdkNode node, uint32_t width) {
 
 SdkSize basic_field_measure(SdkNode node, SdkSize max) {
     uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : basic_field_width;
-    return sdk_size(width, label_height(node) + box_height(node, width));
+    return sdk_size(width, label_height(node) + box_height(node, width) + message_height(node));
 }
 
 static SdkPoint text_origin(SdkPoint field) {
@@ -118,6 +126,7 @@ static void paint_caret(SdkNode node, SdkPoint origin, uint32_t right) {
 static void field_semantics(SdkNode node) {
     sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
     uint32_t lines = sdk_number(node, jui_basic_field_variant) == jui_basic_field_long ? sdk_a11y_multiline : 0;
+    lines |= basic_error(node, checks_slot(node)) != 0 ? sdk_a11y_invalid : 0;
     sdk_a11y_state(node, lines, obscured(node) ? sdk_slot_count : value_slot(node));
 }
 
@@ -126,6 +135,19 @@ static void paint_value(SdkNode node, SdkPoint origin) {
         sdk_text_draw(node, value_slot(node), origin, value_style(node));
     } else if (!is_date(node)) {
         sdk_text_draw(node, jui_basic_field_placeholder, origin, sdk_style_placeholder | sdk_text_one_line);
+    }
+}
+
+static uint32_t box_variant(SdkNode node, bool focused) {
+    uint32_t state = (focused ? sdk_variant_focused : 0) | (sdk_hovered(node) != 0 ? sdk_variant_hover : 0);
+    return sdk_box_field | (state | basic_error(node, checks_slot(node))) << sdk_variant_shift;
+}
+
+static void paint_message(SdkNode node, SdkPoint field, SdkSize box) {
+    uint32_t failed = sdk_check_failed(node, checks_slot(node));
+    if (failed != 0) {
+        SdkPoint below = sdk_point(sdk_left(field), sdk_top(field) + sdk_height(box));
+        sdk_text_draw(node, sdk_option(checks_slot(node), failed - 1, sdk_option_message), below, sdk_style_caption | sdk_text_one_line);
     }
 }
 
@@ -138,8 +160,8 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (above > 0) {
         sdk_text_draw(node, label_slot(node), point, sdk_style_caption | sdk_text_one_line);
     }
-    uint32_t state = (focused ? sdk_variant_focused : 0) | (sdk_hovered(node) != 0 ? sdk_variant_hover : 0);
-    sdk_rect(field, box, sdk_box_field | state << sdk_variant_shift);
+    sdk_rect(field, box, box_variant(node, focused));
+    paint_message(node, field, box);
     sdk_clip(node, field, box);
     paint_value(node, text_origin(field));
     if (focused) {

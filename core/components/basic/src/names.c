@@ -53,6 +53,7 @@ static const JuiBasicProperty field_properties[] = {
     {"readOnly", jui_basic_field_read_only, 0, 0},
     {"maxLength", jui_basic_field_max_length, 0, 0},
     {"disabled", jui_basic_field_disabled, 0, 0},
+    {"@checks", jui_basic_field_checks, 0, 0},
 };
 
 static const JuiBasicProperty check_properties[] = {
@@ -94,6 +95,7 @@ static const JuiBasicProperty date_properties[] = {
     {"max", jui_basic_date_max, 0, 0},
     {"label", jui_basic_date_label, 0, 0},
     {"disabled", jui_basic_date_disabled, 0, 0},
+    {"@checks", jui_basic_date_checks, 0, 0},
 };
 
 static const char *const choice_variants[] = {"multipleSelection", "mutuallyExclusive"};
