@@ -10,6 +10,15 @@ static bool walkable(const JuiEngine *engine, uint32_t node) {
     return node < engine->frame.nodes;
 }
 
+static bool mounted(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t walked = node; walked < frame->nodes; walked = frame->parent[walked]) {
+        if ((frame->unmounted[walked / jui_frame_hidden_bits] >> (walked % jui_frame_hidden_bits) & 1) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 uint32_t jui_walk_count(const JuiEngine *engine) {
     return engine->frame.nodes;
 }
@@ -28,6 +37,7 @@ bool jui_walk_node(const JuiEngine *engine, uint32_t node, JuiWalkNode *out) {
     out->count = frame->count[node];
     out->data = frame->context[node];
     out->item = frame->index[node];
+    out->mounted = mounted(frame, node);
     return true;
 }
 

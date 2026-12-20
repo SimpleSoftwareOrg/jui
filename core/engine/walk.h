@@ -12,6 +12,7 @@ typedef struct {
     uint32_t count;
     uint32_t data;
     uint32_t item;
+    bool mounted;
 } JuiWalkNode;
 
 typedef struct {
