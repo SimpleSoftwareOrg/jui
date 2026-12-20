@@ -312,6 +312,7 @@ void sdk_image(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size);
 void sdk_overlay(SdkNode node, uint32_t layer);
 void sdk_focus_scope(SdkNode node, uint32_t trap);
 SdkNode sdk_parent(SdkNode node);
+SdkNode sdk_node_named(SdkNode node, uint32_t slot);
 uint32_t sdk_now_ms(void);
 void sdk_wake_after(SdkNode node, uint32_t delay);
 void sdk_a11y_description(SdkNode node, uint32_t slot);
@@ -432,7 +433,6 @@ enum {
 void sdk_disable(SdkNode node);
 uint32_t sdk_disabled(SdkNode node);
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot);
-SdkNode sdk_node_named(SdkNode node, uint32_t slot);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
