@@ -25,6 +25,12 @@ enum {
     jui_kind_pending = 65535
 };
 
+typedef enum {
+    jui_note_unknown_type = 4,
+    jui_note_cyclic = 8,
+    jui_note_mask = jui_note_unknown_type | jui_note_cyclic
+} JuiNote;
+
 static const uint32_t jui_row_none = UINT32_MAX;
 
 typedef enum {
@@ -110,6 +116,8 @@ bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path);
 
 uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path);
 bool jui_component_dirty(const JuiTables *tables, uint32_t row);
+bool jui_component_noted(const JuiTables *tables, uint32_t row, JuiNote note);
+void jui_component_note(JuiTables *tables, uint32_t row, JuiNote note);
 void jui_tables_clean(JuiTables *tables);
 
 #endif

@@ -27,7 +27,7 @@ JuiTablesStatus jui_component_set(JuiTables *tables, uint32_t row, uint32_t fiel
     if (!block_replace(tables, row, field, bytes)) {
         return jui_tables_full;
     }
-    tables->flags[row] = flag_dirty | (row_bound(tables, row) ? flag_bound : 0);
+    tables->flags[row] = (tables->flags[row] & jui_note_mask) | flag_dirty | (row_bound(tables, row) ? flag_bound : 0);
     return jui_tables_ok;
 }
 

@@ -1,0 +1,71 @@
+#include "parts.h"
+
+#include "core/components/basic/basic.h"
+
+typedef struct {
+    uint32_t code;
+    JuiNote note;
+    const char *message;
+    uint32_t length;
+} Diagnosis;
+
+static const char unknown_text[] = "The catalog has no such component type; the renderer shows a placeholder";
+static const char cyclic_text[] = "The component is its own ancestor; the renderer stops the cycle there";
+
+enum { unknown_bytes = sizeof unknown_text - 1, cyclic_bytes = sizeof cyclic_text - 1 };
+
+static const Diagnosis unknown_type = {records_code_unknown_component_type, jui_note_unknown_type, unknown_text, unknown_bytes};
+static const Diagnosis cyclic_reference = {records_code_cyclic_reference, jui_note_cyclic, cyclic_text, cyclic_bytes};
+
+static const SdkPackage *registered(const JuiEngine *engine, uint32_t catalog) {
+    return catalog > jui_catalog_basic && catalog < jui_catalog_count ? engine->packages[catalog - jui_catalog_basic - 1] : 0;
+}
+
+static bool type_unknown(const JuiEngine *engine, uint32_t row) {
+    uint32_t kind = jui_component_kind(&engine->tables, row);
+    uint32_t catalog = jui_component_catalog(&engine->tables, row);
+    if (catalog == jui_catalog_basic) {
+        return kind == jui_basic_kind_count;
+    }
+    const SdkPackage *package = registered(engine, catalog);
+    return package != 0 && kind != jui_kind_pending && kind >= package->component_count;
+}
+
+static bool cyclic(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t above = frame->parent[node]; above != jui_row_none; above = frame->parent[above]) {
+        if (frame->row[above] == frame->row[node] && frame->context[above] == frame->context[node]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void report(JuiEngine *engine, uint32_t row, const Diagnosis *diagnosis) {
+    if (jui_component_noted(&engine->tables, row, diagnosis->note)) {
+        return;
+    }
+    RecordsError *error = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);
+    if (error == 0) {
+        return;
+    }
+    error->code = diagnosis->code;
+    error->surface = jui_component_surface(&engine->tables, row);
+    error->component = jui_component_slot_id(&engine->tables, row);
+    error->message = records_writer_tail(&engine->writer, diagnosis->message, diagnosis->length);
+    if (records_writer_finish(&engine->writer) > 0) {
+        jui_component_note(&engine->tables, row, diagnosis->note);
+    }
+}
+
+bool diagnose_node(JuiEngine *engine, uint32_t node) {
+    uint32_t row = engine->frame.row[node];
+    if (type_unknown(engine, row)) {
+        report(engine, row, &unknown_type);
+    }
+    if (!cyclic(&engine->frame, node)) {
+        return false;
+    }
+    jui_frame_hide(&engine->frame, node);
+    report(engine, row, &cyclic_reference);
+    return true;
+}

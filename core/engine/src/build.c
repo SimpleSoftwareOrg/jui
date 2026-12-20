@@ -123,7 +123,7 @@ static void expand(JuiEngine *engine, uint32_t node) {
     uint32_t template_slot = 0;
     JuiBytes path = {0, 0};
     frame->first[node] = frame->nodes;
-    if (frame->depth[node] + 1 >= jui_frame_level_cap) {
+    if (diagnose_node(engine, node) || frame->depth[node] + 1 >= jui_frame_level_cap) {
         return;
     }
     if (jui_children_template(children, &template_slot, &path)) {

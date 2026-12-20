@@ -630,6 +630,20 @@ queue, which `driver_outgoing` hands on before the actions; the web core (`jui_w
 render worker sends to the protocol worker. Each host also logs the first refusal: Linux on standard error, the web render
 worker with `console.warn` (it still posts `rejected` to the page), Android with each refusal (`android_note`).
 
+### Core diagnostics
+
+While it builds a frame the render core reports two states of the component tree as `error` records in the engine outbox, `cause`
+set to the last protocol record applied, `surface` the component's surface and `component` its slot:
+
+| Code | Value | When | What the core draws |
+|---|---|---|---|
+| `UNKNOWN_COMPONENT_TYPE` | 15 | a component whose catalog has no such type: the basic catalog does not know its type name, or another catalog's package has registered and has no component for its `type` (none, or past the package's count); until the package registers, the component is a loading placeholder and is not reported | the placeholder box, in its layout space |
+| `CYCLIC_REFERENCE` | 16 | a child that is already an ancestor in the same data context (`component` is the repeated component) | that child as a stand-in: hidden, no height, not expanded |
+
+Each is reported once per component and code: a bit in the component's row, cleared when a `component` record defines it again. A
+record that does not fit the outbox is tried again on the next frame. The message is English text for the log; the protocol maps
+the record to an A2UI `error` message with the surface's id and, where it has one, the component's.
+
 ## JUI extensions
 
 Everything JUI adds to A2UI v1.0 is an extension with one key, `org_simplesoftware_jui_<name>`: the owner's reversed domain
