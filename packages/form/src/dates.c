@@ -107,7 +107,7 @@ uint32_t form_month_inset(SdkNode node) {
 }
 
 static uint32_t band_box(const FormDayMarks *marks) {
-    return marks->preview ? sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift : sdk_box_selection;
+    return marks->preview ? sdk_box_placeholder : sdk_box_selection;
 }
 
 static uint32_t day_box(uint32_t serial, const FormDayMarks *marks) {
