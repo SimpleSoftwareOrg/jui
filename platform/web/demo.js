@@ -18,5 +18,5 @@ window.juiReady = startJui(document.getElementById('screen'), {
   readback: params.has('debug'),
   expectAdapter: params.get('adapter'),
   renderIn: params.get('render') || 'auto',
-  onMessage: (source, data) => messages.push({ source, ...data }),
+  onMessage: (source, data) => messages.push({ source, at: performance.now(), ...data }),
 }).then((jui) => { window.jui = jui; return true; });
