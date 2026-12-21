@@ -1,0 +1,29 @@
+#ifndef JUI_CORE_FRAME_CAPS_H
+#define JUI_CORE_FRAME_CAPS_H
+
+#ifndef JUI_FRAME_COST
+#if defined(JUI_FRAME_NODE_CAP) || defined(JUI_DRAW_CAP) || defined(JUI_TARGET_CAP) || defined(JUI_FRAME_TEXT_BYTES)
+JUI_FRAME_COST_REQUIRED_FOR_CAP_OVERRIDES;
+#endif
+#endif
+#ifndef JUI_FRAME_NODE_CAP
+#define JUI_FRAME_NODE_CAP 512
+#endif
+#ifndef JUI_DRAW_CAP
+#define JUI_DRAW_CAP 512
+#endif
+#ifndef JUI_TARGET_CAP
+#define JUI_TARGET_CAP 256
+#endif
+#ifndef JUI_FRAME_TEXT_BYTES
+#define JUI_FRAME_TEXT_BYTES 8192
+#endif
+#ifdef JUI_FRAME_COST
+#define JUI_A11Y_CAP JUI_FRAME_NODE_CAP
+#define JUI_SCROLL_CAP 64
+#else
+#define JUI_A11Y_CAP 512
+#define JUI_SCROLL_CAP 32
+#endif
+
+#endif

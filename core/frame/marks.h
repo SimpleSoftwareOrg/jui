@@ -1,11 +1,18 @@
 #ifndef JUI_CORE_FRAME_MARKS_H
 #define JUI_CORE_FRAME_MARKS_H
 
+#ifdef JUI_FRAME_COST
+#include "core/frame/caps.h"
+#endif
 #include <stdint.h>
 
 enum {
     jui_mark_bits = 32,
+#ifdef JUI_FRAME_COST
+    jui_mark_words = (JUI_FRAME_NODE_CAP + jui_mark_bits - 1) / jui_mark_bits,
+#else
     jui_mark_words = 16,
+#endif
     jui_name_cap = 16,
     jui_check_note_cap = 32
 };

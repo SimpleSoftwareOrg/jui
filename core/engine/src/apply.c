@@ -1,3 +1,6 @@
+#ifdef JUI_FRAME_COST
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "parts.h"
 
 #include <string.h>
@@ -334,9 +337,75 @@ static bool focus_settled(JuiEngine *engine) {
     return engine->focus.row != row || engine->focus.item != item;
 }
 
+#ifdef JUI_FRAME_COST
+#include <time.h>
+
+enum {
+    ns_per_sec = 1000000000
+};
+
+extern uint32_t jui_frame_coordinate_overflows;
+
+static JuiFrameCost cost_state;
+static uint64_t tab_started_ns;
+
+JuiFrameCost *jui_frame_cost_state(void) {
+    return &cost_state;
+}
+
+void jui_frame_cost_reset(void) {
+    memset(&cost_state, 0, sizeof cost_state);
+    jui_frame_coordinate_overflows = 0;
+}
+
+uint64_t frame_cost_now(void) {
+    struct timespec moment;
+    if (clock_gettime(CLOCK_MONOTONIC, &moment) != 0) {
+        cost_state.clock_failures++;
+        return 0;
+    }
+    return (uint64_t)moment.tv_sec * ns_per_sec + (uint64_t)moment.tv_nsec;
+}
+
+void frame_cost_hit_done(uint64_t started) {
+    cost_state.hit_calls++;
+    cost_state.hit_test_ns += frame_cost_now() - started;
+}
+
+void frame_cost_tab_start(void) {
+    tab_started_ns = frame_cost_now();
+}
+
+void frame_cost_tab_end(void) {
+    cost_state.tab_calls++;
+    cost_state.tab_order_ns += frame_cost_now() - tab_started_ns;
+}
+
+void frame_cost_overflow(void) {
+    cost_state.overflows++;
+}
+
+static void frame_cost_check_overflow(const JuiFrame *frame) {
+    if (frame->nodes >= ((uint64_t)1 << JUI_ORDER_RANK_BITS) ||
+        frame->target_count >= ((uint64_t)1 << JUI_ORDER_INDEX_BITS)) {
+        frame_cost_overflow();
+    }
+}
+#endif
+
 static void rebuild(JuiEngine *engine) {
+#ifdef JUI_FRAME_COST
+    cost_state.rebuilds++;
+    uint64_t started = frame_cost_now();
     build_frame(engine);
+    cost_state.build_ns += frame_cost_now() - started;
+#else
+    build_frame(engine);
+#endif
     passes_run(engine);
+#ifdef JUI_FRAME_COST
+    frame_cost_check_overflow(&engine->frame);
+#endif
 }
 
 static void reveal_caret(JuiEngine *engine) {
@@ -348,7 +417,13 @@ static void reveal_caret(JuiEngine *engine) {
 
 void jui_engine_frame(JuiEngine *engine) {
     input_press_frame(engine);
+#ifdef JUI_FRAME_COST
+    uint64_t frame_started = frame_cost_now();
     frame_now(engine);
+    cost_state.frame_ns += frame_cost_now() - frame_started;
+#else
+    frame_now(engine);
+#endif
 }
 
 static void frame_now(JuiEngine *engine) {

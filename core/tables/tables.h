@@ -1,6 +1,18 @@
 #ifndef JUI_CORE_TABLES_TABLES_H
 #define JUI_CORE_TABLES_TABLES_H
 
+#ifndef JUI_FRAME_COST
+#if defined(JUI_ROW_CAP) || defined(JUI_ROW_ARENA_CAPACITY)
+JUI_FRAME_COST_REQUIRED_FOR_ROW_CAPS;
+#endif
+#endif
+#ifndef JUI_ROW_CAP
+#define JUI_ROW_CAP 512
+#endif
+#ifndef JUI_ROW_ARENA_CAPACITY
+#define JUI_ROW_ARENA_CAPACITY 32768
+#endif
+
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -10,8 +22,8 @@
 #include "records/records.h"
 
 enum {
-    jui_row_cap = 512,
-    jui_row_arena_capacity = 32768,
+    jui_row_cap = JUI_ROW_CAP,
+    jui_row_arena_capacity = JUI_ROW_ARENA_CAPACITY,
     jui_row_block_cap = 16384,
     jui_surface_cap = records_cap_surface,
     jui_catalog_basic = 0,

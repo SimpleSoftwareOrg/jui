@@ -1,6 +1,7 @@
 #ifndef JUI_CORE_FRAME_FRAME_H
 #define JUI_CORE_FRAME_FRAME_H
 
+#include "core/frame/caps.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -20,14 +21,14 @@
 #include "core/tables/tables.h"
 
 enum {
-    jui_frame_node_cap = 512,
+    jui_frame_node_cap = JUI_FRAME_NODE_CAP,
     jui_frame_hidden_bits = 32,
     jui_frame_level_cap = 64,
-    jui_draw_cap = 512,
-    jui_frame_text_bytes = 8192,
-    jui_target_cap = 256,
+    jui_draw_cap = JUI_DRAW_CAP,
+    jui_frame_text_bytes = JUI_FRAME_TEXT_BYTES,
+    jui_target_cap = JUI_TARGET_CAP,
     jui_clip_cap = 64,
-    jui_a11y_cap = 512,
+    jui_a11y_cap = JUI_A11Y_CAP,
     jui_ink_cap = 64,
     jui_list_window = 48,
     jui_outbox_bytes = 16384,
@@ -40,7 +41,7 @@ enum {
     jui_catalog_name_bytes = 256,
     jui_window_cap = 8,
     jui_action_digest_cap = 64,
-    jui_scroll_cap = 32,
+    jui_scroll_cap = JUI_SCROLL_CAP,
     jui_scroll_slop = 8,
     jui_scroll_line = 40,
     jui_overlay_cap = 8,
@@ -149,14 +150,6 @@ typedef struct {
     int32_t across;
     int32_t down;
 } JuiShift;
-
-typedef struct {
-    uint32_t track_start;
-    uint32_t track;
-    uint32_t start;
-    uint32_t length;
-    uint32_t edge;
-} JuiThumb;
 
 typedef struct {
     uint32_t node;

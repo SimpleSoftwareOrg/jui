@@ -1,6 +1,14 @@
 #ifndef JUI_CORE_ENGINE_SRC_PARTS_H
 #define JUI_CORE_ENGINE_SRC_PARTS_H
 
+#ifdef JUI_FRAME_COST
+#define JUI_ORDER_RANK_BITS 14
+#define JUI_ORDER_INDEX_BITS 13
+#else
+#define JUI_ORDER_RANK_BITS 11
+#define JUI_ORDER_INDEX_BITS 8
+#endif
+
 #include "core/engine/engine.h"
 
 enum {
@@ -107,5 +115,20 @@ bool collection_tab_stop(const JuiEngine *engine, uint32_t index);
 void shortcut_register(JuiEngine *engine, uint32_t node);
 bool parts_accessibility_key(JuiBytes key);
 bool shortcut_key(JuiEngine *engine, const RecordsKey *key, uint32_t mapped);
+
+#ifdef JUI_FRAME_COST
+#include "frame_cost.h"
+uint64_t frame_cost_now(void);
+void frame_cost_hit_done(uint64_t started);
+void frame_cost_tab_start(void);
+void frame_cost_tab_end(void);
+void frame_cost_overflow(void);
+#else
+static inline void frame_cost_tab_start(void) {
+}
+
+static inline void frame_cost_tab_end(void) {
+}
+#endif
 
 #endif

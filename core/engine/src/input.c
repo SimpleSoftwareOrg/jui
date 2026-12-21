@@ -188,7 +188,13 @@ static void scroll(JuiEngine *engine, SdkPoint point, uint32_t amount) {
 }
 
 static void hover(JuiEngine *engine, SdkPoint point) {
+#ifdef JUI_FRAME_COST
+    uint64_t target_started = frame_cost_now();
     uint32_t index = target_at(&engine->frame, point);
+    frame_cost_hit_done(target_started);
+#else
+    uint32_t index = target_at(&engine->frame, point);
+#endif
     index = panel_at(&engine->frame, point, index) == jui_row_none ? index : jui_row_none;
     index = bar_hover(engine, point) ? jui_row_none : index;
     engine->focus.hover_row = index == jui_row_none ? jui_row_none : engine->frame.targets[index].row;
@@ -304,8 +310,8 @@ typedef struct {
 } Order;
 
 enum {
-    rank_bits = 11,
-    index_bits = 8
+    rank_bits = JUI_ORDER_RANK_BITS,
+    index_bits = JUI_ORDER_INDEX_BITS
 };
 
 static uint32_t preorder[jui_frame_node_cap];
@@ -409,6 +415,7 @@ static uint32_t tab_out(JuiEngine *engine, uint32_t *index) {
 }
 
 static void move_focus(JuiEngine *engine, bool backward) {
+    frame_cost_tab_start();
     const JuiFrame *frame = &engine->frame;
     rank_paint_order(engine);
     uint32_t index = target_of(frame, engine->focus.row, engine->focus.item);
@@ -425,6 +432,7 @@ static void move_focus(JuiEngine *engine, bool backward) {
         engine->focus.select_all = true;
         scroll_reveal(engine, next);
     }
+    frame_cost_tab_end();
 }
 
 static bool history_key(JuiEngine *engine, uint32_t key, uint32_t from) {
