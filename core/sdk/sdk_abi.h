@@ -43,7 +43,8 @@ enum {
     sdk_abi_enum_sdk_variant_disabled = (sdk_abi_enum_sdk_variant_focused * 31ULL + 337821509ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_text_masked = (sdk_abi_enum_sdk_variant_disabled * 31ULL + 416933347ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_text_one_line = (sdk_abi_enum_sdk_text_masked * 31ULL + 473885967ULL) % 2147483647ULL,
-    sdk_abi_enum_sdk_token_gap = (sdk_abi_enum_sdk_text_one_line * 31ULL + 747006041ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_text_width_shift = (sdk_abi_enum_sdk_text_one_line * 31ULL + 471364219ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_token_gap = (sdk_abi_enum_sdk_text_width_shift * 31ULL + 747006041ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_token_padding = (sdk_abi_enum_sdk_token_gap * 31ULL + 2004276052ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_token_control_height = (sdk_abi_enum_sdk_token_padding * 31ULL + 1629490476ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_token_control_padding = (sdk_abi_enum_sdk_token_control_height * 31ULL + 723734278ULL) % 2147483647ULL,
@@ -430,7 +431,8 @@ enum {
     sdk_abi_fn_sdk_route_changed = (sdk_abi_fn_sdk_save_end * 31ULL + 1160657485ULL) % 2147483647ULL,
     sdk_abi_type_SdkTextSpan = (sdk_abi_fn_sdk_route_changed * 31ULL + 1128242579ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_text_copy = (sdk_abi_type_SdkTextSpan * 31ULL + 439670360ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_text_copy
+    sdk_abi_fn_sdk_text_draw_width = (sdk_abi_fn_sdk_text_copy * 31ULL + 752454320ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_text_draw_width
 };
 
 #endif

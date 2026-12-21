@@ -10,8 +10,8 @@ SdkSize basic_text_measure(SdkNode node, SdkSize max) {
 }
 
 void basic_text_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    (void)size;
-    sdk_text_draw(node, jui_basic_text_text, point, text_style(node));
+    uint32_t style = text_style(node);
+    sdk_text_draw_width(node, jui_basic_text_text, point, style | sdk_width(size) << sdk_text_width_shift);
     sdk_a11y(node, sdk_role_text, jui_basic_text_text);
 }
 

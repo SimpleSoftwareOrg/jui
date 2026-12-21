@@ -141,6 +141,7 @@ window_module(
         "sdk_a11y_row_state",
         "sdk_a11y_row_level",
         "sdk_text_copy",
+        "sdk_text_draw_width",
     ],
     visibility = ["PUBLIC"],
 )
