@@ -85,7 +85,7 @@ node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-pr
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 live=()
 for name in button card checkbox choicepicker datetime icon image keyboard_reach layout list modal nested_focus preferences scrollbar slider tabs \
-  text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline theme_family touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
+  text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline textfield_state theme_family touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done
 native_only=" form_dates_today nav_history overlay_context overlay_context_keys overlay_context_reach overlay_dialog overlay_menu overlay_menu_divider overlay_menu_keys overlay_menu_tab overlay_reach table_window "
