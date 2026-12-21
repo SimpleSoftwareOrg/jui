@@ -34,12 +34,14 @@ advertise them as `org_simplesoftware_jui_basic`.
 
 ## Video and AudioPlayer
 
-JUI 1.0 plays no media (#30); both components hold their place in the layout and say what they are:
+JUI 1.0 plays no media (#30); both components hold their place in the layout, draw no play mark, and say what they are:
 
 - `Video` is 16:9 at the width it gets (320 px when unbounded). It draws `posterUrl` through the image pool when it has one (the
-  placeholder box until the pixels arrive), else the placeholder box, with a play mark in the middle. It is announced as a group, named
-  by its `@accessibility` `label` when the agent sends one (#293), so it is never an unnamed image.
-- `AudioPlayer` is one control high: a field box with a play mark and `description`, which is also its accessible name.
+  placeholder box until the pixels arrive), else the placeholder box, with the visible caption "Video: not playable here" centred on it.
+  It is announced as a group named by its `@accessibility` `label` when the agent sends one (#293), else by that caption, so it is never
+  an unnamed image and never announces as playable.
+- `AudioPlayer` is one control high: a field box with the visible caption of its `description` followed by ": not playable here" (or
+  "AudioPlayer: not playable here" when it has no description), which is also its accessible name.
 
 `scenarios/basic/media.jsonl` shows both in Ant light and Material dark.
 
