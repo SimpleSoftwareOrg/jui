@@ -42,6 +42,16 @@ function contentName(node) {
   return words.join(' ');
 }
 
+function absorbedBy(nodes, node) {
+  let parent = nodes[node.parent];
+  for (let depth = 0; parent && depth < nodes.length; depth += 1) {
+    if (parent.fromContent) return true;
+    if (!foldRoles.has(parent.role) || parent.name || parent.value) return false;
+    parent = nodes[parent.parent];
+  }
+  return false;
+}
+
 export function treeOf(result, names, types) {
   const counts = new Map();
   const nodes = (result?.nodes ?? []).map((entry, index) => {
@@ -65,6 +75,7 @@ export function treeOf(result, names, types) {
     node.fromContent = !node.own && !node.description && contentRoles.has(node.role);
     node.name = node.own || node.description || (node.fromContent ? contentName(node) : '');
   }
+  for (const node of nodes) node.absorbed = node.role === 'text' && node.children.length === 0 && absorbedBy(nodes, node);
   const [focusSlot, focusItem] = result?.focus ?? [NONE, NONE];
   const focused = nodes.find((node) => node.slot === focusSlot && node.item === focusItem) ?? null;
   const focusHandle = focusSlot === NONE ? null : focused?.handle ?? handleOf(names.components[focusSlot]?.componentId ?? null, focusItem, '?');
@@ -194,7 +205,7 @@ export function diffTrees(before, after, viewport, limit = 40) {
   const lines = [];
   const moved = [];
   const counts = { added: 0, removed: 0, changed: 0 };
-  const quiet = (node, tree) => node.hidden || folded(node, tree);
+  const quiet = (node, tree) => node.hidden || node.absorbed || folded(node, tree);
   for (const node of after.nodes) {
     const old = before.byHandle.get(node.handle);
     if (quiet(node, after)) continue;
