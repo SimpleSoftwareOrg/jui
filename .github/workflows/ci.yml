@@ -3,8 +3,8 @@
 # require. One job per target builds and tests it and measures its budget numbers (linux also fuzzes every c_fuzz target); `gate` runs
 # the gate's structure check, the house rules and the tests of the repository's own tools; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
-# `conformance` runs the A2UI conformance suites against the protocol; `budget` holds the numbers to budgets.json; on main, `ledger`
-# keeps them on the branch ledger.
+# `conformance` runs the A2UI conformance suites against the protocol; `proofs` runs the bounded CBMC proofs (tools/proofs, the pinned
+# CBMC package); `budget` holds the numbers to budgets.json; on main, `ledger` keeps them on the branch ledger.
 name: ci
 on:
   pull_request:
@@ -420,10 +420,39 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: tools/budget/ledger.sh "$RUNNER_TEMP/record/record.json"
 
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: CBMC, the upstream Ubuntu 24.04 package pinned by sha256 (tools/proofs/cbmc.sh)
+        run: echo "CBMC=$(tools/proofs/cbmc.sh "$RUNNER_TEMP/cbmc")" >> "$GITHUB_ENV"
+      - name: Bounded proofs of the message fold's record and program checks and of data paths, each in its time budget (tools/proofs/run.sh, #78)
+        run: |
+          start=$SECONDS
+          code=0
+          OUT="$RUNNER_TEMP/proofs" tools/proofs/run.sh > "$RUNNER_TEMP/proofs.txt" || code=$?
+          cat "$RUNNER_TEMP/proofs.txt"
+          { echo "### Bounded proofs (tools/proofs/run.sh)"; echo; sed 's/^/    /' "$RUNNER_TEMP/proofs.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=proofs::$((SECONDS - start))s exit=$code"
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: proof-logs
+          path: ${{ runner.temp }}/proofs
+          retention-days: 14
+          if-no-files-found: ignore
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [build, gate, fonts, budget, vulkan, conformance]
+    needs: [build, gate, fonts, budget, vulkan, conformance, proofs]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

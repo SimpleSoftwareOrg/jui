@@ -1,0 +1,4 @@
+records_check	90	10	proof_bytes.0:65	-	tools/proofs/records_check_proof.c records/src/records.c records/src/layouts.c tools/proofs/proof.c
+records_program	60	6	proof_bytes.0:77	-	tools/proofs/records_program_proof.c records/src/program.c records/src/layouts.c tools/proofs/proof.c
+path_next	60	10	-	-	tools/proofs/path_next_proof.c core/data/src/path.c tools/proofs/proof.c
+path_segment	60	8	-	-	tools/proofs/path_segment_proof.c core/data/src/path.c tools/proofs/proof.c
