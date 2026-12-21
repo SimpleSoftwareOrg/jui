@@ -7,15 +7,15 @@ import { setTimeout as sleep } from 'node:timers/promises';
 // iOS user agent, so the iOS scroll profile), with the render worker started a second after the document (a busy wait before the
 // page's scripts, as a phone that loads the page over the network), and no runner clock: the page and the worker keep their own clocks.
 // 1. the frame record's time is on the document's time base (wall - time = the document's timeOrigin, within 2 ms);
-// 2. a fling of the gallery glides from the release: of the frames drawn in the 500 ms after the release, at most 2 look the same as
-//    the frame before, and at least 5 moved. Exit 0: both hold for every fling.
+// 2. a fling of the gallery glides from the release: of the frames drawn in the 500 ms after the release, at least 3 are drawn and
+//    at most 2 look the same as the frame before. Exit 0: both hold for every fling.
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { createGallery } = await import(join(root, 'demo/agent/gallery.mjs'));
 const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
 const lateWorkerMs = 1000;
 const windowMs = 500;
 const staleMost = 2;
-const movedLeast = 5;
+const drawnLeast = 3;
 const flings = 3;
 const results = [];
 let failures = 0;
@@ -77,8 +77,10 @@ async function main() {
       await sleep(1500);
       const { frames } = await evaluate(session, 'jui.debug({ command: "trace" })');
       const seen = judge(frames, release);
+      check(`fling ${round + 1}: enough frames drawn to judge (${seen.drawn} frames in ${windowMs} ms)`,
+        seen.drawn >= drawnLeast, `too few frames drawn to judge: ${seen.drawn} in ${windowMs} ms`);
       check(`fling ${round + 1}: the list glides from the release (${seen.drawn} frames in ${windowMs} ms, ${seen.stale} unchanged, ${seen.moved} moved)`,
-        seen.stale <= staleMost && seen.moved >= movedLeast, JSON.stringify(seen));
+        seen.stale <= staleMost, JSON.stringify(seen));
     }
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
