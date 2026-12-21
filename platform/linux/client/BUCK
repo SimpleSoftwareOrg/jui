@@ -27,3 +27,17 @@ c_test(
         "//tools/fonts/chunks:noto_regular_latin",
     ],
 )
+
+c_test(
+    name = "reconnect_test",
+    srcs = ["tests/reconnect_test.c"],
+    deps = [
+        ":client",
+        "//core/host:text",
+        "//platform/linux/access:access",
+        "//platform/linux/transport:test_server",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:noto_regular_latin",
+    ],
+)

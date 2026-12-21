@@ -27,6 +27,7 @@ c_library(
     srcs = ["tests/server.c"],
     headers = ["tests/server.h"],
     deps = [":transport"],
+    visibility = ["//platform/linux/..."],
 )
 
 c_test(

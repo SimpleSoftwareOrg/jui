@@ -44,6 +44,11 @@ static const char create_line[] =
     "\"children\":[\"title\"]},{\"id\":\"title\",\"component\":\"Text\",\"text\":\"Caf\xc3\xa9\",\"action\":{\"event\":{\"name\":\"press\"}}}]}}\n";
 static const char data_line[] = "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"main\",\"path\":\"/n\",\"value\":5}}\n";
 
+static const char split_second_head[] =
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"main\",\"components\":[{\"id\":\"root\",\"component\":\"Column\","
+    "\"children\":[\"title\"]},{\"id\":\"title\",\"component\":\"Text\",\"text\":\"Split";
+static const char split_second_tail[] = " session\"}]}}\n";
+
 static const char create_records[] =
     "catalog 0 ''\ncreate 0 'main' ''\ncomponent 0 0 'root' 'Column'\nchildren 0 0 'children' 1\ncomponent 0 1 'title' 'Text'\n"
     "property 0 1 'text' 'Caf\xc3\xa9'\nproperty 0 1 'action' program\ncommit 0\n";
@@ -415,7 +420,7 @@ static void disconnect_starts_a_new_session(ctest_t *test) {
     CHECK(test, pump_until(failed_once));
     CHECK_EQ_U64(test, status()->error, transport_error_closed);
     static char expected[4096];
-    snprintf(expected, sizeof expected, "hello\n%sdelete 0\ncommit 1\n", create_records);
+    snprintf(expected, sizeof expected, "hello\n%s", create_records);
     CHECK_EQ_STR(test, text, expected);
     next_connection();
     CHECK(test, pump_until(got_head));
@@ -669,7 +674,7 @@ static void unix_disconnect_starts_a_new_session(ctest_t *test) {
     CHECK_EQ_U64(test, status()->error, transport_error_closed);
     CHECK_EQ_U64(test, status()->retry_at, now + retry_first);
     static char expected[4096];
-    snprintf(expected, sizeof expected, "hello\n%sdelete 0\ncommit 1\n", create_records);
+    snprintf(expected, sizeof expected, "hello\n%s", create_records);
     CHECK_EQ_STR(test, text, expected);
     next_connection();
     CHECK(test, pump_until(server_accepted));
@@ -684,6 +689,42 @@ static void unix_disconnect_starts_a_new_session(ctest_t *test) {
     CHECK_EQ_U64(test, transport.protocol.errors, 0);
     CHECK_EQ_U64(test, status()->sessions, 2);
     CHECK_EQ_U64(test, status()->failures, 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void split_second_message_keeps_committed_records(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    snprintf(big, sizeof big, "%s%s", create_line, split_second_head);
+    CHECK(test, server_say(&server, big));
+    pump_once();
+    CHECK(test, server_say(&server, split_second_tail));
+    CHECK(test, pump_until(commit_three_seen));
+    static char expected[4096];
+    snprintf(expected, sizeof expected,
+             "hello\n%sdelete 0\ncommit 1\n"
+             "create 0 'main' ''\ncomponent 0 0 'root' 'Column'\nchildren 0 0 'children' 1\n"
+             "component 0 1 'title' 'Text'\nproperty 0 1 'text' 'Caf\xc3\xa9'\n"
+             "property 0 1 'action' program\ncommit 2\n"
+             "component 0 0 'root' 'Column'\nchildren 0 0 'children' 1\n"
+             "component 0 1 'title' 'Text'\nproperty 0 1 'text' 'Split session'\ncommit 3\n",
+             create_records);
+    CHECK_EQ_STR(test, text, expected);
+    CHECK_EQ_U64(test, transport.protocol.errors, 0);
+    CHECK_EQ_U64(test, transport.protocol.refused, 0);
     transport_close(&transport);
     server_close(&server);
     CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
@@ -707,6 +748,54 @@ static void unix_refused_and_backs_off(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
 }
 
+static void refused_first_connect_sends_hello_once(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, false, NULL));
+    CHECK(test, pump_until(failed_once));
+    CHECK_EQ_U64(test, status()->state, transport_state_waiting);
+    CHECK_EQ_U64(test, status()->error, transport_error_connect);
+    CHECK_EQ_STR(test, text, "hello\n");
+    CHECK(test, server_open_unix(&server, path));
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, !transport_delete_held(&transport));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    static char expected[4096];
+    snprintf(expected, sizeof expected, "hello\n%s", create_records);
+    CHECK_EQ_STR(test, text, expected);
+    CHECK_EQ_U64(test, transport.protocol.refused, 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void stalled_stream_waits_while_action_owns_protocol(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK_EQ_U64(test, transport.pending_delete.state, transport_delete_state_none);
+    CHECK(test, !transport.reset_pending);
+    uint32_t length = (uint32_t)strlen(data_line);
+    memcpy(transport.stream.input, data_line, length);
+    transport.stream.in_start = 0;
+    transport.stream.in_used = length;
+    transport.owner = transport.action.role;
+    transport_step(&transport, now);
+    CHECK(test, transport.stream.stalled);
+    CHECK(test, transport.stream.in_used > transport.stream.in_start);
+    CHECK(test, transport_wake_at(&transport) != 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
 CTEST_SUITE("transport",
             {"accept_matches_the_rfc", accept_matches_the_rfc},
             {"urls_parse_or_refuse", urls_parse_or_refuse},
@@ -724,4 +813,7 @@ CTEST_SUITE("transport",
             {"refused_connection_waits", refused_connection_waits},
             {"unix_round_trip", unix_round_trip},
             {"unix_disconnect_starts_a_new_session", unix_disconnect_starts_a_new_session},
+            {"split_second_message_keeps_committed_records", split_second_message_keeps_committed_records},
+            {"refused_first_connect_sends_hello_once", refused_first_connect_sends_hello_once},
+            {"stalled_stream_waits_while_action_owns_protocol", stalled_stream_waits_while_action_owns_protocol},
             {"unix_refused_and_backs_off", unix_refused_and_backs_off})

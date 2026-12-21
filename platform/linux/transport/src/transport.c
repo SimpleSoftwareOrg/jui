@@ -37,6 +37,8 @@ bool transport_open(Transport *transport, const TransportConfig *config) {
     transport->owner = link_none;
     transport->random_used = transport_random_bytes;
     transport->reset_pending = false;
+    transport->pending_delete.state = transport_delete_state_none;
+    transport->pending_delete.length = 0;
     protocol_open(&transport->protocol, &config->protocol);
     uint32_t error = transport_error_none;
     bool stream = url_parse(&transport->stream_url, config->stream_url, &error);
@@ -49,6 +51,9 @@ bool transport_open(Transport *transport, const TransportConfig *config) {
 void transport_close(Transport *transport) {
     link_reset(&transport->stream, link_stream);
     link_reset(&transport->action, link_action);
+    transport->pending_delete.state = transport_delete_state_none;
+    transport->pending_delete.length = 0;
+    transport->reset_pending = false;
     transport->status.state = transport_state_ended;
 }
 
@@ -75,6 +80,38 @@ static uint32_t link_work(Transport *transport, TransportLink *link) {
     }
 }
 
+static void compact_outbox(ProtocolOutbox *outbox, uint32_t waiting) {
+    if (outbox->drained == 0) {
+        return;
+    }
+    uint8_t *bytes = (uint8_t *)outbox->words;
+    memmove(bytes, bytes + outbox->drained, waiting);
+    outbox->drained = 0;
+    outbox->committed = waiting;
+    outbox->used = waiting;
+}
+
+static bool append_delete(Transport *transport) {
+    Protocol *protocol = &transport->protocol;
+    ProtocolOutbox *outbox = &protocol->outbox;
+    uint32_t length = transport->pending_delete.length;
+    if (!protocol_idle(protocol) || outbox->open || protocol->message.active || outbox->used != outbox->committed) {
+        return false;
+    }
+    uint32_t waiting = outbox->committed - outbox->drained;
+    if (waiting > protocol_record_outbox_bytes || length > protocol_record_outbox_bytes - waiting) {
+        return false;
+    }
+    compact_outbox(outbox, waiting);
+    memcpy((uint8_t *)outbox->words + waiting, transport->pending_delete.bytes, length);
+    outbox->used = waiting + length;
+    outbox->committed = waiting + length;
+    transport->pending_delete.state = transport_delete_state_none;
+    transport->pending_delete.length = 0;
+    transport->reset_pending = false;
+    return true;
+}
+
 static uint32_t link_process(Transport *transport, TransportLink *link) {
     uint32_t before = link->phase;
     link->stalled = false;
@@ -85,17 +122,25 @@ static uint32_t link_process(Transport *transport, TransportLink *link) {
         }
         error = link_work(transport, link);
     }
+    bool held = link->role == link_stream && transport->pending_delete.state == transport_delete_state_held;
+    bool waiting = link_available(link) > 0;
+    if (error == transport_error_none && held && waiting && link->stalled && append_delete(transport)) {
+        link->stalled = false;
+        error = link_work(transport, link);
+    }
     return error;
 }
 
-static bool link_receives(const TransportLink *link) {
-    return !link->stalled && !link->eof && link->phase > phase_connecting && link->phase != phase_done;
+static bool link_receives(const Transport *transport, const TransportLink *link) {
+    bool open = !link->eof && link->phase > phase_connecting && link->phase != phase_done;
+    bool waiting = link->role == link_stream && transport->reset_pending && link_available(link) == 0;
+    return open && (!link->stalled || waiting);
 }
 
 static uint32_t link_exchange(Transport *transport, TransportLink *link) {
     uint32_t error = link_process(transport, link);
     bool more = true;
-    for (uint32_t round = 0; error == transport_error_none && more && round < receive_rounds && link_receives(link); round++) {
+    for (uint32_t round = 0; error == transport_error_none && more && round < receive_rounds && link_receives(transport, link); round++) {
         uint32_t before = link_available(link);
         error = socket_receive(link);
         more = link_available(link) != before || link->eof;
@@ -159,22 +204,22 @@ void transport_step(Transport *transport, uint64_t now) {
     step_link(transport, &transport->action, now);
 }
 
-static bool link_events(const TransportLink *link, struct pollfd *descriptor) {
+static bool link_events(const Transport *transport, const TransportLink *link, struct pollfd *descriptor) {
     if (link->socket < 0) {
         return false;
     }
     bool writing = link->phase == phase_connecting || link->out_used > link->out_sent;
-    short events = (writing ? POLLOUT : 0) | (link_receives(link) ? POLLIN : 0);
+    short events = (writing ? POLLOUT : 0) | (link_receives(transport, link) ? POLLIN : 0);
     *descriptor = (struct pollfd){link->socket, events, 0};
     return true;
 }
 
 uint32_t transport_descriptors(const Transport *transport, struct pollfd *descriptors, uint32_t capacity) {
     uint32_t count = 0;
-    if (count < capacity && link_events(&transport->stream, descriptors + count)) {
+    if (count < capacity && link_events(transport, &transport->stream, descriptors + count)) {
         count++;
     }
-    if (count < capacity && link_events(&transport->action, descriptors + count)) {
+    if (count < capacity && link_events(transport, &transport->action, descriptors + count)) {
         count++;
     }
     return count;
@@ -197,6 +242,13 @@ uint64_t transport_wake_at(const Transport *transport) {
     if (action == phase_connecting || action == phase_head) {
         due = earlier(due, transport->action.started_at + transport->open_timeout);
     }
+    uint32_t pending = transport->pending_delete.state;
+    bool deleting = pending != transport_delete_state_none || transport->reset_pending;
+    bool buffered = link_available(&transport->stream) > 0;
+    bool retry = transport->reset_pending || (deleting && transport->stream.stalled);
+    if (state == transport_state_open && deleting && (pending == transport_delete_state_closing || (buffered && retry))) {
+        due = 0;
+    }
     return due;
 }
 
@@ -214,6 +266,10 @@ uint32_t transport_send(Transport *transport, const uint8_t *records, uint32_t l
 
 const TransportStatus *transport_status(const Transport *transport) {
     return &transport->status;
+}
+
+bool transport_delete_held(const Transport *transport) {
+    return transport->pending_delete.state != transport_delete_state_none;
 }
 
 const char *transport_error_name(uint32_t error) {

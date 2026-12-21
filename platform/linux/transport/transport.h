@@ -38,6 +38,16 @@ enum {
 };
 
 enum {
+    transport_delete_bytes = records_cap_surface * sizeof(RecordsSurfaceDelete) + sizeof(RecordsCommit)
+};
+
+enum {
+    transport_delete_state_none = 0,
+    transport_delete_state_closing = 1,
+    transport_delete_state_held = 2
+};
+
+enum {
     transport_error_none = 0,
     transport_error_resolve = 1,
     transport_error_connect = 2,
@@ -114,6 +124,12 @@ typedef struct {
 } TransportLink;
 
 typedef struct {
+    uint32_t state;
+    uint32_t length;
+    uint8_t bytes[transport_delete_bytes];
+} TransportDelete;
+
+typedef struct {
     TransportUrl stream_url;
     TransportUrl action_url;
     TransportLink stream;
@@ -126,6 +142,7 @@ typedef struct {
     uint32_t random_used;
     bool reset_pending;
     uint8_t random[transport_random_bytes];
+    TransportDelete pending_delete;
     Protocol protocol;
 } Transport;
 
@@ -138,6 +155,7 @@ const uint8_t *transport_records(const Transport *transport, uint32_t *length);
 void transport_records_drained(Transport *transport, uint32_t length);
 uint32_t transport_send(Transport *transport, const uint8_t *records, uint32_t length);
 const TransportStatus *transport_status(const Transport *transport);
+bool transport_delete_held(const Transport *transport);
 const char *transport_error_name(uint32_t error);
 void transport_websocket_accept(const uint8_t *key, uint8_t *accept);
 

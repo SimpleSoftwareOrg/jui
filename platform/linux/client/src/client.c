@@ -1,5 +1,6 @@
 #include "platform/linux/client/client.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -10,7 +11,7 @@ struct client_font_file {
     uint32_t size;
 };
 
-enum { client_outgoing_bytes = 16384 };
+enum { client_outgoing_bytes = 16384, client_micros_per_second = 1000000 };
 
 struct client_state {
     Transport transport;
@@ -87,10 +88,23 @@ bool client_step(uint64_t now) {
     return used > 0;
 }
 
+static bool allowed_while_disconnected(const uint8_t *record) {
+    uint32_t kind = 0;
+    memcpy(&kind, record + offsetof(RecordsHeader, kind), sizeof kind);
+    return kind == records_kind_viewport || kind == records_kind_preferences;
+}
+
+static bool input_blocked(void) {
+    return client_disconnected() || transport_delete_held(&client.transport);
+}
+
 void client_input(const uint8_t *records, uint32_t length) {
+    bool down = input_blocked();
     uint32_t offset = 0;
     for (uint32_t size = records_check(records, length); size > 0; size = records_check(records + offset, length - offset)) {
-        driver_input(records + offset, size);
+        if (!down || allowed_while_disconnected(records + offset)) {
+            driver_input(records + offset, size);
+        }
         offset += size;
     }
 }
@@ -106,7 +120,12 @@ static uint32_t fitting(JuiBytes bytes) {
 }
 
 static void hand_on(void) {
+    bool down = input_blocked();
     for (JuiBytes bytes = driver_outgoing(); bytes.length > 0; bytes = driver_outgoing()) {
+        if (down) {
+            driver_sent(bytes.length);
+            continue;
+        }
         uint32_t length = fitting(bytes);
         memcpy(client.outgoing, bytes.bytes, length);
         uint32_t taken = transport_send(&client.transport, client.outgoing, length);
@@ -139,6 +158,21 @@ const uint8_t *client_access(uint32_t *length) {
 
 bool client_access_pending(void) {
     return driver_access_pending();
+}
+
+bool client_disconnected(void) {
+    const TransportStatus *status = transport_status(&client.transport);
+    bool retrying = status->state == transport_state_waiting || status->state == transport_state_connecting;
+    return retrying && status->failures > 0;
+}
+
+uint32_t client_retry_seconds(uint64_t now) {
+    const TransportStatus *status = transport_status(&client.transport);
+    if (status->state != transport_state_waiting || status->retry_at <= now) {
+        return 0;
+    }
+    uint64_t remaining = (status->retry_at - now + client_micros_per_second - 1) / client_micros_per_second;
+    return remaining > UINT32_MAX ? UINT32_MAX : (uint32_t)remaining;
 }
 
 ClientReport client_report(void) {

@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "platform/linux/transport/src/internal.h"
 
 static uint64_t backoff(const Transport *transport) {
@@ -8,17 +10,75 @@ static uint64_t backoff(const Transport *transport) {
     return delay < transport->retry_cap ? delay : transport->retry_cap;
 }
 
-static void session_reset(Transport *transport) {
-    if (!transport->reset_pending || !protocol_close_surfaces(&transport->protocol)) {
-        return;
-    }
+static void release_delete(Transport *transport) {
+    transport->pending_delete.state = transport_delete_state_none;
+    transport->pending_delete.length = 0;
+}
+
+static bool delete_pending(const Transport *transport) {
+    return transport->pending_delete.state == transport_delete_state_closing;
+}
+
+static void drop_json(Transport *transport) {
     uint32_t length = 0;
     const uint8_t *lines = protocol_json(&transport->protocol, &length);
     for (uint32_t i = 0; i < length; i++) {
         transport->status.lines_dropped += lines[i] == '\n' ? 1 : 0;
     }
     protocol_json_drained(&transport->protocol, length);
-    transport->owner = link_none;
+}
+
+static bool take_delete(Transport *transport, uint32_t waiting, uint32_t *size) {
+    ProtocolOutbox *outbox = &transport->protocol.outbox;
+    uint32_t added = outbox->committed - waiting;
+    if (added > transport_delete_bytes) {
+        return false;
+    }
+    *size = added;
+    memcpy(transport->pending_delete.bytes, (const uint8_t *)outbox->words + waiting, added);
+    outbox->committed = waiting;
+    outbox->used = waiting;
+    outbox->drained = 0;
+    return true;
+}
+
+static bool stash_delete(Transport *transport, uint32_t *size) {
+    Protocol *protocol = &transport->protocol;
+    ProtocolOutbox *outbox = &protocol->outbox;
+    uint32_t waiting = outbox->committed - outbox->drained;
+    uint32_t messages = outbox->messages;
+    if (!protocol_close_surfaces(protocol)) {
+        return false;
+    }
+    if (outbox->messages == messages) {
+        *size = 0;
+        return true;
+    }
+    return take_delete(transport, waiting, size);
+}
+
+static void mark_delete(Transport *transport) {
+    if (transport->pending_delete.state == transport_delete_state_none) {
+        transport->pending_delete.state = transport_delete_state_closing;
+        transport->pending_delete.length = 0;
+    }
+    transport->reset_pending = true;
+}
+
+static void arm_delete(Transport *transport) {
+    if (!delete_pending(transport)) {
+        return;
+    }
+    uint32_t size = 0;
+    if (!stash_delete(transport, &size)) {
+        return;
+    }
+    transport->pending_delete.length = size;
+    if (size > 0) {
+        transport->pending_delete.state = transport_delete_state_held;
+        return;
+    }
+    release_delete(transport);
     transport->reset_pending = false;
 }
 
@@ -32,8 +92,9 @@ void session_failed(Transport *transport, uint32_t error, uint64_t now) {
     transport->status.failures++;
     transport->status.state = transport_state_waiting;
     transport->status.retry_at = now + backoff(transport);
+    drop_json(transport);
     transport->reset_pending = true;
-    session_reset(transport);
+    mark_delete(transport);
 }
 
 static void session_connect(Transport *transport, uint64_t now) {
@@ -56,8 +117,8 @@ static void session_connect(Transport *transport, uint64_t now) {
 
 void session_step(Transport *transport, uint64_t now) {
     TransportStatus *status = &transport->status;
-    session_reset(transport);
-    if (status->state == transport_state_waiting && now >= status->retry_at && !transport->reset_pending) {
+    arm_delete(transport);
+    if (status->state == transport_state_waiting && now >= status->retry_at) {
         session_connect(transport, now);
     }
     if (status->state == transport_state_connecting && now >= transport->stream.started_at + transport->open_timeout) {
