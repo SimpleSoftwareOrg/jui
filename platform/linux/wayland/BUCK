@@ -33,3 +33,53 @@ c_test(
     srcs = ["tests/wayland_test.c"],
     deps = [":wayland"],
 )
+
+http_file(
+    name = "wayland.xml",
+    urls = ["https://gitlab.freedesktop.org/wayland/wayland/-/raw/1.24.0/protocol/wayland.xml"],
+    sha256 = "60abb5864546288a660f3d8af0c838fc87c85bb386582da23e52cb8476e9adbf",
+)
+
+http_file(
+    name = "xdg-shell.xml",
+    urls = ["https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/stable/xdg-shell/xdg-shell.xml"],
+    sha256 = "9d9e27038ca722f159a361293f8c6cd270dab907ab52de5b8ecfbb8d6b9651c2",
+)
+
+http_file(
+    name = "viewporter.xml",
+    urls = ["https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/stable/viewporter/viewporter.xml"],
+    sha256 = "dcb12279a03746301fe490aaed4b38a403485a925abfce2ccfceb644e104fe71",
+)
+
+http_file(
+    name = "fractional-scale-v1.xml",
+    urls = ["https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/staging/fractional-scale/fractional-scale-v1.xml"],
+    sha256 = "5941de5d28f427ecdadddc8623a6f6af0a30b0ab4726847236ba7a7652b81316",
+)
+
+http_file(
+    name = "text-input-unstable-v3.xml",
+    urls = ["https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/unstable/text-input/text-input-unstable-v3.xml"],
+    sha256 = "2d08f2cddb463e169c23f1c34769de12ae255540e51ee8f515b54667d60b90ba",
+)
+
+http_file(
+    name = "cursor-shape-v1.xml",
+    urls = ["https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/staging/cursor-shape/cursor-shape-v1.xml"],
+    sha256 = "bb57d91e53a79dadab7c612dab87c233393cee73673feefa7442cfbfdd9aed2f",
+)
+
+genrule(
+    name = "protocol_xml",
+    srcs = {
+        "cursor-shape-v1.xml": ":cursor-shape-v1.xml",
+        "fractional-scale-v1.xml": ":fractional-scale-v1.xml",
+        "text-input-unstable-v3.xml": ":text-input-unstable-v3.xml",
+        "viewporter.xml": ":viewporter.xml",
+        "wayland.xml": ":wayland.xml",
+        "xdg-shell.xml": ":xdg-shell.xml",
+    },
+    out = "xml",
+    cmd = "mkdir -p $OUT && cp $SRCDIR/*.xml $OUT/",
+)

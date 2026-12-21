@@ -6,8 +6,9 @@
 # wl_shm buffers. The gate has no Vulkan headers yet (#596), so this builds outside Buck2 with clang (CC; text/msdf uses clang
 # builtins) against libvulkan.so.1, from the sources of the libraries the Buck2 targets //platform/linux/client, //platform/linux/input,
 # //platform/linux/access and //platform/linux/wayland build and test; libxkbcommon.so.0 is loaded at run time (wayland/open/xkb_open.c).
-# The protocol XML that wayland/src/opcodes.h is generated from comes from pinned upstream tags into JUI_RENDER_CACHE, checked by
-# SHA-256. Needs the gate submodule (gate/rt). Every source compiles to its own object under JUI_RENDER_CACHE/linux/obj (JOBS at a
+# The protocol XML that wayland/src/opcodes.h is generated from comes from Buck2 downloads pinned by SHA-256 (wayland:protocol_xml),
+# and vulkan/src/quad_spirv.h is checked against render/shaders/quad.spv.
+# Needs the gate submodule (gate/rt). Every source compiles to its own object under JUI_RENDER_CACHE/linux/obj (JOBS at a
 # time, default 8) and jui-linux links with a link map beside it (OUTPUT.map, read by budget.sh). jui-replay (#26: replays an uploaded
 # replay ring against the session's messages, no window) is the Buck2 target //platform/linux:jui-replay. Output: JUI_RENDER_CACHE/linux/
 # jui-linux, jui-replay and the font chunks beside them in fonts/.
@@ -16,35 +17,21 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 cache="${JUI_RENDER_CACHE:?set JUI_RENDER_CACHE to a cache directory}"
 out="$cache/linux"
-mkdir -p "$out/gen" "$out/xml"
-wayland_tag=1.24.0
-protocols_tag=1.45
+mkdir -p "$out/gen"
 
-fetch() { # fetch PATH URL SHA256
-  echo "$3  $1" | sha256sum -c --quiet - > /dev/null 2>&1 || curl -fsSL -o "$1" "$2"
-  echo "$3  $1" | sha256sum -c --quiet - || { echo "build: $1 does not match its pinned SHA-256" >&2; exit 1; }
+protocols() { # wayland/src/opcodes.h against the protocol XML //platform/linux/wayland:protocol_xml downloads (pinned by SHA-256)
+  python3 -I "$here/wayland/tools/opcodes.py" "$(built //platform/linux/wayland:protocol_xml)" "$here/wayland/src/opcodes.h" --check
 }
 
-protocols() {
-  local wayland=https://gitlab.freedesktop.org/wayland/wayland/-/raw/$wayland_tag/protocol
-  local extra=https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/$protocols_tag
-  fetch "$out/xml/wayland.xml" "$wayland/wayland.xml" 60abb5864546288a660f3d8af0c838fc87c85bb386582da23e52cb8476e9adbf
-  fetch "$out/xml/xdg-shell.xml" "$extra/stable/xdg-shell/xdg-shell.xml" 9d9e27038ca722f159a361293f8c6cd270dab907ab52de5b8ecfbb8d6b9651c2
-  fetch "$out/xml/viewporter.xml" "$extra/stable/viewporter/viewporter.xml" dcb12279a03746301fe490aaed4b38a403485a925abfce2ccfceb644e104fe71
-  fetch "$out/xml/fractional-scale-v1.xml" "$extra/staging/fractional-scale/fractional-scale-v1.xml" 5941de5d28f427ecdadddc8623a6f6af0a30b0ab4726847236ba7a7652b81316
-  fetch "$out/xml/text-input-unstable-v3.xml" "$extra/unstable/text-input/text-input-unstable-v3.xml" 2d08f2cddb463e169c23f1c34769de12ae255540e51ee8f515b54667d60b90ba
-  fetch "$out/xml/cursor-shape-v1.xml" "$extra/staging/cursor-shape/cursor-shape-v1.xml" bb57d91e53a79dadab7c612dab87c233393cee73673feefa7442cfbfdd9aed2f
-  python3 -I "$here/wayland/tools/opcodes.py" "$out/xml" "$here/wayland/src/opcodes.h" --check
-}
-
-protocols
 mkdir -p "$out/fonts" && cp "$root/tools/fonts/chunks/"*.ttf "$out/fonts/"
 cd "$root"
-"${BUCK2:-gate/tools/buck2}" build --config-file .github/ci/local.buckconfig --console simple --show-full-output //platform/linux:jui-replay > "$out/buck.listing"
+"${BUCK2:-gate/tools/buck2}" build --config-file .github/ci/local.buckconfig --console simple --show-full-output //platform/linux:jui-replay //platform/linux/wayland:protocol_xml > "$out/buck.listing"
 built() { awk -v target="$1" 'index($1, target) > 0 { print $2 }' "$out/buck.listing"; }
 cp -f "$(built //platform/linux:jui-replay)" "$out/jui-replay"
+protocols
 vulkan_include="${VULKAN_INCLUDE:-$(JUI_RENDER_CACHE="$cache" "$here/vulkan/build.sh" headers)}"
 "$here/vulkan/build.sh" spirv "$out/gen"
+cmp -s "$out/gen/quad_spirv.h" "$here/vulkan/src/quad_spirv.h" || { echo "build: vulkan/src/quad_spirv.h is not render/shaders/quad.spv (platform/linux/vulkan/build.sh spirv platform/linux/vulkan/src)" >&2; exit 1; }
 libraries=(records protocol protocol/json core/a11y core/arena core/components/basic core/data core/draw core/engine core/eval core/expr core/frame
   core/host core/regex core/replay core/scroll core/snapshot core/tables icons render render/paint render/shade render/raster render/images theme text/atlas
   text/breaks text/edit text/font text/glyph text/layout text/msdf platform/native/driver platform/native/packages platform/native/replay
