@@ -94,12 +94,33 @@ bool block_replace(JuiTables *tables, uint32_t row, uint32_t field, JuiBytes byt
     return true;
 }
 
+enum {
+    block_empty_length = block_word
+};
+
+uint32_t block_empty_bytes(void) {
+    return block_empty_length;
+}
+
+uint32_t block_replaced_length(const JuiTables *tables, uint32_t row, uint32_t field, uint32_t length) {
+    uint32_t current = jui_arena_length(&tables->arena, row);
+    uint32_t base = current > 0 ? current : block_word;
+    uint32_t old_len = block_field(block_of(tables, row), field).length;
+    uint32_t old_part = old_len > 0 ? block_word + old_len : 0;
+    uint32_t new_part = length > 0 ? block_word + length : 0;
+    uint32_t kept = base >= old_part ? base - old_part : 0;
+    if (length > jui_row_block_cap || new_part > jui_row_block_cap - kept) {
+        return jui_row_block_cap + 1;
+    }
+    return kept + new_part;
+}
+
 bool block_clear(JuiTables *tables, uint32_t row) {
     uint32_t mask = 0;
-    uint8_t *target = jui_arena_reserve(&tables->arena, row, block_word);
+    uint8_t *target = jui_arena_reserve(&tables->arena, row, block_empty_length);
     if (target == 0) {
         return false;
     }
-    memcpy(target, &mask, block_word);
+    memcpy(target, &mask, block_empty_length);
     return true;
 }

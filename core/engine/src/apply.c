@@ -139,19 +139,20 @@ static JuiApplyStatus template_children(JuiEngine *engine, uint32_t row, const R
     return from_tables(jui_component_set(&engine->tables, row, jui_field_children, bytes));
 }
 
-static void mount_pending(JuiEngine *engine, uint32_t parent) {
+static JuiTablesStatus mount_pending(JuiEngine *engine, uint32_t parent) {
     JuiBytes listed = jui_component_field(&engine->tables, parent, jui_field_children);
-    uint32_t surface = jui_component_surface(&engine->tables, parent);
-    JuiDefinition pending = {surface, 0, jui_component_catalog(&engine->tables, parent), jui_kind_pending, false, 0};
+    JuiDefinition pending = {jui_component_surface(&engine->tables, parent), 0, jui_component_catalog(&engine->tables, parent), jui_kind_pending, false, 0};
     uint32_t count = jui_children_count(listed);
     for (uint32_t i = 0; i < count; i++) {
-        bool found = jui_children_at(listed, i, &pending.slot);
         uint32_t row = jui_row_none;
-        if (found && jui_component_row(&engine->tables, pending.slot) == jui_row_none) {
+        if (jui_children_at(listed, i, &pending.slot) && jui_component_row(&engine->tables, pending.slot) == jui_row_none) {
             JuiTablesStatus status = jui_component_define(&engine->tables, &pending, &row);
-            (void)status;
+            if (status != jui_tables_ok) {
+                return status;
+            }
         }
     }
+    return jui_tables_ok;
 }
 
 static JuiApplyStatus children(JuiEngine *engine, const RecordsChildren *record) {
@@ -164,9 +165,12 @@ static JuiApplyStatus children(JuiEngine *engine, const RecordsChildren *record)
     }
     JuiChildLocation location = {location_key(record), span_of(&record->header, record->list)};
     JuiChildBuffer buffer = {engine->payload, jui_payload_bytes};
-    JuiTablesStatus status = jui_children_merge(&engine->tables, row, location, buffer);
+    JuiTablesStatus status = jui_children_fit(&engine->tables, row, location, buffer);
     if (status == jui_tables_ok) {
-        mount_pending(engine, row);
+        status = jui_children_merge(&engine->tables, row, location, buffer);
+    }
+    if (status == jui_tables_ok) {
+        status = mount_pending(engine, row);
     }
     return from_tables(status);
 }

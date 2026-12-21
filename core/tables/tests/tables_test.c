@@ -214,12 +214,34 @@ static void rows_found_by_id(ctest_t *test) {
     CHECK(test, jui_tables_hash((JuiBytes){(const uint8_t *)"grid", 4}) != jui_tables_hash((JuiBytes){(const uint8_t *)"grie", 4}));
 }
 
+static void children_fit_checks_invalid_and_missing_block(ctest_t *test) {
+    static const uint32_t incoming[] = {2, 3};
+    static const uint32_t bad_slot[] = {records_cap_component};
+    static const uint8_t ragged[] = {1, 2, 3};
+    static uint8_t blob[jui_row_arena_capacity];
+    static uint8_t scratch[512];
+    JuiChildBuffer buffer = {scratch, sizeof scratch};
+    fresh();
+    uint32_t row = define(0, 1, 0);
+    jui_arena_drop(&tables.arena, row);
+    CHECK_EQ_U64(test, jui_children_fit(&tables, row, (JuiChildLocation){1, {ragged, 3}}, buffer), jui_tables_invalid);
+    CHECK_EQ_U64(test, jui_children_fit(&tables, row, (JuiChildLocation){1, slots_of(bad_slot, 1)}, buffer), jui_tables_missing);
+    JuiChildLocation location = {1, slots_of(incoming, 2)};
+    JuiBytes fit_meta = {blob, jui_row_arena_capacity - 8 - 36 - 24};
+    CHECK_EQ_U64(test, jui_surface_set_metadata(&tables, 0, fit_meta), jui_tables_ok);
+    CHECK_EQ_U64(test, jui_children_fit(&tables, row, location, buffer), jui_tables_ok);
+    JuiBytes over_meta = {blob, fit_meta.length + 4};
+    CHECK_EQ_U64(test, jui_surface_set_metadata(&tables, 0, over_meta), jui_tables_ok);
+    CHECK_EQ_U64(test, jui_children_fit(&tables, row, location, buffer), jui_tables_full);
+}
+
 CTEST_SUITE("tables",
             { "every_slot_and_the_extra_fields", every_slot_and_the_extra_fields },
             { "rows_found_by_id", rows_found_by_id },
             { "surface_rules", surface_rules },
             { "fields_set_and_redefine", fields_set_and_redefine },
             { "cap_and_cap_plus_one", cap_and_cap_plus_one },
+            { "children_fit_checks_invalid_and_missing_block", children_fit_checks_invalid_and_missing_block },
             { "children_list_and_template", children_list_and_template },
             { "children_locations_keep_each_other", children_locations_keep_each_other },
             { "marks_follow_bindings", marks_follow_bindings },
