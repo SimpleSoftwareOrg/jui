@@ -1,0 +1,6 @@
+core/host/src/fonts.c	atlas_face	host storage: jui_fonts_add writes each loaded font file's atlas face index and add_face reads it to build the style font lists, and every engine in the process shares this one font registry.
+core/host/src/fonts.c	bound	host storage: jui_fonts_reset records the one shared host atlas that jui_fonts_add registers loaded faces with, so it belongs to the process font registry rather than one engine.
+core/host/src/fonts.c	faces	host storage: jui_fonts_add opens each font file into faces when the host loads the font files once, and every engine in the process reads the same shared faces.
+core/host/src/fonts.c	fonts	host storage: jui_fonts_reset and jui_fonts_add call rebuild to write the per-style font lists in fonts when the host loads fonts once, and every engine in the process reads the same lists.
+core/host/src/fonts.c	present	host storage: jui_fonts_reset clears and jui_fonts_add sets each font file's loaded flag when the host loads the font files once, and every engine shares the loaded files.
+core/host/src/text.c	line_storage	scratch: jui_host_text_size, jui_host_text_point and jui_host_text_hit fill and read it as the lines buffer only inside one call, so it carries nothing between calls and stays static only because its 768-byte array exceeds the gate's 512-byte stack frame limit.
