@@ -81,23 +81,34 @@ static void install_timer(void) {
     }
 }
 
+static void install_handler(int signal_number, sighandler_t handler, int flags) {
+    struct sigaction action;
+    memset(&action, 0, sizeof action);
+    action.sa_handler = handler;
+    action.sa_flags = flags;
+    (void)sigaction(signal_number, &action, NULL);
+}
+
+static void install_stop(int signal_number) {
+    struct sigaction before;
+    memset(&before, 0, sizeof before);
+    if (sigaction(signal_number, NULL, &before) == 0 && before.sa_handler == SIG_IGN) {
+        return;
+    }
+    install_handler(signal_number, want_stop, 0);
+}
+
 static void install_signals(void) {
     if (pipe2(stop_pipe, O_NONBLOCK | O_CLOEXEC) != 0) {
         stop_pipe[0] = -1;
         stop_pipe[1] = -1;
     }
     install_timer();
-    struct sigaction action;
-    memset(&action, 0, sizeof action);
-    action.sa_handler = want_upload;
-    action.sa_flags = SA_RESTART;
-    (void)sigaction(SIGUSR1, &action, NULL);
-    action.sa_handler = want_stop;
-    action.sa_flags = 0;
-    (void)sigaction(SIGTERM, &action, NULL);
-    action.sa_handler = stop_now;
-    action.sa_flags = 0;
-    (void)sigaction(SIGALRM, &action, NULL);
+    install_handler(SIGUSR1, want_upload, SA_RESTART);
+    install_handler(SIGTERM, want_stop, 0);
+    install_stop(SIGINT);
+    install_stop(SIGHUP);
+    install_handler(SIGALRM, stop_now, 0);
 }
 
 static uint64_t clock_micros(clockid_t clock) {
@@ -211,13 +222,20 @@ static void wait_events(struct pollfd *watched, uint32_t count, int32_t delay_ms
     (void)poll(watched, count, delay_ms);
 }
 
+static const char *stop_name(void) {
+    if (stop_wanted == SIGINT) {
+        return "SIGINT";
+    }
+    return stop_wanted == SIGHUP ? "SIGHUP" : "SIGTERM";
+}
+
 static bool skip_upload(void) {
     if (stop_wanted == 0) {
         return false;
     }
     if (app.options.upload != NULL && !upload_skip_noted) {
         upload_skip_noted = true;
-        fputs("jui: replay upload skipped (SIGTERM)\n", stderr);
+        fprintf(stderr, "jui: replay upload skipped (%s)\n", stop_name());
     }
     return true;
 }
