@@ -471,6 +471,7 @@ void sdk_route_changed(SdkNode node, uint32_t slot, uint32_t how);
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;
 uint32_t sdk_text_copy(SdkNode node, uint32_t slot, const SdkTextSpan *span);
 void sdk_text_draw_width(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width);
+uint32_t sdk_today(void);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

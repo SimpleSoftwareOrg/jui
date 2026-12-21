@@ -432,7 +432,8 @@ enum {
     sdk_abi_type_SdkTextSpan = (sdk_abi_fn_sdk_route_changed * 31ULL + 1128242579ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_text_copy = (sdk_abi_type_SdkTextSpan * 31ULL + 439670360ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_text_draw_width = (sdk_abi_fn_sdk_text_copy * 31ULL + 752454320ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_text_draw_width
+    sdk_abi_fn_sdk_today = (sdk_abi_fn_sdk_text_draw_width * 31ULL + 365884240ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_today
 };
 
 #endif

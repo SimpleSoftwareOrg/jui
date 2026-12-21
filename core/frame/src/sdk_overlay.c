@@ -172,6 +172,27 @@ uint32_t sdk_now_ms(void) {
     return low;
 }
 
+enum {
+    ms_per_day = 86400000
+};
+
+static uint32_t low_word(uint64_t value) {
+    uint32_t low = 0;
+    for (uint32_t bit = 0; bit < sizeof low * jui_bits_per_byte; bit++) {
+        low |= (value >> bit & 1) != 0 ? 1u << bit : 0;
+    }
+    return low;
+}
+
+uint32_t sdk_today(void) {
+    JuiEngine *engine = context_engine();
+    if (engine == 0) {
+        return 0;
+    }
+    uint64_t days = engine->wall / ms_per_day;
+    return days > UINT32_MAX ? UINT32_MAX : low_word(days);
+}
+
 void sdk_wake_after(SdkNode node, uint32_t delay) {
     JuiEngine *engine = context_node(node) ? context_engine() : 0;
     if (engine == 0) {
