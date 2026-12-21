@@ -3,12 +3,12 @@
 *Ticket #23 · decisions J11, J14 · transport: [transport.md](transport.md)*
 
 `jui-linux` is a Wayland window that opens an A2UI session with an agent and draws the render core's frames. It is built by
-[`platform/linux/build.sh`](../platform/linux/build.sh) outside Buck2 (the toolchain has no xkbcommon and no Vulkan), from the same sources
+[`platform/linux/build.sh`](../platform/linux/build.sh) outside Buck2 (the gate has no Vulkan headers yet, #596), from the same sources
 the Buck2 libraries below build and test.
 
 | Part | Where | Does |
 |---|---|---|
-| window | `platform/linux/wayland` | its own Wayland wire client (no libwayland): xdg-shell, fractional scale, pointer, keyboard through xkbcommon (compose for dead keys), IME through text-input-v3, the clipboard through the data device |
+| window | `platform/linux/wayland` (Buck2, tested) | its own Wayland wire client (no libwayland): xdg-shell, fractional scale, pointer, keyboard through libxkbcommon.so.0, loaded at run time by `wayland/open/xkb_open.c` (compose for dead keys), IME through text-input-v3, the clipboard through the data device |
 | input | `platform/linux/input` (Buck2, tested) | Wayland input to platform records: positions in 1/64 device pixel below the title bar, keys as logical codes (the Unicode scalar of a printable key, or `records_key_named_base` plus the index in the named-key table of `platform/native/keys`), presses and releases, typed text and IME preedit as `text` records, the viewport without the title bar |
 | client | `platform/linux/client` (Buck2, tested against a loopback agent) | the session: `platform/linux/transport` and the protocol in, the render core (`platform/native/driver`) in the middle, action records out |
 | access | `platform/linux/access` (Buck2, tested) | the accessibility tree the core's semantic updates describe; the IME cursor follows the focused text box, and the test script finds nodes by name |

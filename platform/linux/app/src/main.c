@@ -13,6 +13,7 @@
 #include "app.h"
 #include "exit_code.h"
 #include "platform/linux/atspi/atspi.h"
+#include "platform/linux/wayland/open/xkb_open.h"
 #include "records/records.h"
 #include "theme/theme_axes.h"
 
@@ -388,6 +389,13 @@ static int32_t finish_run(LaunchOutcome *outcome) {
     return code;
 }
 
+static void load_libraries(void) {
+    app_pin_lavapipe();
+    if (!xkb_open()) {
+        fprintf(stderr, "jui: no libxkbcommon.so.0, the keyboard is off\n");
+    }
+}
+
 int main(int argc, char **argv) {
     install_signals();
     LaunchOutcome outcome;
@@ -398,7 +406,7 @@ int main(int argc, char **argv) {
         record_exit_code(launch_exit_bad_args);
         return (int32_t)decided_exit_code;
     }
-    app_pin_lavapipe();
+    load_libraries();
     if (!start(&outcome)) {
         return (int32_t)decided_exit_code;
     }

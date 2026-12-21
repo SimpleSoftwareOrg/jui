@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "internal.h"
+#include "platform/linux/wayland/src/internal.h"
 
 enum { content_hint_none = 0, content_purpose_normal = 0, caret_width = 1 };
 

@@ -3,11 +3,11 @@
 # JUI-drawn decorations, fractional scale through wp_viewporter, pointer, keyboard through xkbcommon (keymap, compose for dead
 # keys), IME through text-input-v3. The window opens an A2UI session with an agent through platform/linux/transport and the protocol,
 # runs the render core (platform/native/driver) and draws its frames through the Vulkan renderer (lavapipe) or the CPU rasteriser into
-# wl_shm buffers. The Buck2 toolchain has no xkbcommon and no Vulkan, so this builds outside Buck2 with clang (CC; text/msdf uses clang
-# builtins) against libxkbcommon.so.0 and libvulkan.so.1, from the sources of the libraries the Buck2 targets //platform/linux/client,
-# //platform/linux/input and //platform/linux/access build and test. The xkbcommon headers and the protocol XML that
-# wayland/src/opcodes.h is generated from come from pinned upstream tags into JUI_RENDER_CACHE (XKBCOMMON_INCLUDE overrides), checked
-# by SHA-256. Needs the gate submodule (gate/rt). Every source compiles to its own object under JUI_RENDER_CACHE/linux/obj (JOBS at a
+# wl_shm buffers. The gate has no Vulkan headers yet (#596), so this builds outside Buck2 with clang (CC; text/msdf uses clang
+# builtins) against libvulkan.so.1, from the sources of the libraries the Buck2 targets //platform/linux/client, //platform/linux/input,
+# //platform/linux/access and //platform/linux/wayland build and test; libxkbcommon.so.0 is loaded at run time (wayland/open/xkb_open.c).
+# The protocol XML that wayland/src/opcodes.h is generated from comes from pinned upstream tags into JUI_RENDER_CACHE, checked by
+# SHA-256. Needs the gate submodule (gate/rt). Every source compiles to its own object under JUI_RENDER_CACHE/linux/obj (JOBS at a
 # time, default 8) and each binary links with a link map beside it (OUTPUT.map, read by budget.sh). Output: JUI_RENDER_CACHE/linux/
 # jui-linux, jui-replay (#26: replays an uploaded replay ring against the session's messages, no window) and the font chunks beside them
 # in fonts/.
@@ -16,23 +16,13 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 cache="${JUI_RENDER_CACHE:?set JUI_RENDER_CACHE to a cache directory}"
 out="$cache/linux"
-mkdir -p "$out/gen/xkbcommon" "$out/xml"
-xkb_tag=xkbcommon-1.7.0
+mkdir -p "$out/gen" "$out/xml"
 wayland_tag=1.24.0
 protocols_tag=1.45
 
 fetch() { # fetch PATH URL SHA256
   echo "$3  $1" | sha256sum -c --quiet - > /dev/null 2>&1 || curl -fsSL -o "$1" "$2"
   echo "$3  $1" | sha256sum -c --quiet - || { echo "build: $1 does not match its pinned SHA-256" >&2; exit 1; }
-}
-
-headers() {
-  local xkb=https://raw.githubusercontent.com/xkbcommon/libxkbcommon/$xkb_tag/include/xkbcommon
-  fetch "$out/gen/xkbcommon/xkbcommon.h" "$xkb/xkbcommon.h" 8804f594820e0df2758e696bda6391e80494dece3c3eacc6c46a4be13cdd4df1
-  fetch "$out/gen/xkbcommon/xkbcommon-compose.h" "$xkb/xkbcommon-compose.h" 96c4417ea8b0d45e3c32b887255edeb34e307c119235769d9898ad93ba4405e7
-  fetch "$out/gen/xkbcommon/xkbcommon-keysyms.h" "$xkb/xkbcommon-keysyms.h" b8f0d3db67fdf3058700a7013fb404b2b0d43f89862a2cf3bcbb047960191231
-  fetch "$out/gen/xkbcommon/xkbcommon-names.h" "$xkb/xkbcommon-names.h" 7de3669465312b5b00d0b70490aabfb3557726b8ed152fd21db06df64516a578
-  fetch "$out/gen/xkbcommon/xkbcommon-compat.h" "$xkb/xkbcommon-compat.h" 0b4daef35b0fdc6713d6f4645b7182c08176c6d9a436b0e11eecdaceb4e83ea2
 }
 
 protocols() {
@@ -47,7 +37,6 @@ protocols() {
   python3 -I "$here/wayland/tools/opcodes.py" "$out/xml" "$here/wayland/src/opcodes.h" --check
 }
 
-headers
 protocols
 mkdir -p "$out/fonts" && cp "$root/tools/fonts/chunks/"*.ttf "$out/fonts/"
 vulkan_include="${VULKAN_INCLUDE:-$(JUI_RENDER_CACHE="$cache" "$here/vulkan/build.sh" headers)}"
@@ -60,6 +49,7 @@ libraries=(records protocol protocol/json core/a11y core/arena core/components/b
 sources=("$root/platform/native/apps/src/desktop.c" "$root/platform/native/apps/src/names.c" "$root/protocol/catalogs/"*.c "$here/wayland/src/"*.c "$here/vulkan/src/device.c"
   "$here/vulkan/src/resources.c" "$here/vulkan/src/pipeline.c" "$here/vulkan/src/frame.c" "$here/vulkan/src/tiles.c"
   "$here/vulkan/src/variant_plain.c")
+sources+=("$here/wayland/open/xkb_open.c")
 for library in "${libraries[@]}"; do sources+=("$root/$library/src/"*.c); done
 window=() replay=()
 for file in "$here/app/src/"*.c; do case "$file" in */replay.c) replay+=("$file") ;; */fonts.c) window+=("$file"); replay+=("$file") ;; *) window+=("$file") ;; esac; done
@@ -74,7 +64,7 @@ compile() { # compile SOURCE: its object under obj/ by its path in the tree, so 
 link() { # link OUTPUT SOURCES...: OUTPUT and its link map OUTPUT.map (platform/linux/budget.sh reads it)
   local output="$1" objects=() file; shift
   for file in "$@"; do objects+=("$(object "$file")"); done
-  "${CC:-clang}" "${objects[@]}" -o "$output" -Wl,--gc-sections -Wl,-Map="$output.map" -l:libxkbcommon.so.0 -l:libvulkan.so.1 -lm
+  "${CC:-clang}" "${objects[@]}" -o "$output" -Wl,--gc-sections -Wl,-Map="$output.map" -l:libvulkan.so.1 -lm
 }
 rm -rf "$out/obj"
 running=0

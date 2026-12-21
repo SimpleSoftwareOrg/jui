@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "internal.h"
+#include "platform/linux/wayland/src/internal.h"
 
 enum { default_width = 1024, default_height = 720, least_side = 160, buffer_scale_version = 3 };
 

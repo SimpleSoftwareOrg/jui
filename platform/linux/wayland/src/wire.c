@@ -1,6 +1,6 @@
 #define _GNU_SOURCE 1
 
-#include "wire.h"
+#include "platform/linux/wayland/src/wire.h"
 
 #include <errno.h>
 #include <stdio.h>

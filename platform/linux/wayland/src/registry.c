@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "internal.h"
+#include "platform/linux/wayland/src/internal.h"
 
 enum { seat_version_used = 9, compositor_version_used = 6, wm_base_version_used = 5, data_manager_version_used = 3 };
 
@@ -28,17 +28,19 @@ static bool same_name(struct wire_text text, const char *name) {
 }
 
 static void bind_global(struct wayland_window *window, uint32_t name, const struct known_global *global, uint32_t offered) {
-    uint32_t *slot = (uint32_t *)((uint8_t *)&window->ids + global->field);
-    if (*slot != 0) {
+    uint32_t slot;
+    memcpy(&slot, (uint8_t *)&window->ids + global->field, sizeof slot);
+    if (slot != 0) {
         return;
     }
     uint32_t version = offered < global->version ? offered : global->version;
-    *slot = window_new_id(window, global->kind);
+    slot = window_new_id(window, global->kind);
+    memcpy((uint8_t *)&window->ids + global->field, &slot, sizeof slot);
     wire_begin(&window->wire, window->ids.registry, wl_registry_bind);
     wire_uint(&window->wire, name);
     wire_string(&window->wire, global->name);
     wire_uint(&window->wire, version);
-    wire_uint(&window->wire, *slot);
+    wire_uint(&window->wire, slot);
     wire_end(&window->wire);
     window->seat_version = global->kind == kind_seat ? version : window->seat_version;
     window->compositor_version = global->kind == kind_compositor ? version : window->compositor_version;
