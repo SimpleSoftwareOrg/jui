@@ -241,6 +241,13 @@ run_case_b() {
   track_pid "$app_pid"
   wait_for_file "$accepted" 100 "case (b) server accept"
   sleep 0.2
+  local ignored
+  ignored="$(awk '$1 == "SigIgn:" { print $2 }' "/proc/$app_pid/status")"
+  if [ $(( 16#$ignored & 0x1000 )) -eq 0 ]; then
+    echo "disconnect: case (b) SIGPIPE is not ignored (SigIgn $ignored)" >&2
+    cat "$log" >&2 || true
+    exit 1
+  fi
   started_ms="$(date +%s%3N)"
   kill -TERM "$app_pid"
   wait_for_exit "$app_pid" "$stop_limit_ms" || code=$?
