@@ -27,7 +27,9 @@ fewer bytes (the WebGPU path's JS is held to 16,384 B gz).
 without WebGPU, older browsers) it imports `gl.js`, which has the same functions over a WebGL2 context: one program of
 `platform/web/gl/quad.glsl` (naga's GLSL ES 3.00 of `render/shaders/quad.wgsl`, made by `platform/web/gl/build.sh`, checked current in
 CI), instanced quads from the same 88-byte instances, the same atlas texture, premultiplied blending. The GLSL is fetched next to the
-shader URL (`quad.glsl` beside `quad.wgsl`). `gl.js` is fetched only on that path, so it is not part of the WebGPU path's JS budget; it
+shader URL (`quad.glsl` beside `quad.wgsl`). The context keeps the default alpha, so until the first frame the canvas shows the page
+behind it, as an unpresented WebGPU canvas does, and not the opaque black of an `alpha: false` context (#668); every frame clears to an
+opaque colour, so a drawn frame looks the same. `gl.js` is fetched only on that path, so it is not part of the WebGPU path's JS budget; it
 has its own line, `webgl2`, ≤6,144 B gz. `config.webgl === false` turns the fallback off. Neither backend found is an `error` message.
 CI runs the real core's gallery and every live scenario a second time with WebGPU off (`JUI_WEBGL=1`): the digests equal native and the
 gallery's last frame is within 2 of the CPU golden, as on WebGPU.
@@ -42,8 +44,9 @@ keeps a partial record until the rest arrives and hands the core whole records o
 
 ## Instantiation order (J18)
 
-`render_host.startRender`: compile the core (streaming, in parallel with the adapter request) -> read the release manifest (`layout`, else
-`packages`; the page defaults both to `catalogs/manifest.json`) -> `createWindows` (`render_host.js`: one `WebAssembly.Memory` of the
+`render_host.startRender`: compile the core (streaming), and fetch the release manifest (`layout`, else `packages`; the page defaults both
+to `catalogs/manifest.json`) and the font manifest with the theme family's chunks, all in parallel with the adapter request; the shader
+as soon as the backend is known (#668: these used to wait for each other, one round trip after another) -> `createWindows` (`render_host.js`: one `WebAssembly.Memory` of the
 manifest's `memoryPages` and one function `Table` of its `tableSlots`) -> instantiate the core against them -> packages into their windows
 of the same memory on demand. The core the page loads is `//catalogs/core:wasm`, linked into the `core` window of that memory
 ([packages.md](packages.md)); `//platform/web:jui` (the gate's `c_wasm` with its own memory) is no longer served. A core with its own

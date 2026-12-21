@@ -267,12 +267,10 @@ function requestCatalog(state, catalog) {
 
 const importsMemory = (module) => WebAssembly.Module.imports(module).some((entry) => entry.kind === 'memory');
 
-async function openWindows(state, config) {
+async function openWindows(state, config, manifest) {
   if (!importsMemory(await state.module)) return null;
-  const layout = config.layout || config.packages;
-  if (!layout) throw new Error('jui: no layout');
-  const manifest = await (await fetch(layout)).json();
-  state.windows = createWindows(manifest.layout);
+  if (!manifest) throw new Error('jui: no layout');
+  state.windows = createWindows((await manifest).layout);
   return config.packages ? manifest : null;
 }
 
@@ -387,16 +385,19 @@ function handOne(state, file, bytes) {
   return { file, status: exports.jui_web_font_commit(file) };
 }
 
-export async function handFonts(state, config) {
-  if (!config.fonts || !state.exports.jui_web_font_reserve) return [];
+async function loadFonts(config) {
   const base = new URL(config.fonts, self.location.href);
   const manifest = await (await fetch(base)).json();
   const files = manifest.families[config.fontFamily || themes[config.theme]?.[1] || manifest.default] || [];
-  const loads = files.map((file) => fetchBytes(new URL(manifest.files[file], base)).catch(() => null));
+  return files.map((file) => [file, fetchBytes(new URL(manifest.files[file], base)).catch(() => null)]);
+}
+
+export async function handFonts(state, config, loads = config.fonts && loadFonts(config)) {
+  if (!loads || !state.exports.jui_web_font_reserve) return [];
   const results = [];
-  for (let index = 0; index < files.length; index++) {
-    const bytes = await loads[index];
-    results.push(bytes ? handOne(state, files[index], bytes) : { file: files[index], status: 'fetch' });
+  for (const [file, load] of await loads) {
+    const bytes = await load;
+    results.push(bytes ? handOne(state, file, bytes) : { file, status: 'fetch' });
   }
   return results;
 }
@@ -441,12 +442,16 @@ export async function startRender(message, post, raf) {
   const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false,
     frames: new RecordBatch(frameRecordBytes) };
   state.module = WebAssembly.compileStreaming(fetch(config.core));
+  const layout = config.layout || config.packages;
+  const fonts = config.fonts && loadFonts(config);
+  const windows = layout && fetch(layout).then((response) => response.json());
   const { driver, device, info } = await openDriver(config);
   state.driver = driver;
   state.gpu = driver.configure(message.canvas, device, config);
-  const manifest = await openWindows(state, config);
+  const shader = config.shader && fetch(new URL(driver.shader || config.shader, config.shader)).then((response) => response.text());
+  const manifest = await openWindows(state, config, windows);
   state.packagesBase = config.packages;
-  if (config.shader) driver.createPipeline(state.gpu, await (await fetch(new URL(driver.shader || config.shader, config.shader))).text());
+  if (shader) driver.createPipeline(state.gpu, await shader);
   await instantiateCore(state);
   startPackages(state, manifest);
   state.capacity = state.exports.jui_web_inbox_capacity();
@@ -459,7 +464,7 @@ export async function startRender(message, post, raf) {
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
   state.fontsPending = true;
-  handFonts(state, config).then((results) => {
+  handFonts(state, config, fonts).then((results) => {
     state.fontsPending = false;
     if (results.length) state.post({ type: 'fonts', results });
     wake(state);
