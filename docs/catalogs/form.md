@@ -19,7 +19,7 @@ Inputs beyond Basic and the layout that holds them. Every value lives in the dat
 | `FormItem` | `label`, `required`, `help`, `error` | `child`: the field | a required mark, the label, the field and, under it, `error` if set, else `help` |
 
 Every component also takes `weight`. Validation: a field's Basic `checks` write the item's `error` when the form's action runs;
-the agent may write `error` too. With `summary`, the form lists every error above itself, each focusing its field.
+the agent may write `error` too. With `summary`, the form lists every error above itself, one line each ("Label: error"; the lines are text, a tap on one does not yet move focus to its field). A FormItem flags its field `required` and, with an `error`, `invalid`, and gives the field the error text as its description (else `help`): `aria-required`, `aria-invalid`, `aria-description` on the web.
 
 ## Status
 

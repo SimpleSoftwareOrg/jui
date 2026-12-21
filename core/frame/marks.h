@@ -27,6 +27,9 @@ typedef struct {
     uint32_t node;
     uint32_t source;
     uint32_t slot;
+    uint32_t flags;
+    uint32_t hint_source;
+    uint32_t hint_slot;
 } JuiNameFrom;
 
 typedef struct {
