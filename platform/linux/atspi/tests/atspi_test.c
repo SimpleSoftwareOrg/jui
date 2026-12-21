@@ -97,10 +97,10 @@ static void roles_and_names_are_served(ctest_t *test) {
 static void protected_fields_are_password_text(ctest_t *test) {
     screen();
     add(caption, top, sdk_role_textbox, sdk_a11y_protected);
-    begin_call("/org/a11y/atspi/accessible/14", "org.a11y.atspi.Accessible", "GetRole", NULL);
+    begin_call("/org/a11y/atspi/accessible/15", "org.a11y.atspi.Accessible", "GetRole", NULL);
     DbusIn reader = serve();
     CHECK(test, dbus_in_u32(&reader) == 40 && !reader.bad);
-    begin_call("/org/a11y/atspi/accessible/14", "org.a11y.atspi.Accessible", "GetRoleName", NULL);
+    begin_call("/org/a11y/atspi/accessible/15", "org.a11y.atspi.Accessible", "GetRoleName", NULL);
     reader = serve();
     CHECK(test, dbus_equal(dbus_in_text(&reader), "password text") && !reader.bad);
 }
