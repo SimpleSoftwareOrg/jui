@@ -108,7 +108,13 @@ void table_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     (void)point;
     (void)size;
     sdk_a11y(node, sdk_role_listitem, table_description_item_label);
+    if (sdk_child_count(node) > 0) {
+        sdk_a11y_name_from(sdk_child(node, 0), node, table_description_item_label);
+    }
 }
+
+static const char trend_up[] = "up";
+static const char trend_down[] = "down";
 
 static uint32_t figure_format(SdkNode node) {
     int32_t precision = sdk_number(node, table_statistic_precision);
@@ -137,6 +143,29 @@ static void paint_trend(SdkNode node, SdkPoint point, uint32_t line) {
     }
 }
 
+static void speak_figure(SdkNode node) {
+    sdk_scratch_clear();
+    table_speak_slot(node, table_statistic_prefix);
+    table_speak_figure(sdk_number(node, table_statistic_value), figure_format(node));
+    table_speak_slot(node, table_statistic_suffix);
+}
+
+static void expose_figure(SdkNode node) {
+    sdk_a11y(node, sdk_role_text, table_statistic_title);
+    speak_figure(node);
+    sdk_a11y_state(node, 0, sdk_ref_scratch);
+    int32_t trend = sdk_number(node, table_statistic_trend);
+    if (trend == table_statistic_trend_up || trend == table_statistic_trend_down) {
+        sdk_scratch_clear();
+        if (trend == table_statistic_trend_up) {
+            table_speak_bytes(trend_up, sizeof trend_up - 1);
+        } else {
+            table_speak_bytes(trend_down, sizeof trend_down - 1);
+        }
+        sdk_a11y_description(node, sdk_ref_scratch);
+    }
+}
+
 void table_figure_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = sdk_token(sdk_token_line_height_body);
     uint32_t top = sdk_top(point) + sdk_token(sdk_token_line_height_caption);
@@ -149,5 +178,5 @@ void table_figure_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t suffix = sdk_width(sdk_text_size(node, table_statistic_suffix, sdk_style_strong, 0));
     sdk_text_draw(node, table_statistic_suffix, sdk_point(sdk_left(point) + prefix + digits, top), sdk_style_strong);
     paint_trend(node, sdk_point(sdk_left(point) + prefix + digits + suffix, top), line);
-    sdk_a11y(node, sdk_role_text, table_statistic_title);
+    expose_figure(node);
 }

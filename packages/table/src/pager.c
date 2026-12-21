@@ -15,6 +15,10 @@ enum {
 };
 
 static const uint32_t sizes[size_choices] = {10, 20, 50, 100};
+static const char pager_name[] = "Pagination";
+static const char word_page[] = "Page ";
+static const char word_of[] = " of ";
+static const char word_per_page[] = ", per page ";
 
 static uint32_t page_size(SdkNode node) {
     int32_t size = sdk_number(node, table_data_pager_page_size);
@@ -106,6 +110,26 @@ static void paint_changer(SdkNode node, SdkPoint point) {
     sdk_icon(arrow, sdk_size(icon, icon), icon_down, sdk_style_body);
 }
 
+static void speak_value(SdkNode node) {
+    sdk_scratch_clear();
+    table_speak_bytes(word_page, sizeof word_page - 1);
+    table_speak_number(current_page(node) + 1);
+    table_speak_bytes(word_of, sizeof word_of - 1);
+    table_speak_number(page_count(node));
+    if (changer(node)) {
+        table_speak_bytes(word_per_page, sizeof word_per_page - 1);
+        table_speak_number(page_size(node));
+    }
+}
+
+static void expose(SdkNode node) {
+    sdk_scratch_clear();
+    table_speak_bytes(pager_name, sizeof pager_name - 1);
+    sdk_a11y(node, sdk_role_group, sdk_ref_scratch);
+    speak_value(node);
+    sdk_a11y_state(node, 0, sdk_ref_scratch);
+}
+
 void table_pager_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t cell = cell_size();
     uint32_t slots = slot_count(node);
@@ -119,7 +143,7 @@ void table_pager_paint(SdkNode node, SdkPoint point, SdkSize size) {
         paint_changer(node, sdk_point(sdk_left(point) + cell * (slots + table_halves), sdk_top(point)));
     }
     sdk_focus(node, point, size);
-    sdk_a11y(node, sdk_role_group, sdk_slot_count);
+    expose(node);
 }
 
 static uint32_t go_to(SdkNode node, uint32_t page) {
