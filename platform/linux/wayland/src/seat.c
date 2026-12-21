@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "internal.h"
+#include "platform/linux/wayland/src/internal.h"
 
 enum { release_version = 3, fixed_to_subpixel = fixed_unit / subpixel_unit, cursor_shape_device = 1 };
 

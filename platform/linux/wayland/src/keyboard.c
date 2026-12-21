@@ -5,19 +5,21 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-#include "internal.h"
+#include "platform/linux/wayland/src/internal.h"
 
 enum { evdev_offset = 8, rate_unit_ms = 1000 };
 
-static const char *const modifier_names[] = {XKB_MOD_NAME_SHIFT, XKB_MOD_NAME_CTRL, XKB_MOD_NAME_ALT, XKB_MOD_NAME_LOGO};
+static const char *const modifier_names[] = {"Shift", "Control", "Mod1", "Mod4"};
 static const uint32_t modifier_bits[] = {wayland_shift, wayland_control, wayland_alt, wayland_super};
 
 void keyboard_release(struct window_keys *keys) {
-    xkb_compose_state_unref(keys->compose);
-    xkb_compose_table_unref(keys->table);
-    xkb_state_unref(keys->state);
-    xkb_keymap_unref(keys->keymap);
-    xkb_context_unref(keys->context);
+    if (xkb_loaded()) {
+        xkb_compose_state_unref(keys->compose);
+        xkb_compose_table_unref(keys->table);
+        xkb_state_unref(keys->state);
+        xkb_keymap_unref(keys->keymap);
+        xkb_context_unref(keys->context);
+    }
     *keys = (struct window_keys){0};
 }
 
@@ -35,7 +37,7 @@ static void read_keymap(struct wayland_window *window, struct wire_message *mess
     uint32_t size = message_uint(message);
     int file = wire_take_fd(&window->wire);
     struct window_keys *keys = &window->keys;
-    if (file < 0 || format != wl_keyboard_keymap_format_xkb_v1 || size == 0) {
+    if (file < 0 || format != wl_keyboard_keymap_format_xkb_v1 || size == 0 || !xkb_loaded()) {
         if (file >= 0) {
             close(file);
         }

@@ -1,7 +1,35 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "api",
     headers = ["wayland.h"],
     visibility = ["//platform/linux/..."],
+)
+
+c_library(
+    name = "wayland",
+    srcs = glob(["src/*.c"]),
+    headers = [
+        "src/internal.h",
+        "src/opcodes.h",
+        "src/wire.h",
+        "src/xkb.h",
+    ],
+    deps = ["gate//rt:conv"],
+    exported_deps = [":api"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_library(
+    name = "xkb_open",
+    srcs = ["open/xkb_open.c"],
+    headers = ["open/xkb_open.h"],
+    deps = [":wayland"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "wayland_test",
+    srcs = ["tests/wayland_test.c"],
+    deps = [":wayland"],
 )
