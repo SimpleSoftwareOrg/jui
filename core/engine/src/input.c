@@ -76,7 +76,7 @@ static void arm_long_press(JuiEngine *engine, const JuiTarget *target, SdkPoint 
     held->item = target->item;
 }
 
-static void context_press(const JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
+static void context_press(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
     uint32_t used = parts_bubble(engine, target->node, sdk_event_context, relative(&engine->frame, target, point));
     (void)used;
 }

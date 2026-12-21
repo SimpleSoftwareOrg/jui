@@ -18,10 +18,10 @@ enum {
     parts_button_shortcut = 5
 };
 
-void parts_constrain(const JuiEngine *engine, uint32_t node, SdkSize max);
-SdkSize parts_measure(const JuiEngine *engine, uint32_t node, SdkSize max);
-bool parts_paint(const JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
-uint32_t parts_event(const JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
+void parts_constrain(JuiEngine *engine, uint32_t node, SdkSize max);
+SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max);
+bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
+uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
 uint32_t parts_min(uint32_t first, uint32_t second);
 bool parts_unbound(const JuiEngine *engine, uint32_t node);
 void input_press_frame(JuiEngine *engine);
@@ -91,7 +91,7 @@ void input_text(JuiEngine *engine, uint32_t code_point);
 void input_context(JuiEngine *engine);
 void input_tick(JuiEngine *engine);
 JuiApplyStatus route_arrived(JuiEngine *engine, const RecordsRoute *record);
-uint32_t parts_bubble(const JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
+uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
 void overlays_open(JuiEngine *engine);
 void overlays_reset(JuiEngine *engine);
 uint32_t overlays_order(const JuiEngine *engine, uint32_t *order);

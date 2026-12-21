@@ -450,6 +450,8 @@ typedef struct {
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
+JuiEngine *jui_frame_call_open(JuiEngine *engine);
+void jui_frame_call_close(JuiEngine *outer);
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record);
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
 uint64_t jui_frame_digest(const JuiFrame *frame);

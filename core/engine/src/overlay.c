@@ -184,7 +184,7 @@ void overlays_dismiss_tab(JuiEngine *engine, uint32_t node) {
     }
 }
 
-uint32_t parts_bubble(const JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
     for (uint32_t depth = 0; node < engine->frame.nodes && depth < jui_frame_level_cap; depth++) {
         if (parts_event(engine, node, kind, argument) != 0) {
             return 1;
