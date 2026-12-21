@@ -37,6 +37,7 @@ uint32_t table_lead_width(SdkNode grid);
 uint32_t table_side_width(SdkNode grid, uint32_t pin);
 uint32_t table_skip_limit(SdkNode grid);
 uint32_t table_column_skip(SdkNode grid);
+uint32_t table_middle_width(SdkNode grid, uint32_t index);
 
 typedef struct {
     SdkNode grid;

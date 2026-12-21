@@ -17,6 +17,7 @@ enum {
     sdk_pack_mask = 65535,
     sdk_scroll_back = 65536,
     sdk_scroll_sideways = 131072,
+    sdk_scroll_pan = 262144,
     sdk_node_none = 65535,
     sdk_slot_first = 0,
     sdk_slot_weight = 7,
