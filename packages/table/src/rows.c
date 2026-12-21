@@ -135,10 +135,17 @@ static uint32_t select_all(SdkNode grid) {
 static uint32_t pressed(SdkNode grid, SdkPoint point) {
     move_cursor(grid, table_first_row(grid) + sdk_top(point) / table_row_height());
     bool check = multiple(grid) && (sdk_left(point) < table_check_column || table_shift_held());
-    if (check || mode_of(grid) == table_data_grid_selection_mode_single) {
+    if (check) {
         (void)select_cursor(grid);
     }
     return 1;
+}
+
+static uint32_t released(SdkNode grid, uint32_t inside) {
+    if (inside == 0 || mode_of(grid) != table_data_grid_selection_mode_single) {
+        return 0;
+    }
+    return select_cursor(grid);
 }
 
 static uint32_t key_pressed(SdkNode grid, uint32_t key) {
@@ -163,6 +170,7 @@ uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument);
     case sdk_event_press: return pressed(node, argument);
+    case sdk_event_release: return released(node, argument);
     case sdk_event_key: return key_pressed(node, argument);
     default: return 0;
     }
