@@ -18,9 +18,9 @@ from the core instead of carrying its own tree, data, layout, text, drawing, the
 
 ## Rules
 
-1. **No pointer crosses the SDK.** Every argument and result is an integer, a node handle or a packed point or size. The one
-   exception is the package descriptor the core reads once at registration. Strings stay in the core; a package names them by node
-   and property slot.
+1. **No pointer crosses the SDK.** Every argument and result is an integer, a node handle or a packed point or size. The exceptions
+   are the package descriptor the core reads once at registration and the caller buffer of `sdk_text_copy`. Strings otherwise stay in the
+   core; a package names them by node and property slot.
 2. **Points and sizes are packed:** 16 bits each, `sdk_size(width, height)`, `sdk_point(left, top)` and their readers. Layout is in
    integer pixels.
 3. **Packages keep scratch only.** Long-lived per-node state (pressed, caret, scroll offset) lives in the core's state word
@@ -47,7 +47,8 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_write_number(node, slot, value)`, `sdk_write_flag(node, slot, value)` | write a number or a boolean back through the slot's binding (CheckBox); a relative binding (`{"path": "name"}` in a List template) writes the value of its own item (`/items/1/name`), as every write through a slot does |
 | | `sdk_number_scaled(node, slot, scale)`, `sdk_write_scaled(node, slot, value, scale)` | fixed point: the value times `scale`, rounded half away from zero, and the write of `value / scale` (a Slider over 0..1 with `scale` 1000) |
 | | `sdk_text_hash(node, slot)` | FNV-1a hash of the slot's text, to compare texts without copying them (NavHost route, NavItem selected) |
-| | `sdk_text_byte(node, slot, index)` | byte `index` of the slot's UTF-8 text, `sdk_byte_end` past its end: a package copies a text into its scratch byte by byte (a date, a currency code, a QR payload) |
+| | `sdk_text_byte(node, slot, index)` | byte `index` of the slot's UTF-8 text, `sdk_byte_end` past its end: a package reads one byte (a date, a currency code, a QR payload) |
+| | `sdk_text_copy(node, slot, span)` | copy up to `span.capacity` bytes starting at `span.offset` of the slot's UTF-8 text into `span.buffer` (`SdkTextSpan`) in one evaluation and return the full length (even when it does not fit); on the web a refusal returns 0 and `SdkTextSpan` is a second pointer the core reads |
 | | `sdk_scratch_clear()`, `sdk_scratch_put(byte)` | package-made text (a formatted amount, day numbers, a date range, `price:desc`): the core keeps `jui_scratch_bytes` (256) of it; `put` returns the new length, 0 when full (refused). The slot `sdk_ref_scratch`, on any node, reads it in every call that takes a text slot, and `sdk_write_text(node, target, sdk_ref_scratch)` writes it into a binding |
 | | `sdk_row_key(key_node, key_slot)`, `sdk_row_field(node, slot, row)` | a reference to field *key* (the text of `key_slot` of `key_node`, a DataColumn's `field`) of item `row` of the array in `slot` of `node` (a DataGrid's `rows`), for any call that takes a text slot and for `sdk_number`. The core keeps the last `jui_row_field_cap` (4) references, enough to draw a cell or compare two rows |
 | options | `sdk_option(slot, index, field)` | a reference to one field (`sdk_option_label`, `value`, `message`, `condition`, `title`) of item `index` of the list in `slot`, a literal list of objects or a bound array. Every call that takes a text slot takes it: `sdk_text_size`, `sdk_text_draw`, `sdk_text_length`, `sdk_a11y`, `sdk_text_hash`. An item that is not an object is its own field |

@@ -28,13 +28,14 @@ static Bound bounds[table_clause_cap];
 static uint8_t clause_text[table_text_cap];
 static uint8_t cell_text[table_cell_cap];
 static uint8_t other_cell[table_cell_cap];
+static SdkTextSpan read_span;
 
 TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity) {
-    uint32_t used = 0;
-    for (uint32_t byte = sdk_text_byte(node, slot, 0); used < capacity && byte != sdk_byte_end; byte = sdk_text_byte(node, slot, used)) {
-        out[used] = byte & UINT8_MAX;
-        used++;
-    }
+    read_span.buffer = out;
+    read_span.capacity = capacity;
+    read_span.offset = 0;
+    uint32_t length = sdk_text_copy(node, slot, &read_span);
+    uint32_t used = length < capacity ? length : capacity;
     TableBytes bytes = {out, used};
     return bytes;
 }

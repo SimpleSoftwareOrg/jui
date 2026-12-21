@@ -2,6 +2,7 @@
 
 #include "core/core.h"
 #include "core/engine/engine.h"
+#include "core/frame/window.h"
 #include "core/snapshot/snapshot.h"
 #include "core/draw/draw.h"
 #include "core/host/host.h"
@@ -37,6 +38,10 @@ static uint32_t outbox_taken;
 static bool changed = true;
 static uint32_t batch_next;
 static bool batch_drawn;
+
+static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
+    return jui_frame_range_inside((JuiRange){window->start, window->end}, start, size);
+}
 
 const JuiReplay *jui_core_replay(void) {
     return &replay;
@@ -233,10 +238,6 @@ uint32_t jui_web_commands_take(void) {
     return count;
 }
 
-static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
-    return start >= window->start && start <= window->end && size <= window->end - start;
-}
-
 static bool spans(const JuiWindow *window, const void *first, uint32_t count, uint32_t size) {
     uint64_t span = (uint64_t)count * size;
     return count == 0 || (span <= window->end && inside(window, core_address(first), core_low_word(span)));
@@ -285,6 +286,9 @@ uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
     uintptr_t value = descriptor;
     memcpy(&package, &value, sizeof package);
     uint32_t status = placed(window, package) ? jui_engine_register(&engine, package) : jui_package_bounds;
+    if (status == jui_package_ok) {
+        jui_frame_package_window(&engine, package, window->start, window->end);
+    }
     bool noted = status != jui_package_ok || jui_snapshot_note_packages(&engine, &replay);
     (void)noted;
     return status;

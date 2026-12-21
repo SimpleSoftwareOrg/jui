@@ -467,6 +467,8 @@ uint32_t sdk_save_begin(SdkNode node, uint32_t slot, uint32_t mime);
 uint32_t sdk_save_write(SdkNode node, uint32_t slot);
 void sdk_save_end(void);
 void sdk_route_changed(SdkNode node, uint32_t slot, uint32_t how);
+typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;
+uint32_t sdk_text_copy(SdkNode node, uint32_t slot, const SdkTextSpan *span);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
