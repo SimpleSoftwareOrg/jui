@@ -428,3 +428,4 @@ fn	void	sdk_route_changed	SdkNode node, uint32_t slot, uint32_t how
 type	SdkTextSpan	struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; }
 fn	uint32_t	sdk_text_copy	SdkNode node, uint32_t slot, const SdkTextSpan *span
 fn	void	sdk_text_draw_width	SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width
+fn	uint32_t	sdk_today	void

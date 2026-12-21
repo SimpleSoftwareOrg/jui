@@ -140,6 +140,37 @@ static void calendars_know_weeks(ctest_t *test) {
     CHECK_EQ_U64(test, form_days_in_month(2026, 12), 31);
 }
 
+static void send_frame(uint64_t wall) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, 1);
+    RecordsFrame *record = records_writer_start(&writer, records_kind_frame, 0);
+    record->wall = wall;
+    JuiBytes bytes = {buffer, records_writer_finish(&writer) > 0 ? writer.used : 0};
+    (void)jui_engine_apply(&engine, bytes);
+}
+
+static FormDate today_at(uint64_t wall) {
+    send_frame(wall);
+    jui_frame_enter(&engine);
+    FormDate date = form_today();
+    jui_frame_enter(0);
+    return date;
+}
+
+static void today_follows_frame_wall_utc(ctest_t *test) {
+    jui_engine_init(&engine);
+    jui_frame_enter(0);
+    CHECK_EQ_U64(test, sdk_today(), 0);
+    CHECK(test, same_date(today_at(0), (FormDate){1970, 1, 1}));
+    CHECK(test, same_date(today_at(1709208000000ULL), (FormDate){2024, 2, 29}));
+    CHECK(test, same_date(today_at(1797724799999ULL), (FormDate){2026, 12, 19}));
+    CHECK(test, same_date(today_at(1797724800000ULL), (FormDate){2026, 12, 20}));
+    CHECK(test, same_date(today_at(1798761599999ULL), (FormDate){2026, 12, 31}));
+    CHECK(test, same_date(today_at(1798761600000ULL), (FormDate){2027, 1, 1}));
+    CHECK(test, same_date(today_at(4107542399999ULL), (FormDate){2100, 2, 28}));
+    CHECK(test, same_date(today_at(4107542400000ULL), (FormDate){2100, 3, 1}));
+}
+
 static void search_matches_word_starts(ctest_t *test) {
     const uint8_t *label = (const uint8_t *)"Flat White Coffee";
     CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"whi", 3));
@@ -221,4 +252,5 @@ CTEST_SUITE("form",
             { "dates_parse_and_format", dates_parse_and_format },
             { "calendars_know_weeks", calendars_know_weeks },
             { "serials_round_trip", serials_round_trip },
+            { "today_follows_frame_wall_utc", today_follows_frame_wall_utc },
             { "search_matches_word_starts", search_matches_word_starts })
