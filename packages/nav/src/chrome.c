@@ -41,7 +41,7 @@ static void paint_badge(SdkNode node, SdkPoint icon_corner, uint32_t icon) {
         return;
     }
     uint32_t inset = sdk_token(sdk_token_gap) / nav_halves;
-    SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_caption, 0);
+    SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_inverse, 0);
     uint32_t pill = nav_more(sdk_width(text) + inset * nav_halves, sdk_height(text));
     uint32_t top = sdk_top(icon_corner) > sdk_height(text) / nav_halves ? sdk_top(icon_corner) - sdk_height(text) / nav_halves : 0;
     SdkPoint corner = sdk_point(sdk_left(icon_corner) + icon - icon / nav_halves / nav_halves, top);
