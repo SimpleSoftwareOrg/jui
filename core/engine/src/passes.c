@@ -153,6 +153,7 @@ static void after_paint(JuiEngine *engine, uint32_t node) {
     row_scroll(engine, node);
     collection_register(engine, node);
     shortcut_register(engine, node);
+    jui_frame_hint(engine, node);
     jui_frame_accessibility(engine, node);
 }
 
