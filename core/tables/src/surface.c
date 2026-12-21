@@ -66,7 +66,8 @@ JuiBytes jui_surface_metadata(const JuiTables *tables, uint32_t surface) {
 }
 
 uint32_t jui_component_row(const JuiTables *tables, uint32_t slot) {
-    return slot < records_cap_component ? tables->row_of[slot] : jui_row_none;
+    uint32_t row = slot < records_cap_component ? tables->row_of[slot] : jui_row_short_none;
+    return row == jui_row_short_none ? jui_row_none : row;
 }
 
 uint32_t jui_component_slot_id(const JuiTables *tables, uint32_t row) {

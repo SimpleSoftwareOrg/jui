@@ -2,14 +2,80 @@
 
 #include "block.h"
 
+enum {
+    bind_word_shift = 5,
+    bind_word_mask = 31,
+    bind_mask = jui_bind_entry_cap - 1
+};
+
 static const uint32_t hash_basis = 2166136261u;
 static const uint32_t hash_prime = 16777619u;
+
+_Static_assert(jui_row_cap < jui_row_short_none, "every row number and the none mark fit a row_of entry");
+
+static void keep_row_of(JuiTables *tables, uint32_t slot, uint32_t row) {
+    tables->row_of[slot] = row & jui_row_short_none;
+}
+
+static void drop_slot(JuiBindIndex *bind, uint32_t slot) {
+    uint32_t empty = slot;
+    for (uint32_t step = 1; step < jui_bind_entry_cap; step++) {
+        uint32_t cur = (slot + step) & bind_mask;
+        if (bind->row[cur] == 0) {
+            break;
+        }
+        uint32_t home = bind->hash[cur] & bind_mask;
+        if (((cur - home) & bind_mask) >= ((cur - empty) & bind_mask)) {
+            bind->hash[empty] = bind->hash[cur];
+            bind->row[empty] = bind->row[cur];
+            empty = cur;
+        }
+    }
+    bind->row[empty] = 0;
+}
+
+void bind_remove_row(JuiTables *tables, uint32_t row) {
+    if (row >= jui_row_cap) {
+        return;
+    }
+    JuiBindIndex *bind = &tables->bind;
+    bind->wild[row >> bind_word_shift] &= ~(1u << (row & bind_word_mask));
+    if ((tables->flags[row] & flag_unindexed) != 0) {
+        tables->flags[row] &= UINT32_MAX - flag_unindexed;
+        bind->unindexed -= bind->unindexed > 0 ? 1 : 0;
+    }
+    uint32_t entry = row + 1;
+    for (uint32_t i = 0; i < jui_bind_entry_cap;) {
+        if (bind->row[i] == entry) {
+            drop_slot(bind, i);
+        } else {
+            i++;
+        }
+    }
+}
+
+bool bind_step_hash(JuiBytes path, uint32_t *offset, uint32_t *hash) {
+    uint32_t pos = *offset;
+    while (pos < path.length && path.bytes[pos] == '/') {
+        pos++;
+    }
+    if (pos >= path.length) {
+        return false;
+    }
+    uint32_t next = (*hash ^ '/') * hash_prime;
+    for (; pos < path.length && path.bytes[pos] != '/'; pos++) {
+        next = (next ^ path.bytes[pos]) * hash_prime;
+    }
+    *offset = pos;
+    *hash = next;
+    return true;
+}
 
 void jui_tables_init(JuiTables *tables) {
     JuiArenaStorage storage = {tables->bytes, jui_row_arena_capacity, tables->offsets, jui_arena_handles};
     jui_arena_init(&tables->arena, storage);
     for (uint32_t slot = 0; slot < records_cap_component; slot++) {
-        tables->row_of[slot] = jui_row_none;
+        keep_row_of(tables, slot, jui_row_none);
     }
     for (uint32_t row = 0; row < jui_row_cap; row++) {
         tables->slot_of[row] = jui_row_none;
@@ -21,6 +87,7 @@ void jui_tables_init(JuiTables *tables) {
     }
     tables->free_head = 0;
     tables->used = 0;
+    memset(&tables->bind, 0, sizeof tables->bind);
 }
 
 static uint32_t take_row(JuiTables *tables, uint32_t slot) {
@@ -30,7 +97,7 @@ static uint32_t take_row(JuiTables *tables, uint32_t slot) {
     }
     tables->free_head = tables->next_free[row];
     tables->slot_of[row] = slot;
-    tables->row_of[slot] = row;
+    keep_row_of(tables, slot, row);
     tables->state[row] = 0;
     tables->extent[row] = 0;
     tables->used++;
@@ -45,7 +112,8 @@ void tables_give_row(JuiTables *tables, uint32_t row) {
     if (surface < jui_surface_cap && tables->surface_root[surface] == row) {
         tables->surface_root[surface] = jui_row_none;
     }
-    tables->row_of[tables->slot_of[row]] = jui_row_none;
+    bind_remove_row(tables, row);
+    keep_row_of(tables, tables->slot_of[row], jui_row_none);
     tables->slot_of[row] = jui_row_none;
     jui_arena_drop(&tables->arena, row);
     tables->next_free[row] = tables->free_head;
@@ -59,6 +127,7 @@ static bool definition_valid(const JuiTables *tables, const JuiDefinition *defin
 }
 
 static void keep_definition(JuiTables *tables, uint32_t row, const JuiDefinition *definition) {
+    bind_remove_row(tables, row);
     tables->surface[row] = definition->surface;
     tables->catalog[row] = definition->catalog;
     tables->kind[row] = definition->kind;
@@ -70,11 +139,12 @@ JuiTablesStatus jui_component_define(JuiTables *tables, const JuiDefinition *def
     if (!definition_valid(tables, definition)) {
         return jui_tables_missing;
     }
-    *row = tables->row_of[definition->slot];
+    *row = jui_component_row(tables, definition->slot);
     if (*row != jui_row_none && tables->surface[*row] != definition->surface) {
         tables_give_row(tables, *row);
+        *row = jui_row_none;
     }
-    *row = tables->row_of[definition->slot] != jui_row_none ? tables->row_of[definition->slot] : take_row(tables, definition->slot);
+    *row = *row != jui_row_none ? *row : take_row(tables, definition->slot);
     if (*row == jui_row_none || !block_clear(tables, *row)) {
         return jui_tables_full;
     }

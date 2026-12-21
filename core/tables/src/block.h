@@ -6,7 +6,8 @@
 enum {
     block_word = sizeof(uint32_t),
     flag_dirty = 1,
-    flag_bound = 2
+    flag_bound = 2,
+    flag_unindexed = 16
 };
 
 uint32_t block_word_at(const uint8_t *bytes);
@@ -18,5 +19,9 @@ uint32_t block_replaced_length(const JuiTables *tables, uint32_t row, uint32_t f
 void tables_give_row(JuiTables *tables, uint32_t row);
 bool block_is_row(const JuiTables *tables, uint32_t row);
 JuiBytes block_of(const JuiTables *tables, uint32_t row);
+
+void bind_remove_row(JuiTables *tables, uint32_t row);
+bool bind_step_hash(JuiBytes path, uint32_t *offset, uint32_t *hash);
+bool bind_update_row(JuiTables *tables, uint32_t row);
 
 #endif
