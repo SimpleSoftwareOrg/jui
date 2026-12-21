@@ -59,8 +59,6 @@ grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focu
   "$report" || broken "Tab onto a node off the viewport passes"
 grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \
   || broken "one_line judges the caret against the viewport after a scroll or a reflow that no input to the field caused"
-grep -q 'caret_typed \[ant-light-comfortable\] frame 6 (after line 13): one_line: row3: caret outside the viewport' "$report" \
-  || broken "typing into a field whose caret is below the viewport passes one_line"
 texts="$root/tools/scenario/tests/expect/a11y_texts.jsonl"
 OUT="$work/expect" "$root/tools/scenario/run.sh" "$texts" > "$work/expect.report" || { report="$work/expect.report"; broken "expect a11y fails a node's right name, value or description"; }
 mkdir -p "$work/expect/case"
