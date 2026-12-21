@@ -8,8 +8,9 @@ SdkSize overlay_panel_size(SdkNode node, uint32_t first) {
     uint32_t width = overlay_menu_width;
     uint32_t height = panel_inset() * overlay_halves;
     for (uint32_t i = first; i < sdk_child_count(node); i++) {
-        SdkSize item = sdk_child_size(sdk_child(node, i));
-        width = overlay_more(width, sdk_width(item));
+        SdkNode child = sdk_child(node, i);
+        SdkSize item = sdk_child_size(child);
+        width = sdk_kind(child) == overlay_menu_item ? overlay_more(width, sdk_width(item)) : width;
         height += sdk_height(item);
     }
     return sdk_size(width, height);
