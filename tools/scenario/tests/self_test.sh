@@ -151,6 +151,18 @@ for run in one two; do
 done
 cmp -s "$explore/one.trace" "$explore/two.trace" || broken "the same seed and generator version give other steps"
 [ "$(wc -l < "$explore/one.trace")" = 25 ] || broken "the explorer did not take 25 steps"
+OUT="$explore/touch" node "$root/tools/scenario/explore/explore.mjs" --start till --seed 11 --steps 25 --pointer touch --scale 3 \
+  --trace "$explore/touch.trace" --out "$explore/touch.found" > /dev/null || broken "the explorer stops on a touch run of the till"
+node -e 'const fs = require("fs"); const [trace, found] = process.argv.slice(1);
+  const runs = fs.readFileSync(trace, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  if (fs.existsSync(found)) for (const name of fs.readdirSync(found).filter((each) => each.endsWith(".jsonl"))) {
+    runs.push(fs.readFileSync(`${found}/${name}`, "utf8").trim().split("\n").map((line) => JSON.parse(line)));
+  }
+  const mouse = (lines) => { let pressed = false; return lines.some((line) => { const phase = line.pointer?.[0]; pressed = phase === "down" || (phase !== "up" && pressed);
+    return line.hover || line.scroll || (phase === "move" && !pressed) || (line.pointer ?? []).some((word) => word === "right" || word === "shift"); }); };
+  const bad = runs.filter(mouse);
+  if (bad.length) { console.error(JSON.stringify(bad[0])); process.exit(1); }' "$explore/touch.trace" "$explore/touch.found" \
+  || broken "a touch run generated or kept a button-less pointer move, a wheel, a right click or a Shift+tap"
 node "$root/tools/scenario/tests/step_test.mjs" "$explore/step" "$root/scenarios/found/one_line-textfield-2.jsonl" \
   "$root/scenarios/demo/till.jsonl" > "$explore/step.report" 2>&1 || { cat "$explore/step.report" >&2; broken "the runner's stepping mode differs from batch mode"; }
 node "$root/tools/scenario/tests/ux_test.mjs" "$explore/ux" > "$explore/ux.report" 2>&1 \

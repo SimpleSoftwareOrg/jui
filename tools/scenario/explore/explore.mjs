@@ -122,6 +122,7 @@ class Explorer {
     const baseline = play(context, [{ scenario: this.header }, ...this.lines]);
     if (baseline.status !== 0) throw new Error(`the start does not run: ${baseline.stderr}`);
     this.background = new Set(baseline.findings.map(signature));
+    this.touch = this.header.pointer === 'touch' || this.header.device === 'phone';
   }
 
   spent() {
@@ -141,7 +142,7 @@ class Explorer {
   async episode() {
     let lines = [...this.lines];
     const clock = new Clock(Math.max(...lines.map((line) => line.time ?? 0)));
-    const variant = { ...this.variant };
+    const variant = { ...this.variant, touch: this.touch };
     let run = await this.resume(lines);
     for (let count = 0; count < this.options.episode && !this.spent(); count += 1) {
       const last = run.results.at(-1);
@@ -178,7 +179,7 @@ class Explorer {
       return quiet.get(key) && matches(play(this.context, [{ scenario: this.header }, ...head, ...tail]));
     };
     const fixed = this.lines.length - 1;
-    const shrunk = shrink(lines.slice(0, fixed), lines.slice(fixed), reproduces, this.options.shrinkRuns);
+    const shrunk = shrink(lines.slice(0, fixed), lines.slice(fixed), reproduces, this.options.shrinkRuns, this.touch);
     this.reported.add(signature(finding));
     const path = save(this.context, this.options, this.header, finding, shrunk.lines);
     this.found.push({ ...finding, path, lines: shrunk.lines.length, runs: shrunk.runs, step: this.steps });

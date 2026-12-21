@@ -387,6 +387,11 @@ RUNNER=... node tools/scenario/explore/explore.mjs --start gallery --seed 7 --se
     IME preedits then a commit;
   - a page scroll, a viewport resize, a preferences change;
   - `{"agent": "respond", "actions": [...]}` whenever an action was sent.
+
+  A touch run (`--pointer touch`, or a scenario start whose header has `"pointer": "touch"` or `"device": "phone"`) picks no hover,
+  wheel, right click or Shift+tap, which a phone never sends, and its page scroll is a swipe at the viewport's centre (generator 3).
+  Pointer positions and wheel deltas are written in device pixels: the targets' CSS pixels times `--scale` (generator 3; generator 2
+  tapped at CSS pixels, a third of the way at scale 3).
 - **Coverage.**
   - Every (component type, a11y flags, action) triple counts. The kind of action is weighted by how new its triples are, then the target
     by its own count, so unseen triples come first.
@@ -397,11 +402,12 @@ RUNNER=... node tools/scenario/explore/explore.mjs --start gallery --seed 7 --se
   to what it picks) give the same steps. `--trace` writes them, one JSON array per step.
 - **A new finding** stops the episode and shrinks while the same rule fires on the same component type, and while the opening alone
   stays clean. The passes, in order:
-  1. drop chunks of lines, then single lines; pointer presses stay well formed;
-  2. shorten typed text;
-  3. turn drags into taps;
-  4. shrink the opening's viewport;
-  5. drop preferences.
+  1. drop chunks of lines, then single lines; pointer presses stay well formed (in a touch run no `move` is left outside a press);
+  2. drop whole presses (down to up);
+  3. shorten typed text;
+  4. turn drags into taps;
+  5. shrink the opening's viewport;
+  6. drop preferences.
 
   A runner that stops is a finding too (`runner_stopped`).
 - **The result** is `<rule>-<type>-<n>.jsonl` in `--out` (default `scenarios/found/`). Its header holds the seed, the generator version
@@ -409,7 +415,9 @@ RUNNER=... node tools/scenario/explore/explore.mjs --start gallery --seed 7 --se
   until the fix deletes that entry.
 
 `self_test.sh` checks the shrinker on a planted failure (an unnamed Button with keys, drags, typing and preferences around it: 24 lines
-down to 5) and that two runs with one seed take the same steps. The `explore` workflow (`.github/workflows/explore.yml`) runs the
+down to 5) and that two runs with one seed take the same steps; that a touch run's shrinker keeps a drag's moves inside its press
+where a mouse run's keeps the bare move; and that a touch run of the till at scale 3 generates and keeps no button-less move, wheel,
+right click or Shift+tap. The `explore` workflow (`.github/workflows/explore.yml`) runs the
 explorer by hand only (`workflow_dispatch`: seconds, seed, screens, pointer) and uploads the findings and reports as an artifact.
 
 **Stepping mode.** With `-` for the steps file (`runner - OUT THEME MODE DENSITY`), the runner reads steps on stdin. At each check step
