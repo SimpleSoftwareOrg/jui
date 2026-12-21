@@ -25,6 +25,8 @@ enum {
     jui_row_cap = JUI_ROW_CAP,
     jui_row_arena_capacity = JUI_ROW_ARENA_CAPACITY,
     jui_row_block_cap = 16384,
+    jui_bind_entry_cap = 1024,
+    jui_bind_words = jui_row_cap / 32,
     jui_surface_cap = records_cap_surface,
     jui_catalog_basic = 0,
     jui_catalog_count = 1 + records_cap_catalog,
@@ -34,7 +36,8 @@ enum {
     jui_arena_handles = jui_row_cap + jui_surface_cap,
     jui_children_tag_list = 'l',
     jui_children_tag_template = 't',
-    jui_kind_pending = 65535
+    jui_kind_pending = 65535,
+    jui_row_short_none = UINT16_MAX
 };
 
 typedef enum {
@@ -64,7 +67,17 @@ typedef struct {
 } JuiDefinition;
 
 typedef struct {
-    uint32_t row_of[records_cap_component];
+    uint32_t hash[jui_bind_entry_cap];
+    uint16_t row[jui_bind_entry_cap];
+    uint32_t wild[jui_bind_words];
+    uint16_t unindexed;
+    uint32_t overflows;
+    uint32_t fallbacks;
+    uint32_t last_visited;
+} JuiBindIndex;
+
+typedef struct {
+    uint16_t row_of[records_cap_component];
     uint32_t slot_of[jui_row_cap];
     uint32_t surface[jui_row_cap];
     uint32_t catalog[jui_row_cap];
@@ -83,6 +96,7 @@ typedef struct {
     bool surface_live[jui_surface_cap];
     uint32_t surface_catalog[jui_surface_cap];
     uint32_t surface_root[jui_surface_cap];
+    JuiBindIndex bind;
 } JuiTables;
 
 void jui_tables_init(JuiTables *tables);
