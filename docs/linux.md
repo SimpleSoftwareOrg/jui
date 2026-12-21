@@ -28,7 +28,7 @@ $JUI_RENDER_CACHE/linux/jui-linux --agent http://127.0.0.1:8040/till.jsonl --act
 
 Options: `--agent URL` (the A2UI stream), `--actions URL` (where actions are posted), `--connect unix:PATH` (connect stream and actions
 over one Unix-domain socket; must start with `unix:` and cannot be combined with `--agent` or `--actions`, with no actions URL and no
-derived replay upload URL), `--exit-on-disconnect` (exit on connection failure, disconnect or clean end instead of reconnecting),
+derived replay upload URL; an explicit `--replay-upload URL` is kept, and the replay ring goes there over HTTP), `--exit-on-disconnect` (exit on connection failure, disconnect or clean end instead of reconnecting),
 `--fonts DIR` (the font chunks, default `fonts/` beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`,
 `--frames N`, `--shot FILE.ppm`, `--script FILE`, `--replay-upload URL|none` (where the replay ring goes, below; default the actions
 URL with `/actions` replaced by `/replay`), `--timing FILE.json`.

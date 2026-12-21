@@ -62,6 +62,22 @@ static void connect_unix_alone(ctest_t *test) {
     CHECK(test, options.upload == NULL);
 }
 
+static void connect_keeps_explicit_upload(ctest_t *test) {
+    char *explicit_argv[] = {"jui-linux", "--connect", "unix:/run/x.sock", "--replay-upload", "http://127.0.0.1:9000/replay"};
+    CHECK(test, launch_parse(&options, 5, explicit_argv));
+    CHECK(test, options.action_url == NULL);
+    CHECK(test, options.upload != NULL);
+    CHECK_EQ_STR(test, options.upload, "http://127.0.0.1:9000/replay");
+
+    char *upload_first[] = {"jui-linux", "--replay-upload", "http://127.0.0.1:9000/replay", "--connect", "unix:/run/x.sock"};
+    CHECK(test, launch_parse(&options, 5, upload_first));
+    CHECK_EQ_STR(test, options.upload, "http://127.0.0.1:9000/replay");
+
+    char *none_argv[] = {"jui-linux", "--connect", "unix:/run/x.sock", "--replay-upload", "none"};
+    CHECK(test, launch_parse(&options, 5, none_argv));
+    CHECK(test, options.upload == NULL);
+}
+
 static void connect_conflicts_and_bad_scheme(ctest_t *test) {
     char *with_agent[] = {"jui-linux", "--connect", "unix:/run/x.sock", "--agent", "http://127.0.0.1:8040/a.jsonl"};
     CHECK(test, !launch_parse(&options, 5, with_agent));
@@ -211,6 +227,7 @@ CTEST_SUITE("linux_launch",
             {"all_existing_options_parse", all_existing_options_parse},
             {"replay_upload_none_and_explicit", replay_upload_none_and_explicit},
             {"connect_unix_alone", connect_unix_alone},
+            {"connect_keeps_explicit_upload", connect_keeps_explicit_upload},
             {"connect_conflicts_and_bad_scheme", connect_conflicts_and_bad_scheme},
             {"exit_on_disconnect_flag_and_errors", exit_on_disconnect_flag_and_errors},
             {"watch_disabled_never_stops", watch_disabled_never_stops},
