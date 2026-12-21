@@ -59,11 +59,12 @@ export function serve(root) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-async function devtoolsPort(profile) {
-  for (let attempt = 0; attempt < 150; attempt++) {
+async function devtoolsPort(chrome, profile) {
+  for (let attempt = 0; attempt < 600; attempt++) {
+    if (chrome.exitCode !== null) return null;
     try { return Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]); } catch { await sleep(100); }
   }
-  throw new Error('chrome did not start');
+  return null;
 }
 
 function connect(url) {
@@ -83,15 +84,33 @@ function connect(url) {
   return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, close: () => socket.close() }); });
 }
 
+async function startChrome(profile, env, flags) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await rm(profile, { recursive: true, force: true });
+    await mkdir(profile, { recursive: true });
+    const chrome = spawn(process.env.CHROME || 'google-chrome', [...flags, `--user-data-dir=${profile}`, 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+    chrome.log = [];
+    chrome.stderr.setEncoding('utf8');
+    chrome.stderr.on('data', (text) => { chrome.log.push(...text.split('\n').filter(Boolean)); if (chrome.log.length > 200) chrome.log.splice(0, chrome.log.length - 200); });
+    const port = await devtoolsPort(chrome, profile);
+    if (port) return { chrome, port };
+    const tail = chrome.log.slice(-20).join('\n');
+    if (attempt === 1) {
+      if (chrome.exitCode === null) chrome.kill('SIGKILL');
+      throw new Error(`chrome did not start (twice): ${tail}`);
+    }
+    chrome.kill('SIGKILL');
+    if (chrome.exitCode === null) await new Promise((resolve) => chrome.once('exit', resolve));
+    console.log(`browser: chrome did not start in 60 s, retrying once; its stderr: ${tail}`);
+  }
+}
+
 export async function launch(profile, icd) {
-  await rm(profile, { recursive: true, force: true });
-  await mkdir(profile, { recursive: true });
   const driver = webgl ? bundledSwiftshader() : icd;
   const pinned = driver ? { VK_DRIVER_FILES: driver, VK_ICD_FILENAMES: driver } : {};
   const env = { ...process.env, ...pinned, LIBGL_ALWAYS_SOFTWARE: '1' };
   const flags = [...chromeFlags, ...(webgl ? withoutWebgpu : webgpuFlags)];
-  const chrome = spawn(process.env.CHROME || 'google-chrome', [...flags, `--user-data-dir=${profile}`, 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
-  const port = await devtoolsPort(profile);
+  const { chrome, port } = await startChrome(profile, env, flags);
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const session = await connect(targets.find((target) => target.type === 'page').webSocketDebuggerUrl);
   await session.send('Runtime.enable');
@@ -117,14 +136,16 @@ export async function until(session, expression, milliseconds, what) {
   throw new Error(`timeout waiting for ${what}`);
 }
 
-// Chrome's own notices on the WebGL2 path: no WebGPU (expected there), and ANGLE's performance note on the test's pixel readback.
-const glNotices = /Failed to create WebGPU Context Provider|GL Driver Message \(OpenGL, Performance, [^)]*\): GPU stall due to ReadPixels/;
+// Chrome's own notices on the WebGL2 path: no WebGPU (expected there), ANGLE's performance note on the test's pixel readback, and the
+// shared-image copy of a frame into the compositor whose destination was already recycled (Chrome's, never the page's: WebGL has no
+// mailbox calls; seen on hosted runners 2026-12-19..21).
+export const glNotices = /Failed to create WebGPU Context Provider|GL Driver Message \(OpenGL, Performance, [^)]*\): GPU stall due to ReadPixels|GL_INVALID_OPERATION: (invalid mailbox name\.|texture is not a shared image|glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined\.)$/;
 
 export function consoleLines(session) {
   return consoleEvents(session).filter((line) => !(webgl && glNotices.test(line)));
 }
 
-function consoleEvents(session) {
+export function consoleEvents(session) {
   return session.events.filter((event) => event.method === 'Runtime.consoleAPICalled' || event.method === 'Log.entryAdded' || event.method === 'Runtime.exceptionThrown')
     .map((event) => (event.method === 'Log.entryAdded' ? `${event.params.entry.level}: ${event.params.entry.text}`
       : event.method === 'Runtime.exceptionThrown' ? `exception: ${JSON.stringify(event.params.exceptionDetails.exception)}`

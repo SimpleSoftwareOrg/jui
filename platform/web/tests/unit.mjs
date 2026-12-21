@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { keyCode, keyName } from '../js/main.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/main.js';
 import { actionForKey, decodeUpdate, flag } from '../js/main.js';
+import { glNotices } from './browser.mjs';
 
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);
@@ -120,3 +121,14 @@ assert.equal(actionForKey(12, 'Escape'), a11yKind.dismiss);
 assert.equal(actionForKey(7, 'PageDown'), a11yKind.scroll_forward);
 assert.equal(actionForKey(7, 'PageUp'), a11yKind.scroll_backward);
 console.log('ok   mirror keys to accessibility actions');
+
+const tolerated = [
+  'error: GL_INVALID_OPERATION: invalid mailbox name.',
+  'error: GL_INVALID_OPERATION: texture is not a shared image',
+  'error: GL_INVALID_OPERATION: glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined.',
+  'error: GL_INVALID_OPERATION: texture is not a shared image',
+];
+tolerated.forEach((line) => assert.ok(glNotices.test(line), line));
+assert.equal(glNotices.test('error: GL_INVALID_OPERATION: glDrawArrays: Attempt to access out of range vertices.'), false);
+assert.equal(glNotices.test('error: [Invalid Texture] WebGPU validation failed'), false);
+console.log('ok   WebGL2 console notices tolerate only Chrome\'s shared-image lines');
