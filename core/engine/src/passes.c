@@ -191,6 +191,16 @@ static void paint_layer(JuiEngine *engine, uint32_t overlay) {
 #endif
 }
 
+static void paint_overlays(JuiEngine *engine) {
+    uint32_t order[jui_overlay_cap];
+    uint32_t count = overlays_order(engine, order);
+    for (uint32_t i = 0; i < count; i++) {
+        overlays_scrim(engine, order[i], !overlays_modal_above(engine, order, i + 1, count));
+        jui_frame_overlay_panel(engine, order[i]);
+        paint_layer(engine, order[i]);
+    }
+}
+
 void passes_run(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
     if (frame->nodes == 0) {
@@ -203,11 +213,6 @@ void passes_run(JuiEngine *engine) {
     root_size(engine);
     overlays_open(engine);
     paint_layer(engine, jui_overlay_cap);
-    uint32_t order[jui_overlay_cap];
-    uint32_t count = overlays_order(engine, order);
-    for (uint32_t i = 0; i < count; i++) {
-        overlays_scrim(engine, order[i], !overlays_modal_above(engine, order, i + 1, count));
-        jui_frame_overlay_panel(engine, order[i]);
-        paint_layer(engine, order[i]);
-    }
+    paint_overlays(engine);
+    jui_frame_name_stops(engine);
 }

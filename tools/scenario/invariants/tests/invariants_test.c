@@ -244,6 +244,19 @@ static void small_targets(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void unnamed_focus_stops(ctest_t *test) {
+    fresh(0);
+    entry(first_node, sdk_role_tablist, 0);
+    engine.frame.a11y[0].text_length = 0;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    target(first_node, 0, button_side);
+    CHECK(test, broke(invariant_accessible_name));
+    fresh(0);
+    entry(first_node, sdk_role_grid, 0);
+    target(first_node, 0, button_side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 static void phone_targets(ctest_t *test) {
     fresh(invariant_touch | invariant_phone);
     target(first_node, 0, button_side);
@@ -293,5 +306,6 @@ CTEST_SUITE("invariants",
             { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
             { "unnamed_controls", unnamed_controls },
             { "small_targets", small_targets },
+            { "unnamed_focus_stops", unnamed_focus_stops },
             { "phone_targets", phone_targets },
             { "text_under_contrast", text_under_contrast })

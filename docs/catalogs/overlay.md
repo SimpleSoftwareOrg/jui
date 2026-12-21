@@ -14,10 +14,10 @@ renderer writes `false` when the user closes it (the agent sees that with `sendD
 |---|---|---|---|
 | `Dialog` | `title`, `open`, `persistent` | the body, then the action Buttons | modal card, at most 480 px wide, actions right-aligned in a row, stacked one per row (each right-aligned) when the row does not fit the card (#330, 200 % text); Escape and a press on the scrim close it unless `persistent` |
 | `Sheet` | `title`, `open`, `side` | the content | modal panel from the bottom edge (touch) or the end edge (360 px); Escape closes it |
-| `Popover` | `open`, `placement` | the anchor, then the content | non-modal panel next to the anchor; a press on the anchor toggles it, Escape and a press outside close it |
+| `Popover` | `open`, `placement` | the anchor, then the content | non-modal panel next to the anchor, named by the anchor's text (#742); a press on the anchor toggles it, Escape and a press outside close it |
 | `Tooltip` | `text`, `placement` | `child`: the anchor | a short tip on hover, keyboard focus and long press; it is also the anchor's accessible description |
 | `Toast` | `message`, `variant`, `open`, `duration`, `actionLabel`, `action` | none | a passing notice with a variant icon (info, success, warning, error) and one optional action; closes after `duration` ms (0 keeps it), paused while hovered or focused |
-| `Menu` | `open`, `placement` | the anchor, then MenuItems and Dividers | a list of actions next to the anchor; a choice, Escape or a press outside closes it |
+| `Menu` | `open`, `placement` | the anchor, then MenuItems and Dividers | a list of actions next to the anchor, named by the anchor's text (#742); a choice, Escape or a press outside closes it |
 | `MenuItem` | `label`, `icon`, `shortcut`, `destructive`, `action` | none | icon, label and a shortcut hint at the end; choosing it runs `action` and closes the menu |
 | `ContextMenu` (#133) | none | the target, then MenuItems and Dividers | right click, the context-menu key, Shift+F10 or a long press on the target opens the menu at the pointer (at the target for the keyboard); the ContextMenu is no Tab stop of its own, so the target must take focus (a Button, a Card with an action) for the keyboard to reach it, and the menu keys bubble up from it |
 
