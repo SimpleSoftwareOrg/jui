@@ -96,7 +96,7 @@ export class Checker {
       this.fail(check, `edit: expected ${JSON.stringify(expect.edit)}, got ${JSON.stringify(result.edit)}`);
     }
     for (const [componentId, wanted] of Object.entries(expect.a11y ?? {})) {
-      const mismatch = a11yMismatch(this.names, result.a11y, componentId, wanted);
+      const mismatch = a11yMismatch(this.names, result, componentId, wanted);
       if (mismatch) this.fail(check, `a11y ${componentId}: ${mismatch}`);
     }
     for (const [componentId, wanted] of Object.entries(expect.a11yRows ?? {})) {

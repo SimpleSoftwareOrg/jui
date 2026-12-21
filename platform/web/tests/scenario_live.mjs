@@ -324,6 +324,18 @@ class Live {
     if (stale) this.failures.push(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
     await this.multilineFollows(value.a11y ?? {}, line);
     await this.busyFollows(value.a11y ?? {}, line);
+    await this.textsFollow(value.a11y ?? {}, line);
+  }
+
+  async textsFollow(nodes, line) {
+    const wanted = Object.values(nodes).flatMap((node) => ['name', 'value', 'description'].filter((key) => node[key]).map((key) => [key, node[key]]));
+    if (!wanted.length) return;
+    const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent], '
+      + 'value: (box) => [box.getAttribute("aria-valuetext"), box.getAttribute("role") === "textbox" ? box.textContent : null], description: (box) => [box.getAttribute("aria-description")] }';
+    const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
+      return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ${read})`;
+    const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y texts').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`);
   }
 
   async busyFollows(nodes, line) {
