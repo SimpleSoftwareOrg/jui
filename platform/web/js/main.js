@@ -342,6 +342,8 @@ function createTextarea(canvas) {
   textarea.tabIndex = -1;
   Object.assign(textarea.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', padding: '0',
     color: 'transparent', background: 'transparent', caretColor: 'transparent', outline: 'none', fontSize: '16px', border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
+  textarea.className = 'jui-input';
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
   canvas.after(textarea);
   return textarea;
 }

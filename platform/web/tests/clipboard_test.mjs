@@ -3,7 +3,7 @@
 // core's selection), Home and Ctrl+V paste it at the caret (not where typing goes on, which the core merges into the typing step), Ctrl+Z takes the paste back as one undo step; Ctrl+X cuts the selection
 // (cut event: the selection is deleted) and Ctrl+V puts it back. A selection made in the hidden textarea itself (what iOS's long
 // press and Select All make) reaches the core: Copy then copies what the textarea selected. The field's value is read from the
-// textarea, which mirrors the focused editor.
+// textarea, which mirrors the focused editor. The textarea's own selection is not painted over the field (#669).
 // Usage: node clipboard_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,6 +72,15 @@ async function main() {
     await value(session, 'alpha', 'typed', failures);
     await key(session, 'a', control);
     await selected(session, 5);
+    await session.send('DOM.enable');
+    await session.send('CSS.enable');
+    const { root } = (await session.send('DOM.getDocument')).result;
+    const { nodeId } = (await session.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'textarea' })).result;
+    const { pseudoElements = [] } = (await session.send('CSS.getMatchedStylesForNode', { nodeId })).result;
+    const rules = pseudoElements.filter((entry) => entry.pseudoType === 'selection').flatMap((entry) => entry.matches.map((match) => match.rule.style.cssText));
+    const hidden = rules.some((text) => /background:\s*transparent/.test(text));
+    console.log(`${hidden ? 'ok  ' : 'FAIL'} the textarea's own selection is not painted: ${JSON.stringify(rules)}`);
+    if (!hidden) failures.push('textarea selection painted');
     await key(session, 'c', control);
     await key(session, 'Home');
     await selected(session, 0);
