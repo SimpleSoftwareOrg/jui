@@ -324,6 +324,8 @@ typedef struct {
     uint32_t carried;
     bool carried_forward;
     bool springing;
+    bool held;
+    bool hovering;
     uint32_t spring_age;
     int64_t spring_place;
     int64_t spring_speed;
