@@ -93,6 +93,20 @@ static uint32_t keyed_state(SdkNode node, uint32_t item) {
     return index < jui_item_state_cap ? engine->item_states.items[index].value : 0;
 }
 
+static const uint32_t local_flag_bit = 1073741824u;
+
+uint32_t context_local_flags(uint32_t node) {
+    const JuiEngine *engine = context_engine();
+    return engine->item_states.count == 0 ? 0 : keyed_state(node, engine->frame.item[node] ^ local_flag_bit);
+}
+
+void context_set_local_flag(uint32_t node, uint32_t slot, bool value) {
+    JuiEngine *engine = context_engine();
+    uint32_t mask = (uint32_t)1 << slot;
+    uint32_t flags = context_local_flags(node);
+    set_item_state(engine, engine->frame.row[node], engine->frame.item[node] ^ local_flag_bit, value ? flags | mask : flags & ~mask);
+}
+
 uint32_t sdk_state(SdkNode node) {
     if (!context_node(node)) {
         return 0;

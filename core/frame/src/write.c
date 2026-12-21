@@ -98,6 +98,8 @@ void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {
     if (context_target_path(node, slot, &path)) {
         LocalValue local = {records_value_boolean, value != 0 ? 1 : 0, {0, 0}};
         context_write(node, path, &local);
+    } else if (context_slot_unbound(node, slot)) {
+        context_set_local_flag(node, slot, value != 0);
     }
 }
 
