@@ -44,6 +44,8 @@ typedef struct {
     uint32_t density;
 } DriverTheme;
 
+typedef bool (*DriverUpload)(const struct text_atlas_upload *tile);
+
 bool driver_start(const PackagesList *list, DriverTheme theme);
 bool driver_atlas(uint8_t *texels, int32_t side);
 struct text_atlas *driver_text_atlas(void);
@@ -55,6 +57,7 @@ void driver_frame(void);
 JuiBytes driver_outgoing(void);
 void driver_sent(uint32_t used);
 const struct render_list *driver_paint(bool settle);
+const struct render_list *driver_paint_whole(DriverUpload upload);
 uint32_t driver_parts(void);
 const struct render_list *driver_part(uint32_t part);
 bool driver_tile(struct text_atlas_upload *tile);

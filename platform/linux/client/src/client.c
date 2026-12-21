@@ -136,12 +136,21 @@ static void hand_on(void) {
     }
 }
 
-const struct render_list *client_frame(uint64_t now, uint64_t wall, bool settle) {
+static void advance(uint64_t now, uint64_t wall) {
     driver_begin(now, wall);
     driver_frame();
     hand_on();
     client.frames++;
+}
+
+const struct render_list *client_frame(uint64_t now, uint64_t wall, bool settle) {
+    advance(now, wall);
     return driver_paint(settle);
+}
+
+const struct render_list *client_frame_whole(uint64_t now, uint64_t wall, DriverUpload upload) {
+    advance(now, wall);
+    return driver_paint_whole(upload);
 }
 
 bool client_tile(struct text_atlas_upload *tile) {
