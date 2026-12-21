@@ -68,6 +68,10 @@ function viewportOf(lines, fallback) {
   return lines.findLast((line) => line.viewport)?.viewport?.slice(0, 2) ?? fallback;
 }
 
+function deviceScaleOf(lines) {
+  return lines.findLast((line) => line.viewport)?.viewport?.[2] ?? 1;
+}
+
 async function start(directory, options) {
   if (existsSync(join(directory, 'meta.json'))) throw new Error(`${directory}: a session is already here; start in a new directory`);
   const charter = options.charter ? readCharter(options.charter) : null;
@@ -115,7 +119,7 @@ function placeOf(result, node) {
   return place ? place.slice(2, 6) : node.rect;
 }
 
-function expandTaps(lines, tree) {
+function expandTaps(lines, tree, scale) {
   return lines.flatMap((line) => {
     if (typeof line.tap !== 'string') return [line];
     const node = tree.byHandle.get(line.tap.replace(/^#/, ''));
@@ -124,7 +128,7 @@ function expandTaps(lines, tree) {
       return [line];
     }
     const [left, top, width, height] = placeOf(tree.result, node);
-    const point = [Math.round(left + width / 2), Math.round(top + height / 2)];
+    const point = [Math.round((left + width / 2) * scale), Math.round((top + height / 2) * scale)];
     const down = { pointer: ['down', ...point], ...(line.time ? { time: line.time } : {}) };
     return [down, { pointer: ['up', ...point], hold: line.hold ? Math.round(line.hold * 1000) : holdMicroseconds }];
   });
@@ -139,7 +143,7 @@ function stepLines(given, before, session) {
     }
   });
   if (!parsed.length) throw new Error(`step: no lines\n${usage}`);
-  return timed(expandTaps(parsed.filter((line) => line.expect === undefined), before.tree), lastTime(session.lines));
+  return timed(expandTaps(parsed.filter((line) => line.expect === undefined), before.tree, deviceScaleOf(session.lines)), lastTime(session.lines));
 }
 
 function dataText(entry) {

@@ -40,8 +40,8 @@ export function withDeviceScale(ratio) {
     }
     if (value.hover) return { line, value: { ...value, hover: value.hover.map(scaled) } };
     if (value.scroll) {
-      const [x, y, delta] = value.scroll;
-      return { line, value: { ...value, scroll: [scaled(x), scaled(y), scaled(delta)] } };
+      const [x, y, delta, across = 0] = value.scroll;
+      return { line, value: { ...value, scroll: [scaled(x), scaled(y), scaled(delta), scaled(across)] } };
     }
     return { line, value };
   });
