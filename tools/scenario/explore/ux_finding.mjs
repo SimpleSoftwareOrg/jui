@@ -25,9 +25,42 @@ export function catalogOf(messages, componentId) {
   return 'basic';
 }
 
+const expectDepth = 3;
+const predicateName = /^([A-Za-z_][\w.]*):\s/;
+
+function expectOf(text) {
+  try {
+    const parsed = JSON.parse(text);
+    const expect = parsed?.expect ?? parsed;
+    return expect && typeof expect === 'object' && !Array.isArray(expect) && Object.keys(expect).length ? expect : null;
+  } catch {
+    return null;
+  }
+}
+
+function keyPaths(value, prefix, depth) {
+  if (depth === expectDepth || !value || typeof value !== 'object' || Array.isArray(value) || !Object.keys(value).length) return [prefix];
+  return Object.keys(value).sort().flatMap((key) => keyPaths(value[key], prefix ? `${prefix}.${key}` : key, depth + 1));
+}
+
+function checkName(kind, text) {
+  if (kind === 'expect') {
+    const expect = expectOf(text);
+    return expect ? keyPaths(expect, '', 0).join('+') : null;
+  }
+  if (kind === 'predicate') return predicateName.exec(text)?.[1] ?? /^[A-Za-z_][\w.]*/.exec(text)?.[0];
+  return ['rule', 'relation'].includes(kind) ? /^[A-Za-z_][\w.]*/.exec(text)?.[0] : null;
+}
+
+export function checkRefusal(kind, text) {
+  if (kind === 'predicate' && !predicateName.test(text ?? '')) return 'a predicate check starts with its name: --check "name: what holds"';
+  if (kind === 'expect' && !expectOf(text ?? '')) return `an expect check is a scenario line with keys: --check '{"expect": {"a11y": {"id": {"role": "button"}}}}'`;
+  return null;
+}
+
 export function signatureOf(record) {
   const kind = record.check?.kind ?? 'visual';
-  const named = ['rule', 'predicate', 'relation'].includes(kind) ? /^[A-Za-z_][\w.]*/.exec(record.check?.text ?? '')?.[0] : null;
+  const named = checkName(kind, record.check?.text ?? '');
   return [record.class, named ? `${kind}:${named}` : kind, record.type ?? 'screen', record.catalog ?? 'basic'].join('|');
 }
 
@@ -108,8 +141,11 @@ export function saveFinding(session, given) {
 
 export function recordOf(file) {
   const json = file.replace(/\.jsonl$/, '.json');
-  if (file.endsWith('.json')) return JSON.parse(readFileSync(file, 'utf8'));
-  if (existsSync(json)) return JSON.parse(readFileSync(json, 'utf8'));
+  const stored = file.endsWith('.json') ? file : json;
+  if (existsSync(stored)) {
+    const record = JSON.parse(readFileSync(stored, 'utf8'));
+    return { ...record, signature: signatureOf(record) };
+  }
   const ux = readLines(file)[0]?.scenario?.ux;
   if (!ux) return null;
   const record = { name: basename(file, '.jsonl'), class: ux.class, check: ux.check, type: null, catalog: null };

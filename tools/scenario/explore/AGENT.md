@@ -55,9 +55,10 @@ ux save S --title "Till: a wrong item can only be undone by Clear" --class flow 
 - `--node`: the handle the finding is about; its type and catalog go into the signature.
 - `--kind` and `--check`, the proposed check, one of:
   - `rule`: an existing invariant with parameters (`target_size bound 48 on DataPager`);
-  - `predicate`: a new rule as a predicate over frame facts (`every DataColumn header lies above its cells`);
+  - `predicate`: a new rule as a predicate over frame facts, named first (`header_above_cells: every DataColumn header lies above its
+    cells`); `ux save` refuses a predicate without its `name:`;
   - `relation`: a variant relation (`textScale: the pager's buttons keep their order at 200 %`);
-  - `expect`: an expectation line the scenario must meet;
+  - `expect`: an expectation line the scenario must meet (`{"expect": {...}}`, JSON; `ux save` refuses anything else);
   - `golden`: an image of the frame.
 
   Without a check the finding is `visual` (a "visual review" item for a human). It never fails CI.
@@ -67,7 +68,8 @@ ux save S --title "Till: a wrong item can only be undone by Clear" --class flow 
 ## Triage (before a human sees anything)
 
 1. `ux verify $UX_OUT/*.jsonl`: drop what does not replay.
-2. `ux dedupe $UX_OUT`: findings with one signature (class, check, component type, catalog) are one finding; keep the shortest.
+2. `ux dedupe $UX_OUT`: findings with one signature (class, check, component type, catalog) are one finding; keep the shortest. The
+   check part is the rule, predicate or relation name, or an expect line's key paths (`expect:a11y.line_remove.role`).
 3. A second judge (another model, or you at another temperature) reads each finding's PNG and `ux facts` and answers: is it real, is it
    in the class, is the check right? Drop what it rejects.
 4. Every rejected finding goes into its charter's `notABug` list: `{"signature": "…", "what": "…", "reason": "…"}`.

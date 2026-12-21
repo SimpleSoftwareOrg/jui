@@ -3,7 +3,7 @@
 // digests; shot writes a PNG of the viewport's size, facts names the draws of a node; save writes a finding that verify replays three
 // times; a session whose digests are not those of its replay is refused, and so is a saved finding whose frames moved on the same build.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodePng } from '../js/png.mjs';
 
@@ -58,7 +58,20 @@ const scenario = readFileSync(join(found, 'flow-text-1.jsonl'), 'utf8').trim().s
 expect(scenario[0].scenario?.ux?.class === 'flow' && scenario[0].scenario.ux.charter === 'till-iphone' && scenario[0].scenario.ux.check.kind === 'expect',
   'the finding\'s header misses its class, charter or check');
 expect(ux('verify', join(found, 'flow-text-1.jsonl')).code === 0, 'a saved finding does not verify');
-expect(ux('dedupe', found).text.startsWith('flow|expect|Text|basic  1:'), 'dedupe does not group the finding by its signature');
+expect(ux('dedupe', found).text.startsWith('flow|expect:a11y.line_name.role|Text|basic  1:'), 'dedupe does not group the finding by its signature');
+const records = join(out, 'records');
+mkdirSync(records, { recursive: true });
+const checks = { 'trap.json': '{"expect": {"focus": {"after": "Tab from the last focusable", "is": "button_default"}}}',
+  'feedback.json': '{"expect": {"a11y": {"booking_send": {"after": "press", "status_or_invalid": true}}}}' };
+for (const [name, text] of Object.entries(checks)) writeFileSync(join(records, name), JSON.stringify({ class: 'flow', check: { kind: 'expect', text }, type: 'Button', catalog: 'basic' }));
+const signed = ux('signature', join(records, 'trap.json'), join(records, 'feedback.json')).text.split('\n').map((line) => line.split('  ')[0]);
+expect(signed[0] !== signed[1] && signed[1] === 'flow|expect:a11y.booking_send.after+a11y.booking_send.status_or_invalid|Button|basic',
+  `two expect findings on one component type share a signature:\n${signed.join('\n')}`);
+const unnamed = ux('save', one.directory, '--title', 'x', '--class', 'layout', '--rationale', 'x', '--kind', 'predicate', '--check', 'every label sits on its baseline',
+  '--out', join(out, 'unnamed'));
+expect(unnamed.code === 1 && unnamed.text.includes('refused: a predicate check starts with its name'), `a predicate without a name: prefix is saved:\n${unnamed.text}`);
+const loose = ux('save', one.directory, '--title', 'x', '--class', 'flow', '--rationale', 'x', '--kind', 'expect', '--check', 'the pay button gets focus', '--out', join(out, 'loose'));
+expect(loose.code === 1 && loose.text.includes('refused: an expect check is a scenario line'), `an expect check that is not an expect line is saved:\n${loose.text}`);
 cpSync(one.directory, join(out, 'tampered'), { recursive: true });
 const tampered = JSON.parse(readFileSync(join(out, 'tampered', 'meta.json'), 'utf8'));
 tampered.digests[2] = '0000000000000000';
