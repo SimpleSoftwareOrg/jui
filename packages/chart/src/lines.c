@@ -45,4 +45,5 @@ void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     selected_dots(node, &plot);
     chart_tooltip(node, &plot);
+    chart_expose_series(node, chart_line_chart_decimals);
 }

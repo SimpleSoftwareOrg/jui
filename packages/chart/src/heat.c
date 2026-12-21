@@ -81,4 +81,5 @@ void chart_heat_paint(SdkNode node, SdkPoint point, SdkSize size) {
     cells(node, &plot, columns);
     left_labels(node, &plot, rows, sdk_left(point));
     chart_category_axis(node, chart_heat_map_column_labels, &plot);
+    chart_expose_heat(node);
 }

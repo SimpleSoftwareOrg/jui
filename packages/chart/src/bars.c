@@ -50,4 +50,5 @@ void chart_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
         }
     }
     chart_tooltip(node, &plot);
+    chart_expose_series(node, chart_bar_chart_decimals);
 }

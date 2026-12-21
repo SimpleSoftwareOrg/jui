@@ -110,4 +110,5 @@ void chart_kpi_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_list_count(node, chart_kpi_trend) > 1) {
         sparkline(node, sdk_point(left, top + sdk_height(figure) + padding / chart_halves), inner);
     }
+    chart_expose_kpi(node, chart_format(node, chart_kpi_decimals), value, sdk_number(node, chart_kpi_delta));
 }
