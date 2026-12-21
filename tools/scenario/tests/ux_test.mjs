@@ -37,6 +37,10 @@ expect(one.tapped.text.includes('action add from #product context {"id":"beer"}'
   `a tap on #product[0] does not show its action and data change:\n${one.tapped.text}`);
 expect(one.tapped.text.includes('+ text "1 × Beer 0.5 l" #line_name[0]:Text'), 'the tree diff misses the new order line');
 expect(one.keyed.text.includes('focus: #product[0] → #product[2]'), `two Tabs do not move focus to #product[2]:\n${one.keyed.text}`);
+const phone = join(out, 'phone');
+ux('start', phone, '--start', 'till', '--charter', 'tools/scenario/explore/charters/till-iphone.json');
+const sixth = ux('step', phone, '{"tap": "product[5]"}');
+expect(sixth.text.includes('action add from #product context {"id":"entry"}'), `at scale 3 a tap on #product[5] does not add the sixth product:\n${sixth.text}`);
 for (const key of ['started', 'tapped', 'keyed']) expect(one[key].text.replaceAll('/one', '/two') === two[key].text, `${key}: two sessions print other output`);
 const linesOf = (name) => readFileSync(join(out, name, 'session.jsonl'), 'utf8');
 expect(linesOf('one') === linesOf('two'), 'two sessions keep other lines');

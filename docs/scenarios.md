@@ -20,8 +20,8 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
 | `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150, "scroll": "ios"}}` | the user's display preferences (`preferences` record); `scroll` is `android`, `ios` or `desktop`; missing keys are light, normal, full, 100, android (the live run in Chrome sends these defaults before the first line, whatever its pointer) |
 | `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps) |
-| `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at CSS pixels, with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
-| `{"scroll": [x, y, delta, across]}` | a wheel at x, y: `delta` CSS pixels down (negative: up), `across` to the right (optional) |
+| `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at device pixels (CSS pixels times the viewport's `scale`, as the platform's `pointer` record carries them), with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
+| `{"scroll": [x, y, delta, across]}` | a wheel at x, y: `delta` down (negative: up), `across` to the right (optional), all in device pixels as for `pointer` |
 | `{"key": "Tab"}`, `{"key": ["a", "control"]}` | a key press with modifiers (`shift`, `control`, `alt`, `meta`); names below |
 | `{"type": "text"}` | committed text (typing, IME result, paste) |
 | `{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}` | a text record of another phase (`preedit`, `delete_surrounding`, `selection`, `compose_region`; [records.md](records.md)): `start` and `end` are its `cursor_start` and `cursor_end` |
@@ -479,7 +479,7 @@ ux.mjs verify FILE...    ux.mjs signature FILE...    ux.mjs dedupe FILE|DIR...  
   The runner's check dump carries what this needs: a `node` line per a11y entry (its parent entry, rect after scrolling, hidden,
   name, value and description in hex) and an `owners` line (the a11y entry that owns each draw).
 - **A step** appends the lines with their `"time"` (16 ms apart unless given; `{"tap": HANDLE, "hold": ms}` becomes a pointer down
-  and up at the centre of the node's hit area) and an `expect`; when the step sent actions and the screen has a demo agent, `{"agent":
+  and up at the centre of the node's hit area, in device pixels: the CSS centre times the session's scale) and an `expect`; when the step sent actions and the screen has a demo agent, `{"agent":
   "respond", "actions": [...]}` and another `expect` follow. It prints the actions, the changes of the data model (the paths the
   messages write or bind, up to 64), the focus change, the tree diff and the invariant violations of every frame of the step (with the
   frame's PNG; a signature the opening already shows is marked background). A step that fails leaves the session as it was.
