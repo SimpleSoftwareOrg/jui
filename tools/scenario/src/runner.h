@@ -46,6 +46,7 @@ typedef struct {
 } Applied;
 
 bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes paths);
+bool runner_nodes(FILE *file, const JuiFrame *frame);
 bool runner_raster(const JuiEngine *engine, const char *path);
 uint32_t runner_contrast(Invariants *checks, JuiEngine *engine);
 bool runner_contrast_open(void);

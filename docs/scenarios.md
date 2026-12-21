@@ -454,6 +454,58 @@ The page stores nothing. The Pages build bundles `scenarios/found/` (`RUNNER` fo
 bundle of its own findings with the page into its artifact as `page/`; serve that folder to review it. `site/test.sh` checks the page
 on a 390 px screen.
 
+### LLM exploration (#280)
+
+`tools/scenario/explore/ux.mjs` is the tool surface an LLM agent (or a person) explores with, by shell commands over the stepping mode
+above. It keeps no process: a session is a directory with `meta.json` (header, start, variant, charter, the digest of every check so far,
+the signatures the opening already shows) and `session.jsonl` (the scenario so far), and each call replays it in one `advance` (well under
+a second on the till, about a second on the gallery). [`AGENT.md`](../tools/scenario/explore/AGENT.md) is the agent's guide; the owner's
+rule holds: **the agent finds, code checks**, and nothing an agent says fails CI.
+
+```
+RUNNER=... node tools/scenario/explore/ux.mjs start DIR --start SCREEN|AREA|SCENARIO.jsonl [--charter FILE] [--viewport 390x844] [--scale 2]
+  [--text-scale 150] [--pointer touch] [--device phone] [--matrix ENTRY]
+ux.mjs step DIR '{"tap": "product[2]"}' '{"key": "Tab"}' ...    ux.mjs tree DIR [--depth N] [--width N] [--all]
+ux.mjs shot DIR [--region x,y,w,h] [--out FILE]                 ux.mjs facts DIR HANDLE
+ux.mjs save DIR --title T --class C --rationale R [--kind rule|predicate|relation|expect|golden|visual --check TEXT] [--node HANDLE] [--out DIR]
+ux.mjs verify FILE...    ux.mjs signature FILE...    ux.mjs dedupe FILE|DIR...    ux.mjs charter FILE
+```
+
+- **The tree.** One a11y node per line, indented under its parent: role, accessible name (its own text, its description, or for
+  `button`, `tab`, `menuitem` and `link` the text of its descendants), value, a handle, the component type, the rect in CSS px, the
+  flags a user perceives, `*focus*`, and `hidden` or `offscreen`. The handle is the component id, `[item]` for a template instance and
+  `~2` for a second node of one instance. Unnamed groups and the text inside a content-named node are folded; runs of three or more
+  offscreen nodes become one line; `--all`, `--depth` and `--width` show more. A table's `sdk_a11y_row` entries print one line per row.
+  The runner's check dump carries what this needs: a `node` line per a11y entry (its parent entry, rect after scrolling, hidden,
+  name, value and description in hex) and an `owners` line (the a11y entry that owns each draw).
+- **A step** appends the lines with their `"time"` (16 ms apart unless given; `{"tap": HANDLE, "hold": ms}` becomes a pointer down
+  and up at the centre of the node's hit area) and an `expect`; when the step sent actions and the screen has a demo agent, `{"agent":
+  "respond", "actions": [...]}` and another `expect` follow. It prints the actions, the changes of the data model (the paths the
+  messages write or bind, up to 64), the focus change, the tree diff and the invariant violations of every frame of the step (with the
+  frame's PNG; a signature the opening already shows is marked background). A step that fails leaves the session as it was.
+- **shot** writes the CPU raster of the frame now (device pixels, `--region` in CSS px); **facts** a node's flags, name source,
+  hit areas, its subtree's draws (kind, rect, box or text style with its state variants, text) and the most common colours of the
+  raster under the node and under each text.
+- **save** writes `<class>-<type>-<n>.jsonl` (the session, every `expect` filled with the actions it saw, the header's `ux` holding
+  the charter, the variant, the class, the rationale, the proposed check, the node and the check index of the frame), the finding record
+  `<name>.json` (with the signature, the digests and the build) and the frame as `<name>.png`, into `--out` or `UX_OUT`. It first replays
+  the session three times in batch mode and refuses, writing nothing, unless every replay has the same frame digests and the same image
+  of the last frame, and those are the digests the session was explored with; then it checks the written scenario the same way.
+  The scenario runs under `run.sh` like any other; turning it into a regression scenario with its check is a person's (or the lead's) step.
+- **verify** replays saved findings three times; a record whose digests differ on the build that saved it fails, on another build it
+  is noted. **dedupe** groups findings by signature: class, check kind (with the rule, predicate or relation name), component type,
+  catalog.
+- **Charters** (`tools/scenario/explore/charters/*.json`) are data: `id`, `title`, `persona`, `start` (screens or areas), `variant`
+  (`viewport`, `scale`, `textScale`, `pointer`, `device`, `matrix`), `focus`, `checklist` (class ids), `budget` and `notABug`
+  (`{signature, what, reason}`, fed by triage). `classes.json` lists the issue classes of epic #265, with the code checks that already
+  cover each (`covered`), which `ux charter` and `ux start --charter` print so the agent does not report them again.
+- **Bundle.** `bundle.mjs` takes these findings too (a header with `ux`): the page shows the agent's rationale and proposed check, the
+  frame of its last check and the frame before its last input.
+
+`tools/scenario/tests/ux_test.mjs`, run by `self_test.sh`, plays a till session (start with a charter, a tap by handle, two Tabs), checks
+that two sessions print the same and keep the same lines and digests, writes a shot and facts, saves and verifies a finding, and requires
+the refusals: a session whose digests are not its replay's, and a finding whose frames moved on the same build.
+
 ## Scroll physics
 
 `tools/scenario/physics/physics.mjs` (#275) records the scroll curves of `core/engine/src/scroll.c` per platform profile and compares

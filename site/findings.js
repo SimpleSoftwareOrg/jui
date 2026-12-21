@@ -17,6 +17,7 @@ function issueLink(label, title, labels, lines) {
 
 function charterText(charter) {
   if (!charter) return 'by hand';
+  if (charter.class) return [`LLM charter ${charter.charter ?? 'none'}`, `start ${charter.start}`, charter.pointer, `viewport ${charter.viewport}`].join(', ');
   const parts = [`seed ${charter.seed}`, `generator ${charter.generator}`, `start ${charter.start}`, charter.pointer];
   if (charter.viewport) parts.push(`viewport ${charter.viewport}`);
   if (charter.textScale && charter.textScale !== 100) parts.push(`text ${charter.textScale} %`);
@@ -47,7 +48,7 @@ function card(finding, build) {
   fact('Matrix', fixed ? `${finding.matrix}: the scenario no longer shows the finding` : `${finding.matrix}, frame ${finding.frame}`);
   fact('Charter', charterText(finding.charter));
   fact('Last input', finding.lastInput ? JSON.stringify(finding.lastInput) : 'none');
-  if (!fixed) fact('Proposed check', `keep ${finding.scenario} in scenarios/found/ as a regression scenario under the ${finding.rule} invariant`);
+  if (!fixed) fact('Proposed check', finding.proposedCheck ?? `keep ${finding.scenario} in scenarios/found/ as a regression scenario under the ${finding.rule} invariant`);
   fact('Rationale', finding.rationale.replace(/`/g, '') || finding.title);
   const issues = make('dd');
   for (const number of finding.issues) issues.append(make('a', `#${number} `, { href: `${repository}/issues/${number}` }));

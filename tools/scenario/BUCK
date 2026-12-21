@@ -37,6 +37,7 @@ c_binary(
         "src/found.c",
         "src/frames.c",
         "src/main.c",
+        "src/nodes.c",
         "src/raster.c",
         "src/saved.c",
         "src/packages.c",

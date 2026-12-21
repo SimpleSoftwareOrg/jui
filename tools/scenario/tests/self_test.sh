@@ -8,7 +8,8 @@
 # failure with noise around it to the lines that still fail, and the same seed gives the same steps; ring_check (#276) replays the saved session
 # with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has,
 # and text_contrast judges the ring's frames too;
-# the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode;
+# the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode; the LLM explorer's tool surface
+# (ux.mjs, #280) starts, steps, saves and verifies a finding on the till and refuses one that does not replay;
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
 # physics keep their reference curves per platform profile (tools/scenario/physics, #275); control_reachable (#472) reports the items of a
 # Menu opened by its data when the arrow keys are left out, passes with them, and reports a knownReach entry that excuses nothing.
@@ -152,6 +153,8 @@ cmp -s "$explore/one.trace" "$explore/two.trace" || broken "the same seed and ge
 [ "$(wc -l < "$explore/one.trace")" = 25 ] || broken "the explorer did not take 25 steps"
 node "$root/tools/scenario/tests/step_test.mjs" "$explore/step" "$root/scenarios/found/one_line-textfield-2.jsonl" \
   "$root/scenarios/demo/till.jsonl" > "$explore/step.report" 2>&1 || { cat "$explore/step.report" >&2; broken "the runner's stepping mode differs from batch mode"; }
+node "$root/tools/scenario/tests/ux_test.mjs" "$explore/ux" > "$explore/ux.report" 2>&1 \
+  || { cat "$explore/ux.report" >&2; broken "the LLM explorer's tool surface (ux.mjs) lost a fact, a replay check or a refusal"; }
 reach="$work/reach"
 mkdir -p "$reach"
 fixture="$root/tools/scenario/tests/reach/menu.jsonl"
