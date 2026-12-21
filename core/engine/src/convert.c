@@ -68,6 +68,8 @@ static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
                           scroll_of(engine, record->delta_y), record->time, record->buttons, record->modifiers};
     bool wheel = input.phase == jui_pointer_scroll;
+    bool shifted = wheel && record->delta_x == 0 && (record->modifiers & records_modifier_shift) != 0;
+    input.amount |= shifted ? sdk_scroll_sideways : 0;
     if (!wheel || record->delta_y != 0 || record->delta_x == 0) {
         input_pointer(engine, &input);
     }
