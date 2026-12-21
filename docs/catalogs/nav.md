@@ -25,8 +25,8 @@ A deep link is an agent message that writes `/nav/route` (and, if wanted, `/nav/
 | `NavBar` | `route` | NavItems | bottom bar of touch layouts, items spread evenly |
 | `NavigationRail` | `route` | NavItems | a narrow column of items (80 px) |
 | `Drawer` | `route`, `variant`, `open` | NavItems, Text, Divider | a 256 px column; `modal` shows only while `open`, as a modal overlay panel at the start edge over a scrim (Tab stays inside), and writes `open` false when Escape or a press on the scrim closes it |
-| `Breadcrumb` | `separator` | the levels, root first | a row with a slash or chevron between levels; the last is the current page |
-| `Steps` | `current`, `direction`, `status` | one Text per step | markers before the titles: done steps checked, the current one filled (a cross in the error style with `status: error`), later ones empty |
+| `Breadcrumb` | `separator` | the levels, root first | a row with a slash or chevron between levels; earlier levels are underlined, the last is the current page and carries the `current` flag (`sdk_a11y_child_state`, #728) |
+| `Steps` | `current`, `direction`, `status` | one Text per step | numbered markers joined by a connector line before the titles: done steps show a tick, the current one is filled with its number (a cross in the error style with `status: error`), later ones show their number muted; the current step's node carries `current`, and `invalid` with `status: error` (#728) |
 
 Every component also takes `weight` (slot 7), as Basic's do.
 
@@ -68,7 +68,6 @@ SDK additions this catalog needs (core lane, `core/sdk`):
 |---|---|
 | events outside a component (a press beside an open modal Drawer, Escape) | Drawer dismissal |
 | browser history as `back` (platform lane) | system back (#40) on the web |
-| the accessibility state of a child set by its parent | the current Breadcrumb level and step |
 
 ## Keyboard reach (#44)
 
