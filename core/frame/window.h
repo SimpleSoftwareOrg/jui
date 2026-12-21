@@ -1,0 +1,18 @@
+#ifndef JUI_CORE_FRAME_WINDOW_H
+#define JUI_CORE_FRAME_WINDOW_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "core/frame/frame.h"
+
+typedef struct {
+    uintptr_t start;
+    uintptr_t end;
+} JuiRange;
+
+bool jui_frame_range_inside(JuiRange range, uintptr_t address, uintptr_t size);
+void jui_frame_package_window(JuiEngine *engine, const SdkPackage *package, uintptr_t start, uintptr_t end);
+void jui_frame_package_windows_clear(void);
+
+#endif

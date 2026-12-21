@@ -424,3 +424,5 @@ fn	uint32_t	sdk_save_begin	SdkNode node, uint32_t slot, uint32_t mime
 fn	uint32_t	sdk_save_write	SdkNode node, uint32_t slot
 fn	void	sdk_save_end	void
 fn	void	sdk_route_changed	SdkNode node, uint32_t slot, uint32_t how
+type	SdkTextSpan	struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; }
+fn	uint32_t	sdk_text_copy	SdkNode node, uint32_t slot, const SdkTextSpan *span

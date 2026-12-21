@@ -261,6 +261,7 @@ typedef struct {
     uint32_t selection_count;
     JuiShortcut shortcuts[jui_shortcut_cap];
     uint32_t shortcut_count;
+    uint32_t text_evals;
 } JuiFrame;
 
 typedef struct {

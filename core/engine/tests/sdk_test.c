@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "core/components/basic/basic.h"
+#include "core/frame/window.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -362,7 +363,124 @@ static void package_rows_enter_the_a11y_table(ctest_t *test) {
     sdk_a11y_row_state(jui_a11y_row_cap, sdk_a11y_selected);
 }
 
+static void fill_distinct_text(char *out, uint32_t length) {
+    for (uint32_t i = 0; i < length; i++) {
+        out[i] = (char)('!' + i);
+    }
+    out[length] = 0;
+}
+
+static uint32_t read_span_evals(uint32_t node, SdkTextSpan span, uint32_t *length_out) {
+    uint32_t before = engine.frame.text_evals;
+    *length_out = sdk_text_copy(node, jui_basic_text_text, &span);
+    return engine.frame.text_evals - before;
+}
+
+static void check_partial_offset_read(ctest_t *test, uint32_t text, const char *sample) {
+    uint8_t chunk[16];
+    uint32_t length = 0;
+    CHECK_EQ_U64(test, read_span_evals(text, (SdkTextSpan){chunk, sizeof chunk, 13}, &length), 1);
+    CHECK_EQ_U64(test, length, 64);
+    CHECK_EQ_U64(test, memcmp(chunk, sample + 13, sizeof chunk), 0);
+    memset(chunk, 0x5a, sizeof chunk);
+    CHECK_EQ_U64(test, read_span_evals(text, (SdkTextSpan){chunk, sizeof chunk, 55}, &length), 1);
+    CHECK_EQ_U64(test, length, 64);
+    CHECK_EQ_U64(test, memcmp(chunk, sample + 55, 9), 0);
+    for (uint32_t i = 9; i < sizeof chunk; i++) {
+        CHECK_EQ_U64(test, chunk[i], 0x5a);
+    }
+}
+
+static void text_copy_reads_distinct_bytes_at_offsets(ctest_t *test) {
+    char sample[65];
+    fill_distinct_text(sample, 64);
+    slider_screen();
+    kit_text(&engine, slot_hidden, "text", sample);
+    jui_frame_enter(&engine);
+    uint32_t text = kit_node_of(&engine, slot_hidden);
+    uint8_t full[64];
+    uint32_t length = 0;
+    CHECK_EQ_U64(test, read_span_evals(text, (SdkTextSpan){full, sizeof full, 0}, &length), 1);
+    CHECK_EQ_U64(test, length, 64);
+    CHECK_EQ_U64(test, memcmp(full, sample, sizeof full), 0);
+    check_partial_offset_read(test, text, sample);
+    CHECK_EQ_U64(test, read_span_evals(text, (SdkTextSpan){0, 0, 0}, &length), 1);
+    CHECK_EQ_U64(test, length, 64);
+}
+
+static void range_inside_accepts_inside_and_zero_length(ctest_t *test) {
+    JuiRange window = {1000, 2000};
+    CHECK(test, jui_frame_range_inside(window, 1000, 1000));
+    CHECK(test, jui_frame_range_inside(window, 1200, 64));
+    CHECK(test, jui_frame_range_inside(window, 1000, 0));
+    CHECK(test, jui_frame_range_inside(window, 2000, 0));
+}
+
+static void range_inside_rejects_outside_and_overflow(ctest_t *test) {
+    JuiRange window = {1000, 2000};
+    CHECK(test, !jui_frame_range_inside(window, 1950, 51));
+    CHECK(test, !jui_frame_range_inside(window, 999, 2));
+    CHECK(test, !jui_frame_range_inside(window, UINTPTR_MAX - 8, 16));
+    CHECK(test, !jui_frame_range_inside(window, 1500, UINTPTR_MAX));
+    CHECK(test, !jui_frame_range_inside(window, 999, 0));
+    CHECK(test, !jui_frame_range_inside(window, 2001, 0));
+}
+
+typedef struct {
+    uint8_t before[16];
+    SdkTextSpan span;
+    uint8_t buffer[16];
+    uint8_t after[16];
+} WindowArena;
+
+static void check_window_refusal(ctest_t *test, uint32_t text, WindowArena *arena, SdkTextSpan *span) {
+    memset(arena->before, 0x5a, sizeof arena->before);
+    memset(arena->buffer, 0x5a, sizeof arena->buffer);
+    memset(arena->after, 0x5a, sizeof arena->after);
+    CHECK_EQ_U64(test, sdk_text_copy(text, jui_basic_text_text, span), 0);
+    for (uint32_t i = 0; i < sizeof arena->before; i++) {
+        CHECK_EQ_U64(test, arena->before[i], 0x5a);
+        CHECK_EQ_U64(test, arena->buffer[i], 0x5a);
+        CHECK_EQ_U64(test, arena->after[i], 0x5a);
+    }
+}
+
+static void check_all_window_refusals(ctest_t *test, uint32_t text, WindowArena *arena) {
+    SdkTextSpan outside_span = {arena->buffer, sizeof arena->buffer, 0};
+    arena->span = (SdkTextSpan){arena->buffer, sizeof arena->buffer + 1, 0};
+    check_window_refusal(test, text, arena, &arena->span);
+    arena->span = (SdkTextSpan){arena->buffer, UINT32_MAX, 0};
+    check_window_refusal(test, text, arena, &arena->span);
+    arena->span = (SdkTextSpan){arena->before, sizeof arena->before, 0};
+    check_window_refusal(test, text, arena, &arena->span);
+    check_window_refusal(test, text, arena, &outside_span);
+}
+
+static void text_copy_enforces_package_window(ctest_t *test) {
+    static const char sample[] = "0123456789abcdef";
+    static const SdkPackage package = {0};
+    WindowArena arena;
+    slider_screen();
+    kit_text(&engine, slot_hidden, "text", sample);
+    jui_frame_enter(&engine);
+    engine.packages[0] = &package;
+    engine.call_package = &package;
+    jui_frame_package_window(&engine, &package, (uintptr_t)&arena.span, (uintptr_t)arena.after);
+    uint32_t text = kit_node_of(&engine, slot_hidden);
+    check_all_window_refusals(test, text, &arena);
+    arena.span = (SdkTextSpan){arena.buffer, sizeof arena.buffer, 0};
+    CHECK_EQ_U64(test, sdk_text_copy(text, jui_basic_text_text, &arena.span), 16);
+    CHECK_EQ_U64(test, memcmp(arena.buffer, sample, sizeof arena.buffer), 0);
+    arena.span = (SdkTextSpan){0, 0, 0};
+    CHECK_EQ_U64(test, sdk_text_copy(text, jui_basic_text_text, &arena.span), 16);
+    jui_frame_package_windows_clear();
+}
+
 CTEST_SUITE("sdk",
+           { "text_copy_reads_distinct_bytes_at_offsets", text_copy_reads_distinct_bytes_at_offsets },
+           { "range_inside_accepts_inside_and_zero_length", range_inside_accepts_inside_and_zero_length },
+           { "range_inside_rejects_outside_and_overflow", range_inside_rejects_outside_and_overflow },
+           { "text_copy_enforces_package_window", text_copy_enforces_package_window },
            { "composing_only_on_the_focused_editor", composing_only_on_the_focused_editor },
            { "a_node_found_by_its_id", a_node_found_by_its_id },
            { "package_rows_enter_the_a11y_table", package_rows_enter_the_a11y_table },

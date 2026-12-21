@@ -5,6 +5,7 @@
 #include "core/components/basic/basic.h"
 #include "core/eval/eval.h"
 #include "core/host/host.h"
+#include "core/frame/window.h"
 
 static const uint8_t root_identifier[] = "root";
 static const uint32_t location_basis = 2166136261u;
@@ -301,6 +302,7 @@ void jui_engine_init(JuiEngine *engine) {
     engine->protocol_sequence = 0;
     host_records_reset(engine);
     window_reset(engine);
+    jui_frame_package_windows_clear();
 }
 
 uint32_t jui_engine_take_requests(JuiEngine *engine) {

@@ -81,6 +81,10 @@ JuiValue context_eval(uint32_t node, uint32_t slot) {
 
 JuiBytes context_text(uint32_t node, uint32_t slot) {
     JuiBytes text = {0, 0};
+    if (!context_node(node)) {
+        return text;
+    }
+    active_engine->frame.text_evals++;
     JuiValue value = context_eval(node, slot);
     if (jui_expr_text(&active_engine->expr, value, &text) != jui_expr_ok) {
         text.length = 0;
