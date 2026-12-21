@@ -56,6 +56,10 @@ grep -q 'unnamed_button \[ant-light-comfortable\] frame 1 (after line 5): access
 grep -q 'known_stale: fixed: remove accessible_name:close#1 from known' "$report" || broken "a stale known entry passes"
 grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focus_visible_after_move: four: focused node is off the viewport' \
   "$report" || broken "Tab onto a node off the viewport passes"
+grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \
+  || broken "one_line judges the caret against the viewport after a scroll or a reflow that no input to the field caused"
+grep -q 'caret_typed \[ant-light-comfortable\] frame 6 (after line 13): one_line: row3: caret outside the viewport' "$report" \
+  || broken "typing into a field whose caret is below the viewport passes one_line"
 code=0
 OUT="$work/variants" RELATIONS=cadence "$root/tools/scenario/variants.sh" "$root/tools/scenario/tests/variants/cadence_dependent.jsonl" \
   "$root/tools/scenario/tests/variants/opted_out.jsonl" > "$work/variants.report" || code=$?

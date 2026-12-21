@@ -110,6 +110,7 @@ typedef struct {
     uint32_t frames;
     uint32_t cause;
     bool focus_moved;
+    bool edited;
     uint32_t focus_row;
     uint32_t focus_item;
     InvariantFound found[invariant_found_cap];

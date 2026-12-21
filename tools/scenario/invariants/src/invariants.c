@@ -42,7 +42,9 @@ void invariants_note(Invariants *checks, JuiBytes record) {
         RecordsKey key;
         memcpy(&key, record.bytes, sizeof key);
         checks->focus_moved |= key.phase == records_key_down && moves_focus(key.code);
+        checks->edited |= key.phase == records_key_down;
     }
+    checks->edited |= header.kind == records_kind_text;
     if (header.kind == records_kind_a11y_action && record.length >= sizeof(RecordsA11yAction)) {
         RecordsA11yAction action;
         memcpy(&action, record.bytes, sizeof action);
@@ -88,6 +90,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_reachable(&pass);
     rule_timeline(&pass);
     checks->focus_moved = false;
+    checks->edited = false;
     checks->focus_row = engine->focus.row;
     checks->focus_item = engine->focus.item;
     return checks->found_count;

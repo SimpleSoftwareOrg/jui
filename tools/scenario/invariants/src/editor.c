@@ -132,7 +132,13 @@ static bool outside_clip(const JuiFrame *frame, uint32_t node, JuiRect caret) {
     return bounds_hold(area, field) && !bounds_hold(area, mark);
 }
 
-static uint32_t caret_detail(JuiEngine *engine) {
+static bool caret_moved(const Pass *pass) {
+    const JuiFocus *focus = &pass->engine->focus;
+    bool refocused = focus->row != pass->checks->focus_row || focus->item != pass->checks->focus_item;
+    return pass->checks->edited || pass->checks->focus_moved || refocused;
+}
+
+static uint32_t caret_detail(JuiEngine *engine, bool moved) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = frame->editor_node;
     JuiRect caret = frame->caret_rect;
@@ -144,7 +150,7 @@ static uint32_t caret_detail(JuiEngine *engine) {
     }
     JuiRect shown = pass_shown(frame, node, caret);
     bool visible = pass_meets(pass_viewport(engine), pass_shown(frame, node, pass_node_rect(frame, node)));
-    if (visible && !pass_holds(pass_viewport(engine), shown)) {
+    if (moved && visible && !pass_holds(pass_viewport(engine), shown)) {
         return detail_outside_viewport;
     }
     return ime_detail(engine, shown);
@@ -167,7 +173,7 @@ void rule_editor(const Pass *pass) {
     if (!pass_node(frame, frame->editor_node) || !one_line_box(frame, frame->editor_node)) {
         return;
     }
-    uint32_t detail = sdk_width(frame->caret_rect.size) > 0 ? caret_detail(pass->engine) : 0;
+    uint32_t detail = sdk_width(frame->caret_rect.size) > 0 ? caret_detail(pass->engine, caret_moved(pass)) : 0;
     if (detail != 0) {
         pass_found(pass, invariant_one_line, frame->editor_node, detail);
     }

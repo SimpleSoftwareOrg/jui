@@ -1,0 +1,14 @@
+{"scenario": {"title": "Self test: focus a field in a List, wheel it down until only its label shows, then type; the edit leaves the caret below the viewport, which fails one_line (#685)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [240, 120]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": ["Field 0", "Field 1", "Field 2", "Field 3", "Field 4"]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list"]}, {"id": "list", "component": "List", "weight": 1, "children": ["row0", "row1", "row2", "row3", "row4"]}, {"id": "row0", "component": "TextField", "label": "Row 0", "value": {"@path": "/rows/0"}}, {"id": "row1", "component": "TextField", "label": "Row 1", "value": {"@path": "/rows/1"}}, {"id": "row2", "component": "TextField", "label": "Row 2", "value": {"@path": "/rows/2"}}, {"id": "row3", "component": "TextField", "label": "Row 3", "value": {"@path": "/rows/3"}}, {"id": "row4", "component": "TextField", "label": "Row 4", "value": {"@path": "/rows/4"}}]}}
+{"expect": {}}
+{"scroll": [120, 60, 130]}
+{"tap": "row3"}
+{"expect": {}}
+{"scroll": [120, 60, -40]}
+{"expect": {}}
+{"type": "X"}
+{"expect": {"data": {"/rows/3": "Field 3X"}}}
