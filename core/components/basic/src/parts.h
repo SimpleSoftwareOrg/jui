@@ -9,7 +9,8 @@ enum {
     basic_halves = 2,
     basic_field_width = 240,
     basic_field_limit_cap = 65536,
-    basic_icon_unknown = 19
+    basic_icon_unknown = 19,
+    basic_icon_refresh = 38
 };
 
 uint32_t basic_centered(uint32_t outer, uint32_t inner);

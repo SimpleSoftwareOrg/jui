@@ -34,6 +34,7 @@ advertise them as `org_simplesoftware_jui_basic`.
 | TextField | `readOnly` | DynamicBoolean | the text can be selected and copied, never changed (`sdk_editor_read_only`) |
 | TextField | `maxLength` | DynamicNumber | the most code points the field takes, 1 to 65,535; typing and pasting stop there |
 | Button | `juiShortcut` | DynamicString | a keyboard shortcut of the Button (`"Mod+S"`, `"Ctrl+Shift+P"`, `"Delete"`, `"F2"`): pressing it activates the Button without moving the focus (`sdk_shortcut`, [sdk.md](../sdk.md)) |
+| Button | `juiBusy` | DynamicBoolean | while true the Button waits for the agent: it draws disabled with a progress mark before its label, takes no press, focus or shortcut, and is announced as busy and disabled ([busy Button](#busy-button-609)) |
 | List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
 | List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
 | TextField, CheckBox, ChoicePicker, Slider, DateTimeInput | `disabled` | DynamicBoolean | while true the input takes no focus, no tap and no change, draws the disabled look and is announced as disabled (ChoicePicker keeps it in slot 8, after `weight` at 7) |
@@ -66,6 +67,21 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.
   `scenarios/basic/modal_button.jsonl`.
 
+## Busy Button (#609)
+
+A Button that starts a long operation (Start, Stop) shows that it waits for the agent, so nobody presses it twice:
+
+- `@checks` already disables a Button from the data model: a check whose condition reads a path (`{"@call": "not", "args":
+  {"value": {"@path": "/run/active"}}}`) fails while the agent keeps that path true. A disabled Button does not say why.
+- `juiBusy` says why. Bind it to a path the agent writes (`"juiBusy": {"@path": "/run/stopping"}`). The press sends the action as
+  usual; the agent's `updateDataModel` sets the path to true once it has started, and the Button draws disabled with a progress
+  mark (the `refresh` icon) before its label and is announced as busy and disabled; a later update sets it back. The client
+  never sets it by itself, so between the press and that update the Button looks and acts as before.
+- The mark does not move: it needs no frames, respects reduced motion and keeps replay and the `settles` invariant.
+
+`scenarios/basic/button_busy.jsonl` shows a Start Button disabled by a check (no mark) and a Stop Button made busy by the agent,
+in Ant light and Material dark.
+
 ## Interaction states (#128)
 
 Every control draws hover, pressed and keyboard focus through the paint variants. The focus outline is described in docs/theme.md.
@@ -74,7 +90,7 @@ Every control draws hover, pressed and keyboard focus through the paint variants
 - **Checks on fields.** TextField and DateTimeInput read `@checks` from slot 8 (after `weight` at 7, core #453). While a check
   fails the field draws the error variant, shows the first failing check's message on one caption line under the box, and is
   announced as invalid; the message line is part of the measured height.
-- **Disabled Button.** A Button with a failing `checks` is disabled:
+- **Disabled Button.** A Button with a failing `checks` or a true `juiBusy` is disabled:
   - it draws the disabled variant;
   - it takes no press;
   - it is left out of the Tab order;

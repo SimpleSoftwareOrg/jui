@@ -25,6 +25,7 @@
             child: "label"
             action: {event: {name: "save"}}
             juiShortcut: "Mod+S"
+            juiBusy: {"@path": "/busy"}
           - {id: "label", component: "Text", text: "Save"}
           - id: "field"
             component: "TextField"
@@ -38,7 +39,7 @@
         components:
           root: {component: "Column"}
           list: {component: "List", juiSelection: {"@path": "/selected"}, juiSelectionMode: "multiple"}
-          save: {component: "Button", juiShortcut: "Mod+S"}
+          save: {component: "Button", juiShortcut: "Mod+S", juiBusy: {"@path": "/busy"}}
           label: {component: "Text", text: "Save"}
           field: {component: "TextField", readOnly: true, maxLength: {"@path": "/max"}}
 
@@ -86,6 +87,29 @@
     rendererError:
       version: "1.0"
       error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiShortcut"}
+
+- name: test_jui_busy_refuses_a_string
+  description: juiBusy is a DynamicBoolean.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Button", child: "label", action: {event: {name: "stop"}}, juiBusy: "yes"}
+          - {id: "label", component: "Text", text: "Stop"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/juiBusy"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiBusy"}
 
 - name: test_jui_selection_refuses_a_literal
   description: juiSelection is a DataBinding the List writes the selection to; a literal is refused.
@@ -242,7 +266,7 @@
     org_simplesoftware_jui_window: {}
     org_simplesoftware_jui_basic:
       TextField: ["readOnly", "maxLength", "disabled"]
-      Button: ["juiShortcut"]
+      Button: ["juiShortcut", "juiBusy"]
       List: ["juiSelection", "juiSelectionMode"]
       CheckBox: ["disabled"]
       ChoicePicker: ["disabled"]

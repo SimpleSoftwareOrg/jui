@@ -72,7 +72,49 @@ static void a_description_is_bound(ctest_t *test) {
     CHECK_EQ_U64(test, found, 1);
 }
 
+static uint32_t icons_of(uint32_t slot) {
+    uint32_t node = kit_node_of(&engine, slot);
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        found += engine.frame.draws[i].kind == jui_draw_icon && engine.frame.draws[i].node == node ? 1 : 0;
+    }
+    return found;
+}
+
+static uint32_t targets_of(uint32_t slot) {
+    uint32_t node = kit_node_of(&engine, slot);
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < engine.frame.target_count; i++) {
+        found += engine.frame.targets[i].node == node ? 1 : 0;
+    }
+    return found;
+}
+
+static uint32_t busy_flags(void) {
+    const JuiA11y *entry = entry_of(slot_button);
+    return entry != 0 ? entry->flags & (sdk_a11y_busy | sdk_a11y_disabled) : UINT32_MAX;
+}
+
+static void a_busy_button_is_marked_and_takes_no_press(ctest_t *test) {
+    put_screen();
+    CHECK_EQ_U64(test, busy_flags(), 0);
+    CHECK_EQ_U64(test, icons_of(slot_button), 0);
+    CHECK(test, targets_of(slot_button) > 0);
+    kit_data_flag(&engine, "/busy", 1);
+    kit_bound(&engine, slot_button, "juiBusy", "/busy");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, busy_flags(), sdk_a11y_busy | sdk_a11y_disabled);
+    CHECK_EQ_U64(test, icons_of(slot_button), 1);
+    CHECK_EQ_U64(test, targets_of(slot_button), 0);
+    kit_data_flag(&engine, "/busy", 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, busy_flags(), 0);
+    CHECK_EQ_U64(test, icons_of(slot_button), 0);
+    CHECK(test, targets_of(slot_button) > 0);
+}
+
 CTEST_SUITE("accessibility",
             { "a_label_replaces_the_name", a_label_replaces_the_name },
             { "a_label_names_a_silent_component", a_label_names_a_silent_component },
-            { "a_description_is_bound", a_description_is_bound })
+            { "a_description_is_bound", a_description_is_bound },
+            { "a_busy_button_is_marked_and_takes_no_press", a_busy_button_is_marked_and_takes_no_press })

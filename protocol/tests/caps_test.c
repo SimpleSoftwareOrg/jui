@@ -458,7 +458,7 @@ static void capabilities_list_basic_extensions(ctest_t *test) {
     uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
     line[length] = 0;
     CHECK(test, strstr((const char *)line, "\"org_simplesoftware_jui_basic\":{\"TextField\":[\"readOnly\",\"maxLength\",\"disabled\"],"
-                                           "\"Button\":[\"juiShortcut\"],\"List\":[\"juiSelection\",\"juiSelectionMode\"],"
+                                           "\"Button\":[\"juiShortcut\",\"juiBusy\"],\"List\":[\"juiSelection\",\"juiSelectionMode\"],"
                                            "\"CheckBox\":[\"disabled\"],\"ChoicePicker\":[\"disabled\"],\"Slider\":[\"disabled\"],"
                                            "\"DateTimeInput\":[\"disabled\"]}}\n") != NULL);
     config.catalog_count = 0;
