@@ -13,6 +13,8 @@ uint32_t block_word_at(const uint8_t *bytes);
 JuiBytes block_field(JuiBytes block, uint32_t field);
 bool block_replace(JuiTables *tables, uint32_t row, uint32_t field, JuiBytes bytes);
 bool block_clear(JuiTables *tables, uint32_t row);
+uint32_t block_empty_bytes(void);
+uint32_t block_replaced_length(const JuiTables *tables, uint32_t row, uint32_t field, uint32_t length);
 void tables_give_row(JuiTables *tables, uint32_t row);
 bool block_is_row(const JuiTables *tables, uint32_t row);
 JuiBytes block_of(const JuiTables *tables, uint32_t row);

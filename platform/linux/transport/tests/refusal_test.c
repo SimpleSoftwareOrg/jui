@@ -7,7 +7,14 @@
 #include "protocol/protocol.h"
 #include "theme/theme_axes.h"
 
-enum { message_bytes = 40960, accepted_children = 2000, refused_children = 2100, receive_rounds = 8 };
+enum {
+    message_bytes = 40960,
+    root_row = 1,
+    accepted_children = jui_row_cap - root_row,
+    overflow_children = jui_row_cap,
+    refused_children = 2100,
+    receive_rounds = 8
+};
 
 static const char head[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"wide\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
@@ -28,11 +35,12 @@ static Protocol protocol;
 static PackagesProtocol linked;
 static char message[message_bytes];
 
-static uint32_t wide_message(uint32_t children) {
+static uint32_t wide_message(uint32_t children, bool repeat) {
     uint32_t used = (uint32_t)(sizeof head - 1u);
     memcpy(message, head, used);
     for (uint32_t child = 0; child < children; child++) {
-        int written = snprintf(message + used, sizeof message - used, child == 0 ? "\"c%u\"" : ",\"c%u\"", child);
+        uint32_t slot = repeat ? 0u : child;
+        int written = snprintf(message + used, sizeof message - used, child == 0 ? "\"c%u\"" : ",\"c%u\"", slot);
         used += written > 0 ? (uint32_t)written : 0u;
     }
     memcpy(message + used, tail, sizeof tail - 1u);
@@ -45,12 +53,12 @@ static void drain_records(void) {
     protocol_records_drained(&protocol, driver_records(records, size));
 }
 
-static bool show_wide(uint32_t children) {
+static bool show_wide(uint32_t children, bool repeat) {
     if (!packages_protocol(&app_list, &linked) || !driver_start(&app_list, material)) {
         return false;
     }
     protocol_open(&protocol, &linked.config);
-    uint32_t length = wide_message(children);
+    uint32_t length = wide_message(children, repeat);
     uint32_t fed = 0;
     for (uint32_t round = 0; fed < length && round < length; round++) {
         fed += protocol_feed(&protocol, (const uint8_t *)message + fed, length - fed);
@@ -84,15 +92,43 @@ static bool agent_got(const char *text) {
 }
 
 static void children_within_the_core_cap_are_kept(ctest_t *test) {
-    CHECK(test, show_wide(accepted_children));
+    CHECK(test, show_wide(accepted_children, false));
     CHECK_EQ_U64(test, protocol.errors, 0);
     CHECK_EQ_U64(test, driver_report().refused, 0);
     hand_on();
     CHECK(test, !agent_got("\"error\""));
 }
 
-static void children_past_the_core_cap_reach_the_agent_as_an_error(ctest_t *test) {
-    CHECK(test, show_wide(refused_children));
+static void children_past_the_row_cap_leave_tables_unchanged(ctest_t *test) {
+    CHECK(test, show_wide(overflow_children, false));
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK_EQ_U64(test, driver_report().refused, 1);
+    CHECK_EQ_U64(test, driver_report().refused_kind, records_kind_children);
+    driver_frame();
+    uint32_t access_length = 0;
+    CHECK(test, driver_access(&access_length) != NULL && access_length > 0);
+    CHECK_EQ_U64(test, driver_report().nodes, 1);
+    hand_on();
+    CHECK(test, agent_got("\"code\":\"VALIDATION_FAILED\""));
+    CHECK(test, agent_got("\"surfaceId\":\"wide\""));
+    CHECK(test, agent_got("The renderer refused a children record"));
+    CHECK_EQ_U64(test, driver_outgoing().length, 0);
+}
+
+static void many_distinct_children_hit_the_list_cap(ctest_t *test) {
+    CHECK(test, show_wide(refused_children, false));
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK_EQ_U64(test, driver_report().refused, 1);
+    CHECK_EQ_U64(test, driver_report().refused_kind, records_kind_children);
+    hand_on();
+    CHECK(test, agent_got("\"code\":\"VALIDATION_FAILED\""));
+    CHECK(test, agent_got("\"surfaceId\":\"wide\""));
+    CHECK(test, agent_got("The renderer refused a children record"));
+    CHECK_EQ_U64(test, driver_outgoing().length, 0);
+}
+
+static void repeated_children_past_the_list_cap_reach_the_agent_as_an_error(ctest_t *test) {
+    CHECK(test, show_wide(refused_children, true));
     CHECK_EQ_U64(test, protocol.errors, 0);
     CHECK_EQ_U64(test, driver_report().refused, 1);
     CHECK_EQ_U64(test, driver_report().refused_kind, records_kind_children);
@@ -104,4 +140,6 @@ static void children_past_the_core_cap_reach_the_agent_as_an_error(ctest_t *test
 }
 
 CTEST_SUITE("refusal", {"children_within_the_core_cap_are_kept", children_within_the_core_cap_are_kept},
-            {"children_past_the_core_cap_reach_the_agent_as_an_error", children_past_the_core_cap_reach_the_agent_as_an_error})
+            {"children_past_the_row_cap_leave_tables_unchanged", children_past_the_row_cap_leave_tables_unchanged},
+            {"many_distinct_children_hit_the_list_cap", many_distinct_children_hit_the_list_cap},
+            {"repeated_children_past_the_list_cap_reach_the_agent_as_an_error", repeated_children_past_the_list_cap_reach_the_agent_as_an_error})

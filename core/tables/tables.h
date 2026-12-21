@@ -123,6 +123,7 @@ typedef struct {
     JuiBytes slots;
 } JuiChildLocation;
 
+JuiTablesStatus jui_children_fit(const JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer);
 JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer);
 bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path);
 
