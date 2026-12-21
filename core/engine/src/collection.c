@@ -174,11 +174,11 @@ bool collection_tab_stop(const JuiEngine *engine, uint32_t index) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = frame->targets[index].node;
     uint32_t container = jui_frame_selection_container(engine, node);
-    if (container == jui_row_none) {
-        return true;
-    }
     if (target_of_node(frame, node) != index) {
         return false;
+    }
+    if (container == jui_row_none) {
+        return true;
     }
     uint32_t focused = parts_focused_target(engine);
     bool inside = focused != jui_row_none && jui_frame_selection_container(engine, frame->targets[focused].node) == container;
