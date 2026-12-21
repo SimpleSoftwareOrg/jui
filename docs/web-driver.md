@@ -58,7 +58,7 @@ The core module exports (all integers):
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
-| `jui_web_frame()` | one frame; bit 0: the display list was drawn, bit 1: call again next frame (animation) |
+| `jui_web_frame()` | one frame; bit 0: the display list was drawn, bit 1: call again next frame (animation), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
 It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
@@ -88,10 +88,13 @@ A core may also export `jui_web_digest(part)` (0 and 1: the two halves of the di
 
 The real core keeps no CPU copy of the atlas (text/atlas's GPU form): `atlas` once creates a zeroed 512 × 512 `rgba8unorm` texture, and each
 glyph the core generates goes up as an `atlas_tile` from a 16 KiB upload slab in the core's memory (`jui_core_upload_bytes`), valid until the
-next `jui_web_frame`. A frame uploads what fits in the slab (three or four tiles); while glyphs are missing `jui_web_frame` answers bit 1,
-"again". The gallery's first screen is 112 tiles in 32 calls, so a driver that wants the first screen sooner may call `jui_web_frame`
-several times in one animation frame, taking the commands after each call. `js/render_host.js` keeps one `rgba8unorm` texture for MSDF glyphs
-and images alike.
+next `jui_web_frame`. A call uploads what fits in the slab (three to nine tiles). A frame is never drawn with glyphs missing (#667): when
+the display list wants glyphs the atlas does not have yet, `jui_web_frame` sends no draw but a slab of tiles and answers bit 2, "call
+again now", until every glyph the frame shows is up, then draws it whole. The gallery's first screen is 109 tiles in about 20 calls of one
+animation frame (about 75 ms on a desktop CPU, the frame's draw on SwiftShader is several times that); before, each of some 20 frames drew
+the screen with holes, which on a software GPU took seconds. A glyph that cannot be placed (the atlas is full of the frame's own glyphs)
+stops the wait: the frame draws without it and later frames keep generating, answering bit 1. `js/render_host.js` keeps one `rgba8unorm`
+texture for MSDF glyphs and images alike.
 
 ### Fonts (J17)
 

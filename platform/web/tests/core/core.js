@@ -6,7 +6,11 @@ import * as webgpu from '../js/render_host.js';
 import { createWindows, handFonts, runCommands } from '../js/render_host.js';
 
 const params = new URLSearchParams(location.search);
-const driver = params.has('gl') ? await import('../js/gl.js') : webgpu;
+const backend = params.has('gl') ? await import('../js/gl.js') : webgpu;
+const tiles = { drawn: false, late: 0 };
+const driver = { ...backend,
+  draw: (...rest) => { tiles.drawn = true; return backend.draw(...rest); },
+  writeAtlasTile: (...rest) => { tiles.late += tiles.drawn ? 1 : 0; return backend.writeAtlasTile(...rest); } };
 const acceptFailed = 0x80000000;
 const frameAgain = 2;
 const framePart = 4;
@@ -52,6 +56,7 @@ function deliver(state, bytes) {
 }
 
 function frame(state) {
+  tiles.drawn = false;
   let result = framePart;
   while (result & framePart) {
     result = state.exports.jui_web_frame();
@@ -150,7 +155,7 @@ async function run() {
   const pixels = await readCanvas(state.gpu, width, height);
   const image = compare(pixels, await goldenPixels(ops.golden, width, height));
   const errors = messages.filter((message) => message.type === 'error' || message.type === 'rejected');
-  return { adapter: info, fonts, frames, refused, rounds, image, errors, pixels: encodeBase64(pixels) };
+  return { adapter: info, fonts, frames, refused, rounds, late: tiles.late, image, errors, pixels: encodeBase64(pixels) };
 }
 
 window.coreResult = run().catch((error) => ({ error: String(error.stack || error) }));
