@@ -86,7 +86,7 @@ async function live() {
   const base = new URL(params.get('plan'), location.href);
   controlClock();
   const jui = await open(plan, base);
-  await hold(jui, null);
+  await hold(jui, plan.timed ? 0 : null);
   if (plan.late) await jui.debug({ command: 'packages', hold: true });
   let streams = 0;
   return {
@@ -102,6 +102,7 @@ async function live() {
     inject: (entry) => { replay(jui, entry); return true; },
     digest: async () => (await jui.debug({ command: 'digest' })).digest,
     busy: async () => (await jui.debug({ command: 'busy' })).busy,
+    quiet: async () => (await jui.debug({ command: 'quiet' })).quiet,
     upload: () => jui.uploadReplay(),
     actions: () => messages.filter((message) => message.type === 'action').map((message) => message.json),
     errors: () => messages.filter((message) => ['error', 'rejected', 'protocol-error'].includes(message.type)),

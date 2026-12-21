@@ -91,6 +91,15 @@ function busy(state) {
   return packages.pending > 0 || settling;
 }
 
+// The live runner leaves a page only once its GPU work is done: no frame starts after this and the queue's submitted work has
+// finished, so the page's teardown drops no WebGPU instance while a callback of it is still pending (#528).
+async function quiet(state) {
+  state.raf = () => {};
+  for (let tries = 0; tries < frameTries && state.scheduled; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
+  await state.gpu.device?.queue.onSubmittedWorkDone();
+  return true;
+}
+
 export async function run(state, message) {
   const reply = { type: 'debug', id: message.id };
   watchPackages(state);
@@ -106,6 +115,7 @@ export async function run(state, message) {
     const read = state.exports.jui_web_digest;
     reply.digest = read ? [read(1), read(0)].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('') : null;
   }
+  if (message.command === 'quiet') reply.quiet = await quiet(state);
   if (message.command === 'adapter') reply.adapter = state.adapter;
   if (message.command === 'packages') reply.loaded = await holdPackages(state, message.hold);
   if (message.command === 'memory') {
