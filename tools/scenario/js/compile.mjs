@@ -141,10 +141,21 @@ function inputRecord(input, entry) {
   }
 }
 
+function tapTarget(tap) {
+  if (!Array.isArray(tap)) return [null, tap, undefined];
+  if (tap.length === 1) return [null, tap[0], undefined];
+  if (tap.length === 2 && typeof tap[1] === 'number') return [null, tap[0], tap[1]];
+  return tap;
+}
+
 function tapStep(interner, tap) {
-  const [surfaceId, componentId, item] = Array.isArray(tap) ? tap : [null, tap, undefined];
+  const [surfaceId, componentId, item] = tapTarget(tap);
+  const keys = [...interner.components.keys()];
   const known = [...interner.components.entries()].find(([key]) => key.endsWith(`\u0000${componentId}`) && (surfaceId === null || key.startsWith(`${surfaceId}\u0000`)));
-  if (!known) throw new Error(`tap: unknown component ${componentId}`);
+  if (!known) {
+    const surfaces = [...new Set(keys.map((key) => key.split('\u0000')[0]))].join(', ');
+    throw new Error(`tap: unknown component ${componentId}${surfaceId === null ? '' : ` on surface ${surfaceId}`}; a tap is "componentId", ["componentId", item] or ["surfaceId", "componentId", item]; surfaces: ${surfaces || 'none'}`);
+  }
   return { tag: step.tap, payload: words([known[1], item ?? NONE]) };
 }
 

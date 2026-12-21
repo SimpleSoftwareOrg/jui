@@ -29,6 +29,7 @@ const valueOptions = ['start', 'charter', 'viewport', 'scale', 'text-scale', 'po
   'class', 'rationale', 'check', 'kind', 'node'];
 const flagOptions = ['all'];
 const holdMicroseconds = 16000;
+const wallStart = 1766000000000;
 
 function parse(list) {
   const options = { positional: [] };
@@ -68,6 +69,10 @@ function viewportOf(lines, fallback) {
   return lines.findLast((line) => line.viewport)?.viewport?.slice(0, 2) ?? fallback;
 }
 
+function textScaleOf(lines) {
+  return lines.findLast((line) => line.preferences?.textScale !== undefined)?.preferences.textScale;
+}
+
 function deviceScaleOf(lines) {
   return lines.findLast((line) => line.viewport)?.viewport?.[2] ?? 1;
 }
@@ -83,7 +88,8 @@ async function start(directory, options) {
   const startAt = options.start ?? charter?.start?.[0];
   if (!startAt) throw new Error(`start: --start or a charter with a start is needed\n${usage}`);
   const startName = startAt.endsWith('.jsonl') && !existsSync(startAt) ? join(root, startAt) : startAt;
-  const open = opening({ ...variant, start: startName, seed: 0 });
+  const open = opening({ ...variant, start: startName, seed: 0, given: { viewport: Boolean(options.viewport), scale: options.scale !== undefined } });
+  Object.assign(variant, { viewport: open.variant.viewport.join('x'), scale: open.variant.scale ?? variant.scale, textScale: textScaleOf(open.lines) ?? variant.textScale });
   const { explore, ...kept } = open.header;
   const ux = { charter: charter?.id ?? null, start: startAt, viewport: variant.viewport, scale: variant.scale, textScale: variant.textScale, pointer: variant.pointer, device: variant.device };
   const header = { ...kept, title: '', matrix: [variant.matrix], ...(variant.device ? { device: variant.device } : {}) };
@@ -130,7 +136,9 @@ function expandTaps(lines, tree, scale) {
     const [left, top, width, height] = placeOf(tree.result, node);
     const point = [Math.round((left + width / 2) * scale), Math.round((top + height / 2) * scale)];
     const down = { pointer: ['down', ...point], ...(line.time ? { time: line.time } : {}) };
-    return [down, { pointer: ['up', ...point], hold: line.hold ? Math.round(line.hold * 1000) : holdMicroseconds }];
+    const up = { pointer: ['up', ...point] };
+    if (!line.hold) return [down, { ...up, hold: holdMicroseconds }];
+    return [down, { frame: wallStart + line.hold, hold: Math.round(line.hold * 1000) }, up];
   });
 }
 
@@ -263,7 +271,7 @@ async function facts(directory, options) {
   out.push(`hit areas: ${places.map(([, , left, top, width, height, hidden]) => `${left},${top} ${width}x${height}${hidden ? ' hidden' : ''}`).join('; ') || 'none'}`);
   out.push(`colours in its rect: ${colours(image, node.rect, factor)}`);
   const owned = subtreeOf(node);
-  const draws = result.draws.map((draw, index) => ({ ...drawLine(draw), owner: result.owners[index] })).filter((draw) => owned.has(draw.owner));
+  const draws = result.draws.map((draw, index) => ({ ...drawLine(draw, result.shifts[index] ?? [0, 0]), owner: result.owners[index] })).filter((draw) => owned.has(draw.owner));
   out.push(`draws (${draws.length}):`);
   for (const draw of draws.slice(0, 40)) out.push(`  ${draw.line}${draw.kind === 2 ? `; colours ${colours(image, draw.rect, factor)}` : ''}`);
   if (draws.length > 40) out.push(`  … ${draws.length - 40} more`);

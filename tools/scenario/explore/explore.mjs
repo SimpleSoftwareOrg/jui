@@ -40,8 +40,12 @@ function areaOpening(options, header, viewport, variant) {
   const scale = options.textScale;
   const start = openingOf(file, 100);
   const shown = start.lines.findLast((line) => line.viewport)?.viewport;
-  if (shown) variant.viewport = shown.slice(0, 2);
-  const lines = shown ? start.lines : [viewport, ...start.lines];
+  const asked = options.given?.viewport || options.given?.scale;
+  const sized = shown && !options.given?.viewport ? [shown[0], shown[1], options.scale] : viewport.viewport;
+  const given = shown && !asked ? shown : sized;
+  variant.viewport = given.slice(0, 2);
+  variant.scale = given[2] ?? 1;
+  const lines = !shown ? [viewport, ...start.lines] : asked ? start.lines.map((line) => (line.viewport ? { ...line, viewport: given } : line)) : start.lines;
   const preferences = scale === 100 ? [] : [{ preferences: { textScale: scale }, time: start.time }];
   return { header: { ...start.header, ...header, pointer: options.pointer === 'touch' ? 'touch' : undefined }, lines: [...lines, ...preferences, { expect: {} }], variant };
 }
@@ -64,7 +68,7 @@ function opening(options) {
   const given = entries.find((entry) => entry.scenario)?.scenario ?? {};
   const lines = entries.filter((entry) => !entry.scenario);
   const shown = lines.findLast((line) => line.viewport)?.viewport;
-  if (shown) variant.viewport = shown.slice(0, 2);
+  if (shown) Object.assign(variant, { viewport: shown.slice(0, 2), scale: shown[2] ?? 1 });
   return { header: { ...given, ...header, ...(given.agent ? { agent: given.agent } : {}) }, lines: lines.at(-1)?.expect ? lines : [...lines, { expect: {} }], variant };
 }
 
