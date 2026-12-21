@@ -11,6 +11,7 @@ c_library(
         "src/invariants.c",
         "src/names.c",
         "src/overlap.c",
+        "src/overlay.c",
         "src/reach.c",
         "src/reachable.c",
         "src/states.c",

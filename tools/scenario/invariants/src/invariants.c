@@ -5,7 +5,8 @@
 static const char *const rule_labels[] = {"pressed_exclusive", "focused_exclusive", "single_select", "one_line",
                                          "paint_semantics", "focus_visible_after_move", "hover_exclusive", "accessible_name",
                                           "target_size", "thumb_under_pointer", "target_reachable", "gesture_monotone",
-                                          "no_ghost_frame", "input_reflected", "settles", "focus_return", "text_contrast", "text_overlap"};
+                                          "no_ghost_frame", "input_reflected", "settles", "focus_return", "text_contrast", "text_overlap",
+                                          "overlay_inside"};
 
 const char *invariants_rule(uint32_t rule) {
     return rule < invariant_rule_count ? rule_labels[rule] : "unknown";
@@ -88,6 +89,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_overlap(&pass);
     rule_targets(&pass);
     rule_thumb(&pass);
+    rule_overlay(&pass);
     rule_reachable(&pass);
     rule_timeline(&pass);
     checks->focus_moved = false;
