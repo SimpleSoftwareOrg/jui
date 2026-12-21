@@ -3,6 +3,14 @@
 
 #include "core/frame/frame.h"
 
+typedef struct {
+    uint32_t track_start;
+    uint32_t track;
+    uint32_t start;
+    uint32_t length;
+    uint32_t edge;
+} JuiThumb;
+
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
 JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node);
 int32_t jui_signed_part(int64_t value);

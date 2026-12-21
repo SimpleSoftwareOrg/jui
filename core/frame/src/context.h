@@ -43,4 +43,8 @@ bool context_target_path(uint32_t node, uint32_t target, JuiBytes *path);
 bool context_call(uint32_t node, uint32_t slot);
 uint32_t context_min(uint32_t first, uint32_t second);
 
+#ifdef JUI_FRAME_COST
+extern uint32_t jui_frame_coordinate_overflows;
+#endif
+
 #endif

@@ -6,6 +6,10 @@ enum {
     weight_limit = 1000
 };
 
+#ifdef JUI_FRAME_COST
+uint32_t jui_frame_coordinate_overflows;
+#endif
+
 typedef struct {
     uint32_t axis;
     uint32_t justify;
@@ -75,6 +79,11 @@ static uint32_t cross_of(SdkSize size, uint32_t axis) {
 }
 
 static SdkSize oriented(uint32_t main, uint32_t cross, uint32_t axis) {
+#ifdef JUI_FRAME_COST
+    if (main > sdk_pack_mask || cross > sdk_pack_mask) {
+        jui_frame_coordinate_overflows++;
+    }
+#endif
     return axis == sdk_axis_vertical ? sdk_size(cross, main) : sdk_size(main, cross);
 }
 
