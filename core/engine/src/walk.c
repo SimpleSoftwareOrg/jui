@@ -123,7 +123,7 @@ static bool routed(JuiEngine *engine, uint32_t node, JuiBytes program, JuiValue 
     uint32_t item = frame->index[node];
     JuiExprInput input = {program, &engine->data, frame->context[node], item == jui_row_none ? 0 : item};
     JuiRoute route = {jui_component_surface(&engine->tables, frame->row[node]), RECORDS_NONE, 0, false, true, false, 0, jui_route_all_remote,
-                      &engine->route_names};
+                      &engine->routing.names, &engine->routing};
     return jui_eval_route(&engine->expr, input, &route, value).state == jui_routed_value;
 }
 

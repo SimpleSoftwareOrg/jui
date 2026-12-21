@@ -72,7 +72,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     jui_frame_local_texts_forget(engine, record->surface);
     jui_surface_delete(&engine->tables, record->surface);
     jui_data_close(&engine->data, record->surface);
-    jui_eval_route_forget(record->surface);
+    jui_eval_route_forget(&engine->routing, record->surface);
     jui_frame_history_forget(engine, record->surface);
     engine->surface = engine->surface == record->surface ? any_surface(&engine->tables) : engine->surface;
     return jui_apply_ok;
@@ -175,19 +175,19 @@ static JuiApplyStatus function_record(JuiEngine *engine, const void *view, uint3
     if (kind == records_kind_function_call) {
         return jui_eval_rpc(&engine->expr, &engine->data, view, &engine->writer) > 0 ? jui_apply_ok : jui_apply_full;
     }
-    jui_eval_route_settle(view);
+    jui_eval_route_settle(&engine->routing, view);
     return jui_apply_ok;
 }
 
 static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t kind) {
     if (kind == records_kind_data_write) {
         const RecordsDataWrite *write = view;
-        jui_eval_route_touch(write->surface);
+        jui_eval_route_touch(&engine->routing, write->surface);
         jui_frame_history_forget(engine, write->surface);
         return jui_frame_data_write(engine, write);
     }
     const RecordsDataDelete *erase = view;
-    jui_eval_route_touch(erase->surface);
+    jui_eval_route_touch(&engine->routing, erase->surface);
     jui_frame_history_forget(engine, erase->surface);
     return jui_frame_data_delete(engine, erase);
 }
@@ -316,8 +316,8 @@ uint32_t jui_engine_take_requests(JuiEngine *engine) {
 
 static void route_flush(JuiEngine *engine) {
     JuiRouteError error;
-    jui_eval_route_send(&engine->writer, engine->protocol_sequence);
-    while (jui_eval_route_error(&error)) {
+    jui_eval_route_send(&engine->routing, &engine->writer, engine->protocol_sequence);
+    while (jui_eval_route_error(&engine->routing, &error)) {
         RecordsError *record = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);
         if (record == 0) {
             return;

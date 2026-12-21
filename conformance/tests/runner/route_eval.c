@@ -18,7 +18,7 @@ static JuiRouted evaluate(uint32_t probe, uint32_t scope, bool fresh, JuiValue *
     const JuiData *data = runner_shadow_data();
     bool activated = scope != 0 && !route_state.inactive;
     JuiRoute route = {route_state.surface, route_state.default_slot, scope, activated, route_state.route->listener, fresh, route_state.local,
-                     jui_route_all_remote, NULL};
+                     jui_route_all_remote, NULL, &route_state.routing};
     JuiExprInput input = {{held->bytes, held->length}, data, jui_data_root(data, route_state.surface), jui_expr_no_item};
     JuiRouted routed = {jui_routed_value, jui_expr_ok, false};
     if (held->length == 0) {
@@ -118,7 +118,7 @@ void route_add_binding(uint32_t probe, bool check, uint32_t rule) {
 }
 
 static void end_pipeline(RoutePipeline *pipeline) {
-    jui_eval_route_release(pipeline->scope);
+    jui_eval_route_release(&route_state.routing, pipeline->scope);
     pipeline->live = false;
 }
 
@@ -214,7 +214,7 @@ void route_start_pipeline(const ConformanceRouteStep *step, uint32_t first, bool
         if (!pipeline->live) {
             pipeline->live = true;
             pipeline->event = event;
-            pipeline->scope = jui_eval_route_scope();
+            pipeline->scope = jui_eval_route_scope(&route_state.routing);
             pipeline->first = first;
             pipeline->count = step->probe_count;
             pipeline->next = 0;
