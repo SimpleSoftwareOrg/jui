@@ -134,6 +134,8 @@ static void follow_access(void) {
     if (length > 0) {
         (void)access_apply(&app.access, update, length);
     }
+    struct app_status_place place = {app_title_pixels(&app), app.size.buffer_width, app_status_pixels(&app)};
+    (void)app_status_follow_access(&app.access, app.status.phase, place);
     app.again = app.again || client_access_pending();
     const AccessNode *focused = access_focused(&app.access);
     if (focused != NULL && focused->role == sdk_role_textbox && app.size.scale > 0) {
@@ -171,6 +173,7 @@ static int32_t wait_ms(bool scripted) {
         uint64_t left = wake > app.now ? (wake - app.now) / millis + 1 : 0;
         wait = wait < 0 || (uint64_t)wait > left ? (int32_t)(left < INT32_MAX ? left : INT32_MAX) : wait;
     }
+    wait = app_status_wait(wait, app.disconnected);
     bool wanted = (app.dirty || app.again) && wayland_ready(app.window);
     wait = wanted ? 0 : wait;
     return scripted && (wait < 0 || wait > script_wait_ms) ? script_wait_ms : wait;
@@ -234,6 +237,7 @@ static void step(bool scripted) {
     app.now = clock_micros(CLOCK_MONOTONIC);
     app.wall = clock_micros(CLOCK_REALTIME) / millis;
     app.dirty = client_step(app.now) || app.dirty;
+    app_status_sync(&app);
     take_input();
     serve_accessibility();
     if ((app.dirty || app.again) && wayland_ready(app.window)) {

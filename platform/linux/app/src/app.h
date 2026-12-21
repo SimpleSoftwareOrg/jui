@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "platform/linux/access/access.h"
+#include "platform/linux/app/src/status.h"
 #include "platform/linux/client/client.h"
 #include "platform/linux/input/input.h"
 #include "platform/linux/launch/launch.h"
@@ -18,7 +19,6 @@ enum app_limits {
     app_border = 6,
     app_button_width = 46,
     app_hit_capacity = 8,
-    app_chrome_side = 128,
     app_chrome_instances = 64,
     app_font_files = 13,
     app_chrome_faces = 2,
@@ -53,6 +53,8 @@ struct app_chrome {
     uint32_t hit_count;
     uint32_t hovered;
     uint32_t missing;
+    uint32_t bar_missing;
+    bool bar_used_atlas;
 };
 
 struct app_pointer {
@@ -98,12 +100,17 @@ struct app_state {
     bool again;
     bool running;
     bool cpu;
+    bool disconnected;
+    struct app_status_view status;
     LaunchOptions launch;
     LaunchWatch watch;
 };
 
 int32_t app_device(const struct app_state *app, int32_t logical);
 int32_t app_title_pixels(const struct app_state *app);
+int32_t app_status_pixels(const struct app_state *app);
+void app_status_sync(struct app_state *app);
+void app_status_access(struct app_state *app);
 bool app_fonts_load(struct app_state *app);
 struct app_mapped app_map_path(const char *path);
 bool app_fallback_step(struct app_state *app);
@@ -117,7 +124,9 @@ typedef struct {
 
 bool fallback_lookup(uint32_t codepoint, FallbackMatch *match);
 bool app_chrome_open(struct app_state *app);
+bool app_chrome_reset_atlas(struct app_state *app);
 void app_chrome_paint(struct app_state *app);
+void app_chrome_paint_status(struct app_state *app);
 uint32_t app_hit_at(const struct app_state *app, int32_t across, int32_t down);
 void app_input(struct app_state *app, const struct wayland_input *input);
 void app_tap(struct app_state *app, const AccessNode *node);

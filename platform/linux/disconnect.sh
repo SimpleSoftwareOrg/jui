@@ -441,3 +441,256 @@ run_case_f
 run_case_g
 run_case_h
 run_case_i
+
+run_case_j() {
+  local sock="$workdir/bar.sock"
+  local ready="$workdir/bar.ready"
+  local accepted="$workdir/bar.accepted"
+  local second_ready="$workdir/bar2.ready"
+  local second_accepted="$workdir/bar2.accepted"
+  local script="$workdir/bar.script"
+  local down_shot="$workdir/bar-down.ppm"
+  local up_shot="$workdir/bar-up.ppm"
+  local log="$workdir/bar.log"
+  local server_log="$workdir/bar-server.log"
+  local server2_log="$workdir/bar-server2.log"
+  local term_log="$workdir/bar-term.log"
+  local term_server_log="$workdir/bar-term-server.log"
+  local server_pid app_pid started_ms finished_ms elapsed_ms code=0
+
+  dump_logs() {
+    echo "--- app stderr tail ($1) ---" >&2
+    tail -n 40 "$1" >&2 || true
+    echo "--- server log tail ($2) ---" >&2
+    tail -n 40 "$2" >&2 || true
+    if [ "$2" != "$server_log" ]; then
+      echo "--- first server log tail ($server_log) ---" >&2
+      tail -n 40 "$server_log" >&2 || true
+    fi
+  }
+
+  wait_for_file_logs() {
+    local path="$1"
+    local tries="$2"
+    local label="$3"
+    local app_log="$4"
+    local srv_log="$5"
+    local count=0
+    while [ ! -s "$path" ]; do
+      if [ "$count" -ge "$tries" ]; then
+        echo "disconnect: timed out waiting for $label" >&2
+        dump_logs "$app_log" "$srv_log"
+        exit 1
+      fi
+      sleep 0.05
+      count=$((count + 1))
+    done
+  }
+
+  start_v1_server() {
+    local mode="$1"
+    local path="$2"
+    local ready_file="$3"
+    local accept_file="$4"
+    local text="$5"
+    local srv_log="$6"
+    local extra_lines="${7:-0}"
+    rm -f "$path" "$ready_file" "$accept_file" "$srv_log"
+    python3 -I - "$path" "$mode" "$ready_file" "$accept_file" "$text" "$extra_lines" > "$srv_log" 2>&1 <<'PY' &
+import json, socket, sys, time
+
+sock_path, mode, ready_file, accept_file, text, extra_lines = sys.argv[1:7]
+if int(extra_lines) > 0:
+    count = int(extra_lines)
+    ids = [f"line{index}" for index in range(count + 1)]
+    components = [{"id": "root", "component": "Column", "children": ids}, {"id": "line0", "component": "Text", "text": text}]
+    components += [{"id": f"line{index}", "component": "Text", "text": f"Row {index}"} for index in range(1, count + 1)]
+else:
+    components = [{"id": "root", "component": "Text", "text": text}]
+surface = (
+    json.dumps({
+        "version": "1.0",
+        "createSurface": {
+            "surfaceId": "main",
+            "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        },
+    })
+    + "\n"
+    + json.dumps({
+        "version": "1.0",
+        "updateComponents": {
+            "surfaceId": "main",
+            "components": components,
+        },
+    })
+    + "\n"
+).encode()
+
+server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+server.settimeout(10.0)
+server.bind(sock_path)
+server.listen(1)
+print(f"listening on {sock_path} mode={mode} text={text}", flush=True)
+with open(ready_file, "w") as handle:
+    handle.write("ready\n")
+try:
+    conn, _ = server.accept()
+except socket.timeout:
+    print("accept timed out", flush=True)
+    server.close()
+    sys.exit(1)
+conn.settimeout(10.0)
+conn.sendall(surface)
+print(f"sent surface text={text}", flush=True)
+with open(accept_file, "w") as handle:
+    handle.write("accepted\n")
+if mode == "close":
+    time.sleep(0.3)
+    print("closing connection", flush=True)
+    conn.close()
+    server.close()
+    sys.exit(0)
+deadline = time.monotonic() + 10.0
+while time.monotonic() < deadline:
+    try:
+        if not conn.recv(4096):
+            break
+    except (socket.timeout, OSError):
+        break
+print("done", flush=True)
+conn.close()
+server.close()
+PY
+    server_pid=$!
+    track_pid "$server_pid"
+  }
+
+  cat > "$script" <<EOF
+wait Ready
+wait Disconnected
+shot $down_shot
+wait Reconnected
+shot $up_shot
+EOF
+  start_v1_server close "$sock" "$ready" "$accepted" "Ready" "$server_log" 10
+  wait_for_file_logs "$ready" 50 "case (j) first server ready" "$log" "$server_log"
+  "$app_bin" --connect "unix:$sock" --script "$script" > /dev/null 2> "$log" &
+  app_pid=$!
+  track_pid "$app_pid"
+  wait_for_file_logs "$accepted" 100 "case (j) first server accept" "$log" "$server_log"
+  wait_for_file_logs "$down_shot" 100 "case (j) disconnected screenshot" "$log" "$server_log"
+  wait_for_exit "$server_pid" 5000 || true
+  start_v1_server hold "$sock" "$second_ready" "$second_accepted" "Reconnected" "$server2_log"
+  wait_for_file_logs "$second_ready" 50 "case (j) second server ready" "$log" "$server2_log"
+  wait_for_file_logs "$second_accepted" 100 "case (j) second server accept" "$log" "$server2_log"
+  wait_for_exit "$app_pid" 10000 || code=$?
+  stop_server "$server_pid"
+  if [ "$code" -ne 0 ]; then
+    echo "disconnect: case (j) script run expected exit code 0, got $code" >&2
+    dump_logs "$log" "$server2_log"
+    exit 1
+  fi
+  if ! python3 -I - "$down_shot" "$up_shot" "$log" <<'PY'
+import re, sys
+
+def read_ppm(path):
+    raw = open(path, "rb").read()
+    head, pixels = raw.split(b"\n", 1)
+    _, width, height, _ = head.decode().split()
+    return int(width), int(height), pixels
+
+def read_scale(log_path):
+    text = open(log_path, "r", errors="replace").read()
+    match = re.search(r"at (\d+)/120,", text)
+    if not match:
+        sys.stderr.write("disconnect: case (j) missing scale in app log\n")
+        sys.exit(1)
+    return int(match.group(1))
+
+def is_fill(r, g, b):
+    return abs(r - 255) <= 6 and abs(g - 241) <= 6 and abs(b - 184) <= 6
+
+def is_ink(r, g, b):
+    return r < 120 and g < 120 and b < 100
+
+def measure_bar(path, title_rows, status_rows):
+    width, height, pixels = read_ppm(path)
+    top = min(title_rows + 2, height)
+    bottom = min(title_rows + status_rows - 2, height)
+    fill_hits = 0
+    fill_total = 0
+    text_hits = 0
+    for y in range(top, bottom):
+        row_fill = 0
+        row_total = 0
+        for x in range(width // 2, width):
+            idx = (y * width + x) * 3
+            if is_fill(pixels[idx], pixels[idx + 1], pixels[idx + 2]):
+                row_fill += 1
+            row_total += 1
+        fill_hits += row_fill
+        fill_total += row_total
+        if row_total and row_fill / row_total >= 0.8:
+            for x in range(width):
+                idx = (y * width + x) * 3
+                if is_ink(pixels[idx], pixels[idx + 1], pixels[idx + 2]):
+                    text_hits += 1
+    share = fill_hits / fill_total if fill_total else 0.0
+    return share, text_hits
+
+def count_content_below(path, content_top):
+    width, height, pixels = read_ppm(path)
+    if content_top >= height:
+        return 0, width, height, pixels[0], pixels[1], pixels[2]
+    bg_idx = (min(height - 1, content_top) * width + max(0, width - 8)) * 3
+    br, bg, bb = pixels[bg_idx], pixels[bg_idx + 1], pixels[bg_idx + 2]
+    diff = 0
+    for y in range(content_top, height):
+        for x in range(width):
+            idx = (y * width + x) * 3
+            if abs(pixels[idx] - br) + abs(pixels[idx + 1] - bg) + abs(pixels[idx + 2] - bb) > 60:
+                diff += 1
+    return diff, width, height, br, bg, bb
+
+scale = read_scale(sys.argv[3])
+title_rows = 36 * scale // 120
+status_rows = 28 * scale // 120
+content_top = title_rows + status_rows + 2
+down_share, down_text = measure_bar(sys.argv[1], title_rows, status_rows)
+up_share, up_text = measure_bar(sys.argv[2], title_rows, status_rows)
+kept_pixels, down_width, down_height, bg_r, bg_g, bg_b = count_content_below(sys.argv[1], content_top)
+print(f"disconnect: case (j) scale={scale}/120 title={title_rows} status={status_rows} down_fill={down_share:.3f} down_text={down_text} up_fill={up_share:.3f} up_text={up_text} kept_content={kept_pixels}")
+print(f"disconnect: case (j) down below-bar region x=0..{down_width - 1} y={content_top}..{down_height - 1} background=({bg_r},{bg_g},{bg_b}) non_background_pixels={kept_pixels}")
+if down_share < 0.8 or up_share > 0.05:
+    sys.exit(1)
+if down_text < 50 or down_text > 4000 or up_text != 0:
+    sys.exit(1)
+if kept_pixels < 20:
+    sys.exit(1)
+PY
+  then
+    dump_logs "$log" "$server2_log"
+    exit 1
+  fi
+  start_v1_server hold "$sock" "$ready" "$accepted" "Ready" "$term_server_log"
+  wait_for_file_logs "$ready" 50 "case (j) SIGTERM server ready" "$term_log" "$term_server_log"
+  "$app_bin" --connect "unix:$sock" > /dev/null 2> "$term_log" &
+  app_pid=$!
+  track_pid "$app_pid"
+  wait_for_file_logs "$accepted" 100 "case (j) SIGTERM server accept" "$term_log" "$term_server_log"
+  started_ms="$(date +%s%3N)"
+  kill -TERM "$app_pid"
+  code=0
+  wait_for_exit "$app_pid" "$stop_limit_ms" || code=$?
+  finished_ms="$(date +%s%3N)"
+  stop_server "$server_pid"
+  elapsed_ms=$((finished_ms - started_ms))
+  if [ "$code" -ne 0 ]; then
+    echo "disconnect: case (j) SIGTERM expected exit code 0 within ${stop_limit_ms}ms, got $code after ${elapsed_ms}ms" >&2
+    dump_logs "$term_log" "$term_server_log"
+    exit 1
+  fi
+  echo "disconnect: case (j) disconnected bar shown while down, cleared after reconnect, SIGTERM exited 0 in ${elapsed_ms}ms"
+}
+
+run_case_j

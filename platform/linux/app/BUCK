@@ -13,3 +13,33 @@ c_test(
     srcs = ["tests/exit_code_test.c"],
     deps = [":exit_code"],
 )
+
+c_library(
+    name = "status",
+    srcs = ["src/status.c"],
+    headers = ["src/status.h"],
+    exported_deps = [
+        "//core/sdk:sdk",
+        "//platform/linux/access:access",
+        "//platform/linux/transport:transport",
+        "//render:render",
+        "//render/raster:raster",
+        "//text/atlas:atlas",
+        "//text/layout:layout",
+    ],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "status_test",
+    srcs = ["tests/status_test.c"],
+    deps = [
+        ":status",
+        "//render/raster:raster",
+        "//text/atlas:atlas",
+        "//text/font:font",
+        "//text/layout:layout",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_semibold_latin",
+    ],
+)
