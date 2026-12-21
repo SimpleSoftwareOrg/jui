@@ -42,9 +42,18 @@ static uint32_t larger(uint32_t first, uint32_t second) {
     return first > second ? first : second;
 }
 
+static bool button_busy(SdkNode node) {
+    return sdk_number(node, jui_basic_button_busy) != 0;
+}
+
+static uint32_t busy_room(SdkNode node) {
+    return button_busy(node) ? sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap) : 0;
+}
+
 void basic_button_constrain(SdkNode node, SdkSize max) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t width = sdk_width(max) > padding + padding ? sdk_width(max) - padding - padding : 0;
+    uint32_t taken = padding + padding + busy_room(node);
+    uint32_t width = sdk_width(max) > taken ? sdk_width(max) - taken : 0;
     if (sdk_child_count(node) > 0) {
         sdk_constrain(sdk_child(node, 0), sdk_size(width, sdk_height(max)));
     }
@@ -53,20 +62,22 @@ void basic_button_constrain(SdkNode node, SdkSize max) {
 SdkSize basic_button_measure(SdkNode node, SdkSize max) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     SdkSize child = sdk_child_count(node) > 0 ? sdk_child_size(sdk_child(node, 0)) : 0;
+    uint32_t width = sdk_width(child) + padding + padding + busy_room(node);
     (void)max;
-    return sdk_size(sdk_width(child) + padding + padding, larger(sdk_height(child), sdk_token(sdk_token_control_height)));
+    return sdk_size(width, larger(sdk_height(child), sdk_token(sdk_token_control_height)));
 }
 
-static SdkSize fitted(SdkSize label, SdkSize size) {
+static SdkSize fitted(SdkNode node, SdkSize label, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t room = sdk_width(size) > padding + padding ? sdk_width(size) - padding - padding : 0;
+    uint32_t taken = padding + padding + busy_room(node);
+    uint32_t room = sdk_width(size) > taken ? sdk_width(size) - taken : 0;
     uint32_t width = sdk_width(label) < room ? sdk_width(label) : room;
     uint32_t height = sdk_height(label) < sdk_height(size) ? sdk_height(label) : sdk_height(size);
     return sdk_size(width, height);
 }
 
 static bool button_off(SdkNode node) {
-    return sdk_check_failed(node, jui_basic_button_checks) != 0;
+    return sdk_check_failed(node, jui_basic_button_checks) != 0 || button_busy(node);
 }
 
 static uint32_t button_box(SdkNode node) {
@@ -90,18 +101,28 @@ static void button_access(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_focus(node, point, size);
     }
     sdk_a11y(node, sdk_role_button, sdk_slot_count);
-    sdk_a11y_state(node, button_off(node) ? sdk_a11y_disabled : 0, sdk_slot_count);
+    uint32_t busy = button_busy(node) ? sdk_a11y_busy : 0;
+    sdk_a11y_state(node, (button_off(node) ? sdk_a11y_disabled : 0) | busy, sdk_slot_count);
+}
+
+static void paint_busy(SdkPoint point, SdkSize size, uint32_t left) {
+    uint32_t mark = sdk_token(sdk_token_icon_size);
+    uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), mark);
+    sdk_icon(sdk_point(left, top), sdk_size(mark, mark), basic_icon_refresh, sdk_style_placeholder);
 }
 
 void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t room = busy_room(node);
+    SdkSize label = sdk_child_count(node) > 0 ? fitted(node, sdk_child_size(sdk_child(node, 0)), size) : 0;
+    uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), sdk_width(label) + room);
     sdk_rect(point, size, button_box(node));
     button_ink(node);
+    if (room > 0) {
+        paint_busy(point, size, left);
+    }
     if (sdk_child_count(node) > 0) {
-        SdkNode child = sdk_child(node, 0);
-        SdkSize label = fitted(sdk_child_size(child), size);
-        uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), sdk_width(label));
         uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), sdk_height(label));
-        sdk_place(child, sdk_point(left, top), label);
+        sdk_place(sdk_child(node, 0), sdk_point(left + room, top), label);
     }
     button_access(node, point, size);
 }
