@@ -38,6 +38,7 @@ void rule_choice(const Pass *pass);
 void rule_editor(const Pass *pass);
 void rule_reach(const Pass *pass);
 void rule_names(const Pass *pass);
+void rule_overlap(const Pass *pass);
 void rule_targets(const Pass *pass);
 void rule_thumb(const Pass *pass);
 void rule_reachable(const Pass *pass);
