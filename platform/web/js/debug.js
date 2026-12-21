@@ -31,14 +31,36 @@ async function pixels(state, points) {
   return points.map(([x, y]) => Array.from(packed.subarray((y * width + x) * bytesPerPixel, (y * width + x + 1) * bytesPerPixel)));
 }
 
+function digestOf(state) {
+  const read = state.exports.jui_web_digest;
+  return read ? [read(1), read(0)].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('') : null;
+}
+
+// fling_test.mjs: per drawn frame its wall time and the core's display digest, and the clock of the last frame record.
+function traceFrames(state) {
+  if (state.trace) return state.trace;
+  const trace = { frames: [], clock: null };
+  const record = state.frames.frame;
+  state.frames.frame = (time, wall, count) => { trace.clock = { time, wall }; return record.call(state.frames, time, wall, count); };
+  const raf = state.raf;
+  state.raf = (callback) => raf((stamp) => {
+    const drawn = state.drawn;
+    callback(stamp);
+    if (state.drawn !== drawn) trace.frames.push({ wall: performance.timeOrigin + performance.now(), digest: digestOf(state) });
+  });
+  state.trace = trace;
+  return trace;
+}
+
 async function canvasHash(state) {
   const { packed, width, height } = await readTexture(state);
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', packed));
   return { hash: Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''), width, height };
 }
 
-function setClock({ at, origin }) {
+function setClock(state, { at, origin }) {
   const shift = performance.timeOrigin - origin;
+  state.shift = 0;
   performance.now = () => at ?? realNow() + shift;
 }
 
@@ -95,16 +117,18 @@ export async function run(state, message) {
   const reply = { type: 'debug', id: message.id };
   watchPackages(state);
   if (message.command === 'busy') reply.busy = busy(state);
-  if (message.command === 'clock') setClock(message);
+  if (message.command === 'clock') setClock(state, message);
   if (message.command === 'frame') reply.framed = await nextFrame(state);
   if (message.command === 'stats') {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }
   if (message.command === 'pixels') reply.pixels = await pixels(state, message.points);
   if (message.command === 'canvas') reply.canvas = await canvasHash(state);
-  if (message.command === 'digest') {
-    const read = state.exports.jui_web_digest;
-    reply.digest = read ? [read(1), read(0)].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('') : null;
+  if (message.command === 'digest') reply.digest = digestOf(state);
+  if (message.command === 'trace') {
+    const trace = traceFrames(state);
+    reply.frames = trace.frames.splice(0, trace.frames.length);
+    reply.clock = trace.clock;
   }
   if (message.command === 'adapter') reply.adapter = state.adapter;
   if (message.command === 'packages') reply.loaded = await holdPackages(state, message.hold);

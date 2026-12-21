@@ -10,6 +10,8 @@
 # moves ask for nothing), nor those with a burst step, which the live driver does not play. They run twice: by mouse, then by touch on a mobile viewport (LIVE_TOUCH=1).
 # The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
+# fling_test.mjs flings the gallery as an iPhone with the render worker started a second late and no runner clock: the glide
+# starts at the release (frame times on the document's time base).
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
@@ -78,6 +80,7 @@ JUI_WEB_TIMING="$timing" node --experimental-websocket "$here/core/core_test.mjs
 [ -z "$timing" ] || [ -z "${GITHUB_STEP_SUMMARY:-}" ] || jq -r '"Web core frame time over \(.scenario) (\(.frames) frames): median \(.frame_us_median) us, max \(.frame_us_max) us"' "$timing" >> "$GITHUB_STEP_SUMMARY"
 node --experimental-websocket "$here/clipboard_test.mjs" "$stage" "$cache/chrome-profile-clipboard" "$icd"
 node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-profile-resize" "$icd"
+node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 live=()
 for name in button card checkbox choicepicker datetime icon image keyboard_reach layout list modal nested_focus preferences scrollbar slider tabs \

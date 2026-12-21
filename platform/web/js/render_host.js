@@ -333,7 +333,7 @@ function frame(state) {
   if (state.fontsPending) return;
   const tick = now();
   state.sources.forEach((source) => collect(state, source));
-  state.frames.frame(Math.round(performance.now() * 1000), Math.round(tick), ++state.frameCount);
+  state.frames.frame(Math.round(performance.now() * 1000) + state.shift, Math.round(tick), ++state.frameCount);
   const own = state.frames.take();
   if (state.inboxUsed + own.length > state.capacity) deliver(state);
   state.inbox.set(own, state.inboxUsed);
@@ -439,6 +439,7 @@ export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
   const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false,
+    shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = WebAssembly.compileStreaming(fetch(config.core));
   const { driver, device, info } = await openDriver(config);
