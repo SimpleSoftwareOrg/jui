@@ -127,6 +127,8 @@ static void field_semantics(SdkNode node) {
     sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
     uint32_t lines = sdk_number(node, jui_basic_field_variant) == jui_basic_field_long ? sdk_a11y_multiline : 0;
     lines |= basic_error(node, checks_slot(node)) != 0 ? sdk_a11y_invalid : 0;
+    lines |= !is_date(node) && sdk_number(node, jui_basic_field_read_only) != 0 ? sdk_a11y_read_only : 0;
+    lines |= obscured(node) ? sdk_a11y_protected : 0;
     sdk_a11y_state(node, lines, obscured(node) ? sdk_slot_count : value_slot(node));
 }
 

@@ -91,6 +91,9 @@ uint32_t accessible_role(AccessibleObject object) {
         return object.kind == accessible_window ? accessible_role_frame : accessible_role_application;
     }
     uint32_t role = object.node->role < sizeof roles / sizeof roles[0] ? roles[object.node->role].role : roles[0].role;
+    if (role == accessible_role_entry && (object.node->flags & sdk_a11y_protected) != 0) {
+        return accessible_role_password_text;
+    }
     return role == accessible_role_entry && (object.node->flags & sdk_a11y_multiline) != 0 ? accessible_role_text : role;
 }
 
@@ -99,7 +102,11 @@ const char *accessible_role_name(AccessibleObject object) {
         return object.kind == accessible_window ? "frame" : "application";
     }
     uint32_t role = object.node->role < sizeof roles / sizeof roles[0] ? object.node->role : 0;
-    return accessible_role(object) == accessible_role_text ? "text" : roles[role].name;
+    uint32_t shown = accessible_role(object);
+    if (shown == accessible_role_password_text) {
+        return "password text";
+    }
+    return shown == accessible_role_text ? "text" : roles[role].name;
 }
 
 static void set_state(uint32_t *words, uint32_t state, bool wanted) {

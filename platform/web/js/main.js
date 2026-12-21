@@ -476,7 +476,7 @@ function listenClipboard(target, input) {
   });
 }
 
-const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned'.split(' ');
+const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned protected'.split(' ');
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
 const action = { focus: 1, activate: 2, longPress: 9 };
 const textboxRole = 6;
@@ -517,6 +517,7 @@ function toggle(element, name, value) {
 
 function applyState(element, { flags, name, value, role, description }) {
   toggle(element, 'aria-description', description || null);
+  toggle(element, 'aria-roledescription', flags & flag.protected ? 'protected text' : null);
   attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit ? 'true' : null));
   tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has || (attribute === 'aria-checked' && flags & flag.mixed) ? String(!!(flags & on)) : null));
   if (flags & flag.mixed) element.setAttribute('aria-checked', 'mixed');

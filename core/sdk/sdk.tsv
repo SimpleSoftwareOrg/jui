@@ -156,6 +156,7 @@ enum	sdk_a11y	current	262144
 enum	sdk_a11y	multiline	524288
 enum	sdk_a11y	active	1048576
 enum	sdk_a11y	positioned	2097152
+enum	sdk_a11y	protected	4194304
 enum	sdk_option	label	0
 enum	sdk_option	value	1
 enum	sdk_option	message	2
