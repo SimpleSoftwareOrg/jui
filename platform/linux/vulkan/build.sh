@@ -31,8 +31,8 @@ fetch_headers() {
 }
 
 spirv_header() { # spirv_header DIRECTORY
-  od -An -v -tx4 -w16 "$root/render/shaders/quad.spv" | awk 'BEGIN { print "static const uint32_t quad_spirv[] = {" }
-    { line = "   "; for (i = 1; i <= NF; i++) line = line " 0x" $i "u,"; print line } END { print "};" }' > "$1/quad_spirv.h"
+  od -An -v -tx4 -w52 "$root/render/shaders/quad.spv" | awk 'BEGIN { print "static const uint32_t quad_spirv[] = {" }
+    { line = "   "; for (i = 1; i <= NF; i++) line = line " 0x" $i ","; print line } END { print "};" }' > "$1/quad_spirv.h"
 }
 
 sources=("$root/render/src/"*.c "$root/render/shade/src/"*.c "$root/render/raster/src/raster.c" "$root/render/scenes/tests/atlas.c" "$root/render/scenes/tests/scenes.c"
