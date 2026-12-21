@@ -286,6 +286,10 @@
           ],
           "default": "none"
         },
+        "since": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The start of a running clock in Unix milliseconds. When set, the figure is the time elapsed since then as H:MM:SS, taken from the frame clock and counted by the renderer every second, instead of `value` and `precision`; send `value` 0 with it."
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }

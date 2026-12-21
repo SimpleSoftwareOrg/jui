@@ -63,6 +63,25 @@ static void fixed_point_figures_need_no_floats(ctest_t *test) {
     CHECK_EQ_U64(test, table_format_fixed(1000, 0, text, 4), 0);
 }
 
+static void elapsed_times_read_as_hours_minutes_seconds(ctest_t *test) {
+    uint8_t text[table_elapsed_bytes];
+    uint32_t length = table_format_elapsed(0, text, table_elapsed_bytes);
+    CHECK_EQ_MEM(test, text, length, "0:00:00", 7);
+    length = table_format_elapsed(999, text, table_elapsed_bytes);
+    CHECK_EQ_MEM(test, text, length, "0:00:00", 7);
+    length = table_format_elapsed(125000, text, table_elapsed_bytes);
+    CHECK_EQ_MEM(test, text, length, "0:02:05", 7);
+    length = table_format_elapsed(3599999, text, table_elapsed_bytes);
+    CHECK_EQ_MEM(test, text, length, "0:59:59", 7);
+    length = table_format_elapsed(3600000, text, table_elapsed_bytes);
+    CHECK_EQ_MEM(test, text, length, "1:00:00", 7);
+    length = table_format_elapsed(36000000, text, table_elapsed_bytes);
+    CHECK_EQ_MEM(test, text, length, "10:00:00", 8);
+    length = table_format_elapsed(UINT32_MAX, text, table_elapsed_bytes);
+    CHECK_EQ_MEM(test, text, length, "1193:02:47", 10);
+    CHECK_EQ_U64(test, table_format_elapsed(0, text, table_elapsed_bytes - 1), 0);
+}
+
 static void csv_fields_quote_what_they_must(ctest_t *test) {
     const char special[] = ",\"\r\n";
     for (uint32_t i = 0; special[i] != 0; i++) {
@@ -310,6 +329,7 @@ CTEST_SUITE("table",
             { "the_core_binds_table_to_its_catalog", the_core_binds_table_to_its_catalog },
             { "another_catalog_hash_is_refused", another_catalog_hash_is_refused },
             { "fixed_point_figures_need_no_floats", fixed_point_figures_need_no_floats },
+            { "elapsed_times_read_as_hours_minutes_seconds", elapsed_times_read_as_hours_minutes_seconds },
             { "csv_fields_quote_what_they_must", csv_fields_quote_what_they_must },
             { "sorting_is_stable_both_ways", sorting_is_stable_both_ways },
             { "number_filters_compare", number_filters_compare },

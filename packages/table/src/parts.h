@@ -12,7 +12,10 @@ enum {
     table_triangle_corners = 3,
     table_cell_cap = 64,
     table_field_cap = 64,
-    table_skip_cap = 63
+    table_skip_cap = 63,
+    table_ms_per_second = 1000,
+    table_seconds_per_minute = 60,
+    table_minutes_per_hour = 60
 };
 
 uint32_t table_less(uint32_t first, uint32_t second);
@@ -27,6 +30,7 @@ uint32_t table_lead_width(SdkNode grid);
 uint32_t table_side_width(SdkNode grid, uint32_t pin);
 uint32_t table_skip_limit(SdkNode grid);
 uint32_t table_column_skip(SdkNode grid);
+void table_put_scratch(const uint8_t *bytes, uint32_t length);
 
 typedef struct {
     SdkNode grid;

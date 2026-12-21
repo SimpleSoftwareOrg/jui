@@ -17,7 +17,7 @@ static uint32_t align_of(SdkNode column, uint32_t type) {
     return figure ? table_data_column_align_end : table_data_column_align_start;
 }
 
-static void put_scratch(const uint8_t *bytes, uint32_t length) {
+void table_put_scratch(const uint8_t *bytes, uint32_t length) {
     sdk_scratch_clear();
     for (uint32_t i = 0; i < length && sdk_scratch_put(bytes[i]) != 0; i++) {
     }
@@ -27,7 +27,7 @@ static uint32_t figure_text(SdkNode grid, uint32_t field, uint32_t type) {
     uint8_t digits[table_fixed_bytes];
     uint32_t precision = type == table_data_column_type_money ? money_decimals : 0;
     uint32_t length = table_format_fixed(sdk_number(grid, field), precision, digits, table_fixed_bytes);
-    put_scratch(digits, length);
+    table_put_scratch(digits, length);
     return sdk_ref_scratch;
 }
 
@@ -118,7 +118,7 @@ void table_write_sort(SdkNode column, uint32_t state) {
             table_set_column_sort(other, table_sort_none);
         }
     }
-    put_scratch(out.bytes, out.length);
+    table_put_scratch(out.bytes, out.length);
     sdk_write_to(column, grid, table_data_grid_sort, sdk_ref_scratch);
     sdk_action(grid, table_data_grid_action);
 }
