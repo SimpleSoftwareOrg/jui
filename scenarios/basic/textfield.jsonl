@@ -5,7 +5,7 @@
 {"expect": {"golden": "empty"}}
 {"tap": "name"}
 {"type": "Ivan"}
-{"expect": {"golden": "typed", "data": {"/name": "Ivan"}}}
+{"expect": {"golden": "typed", "data": {"/name": "Ivan"}, "a11y": {"name": {"role": "textbox", "name": "Name", "value": "Ivan"}}}}
 {"key": "ArrowLeft"}
 {"key": "Backspace"}
 {"expect": {"data": {"/name": "Ivn"}}}

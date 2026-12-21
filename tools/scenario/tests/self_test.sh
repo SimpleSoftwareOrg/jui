@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # tools/scenario/tests/self_test.sh: a scenario that must fail does, and its report shows the first differing display-list record,
 # the expected, actual and diff images, and the expected and actual action; the invariant cases (tests/invariants) fail with the frame, the
-# line, the rule and the instance, a violation listed in "known" passes and a listed one that no longer occurs fails; a deliberately
+# line, the rule and the instance, a violation listed in "known" passes and a listed one that no longer occurs fails; an expect a11y line checks
+# a node's name, value and description (tests/expect), and a wrong one of each fails; a deliberately
 # cadence-dependent scenario (tests/variants) breaks the cadence relation of variants.sh, and an opt-out is listed; a field that the viewport
 # cuts at 200 % text breaks the text scale relation; a saved session (a scenario's replay ring plus its JSON header) converts to a scenario
 # with the same frame digests, and one wrong digest is reported as a replay gap at that frame; the explorer's shrinker cuts a planted
@@ -60,6 +61,20 @@ grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \
   || broken "one_line judges the caret against the viewport after a scroll or a reflow that no input to the field caused"
 grep -q 'caret_typed \[ant-light-comfortable\] frame 6 (after line 13): one_line: row3: caret outside the viewport' "$report" \
   || broken "typing into a field whose caret is below the viewport passes one_line"
+texts="$root/tools/scenario/tests/expect/a11y_texts.jsonl"
+OUT="$work/expect" "$root/tools/scenario/run.sh" "$texts" > "$work/expect.report" || { report="$work/expect.report"; broken "expect a11y fails a node's right name, value or description"; }
+mkdir -p "$work/expect/case"
+node -e 'const fs = require("fs"); const [from, to] = process.argv.slice(1); const lines = fs.readFileSync(from, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  for (const key of ["name", "value", "description"]) {
+    const wrong = lines.map((line) => (line.expect ? { expect: { a11y: { field_filled: { [key]: "Wrong" } } } } : line));
+    fs.writeFileSync(`${to}/a11y_wrong_${key}.jsonl`, wrong.map((line) => JSON.stringify(line)).join("\n") + "\n");
+  }' "$texts" "$work/expect/case"
+code=0
+OUT="$work/expect/out" "$root/tools/scenario/run.sh" "$work/expect/case"/*.jsonl > "$work/expect_wrong.report" || code=$?
+report="$work/expect_wrong.report"
+[ "$code" = 1 ] || broken "the wrong a11y texts exited $code, not 1"
+grep -q 'a11y field_filled: name "Filled", expected "Wrong"' "$report" && grep -q 'a11y field_filled: value "Filled text", expected "Wrong"' "$report" \
+  && grep -q 'a11y field_filled: description "Printed on the receipt", expected "Wrong"' "$report" || broken "expect a11y passes a wrong name, value or description"
 code=0
 OUT="$work/variants" RELATIONS=cadence "$root/tools/scenario/variants.sh" "$root/tools/scenario/tests/variants/cadence_dependent.jsonl" \
   "$root/tools/scenario/tests/variants/opted_out.jsonl" > "$work/variants.report" || code=$?

@@ -113,15 +113,22 @@ export function invariantFailures({ compiled, known, out, label, findings }) {
   return failures;
 }
 
-export function a11yMismatch(names, entries, componentId, wanted) {
-  const found = entries.filter(([slot]) => names.components[slot]?.componentId === componentId);
-  if (!found.length) return 'no a11y node';
-  const [, , role, flags] = found[0];
+const a11yTexts = ['name', 'value', 'description'];
+
+function textMismatch(texts, wanted) {
+  const key = a11yTexts.find((each, at) => wanted[each] !== undefined && (texts[at] ?? '') !== wanted[each]);
+  return key ? `${key} ${JSON.stringify(texts[a11yTexts.indexOf(key)] ?? '')}, expected ${JSON.stringify(wanted[key])}` : null;
+}
+
+export function a11yMismatch(names, result, componentId, wanted) {
+  const index = result.a11y.findIndex(([slot]) => names.components[slot]?.componentId === componentId);
+  if (index < 0) return 'no a11y node';
+  const [, , role, flags] = result.a11y[index];
   if (wanted.role !== undefined && roles[role] !== wanted.role) return `role ${roles[role] ?? role}, expected ${wanted.role}`;
   for (const [name, on] of Object.entries(wanted.flags ?? {})) {
     const bit = flagNames.indexOf(name);
     if (bit < 0) return `unknown flag ${name}`;
     if (Boolean(flags & (2 ** bit)) !== on) return `flag ${name} is ${!on}, expected ${on}`;
   }
-  return null;
+  return textMismatch(result.nodes[index]?.texts ?? [], wanted);
 }
