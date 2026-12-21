@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# tools/sdk/check.sh: core/sdk/sdk.h and core/sdk/sdk_abi.h are what tools/sdk/gen.sh and tools/sdk/abi.sh make of core/sdk/sdk.tsv, and catalogs/core/BUCK :wasm exports every SDK function. Exit 0: both hold; 1: they do not.
+# tools/sdk/check.sh: core/sdk/sdk.h, core/sdk/sdk_types.h and core/sdk/sdk_abi.h are what tools/sdk/gen.sh (parts calls and types) and tools/sdk/abi.sh make of core/sdk/sdk.tsv, and catalogs/core/BUCK :wasm exports every SDK function. Exit 0: all hold; 1: they do not.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$here/../.."
-if "$here/gen.sh" "$root/core/sdk/sdk.tsv" | diff -u "$root/core/sdk/sdk.h" -; then
-  echo "sdk: core/sdk/sdk.h matches its table"
-else
-  echo "sdk: core/sdk/sdk.h differs from tools/sdk/gen.sh core/sdk/sdk.tsv; regenerate it" >&2
-  exit 1
-fi
+for pair in calls:sdk.h types:sdk_types.h; do
+  part="${pair%%:*}"
+  header="core/sdk/${pair#*:}"
+  if "$here/gen.sh" "$root/core/sdk/sdk.tsv" "$part" | diff -u "$root/$header" -; then
+    echo "sdk: $header matches its table"
+  else
+    echo "sdk: $header differs from tools/sdk/gen.sh core/sdk/sdk.tsv $part; regenerate it" >&2
+    exit 1
+  fi
+done
 if "$here/abi.sh" "$root/core/sdk/sdk.tsv" | diff -u "$root/core/sdk/sdk_abi.h" -; then
   echo "sdk: core/sdk/sdk_abi.h matches its table"
 else

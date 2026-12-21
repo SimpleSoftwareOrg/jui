@@ -6,10 +6,13 @@ The component SDK is the one interface between the core of the render binary and
 core; `nav`, `table`, `chart`, ... in their own windows on the web, linked statically on native). A package imports these functions
 from the core instead of carrying its own tree, data, layout, text, drawing, theme or focus code.
 
-- **Source:** [`core/sdk/sdk.tsv`](../core/sdk/sdk.tsv), one table. [`tools/sdk/gen.sh`](../tools/sdk/gen.sh) makes
-  [`core/sdk/sdk.h`](../core/sdk/sdk.h) from it; `tools/sdk/check.sh` (CI, job `gate`) fails when the committed header differs.
+- **Source:** [`core/sdk/sdk.tsv`](../core/sdk/sdk.tsv), one table. [`tools/sdk/gen.sh`](../tools/sdk/gen.sh) makes two headers
+  from it, so that neither reaches the 500-line file limit (#657): [`core/sdk/sdk.h`](../core/sdk/sdk.h), the functions (`fn` rows,
+  `tools/sdk/gen.sh core/sdk/sdk.tsv calls`, the default), which includes [`core/sdk/sdk_types.h`](../core/sdk/sdk_types.h), every
+  other row (`tools/sdk/gen.sh core/sdk/sdk.tsv types`). Code includes `sdk.h`. `tools/sdk/check.sh` (CI, job `gate`) fails when a
+  committed header differs.
 - **ABI hash:** `sdk_abi_hash`, in [`core/sdk/sdk_abi.h`](../core/sdk/sdk_abi.h), which [`tools/sdk/abi.sh`](../tools/sdk/abi.sh) makes from the
-  same table and `sdk.h` includes: one enumerator per row, the row's own hash chained onto the row before it, so the compiler computes the
+  same table and `sdk_types.h` includes: one enumerator per row, the row's own hash chained onto the row before it, so the compiler computes the
   hash and a change touches only its own line and the next. Two pull requests that add rows in different places of the table therefore
   merge (the merge queue composes them) and the header stays what the table makes. Add a row next to its family (an `sdk_a11y_*`
   function after the others), not at the end of the table. Any change of any row changes the hash: a signature, an
