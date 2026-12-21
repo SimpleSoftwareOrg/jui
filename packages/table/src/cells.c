@@ -17,6 +17,10 @@ static uint32_t align_of(SdkNode column, uint32_t type) {
     return figure ? table_data_column_align_end : table_data_column_align_start;
 }
 
+uint32_t table_column_align(SdkNode column) {
+    return align_of(column, table_type(column));
+}
+
 static void put_scratch(const uint8_t *bytes, uint32_t length) {
     sdk_scratch_clear();
     for (uint32_t i = 0; i < length && sdk_scratch_put(bytes[i]) != 0; i++) {
@@ -41,7 +45,7 @@ static uint32_t cell_span(uint32_t width) {
     return width > padding ? width - padding : 0;
 }
 
-static uint32_t aligned(uint32_t align, uint32_t width, uint32_t inner) {
+uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t room = cell_room(width);
     if (align == table_data_column_align_end) {
@@ -53,7 +57,7 @@ static uint32_t aligned(uint32_t align, uint32_t width, uint32_t inner) {
 static void draw_check(SdkNode grid, uint32_t field, SdkNode column, SdkPoint point) {
     uint32_t mark = sdk_token(sdk_token_check_size);
     uint32_t width = sdk_width(sdk_child_size(column));
-    uint32_t left = sdk_left(point) + aligned(align_of(column, table_data_column_type_boolean), width, mark);
+    uint32_t left = sdk_left(point) + table_aligned(align_of(column, table_data_column_type_boolean), width, mark);
     SdkPoint box = sdk_point(left, sdk_top(point) + table_centered(table_row_height(), mark));
     table_check_box(box, sdk_number(grid, field) != 0 ? table_check_on : table_check_off);
 }
@@ -88,7 +92,7 @@ void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
     uint32_t text = cell_text(grid, field, type);
     uint32_t width = sdk_width(sdk_child_size(column));
     uint32_t inner = sdk_width(sdk_text_size(grid, text, sdk_style_body, 0));
-    uint32_t left = sdk_left(point) + aligned(align_of(column, type), width, inner);
+    uint32_t left = sdk_left(point) + table_aligned(align_of(column, type), width, inner);
     uint32_t top = sdk_top(point) + table_centered(table_row_height(), sdk_token(sdk_token_line_height_body));
     uint32_t style = sdk_style_body | sdk_text_one_line | cell_span(width) << sdk_text_width_shift;
     sdk_text_draw_width(grid, text, sdk_point(left, top), style);

@@ -164,11 +164,19 @@ static void paint_sort(SdkNode node, SdkPoint point, SdkSize size) {
     table_triangle(middle, half, table_sort_mark(node) == table_sort_up, sdk_token(sdk_token_color_primary));
 }
 
-void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
+static uint32_t title_left(SdkNode node, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t half = sdk_token(sdk_token_icon_size) / (table_halves * table_halves);
+    uint32_t mark = table_sort_mark(node) != table_sort_none ? padding + half * table_halves : 0;
+    uint32_t room = sdk_width(size) > mark ? sdk_width(size) - mark : 0;
+    uint32_t title = sdk_width(sdk_text_size(node, table_data_column_title, sdk_style_strong, 0));
+    return table_aligned(table_column_align(node), room, title);
+}
+
+void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = sdk_token(sdk_token_line_height_body);
     sdk_rect(point, size, sdk_box_button_borderless | table_states(node) << sdk_variant_shift);
-    SdkPoint text = sdk_point(sdk_left(point) + padding, sdk_top(point) + table_centered(sdk_height(size), line));
+    SdkPoint text = sdk_point(sdk_left(point) + title_left(node, size), sdk_top(point) + table_centered(sdk_height(size), line));
     sdk_text_draw(node, table_data_column_title, text, sdk_style_strong);
     if (table_sort_mark(node) != table_sort_none) {
         paint_sort(node, point, size);
