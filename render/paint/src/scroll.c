@@ -131,7 +131,7 @@ static bool track(struct paint_target *target, const struct paint_scroll *scroll
     if ((scroll->variants & sdk_variant_hover) == 0 || colour.alpha == 0) {
         return true;
     }
-    struct render_area view = paint_area(&scroll->viewport, target->scale);
+    struct render_area view = paint_moved(paint_area(&scroll->viewport, target->scale), scroll->shift, target->scale);
     int32_t inset = paint_scaled(jui_scroll_bar_inset, target->scale);
     line.along = (vertical ? view.top : view.left) + inset;
     line.length = (vertical ? view.height : view.width) - inset * half;
@@ -146,7 +146,8 @@ bool paint_scrollbar(struct paint_target *target, const struct paint_scroll *scr
     if (scroll->content <= extent || scroll->shown == 0) {
         return false;
     }
-    struct bar_line line = bar_line_of(scroll, paint_area(&scroll->viewport, target->scale), target->scale, vertical);
+    struct render_area view = paint_moved(paint_area(&scroll->viewport, target->scale), scroll->shift, target->scale);
+    struct bar_line line = bar_line_of(scroll, view, target->scale, vertical);
     struct render_area area = placed(line, vertical);
     struct render_box_style style = bar_style(thumb_colour(scroll->variants), line.thickness, scroll->shown);
     return track(target, scroll, line, vertical) && render_list_box(target->canvas.list, &area, &style);
