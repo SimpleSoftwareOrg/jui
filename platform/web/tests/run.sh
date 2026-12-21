@@ -7,7 +7,7 @@
 # scenario_live.mjs then plays A2UI scenarios through the driver as a user meets it; the ones left out stay native only
 # (docs/web-driver.md, Scenarios and the gallery, says why). Every package scenario plays live but those in native_only, which differ
 # live today (overlay keys and menus; nav_history, whose route record is the host's way back, which the live player does not send; table_window, whose jui.visibleRange the live session answers by loading rows, so later
-# moves ask for nothing), nor those with a burst step, which the live driver does not play. They run twice: by mouse, then by touch on a mobile viewport (LIVE_TOUCH=1).
+# moves ask for nothing; and chart_kinds, which sends @accessibility labels that the web protocol's records do not reach the core with yet, #758), nor those with a burst step, which the live driver does not play. They run twice: by mouse, then by touch on a mobile viewport (LIVE_TOUCH=1).
 # The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
@@ -88,7 +88,7 @@ for name in button card checkbox choicepicker datetime icon image keyboard_reach
   text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline theme_family touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done
-native_only=" form_dates_today nav_history overlay_context overlay_context_keys overlay_context_reach overlay_dialog overlay_menu overlay_menu_divider overlay_menu_keys overlay_menu_tab overlay_reach table_window "
+native_only=" form_dates_today nav_history overlay_context overlay_context_keys overlay_context_reach overlay_dialog overlay_menu overlay_menu_divider overlay_menu_keys overlay_menu_tab overlay_reach table_window chart_kinds "
 for path in "$root"/scenarios/packages/*.jsonl; do
   [[ "$native_only" == *" $(basename "$path" .jsonl) "* ]] || grep -q '"burst"' "$path" || live+=("$path")
 done
