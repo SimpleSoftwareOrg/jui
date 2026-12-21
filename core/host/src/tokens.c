@@ -71,6 +71,7 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_scrollbar_hover_size] = {source_metric, JUI_THEME_METRIC_SCROLLBAR_HOVER_SIZE},
     [sdk_token_color_scrollbar_track] = {source_colour, JUI_THEME_COLOUR_SCROLLBAR_TRACK},
     [sdk_token_color_link] = {source_colour, JUI_THEME_COLOUR_LINK},
+    [sdk_token_color_text_button] = {source_colour, JUI_THEME_COLOUR_TEXT_BUTTON},
 };
 
 enum {

@@ -93,6 +93,8 @@ static void button_ink(SdkNode node) {
         sdk_ink(node, sdk_style_placeholder);
     } else if (sdk_number(node, jui_basic_button_variant) == jui_basic_variant_primary) {
         sdk_ink(node, sdk_style_inverse);
+    } else if (sdk_number(node, jui_basic_button_variant) == jui_basic_variant_borderless) {
+        sdk_ink(node, sdk_style_borderless);
     }
 }
 

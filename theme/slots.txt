@@ -53,6 +53,7 @@ colour colorErrorBgActive
 colour colorLink
 colour colorLinkHover
 colour colorLinkActive
+colour colorTextButton
 colour colorText
 colour colorTextSecondary
 colour colorTextTertiary

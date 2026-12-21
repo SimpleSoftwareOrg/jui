@@ -194,6 +194,9 @@ Material, light and dark, normal and high contrast:
   after compositing over the page. Pressed counts only for controls that are pressed (not the field, which takes focus). Selected is the
   selection box against a borderless item, and checked is checkbox on against off.
 - **Focus is visible.** The focus outline is at least 3:1 against the page background it sits on (WCAG 2.4.13).
+- **Text buttons look pressable** (#671). A resting borderless Button differs from body text on the page: a fill or border, or a label
+  colour (`borderless` style, theme slot `colorTextButton`) 8 of 255 apart from the text colour. Material only: Ant's `type=text` button
+  keeps a neutral label by design and shows its fill on hover.
 - **Text meets AA.** Each text style on each box it is drawn on, in each of that box's states: 4.5:1, or 3:1 for large text (24 px, or
   19 px strong). Disabled text is exempt. Placeholder text is judged as text: WCAG has no exemption for it, and in an empty field it is
   the only label shown.
