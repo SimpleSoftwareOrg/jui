@@ -69,6 +69,7 @@ All keys are optional; `{"expect": {}}` still checks the defaults.
 | `edit` | `{"selection": [anchor, caret], "compose": [start, end]}` (UTF-8 byte offsets, either key optional): the edit state an IME reads (`jui_frame_edit_state`); `compose` is `[0, 0]` when nothing is composing; `null` when no field is being edited |
 | `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}}}`: the component's first a11y node has that role and each named flag (`sdk_a11y_*` in camel case) set or clear; live, a `multiline` flag is also checked on the mirror (`aria-multiline`) |
 | `a11yRows` | `{"componentId": {"count": 9, "entries": [{"row": 0, "role": "row", "position": [1, 100000, 0, 3], "active": true}, {"row": 0, "column": 1, "role": "cell", "name": "Espresso"}]}}`: the row entries the component gave this frame through `sdk_a11y_row` (#368): their number and, per `row`/`column` (column 0 = the row), the role, name, `position` (row index, row count, column index, column count), `level` and whether it is the active descendant |
+| `focus` | `"componentId"`, `["componentId", item]` or `null`: the engine's focus (the check dump's `focus` line) is that component, that template item of it, or nothing. Native only |
 | `saved` | `{"name": "orders.csv", "text": "...", "ended": true}`, each key optional: the last file the surface saved (`sdk_save_begin`, `write`, `end`; a DataGrid's `exportCsv`), the runner draining the stage after every frame as a host does; `null` when nothing was saved. Native only |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 
@@ -173,7 +174,8 @@ menuitem, link, radio, switch, slider, date_time, combobox, option or treeitem t
 
 - **keyboard**: Tab or Shift+Tab focuses it, or an arrow key does from a Tab stop of a composite (a stop whose role is tablist, menu, list,
   listbox, tree, grid or radiogroup, or a component with more than one control among its items). Each walk runs until focus comes back
-  to its first stop; when both walks close, a control that only one of them reaches is a `shift_tab` finding;
+  to its first stop; when both walks close, a control that only one of them reaches is a `shift_tab` finding; a walk that never comes back
+  to its first stop is a `trap` finding (WCAG 2.1.2), named by the first stop of the cycle it falls into (#694);
 - **touch**: it has a pointer target that is not hidden and has a size.
 
 Controls under an open modal (targets before the frame's `modal_first`, the `modal` line of a check) are inert and not asked about. The

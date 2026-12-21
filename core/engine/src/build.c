@@ -93,6 +93,19 @@ static uint32_t first_visible(JuiEngine *engine, uint32_t node, uint32_t item, u
     return first;
 }
 
+uint32_t parts_list_more(const JuiEngine *engine, uint32_t node) {
+    JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);
+    uint32_t template_slot = 0;
+    JuiBytes path = {0, 0};
+    if (!jui_children_template(children, &template_slot, &path)) {
+        return 0;
+    }
+    uint32_t list = jui_data_find(&engine->data, engine->frame.context[node], path);
+    uint32_t extent = jui_component_extent(&engine->tables, jui_component_row(&engine->tables, template_slot));
+    uint32_t first = extent > 0 ? engine->frame.shift[node] / extent : 0;
+    return first + engine->frame.count[node] < jui_data_count(&engine->data, list) ? extent : 0;
+}
+
 uint32_t parts_item_key(uint32_t outer, uint32_t index) {
     if (outer == jui_row_none) {
         return index;

@@ -13,6 +13,7 @@
 static const uint8_t root_identifier[] = "root";
 static const uint32_t location_basis = 2166136261u;
 static const uint32_t location_prime = 16777619u;
+static const uint32_t tab_rounds = 4;
 
 static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
     JuiBytes bytes = {records_span_bytes(header, span), span.length};
@@ -412,6 +413,13 @@ static void rebuild(JuiEngine *engine) {
 #endif
 }
 
+static void resume_tab(JuiEngine *engine) {
+    for (uint32_t round = 0; round < tab_rounds && tab_resume(engine); round++) {
+        rebuild(engine);
+        scopes_settle(engine);
+    }
+}
+
 static void reveal_caret(JuiEngine *engine) {
     if (scroll_reveal_caret(engine)) {
         rebuild(engine);
@@ -442,6 +450,7 @@ static void frame_now(JuiEngine *engine) {
         rebuild(engine);
         scopes_settle(engine);
     }
+    resume_tab(engine);
     route_flush(engine);
     reveal_caret(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);
