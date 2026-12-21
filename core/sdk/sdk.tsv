@@ -39,6 +39,7 @@ enum	sdk_variant	focused	4
 enum	sdk_variant	disabled	8
 enum	sdk_text	masked	256
 enum	sdk_text	one_line	512
+enum	sdk_text	width_shift	16
 enum	sdk_token	gap	0
 enum	sdk_token	padding	1
 enum	sdk_token	control_height	2
@@ -426,3 +427,4 @@ fn	void	sdk_save_end	void
 fn	void	sdk_route_changed	SdkNode node, uint32_t slot, uint32_t how
 type	SdkTextSpan	struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; }
 fn	uint32_t	sdk_text_copy	SdkNode node, uint32_t slot, const SdkTextSpan *span
+fn	void	sdk_text_draw_width	SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width

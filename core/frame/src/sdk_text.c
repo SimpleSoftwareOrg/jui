@@ -1,12 +1,18 @@
 #include "edit.h"
 
+#include <string.h>
+
 #include "core/host/host.h"
 
 enum {
     utf8_tail_mask = 0xC0,
     utf8_tail = 0x80,
-    sides = 2
+    halves = 2,
+    ellipsis_bytes = 3
 };
+
+static const uint8_t ellipsis_mark[ellipsis_bytes] = {0xE2, 0x80, 0xA6};
+static uint8_t fitted_bytes[jui_frame_text_bytes];
 
 static JuiBytes shown(SdkNode node, uint32_t slot, uint32_t style) {
     return edit_shown(node, slot, style);
@@ -54,7 +60,7 @@ static uint32_t ink_of(const JuiFrame *frame, SdkNode node) {
 static uint32_t room(const JuiFrame *frame, uint32_t node, SdkPoint point) {
     uint32_t inset = sdk_left(point) > sdk_left(frame->point[node]) ? sdk_left(point) - sdk_left(frame->point[node]) : 0;
     uint32_t width = sdk_width(frame->size[node]);
-    return width > inset * sides ? width - inset * sides : 0;
+    return width > inset * halves ? width - inset * halves : 0;
 }
 
 static uint32_t first_shown(JuiBytes text, uint32_t style, uint32_t shift, uint32_t *offset) {
@@ -76,6 +82,58 @@ static uint32_t byte_of(JuiBytes text, uint32_t index) {
         }
     }
     return byte;
+}
+
+static JuiBytes with_ellipsis(JuiBytes text, uint32_t index) {
+    uint32_t limit = jui_frame_text_bytes - ellipsis_bytes;
+    uint32_t end = byte_of(text, index);
+    end = end < limit ? end : limit;
+    if (end > 0) {
+        memcpy(fitted_bytes, text.bytes, end);
+    }
+    memcpy(fitted_bytes + end, ellipsis_mark, ellipsis_bytes);
+    JuiBytes result = {fitted_bytes, end + ellipsis_bytes};
+    return result;
+}
+
+static bool text_fits(JuiBytes text, uint32_t style, uint32_t width, uint32_t height) {
+    if ((style & sdk_text_one_line) != 0) {
+        return sdk_width(jui_host_text_size(text, plain(style), 0)) <= width;
+    }
+    SdkSize size = jui_host_text_size(text, plain(style), width);
+    return sdk_width(size) <= width && sdk_height(size) <= height;
+}
+
+static JuiBytes search_fit(JuiBytes text, uint32_t style, uint32_t width, uint32_t height) {
+    uint32_t low = 0;
+    uint32_t high = code_points(text);
+    while (low < high) {
+        uint32_t middle = low + (high - low + 1) / halves;
+        JuiBytes candidate = with_ellipsis(text, middle);
+        if (text_fits(candidate, style, width, height)) {
+            low = middle;
+        } else {
+            high = middle - 1;
+        }
+    }
+    return with_ellipsis(text, low);
+}
+
+static JuiBytes fitted_text(JuiBytes text, uint32_t style, uint32_t width, uint32_t height) {
+    if (text.length == 0 || text_fits(text, style, width, height)) {
+        return text;
+    }
+    JuiBytes mark = {ellipsis_mark, ellipsis_bytes};
+    if (!text_fits(mark, style, width, height)) {
+        JuiBytes empty = {0, 0};
+        return empty;
+    }
+    return search_fit(text, style, width, height);
+}
+
+static SdkSize fitted_size(JuiBytes text, uint32_t style, uint32_t width) {
+    return (style & sdk_text_one_line) != 0 ? jui_host_text_size(text, plain(style), 0)
+                                            : jui_host_text_size(text, plain(style), width);
 }
 
 static JuiBytes fitted(uint32_t node, SdkPoint point, uint32_t style, JuiBytes text) {
@@ -121,6 +179,22 @@ void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) 
         context_draw(jui_draw_text, rect, drawn, text);
     }
     edit_underline(node, slot, rect, style);
+}
+
+void sdk_text_draw_width(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width) {
+    if (!context_node(node)) {
+        return;
+    }
+    uint32_t style = style_width & sdk_pack_mask;
+    uint32_t width = style_width >> sdk_text_width_shift;
+    JuiFrame *frame = &context_engine()->frame;
+    JuiBytes source = shown(node, slot, style);
+    JuiBytes text = fitted_text(source, style, width, sdk_height(frame->size[node]));
+    JuiRect rect = {point, fitted_size(text, style, width)};
+    if (text.length > 0) {
+        uint32_t drawn = plain(style) == sdk_style_body ? ink_of(frame, node) : plain(style);
+        context_draw(jui_draw_text, rect, drawn, text);
+    }
 }
 
 uint32_t sdk_text_length(SdkNode node, uint32_t slot) {

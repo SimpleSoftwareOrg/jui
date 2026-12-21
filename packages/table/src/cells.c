@@ -31,9 +31,19 @@ static uint32_t figure_text(SdkNode grid, uint32_t field, uint32_t type) {
     return sdk_ref_scratch;
 }
 
+static uint32_t cell_room(uint32_t width) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    return width > padding * table_halves ? width - padding * table_halves : 0;
+}
+
+static uint32_t cell_span(uint32_t width) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    return width > padding ? width - padding : 0;
+}
+
 static uint32_t aligned(uint32_t align, uint32_t width, uint32_t inner) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t room = width > padding * table_halves ? width - padding * table_halves : 0;
+    uint32_t room = cell_room(width);
     if (align == table_data_column_align_end) {
         return padding + (room > inner ? room - inner : 0);
     }
@@ -76,10 +86,12 @@ void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
         return;
     }
     uint32_t text = cell_text(grid, field, type);
+    uint32_t width = sdk_width(sdk_child_size(column));
     uint32_t inner = sdk_width(sdk_text_size(grid, text, sdk_style_body, 0));
-    uint32_t left = sdk_left(point) + aligned(align_of(column, type), sdk_width(sdk_child_size(column)), inner);
+    uint32_t left = sdk_left(point) + aligned(align_of(column, type), width, inner);
     uint32_t top = sdk_top(point) + table_centered(table_row_height(), sdk_token(sdk_token_line_height_body));
-    sdk_text_draw(grid, text, sdk_point(left, top), sdk_style_body);
+    uint32_t style = sdk_style_body | sdk_text_one_line | cell_span(width) << sdk_text_width_shift;
+    sdk_text_draw_width(grid, text, sdk_point(left, top), style);
 }
 
 uint32_t table_sort_mark(SdkNode column) {

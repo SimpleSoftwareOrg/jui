@@ -3,6 +3,12 @@
 The Basic catalog is A2UI v1.0's own (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`). JUI draws it with the
 components in `core/components/basic/`; this page lists only where JUI goes past the schema.
 
+## Text
+
+A `Text` wraps at its bounded width. When its width is bounded and its height is limited, it draws only the lines that fit
+and ends the last visible line with "…" (U+2026); a line that is too wide is cut the same way. Text that fits is drawn
+unchanged, and the accessible name keeps the full text. `scenarios/basic/text_truncation.jsonl`.
+
 ## TextField
 
 - Editing belongs to the core's text editor (#126). TextField calls `sdk_text_editor(node, value, flags)` in `paint`. The core handles:

@@ -1,0 +1,5 @@
+{"scenario": {"title": "Text truncation (#585): a long Text wraps into its bounded width and height and ends its last visible line with an ellipsis", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [180, 52]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["long"]}, {"id": "long", "component": "Text", "text": "The quick brown fox jumps over the lazy dog near the river bank"}]}}
+{"expect": {"golden": "start"}}

@@ -50,6 +50,7 @@ enum {
     sdk_variant_disabled = 8,
     sdk_text_masked = 256,
     sdk_text_one_line = 512,
+    sdk_text_width_shift = 16,
     sdk_token_gap = 0,
     sdk_token_padding = 1,
     sdk_token_control_height = 2,
@@ -469,6 +470,7 @@ void sdk_save_end(void);
 void sdk_route_changed(SdkNode node, uint32_t slot, uint32_t how);
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;
 uint32_t sdk_text_copy(SdkNode node, uint32_t slot, const SdkTextSpan *span);
+void sdk_text_draw_width(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width);
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
