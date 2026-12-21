@@ -405,7 +405,7 @@ typedef struct {
     uint32_t catalog_wanted;
     JuiSizeHints size_hints;
     const SdkPackage *packages[records_cap_catalog];
-    JuiRouteNames route_names;
+    JuiRouting routing;
     uint32_t surface;
     SdkSize viewport;
     uint32_t scale;

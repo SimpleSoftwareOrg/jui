@@ -18,8 +18,9 @@ void catalogs_reset(JuiEngine *engine) {
         engine->packages[slot] = 0;
     }
     engine->catalog_wanted = 0;
-    engine->route_names.count = 0;
-    engine->route_names.dropped = 0;
+    engine->routing.names.count = 0;
+    engine->routing.names.dropped = 0;
+    jui_eval_route_reset(&engine->routing);
     engine->size_hints.count = 0;
     engine->size_hints.dropped = 0;
 }
@@ -88,11 +89,11 @@ static bool names_ended(const RecordsCatalog *record) {
 static void keep_names(JuiEngine *engine, const RecordsCatalog *record) {
     const uint8_t *bytes = records_span_bytes(&record->header, record->functions);
     uint32_t start = 0;
-    jui_eval_names_drop(&engine->route_names, record->catalog);
+    jui_eval_names_drop(&engine->routing.names, record->catalog);
     for (uint32_t end = 0; end < record->functions.length; end++) {
         if (bytes[end] == 0) {
             JuiBytes name = {bytes + start, end - start};
-            jui_eval_names_add(&engine->route_names, record->catalog, name);
+            jui_eval_names_add(&engine->routing.names, record->catalog, name);
             start = end + 1;
         }
     }
@@ -171,7 +172,7 @@ static JuiBytes function_name(const SdkPackage *package, uint32_t text) {
 
 static void keep_functions(JuiEngine *engine, uint32_t slot, const SdkPackage *package) {
     for (uint32_t i = 0; slot < records_cap_catalog && i < package->function_count; i++) {
-        jui_eval_names_add(&engine->route_names, slot, function_name(package, package->functions[i].name));
+        jui_eval_names_add(&engine->routing.names, slot, function_name(package, package->functions[i].name));
     }
 }
 

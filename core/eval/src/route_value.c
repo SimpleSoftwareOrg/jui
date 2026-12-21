@@ -8,18 +8,10 @@ static const uint32_t fold_shift = 29;
 
 enum {
     pair_width = 2,
-    walk_cap = 64,
-    depth_cap = 64,
-    word_bits = 32,
-    template_words = records_cap_program_ops / word_bits
+    walk_cap = jui_route_walk_cap,
+    depth_cap = jui_route_depth_cap,
+    word_bits = jui_route_word_bits
 };
-
-static uint64_t hashes[depth_cap];
-static uint32_t starts[depth_cap];
-static uint32_t template_map[template_words];
-static JuiValue decoded[depth_cap];
-static uint32_t walk_first[walk_cap];
-static uint32_t walk_count[walk_cap];
 
 uint64_t route_mix(uint64_t hash, const uint8_t *bytes, uint32_t length) {
     for (uint32_t i = 0; i < length; i++) {
@@ -43,7 +35,7 @@ static JuiBytes op_bytes(JuiBytes program, const RecordsOp *instruction) {
     return bytes;
 }
 
-static uint64_t combine(uint32_t code, uint32_t pops, uint32_t top) {
+static uint64_t combine(const uint64_t *hashes, uint32_t code, uint32_t pops, uint32_t top) {
     uint64_t hash = route_mix_word(hash_basis, code);
     uint64_t pairs = 0;
     for (uint32_t i = 0; i < pops; i++) {
@@ -63,7 +55,7 @@ static uint32_t pops_of(const RecordsOp *instruction) {
     return shape->pops_kind == records_pops_pairs ? instruction->count * pair_width : shape->pops;
 }
 
-uint64_t route_canonical(JuiBytes program) {
+uint64_t route_canonical(JuiRouteScratch *scratch, JuiBytes program) {
     RecordsOp instruction = {0, 0, 0, 0, 0};
     uint32_t used = 0;
     for (uint32_t i = 0; records_program_op(program.bytes, program.length, i, &instruction); i++) {
@@ -74,41 +66,41 @@ uint64_t route_canonical(JuiBytes program) {
         used -= pops;
         JuiBytes bytes = op_bytes(program, &instruction);
         uint64_t scalar = route_mix(route_mix_word(hash_basis, instruction.code), bytes.bytes, bytes.length);
-        hashes[used] = pops > 0 || instruction.code == records_op_list || instruction.code == records_op_object
-                           ? combine(instruction.code, pops, used)
-                           : scalar;
+        scratch->hashes[used] = pops > 0 || instruction.code == records_op_list || instruction.code == records_op_object
+                                     ? combine(scratch->hashes, instruction.code, pops, used)
+                                     : scalar;
         used++;
     }
-    return used == 1 ? hashes[0] : route_mix(hash_basis, program.bytes, program.length);
+    return used == 1 ? scratch->hashes[0] : route_mix(hash_basis, program.bytes, program.length);
 }
 
-static void mark_range(uint32_t first, uint32_t end) {
+static void mark_range(uint32_t *template_map, uint32_t first, uint32_t end) {
     for (uint32_t i = first; i < end && i < records_cap_program_ops; i++) {
         template_map[i / word_bits] |= 1u << (i % word_bits);
     }
 }
 
-void route_map_templates(JuiBytes program) {
+void route_map_templates(JuiRouteScratch *scratch, JuiBytes program) {
     RecordsOp instruction = {0, 0, 0, 0, 0};
     uint32_t used = 0;
-    memset(template_map, 0, sizeof template_map);
+    memset(scratch->template_map, 0, sizeof scratch->template_map);
     for (uint32_t i = 0; records_program_op(program.bytes, program.length, i, &instruction) && i < records_cap_program_ops; i++) {
         uint32_t pops = instruction.code < records_op_count ? pops_of(&instruction) : used + 1;
         if (pops > used || used - pops >= depth_cap) {
             return;
         }
-        uint32_t start = pops > 0 ? starts[used - pops] : i;
+        uint32_t start = pops > 0 ? scratch->starts[used - pops] : i;
         if (instruction.code == records_op_concat) {
-            mark_range(start, i);
+            mark_range(scratch->template_map, start, i);
         }
         used -= pops;
-        starts[used] = start;
+        scratch->starts[used] = start;
         used++;
     }
 }
 
-bool route_in_template(uint32_t position) {
-    return position < records_cap_program_ops && (template_map[position / word_bits] >> (position % word_bits) & 1u) != 0;
+bool route_in_template(const JuiRouteScratch *scratch, uint32_t position) {
+    return position < records_cap_program_ops && (scratch->template_map[position / word_bits] >> (position % word_bits) & 1u) != 0;
 }
 
 JuiValue route_marker(uint32_t marker) {
@@ -130,28 +122,30 @@ static bool nested(JuiValue value) {
     return (value.type == jui_type_list || value.type == jui_type_object) && value.count > 0;
 }
 
-static uint32_t scan_members(const JuiExpr *expr, uint32_t first, uint32_t count, uint32_t *used) {
+static uint32_t scan_members(JuiRouteScratch *scratch, const JuiExpr *expr, uint32_t *used) {
+    uint32_t first = scratch->walk_first[*used];
+    uint32_t count = scratch->walk_count[*used];
     uint32_t found = route_none;
     for (uint32_t i = first; i < first + count && i < jui_expr_member_cap; i++) {
         JuiValue member = expr->members[i];
         found = worse(found, marker_of(member));
         if (nested(member) && *used < walk_cap) {
-            walk_first[*used] = member.first;
-            walk_count[*used] = member.count;
+            scratch->walk_first[*used] = member.first;
+            scratch->walk_count[*used] = member.count;
             *used += 1;
         }
     }
     return found;
 }
 
-uint32_t route_marker_in(const JuiExpr *expr, JuiValue value) {
+uint32_t route_marker_in(JuiRouteScratch *scratch, const JuiExpr *expr, JuiValue value) {
     uint32_t found = marker_of(value);
     uint32_t used = nested(value) ? 1 : 0;
-    walk_first[0] = value.first;
-    walk_count[0] = value.count;
+    scratch->walk_first[0] = value.first;
+    scratch->walk_count[0] = value.count;
     while (used > 0 && found != route_failed) {
         used--;
-        found = worse(found, scan_members(expr, walk_first[used], walk_count[used], &used));
+        found = worse(found, scan_members(scratch, expr, &used));
     }
     return found;
 }
@@ -171,7 +165,9 @@ static JuiValue scalar_value(JuiBytes program, const RecordsOp *instruction) {
     return value;
 }
 
-static bool gather(JuiExpr *expr, uint32_t *used, uint32_t code, uint32_t pops) {
+static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const RecordsOp *instruction) {
+    uint32_t code = instruction->code;
+    uint32_t pops = pops_of(instruction);
     if (pops > *used || pops > jui_expr_member_cap - expr->member_used) {
         return false;
     }
@@ -188,20 +184,20 @@ static bool gather(JuiExpr *expr, uint32_t *used, uint32_t code, uint32_t pops) 
     return true;
 }
 
-bool route_decode(JuiExpr *expr, JuiBytes program, JuiValue *value) {
+bool route_decode(JuiRouteScratch *scratch, JuiExpr *expr, JuiBytes program, JuiValue *value) {
     RecordsOp instruction = {0, 0, 0, 0, 0};
     uint32_t used = 0;
     bool fits = true;
     for (uint32_t i = 0; fits && records_program_op(program.bytes, program.length, i, &instruction); i++) {
         bool compound = instruction.code == records_op_list || instruction.code == records_op_object;
         if (compound) {
-            fits = gather(expr, &used, instruction.code, pops_of(&instruction));
+            fits = gather(scratch->decoded, expr, &used, &instruction);
         } else {
             fits = used < depth_cap;
-            decoded[used < depth_cap ? used : 0] = scalar_value(program, &instruction);
+            scratch->decoded[used < depth_cap ? used : 0] = scalar_value(program, &instruction);
             used += fits ? 1 : 0;
         }
     }
-    *value = used == 1 && fits ? decoded[0] : eval_blank(jui_type_null);
+    *value = used == 1 && fits ? scratch->decoded[0] : eval_blank(jui_type_null);
     return used == 1 && fits;
 }

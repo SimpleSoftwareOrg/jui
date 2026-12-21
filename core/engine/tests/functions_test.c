@@ -86,7 +86,6 @@ static JuiBytes increment_program(bool looked_up) {
 static void screen(bool looked_up) {
     static const uint32_t root[] = {slot_add};
     static const KitListed basic = {basic_hash, 0, 0};
-    jui_eval_route_reset();
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, 400, 300);
@@ -169,9 +168,9 @@ static void a_listed_function_stays_local_before_its_package(ctest_t *test) {
     press();
     CHECK_EQ_U64(test, counted(), counter_start);
     CHECK_EQ_U64(test, sent(records_kind_agent_call), 0);
-    CHECK_EQ_U64(test, engine.route_names.count, 1);
+    CHECK_EQ_U64(test, engine.routing.names.count, 1);
     kit_listed_catalog(&engine, 0, basic_id, (KitListed){basic_hash, 0, 0});
-    CHECK_EQ_U64(test, engine.route_names.count, 0);
+    CHECK_EQ_U64(test, engine.routing.names.count, 0);
 }
 
 static void unended_function_names_are_malformed(ctest_t *test) {

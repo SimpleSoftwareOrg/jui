@@ -25,7 +25,7 @@ static void reset(const ConformanceCase *test_case) {
     for (uint32_t i = 0; i < records_cap_component; i++) {
         route_state.probe_of[i] = route_probe_cap;
     }
-    jui_eval_route_reset();
+    jui_eval_route_reset(&route_state.routing);
     runner_open(test_case);
 }
 
@@ -72,7 +72,7 @@ static uint32_t act(const ConformanceRouteStep *step, uint32_t first) {
     case route_evaluate: evaluate_step(step, first); break;
     case route_respond: return respond(step);
     case route_update: route_feed(step->message); break;
-    case route_cancel: jui_eval_route_cancel(route_state.surface); break;
+    case route_cancel: jui_eval_route_cancel(&route_state.routing, route_state.surface); break;
     default:
         route_drop_pipelines();
         route_state.deleted = true;
