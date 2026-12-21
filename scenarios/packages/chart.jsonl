@@ -7,4 +7,4 @@
 {"key": "Tab"}
 {"key": "ArrowRight"}
 {"key": "ArrowRight"}
-{"expect": {"golden": "tooltip", "a11y": {"line": {"value": ": "}}}}
+{"expect": {"golden": "tooltip", "a11y": {"line": {"value": "2: 1320.00, 820.00"}}}}
