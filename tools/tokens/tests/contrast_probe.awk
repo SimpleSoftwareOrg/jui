@@ -27,7 +27,7 @@ function check(name, wanted,    got) {
 $1 == "colour" { value[$2] = $3 }
 END {
   for (position = 1; position <= 3; position++) back[position] = hexvalue(substr(value["colorBgContainer"], position * 2 - 1, 2))
-  n = split("colorText colorTextSecondary colorPrimary colorSuccess colorWarning colorError colorInfo colorLink", names, " ")
+  n = split("colorText colorTextSecondary colorPrimary colorSuccess colorWarning colorError colorInfo colorLink colorTextButton", names, " ")
   for (i = 1; i <= n; i++) check(names[i], text)
   check("colorTextPlaceholder", weak)
   check("colorBorder", border)

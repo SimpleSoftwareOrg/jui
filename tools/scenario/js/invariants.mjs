@@ -14,7 +14,7 @@ const oneLine = ['', 'text takes more than one line or leaves the field', 'caret
   'caret outside the viewport', 'IME caret differs from the drawn caret'];
 const states = ['', 'selected', 'pressed', 'checked', 'expanded'];
 const reflected = ['', 'the data model changed', 'an action was sent'];
-const textStyles = ['body', 'caption', 'strong', 'inverse', 'placeholder', 'link', 'error'];
+const textStyles = ['body', 'caption', 'strong', 'inverse', 'placeholder', 'link', 'error', 'borderless'];
 const contrast = (detail) => {
   const kind = Math.floor(detail / 1000);
   const ratio = detail % 1000;

@@ -21,6 +21,7 @@ enum {
     text_on_page = 1 << sdk_style_body | 1 << sdk_style_caption | 1 << sdk_style_strong | 1 << sdk_style_link | 1 << sdk_style_error,
     text_on_button = 1 << sdk_style_body | 1 << sdk_style_strong,
     text_on_item = text_on_button | 1 << sdk_style_caption | 1 << sdk_style_error,
+    text_on_borderless = text_on_item | 1 << sdk_style_borderless,
     text_in_field = 1 << sdk_style_body | 1 << sdk_style_placeholder,
     text_on_primary = 1 << sdk_style_inverse,
     plain_text = 100
@@ -52,10 +53,11 @@ typedef struct {
 } Known;
 
 static const char *const theme_names[theme_count] = {"ant", "material"};
+static const bool neutral_text_buttons[theme_count] = {true, false};
 static const char *const mode_names[JUI_THEME_MODE_COUNT] = {"light", "dark"};
 static const char *const contrast_names[JUI_THEME_CONTRAST_COUNT] = {"normal", "high"};
 static const char *const state_names[state_count] = {"base", "hover", "pressed", "focused", "disabled"};
-static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error"};
+static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error", "borderless"};
 
 static const Control controls[] = {
     {"button", sdk_box_button, true},
@@ -71,7 +73,7 @@ static const Ground grounds[] = {
     {"surface", sdk_box_surface, text_on_page, false},
     {"card", sdk_box_card, text_on_page, false},
     {"button", sdk_box_button, text_on_button, true},
-    {"button_borderless", sdk_box_button_borderless, text_on_item, true},
+    {"button_borderless", sdk_box_button_borderless, text_on_borderless, true},
     {"field", sdk_box_field, text_in_field, true},
     {"selection", sdk_box_selection, text_on_button, true},
     {"button_primary", sdk_box_button_primary, text_on_primary, true},
@@ -202,6 +204,17 @@ static void selection_differs(ctest_t *test, const char *where) {
     }
 }
 
+static void text_button_stands_out(ctest_t *test, const char *where) {
+    Look resting = look_of(sdk_box_button_borderless, 0);
+    Look page = look_of(sdk_box_surface, 0);
+    LooksShade label = looks_over(looks_ink(sdk_style_borderless), resting.fill);
+    LooksShade text = looks_over(looks_ink(sdk_style_body), page.fill);
+    if (same_look(resting, page) && step_between(label, text) < distinct_level) {
+        int written = snprintf(name, sizeof name, "%s button_borderless: rests like plain text", where);
+        report(test, written > 0 ? name : "?");
+    }
+}
+
 static void focus_visible(ctest_t *test, const char *where) {
     LooksShade ring = looks_over(paint_colour(sdk_token_color_focus), background());
     uint32_t ratio = looks_ratio_tenths(ring, background());
@@ -253,6 +266,9 @@ static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast
         states_differ(test, where, &controls[control]);
     }
     selection_differs(test, where);
+    if (!neutral_text_buttons[theme]) {
+        text_button_stands_out(test, where);
+    }
     focus_visible(test, where);
     text_contrast(test, where);
 }

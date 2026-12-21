@@ -14,7 +14,7 @@ const variantNames = ['hover', 'pressed', 'focused', 'disabled', 'error'];
 const drawKinds = ['', 'rect', 'text', 'icon', 'stroke', 'fill', 'area', 'arc', 'image', 'scrim'];
 const boxNames = ['surface', 'card', 'divider', 'button', 'button_primary', 'button_borderless', 'field', 'check_off', 'check_on', 'focus_ring',
   'caret', 'selection', 'placeholder'];
-const textNames = ['body', 'caption', 'strong', 'inverse', 'placeholder', 'link', 'error'];
+const textNames = ['body', 'caption', 'strong', 'inverse', 'placeholder', 'link', 'error', 'borderless'];
 const variantShift = 8;
 
 function flagSet(flags) {
