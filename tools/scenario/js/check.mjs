@@ -4,6 +4,7 @@ import { decodeRecord, evaluateConstant, loadTable } from './records.mjs';
 import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
 import { a11yMismatch, flagNames, roles, rowPositions } from './invariants.mjs';
 
+const none = 4294967295;
 const rowActive = 2 ** flagNames.indexOf('active');
 const rowLevel = rowPositions.indexOf('level');
 
@@ -70,6 +71,16 @@ export function drawText(line) {
   return `${parts.slice(0, -1).join(' ')} ${JSON.stringify(text)}`;
 }
 
+function focusMismatch(names, focus, wanted) {
+  const [slot, item] = focus ?? [none, none];
+  const actual = slot === none ? null : { id: names.components[slot]?.componentId ?? `slot ${slot}`, item: item === none ? null : item };
+  const [id, index] = wanted === null ? [null, null] : Array.isArray(wanted) ? wanted : [wanted, null];
+  const shown = (value) => (value === null ? 'nothing' : value.item === null ? value.id : `${value.id}[${value.item}]`);
+  if (wanted === null) return actual === null ? null : `expected nothing, got ${shown(actual)}`;
+  const good = actual !== null && actual.id === id && (index === null || actual.item === index);
+  return good ? null : `expected ${shown({ id, item: index })}, got ${shown(actual)}`;
+}
+
 export class Checker {
   constructor(options) {
     Object.assign(this, options);
@@ -102,6 +113,10 @@ export class Checker {
     for (const [componentId, wanted] of Object.entries(expect.a11yRows ?? {})) {
       const mismatch = rowsMismatch(this.names, result.a11yRows, componentId, wanted);
       if (mismatch) this.fail(check, `a11yRows ${componentId}: ${mismatch}`);
+    }
+    if (expect.focus !== undefined) {
+      const mismatch = focusMismatch(this.names, result.focus, expect.focus);
+      if (mismatch) this.fail(check, `focus: ${mismatch}`);
     }
     if (expect.saved !== undefined && !matches(expect.saved, result.saved ?? null)) {
       this.fail(check, `saved: expected ${JSON.stringify(expect.saved)}, got ${JSON.stringify(result.saved ?? null)}`);
