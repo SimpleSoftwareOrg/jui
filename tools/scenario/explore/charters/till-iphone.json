@@ -1,0 +1,27 @@
+{
+ "id": "till-iphone",
+ "title": "Sell a round at the till on an iPhone",
+ "persona": "A bartender on an iPhone (390x844, 3 device px per CSS px), one thumb, in a hurry: taps only, no keyboard, no hover.",
+ "start": [
+  "till"
+ ],
+ "variant": {
+  "viewport": "390x844",
+  "scale": 3,
+  "pointer": "touch",
+  "device": "phone",
+  "matrix": "ant-light-comfortable"
+ },
+ "focus": "Add several products, change your mind, clear, pay. After every tap: is it clear what happened (feedback, total, status), can a mistake be undone, are the tiles and buttons easy to hit, does anything jump?",
+ "checklist": [
+  "flow",
+  "copy",
+  "state_consistency",
+  "reachability",
+  "layout"
+ ],
+ "budget": {
+  "steps": 60
+ },
+ "notABug": []
+}

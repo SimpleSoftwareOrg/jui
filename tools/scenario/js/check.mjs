@@ -8,7 +8,7 @@ const rowActive = 2 ** flagNames.indexOf('active');
 const rowLevel = rowPositions.indexOf('level');
 
 export function parseResult(text) {
-  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [] };
+  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [], nodes: [], owners: [] };
   for (const line of text.split('\n')) {
     const [word, ...rest] = line.split(' ');
     if (word === 'digest') result.digest = rest[0];
@@ -22,6 +22,8 @@ export function parseResult(text) {
     else if (word === 'a11y_row') result.a11yRows.push({ numbers: rest.slice(0, 10).map(Number), name: rest[10] === '-' ? '' : Buffer.from(rest[10], 'hex').toString() });
     else if (word === 'target') result.targets.push(rest.map(Number));
     else if (word === 'place') result.places.push(rest.map(Number));
+    else if (word === 'node') result.nodes.push({ numbers: rest.slice(0, 7).map(Number), texts: rest.slice(7, 10).map((hex) => (hex === '-' ? '' : Buffer.from(hex, 'hex').toString())) });
+    else if (word === 'owners') result.owners = rest.map(Number);
     else if (word === 'focus') result.focus = rest.map(Number);
     else if (word === 'saved') result.saved = { ended: rest[0] === '1', name: Buffer.from(rest[1], 'hex').toString(), text: rest[2] === '-' ? '' : Buffer.from(rest[2], 'hex').toString() };
     else if (word === 'modal') result.modal = Number(rest[0]);

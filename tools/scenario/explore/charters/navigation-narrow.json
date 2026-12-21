@@ -1,0 +1,28 @@
+{
+ "id": "navigation-narrow",
+ "title": "Navigation on a 360 px phone",
+ "persona": "A user on a small Android phone (360x640, touch): tabs, menus, breadcrumbs, steps and pagination with a thumb.",
+ "start": [
+  "gallery_nav",
+  "nav"
+ ],
+ "variant": {
+  "viewport": "360x640",
+  "scale": 2,
+  "pointer": "touch",
+  "device": "phone",
+  "matrix": "ant-light-comfortable"
+ },
+ "focus": "Move through every navigation component. Is the current place always clear, does anything overflow or get cut at 360 px, are targets big enough, does back lead where it should?",
+ "checklist": [
+  "flow",
+  "layout",
+  "reachability",
+  "copy",
+  "environment"
+ ],
+ "budget": {
+  "steps": 60
+ },
+ "notABug": []
+}

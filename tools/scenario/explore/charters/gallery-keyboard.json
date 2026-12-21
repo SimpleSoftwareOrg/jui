@@ -1,0 +1,25 @@
+{
+ "id": "gallery-keyboard",
+ "title": "The gallery by keyboard only",
+ "persona": "A keyboard-only user on a desktop (1024x768, mouse never used): Tab, Shift+Tab, arrows, Enter, Space, Escape, Home, End.",
+ "start": [
+  "gallery"
+ ],
+ "variant": {
+  "viewport": "1024x768",
+  "pointer": "mouse",
+  "matrix": "ant-light-comfortable"
+ },
+ "focus": "Walk every control. Does the focus order follow the reading order, can every control be used and left by keys, does the page scroll to the focus, does Enter or Space do what a click does?",
+ "checklist": [
+  "reachability",
+  "flow",
+  "state_consistency",
+  "consistency",
+  "visual"
+ ],
+ "budget": {
+  "steps": 60
+ },
+ "notABug": []
+}

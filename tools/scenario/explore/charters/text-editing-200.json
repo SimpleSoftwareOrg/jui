@@ -1,0 +1,27 @@
+{
+ "id": "text-editing-200",
+ "title": "Text editing at 200 % text",
+ "persona": "A user with low vision at 200 % text size and a hardware keyboard on a tablet (768x1024).",
+ "start": [
+  "gallery_edit",
+  "gallery"
+ ],
+ "variant": {
+  "viewport": "768x1024",
+  "textScale": 200,
+  "pointer": "mouse",
+  "matrix": "ant-light-comfortable"
+ },
+ "focus": "Type, select, delete, paste long words and other scripts into every field. Does text stay readable and inside its field, does the caret stay visible, do labels and errors fit?",
+ "checklist": [
+  "text_layout",
+  "environment",
+  "layout",
+  "flow",
+  "copy"
+ ],
+ "budget": {
+  "steps": 60
+ },
+ "notABug": []
+}
