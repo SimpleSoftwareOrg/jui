@@ -5,7 +5,7 @@ import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
 import { a11yMismatch, flagNames, roles, rowPositions } from './invariants.mjs';
 
 const none = 4294967295;
-const rowActive = 2 ** flagNames.indexOf('active');
+const rowFlags = ['active', 'selected'];
 const rowLevel = rowPositions.indexOf('level');
 
 export function parseResult(text) {
@@ -197,7 +197,10 @@ function rowMismatch(found, wanted) {
   if (wanted.role !== undefined && roles[role] !== wanted.role) return `row ${wanted.row}: role ${roles[role] ?? role}, expected ${wanted.role}`;
   if (wanted.name !== undefined && entry.name !== wanted.name) return `row ${wanted.row}: name ${JSON.stringify(entry.name)}, expected ${JSON.stringify(wanted.name)}`;
   if (wanted.position !== undefined && position.join() !== wanted.position.join()) return `row ${wanted.row}: position ${position}, expected ${wanted.position}`;
-  if (wanted.active !== undefined && Boolean(flags & rowActive) !== wanted.active) return `row ${wanted.row}: active is ${!wanted.active}`;
+  for (const flag of rowFlags) {
+    const set = Boolean(flags & 2 ** flagNames.indexOf(flag));
+    if (wanted[flag] !== undefined && set !== wanted[flag]) return `row ${wanted.row}: ${flag} is ${set}`;
+  }
   return null;
 }
 
