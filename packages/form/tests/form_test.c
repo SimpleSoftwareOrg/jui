@@ -159,7 +159,7 @@ static FormDate today_at(uint64_t wall) {
 
 static void today_follows_frame_wall_utc(ctest_t *test) {
     jui_engine_init(&engine);
-    jui_frame_enter(0);
+    jui_frame_enter(&engine);
     CHECK_EQ_U64(test, sdk_today(), 0);
     CHECK(test, same_date(today_at(0), (FormDate){1970, 1, 1}));
     CHECK(test, same_date(today_at(1709208000000ULL), (FormDate){2024, 2, 29}));

@@ -1,3 +1,4 @@
+core/frame/src/call.c	call_engine	scratch: jui_frame_call_open sets it to the engine whose package code the core is about to call and jui_frame_call_close restores the outer value right after, so context_engine can name the engine to SDK entry points that take no engine handle; jui_frame_enter sets it only for tests, and it holds no engine state.
 core/host/src/fonts.c	atlas_face	host storage: jui_fonts_add writes each loaded font file's atlas face index and add_face reads it to build the style font lists, and every engine in the process shares this one font registry.
 core/host/src/fonts.c	bound	host storage: jui_fonts_reset records the one shared host atlas that jui_fonts_add registers loaded faces with, so it belongs to the process font registry rather than one engine.
 core/host/src/fonts.c	faces	host storage: jui_fonts_add opens each font file into faces when the host loads the font files once, and every engine in the process reads the same shared faces.

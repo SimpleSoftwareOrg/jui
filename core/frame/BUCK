@@ -4,6 +4,7 @@ c_library(
     name = "frame",
     srcs = [
         "src/action.c",
+        "src/call.c",
         "src/checks.c",
         "src/context.c",
         "src/edit.c",
@@ -34,7 +35,7 @@ c_library(
         "src/write.c",
     ],
     headers = ["calls.h", "caps.h", "drags.h", "frame.h", "hints.h", "input.h", "marks.h", "reads.h", "rows.h", "scroll.h", "states.h", "window.h"],
-    deps = ["//core/host:host"],
+    deps = ["//core/host:host", "gate//rt:require"],
     exported_deps = [
         "//core/data:data",
         "//core/eval:eval",
