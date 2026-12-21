@@ -43,3 +43,38 @@ c_test(
         "//tools/fonts/chunks:noto_semibold_latin",
     ],
 )
+
+c_library(
+    name = "fonts",
+    srcs = ["src/fonts.c"],
+    headers = ["src/app.h"],
+    deps = [
+        "//core/host:text",
+        "//theme:theme",
+    ],
+    exported_deps = [
+        ":status",
+        "//platform/linux/access:access",
+        "//platform/linux/client:client",
+        "//platform/linux/input:input",
+        "//platform/linux/launch:launch",
+        "//platform/linux/wayland:api",
+        "//platform/native/save:save",
+        "//render:render",
+        "//text/layout:layout",
+    ],
+    visibility = ["//platform/linux/..."],
+)
+
+c_library(
+    name = "replay",
+    srcs = ["src/replay.c"],
+    headers = ["src/replay_main.h"],
+    deps = [
+        ":fonts",
+        "//platform/native/apps:desktop",
+        "//platform/native/replay:replay",
+        "//theme:theme",
+    ],
+    visibility = ["//platform/linux/..."],
+)

@@ -10,7 +10,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "app.h"
+#include "platform/linux/app/src/app.h"
 #include "core/host/fonts.h"
 #include "theme/theme_axes.h"
 
@@ -21,19 +21,20 @@ static const char *const prefixes[app_font_files] = {
 };
 
 static char directory[PATH_MAX];
+static char executable[PATH_MAX];
+static char file_path[PATH_MAX];
 
 static bool default_directory(void) {
-    char self[PATH_MAX];
-    ssize_t length = readlink("/proc/self/exe", self, sizeof self - 1);
+    ssize_t length = readlink("/proc/self/exe", executable, sizeof executable - 1);
     if (length <= 0) {
         return false;
     }
-    self[length] = 0;
-    char *slash = strrchr(self, '/');
+    executable[length] = 0;
+    char *slash = strrchr(executable, '/');
     if (slash != NULL) {
         *slash = 0;
     }
-    return snprintf(directory, sizeof directory, "%s/fonts", self) < (int)sizeof directory;
+    return snprintf(directory, sizeof directory, "%s/fonts", executable) < (int)sizeof directory;
 }
 
 struct app_mapped app_map_path(const char *path) {
@@ -52,9 +53,8 @@ struct app_mapped app_map_path(const char *path) {
 }
 
 static struct app_mapped map_file(const char *name) {
-    char path[PATH_MAX];
-    int written = snprintf(path, sizeof path, "%s/%s", directory, name);
-    return written > 0 && written < (int)sizeof path ? app_map_path(path) : (struct app_mapped){NULL, 0};
+    int written = snprintf(file_path, sizeof file_path, "%s/%s", directory, name);
+    return written > 0 && written < (int)sizeof file_path ? app_map_path(file_path) : (struct app_mapped){NULL, 0};
 }
 
 static void map_entry(struct app_state *app, const char *name) {

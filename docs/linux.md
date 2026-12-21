@@ -20,6 +20,7 @@ the Buck2 libraries below build and test.
 
 ```sh
 platform/linux/build.sh                                    # JUI_RENDER_CACHE names the output directory
+gate/tools/buck2 build --config-file .github/ci/local.buckconfig //platform/linux:jui-replay   # the replayer alone (build.sh copies it)
 node demo/agent/server.mjs --port 8040 &
 $JUI_RENDER_CACHE/linux/jui-linux                          # the gallery of the agent on 127.0.0.1:8040
 $JUI_RENDER_CACHE/linux/jui-linux --agent http://127.0.0.1:8040/till.jsonl --actions http://127.0.0.1:8040/till/actions --theme material
@@ -93,7 +94,7 @@ order they were handed. The window uploads the ring (`jui_replay_export`, header
 session and on request: `SIGUSR1`, or the test script's `upload`. The demo agent takes it at `POST /<screen>/replay` and, with
 `--replays DIR`, keeps it as `DIR/<screen>-<n>.log` next to the session's messages so far, `DIR/<screen>-<n>.jsonl`.
 
-`jui-replay --replay LOG --session FILE.jsonl [--theme ...] [--dark] [--fonts DIR]` (built beside `jui-linux` by `build.sh`) replays
+`jui-replay --replay LOG --session FILE.jsonl [--theme ...] [--dark] [--fonts DIR]` (the Buck2 target `//platform/linux:jui-replay`; `build.sh` builds it and copies it beside `jui-linux`) replays
 without a window: `platform/native/replay` runs
 the messages through the protocol (the same sequences the session had), applies the ring's input records and the protocol records of each
 message it names, lays out a frame for each frame entry and compares the digest. A ring that dropped its oldest entries replays from its
