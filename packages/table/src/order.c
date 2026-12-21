@@ -20,11 +20,11 @@ void table_sort(const int64_t *keys, uint16_t *order, uint32_t count, bool desce
     }
 }
 
-void table_sort_order(int64_t *keys, uint16_t *order, uint32_t count, bool descending) {
+void table_sort_order(int64_t *keys, uint8_t *order, uint32_t count, bool descending) {
     uint32_t total = table_less(count, table_sort_cap);
     for (uint32_t i = 1; i < total; i++) {
         int64_t key = keys[i];
-        uint16_t moving = order[i];
+        uint8_t moving = order[i];
         uint32_t slot = i;
         while (slot > 0 && (descending ? key > keys[slot - 1] : key < keys[slot - 1])) {
             keys[slot] = keys[slot - 1];
@@ -38,7 +38,7 @@ void table_sort_order(int64_t *keys, uint16_t *order, uint32_t count, bool desce
 
 typedef struct {
     const TableTextSort *sort;
-    uint16_t moving;
+    uint8_t moving;
     TableBytes cached;
     bool loaded;
 } TextCursor;
@@ -70,7 +70,7 @@ static bool text_before(TextCursor *cursor, int64_t key, int64_t other_key, uint
     return descending ? difference > 0 : difference < 0;
 }
 
-void table_sort_texts(int64_t *keys, uint16_t *order, uint32_t count, const TableTextSort *sort) {
+void table_sort_texts(int64_t *keys, uint8_t *order, uint32_t count, const TableTextSort *sort) {
     uint32_t total = table_less(count, table_sort_cap);
     for (uint32_t i = 1; i < total; i++) {
         int64_t key = keys[i];

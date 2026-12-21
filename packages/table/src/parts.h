@@ -28,10 +28,28 @@ uint32_t table_side_width(SdkNode grid, uint32_t pin);
 uint32_t table_skip_limit(SdkNode grid);
 uint32_t table_column_skip(SdkNode grid);
 
+typedef struct {
+    SdkNode grid;
+    uint32_t key;
+    uint32_t count;
+    uint32_t recent;
+    bool ordered;
+    uint8_t order[table_sort_cap];
+} TableView;
+
+_Static_assert(table_sort_cap <= UINT8_MAX + 1, "TableView.order is uint8_t");
+
 TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
+TableBytes table_control_bytes(SdkNode grid, uint32_t slot);
+TableBytes table_cell_bytes(SdkNode grid, uint32_t field);
 uint32_t table_type(SdkNode column);
 uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
 void table_build_view(SdkNode grid);
+uint32_t table_view_key(SdkNode grid);
+void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key);
+void table_view_filter(TableView *slot, SdkNode grid, uint32_t total);
+void table_view_sort(TableView *slot, SdkNode grid);
+uint32_t table_view_builds(void);
 uint32_t table_data_row(SdkNode grid, uint32_t index);
 uint32_t table_sort_mark(SdkNode column);
 bool table_shift_held(void);
