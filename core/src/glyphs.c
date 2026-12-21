@@ -66,12 +66,25 @@ static bool upload_one(void) {
     return !holding;
 }
 
-bool core_glyphs_step(uint32_t missing) {
+static uint32_t upload_round(uint32_t missing) {
     slab_used = 0;
     uint32_t sent = 0;
     while ((missing > 0 || holding) && sent < jui_draw_glyphs_per_round && upload_one()) {
         sent++;
     }
+    return sent;
+}
+
+bool core_glyphs_fill(uint32_t missing) {
+    if (!core_atlas_announce()) {
+        return false;
+    }
+    uint32_t sent = upload_round(missing);
+    return holding || sent > 0;
+}
+
+bool core_glyphs_step(uint32_t missing) {
+    uint32_t sent = upload_round(missing);
     text_atlas_next_frame(&atlas);
     return holding || (missing > 0 && sent > 0);
 }

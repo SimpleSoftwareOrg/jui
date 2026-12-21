@@ -37,6 +37,7 @@ static float viewport[viewport_floats];
 static uint32_t outbox_taken;
 static bool changed = true;
 static uint32_t batch_next;
+static uint32_t fill_rounds;
 static bool batch_drawn;
 
 static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
@@ -56,6 +57,7 @@ void core_redraw(void) {
 }
 
 bool core_open_atlas(void) {
+    fill_rounds = 0;
     bool reset = core_atlas_reset();
     jui_draw_open(&drawing, core_atlas());
     changed = true;
@@ -184,9 +186,7 @@ static bool send_part(void) {
 }
 
 static bool paint(void) {
-    bool painted = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap) && request_images();
-    bool sent = core_atlas_announce() && send_viewport(&drawing.list.surface) && send_part();
-    return painted && sent;
+    return jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap) && request_images();
 }
 
 static uint32_t finish(void) {
@@ -204,18 +204,36 @@ static uint32_t next_part(void) {
     return batch_next < jui_draw_batches(&drawing) ? jui_core_frame_batch : finish();
 }
 
+static uint32_t present(bool painted) {
+    bool sent = core_atlas_announce() && send_viewport(&drawing.list.surface) && send_part();
+    batch_drawn = painted && sent;
+    return next_part();
+}
+
+static uint32_t fill(void) {
+    fill_rounds++;
+    if (fill_rounds < text_atlas_glyph_capacity && core_glyphs_fill(drawing.missing)) {
+        return jui_core_frame_batch;
+    }
+    fill_rounds = 0;
+    return present(paint());
+}
+
 uint32_t jui_web_frame(void) {
     if (batch_next != 0) {
         batch_drawn = jui_draw_batch(&drawing, &engine, batch_next) && send_part() && batch_drawn;
         return next_part();
+    }
+    if (fill_rounds != 0) {
+        return fill();
     }
     if (!changed) {
         return 0;
     }
     changed = false;
     jui_snapshot_frame(&engine, &replay);
-    batch_drawn = paint();
-    return next_part();
+    bool painted = paint();
+    return painted && drawing.missing > 0 ? fill() : present(painted);
 }
 
 uint32_t jui_web_outbox(void) {

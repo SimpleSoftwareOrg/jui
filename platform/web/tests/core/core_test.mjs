@@ -131,6 +131,7 @@ async function main() {
     check('the Ant fonts are handed into the font window', result.fonts.length === 7 && result.fonts.every((font) => font.status === 0), JSON.stringify(result.fonts));
     check('the core takes every record', result.refused === 0 && result.errors.length === 0, `${result.refused} refused ${JSON.stringify(result.errors)}`);
     check(`all ${result.frames.length} frame digests equal the native runner's`, result.frames.length > 0 && wrong.length === 0, JSON.stringify(wrong.slice(0, 3)));
+    check('no frame draws before the glyphs it shows are in the atlas', result.late === 0, `${result.late} glyph tiles uploaded after a frame drew`);
     check(`the last frame on ${backend} matches the CPU golden within ${imageLimit}`, result.image.largest <= imageLimit, JSON.stringify(result.image));
     console.log(`core (${backend}): ${result.frames.length} frames, ${result.rounds} glyph rounds, image ${JSON.stringify(result.image)}`);
     timing(result.frames);
