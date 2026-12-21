@@ -1,0 +1,7 @@
+load("@gate//rules:c.bzl", "c_binary")
+
+c_binary(
+    name = "jui-replay",
+    srcs = ["jui_replay.c"],
+    deps = ["//platform/linux/app:replay"],
+)

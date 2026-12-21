@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "app.h"
+#include "platform/linux/app/src/app.h"
+#include "platform/linux/app/src/replay_main.h"
 #include "platform/native/replay/replay.h"
 #include "theme/theme_axes.h"
 
@@ -62,7 +63,7 @@ static bool option(const char *name, const char *value) {
     return true;
 }
 
-int main(int argc, char **argv) {
+int app_replay_main(int argc, char **argv) {
     app.options.theme = JUI_THEME_ID_ANT;
     app.options.mode = JUI_THEME_MODE_LIGHT;
     for (int index = 1; index < argc; index++) {

@@ -8,9 +8,9 @@
 # //platform/linux/access and //platform/linux/wayland build and test; libxkbcommon.so.0 is loaded at run time (wayland/open/xkb_open.c).
 # The protocol XML that wayland/src/opcodes.h is generated from comes from pinned upstream tags into JUI_RENDER_CACHE, checked by
 # SHA-256. Needs the gate submodule (gate/rt). Every source compiles to its own object under JUI_RENDER_CACHE/linux/obj (JOBS at a
-# time, default 8) and each binary links with a link map beside it (OUTPUT.map, read by budget.sh). Output: JUI_RENDER_CACHE/linux/
-# jui-linux, jui-replay (#26: replays an uploaded replay ring against the session's messages, no window) and the font chunks beside them
-# in fonts/.
+# time, default 8) and jui-linux links with a link map beside it (OUTPUT.map, read by budget.sh). jui-replay (#26: replays an uploaded
+# replay ring against the session's messages, no window) is the Buck2 target //platform/linux:jui-replay. Output: JUI_RENDER_CACHE/linux/
+# jui-linux, jui-replay and the font chunks beside them in fonts/.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -39,6 +39,10 @@ protocols() {
 
 protocols
 mkdir -p "$out/fonts" && cp "$root/tools/fonts/chunks/"*.ttf "$out/fonts/"
+cd "$root"
+"${BUCK2:-gate/tools/buck2}" build --config-file .github/ci/local.buckconfig --console simple --show-full-output //platform/linux:jui-replay > "$out/buck.listing"
+built() { awk -v target="$1" 'index($1, target) > 0 { print $2 }' "$out/buck.listing"; }
+cp -f "$(built //platform/linux:jui-replay)" "$out/jui-replay"
 vulkan_include="${VULKAN_INCLUDE:-$(JUI_RENDER_CACHE="$cache" "$here/vulkan/build.sh" headers)}"
 "$here/vulkan/build.sh" spirv "$out/gen"
 libraries=(records protocol protocol/json core/a11y core/arena core/components/basic core/data core/draw core/engine core/eval core/expr core/frame
@@ -51,8 +55,8 @@ sources=("$root/platform/native/apps/src/desktop.c" "$root/platform/native/apps/
   "$here/vulkan/src/variant_plain.c")
 sources+=("$here/wayland/open/xkb_open.c")
 for library in "${libraries[@]}"; do sources+=("$root/$library/src/"*.c); done
-window=() replay=()
-for file in "$here/app/src/"*.c; do case "$file" in */replay.c) replay+=("$file") ;; */fonts.c) window+=("$file"); replay+=("$file") ;; *) window+=("$file") ;; esac; done
+window=()
+for file in "$here/app/src/"*.c; do case "$file" in */replay.c) ;; *) window+=("$file") ;; esac; done
 flags=(-std=c17 -O2 -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings
   -I "$root" -I "$root/gate" -I "$here/wayland" -I "$here/wayland/src" -I "$here/vulkan" -I "$here/vulkan/src" -I "$out/gen"
   -I "$vulkan_include")
@@ -75,5 +79,4 @@ for file in "${sources[@]}" "$here/app/src/"*.c; do
 done
 while [ "$running" -gt 0 ]; do wait -n; running=$((running - 1)); done
 link "$out/jui-linux" "${sources[@]}" "${window[@]}"
-link "$out/jui-replay" "${sources[@]}" "${replay[@]}"
 echo "build: $out/jui-linux $out/jui-replay"
