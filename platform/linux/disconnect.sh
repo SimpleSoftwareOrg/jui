@@ -442,6 +442,72 @@ run_case_g
 run_case_h
 run_case_i
 
+run_case_k() {
+  local signal="$1"
+  local port_file="$workdir/$signal.port"
+  local accepted="$workdir/$signal.accepted"
+  local replay_seen="$workdir/$signal.replay"
+  local log="$workdir/$signal.log"
+  local reset='import os, signal, sys; [signal.signal(number, signal.SIG_DFL) for number in (signal.SIGINT, signal.SIGHUP, signal.SIGPIPE)]; os.execv(sys.argv[1], sys.argv[1:])'
+  local server_pid app_pid port started_ms finished_ms elapsed_ms code=0
+  start_http_server hold "$port_file" "$accepted" "$replay_seen"
+  wait_for_file "$port_file" 50 "case (k) SIG$signal HTTP server ready"
+  port="$(cat "$port_file")"
+  python3 -I -c "$reset" "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" > /dev/null 2> "$log" &
+  app_pid=$!
+  track_pid "$app_pid"
+  wait_for_file "$accepted" 100 "case (k) SIG$signal HTTP server accept"
+  sleep 0.2
+  started_ms="$(date +%s%3N)"
+  kill -"$signal" "$app_pid"
+  wait_for_exit "$app_pid" "$stop_limit_ms" || code=$?
+  finished_ms="$(date +%s%3N)"
+  stop_server "$server_pid"
+  elapsed_ms=$((finished_ms - started_ms))
+  if [ "$code" -ne 0 ] || [ -s "$replay_seen" ] || ! grep -qx "jui: replay upload skipped (SIG$signal)" "$log"; then
+    echo "disconnect: case (k) SIG$signal expected exit code 0 within ${stop_limit_ms}ms, no replay upload and the skip line, got $code after ${elapsed_ms}ms" >&2
+    cat "$log" >&2 || true
+    exit 1
+  fi
+  echo "disconnect: case (k) SIG$signal exited 0 in ${elapsed_ms}ms without a replay upload (limit ${stop_limit_ms}ms, promise ${promised_stop_ms}ms)"
+}
+
+run_case_l() {
+  local sock="$workdir/ignored.sock"
+  local ready="$workdir/ignored.ready"
+  local accepted="$workdir/ignored.accepted"
+  local log="$workdir/ignored.log"
+  local server_pid app_pid code=0
+  start_server hold "$sock" "$ready" "$accepted"
+  wait_for_file "$ready" 50 "case (l) server ready"
+  "$app_bin" --connect "unix:$sock" --exit-on-disconnect > /dev/null 2> "$log" &
+  app_pid=$!
+  track_pid "$app_pid"
+  wait_for_file "$accepted" 100 "case (l) server accept"
+  sleep 0.2
+  kill -INT "$app_pid"
+  sleep 0.5
+  if ! kill -0 "$app_pid" 2> /dev/null; then
+    wait "$app_pid" || code=$?
+    echo "disconnect: case (l) a SIGINT ignored at launch ended the app (code $code)" >&2
+    cat "$log" >&2 || true
+    exit 1
+  fi
+  kill -TERM "$app_pid"
+  wait_for_exit "$app_pid" "$stop_limit_ms" || code=$?
+  stop_server "$server_pid"
+  if [ "$code" -ne 0 ]; then
+    echo "disconnect: case (l) SIGTERM after an ignored SIGINT expected exit code 0, got $code" >&2
+    cat "$log" >&2 || true
+    exit 1
+  fi
+  echo "disconnect: case (l) SIGINT ignored at launch stayed ignored, SIGTERM exited 0"
+}
+
+run_case_k INT
+run_case_k HUP
+run_case_l
+
 run_case_j() {
   local sock="$workdir/bar.sock"
   local ready="$workdir/bar.ready"
