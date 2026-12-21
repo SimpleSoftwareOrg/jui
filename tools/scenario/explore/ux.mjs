@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { encodePng, readPpm } from '../js/png.mjs';
 import { NONE } from '../js/records.mjs';
 import { opening, signature } from './explore.mjs';
-import { checkKinds, classIds, findingFiles, recordOf, saveFinding, verifyFinding } from './ux_finding.mjs';
+import { checkKinds, checkRefusal, classIds, findingFiles, recordOf, saveFinding, verifyFinding } from './ux_finding.mjs';
 import { Replay, Session, digestList, findingLines, lastTime, root, timed } from './ux_session.mjs';
 import { diffTrees, drawLine, nodeLine, renderTree, subtreeOf } from './ux_tree.mjs';
 
@@ -273,6 +273,11 @@ async function save(directory, options) {
   if (!classIds().includes(options.class)) throw new Error(`save: --class must be one of ${classIds().join(', ')}`);
   const kind = options.kind ?? (options.check ? 'predicate' : 'visual');
   if (!checkKinds.includes(kind)) throw new Error(`save: --kind must be one of ${checkKinds.join(', ')}`);
+  const refusal = checkRefusal(kind, options.check);
+  if (refusal) {
+    process.exitCode = 1;
+    return [`refused: ${refusal}; nothing written`];
+  }
   const out = options.out ?? process.env.UX_OUT;
   if (!out) throw new Error('save: --out DIR or UX_OUT names the findings directory');
   const { session, replay, at } = await current(directory, false);

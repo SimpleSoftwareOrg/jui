@@ -493,8 +493,10 @@ ux.mjs verify FILE...    ux.mjs signature FILE...    ux.mjs dedupe FILE|DIR...  
   of the last frame, and those are the digests the session was explored with; then it checks the written scenario the same way.
   The scenario runs under `run.sh` like any other; turning it into a regression scenario with its check is a person's (or the lead's) step.
 - **verify** replays saved findings three times; a record whose digests differ on the build that saved it fails, on another build it
-  is noted. **dedupe** groups findings by signature: class, check kind (with the rule, predicate or relation name), component type,
-  catalog.
+  is noted. **dedupe** groups findings by signature: class, check kind (with the rule, predicate or relation name, or for `expect` the
+  key paths of the expect line to three levels, such as `expect:a11y.line_remove.role`), component type, catalog. **save** refuses a
+  `predicate` check that does not start with its `name:` and an `expect` check that is not an expect line; **signature** and **dedupe**
+  sign saved records again with the current rule.
 - **Charters** (`tools/scenario/explore/charters/*.json`) are data: `id`, `title`, `persona`, `start` (screens or areas), `variant`
   (`viewport`, `scale`, `textScale`, `pointer`, `device`, `matrix`), `focus`, `checklist` (class ids), `budget` and `notABug`
   (`{signature, what, reason}`, fed by triage). `classes.json` lists the issue classes of epic #265, with the code checks that already
