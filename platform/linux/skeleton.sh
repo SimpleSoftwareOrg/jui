@@ -21,7 +21,7 @@ trap cleanup EXIT
 
 start_stub() {
   rm -f "$sock" "$tmp/stub.out" "$tmp/stub.log"
-  node "$root/tools/stub/server.mjs" "$sock" > "$tmp/stub.out" 2> "$tmp/stub.log" &
+  node "$root/tools/stub/server.mjs" "$sock" "$@" > "$tmp/stub.out" 2> "$tmp/stub.log" &
   stub=$!
   for _ in $(seq 50); do [ -S "$sock" ] && [ -s "$tmp/stub.out" ] && break; sleep 0.1; done
   [ -S "$sock" ] || { echo "skeleton: stub socket did not appear" >&2; cat "$tmp/stub.log" >&2; exit 1; }
@@ -57,11 +57,20 @@ start_stub
 stop_stub
 echo "skeleton: SIGTERM exit 0 and socket removed"
 
-start_stub
-timeout 25 "$out/jui-linux" --agent "unix:$sock" --replay-upload none --script "$here/skeleton.script" 2> "$out/skeleton.log" \
-  || { cat "$out/skeleton.log" >&2; cat "$tmp/stub.log" >&2; echo "skeleton: jui-linux run failed" >&2; exit 1; }
+start_stub --close-after 2
+code=0
+timeout 25 "$out/jui-linux" --connect "unix:$sock" --exit-on-disconnect --script "$here/skeleton.script" 2> "$out/skeleton.log" \
+  || code=$?
+if [ "$code" -ne 4 ]; then
+  cat "$out/skeleton.log" >&2
+  cat "$tmp/stub.log" >&2
+  echo "skeleton: jui-linux exited $code, expected 4 after the stub closed" >&2
+  exit 1
+fi
 grep -E "^jui: (Vulkan|agent|[0-9]+ frames)" "$out/skeleton.log"
 adds="$(grep -c '^stub: add -> ' "$tmp/stub.log" || true)"
 [ "$adds" = "2" ] || { echo "skeleton: stub recorded $adds add actions, expected 2" >&2; cat "$tmp/stub.log" >&2; exit 1; }
+closes="$(grep -c '^stub: closing after 2 adds$' "$tmp/stub.log" || true)"
+[ "$closes" = "1" ] || { echo "skeleton: stub recorded $closes close lines, expected 1" >&2; cat "$tmp/stub.log" >&2; exit 1; }
 stop_stub
-echo "skeleton: ok"
+echo "skeleton: ok (stub closed, jui-linux exited 4)"

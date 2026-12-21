@@ -132,10 +132,12 @@ pool, input, decorations), the decorations' own 128-texel atlas (64 KiB) and the
 
 ```sh
 node tools/stub/server.mjs "$XDG_RUNTIME_DIR/jui-skeleton.sock"
-$JUI_RENDER_CACHE/linux/jui-linux --agent "unix:$XDG_RUNTIME_DIR/jui-skeleton.sock" --replay-upload none
+$JUI_RENDER_CACHE/linux/jui-linux --connect "unix:$XDG_RUNTIME_DIR/jui-skeleton.sock"
 ```
 
 The socket's directory must be private to the user. The window shows `Count: 0` and an `Add` button; each click increments the counter by one.
+With `--exit-on-disconnect` the app exits 4 when the stub closes the connection; `--close-after N` makes the stub close the connection at the
+first `add` after N, which `platform/linux/skeleton.sh` uses in CI.
 
 ## Not covered here
 

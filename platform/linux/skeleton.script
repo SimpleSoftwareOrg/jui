@@ -6,4 +6,5 @@ wait Count: 1
 tap Add
 answered
 wait Count: 2
-quit
+tap Add
+answered

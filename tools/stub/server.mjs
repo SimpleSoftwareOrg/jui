@@ -7,8 +7,10 @@ const surfaceId = 'skeleton';
 const maxSocketPathBytes = 107;
 
 const socketPath = process.argv[2];
-if (!socketPath || process.argv.length !== 3 || !isAbsolute(socketPath) || Buffer.byteLength(socketPath, 'utf8') > maxSocketPathBytes) {
-  process.stderr.write(`usage: node tools/stub/server.mjs <absolute-socket-path (at most ${maxSocketPathBytes} bytes)>\n`);
+const closeAfterArgument = process.argv.length === 5 && process.argv[3] === '--close-after' ? process.argv[4] : null;
+const closeAfter = closeAfterArgument !== null && /^[1-9][0-9]*$/.test(closeAfterArgument) ? Number(closeAfterArgument) : null;
+if (!socketPath || (process.argv.length !== 3 && closeAfter === null) || !isAbsolute(socketPath) || Buffer.byteLength(socketPath, 'utf8') > maxSocketPathBytes) {
+  process.stderr.write(`usage: node tools/stub/server.mjs <absolute-socket-path (at most ${maxSocketPathBytes} bytes)> [--close-after N]\n`);
   process.exit(2);
 }
 
@@ -43,11 +45,13 @@ const server = createServer((socket) => {
   }
   activeSocket = socket;
   let count = 0;
+  let closing = false;
   let buffer = '';
 
   for (const message of initialMessages) sendLine(socket, message);
 
   socket.on('data', (chunk) => {
+    if (closing) return;
     buffer += chunk.toString('utf8');
     let newline = buffer.indexOf('\n');
     while (newline >= 0) {
@@ -59,6 +63,12 @@ const server = createServer((socket) => {
         const message = JSON.parse(line);
         const action = message.action ?? message;
         if (action && action.name === 'add') {
+          if (closeAfter !== null && count === closeAfter) {
+            closing = true;
+            process.stderr.write(`stub: closing after ${closeAfter} adds\n`);
+            socket.end();
+            return;
+          }
           count += 1;
           process.stderr.write(`stub: add -> ${count}\n`);
           sendLine(socket, { version: '1.0', updateDataModel: { surfaceId, path: '/count', value: count } });
