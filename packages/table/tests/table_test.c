@@ -189,18 +189,19 @@ enum {
 };
 
 static int64_t text_keys[table_sort_cap];
+static uint8_t text_order[table_sort_cap];
 static uint8_t first_cell[cell_buffer_bytes];
 static uint8_t second_cell[cell_buffer_bytes];
 static uint8_t prefixed_rows[table_sort_cap][cell_buffer_bytes];
 static TableBytes prefixed_texts[table_sort_cap];
 
 static void sort_text_array(const TableBytes *texts, uint32_t count, bool descending) {
-    for (uint16_t i = 0; i < count; i++) {
-        order[i] = i;
+    for (uint32_t i = 0; i < count; i++) {
+        text_order[i] = i & UINT8_MAX;
         text_keys[i] = table_text_key(texts[i]);
     }
     TableTextSort sort = {texts, sdk_node_none, sdk_node_none, first_cell, second_cell, cell_buffer_bytes, descending};
-    table_sort_texts(text_keys, order, count, &sort);
+    table_sort_texts(text_keys, text_order, count, &sort);
 }
 
 static void text_sort_breaks_ties_past_key_bytes(ctest_t *test) {
@@ -210,14 +211,14 @@ static void text_sort_breaks_ties_past_key_bytes(ctest_t *test) {
         bytes_of("Invoice 2026-11-30"),
         bytes_of("Invoice 2026-12-01")
     };
-    const uint16_t rising[] = {1, 2, 0, 3};
-    const uint16_t falling[] = {0, 3, 1, 2};
+    const uint8_t rising[] = {1, 2, 0, 3};
+    const uint8_t falling[] = {0, 3, 1, 2};
     CHECK(test, table_text_key(texts[0]) == table_text_key(texts[2]));
     CHECK(test, table_text_compare(texts[2], texts[0]) < 0);
     sort_text_array(texts, 4, false);
-    CHECK_EQ_MEM(test, order, sizeof rising, rising, sizeof rising);
+    CHECK_EQ_MEM(test, text_order, sizeof rising, rising, sizeof rising);
     sort_text_array(texts, 4, true);
-    CHECK_EQ_MEM(test, order, sizeof falling, falling, sizeof falling);
+    CHECK_EQ_MEM(test, text_order, sizeof falling, falling, sizeof falling);
 }
 
 static void text_sort_folds_cyrillic_and_keeps_order(ctest_t *test) {
@@ -226,14 +227,14 @@ static void text_sort_folds_cyrillic_and_keeps_order(ctest_t *test) {
         bytes_of("Ябълка"),
         bytes_of("ябълка")
     };
-    const uint16_t rising[] = {1, 2, 0};
-    const uint16_t falling[] = {0, 1, 2};
+    const uint8_t rising[] = {1, 2, 0};
+    const uint8_t falling[] = {0, 1, 2};
     CHECK(test, table_text_compare(bytes_of("Ябълка"), bytes_of("яке")) < 0);
     CHECK(test, table_text_compare(bytes_of("Ѐ"), bytes_of("ѐ")) == 0);
     sort_text_array(words, 3, false);
-    CHECK_EQ_MEM(test, order, sizeof rising, rising, sizeof rising);
+    CHECK_EQ_MEM(test, text_order, sizeof rising, rising, sizeof rising);
     sort_text_array(words, 3, true);
-    CHECK_EQ_MEM(test, order, sizeof falling, falling, sizeof falling);
+    CHECK_EQ_MEM(test, text_order, sizeof falling, falling, sizeof falling);
 }
 
 static void fill_prefixed_rows(void) {
@@ -254,11 +255,11 @@ static void text_sort_orders_256_prefixed_rows(ctest_t *test) {
     fill_prefixed_rows();
     sort_text_array(prefixed_texts, table_sort_cap, false);
     for (uint32_t i = 0; i < table_sort_cap; i++) {
-        CHECK_EQ_U64(test, order[i], table_sort_cap - 1 - i);
+        CHECK_EQ_U64(test, text_order[i], table_sort_cap - 1 - i);
     }
     sort_text_array(prefixed_texts, table_sort_cap, true);
     for (uint32_t i = 0; i < table_sort_cap; i++) {
-        CHECK_EQ_U64(test, order[i], i);
+        CHECK_EQ_U64(test, text_order[i], i);
     }
 }
 
@@ -302,6 +303,7 @@ static void text_compare_folds_greek_symbol_pairs(ctest_t *test) {
     CHECK(test, table_text_compare(bytes_of("Ͼ"), bytes_of("ͼ")) == 0);
     CHECK(test, table_text_compare(bytes_of("Ͽ"), bytes_of("ͽ")) == 0);
 }
+
 
 CTEST_SUITE("table",
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },
