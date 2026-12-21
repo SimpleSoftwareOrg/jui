@@ -155,15 +155,21 @@ static uint32_t go_to(SdkNode node, uint32_t page) {
     return 1;
 }
 
-static uint32_t resized(SdkNode node, bool larger) {
-    uint32_t now = 0;
-    while (now + 1 < size_choices && sizes[now] < page_size(node)) {
-        now++;
+static uint32_t next_size(uint32_t size, bool larger) {
+    uint32_t pick = larger ? sizes[0] : sizes[size_choices - 1];
+    for (uint32_t i = 0; i < size_choices; i++) {
+        uint32_t choice = sizes[larger ? size_choices - 1 - i : i];
+        bool beyond = larger ? choice > size : choice < size;
+        pick = beyond ? choice : pick;
     }
-    uint32_t next = larger ? (now + 1) % size_choices : (now + size_choices - 1) % size_choices;
+    return pick;
+}
+
+static uint32_t resized(SdkNode node, bool larger) {
+    uint32_t next = next_size(page_size(node), larger);
     uint32_t first = current_page(node) * page_size(node);
-    sdk_write_number(node, table_data_pager_page_size, (int32_t)sizes[next]);
-    sdk_write_number(node, table_data_pager_page, (int32_t)(first / sizes[next]));
+    sdk_write_number(node, table_data_pager_page_size, (int32_t)next);
+    sdk_write_number(node, table_data_pager_page, (int32_t)(first / next));
     sdk_action(node, table_data_pager_action);
     return 1;
 }
