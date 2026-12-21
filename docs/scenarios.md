@@ -27,7 +27,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}` | a text record of another phase (`preedit`, `delete_surrounding`, `selection`, `compose_region`; [records.md](records.md)): `start` and `end` are its `cursor_start` and `cursor_end` |
 | `{"burst": [{"key": "Tab"}, {"key": "Home"}]}` | input lines (pointer, key, type, ime, ...) delivered together with no frame between them, as a host that batches the input of one frame does; the runner draws once before the first |
 | `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders. With `"bound": MASK` only the catalog slots of the mask bind (a session's package entry, #449) |
-| `{"tap": "componentId"}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as drawn now (a scroll's sub-row rest taken off); `item` picks one instance of a template |
+| `{"tap": "componentId"}`, `{"tap": ["componentId", item]}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as drawn now (a scroll's sub-row rest taken off); `item` picks one instance of a template |
 | `{"record": "pointer", "values": {...}}` | any platform record (`pointer` and after in [records.md](records.md)) with these field values, for input the lines above cannot say (a touch pointer id, held buttons, a key release, a numbered frame tick); a `text` value is a string |
 | `{"expect": {...}}` | a check: draws a frame, then compares (below) |
 
@@ -490,7 +490,7 @@ ux.mjs verify FILE...    ux.mjs signature FILE...    ux.mjs dedupe FILE|DIR...  
   The runner's check dump carries what this needs: a `node` line per a11y entry (its parent entry, rect after scrolling, hidden,
   name, value and description in hex) and an `owners` line (the a11y entry that owns each draw).
 - **A step** appends the lines with their `"time"` (16 ms apart unless given; `{"tap": HANDLE, "hold": ms}` becomes a pointer down
-  and up at the centre of the node's hit area, in device pixels: the CSS centre times the session's scale) and an `expect`; when the step sent actions and the screen has a demo agent, `{"agent":
+  and up at the centre of the node's hit area, in device pixels: the CSS centre times the session's scale; with `hold` a frame line between them, past the long-press threshold) and an `expect`; when the step sent actions and the screen has a demo agent, `{"agent":
   "respond", "actions": [...]}` and another `expect` follow. It prints the actions, the changes of the data model (the paths the
   messages write or bind, up to 64), the focus change, the tree diff and the invariant violations of every frame of the step (with the
   frame's PNG; a signature the opening already shows is marked background). A step that fails leaves the session as it was.
