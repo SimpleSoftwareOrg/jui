@@ -89,3 +89,26 @@ void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour
         sdk_fill(first, table_triangle_corners, colour);
     }
 }
+
+static void fill_square(SdkPoint centre, uint32_t half, uint32_t colour) {
+    uint32_t left = sdk_left(centre) > half ? sdk_left(centre) - half : 0;
+    uint32_t top = sdk_top(centre) > half ? sdk_top(centre) - half : 0;
+    uint32_t first = corner(left, top);
+    (void)corner(sdk_left(centre) + half, top);
+    (void)corner(sdk_left(centre) + half, sdk_top(centre) + half);
+    (void)corner(left, sdk_top(centre) + half);
+    if (first != sdk_path_none) {
+        sdk_fill(first, table_square_corners, colour);
+    }
+}
+
+void table_check_box(SdkPoint box, uint32_t check) {
+    uint32_t mark = sdk_token(sdk_token_check_size);
+    sdk_rect(box, sdk_size(mark, mark), check == table_check_on ? sdk_box_check_on : sdk_box_check_off);
+    if (check == table_check_on) {
+        sdk_icon(box, sdk_size(mark, mark), table_icon_check, sdk_style_inverse);
+    } else if (check == table_check_mixed) {
+        SdkPoint centre = sdk_point(sdk_left(box) + mark / table_halves, sdk_top(box) + mark / table_halves);
+        fill_square(centre, mark / (table_halves * table_halves), sdk_token(sdk_token_color_primary));
+    }
+}

@@ -40,3 +40,36 @@ void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor) {
         add_row(grid, index);
     }
 }
+
+uint32_t table_select_state(SdkNode grid) {
+    uint32_t total = table_row_count(grid);
+    uint32_t chosen = sdk_list_count(grid, table_data_grid_selection);
+    if (total == 0 || chosen == 0) {
+        return table_check_off;
+    }
+    if (total > table_sort_cap) {
+        return chosen >= total ? table_check_on : table_check_mixed;
+    }
+    uint32_t marked = 0;
+    for (uint32_t index = 0; index < total; index++) {
+        marked += table_selected(grid, table_data_row(grid, index)) ? 1 : 0;
+    }
+    if (marked == 0) {
+        return table_check_off;
+    }
+    return marked == total ? table_check_on : table_check_mixed;
+}
+
+void table_select_every(SdkNode grid, bool chosen) {
+    uint32_t total = table_row_count(grid);
+    if (total == 0) {
+        return;
+    }
+    uint32_t first = table_data_row(grid, 0);
+    if (chosen) {
+        table_select_range(grid, 0, total - 1);
+        return;
+    }
+    table_select(grid, first, false);
+    table_select(grid, first, true);
+}

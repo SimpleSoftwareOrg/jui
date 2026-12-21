@@ -23,3 +23,13 @@
 {"expect": {"data": {"/grid/selection/0": "r1", "/grid/selection/1": "$absent"}}}
 {"key": ["a", "control"]}
 {"expect": {"data": {"/grid/selection/0": "r1", "/grid/selection/1": "r2", "/grid/selection/2": "r0", "/grid/selection/3": "r3", "/grid/selection/4": "$absent"}}}
+{"expect": {"golden": "all-selected"}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection/0": "$absent"}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 4}}}}
+{"key": "ArrowDown"}
+{"key": " "}
+{"expect": {"golden": "some-selected", "data": {"/grid/selection": {"$count": 3}}}}

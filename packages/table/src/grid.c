@@ -87,14 +87,13 @@ static void paint_edges(SdkNode grid, SdkPoint point, SdkSize size) {
     }
 }
 
-static void paint_check(SdkNode grid, SdkPoint point, bool selected) {
+static void paint_check(SdkNode grid, SdkPoint point, uint32_t check) {
     if (table_lead_width(grid) == 0) {
         return;
     }
     uint32_t line = table_row_height();
     uint32_t mark = sdk_token(sdk_token_check_size);
-    SdkPoint box = sdk_point(sdk_left(point) + table_centered(table_check_column, mark), sdk_top(point) + table_centered(line, mark));
-    sdk_rect(box, sdk_size(mark, mark), selected ? sdk_box_check_on : sdk_box_check_off);
+    table_check_box(sdk_point(sdk_left(point) + table_centered(table_check_column, mark), sdk_top(point) + table_centered(line, mark)), check);
 }
 
 static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index) {
@@ -105,7 +104,7 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index
     if (selected) {
         sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_selection);
     }
-    paint_check(grid, point, selected);
+    paint_check(grid, point, selected ? table_check_on : table_check_off);
     table_row_a11y(grid, point, size, index);
     walk_row(grid, point, size, row);
     sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + line - thin), sdk_size(sdk_width(size), thin), sdk_box_divider);
@@ -127,6 +126,7 @@ static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size) {
     }
     if (view > 0) {
         sdk_focus(grid, body, sdk_size(sdk_width(size), line * view));
+        sdk_focus(grid, point, sdk_size(sdk_width(size), line * (view + 1)));
     }
     table_report_view(grid, first, shown);
 }
@@ -138,7 +138,7 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_card);
     sdk_clip(node, point, size);
     sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_placeholder);
-    paint_check(node, point, false);
+    paint_check(node, point, table_select_state(node));
     walk_row(node, point, size, header_row);
     paint_rows(node, point, size);
     paint_edges(node, point, size);

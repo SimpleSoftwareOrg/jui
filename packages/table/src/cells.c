@@ -55,7 +55,7 @@ static void draw_check(SdkNode grid, uint32_t field, SdkNode column, SdkPoint po
     uint32_t width = sdk_width(sdk_child_size(column));
     uint32_t left = sdk_left(point) + aligned(align_of(column, table_data_column_type_boolean), width, mark);
     SdkPoint box = sdk_point(left, sdk_top(point) + table_centered(table_row_height(), mark));
-    sdk_rect(box, sdk_size(mark, mark), sdk_number(grid, field) != 0 ? sdk_box_check_on : sdk_box_check_off);
+    table_check_box(box, sdk_number(grid, field) != 0 ? table_check_on : table_check_off);
 }
 
 static uint32_t cell_text(SdkNode grid, uint32_t field, uint32_t type) {

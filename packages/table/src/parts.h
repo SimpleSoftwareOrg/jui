@@ -10,9 +10,17 @@ enum {
     table_check_column = 40,
     table_label_width = 120,
     table_triangle_corners = 3,
+    table_square_corners = 4,
     table_cell_cap = 64,
     table_field_cap = 64,
-    table_skip_cap = 63
+    table_skip_cap = 63,
+    table_icon_check = 8
+};
+
+enum {
+    table_check_off = 0,
+    table_check_on = 1,
+    table_check_mixed = 2
 };
 
 uint32_t table_less(uint32_t first, uint32_t second);
@@ -61,6 +69,9 @@ uint32_t table_first_row(SdkNode grid);
 uint32_t table_cursor_row(SdkNode grid);
 uint32_t table_states(SdkNode node);
 void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour);
+void table_check_box(SdkPoint box, uint32_t check);
+uint32_t table_select_state(SdkNode grid);
+void table_select_every(SdkNode grid, bool chosen);
 uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument);
 void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point);
 void table_cell_name(SdkNode grid, uint32_t row, SdkNode column, uint32_t entry);
