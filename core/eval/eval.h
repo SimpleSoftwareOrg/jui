@@ -117,6 +117,7 @@ void jui_eval_route_touch(JuiRouting *routing, uint32_t surface);
 void jui_eval_route_forget(JuiRouting *routing, uint32_t surface);
 bool jui_eval_route_error(JuiRouting *routing, JuiRouteError *error);
 void jui_eval_route_reset(JuiRouting *routing);
+bool jui_eval_route_valid(const JuiRouting *routing);
 bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name);
 void jui_eval_names_add(JuiRouteNames *names, uint32_t slot, JuiBytes name);
 void jui_eval_names_drop(JuiRouteNames *names, uint32_t slot);
