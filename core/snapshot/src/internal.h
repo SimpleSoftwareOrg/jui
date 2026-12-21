@@ -16,5 +16,8 @@ void sink_fixed(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t size)
 void snapshot_data(Sink *sink, const JuiData *data, uint32_t surface);
 void snapshot_state(Sink *sink, const JuiEngine *engine);
 bool snapshot_restore(JuiEngine *engine, JuiBytes bytes);
+uint32_t snapshot_routing_size(const JuiRouteBook *book);
+void snapshot_routing(Sink *sink, const JuiRouteBook *book);
+bool snapshot_routing_restore(JuiRouting *routing, JuiBytes bytes);
 
 #endif

@@ -407,3 +407,24 @@ void jui_eval_route_reset(JuiRouting *routing) {
     routing->book.serial_next = 1;
     routing->book.scope_next = 1;
 }
+
+static bool entry_valid(const JuiRouteEntry *entry) {
+    bool sized = entry->program_length <= jui_route_program_bytes && entry->value_length <= jui_route_value_bytes;
+    return sized && entry->state <= entry_cancelled;
+}
+
+static bool error_valid(const JuiRouteError *error) {
+    return error->ident_length <= jui_route_id_bytes && error->message_length <= jui_route_message_bytes;
+}
+
+bool jui_eval_route_valid(const JuiRouting *routing) {
+    const JuiRouteBook *book = &routing->book;
+    bool valid = book->error_used <= jui_route_error_cap && book->serial_next != 0 && book->scope_next != 0;
+    for (uint32_t i = 0; i < jui_route_call_cap; i++) {
+        valid = valid && entry_valid(&book->entries[i]);
+    }
+    for (uint32_t i = 0; valid && i < book->error_used; i++) {
+        valid = error_valid(&book->errors[i]);
+    }
+    return valid;
+}
