@@ -23,6 +23,10 @@ plus one, it is `selected` when chosen and `active` (the active descendant) at t
 index and the text the cell shows (a formatted figure; booleans are `checked` instead of named). A grid gives at most 60 entries a
 frame: every visible row, then as many cells per row as fit.
 
+The DataPager is one `group` named "Pagination" whose value is the current page ("Page 3 of 3", with ", per page 25" while the size
+changer shows); the value changes with every turn. A Statistic's name is its title (an untitled one takes its DescriptionItem's
+label), its value the figure as drawn with prefix and suffix ("€1234.56"), and its description the trend ("up" or "down").
+
 Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileName)` exports the grid's rows as RFC 4180 CSV.
 
 **CSV export.** `exportCsv` finds the DataGrid whose id is `grid` in the caller's surface (`sdk_node_named`) and saves

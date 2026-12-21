@@ -132,24 +132,14 @@ static bool step(SdkNode grid, TableSpot *spot) {
     return true;
 }
 
-static void put_number(uint32_t value) {
-    uint32_t scale = 1;
-    while (value / scale >= export_base) {
-        scale *= export_base;
-    }
-    for (; scale > 0; scale /= export_base) {
-        (void)sdk_scratch_put('0' + value / scale % export_base);
-    }
-}
-
 static void keep(SdkNode grid, TableSpot spot, bool going) {
     sdk_scratch_clear();
     if (going) {
-        put_number(spot.row);
+        table_speak_number(spot.row);
         (void)sdk_scratch_put(' ');
-        put_number(spot.column);
+        table_speak_number(spot.column);
         (void)sdk_scratch_put(' ');
-        put_number(spot.chunk);
+        table_speak_number(spot.chunk);
     }
     sdk_write_text(grid, sdk_ref_local, sdk_ref_scratch);
 }
