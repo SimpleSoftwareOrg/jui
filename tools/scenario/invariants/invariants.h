@@ -96,6 +96,9 @@ typedef struct {
     uint32_t presses;
     uint32_t tabs;
     uint32_t moves;
+    uint32_t edit_length;
+    uint32_t edit_caret;
+    bool editing;
     bool started;
     bool animating;
     bool gesture;
