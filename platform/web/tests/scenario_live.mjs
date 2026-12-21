@@ -43,7 +43,7 @@ import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
 import { convertSession } from '../../../tools/scenario/js/from_replay.mjs';
 import { checkRing as replayRing, ringOptions } from '../../../tools/scenario/js/ring_check.mjs';
 import { readFindings } from '../../../tools/scenario/js/invariants.mjs';
-import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { consoleEvents, consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
 
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
@@ -57,6 +57,7 @@ const pointerUnit = 64;
 const tapSequence = 0x7fffffff;
 const stepMicroseconds = 16000;
 const offsite = /https?:\/\/(?!127\.0\.0\.1[:/])/;
+const sharedImageWarnings = /GL_INVALID_OPERATION: (invalid mailbox name\.|texture is not a shared image|glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined\.)$/;
 const ring = { magic: 0x5249554a, headerBytes: 224, fontsAt: 152, fontSlots: 8, droppedAt: 220, frame: 3 };
 const settleWait = 2000;
 const digestWait = 5000;
@@ -551,8 +552,9 @@ async function runOne(session, server, path) {
   if (errors.length) live.failures.push(`the driver reported ${JSON.stringify(errors)}`);
   const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
   if (lines.length) live.failures.push(`console: ${lines.join(' | ')}`);
+  const tolerated = webgl ? consoleEvents(session).filter((line) => sharedImageWarnings.test(line)).length : 0;
   session.events.length = 0;
-  return { name, checks: live.checks, edited: live.edited, failures: live.failures };
+  return { name, checks: live.checks, edited: live.edited, failures: live.failures, tolerated };
 }
 
 async function main() {
@@ -573,6 +575,7 @@ async function main() {
       }
       failed += outcome.failures.length ? 1 : 0;
       console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
+      if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
     }
   } finally {

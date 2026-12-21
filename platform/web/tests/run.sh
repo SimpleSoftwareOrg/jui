@@ -69,6 +69,7 @@ if [ -n "${JUI_WEB_STAGE_ONLY:-}" ]; then
   exit 0
 fi
 node "$here/unit.mjs"
+node --experimental-websocket "$here/launch_test.mjs" "$stage" "$cache/chrome-profile-launch" "$icd"
 node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"
 node --experimental-websocket "$here/atlas/atlas_test.mjs" "$stage" "$cache/chrome-profile-atlas" "$icd"
 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
