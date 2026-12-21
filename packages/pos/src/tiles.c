@@ -35,7 +35,7 @@ static void paint_badge(SdkNode node, SdkPoint point, uint32_t width) {
         return;
     }
     uint32_t inset = sdk_token(sdk_token_gap) / pos_halves;
-    SdkSize text = sdk_text_size(node, pos_product_tile_badge, sdk_style_caption, width);
+    SdkSize text = sdk_text_size(node, pos_product_tile_badge, sdk_style_inverse, width);
     uint32_t pill = pos_more(sdk_width(text) + inset * pos_halves, sdk_height(text));
     SdkPoint corner = sdk_point(sdk_left(point) + width - pos_less(width, pill + inset), sdk_top(point) + inset);
     sdk_rect(corner, sdk_size(pill, sdk_height(text)), sdk_box_button_primary);
