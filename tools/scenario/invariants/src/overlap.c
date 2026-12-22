@@ -38,17 +38,29 @@ static uint32_t overlap_of(const JuiDraw *one, const JuiDraw *two) {
 }
 
 static bool covers(const JuiDraw *card, const JuiDraw *text) {
-    bool opaque = card->kind == jui_draw_rect && (card->style & look_mask) == sdk_box_card;
+    bool opaque = card->node == text->node && card->kind == jui_draw_rect && (card->style & look_mask) == sdk_box_card;
     return opaque && shared(sdk_left(card->point), sdk_width(card->size), sdk_left(text->point), sdk_width(text->size)) > 0 &&
            shared(sdk_top(card->point), sdk_height(card->size), sdk_top(text->point), sdk_height(text->size)) > 0;
 }
 
-static void check_run(const Pass *pass, uint32_t index) {
+static bool compared(const JuiFrame *frame, uint32_t node, uint32_t other) {
+    bool same_layer = jui_frame_owner(frame, node) == jui_frame_owner(frame, other);
+    return node == other || (same_layer && !jui_frame_hidden(frame, other) && pass_encloses(frame, node, other));
+}
+
+static bool both_shown(const JuiFrame *frame, const JuiDraw *one, const JuiDraw *two) {
+    JuiRect first = pass_shown(frame, one->node, (JuiRect){one->point, one->size});
+    JuiRect second = pass_shown(frame, two->node, (JuiRect){two->point, two->size});
+    return one->node == two->node || pass_meets(first, second);
+}
+
+static void check_text(const Pass *pass, uint32_t index) {
     const JuiFrame *frame = pass->frame;
     const JuiDraw *text = &frame->draws[index];
-    for (uint32_t i = index + 1; i < frame->draw_count && frame->draws[i].node == text->node && !covers(&frame->draws[i], text); i++) {
-        uint32_t overlap = text_of(&frame->draws[i], text->node) ? overlap_of(text, &frame->draws[i]) : 0;
-        if (overlap != 0) {
+    for (uint32_t i = index + 1; i < frame->draw_count && !covers(&frame->draws[i], text); i++) {
+        const JuiDraw *other = &frame->draws[i];
+        uint32_t overlap = text_of(other, other->node) ? overlap_of(text, other) : 0;
+        if (overlap != 0 && compared(frame, text->node, other->node) && both_shown(frame, text, other)) {
             pass_found(pass, "text_overlap", text->node, overlap);
             return;
         }
@@ -60,7 +72,7 @@ void rule_overlap(const Pass *pass) {
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
         if (pass_node(frame, draw->node) && text_of(draw, draw->node) && !jui_frame_hidden(frame, draw->node)) {
-            check_run(pass, i);
+            check_text(pass, i);
         }
     }
 }
