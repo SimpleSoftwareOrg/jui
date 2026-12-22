@@ -6,6 +6,8 @@
 
 enum {
     word_bytes = 4,
+    continuation_mask = 0xc0,
+    continuation_mark = 0x80,
     byte_bits = 8,
     byte_mask = 255,
     word_bits = 32,
@@ -233,7 +235,23 @@ static void remember(JuiA11yMirror *mirror, uint32_t identity, uint32_t hash) {
     }
 }
 
-static void send(JuiA11yMirror *mirror, const Node *node, uint32_t hint) {
+static uint32_t cut(Node *node, uint32_t field, JuiBytes *text, uint32_t room) {
+    if (text->length > room) {
+        text->length = room;
+        while (text->length > 0 && (text->bytes[text->length] & continuation_mask) == continuation_mark) {
+            text->length--;
+        }
+        node->words[field] = text->length;
+        node->words[field_flags] |= sdk_a11y_shortened;
+    }
+    return room - text->length;
+}
+
+static void send(JuiA11yMirror *mirror, Node *node, uint32_t hint) {
+    uint32_t room = sizeof mirror->bytes - (1 + node->word_count) * word_bytes;
+    room = cut(node, field_name, &node->name, room);
+    room = cut(node, field_value, &node->value, room);
+    (void)cut(node, field_description, &node->description, room);
     uint32_t hash = low_bits(hash_node(node), UINT32_MAX);
     uint32_t old = old_index(mirror, node->words[field_id], hint);
     bool known = old < jui_a11y_entry_cap;

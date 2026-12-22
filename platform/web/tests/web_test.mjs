@@ -213,22 +213,23 @@ function roleUpdate(nodes) {
 }
 
 async function roleChangeScenario(jui, label) {
-  const busy = 1 << 12;
-  const updates = JSON.stringify([roleUpdate([[911, 0, 3, busy], [912, 911, 3, 0], [913, 0, 3, busy], [914, 0, 3, busy]]),
-    roleUpdate([[911, 0, 31, 0], [913, 0, 6, 0], [914, 0, 1, 0]])]);
+  const [busy, shortened] = [1 << 12, 1 << 24];
+  const updates = JSON.stringify([roleUpdate([[911, 0, 3, busy], [912, 911, 3, 0], [913, 0, 3, busy], [914, 0, 3, busy], [915, 0, 6, 0]]),
+    roleUpdate([[911, 0, 31, 0], [913, 0, 6, 0], [914, 0, 1, 0], [915, 0, 6, shortened]])]);
   const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const a11y = createA11y(canvas, () => {}, document.createElement('textarea'));
     ${updates}.forEach((bytes) => a11y.apply(new Uint8Array(bytes)));
     const node = (id) => document.getElementById('jui-node-' + id);
     const found = [node(911).getAttribute('role'), node(912).parentElement === node(911), node(913).getAttribute('role'),
-      node(913).getAttribute('contenteditable'), node(914).tagName, node(914).getAttribute('role'), document.querySelectorAll('[data-id="911"]').length];
+      node(913).getAttribute('contenteditable'), node(914).tagName, node(914).getAttribute('role'), document.querySelectorAll('[data-id="911"]').length,
+      node(915).getAttribute('contenteditable')];
     a11y.destroy();
     canvas.remove();
     return JSON.stringify(found);
   })`));
-  const wanted = ['combobox', true, 'textbox', 'plaintext-only', 'SPAN', null, 1];
-  check(`${label}: a busy placeholder that turns into its real role takes that role, tag and editability, keeping its children`,
+  const wanted = ['combobox', true, 'textbox', 'plaintext-only', 'SPAN', null, 1, null];
+  check(`${label}: a busy placeholder that turns into its real role takes that role, tag and editability, keeping its children; a textbox whose text was shortened is not editable`,
     JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
 }
 

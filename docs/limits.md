@@ -65,7 +65,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 |---|---|---|---|
 | Inbox (whole records from the driver) | `core/core.h` `jui_core_inbox_bytes` | `records_cap_record_bytes` | 65,536 |
 | Replay ring and its snapshots (#26); its 224-byte header holds a hash per catalog slot (`records_cap_catalog`) | `core/replay/replay.h` `jui_replay_ring_bytes` | 64 KiB | 65,800 |
-| Accessibility mirror (#45) | `core/a11y/a11y.h` | 512 entries over 512 frame nodes, 4 KiB update | 18,968 |
+| Accessibility mirror (#45). An element whose name, value and description are together longer than an empty update holds (4,044 bytes, 4,024 for a row or cell) is cut at a whole character: the description gives way first, then the value, the name last. It carries `sdk_a11y_shortened` (#1004) | `core/a11y/a11y.h` | 512 entries over 512 frame nodes, 4 KiB update | 18,968 |
 | Render instances (largest use 811, the gallery) | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
 | Glyph table and MSDF scratch of the atlas | `text/atlas/atlas.h` (render lane) | 256 glyphs | 75,264 |
 | Image pool (`JuiImages` in `core/draw/draw.h`: `render/images` bookkeeping, state and pending requests); its texels are the bottom quarter of the atlas page (`jui_draw_image_band_share`), on the GPU | `render/images/images.h` `images_capacity` | 64 images, 32 shelves | 3,176 |
