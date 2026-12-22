@@ -164,7 +164,9 @@ ant-light entry and checks a relation between their results. Every variant also 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
 out a relation or a variant, with a reason that the report lists:
 `"variants": {"cadence.every": "#303: replay from a snapshot moves focus in an open overlay"}`. A reason is an issue, or why the
-difference is by design (undo steps differ between one commit and typed characters). CI runs `cadence`, `density` and `textScale` on every PR,
+difference is by design (undo steps differ between one commit and typed characters). The output of a relation that holds is deleted as
+soon as it is judged; that of a broken one stays.
+CI runs `cadence`, `density` and `textScale` on every PR,
 about 30 s; `.github/workflows/nightly.yml` runs `textScale` and the other three every night (about a minute) and on demand, with the failing frames as an
 artifact. A nightly failure is a finding: an issue with a lane label, plus an opt-out that cites it.
 `tools/scenario/tests/variants/cadence_dependent.jsonl` (a Button that arrives with the click) must break the cadence relation.
