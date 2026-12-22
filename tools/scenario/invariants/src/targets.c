@@ -84,7 +84,7 @@ void rule_targets(const Pass *pass) {
         uint32_t side = short_side(shown);
         bool small = phone ? side < floor_phone : side < floor_everywhere && !spaced(pass, i, shown);
         if (small) {
-            pass_found(pass, invariant_target_size, frame->targets[i].node, side);
+            pass_found(pass, "target_size", frame->targets[i].node, side);
         }
     }
 }

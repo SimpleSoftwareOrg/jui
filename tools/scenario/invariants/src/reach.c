@@ -40,6 +40,6 @@ void rule_reach(const Pass *pass) {
     uint32_t node = pass_focused(pass->engine);
     uint32_t detail = node != jui_row_none ? reach_detail(pass->engine, node) : 0;
     if (detail != 0) {
-        pass_found(pass, invariant_focus_visible, node, detail);
+        pass_found(pass, "focus_visible_after_move", node, detail);
     }
 }

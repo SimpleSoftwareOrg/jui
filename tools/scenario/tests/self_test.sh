@@ -204,6 +204,7 @@ OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$
 report="$work/hover.report"
 node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 \
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
+node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
 report="$work/physics.report"
 node "$root/tools/scenario/physics/physics.mjs" "$work/physics" > "$report" 2>&1 \

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# tools/packages/tests/link_test.sh LLVM: link.sh with the pinned LLVM (LLVM is its tree, toolchains//:llvm) on four small packages:
-# one that fits its window, one whose static pool is larger than its window, one that calls a function the SDK does not export, one
-# whose stack frame is deeper than its window's stack_bytes. Only the first may link; then headroom.sh reports it. Exit 0: every case holds.
+# tools/packages/tests/link_test.sh LLVM: link.sh with the pinned LLVM (LLVM is its tree, toolchains//:llvm) on five small packages:
+# one that fits its window, one whose pool must be zero after every instantiation (zeroed.mjs, run by node), one whose static pool is
+# larger than its window, one that calls a function the SDK does not export, one whose stack frame is deeper than its window's
+# stack_bytes. Only the first two may link; then headroom.sh reports the first. Exit 0: every case holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 tools="$here/.."
@@ -24,6 +25,9 @@ link() { # link NAME
 check "a package inside its window links" link fits
 check "the package's data lies in its window" test "$(od -An -v -tu1 "$work/fits.wasm" | awk -f "$tools/window.awk" -v first=62464 \
   -v end=66560 -v table_first=9 -v table_end=13 -v pages=2 | cut -d ' ' -f 1)" = 62464
+check "a package with a pool links" link zeroed
+check "the module does not carry its pool as zero bytes" test "$(wc -c < "$work/zeroed.wasm")" -lt 2048
+check "the pool is zero after every instantiation, also in a used memory" node "$here/zeroed.mjs" "$work/zeroed.wasm" 62464 66560 2 13
 fails() { ! "$@"; }
 check "a package larger than its window fails the link" fails link oversized
 check "the failure names the overflow" grep -q 'past the window' "$work/oversized.err"

@@ -32,6 +32,14 @@ static const char toast_body[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"value\":{\"toast\":true}}}\n"
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Toast\","
     "\"message\":\"Saved\",\"duration\":3000,\"open\":{\"@path\":\"/toast\"}}]}}\n";
+static const char context_body[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"context\"]},"
+    "{\"id\":\"context\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.overlay.v1\",\"component\":\"ContextMenu\",\"children\":[\"table\",\"move\"]},"
+    "{\"id\":\"table\",\"component\":\"Button\",\"child\":\"table_label\",\"action\":{\"event\":{\"name\":\"open\"}}},"
+    "{\"id\":\"table_label\",\"component\":\"Text\",\"text\":\"Table 7\"},"
+    "{\"id\":\"move\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.overlay.v1\",\"component\":\"MenuItem\",\"label\":\"Move table\","
+    "\"action\":{\"event\":{\"name\":\"move\"}}}]}}\n";
 
 struct server {
     int listener;
@@ -130,6 +138,20 @@ static void pointer(uint32_t phase, const AccessNode *node) {
         record->pos_x = (node->left + node->width / 2) * 64;
         record->pos_y = (node->top + node->height / 2) * 64;
         record->buttons = phase == records_pointer_down ? 1u : 0u;
+        client_input(scratch, records_writer_finish(&writer));
+    }
+}
+
+static void press_at(const AccessNode *node) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, RECORDS_NONE);
+    if (record != NULL) {
+        record->time = clock_now;
+        record->phase = records_pointer_down;
+        record->pos_x = (node->left + node->width / 2) * 64;
+        record->pos_y = (node->top + node->height / 2) * 64;
+        record->buttons = 1;
         client_input(scratch, records_writer_finish(&writer));
     }
 }
@@ -276,7 +298,69 @@ static void toast_expires_on_its_wake_without_input_or_message(ctest_t *test) {
     close(server.listener);
 }
 
+static void long_press_fires_at_its_wake_without_input(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(context_body));
+    const AccessNode *target = wait_for("Table 7");
+    CHECK(test, target != NULL);
+    if (target == NULL) {
+        return;
+    }
+    AccessNode pressed = *target;
+    press_at(&pressed);
+    uint64_t due = clock_now + jui_long_press_us;
+    CHECK_EQ_U64(test, client_wake_at(), due);
+    if (client_wake_at() != due) {
+        client_close();
+        close(server.listener);
+        return;
+    }
+    clock_now = due - 1;
+    CHECK(test, !client_step(clock_now, wall_now()));
+    (void)client_frame(clock_now, wall_now(), true);
+    take_access();
+    CHECK(test, access_named(&tree, "Move table", false) == NULL);
+    clock_now = due;
+    CHECK(test, client_step(clock_now, wall_now()));
+    CHECK_EQ_U64(test, client_wake_at(), UINT64_MAX);
+    CHECK(test, !client_still(clock_now, wall_now()));
+    (void)client_frame(clock_now, wall_now(), true);
+    take_access();
+    CHECK(test, access_named(&tree, "Move table", false) != NULL);
+    CHECK(test, !client_step(clock_now, wall_now()));
+    client_close();
+    close(server.listener);
+}
+
+static void an_overdue_long_press_wake_draws_one_frame(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(context_body));
+    const AccessNode *target = wait_for("Table 7");
+    CHECK(test, target != NULL);
+    if (target == NULL) {
+        return;
+    }
+    AccessNode pressed = *target;
+    press_at(&pressed);
+    uint64_t due = clock_now + jui_long_press_us;
+    uint32_t frames = frame_count();
+    clock_now = due + step_micros;
+    CHECK(test, client_step(clock_now, wall_now()));
+    CHECK_EQ_U64(test, client_wake_at(), UINT64_MAX);
+    CHECK(test, !client_still(clock_now, wall_now()));
+    (void)client_frame(clock_now, wall_now(), true);
+    take_access();
+    CHECK(test, access_named(&tree, "Move table", false) != NULL);
+    CHECK_EQ_U64(test, frame_count(), frames + 1);
+    CHECK(test, !client_step(clock_now, wall_now()));
+    CHECK_EQ_U64(test, frame_count(), frames + 1);
+    client_close();
+    close(server.listener);
+}
+
 CTEST_SUITE("linux_client",
             {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press},
             {"action_after_an_idle_hour_has_the_press_time", action_after_an_idle_hour_has_the_press_time},
-            {"toast_expires_on_its_wake_without_input_or_message", toast_expires_on_its_wake_without_input_or_message})
+            {"toast_expires_on_its_wake_without_input_or_message", toast_expires_on_its_wake_without_input_or_message},
+            {"long_press_fires_at_its_wake_without_input", long_press_fires_at_its_wake_without_input},
+            {"an_overdue_long_press_wake_draws_one_frame", an_overdue_long_press_wake_draws_one_frame})

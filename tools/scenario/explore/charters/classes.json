@@ -15,6 +15,7 @@
   {"id": "copy", "name": "Copy", "examples": "a confusing, wrong or inconsistent label, a value without its unit, an error that does not say what to do", "checks": "X, then expect", "issues": [280], "covered": []},
   {"id": "layout", "name": "Layout and alignment", "examples": "misaligned columns, uneven spacing between like items, content cut off at the edge, overlapping boxes", "checks": "X, then a predicate over frame facts", "issues": [280], "covered": ["text_overlap", "text_inside_card", "overlay_inside"]},
   {"id": "consistency", "name": "Inconsistency between similar components", "examples": "two lists that select differently, buttons of one kind with other sizes, one field that validates and its twin that does not", "checks": "X, then a predicate or a variant relation", "issues": [280], "covered": []},
+  {"id": "hover", "name": "Hover expectation", "examples": "a value one can only guess from the picture and no hint, a control that does not react, a label that reacts but does nothing, a hint that repeats what is on screen, information only a mouse can reach", "checks": "S (hover_expected), else X, then a row of catalogs/hover.tsv", "issues": [265, 867], "covered": ["hover_exclusive", "hover_expected"]},
   {"id": "platform", "name": "Platform-only", "examples": "iOS keyboard and visualViewport, autocorrect, dictation, safe areas", "checks": "D", "issues": [282, 283, 284, 277], "covered": []}
  ]
 }
