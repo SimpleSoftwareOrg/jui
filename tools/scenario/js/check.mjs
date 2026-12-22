@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { decodeRecord, evaluateConstant, loadTable } from './records.mjs';
 import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
-import { a11yMismatch, flagNames, roles, rowPositions } from './invariants.mjs';
+import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './invariants.mjs';
 
 const none = 4294967295;
 const rowActive = 2 ** flagNames.indexOf('active');
@@ -190,7 +190,8 @@ export class Checker {
 
 
 function rowMismatch(found, wanted) {
-  const entry = found.find(({ numbers }) => numbers[1] === wanted.row && numbers[2] === (wanted.column ?? 0));
+  const row = wanted.row === 'header' ? none : wanted.row;
+  const entry = found.find(({ numbers }) => numbers[1] === row && numbers[2] === (wanted.column ?? 0));
   if (!entry) return `no entry for row ${wanted.row} column ${wanted.column ?? 0}`;
   const [, , , role, flags, ...rest] = entry.numbers;
   const position = rest.slice(0, 4);
@@ -199,7 +200,8 @@ function rowMismatch(found, wanted) {
   if (wanted.name !== undefined && entry.name !== wanted.name) return `row ${wanted.row}: name ${JSON.stringify(entry.name)}, expected ${JSON.stringify(wanted.name)}`;
   if (wanted.position !== undefined && position.join() !== wanted.position.join()) return `row ${wanted.row}: position ${position}, expected ${wanted.position}`;
   if (wanted.active !== undefined && Boolean(flags & rowActive) !== wanted.active) return `row ${wanted.row}: active is ${!wanted.active}`;
-  return null;
+  const flagged = flagsMismatch(flags, wanted.flags);
+  return flagged ? `row ${wanted.row}: ${flagged}` : null;
 }
 
 function rowsMismatch(names, rows, componentId, wanted) {

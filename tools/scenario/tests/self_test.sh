@@ -55,6 +55,8 @@ grep -q 'unnamed_button \[ant-light-comfortable\] frame 1 (after line 5): access
   "$report" || broken "an unlisted violation passes, or its report lacks the frame, line, rule, instance or image"
 [ -s "$work/invariants/invariants/unnamed_button/ant-light-comfortable/invariant-1.png" ] || broken "no image of the failing frame"
 grep -q 'known_stale: fixed: remove accessible_name:close#1 from known' "$report" || broken "a stale known entry passes"
+grep -q 'unnamed_select_all \[ant-light-comfortable\] frame 1 (after line 6): accessible_name: root: checkbox without an accessible name' \
+  "$report" || broken "a DataGrid's header box without selectAllLabel (an a11y row entry) passes accessible_name"
 grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focus_visible_after_move: four: focused node is off the viewport' \
   "$report" || broken "Tab onto a node off the viewport passes"
 grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \

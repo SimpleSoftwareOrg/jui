@@ -96,6 +96,15 @@ static void paint_check(SdkNode grid, SdkPoint point, uint32_t check) {
     table_check_box(sdk_point(sdk_left(point) + table_centered(table_check_column, mark), sdk_top(point) + table_centered(line, mark)), check);
 }
 
+static void paint_head_check(SdkNode grid, SdkPoint point) {
+    if (table_lead_width(grid) == 0) {
+        return;
+    }
+    uint32_t check = table_select_state(grid);
+    paint_check(grid, point, check);
+    table_check_a11y(grid, header_row, point, check);
+}
+
 static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index) {
     uint32_t line = table_row_height();
     uint32_t thin = sdk_token(sdk_token_divider_thickness);
@@ -138,7 +147,7 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_card);
     sdk_clip(node, point, size);
     sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_placeholder);
-    paint_check(node, point, table_select_state(node));
+    paint_head_check(node, point);
     walk_row(node, point, size, header_row);
     paint_rows(node, point, size);
     paint_edges(node, point, size);

@@ -84,6 +84,7 @@ void table_speak_figure(int32_t value, uint32_t precision);
 void table_a11y_plan(uint32_t shown);
 void table_row_a11y(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index);
 void table_cell_a11y(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point);
+void table_check_a11y(SdkNode grid, uint32_t row, SdkPoint point, uint32_t check);
 void table_report_view(SdkNode grid, uint32_t first, uint32_t count);
 void table_write_sort(SdkNode column, uint32_t state);
 void table_export_resume(SdkNode grid);

@@ -10,7 +10,7 @@ model, where the agent, `sendDataModel` and replay see it; paging and edits reac
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action` | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)) |
+| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)) |
 | `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned`, `editable` | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action` |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in `columns` per row, label beside or above its value |
@@ -21,7 +21,9 @@ model, where the agent, `sendDataModel` and replay see it; paging and edits reac
 (`sdk_a11y_row`, core #457) keyed by its data row: its row index counts the header (the first body row is 2) out of the view's rows
 plus one, it is `selected` when chosen and `active` (the active descendant) at the cursor, and its cells follow with their column
 index and the text the cell shows (a formatted figure; booleans are `checked` instead of named). A grid gives at most 60 entries a
-frame: every visible row, then as many cells per row as fit.
+frame: every visible row, then as many cells per row as fit. In `multiple` mode one more entry is the header's select-all box: a
+`checkbox` named by `selectAllLabel`, `checked` when every row is selected and `mixed` when some are. The grid has no built-in text,
+so an agent that leaves `selectAllLabel` out gets an unnamed box, which the `accessible_name` invariant reports (#757).
 
 The DataPager is one `group` named "Pagination" whose value is the current page ("Page 3 of 3", with ", per page 25" while the size
 changer shows); the value changes with every turn. A Statistic's name is its title (an untitled one takes its DescriptionItem's
