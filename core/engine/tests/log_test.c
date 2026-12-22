@@ -7,11 +7,13 @@ enum {
     slot_root,
     slot_other,
     log_sequence = 4000,
-    log_bytes = 256
+    log_bytes = 256,
+    place = 7
 };
 
 static JuiEngine engine;
 static _Alignas(8) uint8_t log_buffer[log_bytes];
+static uint32_t append_flags;
 
 static JuiApplyStatus append(uint32_t component, const char *lines, uint32_t length, uint32_t count) {
     RecordsWriter writer;
@@ -20,6 +22,7 @@ static JuiApplyStatus append(uint32_t component, const char *lines, uint32_t len
     record->surface = kit_surface;
     record->component = component;
     record->count = count;
+    record->flags = append_flags;
     record->lines = records_writer_tail(&writer, lines, length);
     JuiBytes bytes = {log_buffer, records_writer_finish(&writer) > 0 ? writer.used : 0};
     return jui_engine_apply(&engine, bytes);
@@ -92,6 +95,22 @@ static void the_sdk_reads_the_log(ctest_t *test) {
     CHECK(test, sdk_text_hash(node, sdk_log_line(node, 0)) != sdk_text_hash(node, sdk_log_line(node, 2)));
 }
 
+static uint32_t place_after(uint32_t component, uint32_t flags) {
+    screen();
+    uint32_t row = jui_component_row(&engine.tables, slot_root);
+    jui_component_set_state(&engine.tables, row, place);
+    append_flags = flags;
+    JuiApplyStatus status = append(component, "a", sizeof "a", 1);
+    append_flags = 0;
+    return status == jui_apply_ok ? jui_component_state(&engine.tables, row) : UINT32_MAX;
+}
+
+static void a_cleared_log_starts_at_its_first_place(ctest_t *test) {
+    CHECK_EQ_U64(test, place_after(slot_root, records_log_clear), 0);
+    CHECK_EQ_U64(test, place_after(slot_root, 0), place);
+    CHECK_EQ_U64(test, place_after(slot_other, records_log_clear), place);
+}
+
 static void a_node_without_a_log_reads_nothing(ctest_t *test) {
     screen();
     jui_engine_frame(&engine);
@@ -106,4 +125,5 @@ CTEST_SUITE("log", {"lines_reach_the_component_log", lines_reach_the_component_l
             {"malformed_lines_take_no_log", malformed_lines_take_no_log}, {"logs_past_the_cap_are_full", logs_past_the_cap_are_full},
             {"deleting_the_surface_forgets_the_log", deleting_the_surface_forgets_the_log},
             {"a_log_append_is_protocol_not_input", a_log_append_is_protocol_not_input}, {"the_sdk_reads_the_log", the_sdk_reads_the_log},
+            {"a_cleared_log_starts_at_its_first_place", a_cleared_log_starts_at_its_first_place},
             {"a_node_without_a_log_reads_nothing", a_node_without_a_log_reads_nothing})

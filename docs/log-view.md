@@ -66,7 +66,7 @@ advertises the key.
 | `surfaceId` | string, required | a surface the agent created |
 | `componentId` | string, required | the LogView's id; the log is kept even before the component is defined |
 | `lines` | array of strings, required | whole lines, oldest first, with no line break in them; `[]` is allowed |
-| `clear` | boolean, default `false` | empty the log (and its dropped count) before these lines: a new run in the same view |
+| `clear` | boolean, default `false` | empty the log (and its dropped count) before these lines and forget where the user had scrolled: a new run in the same view |
 
 The server splits the output into lines; it holds a partial last line until its line break or the end of the run.
 

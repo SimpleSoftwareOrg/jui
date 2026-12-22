@@ -18,5 +18,6 @@
 {"expect": {"golden": "followed"}}
 {"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "out", "lines": ["[36/50] cc -c src/part36.c", "[37/50] cc -c src/part37.c", "[38/50] cc -c src/part38.c", "[39/50] cc -c src/part39.c", "[40/50] cc -c src/part40.c", "[41/50] cc -c src/part41.c", "[42/50] cc -c src/part42.c", "[43/50] cc -c src/part43.c", "[44/50] cc -c src/part44.c", "[45/50] cc -c src/part45.c", "[46/50] cc -c src/part46.c", "[47/50] cc -c src/part47.c", "[48/50] cc -c src/part48.c", "[49/50] cc -c src/part49.c", "[50/50] ld -o app"]}}
 {"expect": {"golden": "capped"}}
+{"key": "PageUp"}
 {"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "out", "lines": ["$ make clean"], "clear": true}}
 {"expect": {"golden": "cleared"}}
