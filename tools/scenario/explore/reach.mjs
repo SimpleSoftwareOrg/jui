@@ -56,14 +56,18 @@ function isOpening(line) {
   return line.version !== undefined || line.agent === 'start' || Object.keys(line).every((key) => key === 'time' || openingWords.includes(key));
 }
 
-export function openingOf(file, scale) {
+export function schemeOf(matrix) {
+  return matrix?.includes('-dark-') ? { scheme: 'dark' } : {};
+}
+
+export function openingOf(file, scale, entryMatrix) {
   const entries = readScenario(file).map((entry) => entry.value);
   const header = entries.find((entry) => entry.scenario)?.scenario ?? {};
   const lines = entries.filter((entry) => !entry.scenario);
   const cut = lines.findIndex((line) => !isOpening(line));
   const kept = lines.slice(0, cut < 0 ? lines.length : cut).filter((line) => line.expect === undefined);
   const time = Math.max(stepMicroseconds, ...kept.map((line) => line.time ?? 0));
-  const given = kept.findLast((line) => line.preferences)?.preferences ?? {};
+  const given = { ...schemeOf(entryMatrix), ...kept.findLast((line) => line.preferences)?.preferences };
   const scaled = scale === 100 ? [] : [{ preferences: { ...given, textScale: scale }, time: time + stepMicroseconds }];
   const { known, knownInVariants, variants, matrix, title, ...headerKept } = header;
   return { header: { ...headerKept, pointer: undefined }, lines: [...kept, ...scaled], time: time + 2 * stepMicroseconds, knownReach: header.knownReach ?? [] };
@@ -245,7 +249,7 @@ async function sweepScenario(context, enums, file, entries) {
   let stops = 0;
   let known = [];
   for (const entry of entries) {
-    const opening = openingOf(file, entry.scale);
+    const opening = openingOf(file, entry.scale, entry.matrix);
     known = knownOf(opening.knownReach);
     const label = `${entry.matrix}@${entry.scale}`;
     const out = join(context.out, createHash('sha256').update(`${file} ${label}`).digest('hex').slice(0, 12));
