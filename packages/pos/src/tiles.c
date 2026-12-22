@@ -69,6 +69,9 @@ void pos_tile_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     sdk_a11y(node, sdk_role_button, pos_product_tile_label);
     sdk_a11y_state(node, disabled(node) ? sdk_a11y_disabled : 0, sdk_slot_count);
+    if (sdk_text_length(node, pos_product_tile_badge) > 0) {
+        sdk_a11y_description(node, pos_product_tile_badge);
+    }
 }
 
 uint32_t pos_tile_event(SdkNode node, uint32_t kind, uint32_t argument) {
