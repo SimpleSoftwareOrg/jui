@@ -9,7 +9,11 @@ enum {
     slot_save,
     slot_save_text,
     slot_note,
-    slot_long
+    slot_long,
+    slot_modal = slot_long + 3,
+    slot_opener,
+    slot_closed,
+    slot_closed_text
 };
 
 enum { long_texts = 3, long_bytes = 1800, alphabet = 20 };
@@ -191,6 +195,41 @@ static void media_without_a_label_is_named_by_its_caption(ctest_t *test) {
     CHECK(test, kit_text_is(text_of(audio), "Theme song: not playable here"));
 }
 
+/* The content of a closed Modal is hidden: a Text of its own, or one under a hidden Column. */
+static void put_button_with_closed_modal(bool wrapped) {
+    put_screen();
+    kit_component(&engine, slot_opener, "opener", "Text");
+    kit_text(&engine, slot_opener, "text", "Open");
+    kit_component(&engine, slot_closed_text, "closed_text", "Text");
+    kit_text(&engine, slot_closed_text, "text", "Hidden words");
+    if (wrapped) {
+        kit_component(&engine, slot_closed, "closed", "Column");
+        const uint32_t lines[] = {slot_closed_text};
+        kit_children(&engine, slot_closed, lines, 1);
+    }
+    kit_component(&engine, slot_modal, "modal", "Modal");
+    kit_child_at(&engine, slot_modal, "trigger", slot_opener);
+    kit_child_at(&engine, slot_modal, "content", wrapped ? slot_closed : slot_closed_text);
+    kit_component(&engine, slot_save, "save", "Button");
+    kit_child_at(&engine, slot_save, "child", slot_modal);
+    kit_action(&engine, slot_save, "save", "");
+    const uint32_t children[] = {slot_save};
+    kit_children(&engine, slot_root, children, 1);
+    jui_engine_frame(&engine);
+}
+
+static void a_hidden_part_gives_no_words_to_a_name(ctest_t *test) {
+    put_button_with_closed_modal(false);
+    CHECK(test, jui_frame_hidden(&engine.frame, kit_node_of(&engine, slot_closed_text)));
+    CHECK(test, kit_text_is(text_of(entry_of(slot_save)), "Open"));
+}
+
+static void a_part_under_a_hidden_parent_gives_no_words_to_a_name(ctest_t *test) {
+    put_button_with_closed_modal(true);
+    CHECK(test, jui_frame_hidden(&engine.frame, kit_node_of(&engine, slot_closed_text)));
+    CHECK(test, kit_text_is(text_of(entry_of(slot_save)), "Open"));
+}
+
 static void a_name_that_does_not_fit_is_marked_shortened(ctest_t *test) {
     static char text[long_bytes + 1];
     for (uint32_t i = 0; i < long_bytes; i++) {
@@ -225,4 +264,6 @@ CTEST_SUITE("accessibility",
             { "media_keeps_not_playable_after_a_label", media_keeps_not_playable_after_a_label },
             { "media_without_a_label_is_named_by_its_caption", media_without_a_label_is_named_by_its_caption },
             { "a_button_is_named_by_its_content", a_button_is_named_by_its_content },
+            { "a_hidden_part_gives_no_words_to_a_name", a_hidden_part_gives_no_words_to_a_name },
+            { "a_part_under_a_hidden_parent_gives_no_words_to_a_name", a_part_under_a_hidden_parent_gives_no_words_to_a_name },
             { "a_name_that_does_not_fit_is_marked_shortened", a_name_that_does_not_fit_is_marked_shortened })
