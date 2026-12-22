@@ -1,0 +1,37 @@
+{"scenario": {"title": "A persistent Toast by keyboard (#890): its action and Close are buttons, Left and Right move between them, Enter runs the one with the ring, Escape closes the Toast that has the focus, and the focus goes back to where it was; a tap on the message runs nothing", "matrix": ["ant-light-comfortable", "material-dark-touch"]}}
+{"viewport": [400, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"toast": true, "note": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "send", "toast"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}, {"id": "send", "component": "Button", "child": "send_t", "action": {"event": {"name": "send"}}}, {"id": "send_t", "component": "Text", "text": "Send"}, {"id": "toast", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Card declined", "variant": "error", "open": {"@path": "/toast"}, "duration": 0, "actionLabel": "Retry", "action": {"event": {"name": "retry"}}}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"key": "Escape"}
+{"expect": {"focus": "note", "data": {"/toast": true}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"golden": "action", "focus": "toast", "a11y": {"toast": {"role": "alert", "name": "Card declined", "description": "Retry"}}, "a11yRows": {"toast": {"count": 2, "entries": [{"row": 1, "role": "button", "name": "Retry", "active": true}, {"row": 2, "role": "button", "name": "Close", "active": false}]}}}}
+{"key": "ArrowRight"}
+{"expect": {"golden": "close", "a11yRows": {"toast": {"count": 2, "entries": [{"row": 1, "role": "button", "active": false}, {"row": 2, "role": "button", "active": true}]}}}}
+{"key": "Enter"}
+{"expect": {"actions": [], "focus": "send", "data": {"/toast": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/toast", "value": true}}
+{"expect": {"data": {"/toast": true}}}
+{"key": "Tab"}
+{"key": "Escape"}
+{"expect": {"actions": [], "focus": "send", "data": {"/toast": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/toast", "value": true}}
+{"expect": {"data": {"/toast": true}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "note"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "toast"}}
+{"key": "Escape"}
+{"expect": {"focus": "note", "data": {"/toast": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/toast", "value": true}}
+{"expect": {"data": {"/toast": true}}}
+{"pointer": ["down", 120, 273]}
+{"pointer": ["up", 120, 273]}
+{"expect": {"golden": "tapped", "actions": [], "data": {"/toast": true}}}
+{"key": "ArrowLeft"}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "retry"}], "focus": "note", "data": {"/toast": false}}}

@@ -9,4 +9,4 @@
 {"expect": {"data": {"/toast": true}, "actions": []}}
 {"pointer": ["down", 340, 350]}
 {"pointer": ["up", 340, 350]}
-{"expect": {"golden": "closed", "data": {"/toast": false}, "actions": []}}
+{"expect": {"focus": null, "golden": "closed", "data": {"/toast": false}, "actions": []}}

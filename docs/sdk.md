@@ -286,8 +286,8 @@ records and replay sees only the keys that caused them.
   another surface starts a new history.
 
 Press, key and context events that a node does not use (its `event` returns 0) go to its parent, and so on up: a press on a plain
-anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the top overlay's
-caller. The platform's back button arrives as Escape. Overlays stack by layer (modal, anchored, toast) and then in the order they
+anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the caller of the
+top overlay that is no toast (#890). The platform's back button arrives as Escape. Overlays stack by layer (modal, toast, anchored) and then in the order they
 opened, at most `jui_overlay_cap` (8); the engine keeps them across frames by the caller's row and item.
 Hover follows pointer moves over `sdk_focus` targets; a pointer cancel (the pointer left the surface) clears hover and cancels a press. When a
 wheel or a glide moves the content under a resting mouse, the engine tests the kept position again in the new layout (#868), so the row that

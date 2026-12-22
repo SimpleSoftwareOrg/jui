@@ -371,10 +371,11 @@ class Live {
   async textsFollow(nodes, line) {
     const wanted = Object.values(nodes).flatMap((node) => ['name', 'value', 'description'].filter((key) => node[key]).map((key) => [key, node[key]]));
     if (!wanted.length) return;
-    const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent], '
+    const own = "(box) => [...box.childNodes].filter((child) => child.nodeType === 3).map((child) => child.data).join('')";
+    const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent, own(box)], '
       + 'value: (box) => [box.getAttribute("aria-valuetext"), box.getAttribute("role") === "textbox" ? box.textContent : null], description: (box) => [box.getAttribute("aria-description")] }';
     const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
-      return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ${read})`;
+      return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ((own) => (${read}))(${own}))`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y texts').catch(() => false);
     if (!holds) this.failures.push(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`);
   }
