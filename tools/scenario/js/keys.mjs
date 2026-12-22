@@ -11,6 +11,13 @@ export function keyCode(table, name) {
   return table.enums.key_named_base + index;
 }
 
+// The value of a word a scenario writes, such as a pointer phase: a misspelled one would silently be the first of its kind.
+export function named(table, kind, name) {
+  const value = table.enums[`${kind}_${name}`];
+  if (value === undefined) throw new Error(`unknown ${kind} ${name}`);
+  return value;
+}
+
 export function modifierBits(table, names) {
-  return names.reduce((bits, name) => bits | (table.enums[`modifier_${name}`] ?? 0), 0);
+  return names.reduce((bits, name) => bits | named(table, 'modifier', name), 0);
 }

@@ -4,3 +4,4 @@
 {"agent": "start"}
 {"preferences": {"scheme": "light", "contrast": "normal", "motion": "full", "textScale": 150, "scroll": "android"}, "time": 160000}
 {"pointer": ["down", 512, 120], "time": 1220000}
+{"expect": {}}

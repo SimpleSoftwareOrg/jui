@@ -62,7 +62,9 @@ generated named-key table (`enum named` rows of `records/records.tsv`, the name 
 
 ### Expectations
 
-All keys are optional; `{"expect": {}}` still checks the defaults.
+All keys are optional; `{"expect": {}}` still checks the defaults. A key that nothing reads, here, in an `a11y` or `a11yRows` entry or in the
+scenario's header, fails the scenario: a misspelled check would check nothing (#1052). So does a misspelled pointer phase, modifier or preference, a scenario
+without an `expect` line or with a line after its last one, and a `golden` of a blank page (no draws, or one colour).
 
 | Key | Checks |
 |---|---|

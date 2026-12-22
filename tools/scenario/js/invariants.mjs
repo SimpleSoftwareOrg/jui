@@ -101,6 +101,8 @@ function readingOrder(result, index) {
   return result.nodes.filter((node, at) => at !== index && node.numbers[1] === parent && before(place(at), place(index))).length;
 }
 
+export const a11yKeys = ['role', 'flags', 'order', 'box', 'name', 'value', 'description'];
+
 export function a11yMismatch(names, result, componentId, wanted) {
   const index = result.a11y.findIndex(([slot]) => names.components[slot]?.componentId === componentId);
   if (index < 0) return 'no a11y node';

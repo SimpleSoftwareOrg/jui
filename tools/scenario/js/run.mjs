@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { Checker, parseResult } from './check.mjs';
-import { compileScenario, readScenario } from './compile.mjs';
+import { compileScenario, readScenario, uncheckedEnd } from './compile.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
 import { refusalFailures } from './refusals.mjs';
 import { loadTable } from './records.mjs';
@@ -35,6 +35,8 @@ function scenarioFiles(root, picked) {
 
 function runOne(context, path) {
   const name = basename(path, '.jsonl');
+  const unchecked = uncheckedEnd(readScenario(path));
+  if (unchecked) return { name, checks: 0, failures: [`${name}: ${unchecked}`] };
   const compiled = compileScenario(context.table, readScenario(path), createAgent);
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const refused = refusalFailures(context.runner, compiled.messages, header.refusedMessages);
