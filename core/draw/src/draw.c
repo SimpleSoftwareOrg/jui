@@ -58,7 +58,7 @@ static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
             continue;
         }
         struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
-                                   jui_scroll_bar_shown(engine, scroll)};
+                                   jui_scroll_bar_shown(engine, scroll), jui_frame_content_shift(&engine->frame, scroll->node)};
         bool drawn = paint_scrollbar(target, &bar);
         (void)drawn;
     }

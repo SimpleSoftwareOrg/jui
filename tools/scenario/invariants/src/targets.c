@@ -9,7 +9,7 @@ enum {
 static bool inside_scrolls(const JuiFrame *frame, uint32_t node, JuiRect shown) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        if (pass_encloses(frame, scroll->node, node) && !pass_holds(scroll->rect, shown)) {
+        if (pass_encloses(frame, scroll->node, node) && !pass_holds(pass_shown(frame, scroll->node, scroll->rect), shown)) {
             return false;
         }
     }
