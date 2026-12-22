@@ -1,0 +1,16 @@
+{"scenario": {"title": "DataGrid picking by keyboard (#610): Tab past the header to the rows, Down moves the row cursor, Enter selects the cursor row in single mode and sends the grid's action with the selection; rows that shrink below the first row in view show from the top", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [400, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "name": "Espresso"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Cappuccino"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Cortadito"}, {"id": "m", "name": "Doppio"}, {"id": "n", "name": "Galao"}, {"id": "o", "name": "Piccolo"}, {"id": "p", "name": "Red eye"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["grid"]}, {"id": "grid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/picked"}, "selectionMode": "single", "action": {"event": {"name": "pick", "context": {"picked": {"@path": "/picked"}}}}, "children": ["name"], "@accessibility": {"label": "Products"}}, {"id": "name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Product"}]}}
+{"expect": {"golden": "top", "data": {"/rows": {"$count": 16}, "/picked": {"$count": 0}}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"golden": "picked", "data": {"/picked": {"$count": 1}, "/picked/0": "b"}, "actions": [{"name": "pick", "context": {"picked": ["b"]}}]}}
+{"key": "End"}
+{"expect": {"golden": "end"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "x", "name": "Mocha"}, {"id": "y", "name": "Flat white"}, {"id": "z", "name": "Ristretto"}]}}
+{"expect": {"golden": "shrunk", "data": {"/rows": {"$count": 3}, "/rows/2/name": "Ristretto"}}}
