@@ -7,17 +7,12 @@
 #include "ctest/ctest.h"
 #include "kit.h"
 #include "packages/chart/chart.h"
-#include "packages/chart/src/catalog.h"
+#include "packages/chart/src/parts.h"
 #include "render/raster/raster.h"
+#include "screens.h"
 #include "theme/theme_axes.h"
 
 enum {
-    slot_root,
-    slot_chart,
-    slot_first_series,
-    chart_slot = 1,
-    view_width = 480,
-    view_height = 260,
     week = 7,
     hours = 24
 };
@@ -35,49 +30,6 @@ static JuiEngine engine;
 static JuiDrawing drawing;
 static bool opened;
 static uint8_t frame[(size_t)view_height * view_width * raster_pixel_bytes];
-static const char chart_id[] = "io.github.simplesoftwareorg.jui.chart.v1";
-
-static void numbers(const char *path, const int32_t *values, uint32_t count) {
-    char item[64];
-    kit_data_container(&engine, path, records_value_array);
-    for (uint32_t index = 0; index < count; index++) {
-        snprintf(item, sizeof item, "%s/%u", path, index);
-        kit_data_number(&engine, item, values[index]);
-    }
-}
-
-static void words(const char *path, const char *const *values, uint32_t count) {
-    char item[64];
-    kit_data_container(&engine, path, records_value_array);
-    for (uint32_t index = 0; index < count; index++) {
-        snprintf(item, sizeof item, "%s/%u", path, index);
-        kit_data_text(&engine, item, values[index]);
-    }
-}
-
-static void screen(uint32_t kind) {
-    static const uint32_t root[] = {slot_chart};
-    jui_engine_init(&engine);
-    kit_create(&engine);
-    kit_viewport(&engine, view_width, view_height);
-    kit_catalog(&engine, chart_slot, chart_id, chart_catalog_hash);
-    kit_component(&engine, slot_root, "root", "Column");
-    kit_children(&engine, slot_root, root, 1);
-    kit_typed(&engine, slot_chart, chart_slot, kind);
-    jui_engine_register(&engine, chart_package());
-}
-
-static void series(uint32_t count, const char *const *paths, const char *const *labels) {
-    uint32_t children[4];
-    for (uint32_t index = 0; index < count; index++) {
-        children[index] = slot_first_series + index;
-        kit_typed(&engine, children[index], chart_slot, chart_series);
-        kit_slot_bound(&engine, children[index], chart_series_values, paths[index]);
-        kit_slot_text(&engine, children[index], chart_series_label, labels[index]);
-    }
-    kit_children(&engine, slot_chart, children, count);
-}
-
 static const char *const days[week] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 static const char *const two_paths[] = {"/revenue", "/costs"};
 static const char *const two_labels[] = {"Revenue", "Costs"};
@@ -85,14 +37,14 @@ static const char *const two_labels[] = {"Revenue", "Costs"};
 static void weekly(void) {
     static const int32_t revenue[week] = {120000, 132000, 101000, 134000, 290000, 330000, 210000};
     static const int32_t costs[week] = {80000, 82000, 79000, 90000, 150000, 160000, 98000};
-    numbers("/revenue", revenue, week);
-    numbers("/costs", costs, week);
-    words("/days", days, week);
-    series(2, two_paths, two_labels);
+    chart_numbers(&engine, "/revenue", revenue, week);
+    chart_numbers(&engine, "/costs", costs, week);
+    chart_words(&engine, "/days", days, week);
+    chart_series_of(&engine, 2, two_paths, two_labels);
 }
 
 static void line_area(void) {
-    screen(chart_line_chart);
+    chart_screen(&engine, chart_line_chart);
     weekly();
     kit_slot_bound(&engine, slot_chart, chart_line_chart_labels, "/days");
     kit_slot_number(&engine, slot_chart, chart_line_chart_area, 1);
@@ -107,7 +59,7 @@ static void line_tooltip(void) {
 }
 
 static void bars_grouped(void) {
-    screen(chart_bar_chart);
+    chart_screen(&engine, chart_bar_chart);
     weekly();
     kit_slot_bound(&engine, slot_chart, chart_bar_chart_labels, "/days");
     kit_slot_number(&engine, slot_chart, chart_bar_chart_decimals, 2);
@@ -123,9 +75,9 @@ static void bars_stacked(void) {
 static void pie(bool donut) {
     static const int32_t shares[] = {4200, 2600, 1800, 900, 500};
     static const char *const names[] = {"Bar", "Kitchen", "Tickets", "Cloakroom", "Other"};
-    screen(chart_pie_chart);
-    numbers("/shares", shares, 5);
-    words("/names", names, 5);
+    chart_screen(&engine, chart_pie_chart);
+    chart_numbers(&engine, "/shares", shares, 5);
+    chart_words(&engine, "/names", names, 5);
     kit_slot_bound(&engine, slot_chart, chart_pie_chart_values, "/shares");
     kit_slot_bound(&engine, slot_chart, chart_pie_chart_labels, "/names");
     kit_slot_number(&engine, slot_chart, chart_pie_chart_donut, donut ? 1 : 0);
@@ -145,10 +97,10 @@ static void scatter(void) {
     static const int32_t stay[] = {40, 55, 62, 80, 95, 101, 130, 45, 70, 150};
     static const char *const paths[] = {"/stay"};
     static const char *const labels[] = {"Guests"};
-    screen(chart_scatter_chart);
-    numbers("/spend", spend, 10);
-    numbers("/stay", stay, 10);
-    series(1, paths, labels);
+    chart_screen(&engine, chart_scatter_chart);
+    chart_numbers(&engine, "/spend", spend, 10);
+    chart_numbers(&engine, "/stay", stay, 10);
+    chart_series_of(&engine, 1, paths, labels);
     kit_slot_bound(&engine, slot_first_series, chart_series_x, "/spend");
     jui_engine_frame(&engine);
 }
@@ -161,10 +113,10 @@ static void heat(void) {
     }
     static const char *const marks[hours] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11",
                                              "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"};
-    screen(chart_heat_map);
-    numbers("/cells", cells, week * hours);
-    words("/days", days, week);
-    words("/hours", marks, hours);
+    chart_screen(&engine, chart_heat_map);
+    chart_numbers(&engine, "/cells", cells, week * hours);
+    chart_words(&engine, "/days", days, week);
+    chart_words(&engine, "/hours", marks, hours);
     kit_slot_bound(&engine, slot_chart, chart_heat_map_values, "/cells");
     kit_slot_number(&engine, slot_chart, chart_heat_map_columns, hours);
     kit_slot_bound(&engine, slot_chart, chart_heat_map_row_labels, "/days");
@@ -174,8 +126,8 @@ static void heat(void) {
 
 static void kpi(void) {
     static const int32_t trend[] = {310, 290, 350, 420, 380, 460, 510, 480, 560, 610};
-    screen(chart_kpi);
-    numbers("/trend", trend, 10);
+    chart_screen(&engine, chart_kpi);
+    chart_numbers(&engine, "/trend", trend, 10);
     kit_slot_number(&engine, slot_chart, chart_kpi_value, 1234567);
     kit_slot_text(&engine, slot_chart, chart_kpi_label, "Revenue this week");
     kit_slot_number(&engine, slot_chart, chart_kpi_decimals, 2);

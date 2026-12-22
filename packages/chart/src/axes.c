@@ -5,6 +5,7 @@ static const uint32_t legend_gap = 12;
 static const uint32_t category_limit = 4096;
 static const int32_t compact_from = 10000;
 static const uint32_t tick_limit = 32;
+static const uint32_t readable_share = 4;
 
 uint32_t chart_caption_line(void) {
     return sdk_height(sdk_value_size(0, 0, sdk_style_caption));
@@ -69,9 +70,26 @@ ChartPlot chart_plot_of(const ChartFrame *frame, ChartScale scale) {
     return plot;
 }
 
+uint32_t chart_tick_stride(uint32_t ticks, uint32_t extent, uint32_t needed) {
+    uint32_t spaces = chart_more(ticks, 1) - 1;
+    for (uint32_t stride = 1; stride <= spaces; stride++) {
+        if (spaces % stride == 0 && extent * stride >= needed * spaces) {
+            return stride;
+        }
+    }
+    return chart_more(spaces, 1) + 1;
+}
+
+static uint32_t readable_line(void) {
+    uint32_t font = sdk_token(sdk_token_font_size_caption);
+    return font + font / readable_share;
+}
+
 void chart_value_axis(const ChartPlot *plot) {
     uint32_t line = chart_caption_line();
-    for (uint32_t index = 0; index < chart_tick_count(&plot->scale, tick_limit); index++) {
+    uint32_t ticks = chart_tick_count(&plot->scale, tick_limit);
+    uint32_t stride = chart_tick_stride(ticks, plot->height, readable_line());
+    for (uint32_t index = 0; index < ticks; index += stride) {
         int32_t value = chart_tick(&plot->scale, index);
         uint32_t top = chart_value_top(plot, value) / chart_quarter;
         SdkSize text = sdk_value_size(value, plot->format, sdk_style_caption);
@@ -81,23 +99,42 @@ void chart_value_axis(const ChartPlot *plot) {
     }
 }
 
+static uint32_t past_plot(const ChartPlot *plot, uint32_t index, uint32_t width) {
+    uint32_t centre = chart_band_centre(plot, index) / chart_quarter - plot->left;
+    uint32_t nearest = chart_less(centre, plot->width - chart_less(centre, plot->width));
+    return width / chart_halves - chart_less(nearest, width / chart_halves);
+}
+
 static uint32_t label_stride(SdkNode node, uint32_t slot, const ChartPlot *plot, uint32_t count) {
     uint32_t widest = 0;
     for (uint32_t index = 0; index < count; index++) {
         widest = chart_more(widest, sdk_width(sdk_item_size(node, sdk_point(slot, index), sdk_style_caption)));
     }
-    uint32_t needed = (widest + axis_gap) * count;
-    return chart_more((needed + plot->width - 1) / chart_more(plot->width, 1), 1);
+    uint32_t width = chart_more(plot->width, 1);
+    uint32_t stride = chart_more(((widest + axis_gap) * count + width - 1) / width, 1);
+    for (; stride < count; stride++) {
+        uint32_t moved = past_plot(plot, 0, widest) + past_plot(plot, (count - 1) / stride * stride, widest);
+        if (plot->width * stride >= (widest + axis_gap + moved) * plot->count) {
+            return stride;
+        }
+    }
+    return stride;
+}
+
+static uint32_t label_left(const ChartPlot *plot, uint32_t centre, uint32_t width) {
+    uint32_t left = chart_more(centre - chart_less(width / chart_halves, centre), plot->left);
+    uint32_t last = plot->left + plot->width - chart_less(width, plot->width);
+    return chart_less(left, last);
 }
 
 void chart_category_axis(SdkNode node, uint32_t slot, const ChartPlot *plot) {
-    uint32_t count = chart_less(sdk_list_count(node, slot), category_limit);
+    uint32_t count = chart_less(chart_less(sdk_list_count(node, slot), category_limit), plot->count);
     uint32_t stride = count > 0 ? label_stride(node, slot, plot, count) : 1;
-    for (uint32_t index = 0; index < count && index < plot->count; index += stride) {
+    for (uint32_t index = 0; index < count; index += stride) {
         uint32_t item = sdk_point(slot, index);
         uint32_t centre = chart_band_centre(plot, index) / chart_quarter;
-        uint32_t half = sdk_width(sdk_item_size(node, item, sdk_style_caption)) / chart_halves;
-        sdk_item_draw(node, item, sdk_point(centre - chart_less(half, centre), plot->top + plot->height + axis_gap / chart_halves), sdk_style_caption);
+        uint32_t left = label_left(plot, centre, sdk_width(sdk_item_size(node, item, sdk_style_caption)));
+        sdk_item_draw(node, item, sdk_point(left, plot->top + plot->height + axis_gap / chart_halves), sdk_style_caption);
     }
 }
 
