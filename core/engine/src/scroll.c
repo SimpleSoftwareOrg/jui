@@ -104,7 +104,8 @@ void scroll_mark(JuiEngine *engine, uint32_t row) {
 }
 
 static bool takes(const JuiScroll *scroll, SdkPoint point, uint32_t amount) {
-    bool fits = (amount & sdk_scroll_sideways) == 0 || scroll->axis == sdk_axis_horizontal;
+    bool sideways = (amount & sdk_scroll_sideways) != 0;
+    bool fits = amount == 0 || sideways == (scroll->axis == sdk_axis_horizontal);
     return fits && parts_inside(scroll->rect, point) && jui_scroll_limit(scroll) > 0;
 }
 
