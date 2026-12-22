@@ -12,6 +12,7 @@ c_library(
         "src/edit_keys.c",
         "src/editor.c",
         "src/history.c",
+        "src/items.c",
         "src/model.c",
         "src/names.c",
         "src/overlay_fit.c",
