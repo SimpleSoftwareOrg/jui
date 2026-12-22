@@ -219,7 +219,8 @@ transfer with the same code and about 25 microseconds more per batch (spike #92)
 headless Chrome on the SwiftShader adapter, never the machine's GPU (the page refuses any other adapter; `LVP_ICD` pins Vulkan to a CPU
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
-commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs it in the `build wasm32` job.
+commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
+the live passes by mouse, by touch and on WebGL2 each in a job `web` of their own, the rest in `build wasm32`.
 Not covered, because it needs hardware or another browser: Safari 26, Firefox, a real IME on a phone, real GPUs.
 
 ## Scenarios and the gallery

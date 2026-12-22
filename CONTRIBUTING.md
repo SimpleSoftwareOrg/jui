@@ -63,8 +63,10 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build or
 
 | Job | What |
 |---|---|
-| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`); budget numbers of x86_64 |
-| `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
+| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
+| `build wasm32` | every `c_wasm` module; the web driver's tests but its live passes, the fling and frame-time tests among them (`platform/web/tests/run.sh`, `LIVE_PART=base`); budget numbers of wasm32 |
+| `web mouse`, `web touch`, `web webgl` | one live pass of the web driver each, on its own runner (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
+| `fuzz` | every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`) |
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |
 | `gate` | house rules, the tests of `tools/`, the gate's structure check |
 | `budget` | joins the numbers into one record and holds them to `budgets.json` (below) |
@@ -76,7 +78,7 @@ its `fuzz` jobs give each `c_fuzz` target 14 minutes of fork-mode libFuzzer unde
 (`tools/fuzz/campaign.sh`). The grown corpus and a ledger of nights stay in the Actions cache (`fuzz-<target>-*`); the job summary
 prints the fuzzing hours since the last finding (`tools/fuzz/ledger.sh`). A finding on `main` is minimised and filed as an issue
 titled `fuzz: <target>: <kind> in <function>`, with the reproducer as Base64 and the report, or commented on the open issue of that
-title (`tools/fuzz/triage.sh`). Add the reproducer to the target's `tests/corpus/` with the fix, so `build linux` replays it.
+title (`tools/fuzz/triage.sh`). Add the reproducer to the target's `tests/corpus/` with the fix, so `fuzz` replays it.
 
 ## Budgets
 

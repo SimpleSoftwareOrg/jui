@@ -1,6 +1,7 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
 # on the runner itself (.github/ci/local.buckconfig): no farm, no build cache, no Actions cache, no secret. `ci green` is the one check to
-# require. One job per target builds and tests it and measures its budget numbers (linux also fuzzes every c_fuzz target); `gate` runs
+# require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in build wasm32 and, one
+# runner per live pass, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `gate` runs
 # the gate's structure check, the house rules and the tests of the repository's own tools; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
 # `conformance` runs the A2UI conformance suites against the protocol; `budget` holds the numbers to budgets.json; on main, `ledger`
@@ -85,24 +86,10 @@ jobs:
             "cadence and density (variants.sh)=$reports/variants.txt" "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: Every c_fuzz target as the gate runs it, corpus replay then 200,000 runs under ASan + UBSan, hang guard 600 s each (.github/ci/fuzz.sh)
-        if: matrix.target == 'linux'
-        run: |
-          start=$SECONDS
-          code=0
-          .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz" || code=$?
-          echo "::notice title=fuzz::$((SECONDS - start))s exit=$code"
-          exit "$code"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure() && matrix.target == 'linux'
-        with:
-          name: fuzz-reproducers
-          path: ${{ runner.temp }}/fuzz
-          retention-days: 14
-          if-no-files-found: ignore
-      - name: Web driver in headless Chrome on SwiftShader (platform/web/tests)
+      - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
         if: matrix.target == 'wasm32'
         env:
+          LIVE_PART: base
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
           JUI_WEB_TIMING: ${{ runner.temp }}/budget/web_frame.json
@@ -156,6 +143,59 @@ jobs:
         with:
           name: failed-${{ matrix.target }}
           path: ${{ runner.temp }}/out
+          retention-days: 14
+          if-no-files-found: ignore
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [mouse, touch, webgl]
+    name: web ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
+        env:
+          LIVE_PART: ${{ matrix.part }}
+          JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
+          JUI_WEB_MINIFY: "1"
+        run: platform/web/tests/run.sh
+
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Every c_fuzz target as the gate runs it, corpus replay then 200,000 runs under ASan + UBSan, hang guard 600 s each (.github/ci/fuzz.sh)
+        run: |
+          start=$SECONDS
+          code=0
+          .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz" || code=$?
+          echo "::notice title=fuzz::$((SECONDS - start))s exit=$code"
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-reproducers
+          path: ${{ runner.temp }}/fuzz
           retention-days: 14
           if-no-files-found: ignore
 
@@ -422,7 +462,7 @@ jobs:
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [build, gate, fonts, budget, vulkan, conformance]
+    needs: [build, web, fuzz, gate, fonts, budget, vulkan, conformance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

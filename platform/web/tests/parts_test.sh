@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# platform/web/tests/parts_test.sh: the parts of run.sh (LIVE_PART), which CI runs side by side, play together what a run without LIVE_PART
+# plays, each line once; every package scenario that plays live is in the mouse, the touch and the WebGL2 pass; ci.yml starts every part;
+# and `ci green` needs every job. It builds and starts nothing (JUI_WEB_LIST=1). Exit 0: all of it holds.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../../.." && pwd)"
+ci="$root/.github/workflows/ci.yml"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+fail() { echo "parts_test: $*" >&2; exit 1; }
+list() { env -u SCENARIOS -u JUI_WEB_TIMING -u JUI_WEB_STAGE_ONLY LIVE_PART="$1" JUI_WEB_LIST=1 JUI_WEB_CACHE="$work/cache" "$here/run.sh"; }
+
+read -r -a parts <<< "$(sed -n 's/^parts="\(.*\)"$/\1/p' "$here/run.sh")"
+[ "${#parts[@]}" -gt 1 ] || fail "run.sh names no parts"
+list "" > "$work/full"
+: > "$work/union"
+for part in "${parts[@]}"; do
+  list "$part" > "$work/$part"
+  [ -s "$work/$part" ] || fail "part $part runs nothing"
+  cat "$work/$part" >> "$work/union"
+done
+diff <(sort "$work/full") <(sort "$work/union") > "$work/diff" \
+  || { cat "$work/diff" >&2; fail "the parts do not add up to the full run (<: in no part, >: in more than one)"; }
+
+native_only="$(sed -n 's/^native_only="\(.*\)"$/\1/p' "$here/run.sh")"
+[ -n "$native_only" ] || fail "run.sh has no native_only list"
+grep -F 'scenario_live.mjs' "$work/mouse" | grep '^node LIVE_TOUCH= JUI_WEBGL= ' > "$work/pass-mouse" || fail "no mouse pass"
+grep -F 'scenario_live.mjs' "$work/touch" | grep '^node LIVE_TOUCH=1 JUI_WEBGL= ' > "$work/pass-touch" || fail "no touch pass"
+grep -F 'scenario_live.mjs' "$work/webgl" | grep '^node LIVE_TOUCH= JUI_WEBGL=1 ' > "$work/pass-webgl" || fail "no WebGL2 pass"
+for path in "$root"/scenarios/packages/*.jsonl; do
+  [[ " $native_only " == *" $(basename "$path" .jsonl) "* ]] && continue
+  grep -q '"burst"' "$path" && continue
+  for pass in mouse touch webgl; do
+    tr ' ' '\n' < "$work/pass-$pass" | grep -qxF "$path" || fail "${path#"$root"/} is not in the $pass pass"
+  done
+done
+
+started="$( { sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n'; sed -n 's/^ *LIVE_PART: \([a-z]*\)$/\1/p' "$ci"; } | grep . | sort)"
+[ "$started" = "$(printf '%s\n' "${parts[@]}" | sort)" ] || fail "ci.yml starts the parts '$(echo $started)', run.sh has '${parts[*]}'"
+
+needs=" $(sed -n '/^  ci-green:$/,$ s/^    needs: \[\(.*\)\]$/\1/p' "$ci" | tr -d ',') "
+jobs="$(sed -n '/^jobs:$/,$ s/^  \([a-z0-9_-]*\):$/\1/p' "$ci")"
+grep -qx web <<< "$jobs" || fail "ci.yml has no job web"
+for job in $jobs; do
+  case "$job" in ci-green | ledger) continue ;; esac
+  [[ "$needs" == *" $job "* ]] || fail "job $job is not in the needs of ci green"
+done
+echo "parts_test: ${#parts[@]} parts play the $(wc -l < "$work/full") commands of the full run, each once"
