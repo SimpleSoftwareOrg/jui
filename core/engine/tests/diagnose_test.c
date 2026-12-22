@@ -44,7 +44,8 @@ static void unknown_type_is_reported_once(ctest_t *test) {
     kit_component(&engine, slot_odd, "odd", "Gizmo");
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, errors_with(records_code_unknown_component_type, slot_odd), 1);
-    CHECK_EQ_U64(test, engine.frame.draws[0].style, sdk_box_placeholder);
+    CHECK(test, jui_frame_hidden(&engine.frame, 1));
+    CHECK_EQ_U64(test, engine.frame.draw_count, 0);
     kit_text(&engine, slot_odd, "text", "again");
     jui_engine_frame(&engine);
     jui_engine_frame(&engine);
@@ -101,6 +102,40 @@ static void unknown_packaged_type_is_reported(ctest_t *test) {
     CHECK_EQ_U64(test, errors_with(records_code_unknown_component_type, slot_label), 0);
 }
 
+static bool announced(uint32_t node) {
+    for (uint32_t i = 0; i < engine.frame.a11y_count; i++) {
+        if (engine.frame.a11y[i].node == node) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void an_unknown_type_takes_no_layout_space(ctest_t *test) {
+    static const uint32_t children[] = {slot_odd, slot_label};
+    screen(children, 2);
+    kit_component(&engine, slot_odd, "odd", "Gizmo");
+    kit_component(&engine, slot_label, "label", "Text");
+    kit_text(&engine, slot_label, "text", "after");
+    kit_number(&engine, slot_odd, "weight", 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, sdk_height(engine.frame.size[1]), 0);
+    CHECK_EQ_U64(test, sdk_top(engine.frame.point[2]), sdk_top(engine.frame.point[0]));
+    CHECK(test, !announced(1));
+}
+
+static void a_loading_box_goes_when_the_package_has_no_such_type(ctest_t *test) {
+    packaged_screen();
+    CHECK(test, !jui_frame_hidden(&engine.frame, 1));
+    CHECK(test, sdk_height(engine.frame.size[1]) > 0);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &sample), jui_package_ok);
+    jui_engine_frame(&engine);
+    CHECK(test, jui_frame_hidden(&engine.frame, 1));
+    CHECK_EQ_U64(test, sdk_height(engine.frame.size[1]), 0);
+    CHECK(test, !announced(1));
+    CHECK_EQ_U64(test, sdk_top(engine.frame.point[2]), sdk_top(engine.frame.point[0]));
+}
+
 static void cycle_is_cut_and_reported_once(ctest_t *test) {
     static const uint32_t children[] = {slot_card};
     screen(children, 1);
@@ -135,5 +170,7 @@ CTEST_SUITE("diagnose",
             { "redefinition_reports_again", redefinition_reports_again },
             { "loading_package_is_not_an_unknown_type", loading_package_is_not_an_unknown_type },
             { "unknown_packaged_type_is_reported", unknown_packaged_type_is_reported },
+            { "an_unknown_type_takes_no_layout_space", an_unknown_type_takes_no_layout_space },
+            { "a_loading_box_goes_when_the_package_has_no_such_type", a_loading_box_goes_when_the_package_has_no_such_type },
             { "cycle_is_cut_and_reported_once", cycle_is_cut_and_reported_once },
             { "conformance_screen_reports_both", conformance_screen_reports_both })
