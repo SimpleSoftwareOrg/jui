@@ -22,8 +22,13 @@ static void put_number(uint32_t value) {
     }
 }
 
-static uint32_t font_style(SdkNode node) {
+uint32_t log_font_style(SdkNode node) {
     return sdk_number(node, log_log_view_font) == log_log_view_font_body ? sdk_style_body : sdk_style_code;
+}
+
+uint32_t log_text_width(SdkSize size) {
+    uint32_t width = sdk_width(size);
+    return width > log_twice * padding() ? width - log_twice * padding() : 0;
 }
 
 SdkSize log_view_measure(SdkNode node, SdkSize max) {
@@ -57,12 +62,10 @@ static void row_a11y(SdkNode node, const LogLayout *layout, uint32_t index, SdkP
 
 static void paint_lines(SdkNode node, SdkPoint point, const LogLayout *layout) {
     uint32_t line = log_line_height();
-    uint32_t style = font_style(node) | sdk_text_one_line;
-    uint32_t left = layout->kept > layout->top ? layout->kept - layout->top : 0;
-    uint32_t shown = left < layout->rows ? left : layout->rows;
-    for (uint32_t i = 0; i < shown; i++) {
+    uint32_t style = log_font_style(node) | sdk_text_one_line | log_text_width(sdk_child_size(node)) << sdk_text_width_shift;
+    for (uint32_t i = 0; i < layout->rows; i++) {
         SdkPoint row = sdk_point(sdk_left(point), sdk_top(point) + line * i);
-        sdk_text_draw(node, sdk_log_line(node, layout->top + i), sdk_point(sdk_left(row) + padding(), sdk_top(row)), style);
+        sdk_text_draw_width(node, sdk_log_line(node, layout->top + i), sdk_point(sdk_left(row) + padding(), sdk_top(row)), style);
         row_a11y(node, layout, layout->top + i, row);
     }
 }

@@ -10,7 +10,7 @@ A view of the lines an agent streams with the `juiAppendLog` message: build outp
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `LogView` | `label`, `followTail` (default `true`), `maxLines` (default 0: all the core keeps), `font` (`code`, `body`; default `code`) | none | the log's lines in the `code` (monospaced) or `body` style. While following, the newest line stays in view. Up, Page Up, Home or the wheel stop following and hold the line in view while lines arrive, and a "Jump to end" row appears at the bottom; End, a tap on that row or scrolling to the end follow again. When lines were evicted or hidden by `maxLines`, the first row reads "N earlier lines dropped". One Tab stop with role `log`; each visible row is a list item with its place among the kept lines |
+| `LogView` | `label`, `followTail` (default `true`), `maxLines` (default 0: all the core keeps), `font` (`code`, `body`; default `code`) | none | the log's lines in the `code` (monospaced) or `body` style. While following, the newest line stays in view. Up, Page Up, Home or the wheel stop following and hold the line in view while lines arrive, and a "Jump to end" row appears at the bottom unless the log is empty; End, a tap on that row or scrolling to the end follow again. When lines were evicted or hidden by `maxLines`, the first row reads "N earlier lines dropped". One Tab stop with role `log`; each visible row is a list item with its place among the kept lines. A row wider than the view ends in "…". A window with more rows than the frame has text room for (6,144 bytes) shows fewer, and a page is what it shows |
 
 ## Scenario
 
@@ -22,3 +22,6 @@ A view of the lines an agent streams with the `juiAppendLog` message: build outp
 4. End follows again.
 5. Fifty lines past `maxLines` 40: the first row reads "10 earlier lines dropped".
 6. A `clear` starts a new run.
+
+`scenarios/packages/log_sizes.jsonl` reads 112 lines in windows 2,100 and 1,540 px high and 560 px wide: an empty log
+has no "Jump to end", every line is in one of the pages, and a cut row ends in "…".
