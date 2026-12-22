@@ -166,11 +166,37 @@ scenario_checks() { # the checks of build linux that need the runner, side by si
   for pid in "${pids[@]}"; do wait "$pid"; done
 }
 
-measure_all() { # every target of budgets.json with a platform, one Buck2 build at a time
+build_for_measure() { # one Buck2 command per platform with everything measure.sh asks for, its listings kept in $out
+  local platform
+  for platform in $(jq -r '[.targets[].platform // empty] | unique[]' budgets.json); do
+    local -a labels=()
+    mapfile -t labels < <(jq -r --arg platform "$platform" '[.targets[] | select(.platform == $platform)
+      | .artefact, .ram_from[], (.package // empty), .cpu_fallback_ram_from[]?] | unique[]' budgets.json)
+    "$buck2" build --config-file .github/ci/local.buckconfig --console simple --target-platforms "$platform" --show-full-output \
+      "${labels[@]}" > "$out/build.${platform##*:}.listing" || rm -f "$out/build.${platform##*:}.listing"
+  done
+  "$buck2" build --config-file .github/ci/local.buckconfig --console simple --show-full-output //tools/llvm:llvm > "$out/build.llvm.listing" \
+    || rm -f "$out/build.llvm.listing"
+}
+
+measure_all() { # every target of budgets.json with a platform; measure.sh reads the listings of build_for_measure in place of Buck2
   local target bad=0
   mkdir -p "$out/sizes"
-  for target in $(jq -r '.targets | to_entries | map(select(.value.platform)) | sort_by(.value.platform)[].key' budgets.json); do
-    tools/budget/measure.sh "$target" "$out/sizes/$target.json" || { echo "error: $target could not be measured"; bad=1; }
+  build_for_measure
+  cat > "$out/listed_buck2" <<'STUB'
+#!/usr/bin/env bash
+# answers measure.sh's `build` from the listing of its platform; without one (that build failed) the real Buck2 runs
+platform=llvm previous=""
+for word in "$@"; do
+  [ "$previous" != --target-platforms ] || platform="${word##*:}"
+  previous="$word"
+done
+[ -s "$out/build.$platform.listing" ] || exec "$buck2" "$@"
+cat "$out/build.$platform.listing"
+STUB
+  chmod +x "$out/listed_buck2"
+  for target in $(jq -r '.targets | to_entries[] | select(.value.platform) | .key' budgets.json); do
+    BUCK2="$out/listed_buck2" tools/budget/measure.sh "$target" "$out/sizes/$target.json" || { echo "error: $target could not be measured"; bad=1; }
   done
   return "$bad"
 }
@@ -211,8 +237,8 @@ checks() {
     scenario_checks &
     background=$!
   fi
-  export -f measure_all
-  step measure env out="$out" BUCK2="$buck2" bash -uo pipefail -c measure_all && measured=1
+  export -f build_for_measure measure_all
+  step measure env out="$out" buck2="$buck2" BUCK2="$buck2" bash -uo pipefail -c measure_all && measured=1
   if [ "$runner_built" = 0 ]; then
     skip "no scenario runner ($out/runner.build.log)" scenarios self_test variants reach hover
   elif [ "$serial" = 1 ]; then
@@ -279,7 +305,7 @@ main() {
   buck2="${BUCK2:-gate/tools/buck2}"
   merged=() queued=() tree_hash=""
   exec 9> "$tree.lock" && flock -n 9 || die "another check is running in $tree"
-  rm -rf "$out"/{failed,bin,sizes,scenarios,variants,reach,hover,gate-job/budget} "$out"/linux.*.listing "$out"/*.log "$out"/record.json "$out"/sizes.txt
+  rm -rf "$out"/{failed,listed_buck2,bin,sizes,scenarios,variants,reach,hover,gate-job/budget} "$out"/linux.*.listing "$out"/build.*.listing "$out"/*.log "$out"/record.json "$out"/sizes.txt
   mkdir -p "$out/bin"
   : > "$out/failed"
   set -m
