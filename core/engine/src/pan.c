@@ -24,7 +24,7 @@ void pan_release(JuiEngine *engine) {
     engine->drag.panning = false;
 }
 
-static uint32_t offer(const JuiEngine *engine, uint32_t node, uint32_t amount) {
+static uint32_t offer(JuiEngine *engine, uint32_t node, uint32_t amount) {
     for (uint32_t depth = 0; node < engine->frame.nodes && depth < jui_frame_level_cap; depth++) {
         uint32_t used = parts_event(engine, node, sdk_event_scroll, amount);
         if (used != 0) {
