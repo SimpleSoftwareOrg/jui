@@ -19,7 +19,9 @@ note() { printf '     %s\n' "$@"; }
 step() { # step NAME COMMAND...: runs it in the checked tree with its output in $out/NAME.log
   local name="$1" start=$SECONDS code=0
   shift
-  (cd "$tree" && "$@") < /dev/null > "$out/$name.log" 2>&1 9>&- || code=$?
+  # in the background and waited for, so that a signal stops the run at once, not after the step
+  (cd "$tree" && exec "$@") < /dev/null > "$out/$name.log" 2>&1 9>&- &
+  wait "$!" || code=$?
   if [ "$code" = 0 ]; then
     say ok "$name" $((SECONDS - start)) "$(summary "$name")"
   else
@@ -98,6 +100,14 @@ add_queue() {
     squash "$got" "#$number" || bad=1
   done <<< "$entries"
   return "$bad"
+}
+
+still_working() { # pids of an earlier run's steps that outlived it (killed with -9, say); a Buck2 daemon may stay
+  local proc
+  for proc in /proc/[0-9]*; do
+    case "$(readlink "$proc/cwd" 2> /dev/null)/" in "$tree"/*) ;; *) continue ;; esac
+    case "$(cat "$proc/comm" 2> /dev/null)" in buck2* | "") ;; *) echo -n "${proc#/proc/} " ;; esac
+  done
 }
 
 build_tree() {
@@ -310,6 +320,9 @@ main() {
   buck2="${BUCK2:-gate/tools/buck2}"
   merged=() queued=() tree_hash=""
   exec 9> "$tree.lock" && flock -n 9 || die "another check is running in $tree"
+  local busy
+  busy="$(still_working 9>&-)"
+  [ -z "$busy" ] || die "processes of an earlier run still work in $tree: ${busy}(stop them by PID)"
   rm -rf "$out"/{failed,listed_buck2,bin,sizes,scenarios,variants,reach,hover,gate-job/budget} "$out"/linux.*.listing "$out"/build.*.listing "$out"/*.log "$out"/record.json "$out"/sizes.txt
   mkdir -p "$out/bin"
   : > "$out/failed"
