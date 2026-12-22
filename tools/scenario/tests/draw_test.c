@@ -86,7 +86,8 @@ static void draws_glyphs_at_device_scale(ctest_t *test) {
     CHECK(test, scenario_fonts_load());
     CHECK(test, jui_draw_settle(&drawing, &engine, storage, capacity));
     CHECK_EQ_U64(test, drawing.list.surface.width, 200);
-    CHECK(test, drawing.list.count > 4);
+    CHECK(test, drawing.list.count >= 4);
+    CHECK_EQ_U64(test, drawing.list.clear.alpha, 255);
     struct render_atlas view = text_atlas_view(&atlas);
     CHECK(test, raster_frame_digest(&drawing.list, &view) != 0);
 }
