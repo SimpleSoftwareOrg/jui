@@ -1,6 +1,6 @@
 catalog	component	part	verdict	shows	cursor	touch	keyboard	gap	probe	reason
 *	*	disabled	none		default	-	-	-	basic/disabled.jsonl#name@50,80 basic/disabled.jsonl#agree@50,50 basic/disabled.jsonl#level@50,80 basic/disabled.jsonl#day@50,80 basic/disabled.jsonl#size@10,80 packages/pos_states.jsonl#t_off@50,50 packages/edit.jsonl#undo@50,50	A disabled control must not promise that a press does something. Button's failed check is the exception below
-*	*	cut_text	hint	the whole text	-	long_press	focus	#873	basic/text_truncation.jsonl#long@50,50	Text that ends in an ellipsis hides content the user has a right to; the core knows when it cut
+*	*	cut_text	hint	the whole text	-	long_press	focus	#873	basic/text_truncation.jsonl#root@50,50	Text that ends in an ellipsis hides content the user has a right to; the core knows when it cut
 basic	Text	body	none		default	-	-	-	gallery#text_body@50,50	Text to read; a reaction would promise an action
 basic	Row	box	none		default	-	-	-	gallery#button_row@99,50	Layout only
 basic	Column	box	none		default	-	-	-	gallery#texts_body@99,99	Layout only

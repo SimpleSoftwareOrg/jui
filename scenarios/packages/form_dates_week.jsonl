@@ -1,4 +1,4 @@
-{"scenario": {"title": "Calendar with firstDayOfWeek sunday and min/max (core #453 slots 8 to 10): the weekday row starts on Su, a tap picks the day under it, Home and End go to Sunday and Saturday, days past max are drawn disabled and Enter on one changes nothing", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "variants": {"textScale.200": "#328: the root does not scroll, content past the viewport is unreachable"}, "knownAtOpening": ["text_inside_card:us#967"]}}
+{"scenario": {"title": "Calendar with firstDayOfWeek sunday and min/max (core #453 slots 8 to 10): the weekday row starts on Su, a tap picks the day under it, Home and End go to Sunday and Saturday, days past max are drawn disabled and Enter on one changes nothing", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [360, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "", "shown": "2026-12"}}}

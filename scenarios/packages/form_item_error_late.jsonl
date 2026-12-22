@@ -1,4 +1,4 @@
-{"scenario": {"title": "FormItem: an error the agent sends after the form was drawn grows its row, so the message wraps inside the field column and pushes the next field down and overlaps nothing (#781)", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "knownAtOpening": ["target_reachable:note#970"]}}
+{"scenario": {"title": "FormItem: an error the agent sends after the form was drawn grows its row, so the message wraps inside the field column and pushes the next field down and overlaps nothing (#781)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [300, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"errors": {"deposit": ""}}}}
