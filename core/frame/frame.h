@@ -436,6 +436,7 @@ typedef struct {
     JuiOpenOverlay open[jui_overlay_cap];
     uint32_t open_count;
     uint32_t open_sequence;
+    uint32_t builds;
     bool overlay_evicted;
     JuiScope scopes[jui_scope_cap];
     uint32_t scope_count;

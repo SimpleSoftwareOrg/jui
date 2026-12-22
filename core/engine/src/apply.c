@@ -217,6 +217,9 @@ static JuiApplyStatus log_append(JuiEngine *engine, const RecordsLogAppend *reco
     if (status == jui_log_full) {
         return jui_apply_full;
     }
+    if (status == jui_log_ok) {
+        jui_component_touch(&engine->tables, row_of(engine, record->surface, record->component));
+    }
     return status == jui_log_ok ? jui_apply_ok : jui_apply_malformed;
 }
 
@@ -430,6 +433,7 @@ static void frame_cost_check_overflow(const JuiFrame *frame) {
 #endif
 
 static void rebuild(JuiEngine *engine) {
+    engine->builds++;
 #ifdef JUI_FRAME_COST
     cost_state.rebuilds++;
     uint64_t started = frame_cost_now();
