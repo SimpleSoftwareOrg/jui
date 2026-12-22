@@ -6,6 +6,7 @@
 enum {
     side = 128,
     small_side = 64,
+    tall_side = 1024,
     texel_bytes = 4,
     table_count = 7,
     header_bytes = 12,
@@ -35,6 +36,7 @@ static int32_t glyph_tile_side(int32_t font_units) {
 static struct text_atlas atlas;
 static uint8_t texels[side * side * texel_bytes];
 static uint8_t texels_copy[side * side * texel_bytes];
+static uint8_t tall_texels[tall_side * tall_side * texel_bytes];
 static uint8_t font_bytes[font_buffer_bytes];
 static uint8_t saved_bytes[font_buffer_bytes];
 static struct font_face face;
@@ -408,6 +410,43 @@ static void evicted_glyph_leaves_no_texels_above_next_shelf(ctest_t *test) {
     CHECK(test, atlas.glyphs[3].texels.top == 16 && atlas.glyphs[3].texels.left == 0 && (above[0] | above[1] | above[2]) == 0);
 }
 
+static bool is_empty(int32_t column, int32_t row) {
+    const uint8_t *texel = &texels[(row * small_side + column) * texel_bytes];
+    return (texel[0] | texel[1] | texel[2]) == 0;
+}
+
+static bool columns_unchanged(int32_t count) {
+    for (int32_t row = 0; row < small_side; row++) {
+        size_t offset = (size_t)(row * small_side) * texel_bytes;
+        if (memcmp(&texels[offset], &texels_copy[offset], (size_t)count * texel_bytes) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void evicted_glyph_leaves_no_texels_left_of_neighbour(ctest_t *test) {
+    static const struct glyph_spec specs[3] = {{1375, 1375}, {400, 187}, {400, 343}};
+    CHECK(test, init_atlas_with_font(small_side, texels, specs, 3) && text_atlas_lookup(&atlas, 0, 0) != NULL);
+    CHECK_EQ_U64(test, text_atlas_step(&atlas, 1), 1);
+    CHECK(test, !is_empty(17, 12));
+    text_atlas_next_frame(&atlas);
+    CHECK(test, text_atlas_lookup(&atlas, 0, 1) != NULL && text_atlas_lookup(&atlas, 0, 2) != NULL);
+    CHECK_EQ_U64(test, text_atlas_step(&atlas, 1), 1);
+    memcpy(texels_copy, texels, sizeof texels);
+    CHECK_EQ_U64(test, text_atlas_step(&atlas, 1), 1);
+    CHECK(test, atlas.upload.area.left + atlas.upload.area.width <= small_side && atlas.upload.area.top + atlas.upload.area.height <= small_side);
+    CHECK(test, atlas.glyphs[2].texels.left == 18 && atlas.glyphs[2].texels.top == 0 && is_empty(17, 12) && columns_unchanged(17));
+}
+
+static void tile_over_the_limit_is_refused(ctest_t *test) {
+    static const struct glyph_spec specs[2] = {{156, 7812}, {156, 7875}};
+    CHECK(test, init_atlas_with_font(tall_side, tall_texels, specs, 2) && text_atlas_lookup(&atlas, 0, 0) != NULL && text_atlas_lookup(&atlas, 0, 1) != NULL);
+    CHECK_EQ_U64(test, text_atlas_step(&atlas, 2), 2);
+    CHECK_EQ_U64(test, text_atlas_lookup(&atlas, 0, 0)->state, text_atlas_ready);
+    CHECK_EQ_U64(test, text_atlas_lookup(&atlas, 0, 1)->state, text_atlas_failed);
+}
+
 static void tile_writes_texels_and_gutter(ctest_t *test) {
     static const struct glyph_spec specs[1] = {{400, 300}};
     CHECK(test, init_atlas_with_font(small_side, texels, specs, 1));
@@ -493,6 +532,8 @@ CTEST_SUITE("atlas",
             {"shelf_index_follows_split", shelf_index_follows_split},
             {"shelf_index_follows_merge", shelf_index_follows_merge},
             {"evicted_glyph_leaves_no_texels_above_next_shelf", evicted_glyph_leaves_no_texels_above_next_shelf},
+            {"evicted_glyph_leaves_no_texels_left_of_neighbour", evicted_glyph_leaves_no_texels_left_of_neighbour},
+            {"tile_over_the_limit_is_refused", tile_over_the_limit_is_refused},
             {"tile_writes_texels_and_gutter", tile_writes_texels_and_gutter},
             {"blank_and_oversized_glyphs", blank_and_oversized_glyphs},
             {"dirty_and_view_track_rendered_tiles", dirty_and_view_track_rendered_tiles},

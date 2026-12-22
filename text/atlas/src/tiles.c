@@ -24,14 +24,10 @@ static int32_t gutter_before(int32_t start) {
     return start > 0 ? tile_gutter : 0;
 }
 
-static struct render_area tile_area(const struct text_atlas *atlas, const struct render_area *texels) {
-    int32_t left = texels->left - gutter_before(texels->left);
-    int32_t top = texels->top - gutter_before(texels->top);
-    int32_t right = texels->left + texels->width + tile_gutter;
-    int32_t bottom = texels->top + texels->height + tile_gutter;
-    right = right > atlas->side ? atlas->side : right;
-    bottom = bottom > atlas->side ? atlas->side : bottom;
-    struct render_area area = {left, top, right - left, bottom - top};
+static struct render_area tile_area(const struct render_area *texels) {
+    int32_t pad_left = gutter_before(texels->left);
+    int32_t pad_top = gutter_before(texels->top);
+    struct render_area area = {texels->left - pad_left, texels->top - pad_top, pad_left + texels->width + tile_gutter, pad_top + texels->height + tile_gutter};
     return area;
 }
 
@@ -102,9 +98,9 @@ static void hand_over(struct text_atlas *atlas, const struct render_area *area, 
 }
 
 bool atlas_render_tile(struct text_atlas *atlas, const struct render_area *texels) {
-    struct render_area area = tile_area(atlas, texels);
+    struct render_area area = tile_area(texels);
     int32_t stride = area.width * text_atlas_texel_bytes;
-    if (stride * area.height > text_atlas_staging_bytes) {
+    if ((texels->width + tile_gutter) * (texels->height + tile_gutter) * text_atlas_texel_bytes > text_atlas_tile_bytes) {
         return false;
     }
     int32_t pad_left = gutter_before(texels->left);
