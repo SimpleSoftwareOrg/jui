@@ -195,7 +195,6 @@ static void media_without_a_label_is_named_by_its_caption(ctest_t *test) {
     CHECK(test, kit_text_is(text_of(audio), "Theme song: not playable here"));
 }
 
-/* The content of a closed Modal is hidden: a Text of its own, or one under a hidden Column. */
 static void put_button_with_closed_modal(bool wrapped) {
     put_screen();
     kit_component(&engine, slot_opener, "opener", "Text");
