@@ -274,7 +274,10 @@ export async function runRelations(context, path, picked) {
   const failures = [];
   const skipped = Object.entries(optedOut).filter(([key]) => picked.includes(key.split('.')[0])).map(([key, reason]) => `${key}: ${reason}`);
   for (const relation of picked) {
-    if (!dropped.has(relation)) failures.push(...(await runRelation(context, scenario, relation, dropped)));
+    if (dropped.has(relation)) continue;
+    const found = await runRelation(context, scenario, relation, dropped);
+    if (!found.length) rmSync(dirname(outDirectory(context, path, relation, 'any')), { recursive: true, force: true });
+    failures.push(...found);
   }
   const every = Object.keys(relations).every((relation) => picked.includes(relation));
   if (every) failures.push(...scenario.known.staleInVariants());
