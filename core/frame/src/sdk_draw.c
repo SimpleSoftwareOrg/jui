@@ -35,7 +35,9 @@ void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     uint32_t kind = box & ((1u << sdk_variant_shift) - 1);
     uint32_t count = engine->frame.draw_count;
     bool dimmed = jui_frame_disabled(&engine->frame, engine->frame.current);
-    context_draw(jui_draw_rect, rect, box | (dimmed ? (uint32_t)sdk_variant_disabled << sdk_variant_shift : 0), none);
+    bool failed = kind == sdk_box_field && jui_frame_hinted_invalid(&engine->frame, engine->frame.current);
+    uint32_t variants = (dimmed ? (uint32_t)sdk_variant_disabled : 0) | (failed ? (uint32_t)sdk_variant_error : 0);
+    context_draw(jui_draw_rect, rect, box | variants << sdk_variant_shift, none);
     engine->frame.caret_rect = kind == sdk_box_caret ? rect : engine->frame.caret_rect;
     if (kind == sdk_box_selection && engine->frame.draw_count > count) {
         under_text(&engine->frame);
