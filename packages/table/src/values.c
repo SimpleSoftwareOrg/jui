@@ -222,6 +222,28 @@ static uint32_t utf8_lead_mask(uint32_t width) {
     return width == utf8_max_bytes ? utf8_mask_four : utf8_mask_ascii;
 }
 
+static bool overlong_code(uint32_t width, uint32_t code) {
+    if (width == utf8_two_bytes) {
+        return code < utf8_limit_one;
+    }
+    if (width == utf8_three_bytes) {
+        return code < utf8_limit_two;
+    }
+    return width == utf8_max_bytes && code < utf8_limit_three;
+}
+
+static uint32_t sequence_code(const uint8_t *bytes, uint32_t width) {
+    uint32_t code = bytes[0] & utf8_lead_mask(width);
+    for (uint32_t i = 1; i < width; i++) {
+        uint32_t next = bytes[i];
+        if ((next & utf8_cont_mask) != utf8_cont_tag) {
+            return UINT32_MAX;
+        }
+        code = (code << utf8_shift) | (next & utf8_cont_bits);
+    }
+    return overlong_code(width, code) ? UINT32_MAX : code;
+}
+
 static uint32_t decode_code(TableBytes text, uint32_t *offset) {
     uint32_t lead = text.bytes[*offset];
     uint32_t width = utf8_width(lead);
@@ -229,14 +251,10 @@ static uint32_t decode_code(TableBytes text, uint32_t *offset) {
         (*offset)++;
         return lead;
     }
-    uint32_t code = lead & utf8_lead_mask(width);
-    for (uint32_t i = 1; i < width; i++) {
-        uint32_t next = text.bytes[*offset + i];
-        if ((next & utf8_cont_mask) != utf8_cont_tag) {
-            (*offset)++;
-            return lead;
-        }
-        code = (code << utf8_shift) | (next & utf8_cont_bits);
+    uint32_t code = sequence_code(text.bytes + *offset, width);
+    if (code == UINT32_MAX) {
+        (*offset)++;
+        return lead;
     }
     *offset += width;
     return code;

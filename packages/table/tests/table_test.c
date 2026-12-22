@@ -240,6 +240,17 @@ static void text_sort_breaks_ties_past_key_bytes(ctest_t *test) {
     CHECK_EQ_MEM(test, text_order, sizeof falling, falling, sizeof falling);
 }
 
+static void text_keys_and_compare_agree_on_overlong_utf8(ctest_t *test) {
+    const char overlong[] = "\xF0\x80\x81\xA1\xF0\x80\x81\xA1\xF0\x80\x81\xA1\xF0\x80\x81\xA1\xF0\x80\x81\xA1\xF0\x80\x81\xA1z";
+    TableBytes whole = bytes_of(overlong);
+    TableBytes capped = {whole.bytes, 24};
+    TableBytes other = bytes_of("aaaaaab");
+    CHECK(test, table_text_compare(whole, other) > 0);
+    CHECK(test, table_text_key(capped) > table_text_key(other));
+    CHECK(test, table_text_compare(bytes_of("\xC1\xA1"), bytes_of("a")) != 0);
+    CHECK(test, table_text_compare(bytes_of("\xE0\x81\xA1"), bytes_of("a")) != 0);
+}
+
 static void text_sort_folds_cyrillic_and_keeps_order(ctest_t *test) {
     const TableBytes words[] = {
         bytes_of("яке"),
@@ -342,6 +353,7 @@ CTEST_SUITE("table",
             { "malformed_numbers_are_refused", malformed_numbers_are_refused },
             { "sort_keys_order_text_and_dates", sort_keys_order_text_and_dates },
             { "text_sort_breaks_ties_past_key_bytes", text_sort_breaks_ties_past_key_bytes },
+            { "text_keys_and_compare_agree_on_overlong_utf8", text_keys_and_compare_agree_on_overlong_utf8 },
             { "text_sort_folds_cyrillic_and_keeps_order", text_sort_folds_cyrillic_and_keeps_order },
             { "text_sort_orders_256_prefixed_rows", text_sort_orders_256_prefixed_rows },
             { "text_compare_folds_latin_one_and_greek", text_compare_folds_latin_one_and_greek },
