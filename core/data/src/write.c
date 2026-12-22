@@ -164,16 +164,12 @@ static JuiDataStatus place(Writer *writer, uint32_t surface, JuiBytes path, uint
     return write_path(writer, writer->data->roots[surface], path, fresh);
 }
 
-JuiDataStatus jui_data_set(JuiData *data, uint32_t surface, JuiBytes path, JuiBytes value) {
+JuiDataStatus jui_data_remove(JuiData *data, uint32_t surface, JuiBytes path) {
     if (jui_data_root(data, surface) == jui_data_none) {
         return jui_data_invalid;
     }
-    Writer writer = {data, value.length == 0, jui_data_ok};
-    uint32_t fresh = jui_data_none;
-    if (!writer.erase) {
-        fresh = tree_build(data, value, &writer.status);
-    }
-    return place(&writer, surface, path, fresh);
+    Writer writer = {data, true, jui_data_ok};
+    return place(&writer, surface, path, jui_data_none);
 }
 
 static uint32_t scalar_node(JuiData *data, const JuiScalar *value, JuiDataStatus *status) {

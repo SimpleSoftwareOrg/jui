@@ -3,7 +3,6 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "data",
     srcs = [
-        "src/build.c",
         "src/data.c",
         "src/number.c",
         "src/node.c",

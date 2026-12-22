@@ -87,11 +87,10 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
 
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record) {
     JuiBytes path = span_of(&record->header, record->path);
-    JuiBytes nothing = {0, 0};
     if (!jui_surface_live(&engine->tables, record->surface)) {
         return jui_apply_integrity;
     }
-    JuiDataStatus status = jui_data_set(&engine->data, record->surface, path, nothing);
+    JuiDataStatus status = jui_data_remove(&engine->data, record->surface, path);
     mark(engine, record->surface, path, status);
     data_changed(engine, status);
     return status_of(status);
