@@ -2,7 +2,8 @@
 
 enum {
     default_columns = 3,
-    details_width = 480
+    details_width = 480,
+    details_columns_cap = 12
 };
 
 static uint32_t column_count(SdkNode node) {
@@ -19,13 +20,6 @@ static bool stacked(SdkNode node) {
     return sdk_number(node, table_descriptions_layout) == table_descriptions_layout_vertical;
 }
 
-static uint32_t cell_height(SdkNode node, SdkNode item) {
-    uint32_t label = sdk_token(sdk_token_line_height_caption);
-    uint32_t value = table_more(sdk_height(sdk_child_size(item)), sdk_token(sdk_token_line_height_body));
-    uint32_t padding = sdk_token(sdk_token_gap) * table_halves;
-    return (stacked(node) ? label + value : table_more(label, value)) + padding;
-}
-
 static uint32_t heading(SdkNode node) {
     if (sdk_text_length(node, table_descriptions_title) == 0) {
         return 0;
@@ -33,84 +27,190 @@ static uint32_t heading(SdkNode node) {
     return sdk_token(sdk_token_line_height_body) + sdk_token(sdk_token_gap) * table_halves;
 }
 
-SdkSize table_details_measure(SdkNode node, SdkSize max) {
-    uint32_t columns = column_count(node);
-    uint32_t used = 0;
-    uint32_t height = heading(node);
-    uint32_t row = 0;
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        SdkNode item = sdk_child(node, i);
-        uint32_t span = span_of(item, columns);
-        if (used + span > columns) {
-            height += row;
-            used = 0;
-            row = 0;
-        }
-        used += span;
-        row = table_more(row, cell_height(node, item));
-    }
-    return sdk_size(table_fill(max, details_width), height + row);
+typedef struct {
+    uint32_t columns;
+    uint32_t width;
+    uint32_t labels[details_columns_cap];
+} Layout;
+
+typedef struct {
+    SdkNode item;
+    uint32_t column;
+    uint32_t left;
+    uint32_t width;
+    uint32_t room;
+    uint32_t end;
+} Cell;
+
+static Cell cell_after(SdkNode node, const Layout *layout, uint32_t index, uint32_t used) {
+    SdkNode item = sdk_child(node, index);
+    uint32_t span = span_of(item, layout->columns);
+    uint32_t start = used + span > layout->columns ? 0 : used;
+    bool more = index + 1 < sdk_child_count(node) && start + span + span_of(sdk_child(node, index + 1), layout->columns) <= layout->columns;
+    uint32_t unit = layout->width / layout->columns;
+    uint32_t width = more ? unit * span : layout->width - unit * start;
+    uint32_t gap = more ? table_less(sdk_token(sdk_token_gap), width) : 0;
+    Cell cell = {item, start, unit * start, width, width - gap, start + span};
+    return cell;
 }
 
-static uint32_t label_room(SdkNode node, SdkNode item, uint32_t width) {
-    if (stacked(node)) {
+static SdkSize value_size(SdkNode item) {
+    return sdk_child_count(item) > 0 ? sdk_child_size(sdk_child(item, 0)) : 0;
+}
+
+static uint32_t label_width(SdkNode item) {
+    uint32_t label = sdk_width(sdk_text_size(item, table_description_item_label, sdk_style_caption, 0));
+    return label > 0 ? label + sdk_token(sdk_token_gap) : 0;
+}
+
+static uint32_t value_room(const Cell *cell) {
+    uint32_t value = sdk_width(value_size(cell->item));
+    return cell->room > value ? cell->room - value : 0;
+}
+
+static bool beside(const Layout *layout, const Cell *cell) {
+    uint32_t label = table_more(layout->labels[cell->column], label_width(cell->item));
+    return label + sdk_width(value_size(cell->item)) <= cell->room;
+}
+
+static void share_labels(SdkNode node, Layout *layout) {
+    uint32_t used = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        Cell cell = cell_after(node, layout, i, used);
+        uint32_t label = label_width(cell.item);
+        layout->labels[cell.column] = table_more(layout->labels[cell.column], label <= value_room(&cell) ? label : 0);
+        used = cell.end;
+    }
+}
+
+static void widen_labels(SdkNode node, Layout *layout) {
+    uint32_t spare[details_columns_cap] = {0};
+    uint32_t used = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        Cell cell = cell_after(node, layout, i, used);
+        uint32_t room = beside(layout, &cell) ? table_less(value_room(&cell), cell.width / table_halves) : table_label_width;
+        spare[cell.column] = table_more(spare[cell.column], room < table_label_width ? table_label_width - room : 0);
+        used = cell.end;
+    }
+    for (uint32_t column = 0; column < layout->columns; column++) {
+        layout->labels[column] = table_more(layout->labels[column], table_label_width - spare[column]);
+    }
+}
+
+static bool cell_fits(SdkNode node, const Layout *layout, const Cell *cell) {
+    uint32_t widest = table_more(label_width(cell->item), sdk_width(value_size(cell->item)));
+    return stacked(node) ? widest <= cell->room : beside(layout, cell);
+}
+
+static bool columns_fit(SdkNode node, const Layout *layout) {
+    uint32_t used = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        Cell cell = cell_after(node, layout, i, used);
+        if (!cell_fits(node, layout, &cell)) {
+            return false;
+        }
+        used = cell.end;
+    }
+    return true;
+}
+
+static Layout layout_with(SdkNode node, uint32_t width, uint32_t columns) {
+    Layout layout = {.columns = columns, .width = width};
+    share_labels(node, &layout);
+    return layout;
+}
+
+static Layout layout_of(SdkNode node, uint32_t width) {
+    Layout layout = layout_with(node, width, table_less(column_count(node), details_columns_cap));
+    while (layout.columns > 1 && !columns_fit(node, &layout)) {
+        layout = layout_with(node, width, layout.columns - 1);
+    }
+    widen_labels(node, &layout);
+    return layout;
+}
+
+static uint32_t label_above(SdkNode node, const Layout *layout, const Cell *cell) {
+    if (!stacked(node) && beside(layout, cell)) {
         return 0;
     }
-    uint32_t label = table_less(table_label_width, width / table_halves);
-    uint32_t value = sdk_child_count(item) > 0 ? sdk_width(sdk_child_size(sdk_child(item, 0))) : 0;
-    uint32_t own = sdk_width(sdk_text_size(item, table_description_item_label, sdk_style_caption, 0)) + sdk_token(sdk_token_gap);
-    uint32_t spare = width > value ? width - value : 0;
-    return table_more(table_less(label, spare), table_less(own, label));
+    SdkSize label = sdk_text_size(cell->item, table_description_item_label, sdk_style_caption, cell->room);
+    return table_more(sdk_height(label), sdk_token(sdk_token_line_height_caption));
 }
 
-static void paint_item(SdkNode node, SdkNode item, SdkPoint cell, SdkSize size) {
-    uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t label = label_room(node, item, sdk_width(size));
-    uint32_t below = stacked(node) ? sdk_token(sdk_token_line_height_caption) : 0;
-    sdk_place(item, cell, size);
-    sdk_text_draw(item, table_description_item_label, sdk_point(sdk_left(cell), sdk_top(cell) + gap), sdk_style_caption);
-    if (sdk_child_count(item) > 0) {
-        SdkNode value = sdk_child(item, 0);
-        SdkPoint corner = sdk_point(sdk_left(cell) + label, sdk_top(cell) + gap + below);
-        sdk_place(value, corner, sdk_size(sdk_width(size) > label ? sdk_width(size) - label : 0, sdk_height(sdk_child_size(value))));
-    }
-    if (sdk_number(node, table_descriptions_bordered) != 0) {
-        uint32_t thin = sdk_token(sdk_token_divider_thickness);
-        sdk_rect(sdk_point(sdk_left(cell), sdk_top(cell) + sdk_height(size) - thin), sdk_size(sdk_width(size), thin), sdk_box_divider);
-    }
+static uint32_t cell_height(SdkNode node, const Layout *layout, const Cell *cell) {
+    uint32_t value = table_more(sdk_height(value_size(cell->item)), sdk_token(sdk_token_line_height_body));
+    return label_above(node, layout, cell) + value + sdk_token(sdk_token_gap) * table_halves;
 }
 
-static uint32_t row_height(SdkNode node, uint32_t first, uint32_t columns) {
-    uint32_t used = 0;
-    uint32_t height = 0;
-    for (uint32_t i = first; i < sdk_child_count(node) && used + span_of(sdk_child(node, i), columns) <= columns; i++) {
-        used += span_of(sdk_child(node, i), columns);
-        height = table_more(height, cell_height(node, sdk_child(node, i)));
+static uint32_t row_height(SdkNode node, const Layout *layout, uint32_t first) {
+    Cell cell = cell_after(node, layout, first, 0);
+    uint32_t height = cell_height(node, layout, &cell);
+    for (uint32_t i = first + 1; i < sdk_child_count(node); i++) {
+        cell = cell_after(node, layout, i, cell.end);
+        if (cell.left == 0) {
+            return height;
+        }
+        height = table_more(height, cell_height(node, layout, &cell));
     }
     return height;
 }
 
-static bool row_ends(SdkNode node, uint32_t index, uint32_t used, uint32_t columns) {
-    return index + 1 >= sdk_child_count(node) || used + span_of(sdk_child(node, index + 1), columns) > columns;
+SdkSize table_details_measure(SdkNode node, SdkSize max) {
+    uint32_t width = table_fill(max, details_width);
+    Layout layout = layout_of(node, width);
+    uint32_t height = heading(node);
+    uint32_t used = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        Cell cell = cell_after(node, &layout, i, used);
+        height += cell.left == 0 ? row_height(node, &layout, i) : 0;
+        used = cell.end;
+    }
+    return sdk_size(width, height);
+}
+
+static uint32_t label_drop(uint32_t above) {
+    uint32_t body = sdk_token(sdk_token_line_height_body);
+    uint32_t caption = sdk_token(sdk_token_line_height_caption);
+    return above == 0 && body > caption ? (body - caption) / table_halves : 0;
+}
+
+static void paint_item(SdkNode node, const Layout *layout, const Cell *cell, SdkPoint corner) {
+    uint32_t top = sdk_top(corner) + sdk_token(sdk_token_gap);
+    uint32_t above = label_above(node, layout, cell);
+    uint32_t label = above > 0 ? 0 : layout->labels[cell->column];
+    uint32_t width = above > 0 ? cell->room : label_width(cell->item);
+    SdkPoint start = sdk_point(sdk_left(corner), top + label_drop(above));
+    sdk_text_draw_width(cell->item, table_description_item_label, start, sdk_style_caption | width << sdk_text_width_shift);
+    if (sdk_child_count(cell->item) > 0) {
+        SdkPoint value = sdk_point(sdk_left(corner) + label, top + above);
+        sdk_place(sdk_child(cell->item, 0), value, sdk_size(cell->room > label ? cell->room - label : 0, sdk_height(value_size(cell->item))));
+    }
+}
+
+static void paint_border(SdkNode node, const Cell *cell, SdkPoint corner, uint32_t height) {
+    if (sdk_number(node, table_descriptions_bordered) != 0) {
+        uint32_t thin = sdk_token(sdk_token_divider_thickness);
+        sdk_rect(sdk_point(sdk_left(corner), sdk_top(corner) + height - thin), sdk_size(cell->width, thin), sdk_box_divider);
+    }
 }
 
 void table_details_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t columns = column_count(node);
-    uint32_t unit = sdk_width(size) / columns;
-    uint32_t used = 0;
+    Layout layout = layout_of(node, sdk_width(size));
     uint32_t top = sdk_top(point) + heading(node);
-    uint32_t row = row_height(node, 0, columns);
+    uint32_t used = 0;
+    uint32_t row = 0;
     sdk_text_draw(node, table_descriptions_title, point, sdk_style_strong);
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        uint32_t span = span_of(sdk_child(node, i), columns);
-        if (used + span > columns) {
+        Cell cell = cell_after(node, &layout, i, used);
+        if (cell.left == 0) {
             top += row;
-            row = row_height(node, i, columns);
-            used = 0;
+            row = row_height(node, &layout, i);
         }
-        uint32_t width = row_ends(node, i, used + span, columns) ? sdk_width(size) - unit * used : unit * span;
-        paint_item(node, sdk_child(node, i), sdk_point(sdk_left(point) + unit * used, top), sdk_size(width, row));
-        used += span;
+        SdkPoint corner = sdk_point(sdk_left(point) + cell.left, top);
+        sdk_place(cell.item, corner, sdk_size(cell.width, row));
+        paint_item(node, &layout, &cell, corner);
+        paint_border(node, &cell, corner, row);
+        used = cell.end;
     }
     sdk_a11y(node, sdk_role_list, table_descriptions_title);
 }
