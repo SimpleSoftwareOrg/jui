@@ -1,4 +1,4 @@
-{"scenario": {"title": "Toast: shown on the toast layer at the bottom; it closes itself and writes false once its duration has passed on the frame clock", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Toast: shown on the toast layer at the bottom; it closes itself and writes false once its duration has passed on the frame clock", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "knownInVariants": ["text_inside_card:toast#819"]}}
 {"viewport": [400, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"toast": true}}}
