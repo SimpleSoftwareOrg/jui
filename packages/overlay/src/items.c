@@ -137,13 +137,22 @@ void overlay_toast_constrain(SdkNode node, SdkSize max) {
     }
 }
 
+static uint32_t toast_message_width(SdkNode node, uint32_t width) {
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t taken = sdk_token(sdk_token_card_padding) * overlay_halves + sdk_token(sdk_token_icon_size) + gap + close_room(node);
+    if (sdk_text_length(node, overlay_toast_action_label) > 0) {
+        taken += sdk_width(sdk_text_size(node, overlay_toast_action_label, sdk_style_link, 0)) + gap;
+    }
+    return width > taken ? width - taken : 0;
+}
+
 SdkSize overlay_toast_measure(SdkNode node, SdkSize max) {
     if (!overlay_live(node, overlay_toast_open, max)) {
         return 0;
     }
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t width = overlay_bounded(max, overlay_toast_width);
-    uint32_t text = width > padding * overlay_halves + close_room(node) ? width - padding * overlay_halves - close_room(node) : 0;
+    uint32_t text = toast_message_width(node, width);
     SdkSize message = sdk_text_size(node, overlay_toast_message, sdk_style_body, text);
     uint32_t height = overlay_more(sdk_height(message), sdk_token(sdk_token_icon_size)) + padding * overlay_halves;
     return sdk_size(width, height);
@@ -164,7 +173,7 @@ static void toast_card(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding);
     sdk_icon(content, sdk_size(icon, icon), toast_icon(node), urgent(node) ? sdk_style_error : sdk_style_body);
     SdkPoint text = sdk_point(sdk_left(content) + icon + sdk_token(sdk_token_gap), sdk_top(content));
-    sdk_text_draw(node, overlay_toast_message, text, sdk_style_body);
+    sdk_text_draw_width(node, overlay_toast_message, text, sdk_style_body | toast_message_width(node, sdk_width(size)) << sdk_text_width_shift);
     paint_toast_action(node, point, size);
     if (closable(node)) {
         SdkPoint corner = sdk_point(sdk_left(point) + sdk_width(size) - padding - icon, sdk_top(content));
