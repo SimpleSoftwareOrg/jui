@@ -18,8 +18,7 @@ fi
 count=0
 nm=""
 if [ "$#" -gt 0 ]; then
-  llvm="$("$buck2" build "${flags[@]}" --target-platforms prelude//platforms:default --show-full-output toolchains//:llvm 2> /dev/null \
-    | awk '$1 == "toolchains//:llvm" { print $2 }')"
+  llvm="$("$buck2" build "${flags[@]}" --show-full-output //tools/llvm:llvm 2> /dev/null | awk '$1 == "jui//tools/llvm:llvm" { print $2 }')"
   nm="$llvm/bin/llvm-nm"
   [ -x "$nm" ] || { echo "records_only: no llvm-nm" >&2; exit 1; }
 fi

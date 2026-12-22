@@ -2,7 +2,7 @@
 # platform/web/tests/run.sh: the web driver in headless Chrome on the SwiftShader adapter only (never the machine's GPU), against the stub core.
 # Needs google-chrome (CHROME) and Node 20.10 or later. LVP_ICD (default lavapipe's icd file, when it exists) pins Vulkan to a CPU driver, so
 # Chrome cannot reach a real GPU; the test also refuses any adapter that is not SwiftShader.
-# CLANG (default: the pinned LLVM of the build, toolchains//:llvm; any clang with the wasm32 target and ld.lld beside it) builds the packages spike's
+# CLANG (default: the pinned LLVM of the build, //tools/llvm:llvm; any clang with the wasm32 target and ld.lld beside it) builds the packages spike's
 # toy for the package loader tests (packages/).
 # scenario_live.mjs then plays A2UI scenarios through the driver as a user meets it; the ones left out stay native only
 # (docs/web-driver.md, Scenarios and the gallery, says why). Every package scenario plays live but those in native_only, which differ
@@ -58,7 +58,7 @@ cp platform/web/tests/scenarios/*.json "$stage/"
 if [ "${JUI_WEB_MINIFY:-0}" = 1 ]; then tools/web/minify.sh platform/web/js "$stage/js"; tools/web/minify.sh platform/web/protocol "$stage/js"
 else cp platform/web/js/*.js platform/web/protocol/transport.js "$stage/js/"; fi
 if [ -z "${CLANG:-}" ]; then
-  tree="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --target-platforms prelude//platforms:default --show-full-output toolchains//:llvm | awk '{ print $2 }')"
+  tree="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //tools/llvm:llvm | awk '{ print $2 }')"
   CLANG="$tree/bin/clang-19"
 fi
 export CLANG
