@@ -154,7 +154,7 @@ jobs:
         env:
           MEASURE: ${{ matrix.measure }}
         run: |
-          command -v brotli > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends brotli > /dev/null; }
+          command -v brotli > /dev/null || .github/ci/apt.sh brotli
           mkdir -p "$RUNNER_TEMP/budget"
           for target in $MEASURE; do
             tools/budget/measure.sh "$target" "$RUNNER_TEMP/budget/$target.json" 2> "$RUNNER_TEMP/budget/$target.err" \
@@ -276,8 +276,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: lavapipe, Vulkan headers and the Khronos validation layer
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers libvulkan1 libvulkan-dev vulkan-validationlayers > /dev/null
+          .github/ci/apt.sh mesa-vulkan-drivers libvulkan1 libvulkan-dev vulkan-validationlayers
           ls /usr/share/vulkan/icd.d/
       - name: naga 31.0.1
         run: cargo install naga-cli@31.0.1 --locked --root "$RUNNER_TEMP/naga" -j 4 --quiet
@@ -300,7 +299,7 @@ jobs:
           JUI_ATSPI_CHECK: "1"
           PYTHON: /usr/bin/python3
         run: |
-          sudo apt-get install -y -qq --no-install-recommends weston xvfb libxkbcommon0 xkb-data at-spi2-core dbus-daemon dbus-bin python3-gi gir1.2-atspi-2.0 > /dev/null
+          .github/ci/apt.sh weston xvfb libxkbcommon0 xkb-data at-spi2-core dbus-daemon dbus-bin python3-gi gir1.2-atspi-2.0
           platform/linux/build.sh
           mkdir -p "$RUNNER_TEMP/budget"
           platform/linux/smoke.sh
@@ -396,7 +395,7 @@ jobs:
       - name: python3 with PyYAML
         run: |
           /usr/bin/python3 -I -c 'import yaml' 2> /dev/null \
-            || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-yaml > /dev/null; }
+            || .github/ci/apt.sh python3-yaml
           /usr/bin/python3 -I -c 'import yaml; print("PyYAML", yaml.__version__)'
       - name: protocol/catalogs/basic.c and the package tables are current (tools/catalog/tests/gen_test.sh)
         env:

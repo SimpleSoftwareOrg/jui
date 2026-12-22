@@ -34,8 +34,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: lavapipe (mesa-vulkan-drivers)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers libvulkan1 > /dev/null
+          .github/ci/apt.sh mesa-vulkan-drivers libvulkan1
           ls /usr/share/vulkan/icd.d/
       - name: WGSL library, naga, SPIR-V, and the GPU against the CPU reference (prototypes/shaders/run.sh)
         env:
@@ -61,8 +60,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: lavapipe, cmake, ninja, pyparsing
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers libvulkan1 cmake ninja-build python3-pyparsing > /dev/null
+          .github/ci/apt.sh mesa-vulkan-drivers libvulkan1 cmake ninja-build python3-pyparsing
           ls /usr/share/vulkan/icd.d/
       - name: naga 31.0.1
         run: cargo install naga-cli@31.0.1 --locked --root "$RUNNER_TEMP/naga" -j 4 --quiet
