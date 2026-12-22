@@ -1,5 +1,7 @@
 #define _GNU_SOURCE 1
 
+#include <fcntl.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -246,6 +248,23 @@ static void prepare_maps_a_pool(ctest_t *test) {
     wayland_close(&window);
 }
 
+static void send_to_closed_reader_returns(ctest_t *test) {
+    reset();
+    CHECK(test, signal(SIGPIPE, SIG_IGN) != SIG_ERR);
+    uint32_t values[3] = {5, 0, 0};
+    memcpy(&values[1], "TEXT", 5);
+    int ends[2] = {-1, -1};
+    CHECK(test, pipe2(ends, O_CLOEXEC) == 0);
+    close(ends[0]);
+    window.clipboard.copied_length = 64;
+    window.wire.incoming_fds[0] = ends[1];
+    window.wire.incoming_fd_count = 1;
+    struct wire_message message = message_of(wl_data_source_send_event, values, 3);
+    CHECK(test, clipboard_event(&window, kind_data_source, &message));
+    CHECK_EQ_U64(test, window.wire.incoming_fd_count, 0);
+    CHECK(test, fcntl(ends[1], F_GETFD) == -1);
+}
+
 CTEST_SUITE("linux_wayland",
             {"press_pushes_key", press_pushes_key},
             {"release_pushes_key_up", release_pushes_key_up},
@@ -258,4 +277,5 @@ CTEST_SUITE("linux_wayland",
             {"prepare_maps_a_pool", prepare_maps_a_pool},
             {"wire_round_trip", wire_round_trip},
             {"wire_refuses_short_size", wire_refuses_short_size},
-            {"string_past_the_end_is_bad", string_past_the_end_is_bad})
+            {"string_past_the_end_is_bad", string_past_the_end_is_bad},
+            {"send_to_closed_reader_returns", send_to_closed_reader_returns})

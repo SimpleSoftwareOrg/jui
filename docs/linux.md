@@ -82,6 +82,8 @@ key events are dropped, so a seat's stray pointer cannot race the script.
 The core asks for the clipboard with `jui_request_copy` (copy or cut: the text is in the engine's clip) and `jui_request_paste`. After each
 frame the window takes those requests (`driver_requests`, `driver_clip`). Copy offers the clip as `text/plain;charset=utf-8` and the
 usual X names through a `wl_data_source` set as the selection; the compositor's `send` is answered by writing the clip into its pipe.
+The process ignores `SIGPIPE` (#642; every socket write already uses `MSG_NOSIGNAL`), so a paste whose reader closes its end early ends
+that write and nothing else.
 Paste asks the current selection offer for UTF-8 text through a pipe, read without blocking from the event loop; the text goes to the
 core as committed IME text, in pieces of at most 768 bytes cut between characters. A paste while the window's own copy is still on its
 way to the compositor pastes the clip directly. At most 1 KiB each way (the core's editor holds 1 KiB).

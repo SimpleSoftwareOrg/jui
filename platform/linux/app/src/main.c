@@ -104,6 +104,7 @@ static void install_signals(void) {
         stop_pipe[1] = -1;
     }
     install_timer();
+    (void)signal(SIGPIPE, SIG_IGN);
     install_handler(SIGUSR1, want_upload, SA_RESTART);
     install_handler(SIGTERM, want_stop, 0);
     install_stop(SIGINT);
