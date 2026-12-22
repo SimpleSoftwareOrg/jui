@@ -66,6 +66,8 @@ static const Control controls[] = {
     {"field", sdk_box_field, false},
     {"check_off", sdk_box_check_off, true},
     {"check_on", sdk_box_check_on, true},
+    {"check_mark", sdk_box_check_mark, true},
+    {"check_mixed", sdk_box_check_mixed, true},
     {"selection", sdk_box_selection, true},
 };
 

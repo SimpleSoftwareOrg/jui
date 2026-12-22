@@ -28,11 +28,13 @@ enum	sdk_box	button_borderless	5
 enum	sdk_box	field	6
 enum	sdk_box	check_off	7
 enum	sdk_box	check_on	8
+enum	sdk_box	check_mark	13
+enum	sdk_box	check_mixed	14
 enum	sdk_box	focus_ring	9
 enum	sdk_box	caret	10
 enum	sdk_box	selection	11
 enum	sdk_box	placeholder	12
-enum	sdk_box	count	13
+enum	sdk_box	count	15
 enum	sdk_variant	shift	8
 enum	sdk_variant	hover	1
 enum	sdk_variant	pressed	2

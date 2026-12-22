@@ -13,7 +13,7 @@ const shownFlags = ['disabled', 'checked', 'mixed', 'selected', 'readOnly', 'req
 const variantNames = ['hover', 'pressed', 'focused', 'disabled', 'error'];
 const drawKinds = ['', 'rect', 'text', 'icon', 'stroke', 'fill', 'area', 'arc', 'image', 'scrim'];
 const boxNames = ['surface', 'card', 'divider', 'button', 'button_primary', 'button_borderless', 'field', 'check_off', 'check_on', 'focus_ring',
-  'caret', 'selection', 'placeholder'];
+  'caret', 'selection', 'placeholder', 'check_mark', 'check_mixed'];
 const textNames = ['body', 'caption', 'strong', 'inverse', 'placeholder', 'link', 'error', 'borderless'];
 const variantShift = 8;
 

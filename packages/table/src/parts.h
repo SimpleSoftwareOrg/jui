@@ -10,13 +10,11 @@ enum {
     table_check_column = 40,
     table_label_width = 120,
     table_triangle_corners = 3,
-    table_square_corners = 4,
     table_cell_cap = 64,
     table_field_cap = 64,
     table_skip_cap = 63,
     table_content_window = 48,
-    table_content_lines = 15,
-    table_icon_check = 8
+    table_content_lines = 15
 };
 
 enum {
