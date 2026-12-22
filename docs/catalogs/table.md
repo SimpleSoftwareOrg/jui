@@ -15,7 +15,7 @@ model, where the agent, `sendDataModel` and replay see it; paging and edits reac
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action` |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in `columns` per row, label beside or above its value |
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
-| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since` | none | a key figure: an integer with `precision` digits after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS` |
+| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since`, `status` | none | a key figure: an integer with `precision` digits after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS`; `status: "failed"` draws the figure, prefix and suffix in the error style and marks it invalid (#615) |
 
 **Layout.** The DataGrid scrolls its rows (and its columns) itself, so it calls `sdk_scroller` for both axes in `constrain`: in a List
 or any other parent that leaves its height unbounded it is at most the viewport tall and shows the rows that fit, never its whole row
@@ -146,6 +146,7 @@ Still missing, each waiting for an SDK or host addition (core and platform lanes
 | Shift+Space range selection, Shift-click | a selection anchor over package-drawn rows, or `sdk_select` for rows of an array keyed by a field | #51 |
 | inline editing | an editor over a cell: `sdk_text_editor` on a rectangle of the grid with a row-field target, and a write of a row field | #52 |
 | CSV export on Android and Linux | the share sheet and the save dialog for the core's save stage (the web downloads it) | #53 |
+| a signed or affixed cell (`+12`, `−4`) | `prefix` and `suffix` on DataColumn for number cells | #615 (column titles carry the sign meanwhile) |
 
 Also needed: a horizontal wheel or trackpad (`delta_x` reaches no package: the core keeps only `delta_y`) and a touch drag for
 sideways scrolling, and frame timing in the scenario runner for #55 (the scenario
@@ -164,6 +165,7 @@ sideways scrolling, and frame timing in the scenario runner for #55 (the scenari
 | `scenarios/packages/table_pager_narrow.jsonl` | the pager on a 390 px phone, with its size changer on a second line, and at 200 % text (#888) |
 | `scenarios/packages/table_scroll.jsonl` | pinned start and end columns with four unpinned ones scrolled by Left and Right, the pinned edge dividers, the pager's size changer (Ant, Material) |
 | `scenarios/packages/table_reach.jsonl` | keyboard reach (below) |
+| `scenarios/demo/result.jsonl` | the run result: 40 changed files sorted by path with a 120-character path clipped with an ellipsis, Statistics for files, lines added and removed and the checks (passed, then failed in the error style), Tab and arrow keys through the rows (Ant, Material) |
 
 ## Keyboard reach (#44)
 
