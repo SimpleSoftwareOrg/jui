@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 424,856 bytes on x86-64, 422,424 on wasm32)
+## Engine (`JuiEngine`, 424,872 bytes on x86-64, 422,440 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 104 | 1 |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
-| Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line | 10,264 | 50 lines (`packages/log`) |
+| Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line | 10,272 | 50 lines (`packages/log`) |
 
 ## Web path (`//core:core`)
 

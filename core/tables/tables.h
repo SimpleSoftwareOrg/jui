@@ -145,6 +145,7 @@ uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path);
 bool jui_component_dirty(const JuiTables *tables, uint32_t row);
 bool jui_component_noted(const JuiTables *tables, uint32_t row, JuiNote note);
 void jui_component_note(JuiTables *tables, uint32_t row, JuiNote note);
+void jui_component_touch(JuiTables *tables, uint32_t row);
 void jui_tables_clean(JuiTables *tables);
 
 #endif
