@@ -77,6 +77,10 @@ uint32_t table_content_width(SdkNode column) {
     return (sdk_state(column) >> content_shift & content_mask) * content_unit;
 }
 
+void table_widen(SdkNode column, uint32_t width) {
+    table_set_content(column, width / content_unit * content_unit);
+}
+
 void table_set_content(SdkNode column, uint32_t width) {
     uint32_t units = table_less((width + content_unit - 1) / content_unit, content_mask);
     uint32_t state = sdk_state(column) & ~((uint32_t)content_mask << content_shift);

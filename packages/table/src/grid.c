@@ -26,15 +26,42 @@ static uint32_t columns_total(SdkNode grid) {
     return table_lead_width(grid) + sides + table_side_width(grid, table_data_column_pinned_none);
 }
 
+static bool free_column(SdkNode column) {
+    return sdk_number(column, table_data_column_width) <= 0 && table_resized_width(column) == 0;
+}
+
+static uint32_t free_count(SdkNode grid) {
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        count += free_column(sdk_child(grid, i)) ? 1 : 0;
+    }
+    return count;
+}
+
+static void spread_spare(SdkNode grid, uint32_t room) {
+    uint32_t total = columns_total(grid);
+    uint32_t count = free_count(grid);
+    if (room >= sdk_pack_mask || total >= room || count == 0) {
+        return;
+    }
+    uint32_t share = (room - total) / count;
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        SdkNode column = sdk_child(grid, i);
+        if (free_column(column)) {
+            table_widen(column, table_column_width(column) + share);
+        }
+    }
+}
+
 static void measure_columns(SdkNode grid, uint32_t room) {
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
         SdkNode column = sdk_child(grid, i);
-        bool free = sdk_number(column, table_data_column_width) <= 0 && table_resized_width(column) == 0;
-        table_set_content(column, free ? table_cell_width(grid, column) : 0);
+        table_set_content(column, free_column(column) ? table_cell_width(grid, column) : 0);
     }
     for (uint32_t i = 0; i < sdk_child_count(grid) && columns_total(grid) > room; i++) {
         table_set_content(sdk_child(grid, i), 0);
     }
+    spread_spare(grid, room);
 }
 
 SdkSize table_grid_measure(SdkNode node, SdkSize max) {
