@@ -76,6 +76,7 @@ window_module(
         "sdk_write_scaled",
         "sdk_focus_visible",
         "sdk_hovered",
+        "sdk_hover_point",
         "sdk_pressed",
         "sdk_check_failed",
         "sdk_check_notes",

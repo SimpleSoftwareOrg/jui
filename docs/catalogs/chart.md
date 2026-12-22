@@ -31,9 +31,17 @@ Every component also takes `weight` (slot 7), as Basic's do.
 
 ## Interaction
 
-Line and bar charts are focus targets. A press over the plot, or Left, Right, Home and End, selects a category: a guide line, on line
-charts the series' points at it, and a tooltip card with the category and each series' value. The selection is component state, so replay
-shows it. The tooltip card is drawn with the chart, after its series and inside the plot, so it stacks with the surface or overlay that holds the chart: a modal's scrim covers it (`scenarios/packages/tooltip_modal.jsonl`). The layer above the page (`sdk_layer`) is drawn after every overlay, over a modal's scrim.
+Line and bar charts are focus targets. Resting the pointer on the plot shows the category whose band is under it (#867): on line charts a
+guide line and a point on each series, on bar charts a band behind the category's bars, and a card with the category, then per series its
+swatch, `label` and exact value (never the axis' compact form). A series without a value there has no row and no point. The card goes
+right of the mark, else left of it, else to the plot's left edge; rows that do not fit the plot's height end in `+N`, a name that does not
+fit ends in an ellipsis.
+
+A press released on the plot, or Left, Right, Home and End, pins a category; a second press on it, or Escape, closes it. While the pointer
+reads another category the pinned one keeps its marks, and the card is back on it when the pointer leaves. A key shows its own category
+under a resting pointer until the pointer moves again. A finger has no hover: a tap pins, a drag that scrolls the page pins nothing. The
+pinned category is component state, so replay shows it; the hovered one is derived from the pointer in `paint` (`sdk_hover_point`) and
+stored nowhere. The tooltip card is drawn with the chart, after its series and inside the plot, so it stacks with the surface or overlay that holds the chart: a modal's scrim covers it (`scenarios/packages/tooltip_modal.jsonl`). The layer above the page (`sdk_layer`) is drawn after every overlay, over a modal's scrim.
 
 ## Drawing
 

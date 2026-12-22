@@ -380,7 +380,9 @@ function listenPointer(canvas, input, target) {
   });
   target.addEventListener('pointerup', (event) => { state.buttons = buttonsOf(event); send(pointerPhase.up, event, 0, 0); });
   target.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
-  target.addEventListener('pointercancel', (event) => send(pointerPhase.cancel, event, 0, 0));
+  const cancel = (event) => send(pointerPhase.cancel, event, 0, 0);
+  target.addEventListener('pointercancel', cancel);
+  target.addEventListener('pointerleave', (event) => event.pointerType === 'touch' || cancel(event));
   target.addEventListener('wheel', (event) => {
     event.preventDefault();
     const unit = event.deltaMode === 1 ? wheelLineScale : 1;
