@@ -1,8 +1,8 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include "core/frame/names.h"
 #include "core/frame/editing.h"
+#include "core/frame/names.h"
 #include "runner.h"
 
 enum {
