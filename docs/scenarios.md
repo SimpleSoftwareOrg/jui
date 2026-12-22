@@ -153,7 +153,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 |---|---|---|
 | `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model and display list at every `expect` as the base, except the pressed look: a tap with no frame between press and release shows its press in the next drawn frame (#371); the replay verifies |
 | `density` | `compact`, `comfortable`, `touch` | no target (component, item) gets smaller towards touch while it is below 48 CSS px |
-| `textScale` (nightly) | `100`, `150`, `200`: a `preferences` record with that text scale first, and the scale added to the scenario's own `preferences` lines that set none | every invariant holds, and the variants also check `target_reachable`: every target (not hidden) lies inside the viewport or inside a scroll container (WCAG 1.4.4: 200 % text without loss of content) |
+| `textScale` | `100`, `150`, `200`: a `preferences` record with that text scale first, and the scale added to the scenario's own `preferences` lines that set none | every invariant holds, and the variants also check `target_reachable`: every target (not hidden) lies inside the viewport or inside a scroll container (WCAG 1.4.4: 200 % text without loss of content) |
 | `deviceScale` (nightly) | `dpr1`, `dpr2`, `dpr3`: the viewport's scale and every pointer position and wheel delta multiplied | the same actions, data model and display list (CSS px) at every `expect`, so the hit test at the same CSS point finds the same target |
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
 | `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time; `ime`: each typed string composed one character at a time, then committed | the same actions, data model and display list at every `expect` |
@@ -161,8 +161,8 @@ ant-light entry and checks a relation between their results. Every variant also 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
 out a relation or a variant, with a reason that the report lists:
 `"variants": {"cadence.every": "#303: replay from a snapshot moves focus in an open overlay"}`. A reason is an issue, or why the
-difference is by design (undo steps differ between one commit and typed characters). CI runs `cadence` and `density` on every PR,
-about 12 s; `.github/workflows/nightly.yml` runs the other four every night (about a minute) and on demand, with the failing frames as an
+difference is by design (undo steps differ between one commit and typed characters). CI runs `cadence`, `density` and `textScale` on every PR,
+about 30 s; `.github/workflows/nightly.yml` runs `textScale` and the other three every night (about a minute) and on demand, with the failing frames as an
 artifact. A nightly failure is a finding: an issue with a lane label, plus an opt-out that cites it.
 `tools/scenario/tests/variants/cadence_dependent.jsonl` (a Button that arrives with the click) must break the cadence relation.
 `tools/scenario/tests/variants/text_scale_cut.jsonl` (a TextField that fits at 100 % text and runs past the viewport at 200 %) must break
