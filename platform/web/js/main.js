@@ -785,7 +785,7 @@ function watchSize(canvas, session, resize) {
 
 export async function startJui(canvas, options = {}) {
   const { onMessage, ...rest } = options;
-  const config = { ...defaults, ...rest };
+  const config = { ...defaults, ...rest, origin: performance.timeOrigin };
   for (const key of ['core', 'protocol', 'stream', 'actions', 'replay', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
   const listener = onMessage || (() => {});
   const session = connect(canvas, config, listener);
