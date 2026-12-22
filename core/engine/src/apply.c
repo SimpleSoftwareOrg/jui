@@ -209,30 +209,9 @@ static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t 
     return jui_frame_data_delete(engine, erase);
 }
 
-static void log_place_forget(JuiEngine *engine, const RecordsLogAppend *record) {
-    uint32_t row = jui_component_row(&engine->tables, record->component);
-    if ((record->flags & records_log_clear) != 0 && jui_component_surface(&engine->tables, row) == record->surface) {
-        jui_component_set_state(&engine->tables, row, 0);
-    }
-}
-
-static JuiApplyStatus log_append(JuiEngine *engine, const RecordsLogAppend *record) {
-    if (!jui_surface_live(&engine->tables, record->surface)) {
-        return jui_apply_integrity;
-    }
-    JuiLogStatus status = jui_log_append(&engine->logs, record);
-    if (status == jui_log_full) {
-        return jui_apply_full;
-    }
-    if (status == jui_log_ok) {
-        log_place_forget(engine, record);
-    }
-    return status == jui_log_ok ? jui_apply_ok : jui_apply_malformed;
-}
-
 static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
     if (kind == records_kind_log_append) {
-        return log_append(engine, view);
+        return apply_log(engine, view);
     }
     if (kind == records_kind_function_call || kind == records_kind_function_result) {
         return function_record(engine, view, kind);

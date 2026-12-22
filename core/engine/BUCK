@@ -4,6 +4,7 @@ c_library(
     name = "engine",
     srcs = [
         "src/apply.c",
+        "src/apply_log.c",
         "src/bar.c",
         "src/build.c",
         "src/catalogs.c",

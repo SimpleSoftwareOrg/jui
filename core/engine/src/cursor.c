@@ -37,8 +37,9 @@ uint32_t jui_engine_cursor(const JuiEngine *engine) {
         return jui_cursor_text;
     }
     uint32_t role = role_of(frame, node);
-    if ((role == sdk_role_columnheader || role == sdk_role_group) && capture_over(engine, node)) {
-        return role == sdk_role_group ? jui_cursor_pointer : jui_cursor_column_resize;
+    bool parted = role == sdk_role_columnheader || role == sdk_role_group || role == sdk_role_log;
+    if (parted && capture_over(engine, node)) {
+        return role == sdk_role_columnheader ? jui_cursor_column_resize : jui_cursor_pointer;
     }
     return of_role(role);
 }

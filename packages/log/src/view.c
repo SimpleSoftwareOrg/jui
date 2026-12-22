@@ -79,6 +79,7 @@ static void paint_jump(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t top = sdk_height(size) > line ? sdk_top(point) + sdk_height(size) - line : sdk_top(point);
     SdkPoint row = sdk_point(sdk_left(point), top);
     sdk_rect(row, sdk_size(sdk_width(size), line), jump_box(node, size));
+    sdk_drag_area(node, row, sdk_size(sdk_width(size), line));
     sdk_scratch_clear();
     put_text(jump_text);
     sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(row) + padding(), top), sdk_style_link | sdk_text_one_line);

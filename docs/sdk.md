@@ -286,7 +286,7 @@ opened, at most `jui_overlay_cap` (8); the engine keeps them across frames by th
 Hover follows pointer moves over `sdk_focus` targets; a pointer cancel (the pointer left the surface) clears hover and cancels a press. When a
 wheel or a glide moves the content under a resting mouse, the engine tests the kept position again in the new layout (#868), so the row that
 comes under the pointer is hovered; a touch keeps no position. The mouse cursor follows the hovered target's role: a role is all a component
-gives for it, and a drag area (`sdk_drag_area`) on a `columnheader` gives the column resize cursor.
+gives for it, and a drag area (`sdk_drag_area`) on a `columnheader` gives the column resize cursor, on a `log` the pointer (the LogView's "Jump to end" bar).
 Tab and back-tab move the focus between the `sdk_focus` targets in reading order (top, then left); they never reach a package.
 After a Tab the engine scrolls the focused target's nearest scroll container so the target is in view, in whole target steps.
 Wheel input goes to the innermost scroll container under the pointer that can move, and what it cannot use goes to the containers
