@@ -30,6 +30,9 @@ static uint32_t said_by_part(const JuiFrame *frame, uint32_t node, uint32_t role
     if (said == jui_pointed_by_role) {
         return of_role(role);
     }
+    if (said == jui_pointed_text) {
+        return jui_cursor_text;
+    }
     return said == jui_pointed_press ? jui_cursor_pointer : jui_cursor_default;
 }
 

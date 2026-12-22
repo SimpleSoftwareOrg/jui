@@ -100,6 +100,12 @@ const kept = JSON.parse(readFileSync(join(hovered, 'meta.json'), 'utf8')).digest
 expect(left.code === 0 && kept.at(-1) === kept.at(-4), `the pointer leaving does not bring back the frame from before: ${kept.join(' ')}`);
 const words = ux('step', hovered, '{"hover": "line_name[0]", "at": [10, 50]}');
 expect(words.code === 0 && words.text.includes('hover: nothing; cursor default'), `a hover on a Text does not print nothing:\n${words.text}`);
+const overlays = join(out, 'overlays');
+ux('start', overlays, '--start', 'gallery_overlay', '--viewport', '390x300');
+const anchor = ux('step', overlays, '{"hover": "pop_anchor"}');
+expect(anchor.code === 0 && anchor.text.includes('hover_row: overlay Popover anchor '), `a hover on a Popover's anchor does not print the anchor's row:\n${anchor.text}`);
+const far = ux('step', overlays, '{"hover": "dialog_open"}');
+expect(far.code !== 0 && /outside the viewport \d+x\d+: scroll to it first/.test(far.text), `a hover outside the viewport is not refused:\n${far.text}`);
 const chartered = ux('charter', 'tools/scenario/explore/charters/hover-expectations.json');
 expect(chartered.code === 0 && chartered.text.includes('charter hover-expectations:') && chartered.text.includes('  hover: Hover expectation;'), `the hover charter does not print its class:\n${chartered.text}`);
 const proposed = ux('save', hovered, '--title', 'x', '--class', 'hover', '--rationale', 'x', '--kind', 'predicate', '--check', 'hover_row: basic Text text none - - -: x',

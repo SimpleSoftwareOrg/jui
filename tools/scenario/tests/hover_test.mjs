@@ -6,6 +6,7 @@ import { deepStrictEqual, match, ok } from 'node:assert';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { check, contextOf, sweepScreen } from '../explore/hover.mjs';
+import { deadPresses } from '../explore/hover_press.mjs';
 import { componentsOf, nameOf, readTable, tableFindings } from '../explore/hover_table.mjs';
 
 const root = join(import.meta.dirname, '../../..');
@@ -67,4 +68,19 @@ await failsWith('Kpi.card', { probe: 'gallery_other#kpi_revenue@50,50' }, /: not
 
 const { findings } = await sweepScreen(context, 'gallery_pos', rowsWith('ProductTile.enabled', { verdict: 'none' }));
 ok(findings.length > 0 && findings.every((finding) => /^gallery_pos: ProductTile \w+: unwanted hover: expected none, every row of ProductTile says none; saw feedback with the pointer at [\d,]+$/.test(finding)), findings.join('; '));
+// A part that no row names is found by what a press does where hover shows nothing. A stub stands for an opening with such a part, which
+// no demo screen has: a press at 10,10 changes the frame; a component excused by its gap row is left out.
+const stub = () => {
+  const frame = (draws) => ({ draws, actions: [], places: [[0, 0, 0, 0, 100, 100, 0]] });
+  return {
+    tree: new Map([['toast', { type: 'Toast' }]]),
+    idOf: () => 'toast',
+    rest: async () => {},
+    play: async () => [frame(['shown']), frame([])],
+    close: async () => {},
+  };
+};
+const found = await deadPresses(stub, { screen: 'stub', excused: new Set() }, [[10, 10]]);
+deepStrictEqual(found, ['stub: Toast toast item 0: a press at 10,10 acts (the frame changes), but hover shows nothing there and the default cursor']);
+deepStrictEqual(await deadPresses(stub, { screen: 'stub', excused: new Set(['Toast']) }, [[10, 10]]), []);
 console.log('hover_test: ok');
