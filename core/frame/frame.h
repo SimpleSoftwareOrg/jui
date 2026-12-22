@@ -277,6 +277,7 @@ typedef struct {
     bool select_all;
     bool caret_reveal;
     uint32_t tab_pending;
+    uint64_t order;
 } JuiFocus;
 
 typedef enum {

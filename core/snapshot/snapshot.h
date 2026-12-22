@@ -39,6 +39,7 @@ typedef struct {
     uint64_t clock;
     uint32_t packages;
     uint32_t tab_pending;
+    uint64_t focus_order;
     JuiPressShown press;
     JuiCapture capture;
 } JuiSnapshotState;
