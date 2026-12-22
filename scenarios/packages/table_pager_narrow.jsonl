@@ -1,0 +1,23 @@
+{"scenario": {"title": "DataPager on a narrow screen: fewer page cells keep Next and the size changer in view, then the changer takes a second line; a tap on each reaches it (#888)", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [390, 120]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 9, "size": 10}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": {"@path": "/size"}, "total": 200, "action": {"event": {"name": "page", "context": {"page": {"@path": "/page"}}}}}]}}
+{"expect": {"golden": "phone"}}
+{"pointer": ["down", 264, 24]}
+{"pointer": ["up", 264, 24]}
+{"expect": {"data": {"/page": 10, "/size": 10}, "actions": [{"name": "page", "context": {"page": 10}}]}}
+{"pointer": ["down", 336, 24]}
+{"pointer": ["up", 336, 24]}
+{"expect": {"data": {"/page": 5, "/size": 20}, "actions": [{"name": "page", "context": {"page": 5}}]}}
+{"viewport": [220, 120]}
+{"expect": {"golden": "wrapped"}}
+{"pointer": ["down", 48, 72]}
+{"pointer": ["up", 48, 72]}
+{"expect": {"data": {"/page": 2, "/size": 50}, "actions": [{"name": "page", "context": {"page": 2}}]}}
+{"pointer": ["down", 168, 24]}
+{"pointer": ["up", 168, 24]}
+{"expect": {"data": {"/page": 3}, "actions": [{"name": "page", "context": {"page": 3}}]}}
+{"preferences": {"textScale": 200}}
+{"viewport": [320, 120]}
+{"expect": {"golden": "large_text"}}
