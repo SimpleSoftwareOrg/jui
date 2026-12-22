@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 424,856 bytes on x86-64, 422,424 on wasm32)
+## Engine (`JuiEngine`, 424,872 bytes on x86-64, 422,440 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 104 | 1 |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
-| Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line | 10,264 | 50 lines (`packages/log`) |
+| Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line | 10,272 | 50 lines (`packages/log`) |
 
 ## Web path (`//core:core`)
 
@@ -65,7 +65,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 |---|---|---|---|
 | Inbox (whole records from the driver) | `core/core.h` `jui_core_inbox_bytes` | `records_cap_record_bytes` | 65,536 |
 | Replay ring and its snapshots (#26); its 224-byte header holds a hash per catalog slot (`records_cap_catalog`) | `core/replay/replay.h` `jui_replay_ring_bytes` | 64 KiB | 65,800 |
-| Accessibility mirror (#45) | `core/a11y/a11y.h` | 512 entries over 512 frame nodes, 4 KiB update | 18,968 |
+| Accessibility mirror (#45). An element whose name, value and description are together longer than an empty update holds (4,044 bytes, 4,024 for a row or cell) is cut at a whole character: the description gives way first, then the value, the name last. It carries `sdk_a11y_shortened` (#1004) | `core/a11y/a11y.h` | 512 entries over 512 frame nodes, 4 KiB update | 18,968 |
 | Render instances (largest use 811, the gallery) | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
 | Glyph table and MSDF scratch of the atlas | `text/atlas/atlas.h` (render lane) | 256 glyphs | 75,264 |
 | Image pool (`JuiImages` in `core/draw/draw.h`: `render/images` bookkeeping, state and pending requests); its texels are the bottom quarter of the atlas page (`jui_draw_image_band_share`), on the GPU | `render/images/images.h` `images_capacity` | 64 images, 32 shelves | 3,176 |

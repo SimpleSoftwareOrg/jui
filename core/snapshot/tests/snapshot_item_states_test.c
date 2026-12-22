@@ -53,6 +53,7 @@ static void list_state_members(void) {
 
 static const uint64_t hash_basis = 0xcbf29ce484222325ULL;
 static const uint64_t hash_prime = 0x100000001b3ULL;
+static const char item_keys[] = "an item's key holds its list";
 
 static JuiEngine engine;
 static JuiEngine twin;
@@ -250,7 +251,8 @@ static uint64_t computed_layout_hash(void) {
         hash = mixed(hash, &member->size, sizeof member->size);
     }
     const uint32_t element_sizes[] = {sizeof(JuiScope), sizeof(JuiSnapshotItemState), sizeof(JuiSnapshotRow), sizeof(JuiChange)};
-    return mixed(hash, element_sizes, sizeof element_sizes);
+    hash = mixed(hash, element_sizes, sizeof element_sizes);
+    return mixed(hash, item_keys, sizeof item_keys);
 }
 
 static void every_member_is_listed(ctest_t *test) {

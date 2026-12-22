@@ -250,6 +250,9 @@ commit, paste, copy and a record stream through the protocol worker, and that th
 the live passes by mouse, by touch and on WebGL2 each in a job `web` of their own, the rest in `build wasm32`.
 Not covered, because it needs hardware or another browser: Safari 26, Firefox, a real IME on a phone, real GPUs.
 
+A failing live scenario's line names the scenario, the input mode (mouse, touch or WebGL2) and the check: the last one started when it
+failed, counted from 1, and the first failing one where that is another, or that it failed before the first check.
+
 ## Scenarios and the gallery
 
 `platform/web/scenario.html` runs scenarios in the driver, in two forms.
@@ -346,7 +349,7 @@ read-only, required, invalid, busy, hidden, removed, polite and assertive live r
 selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline: a TextField of the `longText` variant; Android
 `setMultiLine`), `active` (`sdk_a11y_active`: the active descendant of its focused ancestor, aria-activedescendant), `positioned` (five
 position words follow, see above) and `protected` (`sdk_a11y_protected`: an obscured TextField; the value is empty; the mirror sets
-`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). `drawn_order` (`sdk_a11y_drawn_order`) is the core's own: the `order` words of the node's children already follow their drawn positions, so the hosts ignore it. `shortened` (`sdk_a11y_shortened`) is set by the core when a node's name, value, description or row text did not fit the frame's text store, dropped or cut; the Linux host marks such a node as clipped and refuses `InsertText` and `DeleteText` on it, the other hosts ignore it. A read-only TextField carries
+`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). `drawn_order` (`sdk_a11y_drawn_order`) is the core's own: the `order` words of the node's children already follow their drawn positions, so the hosts ignore it. `shortened` (`sdk_a11y_shortened`) is set by the core when a node's name, value, description or row text did not fit the frame's text store or one accessibility update, dropped or cut; the Linux host marks such a node as clipped and refuses `InsertText` and `DeleteText` on it, the web mirror does not make such a textbox editable (its text would be written back as the whole value), Android ignores it. A read-only TextField carries
 `read-only` (`aria-readonly`, the AT-SPI `read-only` state without `editable`, Android not editable). A row entry's parent is its row (a cell) or the node that drew it (a row).
 The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` and its grid
 `aria-rowcount` and `aria-colcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)

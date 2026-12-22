@@ -66,7 +66,7 @@ overlay	MenuItem	row	feedback		pointer	press	focus	-	packages/overlay_menu.jsonl
 overlay	ContextMenu	target	none		default	long_press	context_key	-	packages/overlay_states.jsonl#context@50,50	The target reacts by itself; a second menu nobody asked for must not announce itself on hover
 overlay	Tooltip	anchor	hint	its text	-	long_press	focus	touch:#873	packages/overlay_states.jsonl#tip@5,50	This is what the component is for
 overlay	Toast	card	hold	nothing; its timer waits	default	-	focus	-	packages/overlay_states.jsonl#toast@30,50	Time to read (WCAG 2.2.1); the card itself does nothing
-overlay	Toast	action_or_close	feedback		pointer	press	focus	#871	packages/overlay_toast_close.jsonl#toast@95,30	Only the action and the close mark act, and nothing sets them apart from the message
+overlay	Toast	action_or_close	feedback		pointer	press	focus	-	packages/overlay_toast_close.jsonl#toast@95,30	Only the action and the close mark act, and nothing sets them apart from the message
 pos	Keypad	key	feedback		pointer	press	arrows	-	gallery_pos#pad@16,40;50,40	Each key acts alone; today no key reacts
 pos	Keypad	readout	none		default	-	-	-	gallery_pos#pad@50,4	Shows the value
 pos	ProductGrid	gap	none		default	-	-	-	gallery_pos#grid@99,99	Layout only

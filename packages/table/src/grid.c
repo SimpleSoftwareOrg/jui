@@ -80,11 +80,15 @@ SdkSize table_grid_measure(SdkNode node, SdkSize max) {
     return sdk_size(table_fill(max, columns), height);
 }
 
+static bool column_shown(SdkPoint point) {
+    return sdk_left(point) < table_hidden;
+}
+
 static void show_column(SdkNode grid, SdkNode column, SdkPoint point, uint32_t row) {
-    bool hidden = sdk_left(point) >= table_hidden;
+    bool shown = column_shown(point);
     if (row == header_row) {
-        sdk_place(column, point, hidden ? 0 : sdk_size(table_column_width(column), table_row_height()));
-    } else if (!hidden) {
+        sdk_place(column, point, shown ? sdk_size(table_column_width(column), table_row_height()) : 0);
+    } else if (shown) {
         table_draw_cell(grid, row, column, point);
         table_cell_a11y(grid, row, column, point);
     }
@@ -257,22 +261,22 @@ static void expose_sort(SdkNode node) {
     sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
-void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
+static void paint_header(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = sdk_token(sdk_token_line_height_body);
     uint32_t style = 0;
     sdk_rect(point, size, sdk_box_button_borderless | table_states(node) << sdk_variant_shift);
     SdkPoint text = sdk_point(sdk_left(point) + title_left(node, size, &style), sdk_top(point) + table_centered(sdk_height(size), line));
-    if (sdk_left(point) >= table_hidden) {
-        sdk_text_draw(node, table_data_column_title, text, sdk_style_strong);
-    } else {
-        sdk_text_draw_width(node, table_data_column_title, text, style);
-    }
+    sdk_text_draw_width(node, table_data_column_title, text, style);
     if (table_sort_mark(node) != table_sort_none) {
         paint_sort(node, point, size);
     }
-    if (sdk_left(point) < table_hidden) {
-        table_resize_area(node, point, size);
-        sdk_focus(node, point, size);
+    table_resize_area(node, point, size);
+    sdk_focus(node, point, size);
+}
+
+void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    if (column_shown(point)) {
+        paint_header(node, point, size);
     }
     sdk_a11y(node, sdk_role_columnheader, table_data_column_title);
     expose_sort(node);

@@ -9,12 +9,17 @@ bool input_write_press(struct input_inbox *inbox, const struct input_key *key) {
     if (code == input_unidentified || !input_write_key(inbox, key)) {
         return false;
     }
-    if (!key->pressed || code < first_visible || code > last_visible || (key->meta & command_meta) != 0) {
+    if (!key->pressed) {
         return true;
     }
-    uint8_t typed = (uint8_t)code;
-    struct input_text text = {key->time, input_text_commit, 0, 0, &typed, 1};
-    return input_write_text(inbox, &text);
+    inbox->typed++;
+    if (code < first_visible || code > last_visible || (key->meta & command_meta) != 0) {
+        return true;
+    }
+    uint8_t character = (uint8_t)code;
+    struct input_text kept = {key->time, input_text_compose_region, 0, 0, NULL, 0};
+    struct input_text text = {key->time, input_text_commit, 0, 0, &character, 1};
+    return input_write_text(inbox, &kept) && input_write_text(inbox, &text);
 }
 
 bool input_write_ime(struct input_inbox *inbox, const struct input_text *text) {
@@ -26,9 +31,9 @@ bool input_write_ime(struct input_inbox *inbox, const struct input_text *text) {
 }
 
 uint32_t input_edit_pack(const struct input_edit *edit, uint8_t *bytes, uint32_t capacity) {
-    uint32_t words[] = {edit->edits,         edit->field,         edit->flags,       edit->selection_start,
-                        edit->selection_end, edit->compose_start, edit->compose_end, edit->length};
-    _Static_assert(sizeof words == input_edit_header_bytes, "the edit header is eight words");
+    uint32_t words[] = {edit->edits,           edit->typed,         edit->field,         edit->flags,       edit->selection_start,
+                        edit->selection_end,   edit->compose_start, edit->compose_end,   edit->length};
+    _Static_assert(sizeof words == input_edit_header_bytes, "the edit header is nine words");
     if (capacity < sizeof words || edit->length > capacity - (uint32_t)sizeof words) {
         return 0;
     }

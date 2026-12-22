@@ -57,7 +57,7 @@ static bool find_text(const char *text) {
 
 static uint32_t first_item(void) {
     uint32_t list = kit_node_of(&engine, slot_root);
-    return engine.frame.item[engine.frame.first[list]];
+    return engine.frame.index[engine.frame.first[list]];
 }
 
 static void scroll_to(uint32_t row) {
@@ -126,7 +126,7 @@ static void nested_children_carry_their_item(ctest_t *test) {
     uint32_t list = kit_node_of(&engine, slot_root);
     for (uint32_t i = 0; i < 3; i++) {
         uint32_t row = engine.frame.first[list] + i;
-        CHECK_EQ_U64(test, engine.frame.item[engine.frame.first[row]], i);
+        CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[row]], i);
     }
 }
 

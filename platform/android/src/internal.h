@@ -69,6 +69,7 @@ struct input_inbox *android_inbox_open(void);
 void android_inbox_close(bool wrote);
 void android_inbox_close_edit(bool wrote);
 uint32_t android_thread_edits(void);
+uint32_t android_thread_typed(void);
 
 bool android_ime_start(ANativeActivity *activity);
 void android_ime_request(bool shown);

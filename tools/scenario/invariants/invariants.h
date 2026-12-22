@@ -124,6 +124,7 @@ typedef struct {
 
 void invariants_start(Invariants *checks, uint32_t options);
 void invariants_note(Invariants *checks, JuiBytes record);
+uint32_t invariant_place(const JuiFrame *frame, uint32_t node);
 uint32_t invariants_frame(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast_plan(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const InvariantRaster *raster);

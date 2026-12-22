@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "invariants",
     srcs = [
+        "src/centred.c",
         "src/choice.c",
         "src/contrast.c",
         "src/donut.c",
@@ -18,6 +19,7 @@ c_library(
         "src/overlap.c",
         "src/overlay.c",
         "src/picture.c",
+        "src/place.c",
         "src/reach.c",
         "src/reachable.c",
         "src/refused.c",
@@ -30,6 +32,7 @@ c_library(
     headers = ["invariants.h"],
     exported_deps = ["//core/engine:engine"],
     deps = [
+        "//core/components/basic:basic",
         "//core/frame:frame",
         "//core/host:host",
         "//core/host:text",

@@ -35,7 +35,7 @@ public final class JuiInput extends View {
     private static final int LOCKED = 6;
     private static final int NUMBER = 8;
     private static final int NONE = -1;
-    private static final int HEADER = 32;
+    private static final int HEADER = 36;
     private static final int PASTE_BYTES = 4096;
     private static final char HIDDEN = '*';
     private static int sent;
@@ -46,6 +46,7 @@ public final class JuiInput extends View {
     private JuiConnection connection;
     private byte[] held;
     private int accepted;
+    private int typed;
     private int field = NONE;
     private int flags;
     private int[] told = {NONE, NONE, NONE, NONE};
@@ -149,18 +150,21 @@ public final class JuiInput extends View {
     private void apply(byte[] state) {
         ByteBuffer words = ByteBuffer.wrap(state).order(ByteOrder.LITTLE_ENDIAN);
         int edits = words.getInt(0);
-        int length = words.getInt(28);
+        int length = words.getInt(32);
         if (edits - sent < 0 || state.length < HEADER || length < 0 || length > state.length - HEADER) {
             return;
         }
-        int[] bytes = {words.getInt(12), words.getInt(16), words.getInt(20), words.getInt(24)};
-        int nextField = words.getInt(4);
-        int nextFlags = words.getInt(8);
+        int[] bytes = {words.getInt(16), words.getInt(20), words.getInt(24), words.getInt(28)};
+        int nextTyped = words.getInt(4);
+        int nextField = words.getInt(8);
+        int nextFlags = words.getInt(12);
         boolean masked = (nextFlags & MASKED) != 0;
         byte[] utf8 = masked ? hidden(Math.max(bytes[0], bytes[1])).getBytes(StandardCharsets.UTF_8) : Arrays.copyOfRange(state, HEADER, HEADER + length);
         boolean moved = nextField != field || nextFlags != flags;
-        boolean outside = edits == accepted;
+        boolean keyed = nextTyped != typed;
+        boolean outside = edits == accepted && !keyed;
         accepted = edits;
+        typed = nextTyped;
         field = nextField;
         flags = nextFlags;
         boolean changed = mirror(utf8, bytes);
@@ -168,6 +172,9 @@ public final class JuiInput extends View {
             told = new int[] {NONE, NONE, NONE, NONE};
             manager.restartInput(this);
         } else {
+            if (changed && keyed) {
+                told = new int[] {NONE, NONE, NONE, NONE};
+            }
             report();
         }
     }
