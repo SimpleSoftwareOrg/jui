@@ -1,4 +1,4 @@
-{"scenario": {"title": "Wheel axes (#684): at 200 % text the gallery's Button row scrolls sideways only; Shift+wheel and a sideways wheel over it scroll the row, a vertical wheel over it scrolls the page and leaves the row (iOS profile, reduced motion: a scroll bar shows only on the container that moved)", "matrix": ["ant-light-comfortable"], "agent": "gallery"}}
+{"scenario": {"title": "Wheel axes (#684): at 200 % text the gallery's Button row scrolls sideways only; Shift+wheel and a sideways wheel over it scroll the row, a vertical wheel over it scrolls the page and leaves the row (iOS profile, reduced motion: a scroll bar shows only on the container that moved)", "matrix": ["ant-light-comfortable"], "agent": "gallery", "variants": {"deviceScale": "#881: the relation leaves the raw pointer records unscaled"}}}
 {"viewport": [390, 844], "time": 16000}
 {"frame": 1766000000000, "time": 32000}
 {"agent": "start"}
