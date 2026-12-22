@@ -1,0 +1,15 @@
+{"scenario": {"title": "The hover look stays under a resting mouse while a List scrolls (#868): one wheel step brings another Button under the pointer and that one takes the look; a wheel step after the mouse left gives it to none", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [300, 240]}
+{"preferences": {"scroll": "desktop"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"name": "Row 0"}, {"name": "Row 1"}, {"name": "Row 2"}, {"name": "Row 3"}, {"name": "Row 4"}, {"name": "Row 5"}, {"name": "Row 6"}, {"name": "Row 7"}, {"name": "Row 8"}, {"name": "Row 9"}, {"name": "Row 10"}, {"name": "Row 11"}, {"name": "Row 12"}, {"name": "Row 13"}, {"name": "Row 14"}, {"name": "Row 15"}, {"name": "Row 16"}, {"name": "Row 17"}, {"name": "Row 18"}, {"name": "Row 19"}, {"name": "Row 20"}, {"name": "Row 21"}, {"name": "Row 22"}, {"name": "Row 23"}, {"name": "Row 24"}, {"name": "Row 25"}, {"name": "Row 26"}, {"name": "Row 27"}, {"name": "Row 28"}, {"name": "Row 29"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/rows", "componentId": "row"}}, {"id": "row", "component": "Button", "child": "label", "action": {"event": {"name": "pick"}}}, {"id": "label", "component": "Text", "text": {"@path": "name"}}]}}
+{"hover": [150, 60]}
+{"expect": {"golden": "resting", "cursor": "pointer"}}
+{"scroll": [150, 60, 100]}
+{"expect": {"golden": "scrolled", "cursor": "pointer"}}
+{"hover": [150, 60]}
+{"expect": {"golden": "scrolled", "cursor": "pointer"}}
+{"leave": true}
+{"scroll": [150, 60, 100]}
+{"expect": {"golden": "left", "cursor": "default"}}

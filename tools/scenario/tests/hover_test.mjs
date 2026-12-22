@@ -1,6 +1,6 @@
 // RUNNER=... node tools/scenario/tests/hover_test.mjs OUT: hover_expected (explore/hover.mjs, #870) on changed copies of catalogs/hover.tsv.
 // The real table is hover.mjs's own run; here every way to be wrong must fail with its message: a component without a row, a row without
-// its component, unwanted hover, missing hover, parts that react as one, a gap that is fixed, a hint that touch cannot reach, and a probe
+// its component, unwanted hover, missing hover, a wrong cursor, parts that react as one, a gap that is fixed, a hint that touch cannot reach, and a probe
 // that is not placed, in a gap row too.
 import { deepStrictEqual, match, ok } from 'node:assert';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -54,6 +54,7 @@ const keypad = 'gallery_pos#pad@16,40;50,40';
 await failsWith('Button.enabled', { verdict: 'none' }, /^Button\.enabled \(gallery#button_default@50,50\): unwanted hover: expected none: A press acts; saw feedback$/);
 await failsWith('Text.body', { verdict: 'feedback' }, /^Text\.body .*: missing hover: expected feedback: .*; saw none$/);
 await failsWith('Text.body', { gap: '#1' }, /^Text\.body .*: fixed: remove gap #1: it does what the row says$/);
+await failsWith('Button.enabled', { cursor: 'text' }, /^Button\.enabled .*: wrong cursor: expected text; saw pointer$/);
 await failsWith('Tooltip.anchor', { verdict: 'feedback' }, /: wrong hover: expected feedback: .*; saw hint \("Prints the kitchen ticket"\)$/);
 await failsWith('TreeItem.row', { probe: 'gallery_display#cola@20,50;80,50' }, /: reacts as one: the points must react separately; .*; saw feedback$/);
 await failsWith('Tooltip.anchor', { touch: 'tap', gap: '-' }, /: no touch way: a tap does not show the hint that hover shows, "Prints the kitchen ticket"$/);

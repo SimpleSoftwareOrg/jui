@@ -130,6 +130,92 @@ static uint32_t drawn_pressed(void) {
     return sdk_pressed(kit_node_of(&engine, slot_item));
 }
 
+static void buttons_screen(uint32_t scroll) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 200);
+    kit_preferences(&engine, records_motion_full, scroll);
+    kit_component(&engine, slot_root, "root", "List");
+    kit_template(&engine, slot_root, slot_item, "/rows");
+    kit_component(&engine, slot_item, "item", "Button");
+    kit_children(&engine, slot_item, &slot_other_child, 1);
+    kit_action(&engine, slot_item, "go", "/total");
+    kit_component(&engine, slot_other, "other", "Text");
+    kit_text(&engine, slot_other, "text", "Go");
+    kit_data_container(&engine, "/rows", records_value_array);
+    kit_data_length(&engine, "/rows", 100);
+    kit_tick(&engine, 1);
+    jui_engine_frame(&engine);
+}
+
+static uint32_t hovered_item(void) {
+    jui_engine_frame(&engine);
+    return engine.focus.hover_row == jui_row_none ? jui_row_none : engine.focus.hover_item;
+}
+
+static bool hover_is_under(uint32_t left, uint32_t top) {
+    uint32_t seen = hovered_item();
+    uint64_t drawn = engine.frame.digest;
+    kit_pointer(&engine, records_pointer_move, left, top);
+    return seen != jui_row_none && hovered_item() == seen && engine.frame.digest == drawn;
+}
+
+static void a_wheel_step_hovers_the_row_that_comes_under_the_pointer(ctest_t *test) {
+    buttons_screen(records_scroll_desktop);
+    kit_pointer(&engine, records_pointer_move, 50, 10);
+    uint32_t before = hovered_item();
+    CHECK(test, before != jui_row_none);
+    kit_scroll(&engine, 50, 10, 120);
+    CHECK(test, hovered_item() != before);
+    CHECK(test, hover_is_under(50, 10));
+}
+
+static void a_left_pointer_is_not_hovered_again(ctest_t *test) {
+    buttons_screen(records_scroll_desktop);
+    kit_pointer(&engine, records_pointer_move, 50, 10);
+    kit_pointer(&engine, records_pointer_cancel, 0, 0);
+    kit_scroll(&engine, 50, 10, 120);
+    CHECK_EQ_U64(test, hovered_item(), jui_row_none);
+}
+
+static void a_glide_after_a_touch_hovers_nothing(ctest_t *test) {
+    buttons_screen(records_scroll_android);
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 150, 1000000});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 120, 1008000});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 80, 1016000});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 80, 1016000});
+    jui_engine_frame(&engine);
+    CHECK(test, engine.drag.gliding);
+    kit_tick(&engine, 1040000);
+    CHECK_EQ_U64(test, hovered_item(), jui_row_none);
+}
+
+static void a_glide_under_a_resting_mouse_hovers_each_row_it_brings(ctest_t *test) {
+    buttons_screen(records_scroll_android);
+    kit_pointer(&engine, records_pointer_move, 50, 80);
+    uint32_t before = hovered_item();
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 80, 1000000});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 40, 1008000});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 10, 1016000});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 10, 1016000});
+    for (uint64_t time = 1040000; time < 1400000; time += 16000) {
+        kit_tick(&engine, time);
+    }
+    CHECK(test, hovered_item() != before);
+    CHECK(test, hover_is_under(50, 10));
+}
+
+static void a_held_button_waits_for_the_release(ctest_t *test) {
+    buttons_screen(records_scroll_desktop);
+    kit_pointer(&engine, records_pointer_move, 50, 10);
+    uint32_t before = hovered_item();
+    kit_pointer(&engine, records_pointer_down, 50, 10);
+    kit_scroll(&engine, 50, 10, 120);
+    CHECK_EQ_U64(test, hovered_item(), before);
+    kit_pointer(&engine, records_pointer_up, 50, 10);
+    CHECK(test, hover_is_under(50, 10));
+}
+
 static uint32_t pressed_at;
 
 static SdkSize probe_measure(SdkNode node, SdkSize max) {
@@ -245,6 +331,11 @@ static void elapsed_time_needs_a_number_on_a_node(ctest_t *test) {
 }
 
 CTEST_SUITE("sdk_input",
+            { "a_wheel_step_hovers_the_row_that_comes_under_the_pointer", a_wheel_step_hovers_the_row_that_comes_under_the_pointer },
+            { "a_left_pointer_is_not_hovered_again", a_left_pointer_is_not_hovered_again },
+            { "a_glide_after_a_touch_hovers_nothing", a_glide_after_a_touch_hovers_nothing },
+            { "a_glide_under_a_resting_mouse_hovers_each_row_it_brings", a_glide_under_a_resting_mouse_hovers_each_row_it_brings },
+            { "a_held_button_waits_for_the_release", a_held_button_waits_for_the_release },
             { "the_hover_point_is_the_argument_of_a_press_there", the_hover_point_is_the_argument_of_a_press_there },
             { "a_leave_or_a_key_ends_the_hover_point", a_leave_or_a_key_ends_the_hover_point },
             { "items_flip_and_pick_in_an_owner_list", items_flip_and_pick_in_an_owner_list },

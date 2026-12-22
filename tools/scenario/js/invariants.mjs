@@ -44,6 +44,7 @@ const details = {
   text_inside_card: (detail) => `a text draw reaches ${detail} px outside the card its component draws`,
   overlay_inside: (detail) => `an anchored overlay panel or its focus ring reaches ${detail} px past the viewport`,
   overlay_separated: (detail) => `an anchored overlay panel drawn in box look ${detail}, not the popup look (elevated fill and the theme's shadow)`,
+  same_picture: () => 'two frames with one picture digest (jui_draw_digest) draw different pictures: a pointer move between them would draw nothing',
   target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
 };
 

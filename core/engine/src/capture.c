@@ -64,6 +64,11 @@ bool capture_move(JuiEngine *engine, SdkPoint point) {
     return true;
 }
 
+bool capture_over(const JuiEngine *engine, uint32_t node) {
+    const JuiDragArea *area = area_at(&engine->frame, engine->drag.mouse);
+    return engine->capture.active || (area != 0 && area->node == node);
+}
+
 void capture_release(JuiEngine *engine) {
     engine->capture.active = false;
 }

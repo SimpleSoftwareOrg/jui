@@ -459,18 +459,25 @@ static bool scroll_clamped(const JuiFrame *frame) {
     return clamped;
 }
 
-static void frame_now(JuiEngine *engine) {
-    jui_frame_enter(engine);
-    engine->input_unsettled = false;
+static void build_settled(JuiEngine *engine) {
     rebuild(engine);
     if (engine->overlay_evicted || scroll_clamped(&engine->frame)) {
         engine->overlay_evicted = false;
+        rebuild(engine);
+    }
+    if (input_hover_again(engine)) {
         rebuild(engine);
     }
     if (focus_settled(engine)) {
         rebuild(engine);
         scopes_settle(engine);
     }
+}
+
+static void frame_now(JuiEngine *engine) {
+    jui_frame_enter(engine);
+    engine->input_unsettled = false;
+    build_settled(engine);
     resume_tab(engine);
     route_flush(engine);
     reveal_caret(engine);

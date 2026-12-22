@@ -610,6 +610,10 @@ if (!self.document) onmessage = ({ data }) => {
   if (data.type === 'resize' && canvas) {
     canvas.width = data.width;
     canvas.height = data.height;
+    if (worker) {
+      worker.exports.jui_web_redraw?.();
+      wake(worker);
+    }
   }
   if (data.type === 'debug') debugCommand(data);
   if (data.type === 'replay' && worker) uploadReplay(worker, data.url, data.keepalive).then((result) => postMessage({ ...result, id: data.id }));

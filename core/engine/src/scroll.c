@@ -353,6 +353,7 @@ void scroll_tick(JuiEngine *engine, uint64_t time) {
     }
     if (scroll != 0) {
         scroll_mark(engine, drag->row);
+        drag->hover_again = true;
     }
 }
 
@@ -360,7 +361,7 @@ bool jui_engine_animating(const JuiEngine *engine) {
     return engine->drag.gliding || engine->drag.springing || engine->long_press.armed || engine->wake_at != 0 || jui_scroll_bar_fading(engine);
 }
 
-static const JuiScroll *container_of(const JuiFrame *frame, uint32_t node) {
+const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node) {
     for (uint32_t depth = 0; node < frame->nodes && depth < jui_frame_level_cap; depth++) {
         const JuiScroll *scroll = jui_frame_scroll_of(frame, node);
         if (scroll != 0) {
@@ -369,38 +370,6 @@ static const JuiScroll *container_of(const JuiFrame *frame, uint32_t node) {
         node = frame->parent[node];
     }
     return 0;
-}
-
-static const JuiScroll *keyed_container(const JuiEngine *engine) {
-    uint32_t index = parts_focused_target(engine);
-    const JuiScroll *scroll = index != jui_row_none ? container_of(&engine->frame, engine->frame.targets[index].node) : 0;
-    return scroll != 0 || engine->frame.scroll_count == 0 ? scroll : &engine->frame.scrolls[0];
-}
-
-static uint32_t key_step(uint32_t key, uint32_t page, bool *back) {
-    *back = key == sdk_key_page_up || key == sdk_key_up || key == sdk_key_home;
-    switch (key) {
-    case sdk_key_page_up:
-    case sdk_key_page_down: return page;
-    case sdk_key_up:
-    case sdk_key_down: return jui_scroll_line;
-    case sdk_key_home:
-    case sdk_key_end: return UINT32_MAX;
-    default: return 0;
-    }
-}
-
-bool scroll_key(JuiEngine *engine, uint32_t key) {
-    const JuiScroll *scroll = keyed_container(engine);
-    uint32_t view = scroll != 0 ? along(scroll->rect.size, scroll->axis) : 0;
-    bool back = false;
-    uint32_t step = key_step(key, view > jui_scroll_line ? view - jui_scroll_line : view, &back);
-    if (scroll == 0 || step == 0) {
-        return false;
-    }
-    uint32_t left = move(engine, scroll, step, back);
-    (void)left;
-    return true;
 }
 
 static uint32_t reveal_step(uint32_t top, uint32_t bottom, uint32_t view_top, uint32_t view_bottom) {
@@ -424,11 +393,11 @@ static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect
 void scroll_reveal(JuiEngine *engine, uint32_t index) {
     const JuiFrame *frame = &engine->frame;
     JuiRect rect = frame->targets[index].rect;
-    const JuiScroll *scroll = container_of(frame, frame->targets[index].node);
+    const JuiScroll *scroll = scroll_around(frame, frame->targets[index].node);
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
         reveal_rect(engine, scroll, rect);
         rect = scroll->rect;
-        scroll = container_of(frame, frame->parent[scroll->node]);
+        scroll = scroll_around(frame, frame->parent[scroll->node]);
     }
 }
 
@@ -485,7 +454,7 @@ bool scroll_reveal_caret(JuiEngine *engine) {
     JuiRect rect = caret_or_field(frame);
     bool due = engine->focus.caret_reveal && sdk_height(rect.size) > 0 && jui_frame_editor_at(engine, frame->editor_node);
     engine->focus.caret_reveal = false;
-    const JuiScroll *scroll = due ? container_of(frame, frame->editor_node) : 0;
+    const JuiScroll *scroll = due ? scroll_around(frame, frame->editor_node) : 0;
     bool moved = false;
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
         uint32_t row = frame->row[scroll->node];
@@ -493,7 +462,7 @@ bool scroll_reveal_caret(JuiEngine *engine) {
         uint32_t offset = jui_component_state(&engine->tables, row);
         moved = moved || offset != scroll->offset;
         rect = seen_from(scroll, rect, offset);
-        scroll = container_of(frame, frame->parent[scroll->node]);
+        scroll = scroll_around(frame, frame->parent[scroll->node]);
     }
     return moved;
 }

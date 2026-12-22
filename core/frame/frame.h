@@ -250,6 +250,7 @@ typedef struct {
     bool editor_changed;
     JuiRect caret_rect;
     uint32_t masked[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t text_editors[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiSelectionMark selections[jui_selection_cap];
     uint32_t selection_count;
     JuiShortcut shortcuts[jui_shortcut_cap];
@@ -341,6 +342,9 @@ typedef struct {
     uint32_t moved_row;
     uint64_t moved_at;
     uint64_t shown_at;
+    SdkPoint mouse;
+    bool mouse_known;
+    bool hover_again;
 } JuiDrag;
 
 typedef struct {

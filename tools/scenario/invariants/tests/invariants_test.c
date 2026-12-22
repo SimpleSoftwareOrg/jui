@@ -367,6 +367,15 @@ static void anchored_panels_lift(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void one_picture_digest_with_two_pictures(ctest_t *test) {
+    fresh(0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 1, 5), 0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 2, 6), 0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 1, 5), 0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 2, 5), 1);
+    CHECK_EQ_U64(test, checks.found[0].rule, invariant_same_picture);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -382,4 +391,5 @@ CTEST_SUITE("invariants",
             { "text_under_contrast", text_under_contrast },
             { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
             { "texts_inside_their_card", texts_inside_their_card },
-            { "anchored_panels_lift", anchored_panels_lift })
+            { "anchored_panels_lift", anchored_panels_lift },
+            { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures })

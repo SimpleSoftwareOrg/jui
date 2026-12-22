@@ -50,6 +50,8 @@ bool runner_nodes(FILE *file, const JuiFrame *frame);
 bool runner_raster(const JuiEngine *engine, const char *path);
 uint32_t runner_contrast(Invariants *checks, JuiEngine *engine);
 bool runner_contrast_open(void);
+uint32_t runner_still(Invariants *checks, JuiEngine *engine);
+bool runner_still_open(void);
 struct raster_rows;
 bool runner_frames_wanted(void);
 uint64_t runner_timing_now(void);

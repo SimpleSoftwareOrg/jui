@@ -10,6 +10,16 @@ bool jui_engine_animating(const JuiEngine *engine);
 uint32_t jui_engine_take_requests(JuiEngine *engine);
 
 typedef enum {
+    jui_cursor_default,
+    jui_cursor_pointer,
+    jui_cursor_text,
+    jui_cursor_column_resize,
+    jui_cursor_count
+} JuiCursor;
+
+uint32_t jui_engine_cursor(const JuiEngine *engine);
+
+typedef enum {
     jui_package_ok,
     jui_package_slot,
     jui_package_abi,

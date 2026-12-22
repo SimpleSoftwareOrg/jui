@@ -20,6 +20,7 @@ struct client_state {
     uint32_t frames;
     uint32_t fonts;
     bool refusal_told;
+    bool advanced;
     _Alignas(records_align) uint8_t outgoing[client_outgoing_bytes];
 };
 
@@ -30,6 +31,7 @@ bool client_open(const ClientConfig *config) {
     client.frames = 0;
     client.fonts = 0;
     client.refusal_told = false;
+    client.advanced = false;
     if (!packages_protocol(&packages_of_app, &client.linked) || !driver_start(&packages_of_app, config->theme)) {
         return false;
     }
@@ -85,6 +87,7 @@ bool client_step(uint64_t now, uint64_t wall) {
     const uint8_t *records = transport_records(&client.transport, &length);
     uint32_t used = driver_records(records, length);
     transport_records_drained(&client.transport, used);
+    client.advanced = client.advanced && used == 0;
     tell_refusal();
     return used > 0;
 }
@@ -102,6 +105,7 @@ static bool input_blocked(void) {
 void client_input(const uint8_t *records, uint32_t length) {
     bool down = input_blocked();
     uint32_t offset = 0;
+    client.advanced = false;
     for (uint32_t size = records_check(records, length); size > 0; size = records_check(records + offset, length - offset)) {
         if (!down || allowed_while_disconnected(records + offset)) {
             driver_input(records + offset, size);
@@ -144,13 +148,26 @@ static void advance(uint64_t now, uint64_t wall) {
     client.frames++;
 }
 
-const struct render_list *client_frame(uint64_t now, uint64_t wall, bool settle) {
+static void advance_once(uint64_t now, uint64_t wall) {
+    if (!client.advanced) {
+        advance(now, wall);
+    }
+    client.advanced = false;
+}
+
+bool client_still(uint64_t now, uint64_t wall) {
     advance(now, wall);
+    client.advanced = !driver_still();
+    return !client.advanced;
+}
+
+const struct render_list *client_frame(uint64_t now, uint64_t wall, bool settle) {
+    advance_once(now, wall);
     return driver_paint(settle);
 }
 
 const struct render_list *client_frame_whole(uint64_t now, uint64_t wall, DriverUpload upload) {
-    advance(now, wall);
+    advance_once(now, wall);
     return driver_paint_whole(upload);
 }
 

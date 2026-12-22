@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "core/engine/engine.h"
 #include "core/host/fonts.h"
 #include "ctest/ctest.h"
 #include "platform/linux/access/access.h"
@@ -157,6 +158,24 @@ static bool open_session(void) {
            viewport();
 }
 
+static bool still_after_a_move(const AccessNode *node) {
+    pointer(records_pointer_move, node);
+    clock_now += step_micros;
+    return client_still(clock_now, 1700000000000u + clock_now / 1000);
+}
+
+static void idle_moves(ctest_t *test, const AccessNode *button) {
+    CHECK(test, !still_after_a_move(button));
+    uint32_t frames = client_report().frames;
+    (void)client_frame(clock_now, 1700000000000u + clock_now / 1000, true);
+    CHECK_EQ_U64(test, client_report().frames, frames);
+    CHECK_EQ_U64(test, driver_cursor(), jui_cursor_pointer);
+    CHECK(test, still_after_a_move(button));
+    AccessNode beside = *button;
+    beside.top += beside.height / 4;
+    CHECK(test, still_after_a_move(&beside));
+}
+
 static void agent_session_draws_and_answers_a_press(ctest_t *test) {
     CHECK(test, server_open());
     CHECK(test, open_session());
@@ -167,6 +186,7 @@ static void agent_session_draws_and_answers_a_press(ctest_t *test) {
         return;
     }
     AccessNode pressed = *button;
+    idle_moves(test, &pressed);
     pointer(records_pointer_down, &pressed);
     pointer(records_pointer_up, &pressed);
     CHECK(test, wait_for("pressed") != NULL);

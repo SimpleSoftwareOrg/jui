@@ -37,3 +37,16 @@ c_test(
         "//tools/fonts/chunks:noto_regular_latin",
     ],
 )
+
+c_test(
+    name = "idle_test",
+    srcs = ["tests/idle_test.c"],
+    deps = [
+        "//core:core",
+        "//core/engine:engine",
+        "//platform/web/host:host",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:noto_regular_latin",
+    ],
+)
