@@ -1,4 +1,4 @@
-{"scenario": {"title": "The platform keyboard (#1016): every component that edits asks for it (TextField, MoneyInput, AutoComplete, the filter of a ChoicePicker); a Keypad, which draws its own keys, and a chip do not", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "The platform keyboard (#1016): every component that edits asks for it (TextField, MoneyInput, AutoComplete, the filter of a ChoicePicker); a Keypad, which draws its own keys, and a chip do not", "matrix": ["ant-light-comfortable"], "knownTwins": ["drinks#1013"]}}
 {"viewport": [390, 760]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drinks": [], "name": "", "sum": 0, "city": "", "tendered": 0}}}
