@@ -58,8 +58,10 @@ static void read_position(struct wayland_window *window, struct wire_message *me
     window->pointer_down = message_int(message) / fixed_to_subpixel;
 }
 
-static void push_pointer(struct wayland_window *window, uint32_t kind, uint32_t button, bool pressed) {
+static void push_pointer(struct wayland_window *window, uint32_t kind, uint32_t button, bool pressed, const uint32_t *time_ms) {
     struct wayland_input input = {.kind = kind, .across = window->pointer_across, .down = window->pointer_down, .button = button, .pressed = pressed};
+    input.timed = time_ms != NULL;
+    input.time_ms = time_ms != NULL ? *time_ms : 0;
     input.modifiers = window->keys.modifiers;
     window_push(window, &input);
 }
@@ -69,14 +71,16 @@ static void pointer_enter(struct wayland_window *window, struct wire_message *me
     message_uint(message);
     read_position(window, message);
     wayland_cursor(window, wayland_cursor_default);
-    push_pointer(window, wayland_input_move, 0, false);
+    push_pointer(window, wayland_input_move, 0, false, NULL);
 }
 
 static void pointer_scroll(struct wayland_window *window, struct wire_message *message) {
-    message_uint(message);
+    uint32_t time_ms = message_uint(message);
     uint32_t axis = message_uint(message);
     int32_t value = message_int(message) / fixed_to_subpixel;
     struct wayland_input input = {.kind = wayland_input_scroll, .across = window->pointer_across, .down = window->pointer_down};
+    input.timed = true;
+    input.time_ms = time_ms;
     input.button = axis;
     input.caret = value;
     window_push(window, &input);
@@ -86,16 +90,16 @@ void pointer_event(struct wayland_window *window, struct wire_message *message) 
     if (message->opcode == wl_pointer_enter_event) {
         pointer_enter(window, message);
     } else if (message->opcode == wl_pointer_leave_event) {
-        push_pointer(window, wayland_input_leave, 0, false);
+        push_pointer(window, wayland_input_leave, 0, false, NULL);
     } else if (message->opcode == wl_pointer_motion_event) {
-        message_uint(message);
+        uint32_t time_ms = message_uint(message);
         read_position(window, message);
-        push_pointer(window, wayland_input_move, 0, false);
+        push_pointer(window, wayland_input_move, 0, false, &time_ms);
     } else if (message->opcode == wl_pointer_button_event) {
         window->input_serial = message_uint(message);
-        message_uint(message);
+        uint32_t time_ms = message_uint(message);
         uint32_t button = message_uint(message);
-        push_pointer(window, wayland_input_button, button, message_uint(message) == wl_pointer_button_state_pressed);
+        push_pointer(window, wayland_input_button, button, message_uint(message) == wl_pointer_button_state_pressed, &time_ms);
     } else if (message->opcode == wl_pointer_axis_event) {
         pointer_scroll(window, message);
     }

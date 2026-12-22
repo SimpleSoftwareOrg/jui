@@ -4,9 +4,13 @@
 
 enum { text_scale_percent = 100, continuation_mask = 0xc0, continuation_bits = 0x80, records_scale_unit = 1024, first_byte_visible = 0x20, delete_byte = 0x7f, primary_button = 1, axis_vertical = 0, command_modifiers = wayland_control | wayland_alt | wayland_super };
 
+enum { micros_per_milli = 1000, stale_micros = 10000000 };
+
 void linux_input_open(LinuxInput *input) {
     input->sequence = 0;
     input->buttons = 0;
+    input->clock.known = false;
+    input->clock.previous = 0;
     records_writer_open(&input->writer, input->bytes, sizeof input->bytes, 0);
 }
 
@@ -45,6 +49,23 @@ static uint32_t pointer_phase(LinuxInput *input, const struct wayland_input *eve
     }
 }
 
+static uint64_t event_time(LinuxInputClock *clock, const struct wayland_input *event, uint64_t now) {
+    if (!event->timed) {
+        return now;
+    }
+    int64_t read = (int64_t)now;
+    clock->event = clock->known ? clock->event + (int64_t)(int32_t)(event->time_ms - clock->last_ms) * micros_per_milli : (int64_t)event->time_ms * micros_per_milli;
+    int64_t behind = read - (clock->event + clock->offset);
+    if (!clock->known || behind < 0 || behind > stale_micros) {
+        clock->offset = read - clock->event;
+    }
+    clock->known = true;
+    clock->last_ms = event->time_ms;
+    uint64_t mapped = (uint64_t)(clock->event + clock->offset);
+    clock->previous = mapped > clock->previous ? mapped : clock->previous;
+    return clock->previous;
+}
+
 static void pointer(LinuxInput *input, const struct wayland_input *event, const LinuxInputPlace *place) {
     if (event->kind == wayland_input_button && event->button != linux_input_left_button) {
         return;
@@ -54,7 +75,7 @@ static void pointer(LinuxInput *input, const struct wayland_input *event, const 
     if (record == NULL) {
         return;
     }
-    record->time = place->time;
+    record->time = event_time(&input->clock, event, place->time);
     record->phase = phase;
     record->pos_x = device(event->across, place->scale);
     record->pos_y = device(event->down - place->top, place->scale);
