@@ -492,7 +492,6 @@ bool jui_frame_left_out(const JuiFrame *frame, uint32_t node);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 JuiBytes jui_frame_selection(JuiEngine *engine);
-
 #include "core/frame/editing.h"
 #include "core/frame/names.h"
 #include "core/frame/scroll.h"
