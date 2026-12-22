@@ -436,6 +436,31 @@ static void small_icons(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void past_the_right_edge(uint32_t axis) {
+    fresh(invariant_reach);
+    JuiFrame *frame = &engine.frame;
+    frame->point[first_node] = sdk_point(view_side - side / 2, 0);
+    frame->targets[0] = (JuiTarget){.node = first_node, .rect = {frame->point[first_node], frame->size[first_node]}};
+    frame->target_count = 1;
+    frame->scrolls[0] = (JuiScroll){.node = root_node, .axis = axis};
+    frame->scroll_count = 1;
+}
+
+static void a_scroll_must_run_along_the_cut(ctest_t *test) {
+    past_the_right_edge(sdk_axis_vertical);
+    CHECK(test, broke("target_reachable"));
+    past_the_right_edge(sdk_axis_horizontal);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void a_full_frame_is_reported(ctest_t *test) {
+    fresh(0);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.refused = 3;
+    CHECK(test, broke("nothing_refused"));
+    CHECK_EQ_U64(test, checks.found[0].detail, 3);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -456,4 +481,6 @@ CTEST_SUITE("invariants",
             { "texts_inside_their_card", texts_inside_their_card },
             { "anchored_panels_lift", anchored_panels_lift },
             { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures },
-            { "small_icons", small_icons })
+            { "small_icons", small_icons },
+            { "a_scroll_must_run_along_the_cut", a_scroll_must_run_along_the_cut },
+            { "a_full_frame_is_reported", a_full_frame_is_reported })

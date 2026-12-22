@@ -144,6 +144,12 @@ uint32_t sdk_composing(SdkNode node) {
     return sdk_focused(node) != 0 && engine->focus.compose_end > engine->focus.compose_start ? 1 : 0;
 }
 
+static void a11y_name(JuiFrame *frame, JuiA11y *entry, JuiBytes wanted) {
+    entry->text_offset = context_share_text(wanted);
+    entry->text_length = frame->text_used - entry->text_offset;
+    entry->flags |= entry->text_length < wanted.length ? sdk_a11y_shortened : 0;
+}
+
 void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     if (!context_node(node)) {
         return;
@@ -158,8 +164,7 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     entry->node = node;
     entry->role = role;
     entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
-    entry->text_offset = context_share_text(name.length > 0 ? name : context_name_from(node));
-    entry->text_length = frame->text_used - entry->text_offset;
+    a11y_name(frame, entry, name.length > 0 ? name : context_name_from(node));
     entry->value_offset = frame->text_used;
     entry->value_length = 0;
     frame->a11y_count++;
@@ -182,8 +187,10 @@ void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
     entry->flags |= flags;
     if (value_slot != sdk_slot_count) {
         JuiFrame *frame = &context_engine()->frame;
-        entry->value_offset = context_keep_text(context_text(node, value_slot));
+        JuiBytes value = context_text(node, value_slot);
+        entry->value_offset = context_keep_text(value);
         entry->value_length = frame->text_used - entry->value_offset;
+        entry->flags |= entry->value_length < value.length ? sdk_a11y_shortened : 0;
     }
 }
 

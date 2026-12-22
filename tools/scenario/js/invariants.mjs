@@ -8,7 +8,7 @@ export const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 't
   'dialog', 'tablist', 'tab', 'tabpanel', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar',
   'tooltip', 'date_time', 'grid', 'row', 'cell', 'columnheader', 'combobox', 'listbox', 'option', 'tree', 'treeitem', 'radiogroup', 'log'];
 export const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
-  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder'];
+  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder', 'shortened'];
 export const rowPositions = ['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'level'];
 
 const folder = new URL('../invariants/rules/', import.meta.url);
@@ -45,9 +45,9 @@ function parseKnown(entry) {
 }
 
 export class KnownViolations {
-  constructor(header, { variants = false } = {}) {
-    const inVariants = variants ? (header.knownInVariants ?? []).map((entry) => ({ ...parseKnown(entry), inVariants: true })) : [];
-    this.entries = [...(header.known ?? []).map(parseKnown), ...inVariants];
+  constructor(header, { variants = false, opening = false } = {}) {
+    const listed = (key) => (header[key] ?? []).map((entry) => ({ ...parseKnown(entry), list: key }));
+    this.entries = [...listed('known'), ...(variants ? listed('knownInVariants') : []), ...(opening ? listed('knownAtOpening') : [])];
   }
 
   excuse(finding, componentId) {
@@ -56,12 +56,8 @@ export class KnownViolations {
     return Boolean(hit);
   }
 
-  stale() {
-    return this.entries.filter((known) => !known.used && !known.inVariants).map((known) => `fixed: remove ${known.entry} from known`);
-  }
-
-  staleInVariants() {
-    return this.entries.filter((known) => !known.used && known.inVariants).map((known) => `fixed: remove ${known.entry} from knownInVariants`);
+  stale(list = 'known') {
+    return this.entries.filter((known) => !known.used && known.list === list).map((known) => `fixed: remove ${known.entry} from ${list}`);
   }
 }
 

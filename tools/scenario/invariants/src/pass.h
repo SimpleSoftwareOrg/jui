@@ -55,6 +55,7 @@ void rule_targets(const Pass *pass);
 void rule_thumb(const Pass *pass);
 void rule_overlay(const Pass *pass);
 void rule_reachable(const Pass *pass);
+void rule_refused(const Pass *pass);
 void rule_timeline(const Pass *pass);
 void timeline_states(const Pass *pass);
 void timeline_scopes(const Pass *pass);

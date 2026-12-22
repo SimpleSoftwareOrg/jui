@@ -453,6 +453,7 @@ static void reveal_caret(JuiEngine *engine) {
 }
 
 void jui_engine_frame(JuiEngine *engine) {
+    input_tick(engine);
     input_press_frame(engine);
 #ifdef JUI_FRAME_COST
     uint64_t frame_started = frame_cost_now();

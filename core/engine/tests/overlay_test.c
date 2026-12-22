@@ -394,6 +394,7 @@ static void right_click_long_press_and_the_menu_key_send_context(ctest_t *test) 
     CHECK_EQ_U64(test, contexts, 1);
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), microseconds + jui_long_press_us);
     kit_tick(&engine, microseconds + jui_long_press_us);
+    jui_engine_frame(&engine);
     CHECK_EQ_U64(test, contexts, 2);
     CHECK(test, !jui_engine_animating(&engine));
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
@@ -413,9 +414,9 @@ static void a_wake_asks_for_a_frame_at_its_time(ctest_t *test) {
     CHECK_EQ_U64(test, flag("/toast"), 1);
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), microseconds + toast_ms * microseconds);
     kit_tick(&engine, microseconds + toast_ms * microseconds);
+    jui_engine_frame(&engine);
     CHECK(test, !jui_engine_animating(&engine));
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
-    jui_engine_frame(&engine);
     CHECK_EQ_U64(test, flag("/toast"), 0);
 }
 

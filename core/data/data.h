@@ -39,17 +39,6 @@ typedef enum {
     jui_data_full
 } JuiDataStatus;
 
-typedef enum {
-    jui_value_null = 'z',
-    jui_value_true = 't',
-    jui_value_false = 'f',
-    jui_value_number = 'n',
-    jui_value_string = 's',
-    jui_value_object = 'o',
-    jui_value_array = 'a',
-    jui_value_key = 'k'
-} JuiValueTag;
-
 typedef struct {
     int64_t mantissa;
     uint32_t scale;
@@ -80,8 +69,6 @@ typedef struct {
     uint32_t segment_start[jui_data_segment_cap];
     uint32_t segment_length[jui_data_segment_cap];
     uint32_t segment_count;
-    uint32_t build_node[jui_data_segment_cap];
-    uint32_t build_left[jui_data_segment_cap];
 } JuiData;
 
 void jui_data_init(JuiData *data);
@@ -89,8 +76,8 @@ JuiDataStatus jui_data_open(JuiData *data, uint32_t surface);
 void jui_data_close(JuiData *data, uint32_t surface);
 uint32_t jui_data_root(const JuiData *data, uint32_t surface);
 uint32_t jui_data_find(const JuiData *data, uint32_t base, JuiBytes path);
-JuiDataStatus jui_data_set(JuiData *data, uint32_t surface, JuiBytes path, JuiBytes value);
 JuiDataStatus jui_data_put(JuiData *data, uint32_t surface, JuiBytes path, const JuiScalar *value);
+JuiDataStatus jui_data_remove(JuiData *data, uint32_t surface, JuiBytes path);
 
 JuiKind jui_data_kind(const JuiData *data, uint32_t node);
 bool jui_data_flag(const JuiData *data, uint32_t node);

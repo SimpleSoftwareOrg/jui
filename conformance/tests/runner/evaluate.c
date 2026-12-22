@@ -88,8 +88,7 @@ static void shadow_write(const RecordsDataWrite *record) {
 }
 
 static void shadow_delete(const RecordsDataDelete *record) {
-    JuiBytes nothing = {NULL, 0};
-    if (jui_data_set(&shadow, record->surface, span_of(&record->header, record->path), nothing) == jui_data_full) {
+    if (jui_data_remove(&shadow, record->surface, span_of(&record->header, record->path)) == jui_data_full) {
         runner.model.refused++;
     }
 }

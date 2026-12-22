@@ -129,6 +129,16 @@ uint32_t context_share_text(JuiBytes text) {
     return memcmp(frame->text + last, text.bytes, text.length) == 0 ? last : context_keep_text(text);
 }
 
+void context_mark_shortened(uint32_t node) {
+    JuiFrame *frame = &context_engine()->frame;
+    for (uint32_t i = frame->a11y_count; i > 0; i--) {
+        if (frame->a11y[i - 1].node == node) {
+            frame->a11y[i - 1].flags |= sdk_a11y_shortened;
+            return;
+        }
+    }
+}
+
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
     JuiFrame *frame = &context_engine()->frame;
     if (frame->draw_count >= jui_draw_cap) {

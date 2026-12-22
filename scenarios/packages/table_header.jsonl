@@ -1,4 +1,4 @@
-{"scenario": {"title": "DataGrid column headers (#903): a start, end or centred column draws its title on one line inside the column, clipped with an ellipsis when the column is too narrow, with room left of the sort mark", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "DataGrid column headers (#903): a start, end or centred column draws its title on one line inside the column, clipped with an ellipsis when the column is too narrow, with room left of the sort mark", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "knownAtOpening": ["text_contrast:a#996"]}}
 {"viewport": [760, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "a": "One", "b": 2, "c": "Three", "d": 4, "e": "Five", "f": 6}, {"id": "r1", "a": "Six", "b": 7, "c": "Eight", "d": 9, "e": "Ten", "f": 1}], "grid": {"sort": "f:asc"}}}}

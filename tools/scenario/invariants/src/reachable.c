@@ -5,13 +5,19 @@ enum {
     detail_wholly = 2
 };
 
-static bool scrolled(const JuiFrame *frame, uint32_t node) {
+static bool scrolled(const JuiFrame *frame, uint32_t node, uint32_t axis) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
-        if (pass_encloses(frame, frame->scrolls[i].node, node)) {
+        if (frame->scrolls[i].axis == axis && pass_encloses(frame, frame->scrolls[i].node, node)) {
             return true;
         }
     }
     return false;
+}
+
+static bool brought_in(const JuiFrame *frame, uint32_t node, JuiRect viewport, JuiRect shown) {
+    bool wide = sdk_left(shown.point) + sdk_width(shown.size) > sdk_width(viewport.size);
+    bool high = sdk_top(shown.point) + sdk_height(shown.size) > sdk_height(viewport.size);
+    return (!wide || scrolled(frame, node, sdk_axis_horizontal)) && (!high || scrolled(frame, node, sdk_axis_vertical));
 }
 
 static uint32_t reach_of(const Pass *pass, const JuiTarget *target) {
@@ -21,7 +27,7 @@ static uint32_t reach_of(const Pass *pass, const JuiTarget *target) {
     }
     JuiRect viewport = pass_viewport(pass->engine);
     JuiRect shown = pass_shown(frame, target->node, target->rect);
-    if (pass_holds(viewport, shown) || scrolled(frame, target->node)) {
+    if (brought_in(frame, target->node, viewport, shown)) {
         return 0;
     }
     return pass_meets(viewport, shown) ? detail_partly : detail_wholly;

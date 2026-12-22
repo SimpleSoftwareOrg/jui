@@ -354,6 +354,20 @@ static void a_clipped_value_is_not_edited(ctest_t *test) {
     CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
 }
 
+static void a_shortened_value_is_not_edited(ctest_t *test) {
+    screen();
+    add_value(mail, top, sdk_role_textbox, sdk_a11y_focusable | sdk_a11y_shortened, "Mail", "");
+    const AccessNode *node = access_node(&tree, mail);
+    CHECK(test, node != NULL && node->clipped);
+    DbusIn reader = insert_at_start("/org/a11y/atspi/accessible/12", "x");
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    begin_call("/org/a11y/atspi/accessible/12", "org.a11y.atspi.EditableText", "DeleteText", "ii");
+    dbus_u32(&call, 0);
+    dbus_u32(&call, 1);
+    reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+}
+
 static void password_fields_do_not_reveal_text(ctest_t *test) {
     screen();
     add_value(secret, top, sdk_role_textbox, sdk_a11y_protected, "Password", "hunter2");
@@ -386,4 +400,5 @@ CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles
             {"read_only_and_disabled_refuse_edits", read_only_and_disabled_refuse_edits},
             {"text_that_does_not_fit_is_refused", text_that_does_not_fit_is_refused},
             {"a_clipped_value_is_not_edited", a_clipped_value_is_not_edited},
+            {"a_shortened_value_is_not_edited", a_shortened_value_is_not_edited},
             {"password_fields_do_not_reveal_text", password_fields_do_not_reveal_text})

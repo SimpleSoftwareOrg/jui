@@ -63,12 +63,16 @@ static void describe(JuiFrame *frame, uint32_t node, JuiBytes text) {
     }
     if (frame->description_count >= jui_description_cap) {
         frame->refused++;
+        context_mark_shortened(node);
         return;
     }
     JuiDescription *description = &frame->descriptions[frame->description_count];
     description->node = node;
     description->offset = context_keep_text(text);
     description->length = frame->text_used - description->offset;
+    if (description->length < text.length) {
+        context_mark_shortened(node);
+    }
     frame->description_count++;
 }
 
@@ -83,13 +87,16 @@ static void modal_dialog(JuiFrame *frame, uint32_t node) {
 
 static void apply_label(JuiFrame *frame, JuiA11y *entry, JuiBytes label, bool keep_name) {
     JuiBytes given = {frame->text + entry->text_offset, entry->text_length};
+    bool joined = keep_name && given.length > 0;
+    uint32_t wanted = label.length + (joined ? sizeof name_joint + given.length : 0);
     uint32_t offset = context_keep_text(label);
-    if (keep_name && given.length > 0) {
+    if (joined) {
         (void)context_keep_text(bytes_of(name_joint, sizeof name_joint));
         (void)context_keep_text(given);
     }
     entry->text_offset = offset;
     entry->text_length = frame->text_used - offset;
+    entry->flags |= entry->text_length < wanted ? sdk_a11y_shortened : 0;
 }
 
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name) {
