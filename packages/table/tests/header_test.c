@@ -283,17 +283,27 @@ static void narrow_center_title_clips_with_ellipsis(ctest_t *test) {
     }
 }
 
-static void hidden_column_title_still_draws(ctest_t *test) {
+static uint32_t draws_sorted_by(const char *sort) {
     hidden_column_scene();
-    CHECK_EQ_U64(test, scene_failures, 0);
+    scene_property_text(2, table_data_column_field, "other");
+    scene_property_text(0, table_data_grid_sort, sort);
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
     paint_grid_width(0, 100);
-    CHECK(test, draw_matching("Hidden title") != 0);
+    return engine.frame.draw_count;
+}
+
+static void hidden_column_draws_nothing(ctest_t *test) {
+    uint32_t unsorted = draws_sorted_by("name:none");
+    uint32_t sorted_by_hidden = draws_sorted_by("other:asc");
+    CHECK_EQ_U64(test, scene_failures, 0);
+    CHECK_EQ_U64(test, sorted_by_hidden, unsorted);
+    CHECK(test, draw_matching("First title") != 0);
+    CHECK(test, draw_matching("Hidden title") == 0);
 }
 
 CTEST_SUITE("table_header",
             { "two_word_number_title_stays_on_one_line", two_word_number_title_stays_on_one_line },
             { "narrow_number_title_clips_with_ellipsis", narrow_number_title_clips_with_ellipsis },
             { "narrow_center_title_clips_with_ellipsis", narrow_center_title_clips_with_ellipsis },
-            { "hidden_column_title_still_draws", hidden_column_title_still_draws })
+            { "hidden_column_draws_nothing", hidden_column_draws_nothing })
