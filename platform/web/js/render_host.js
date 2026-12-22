@@ -337,12 +337,14 @@ function frame(state) {
   state.inboxUsed += own.length;
   state.sources.forEach((source) => collect(state, source));
   deliver(state);
-  sendActions(state);
   let result = framePart;
   while (result & framePart) {
     result = state.exports.jui_web_frame();
     runCommands(state);
   }
+  // After the frame: it too can write messages (a long press selects a row, whose routed calls leave the frame), and nothing else
+  // would send them before the next input.
+  sendActions(state);
   if (result & frameDrew) present(state, tick);
   if (result & frameAgain) wake(state);
   else armWake(state);
