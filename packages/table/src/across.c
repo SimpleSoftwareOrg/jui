@@ -51,3 +51,18 @@ uint32_t table_skip_limit(SdkNode grid) {
     }
     return skip;
 }
+
+uint32_t table_middle_width(SdkNode grid, uint32_t index) {
+    uint32_t seen = 0;
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        SdkNode column = sdk_child(grid, i);
+        if (table_pin_of(column) != table_data_column_pinned_none) {
+            continue;
+        }
+        if (seen == index) {
+            return table_column_width(column);
+        }
+        seen++;
+    }
+    return 0;
+}

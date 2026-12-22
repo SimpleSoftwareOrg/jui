@@ -1,0 +1,24 @@
+{"scenario": {"title": "A DataGrid wider than a phone pans its columns under a sideways touch drag, a column per column width the finger moved, keeping the pinned Product column; a sideways drag back brings the first columns back; a press that turns into a pan leaves the cursor row unselected", "matrix": ["ant-light-comfortable"], "pointer": "touch", "knownReach": ["control_reachable:sold#505", "control_reachable:paid#505"]}}
+{"viewport": [390, 844]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso", "price": 250, "sold": "2026-12-03", "qty": 1200, "paid": true}, {"id": "r1", "name": "Americano", "price": 300, "sold": "2026-12-01", "qty": 85, "paid": false}, {"id": "r2", "name": "Cortado", "price": 280, "sold": "2026-12-02", "qty": 85, "paid": true}, {"id": "r3", "name": "Latte", "price": 300, "sold": "2026-11-30", "qty": 40, "paid": true}], "grid": {"sort": "", "filter": "", "selection": []}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/grid/sort"}, "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "children": ["name", "price", "qty", "sold", "paid"]}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product", "pinned": "start", "width": 120}, {"id": "price", "component": "DataColumn", "field": "price", "title": "Price", "type": "money", "width": 96}, {"id": "qty", "component": "DataColumn", "field": "qty", "title": "Sold", "type": "number", "width": 80}, {"id": "sold", "component": "DataColumn", "field": "sold", "title": "Last sale", "type": "date", "width": 120}, {"id": "paid", "component": "DataColumn", "field": "paid", "title": "Paid", "type": "boolean", "width": 64, "align": "center"}]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "Espresso"}, {"row": 0, "column": 2, "role": "cell", "name": "2.50"}]}}}}
+{"pointer": ["down", 300, 150]}
+{"pointer": ["move", 280, 150]}
+{"pointer": ["move", 240, 150]}
+{"pointer": ["move", 200, 150]}
+{"pointer": ["move", 160, 150]}
+{"pointer": ["move", 120, 150]}
+{"pointer": ["move", 80, 150]}
+{"pointer": ["up", 80, 150]}
+{"expect": {"data": {"/grid/selection/0": "$absent"}, "a11yRows": {"root": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "Espresso"}, {"row": 0, "column": 4, "role": "cell", "name": "2026-12-03"}]}}}}
+{"pointer": ["down", 80, 150]}
+{"pointer": ["move", 120, 150]}
+{"pointer": ["move", 160, 150]}
+{"pointer": ["move", 200, 150]}
+{"pointer": ["move", 240, 150]}
+{"pointer": ["move", 280, 150]}
+{"pointer": ["move", 300, 150]}
+{"pointer": ["up", 300, 150]}
+{"expect": {"data": {"/grid/selection/0": "$absent"}, "a11yRows": {"root": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "Espresso"}, {"row": 0, "column": 2, "role": "cell", "name": "2.50"}]}}}}
