@@ -182,6 +182,7 @@ static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
     state->tab_pending = engine->focus.tab_pending;
     state->hover_slot = slot_of(engine, engine->focus.hover_row);
     state->hover_item = engine->focus.hover_item;
+    state->hover_at = engine->focus.hover_at;
 }
 
 static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
@@ -262,6 +263,7 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.tab_pending = state->tab_pending;
     engine->focus.hover_row = row_of(engine, state->hover_slot);
     engine->focus.hover_item = state->hover_item;
+    engine->focus.hover_at = state->hover_at;
     engine->input_cause = state->input_cause;
     engine->protocol_sequence = state->sequence;
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, state->outbox_sequence);

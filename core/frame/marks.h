@@ -14,6 +14,7 @@ enum {
     jui_mark_words = 16,
 #endif
     jui_name_cap = 16,
+    jui_child_state_cap = 32,
     jui_check_note_cap = 32
 };
 
@@ -34,6 +35,11 @@ typedef struct {
 
 typedef struct {
     uint32_t node;
+    uint32_t flags;
+} JuiChildState;
+
+typedef struct {
+    uint32_t node;
     uint32_t severity;
     uint32_t offset;
     uint32_t length;
@@ -43,6 +49,8 @@ typedef struct {
     uint32_t disabled[jui_mark_words];
     JuiNameFrom names[jui_name_cap];
     uint32_t name_count;
+    JuiChildState child_states[jui_child_state_cap];
+    uint32_t child_state_count;
     JuiCheckNote checks[jui_check_note_cap];
     uint32_t check_count;
 } JuiMarks;

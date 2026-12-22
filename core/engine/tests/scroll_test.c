@@ -131,6 +131,18 @@ static void inertia_glides_and_stops(ctest_t *test) {
     CHECK(test, offset_now() > glided);
 }
 
+static void a_leave_after_the_release_keeps_the_glide(ctest_t *test) {
+    items_screen();
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 150, start_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 120, start_time + move_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 100, start_time + 2 * move_time});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 100, start_time + 2 * move_time});
+    CHECK(test, in_motion());
+    kit_pointer_at(&engine, records_pointer_cancel, (KitPlace){0, 0, start_time + 3 * move_time});
+    CHECK(test, in_motion());
+    CHECK_EQ_U64(test, engine.focus.hover_row, jui_row_none);
+}
+
 static uint64_t clock_now;
 
 static void flick(uint32_t from, uint32_t until) {
@@ -333,6 +345,7 @@ CTEST_SUITE("scroll",
            { "part_of_a_row_shifts_the_content", part_of_a_row_shifts_the_content },
            { "drag_follows_the_pointer_after_the_slop", drag_follows_the_pointer_after_the_slop },
            { "inertia_glides_and_stops", inertia_glides_and_stops },
+           { "a_leave_after_the_release_keeps_the_glide", a_leave_after_the_release_keeps_the_glide },
            { "keys_page_and_jump", keys_page_and_jump },
            { "ios_fling_slows_down_and_stops", ios_fling_slows_down_and_stops },
            { "repeated_flicks_speed_up", repeated_flicks_speed_up },

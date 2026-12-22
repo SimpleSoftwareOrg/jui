@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_TABLE_SRC_CATALOG_H
 #define JUI_PACKAGES_TABLE_SRC_CATALOG_H
 
-#define table_catalog_hash 0x14684406u
+#define table_catalog_hash 0xa50ed192u
 
 enum {
     table_data_grid = 0,
@@ -45,7 +45,8 @@ enum {
     table_statistic_prefix = 3,
     table_statistic_suffix = 4,
     table_statistic_trend = 5,
-    table_statistic_status = 6,
+    table_statistic_since = 6,
+    table_statistic_status = 8,
 };
 
 enum {

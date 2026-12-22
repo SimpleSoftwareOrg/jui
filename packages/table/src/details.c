@@ -52,9 +52,20 @@ SdkSize table_details_measure(SdkNode node, SdkSize max) {
     return sdk_size(table_fill(max, details_width), height + row);
 }
 
+static uint32_t label_room(SdkNode node, SdkNode item, uint32_t width) {
+    if (stacked(node)) {
+        return 0;
+    }
+    uint32_t label = table_less(table_label_width, width / table_halves);
+    uint32_t value = sdk_child_count(item) > 0 ? sdk_width(sdk_child_size(sdk_child(item, 0))) : 0;
+    uint32_t own = sdk_width(sdk_text_size(item, table_description_item_label, sdk_style_caption, 0)) + sdk_token(sdk_token_gap);
+    uint32_t spare = width > value ? width - value : 0;
+    return table_more(table_less(label, spare), table_less(own, label));
+}
+
 static void paint_item(SdkNode node, SdkNode item, SdkPoint cell, SdkSize size) {
     uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t label = stacked(node) ? 0 : table_less(table_label_width, sdk_width(size) / table_halves);
+    uint32_t label = label_room(node, item, sdk_width(size));
     uint32_t below = stacked(node) ? sdk_token(sdk_token_line_height_caption) : 0;
     sdk_place(item, cell, size);
     sdk_text_draw(item, table_description_item_label, sdk_point(sdk_left(cell), sdk_top(cell) + gap), sdk_style_caption);
@@ -143,7 +154,22 @@ static uint32_t trend_gap(SdkNode node) {
     return trended(node) ? sdk_token(sdk_token_gap) / table_halves : 0;
 }
 
+static bool counting(SdkNode node) {
+    return sdk_text_length(node, table_statistic_since) > 0;
+}
+
+static uint32_t elapsed_text(uint32_t elapsed) {
+    uint8_t text[table_elapsed_bytes];
+    uint32_t length = table_format_elapsed(elapsed, text, table_elapsed_bytes);
+    table_put_scratch(text, length);
+    return sdk_ref_scratch;
+}
+
 static uint32_t figure_width(SdkNode node) {
+    if (counting(node)) {
+        uint32_t text = elapsed_text(sdk_elapsed_ms(node, table_statistic_since));
+        return sdk_width(sdk_text_size(node, text, figure_style(node), 0));
+    }
     return sdk_width(sdk_value_size(sdk_number(node, table_statistic_value), figure_format(node), figure_style(node)));
 }
 
@@ -166,10 +192,22 @@ static void paint_trend(SdkNode node, SdkPoint point, uint32_t line) {
     }
 }
 
+static void speak_elapsed(SdkNode node) {
+    uint8_t text[table_elapsed_bytes];
+    uint32_t length = table_format_elapsed(sdk_elapsed_ms(node, table_statistic_since), text, table_elapsed_bytes);
+    for (uint32_t i = 0; i < length; i++) {
+        (void)sdk_scratch_put(text[i]);
+    }
+}
+
 static void speak_figure(SdkNode node) {
     sdk_scratch_clear();
     table_speak_slot(node, table_statistic_prefix);
-    table_speak_figure(sdk_number(node, table_statistic_value), figure_format(node));
+    if (counting(node)) {
+        speak_elapsed(node);
+    } else {
+        table_speak_figure(sdk_number(node, table_statistic_value), figure_format(node));
+    }
     table_speak_slot(node, table_statistic_suffix);
 }
 
@@ -189,6 +227,16 @@ static void expose_figure(SdkNode node) {
     }
 }
 
+static void draw_figure(SdkNode node, SdkPoint point) {
+    if (!counting(node)) {
+        sdk_value_draw(sdk_number(node, table_statistic_value), figure_format(node), point, figure_style(node));
+        return;
+    }
+    uint32_t elapsed = sdk_elapsed_ms(node, table_statistic_since);
+    sdk_text_draw(node, elapsed_text(elapsed), point, figure_style(node));
+    sdk_wake_after(node, table_ms_per_second - elapsed % table_ms_per_second);
+}
+
 void table_figure_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = sdk_token(sdk_token_line_height_body);
     uint32_t top = sdk_top(point) + caption_room(node);
@@ -198,7 +246,7 @@ void table_figure_paint(SdkNode node, SdkPoint point, SdkSize size) {
     (void)size;
     sdk_text_draw(node, table_statistic_title, point, sdk_style_caption);
     sdk_text_draw(node, table_statistic_prefix, sdk_point(sdk_left(point), top), style);
-    sdk_value_draw(sdk_number(node, table_statistic_value), figure_format(node), sdk_point(sdk_left(point) + prefix, top), style);
+    draw_figure(node, sdk_point(sdk_left(point) + prefix, top));
     uint32_t suffix = sdk_width(sdk_text_size(node, table_statistic_suffix, style, 0));
     sdk_text_draw(node, table_statistic_suffix, sdk_point(sdk_left(point) + prefix + digits, top), style);
     paint_trend(node, sdk_point(sdk_left(point) + prefix + digits + suffix, top), line);

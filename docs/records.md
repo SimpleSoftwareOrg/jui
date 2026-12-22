@@ -124,7 +124,7 @@ Earlier runs: 2026-12-18, `records_fuzz` 40.5 million runs in 150 s; 2026-12-19,
 After the fix, 2026-12-19, 55 minutes each with 2 workers: `records_fuzz` 575 million runs (174,000 per s), `protocol_fuzz` 22.6
 million (6,800 per s), `fold_fuzz` 18.3 million (5,500 per s); no finding.
 
-In CI, `build linux` runs `.github/ci/fuzz.sh`: each target's run as the gate defines it (`gate/docs/fuzz.md`), a replay of every
+In CI, the job `fuzz` runs `.github/ci/fuzz.sh`: each target's run as the gate defines it (`gate/docs/fuzz.md`), a replay of every
 corpus file, then 200,000 runs at `-seed=1` (the merge tier) under a hang guard of 600 s. A crash, or a run cut short by the guard,
 fails the job, and the reproducer is the artifact `fuzz-reproducers`. The three take about 30 s on one machine. `records_test`
 also mutates every byte of a sample stream of 13 kinds to 7 values (7,672 walks), and `program_test` does the same for a program,

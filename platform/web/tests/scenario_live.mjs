@@ -7,7 +7,8 @@
 // the core's focused node edits text (the driver's edit state): iOS opens the on-screen keyboard whenever a textarea takes focus in a
 // gesture, so a tap on a Button, a list item or any other control must leave it unfocused. A `tap` presses where the native runner pressed. Lines a browser cannot produce from DOM events go in as
 // platform records through the driver's inject: `ime` phases other than preedit (delete_surrounding, selection, compose_region),
-// `leave` (a pointer cancel), `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the scenario's clipboard is the native one).
+// `leave` (a pointer cancel) in the touch pass or with a button down, `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the
+// scenario's clipboard is the native one). Any other `leave` moves the mouse off the canvas, as a user does (#867).
 // LIVE_TOUCH=1 is the touch pass (#268): a mobile viewport with touch emulation, `tap` and `pointer` lines as CDP touch events (moves
 // with no button, wheels and presses with modifiers stay mouse events). In both passes the driver invariants hold after every input step
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
@@ -240,6 +241,10 @@ class Live {
     return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.cancel, 0, 0, 0, 0, 0, 0, 0] })})`);
   }
 
+  leave() {
+    return touch || this.buttons ? this.cancel() : this.mouse('mouseMoved', this.width + 1, 1, [], { button: 'none' });
+  }
+
   async tap() {
     const [x, y] = this.native.taps[this.taps++] ?? [];
     if (x === undefined) throw new Error('tap: the native runner made no such press');
@@ -284,6 +289,7 @@ class Live {
 
   async viewport([width, height, scale = 1]) {
     this.scale = scale;
+    this.width = width;
     const screen = this.phone ? { screenWidth: width, screenHeight: height } : { screenWidth: Math.max(width, desktopScreen[0]), screenHeight: Math.max(height, desktopScreen[1]) };
     await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: touch, ...screen });
     if (touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -432,7 +438,7 @@ class Live {
     if (step.viewport) return this.viewport(step.viewport);
     if (step.pointer) return this.pointer(step.pointer);
     if (step.hover) return this.mouse('mouseMoved', step.hover[0], step.hover[1], [], { button: 'none' });
-    if (step.leave) return this.cancel();
+    if (step.leave) return this.leave();
     if (step.scroll && webkit) return this.wheel(step.scroll);
     if (step.scroll) return this.mouse('mouseWheel', step.scroll[0], step.scroll[1], [], { button: 'none', deltaX: step.scroll[3] ?? 0, deltaY: step.scroll[2] });
     if (step.tap !== undefined) return this.tap();

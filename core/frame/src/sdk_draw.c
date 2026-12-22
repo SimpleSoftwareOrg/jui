@@ -106,6 +106,10 @@ uint32_t sdk_hovered(SdkNode node) {
     return marked(node, context_engine()->focus.hover_row, context_engine()->focus.hover_item);
 }
 
+SdkPoint sdk_hover_point(SdkNode node) {
+    return sdk_hovered(node) != 0 ? context_engine()->focus.hover_at : sdk_hover_none;
+}
+
 uint32_t sdk_pressed(SdkNode node) {
     const JuiEngine *engine = context_engine();
     uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;
@@ -142,7 +146,7 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     JuiA11y *entry = &frame->a11y[frame->a11y_count];
     entry->node = node;
     entry->role = role;
-    entry->flags = jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0;
+    entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
     entry->text_offset = context_keep_text(name.length > 0 ? name : context_name_from(node));
     entry->text_length = frame->text_used - entry->text_offset;
     entry->value_offset = frame->text_used;

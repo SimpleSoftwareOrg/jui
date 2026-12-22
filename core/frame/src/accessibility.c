@@ -192,3 +192,26 @@ JuiBytes context_name_from(uint32_t node) {
     JuiBytes none = {0, 0};
     return none;
 }
+
+void sdk_a11y_child_state(SdkNode child, uint32_t flags) {
+    if (!context_node(child)) {
+        return;
+    }
+    JuiMarks *marks = &context_engine()->frame.marks;
+    if (marks->child_state_count >= jui_child_state_cap) {
+        context_engine()->frame.refused++;
+        return;
+    }
+    JuiChildState state = {child, flags};
+    marks->child_states[marks->child_state_count] = state;
+    marks->child_state_count++;
+}
+
+uint32_t context_child_flags(uint32_t node) {
+    const JuiMarks *marks = &context_engine()->frame.marks;
+    uint32_t flags = 0;
+    for (uint32_t i = 0; i < marks->child_state_count; i++) {
+        flags |= marks->child_states[i].node == node ? marks->child_states[i].flags : 0;
+    }
+    return flags;
+}

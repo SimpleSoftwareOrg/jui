@@ -14,6 +14,7 @@ enum {
     divider = sdk_token_color_divider,
     focus = sdk_token_color_focus,
     selection = sdk_token_color_selection,
+    popup = sdk_token_color_popup,
     line = sdk_token_border_width,
     ring = sdk_token_focus_width
 };
@@ -28,10 +29,13 @@ const struct paint_look paint_looks[sdk_box_count] = {
     [sdk_box_field] = {container, border, keep, hover, keep, keep, primary, line, true},
     [sdk_box_check_off] = {container, border, keep, hover, keep, active, primary, line, true},
     [sdk_box_check_on] = {primary, primary, hover, hover, active, active, keep, line, true},
+    [sdk_box_check_mark] = {primary, primary, hover, hover, active, active, keep, line, true},
+    [sdk_box_check_mixed] = {primary, primary, hover, hover, active, active, keep, line, true},
     [sdk_box_focus_ring] = {none, focus, keep, keep, keep, keep, keep, ring, true},
     [sdk_box_caret] = {text, none, keep, keep, keep, keep, keep, line, false},
     [sdk_box_selection] = {selection, none, keep, keep, keep, keep, keep, line, false},
     [sdk_box_placeholder] = {fill, none, keep, keep, keep, keep, keep, line, true},
+    [sdk_box_popup] = {popup, none, keep, keep, keep, keep, keep, line, true},
 };
 
 const struct paint_words paint_styles[sdk_style_count] = {

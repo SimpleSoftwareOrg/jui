@@ -67,7 +67,7 @@ All keys are optional; `{"expect": {}}` still checks the defaults.
 | `digest` | the display-list digest, 16 hex digits (`jui_web_digest` in the browser) |
 | `caret` | `[x, y, width, height]`: the caret rectangle the host gives the IME (`jui_frame_edit_state`), where the caret is drawn, a scroll's sub-row rest taken off; `null` when no field is being edited |
 | `edit` | `{"selection": [anchor, caret], "compose": [start, end]}` (UTF-8 byte offsets, either key optional): the edit state an IME reads (`jui_frame_edit_state`); `compose` is `[0, 0]` when nothing is composing; `null` when no field is being edited |
-| `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}, "name": "Filled", "value": "Filled text", "description": "..."}}`: the component's first a11y node has that role, each named flag (`sdk_a11y_*` in camel case) set or clear, and that own name, value and description, each an exact string (`""`: none; the name is the node's own, not one taken from its content); live, a `multiline` flag is also checked on the mirror (`aria-multiline`), and each non-empty name, value and description must be on some mirror element (name: `aria-label`, or the text of an element that is not a textbox; value: `aria-valuetext`, or a textbox's text; description: `aria-description`) |
+| `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}, "name": "Filled", "value": "Filled text", "description": "..."}}`: the component's first a11y node has that role, each named flag (`sdk_a11y_*` in camel case) set or clear, and that own name, value and description, each an exact string (`""`: none; the name is the node's own, not one taken from its content), and `order`, its index among its a11y siblings in reading order (tree order, or drawn order, top then left, under a node with `sdk_a11y_drawn_order`, as `core/a11y` sends it); live, a `multiline` flag is also checked on the mirror (`aria-multiline`), and each non-empty name, value and description must be on some mirror element (name: `aria-label`, or the text of an element that is not a textbox; value: `aria-valuetext`, or a textbox's text; description: `aria-description`) |
 | `a11yRows` | `{"componentId": {"count": 9, "entries": [{"row": 0, "role": "row", "position": [1, 100000, 0, 3], "active": true}, {"row": 0, "column": 1, "role": "cell", "name": "Espresso"}]}}`: the row entries the component gave this frame through `sdk_a11y_row` (#368): their number and, per `row`/`column` (column 0 = the row; `"row": "header"` for a DataGrid's header box), the role, name, `position` (row index, row count, column index, column count), `level`, whether it is the active descendant, and `flags` as for `a11y` |
 | `focus` | `"componentId"`, `["componentId", item]` or `null`: the engine's focus (the check dump's `focus` line) is that component, that template item of it, or nothing. Native only |
 | `saved` | `{"name": "orders.csv", "text": "...", "ended": true}`, each key optional: the last file the surface saved (`sdk_save_begin`, `write`, `end`; a DataGrid's `exportCsv`), the runner draining the stage after every frame as a host does; `null` when nothing was saved. Native only |
@@ -98,6 +98,8 @@ each frame against `tools/scenario/invariants` (a small library other harnesses 
 | `text_contrast` | every text draw meets WCAG 1.4.3 against what lies under it: 4.5:1, or 3:1 for large text (24 px, or 19 px strong). The ink is the style's resolved colour; the background is the most common colour of the CPU raster in the text's box, or the second most common when the most common is the ink itself (see below) |
 | `text_overlap` | no two text draws of one component overlap: their boxes, taken without the half leading above and below (the line height less the font size of the style), share no pixel. A label and a price drawn on one line, or a chip label wrapping onto the next chip's label, fail (#679); text of different components is not compared |
 | `text_inside_card` | every text draw of a component that draws a card (`sdk_box_card`) lies inside that card; the detail is how many px it reaches past the card's edge. A Kpi figure wider than its tile failed (#794); text of the card's children is not compared |
+| `overlay_inside` | an open anchored overlay (menu, popover, select list, suggestions, context menu) lies inside the viewport, its panel box and every focus ring drawn in it (#682). The core keeps them there: a panel that does not fit flips to the other side of its anchor (above, or right-aligned to it; a context menu around the pointer), else it moves inside with an 8 px margin (the detail is the overflow in pixels) |
+| `overlay_separated` | an anchored overlay panel (`sdk_overlay_box` of a Menu, Popover, Select or AutoComplete) is drawn in the popup look (`sdk_box_popup`: the theme's popup fill and its `boxShadow`), not a card's, so it stands apart from the card under it (#792); the detail is the look it used. The looks lint checks that the popup look casts a shadow or has a fill distinct from a card's in every theme, mode and contrast |
 | `target_reachable` | only with the runner option `invariant_reach` (the `textScale` variants): every target that is not hidden lies wholly inside the viewport, or inside a scroll container that can bring it into view |
 
 **Text contrast** (#274) is the frame-level companion of the looks lint (`//tools/looks:looks_test`). The runner rasterises with its
@@ -188,6 +190,63 @@ known one goes in the scenario header as `"knownReach": ["control_reachable:comp
 the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
 `--arrows off`.
 
+## Hover
+
+[`catalogs/hover.tsv`](../catalogs/hover.tsv) says what every part of every component does under the mouse, and
+`tools/scenario/explore/hover.mjs` (`hover_expected`, #870) holds the components to it. It finds both faults: a control that does not
+react (**missing hover**) and a static part that does (**unwanted hover**). A component of the Basic catalog or of a
+`catalogs/*/catalog.json` without a row fails, and so does a row without its component.
+
+```sh
+RUNNER=... node tools/scenario/explore/hover.mjs                          # the table
+RUNNER=... node tools/scenario/explore/hover.mjs --sweep                  # and every control of every demo screen, as in CI
+RUNNER=... node tools/scenario/explore/hover.mjs --matrix material-dark-touch
+```
+
+### What a verdict means
+
+| Verdict | Under the pointer | Give it when |
+|---|---|---|
+| `feedback` | its look changes, no new text | a press acts on it, on exactly the region that the press would take |
+| `hint` | new text appears, what was there stays as it is | JUI knows something that the picture does not say |
+| `feedback+hint` | both | both, as an icon-only Button |
+| `none` | nothing it draws changes | neither: a reaction promises an action. Also every disabled control |
+| `hold` | nothing it draws changes, but a timer waits | a Toast |
+
+Only the draws of the component itself count (the `owners` line of the check dump); its children have rows of their own.
+
+### Adding a row
+
+One row per part that behaves differently, tab-separated, next to its component's other rows (`*` as catalog and component: a rule for all):
+
+- `shows`: what a hint says. `cursor`: `default`, `pointer`, `text` or `column_resize`; not checked yet, the check dump has no cursor (#868).
+- `touch`, `keyboard`: how a hint is reached without a mouse (`tap`, `long_press`; `focus`, `arrows`, or `name`: only a screen reader gets
+  it). The check does the same gesture and the same keys (for `arrows` ArrowRight, then ArrowDown) and wants the same text, so a hint that
+  only a mouse can reach fails. For the other verdicts the two columns are documentation.
+- `gap`: `-`, or `#N`, the open issue because of which the part does not do this yet. The row must then still fail its verdict: once
+  the part behaves, the check fails with `fixed: remove gap #N`, and the pull request that fixed it puts `-` there. `touch:#N` excuses only
+  the touch way. The job summary lists the gaps a pull request adds.
+- `probe`: `SCREEN#component@x,y`, points in percent of the component's box. `SCREEN` is a demo agent screen (`gallery_pos`) or a file
+  under `scenarios/`, played up to its first input, or up to a golden with `basic/button_busy.jsonl:busy`. `component[2]` is an item of a
+  template. `x,y;x,y` are two regions that must react separately, or the finding is `reacts as one`. Several probes are separated by a space.
+  `component!` puts the component alone on the screen first: a component without an accessibility node needs it, since its draws cannot be
+  told from its parent's.
+- `reason`: one line, why. The finding prints it.
+
+A probe that finds nothing to hover fails as `not placed`, in a row with a gap too: the component is not on the screen, the opening is
+gone, or the runner is older than the catalog and draws placeholders. Only a part that draws nothing (a chart's `Series`) may have `-`.
+
+The sweep (`--sweep`) needs no rows: it hovers the centre of every a11y node and target of every demo screen. A component whose rows are
+all `none` and a disabled control must not react anywhere.
+
+A stroke or a filled shape that only moves its points looks unchanged to the check: the dump has its colour and width, not its points.
+
+### Arguing for another verdict
+
+Change the row and its `reason` in a pull request. Ask, in this order: does a press here do something (`feedback`)? Does the user want to
+know something that the picture does not say (`hint`)? If neither, it is `none`. "It looks livelier" is no reason, and "nothing happens today"
+is a `gap`, not a verdict. A verdict that breaks these rules on purpose says so in its reason, as the row of a DataGrid does.
+
 ## Looks lint
 
 `//tools/looks:looks_test` (#274) needs no scenario. It resolves every look of `render/paint` against the theme tokens, in Ant and
@@ -246,7 +305,7 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 
 In CI the scenario step saves each check's output and `tools/scenario/summary.mjs` writes one table to the job summary: every check, pass
 or fail, its count line and opt-out count, the first failures, and the known entries and opt-outs that scenario headers gain against the
-base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownReach`, `variants`), so a reviewer sees what a PR excuses.
+base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownReach`, `variants`) and the gaps `catalogs/hover.tsv` gains, so a reviewer sees what a PR excuses.
 
 ## How it runs
 

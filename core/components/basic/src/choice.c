@@ -163,7 +163,7 @@ static void paint_chip(SdkNode node, uint32_t index, SdkPoint corner, uint32_t w
 static void paint_check(SdkNode node, uint32_t index, SdkPoint corner) {
     uint32_t mark = sdk_token(sdk_token_check_size);
     uint32_t height = sdk_token(sdk_token_control_height);
-    uint32_t box = (chosen(node, index) ? sdk_box_check_on : sdk_box_check_off) | cursor_states(node, index) << sdk_variant_shift;
+    uint32_t box = (chosen(node, index) ? sdk_box_check_mark : sdk_box_check_off) | cursor_states(node, index) << sdk_variant_shift;
     sdk_rect(sdk_point(sdk_left(corner), sdk_top(corner) + basic_centered(height, mark)), sdk_size(mark, mark), box);
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
     sdk_text_draw(node, option_label(index), sdk_point(sdk_left(corner) + mark + sdk_token(sdk_token_gap), top), sdk_style_body);

@@ -1,0 +1,11 @@
+{"scenario": {"title": "Chart hover hint (#867) in dark mode: the guide, the points, the band and the card on a dark ground, set by the scheme preference", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [480, 420]}
+{"preferences": {"scheme": "dark"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "revenue": [120000, 132000, 101000, 134000, 290000, 330000, 210000], "costs": [80000, 82000, 79000, 90000, 150000, 160000, 98000], "plan": [100000, 110000, 120000, 130000, 240000]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["line", "bars"]}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "LineChart", "labels": {"@path": "/days"}, "decimals": 2, "height": 200, "children": ["revenue", "costs", "plan"], "area": true}, {"id": "revenue", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/revenue"}, "label": "Revenue"}, {"id": "costs", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/costs"}, "label": "Costs"}, {"id": "plan", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/plan"}, "label": "Plan"}, {"id": "bars", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "BarChart", "labels": {"@path": "/days"}, "decimals": 2, "height": 200, "children": ["barRevenue", "barCosts"]}, {"id": "barRevenue", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/revenue"}, "label": "Revenue"}, {"id": "barCosts", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/costs"}, "label": "Costs", "color": "orange"}]}}
+{"expect": {}}
+{"pointer": ["move", 143, 100]}
+{"expect": {"golden": "line"}}
+{"pointer": ["move", 327, 310]}
+{"expect": {"golden": "bars"}}

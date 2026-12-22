@@ -15,6 +15,7 @@ enum {
     nav_icon_close = 9,
     nav_icon_count = 59,
     nav_item_current = 2,
+    nav_item_row = 4,
     nav_call_total = 2,
     nav_text_total = 6
 };
