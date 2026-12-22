@@ -112,11 +112,10 @@ uint32_t table_sort_state(TableBytes text, TableBytes field) {
 }
 
 TableBytes table_sort_word(uint32_t mark) {
-    TableBytes word = {word_desc, sizeof word_desc};
-    if (mark == table_sort_up) {
-        word.bytes = word_asc;
-        word.length = sizeof word_asc;
-    }
+    bool up = mark == table_sort_up;
+    TableBytes word;
+    word.bytes = up ? word_asc : word_desc;
+    word.length = up ? sizeof word_asc : sizeof word_desc;
     return word;
 }
 
