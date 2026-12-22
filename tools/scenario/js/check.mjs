@@ -148,7 +148,12 @@ export class Checker {
     const stem = `${this.name}.${check.expect.golden}`;
     const listPath = join(this.goldens, `${stem}.${this.density}.list`);
     const imagePath = join(this.goldens, `${stem}.${this.matrix}.png`);
-    const actualImage = readPpm(readFileSync(join(this.out, `check-${check.index}.ppm`)));
+    const drawn = join(this.out, `check-${check.index}.ppm`);
+    if (!existsSync(drawn)) {
+      this.fail(check, 'the runner drew no picture for this check');
+      return;
+    }
+    const actualImage = readPpm(readFileSync(drawn));
     const actualList = result.draws.map(drawText).join('\n') + '\n';
     if (this.update) {
       mkdirSync(this.goldens, { recursive: true });

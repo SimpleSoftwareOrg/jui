@@ -157,7 +157,7 @@ OUT="$ring/low_check" node "$root/tools/scenario/js/ring_check.mjs" "$low_ring" 
 [ "$code" = 1 ] && grep -q 'text_contrast: label: caption text at [0-9.]*:1' "$ring/low.report" \
   || broken "ring_check does not run text_contrast on the browser's frames (exit $code)"
 mkdir -p "$work/tall"
-sed -e 's/\[360, 400\]/[1280, 2400, 3]/' -e 's/"children": \["save"\]/"justify": "end", "children": ["save"]/' -e 's/{"expect": {}}/{"expect": {"name": "end"}}/' \
+sed -e 's/\[360, 400\]/[1280, 2400, 3]/' -e 's/"children": \["save"\]/"justify": "end", "children": ["save"]/' -e 's/{"expect": {}}/{"expect": {"golden": "end"}}/' \
   "$ring/low.jsonl" > "$work/tall/tall.jsonl"
 sed -e 's/\[1280, 2400, 3\]/[1281, 400, 3]/' "$work/tall/tall.jsonl" > "$work/tall/wide.jsonl"
 code=0
