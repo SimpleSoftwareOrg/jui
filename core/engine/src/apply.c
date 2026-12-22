@@ -351,7 +351,8 @@ static bool focus_settled(JuiEngine *engine) {
     uint32_t row = engine->focus.row;
     uint32_t item = engine->focus.item;
     scopes_settle(engine);
-    return engine->focus.row != row || engine->focus.item != item;
+    bool fixed = tab_fixup(engine);
+    return fixed || engine->focus.row != row || engine->focus.item != item;
 }
 
 #ifdef JUI_FRAME_COST
