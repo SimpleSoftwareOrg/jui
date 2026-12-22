@@ -8,7 +8,7 @@ export const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 't
   'dialog', 'tablist', 'tab', 'tabpanel', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar',
   'tooltip', 'date_time', 'grid', 'row', 'cell', 'columnheader', 'combobox', 'listbox', 'option', 'tree', 'treeitem', 'radiogroup', 'log'];
 export const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
-  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder'];
+  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder', 'shortened'];
 export const rowPositions = ['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'level'];
 
 const folder = new URL('../invariants/rules/', import.meta.url);

@@ -53,6 +53,7 @@ void jui_frame_name_stops(JuiEngine *engine) {
         if (source != 0) {
             entry->text_offset = source->text_offset;
             entry->text_length = source->text_length;
+            entry->flags |= source->flags & sdk_a11y_shortened;
         }
     }
 }

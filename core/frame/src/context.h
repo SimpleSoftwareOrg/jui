@@ -42,6 +42,7 @@ bool context_row_path(uint32_t reference, JuiBytes *path);
 JuiBytes context_text(uint32_t node, uint32_t slot);
 uint32_t context_keep_text(JuiBytes text);
 uint32_t context_share_text(JuiBytes text);
+void context_mark_shortened(uint32_t node);
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text);
 bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path);
 void context_write(uint32_t node, JuiBytes path, const LocalValue *value);

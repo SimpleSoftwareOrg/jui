@@ -166,6 +166,7 @@ enum	sdk_a11y	active	1048576
 enum	sdk_a11y	positioned	2097152
 enum	sdk_a11y	protected	4194304
 enum	sdk_a11y	drawn_order	8388608
+enum	sdk_a11y	shortened	16777216
 enum	sdk_option	label	0
 enum	sdk_option	value	1
 enum	sdk_option	message	2

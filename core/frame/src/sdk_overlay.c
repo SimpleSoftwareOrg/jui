@@ -231,6 +231,7 @@ void sdk_a11y_description(SdkNode node, uint32_t slot) {
     }
     if (frame->description_count >= jui_description_cap) {
         frame->refused++;
+        context_mark_shortened(node);
         return;
     }
     JuiBytes text = context_text(node, slot);
@@ -238,6 +239,9 @@ void sdk_a11y_description(SdkNode node, uint32_t slot) {
     description->node = node;
     description->offset = context_keep_text(text);
     description->length = frame->text_used - description->offset;
+    if (description->length < text.length) {
+        context_mark_shortened(node);
+    }
     frame->description_count++;
 }
 

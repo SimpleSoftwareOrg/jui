@@ -12,6 +12,7 @@ void access_reset(AccessTree *tree) {
     tree->updates = 0;
     tree->refused = 0;
     tree->clipped = 0;
+    tree->shortened = 0;
 }
 
 static uint32_t word_at(const uint8_t *bytes, uint32_t index) {
@@ -99,8 +100,11 @@ static bool place_text(AccessTree *tree, AccessNode *node, const uint8_t *bytes)
     }
     node->name_length = kept_of(name, room - reserved);
     node->value_length = kept_of(value, room - reserved - node->name_length);
-    node->clipped = node->name_length < name || node->value_length < value;
+    bool flagged = (node->flags & sdk_a11y_shortened) != 0;
+    node->clipped = flagged || node->name_length < name || node->value_length < value;
+    node->shortened = node->clipped;
     tree->clipped += node->clipped ? 1u : 0u;
+    tree->shortened += node->shortened ? 1u : 0u;
     node->text_at = tree->text_used;
     write_text(tree->text + node->text_at, node, bytes);
     tree->text_used += text_size(node);
