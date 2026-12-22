@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { until } from './browser.mjs';
 import { readFileSync } from 'node:fs';
 import { keyCode } from '../js/main.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/main.js';
@@ -169,3 +170,16 @@ wake({
   input: { arm: nothing },
 });
 assert.deepEqual(sent, [[7, 9]]);
+
+// A wait follows a page that goes on working and gives up on one that stands still, saying what the page did.
+const working = (answers) => {
+  let asked = 0;
+  return { events: [{ method: 'Log.entryAdded', params: { entry: { level: 'error', text: 'boom' } } }], send: async (method, { expression }) => {
+    const value = expression === 'ready' ? ++asked > answers.after && 'x' : expression.startsWith('(async') ? 'frames drawn 3' : answers.progress(asked);
+    return { result: { result: { value } } };
+  } };
+};
+assert.equal(await until(working({ after: 8, progress: (asked) => asked }), 'ready', 100, 'a late page', 5000), 'x');
+await assert.rejects(until(working({ after: 1000, progress: () => 1 }), 'ready', 100, 'the field'),
+  /timeout waiting for the field after \d+ ms: frames drawn 3, last console error: error: boom/);
+console.log('ok   a wait follows the page\'s progress and names what the page did when it gives up');
