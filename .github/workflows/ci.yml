@@ -166,6 +166,13 @@ jobs:
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed-web-${{ matrix.target }}
+          path: ${{ runner.temp }}/jui-web/failed
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-${{ matrix.target }}
           path: ${{ runner.temp }}/budget/*.json
@@ -205,6 +212,13 @@ jobs:
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
         run: platform/web/tests/run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed-web-${{ matrix.part }}
+          path: ${{ runner.temp }}/jui-web/failed
+          retention-days: 7
+          if-no-files-found: ignore
 
   fuzz:
     needs: reuse

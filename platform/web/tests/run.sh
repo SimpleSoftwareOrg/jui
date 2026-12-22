@@ -43,7 +43,7 @@ icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 stage="$cache/stage"
 cd "$root"
 if [ -z "$list" ]; then
-rm -rf "$stage"
+rm -rf "$stage" "$cache/failed"
 mkdir -p "$stage/js" "$cache/tmp"
 export TMPDIR="$cache/tmp"
 listing="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web/stub:stub)"
