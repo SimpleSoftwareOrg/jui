@@ -226,9 +226,14 @@ static void take_input(void) {
 static void serve_accessibility(void) {
     AtspiPlace place = {0, app_title_pixels(&app), app.size.scale, "JUI"};
     AtspiRequest request = atspi_step(&app.access, place);
-    const AccessNode *node = request.action == records_a11y_activate ? access_node(&app.access, request.identity) : NULL;
-    if (node != NULL) {
+    const AccessNode *node = request.action == records_a11y_activate || request.action == records_a11y_set_value
+                                 ? access_node(&app.access, request.identity)
+                                 : NULL;
+    if (node != NULL && request.action == records_a11y_activate) {
         app_tap(&app, node);
+        app.dirty = true;
+    } else if (node != NULL && request.action == records_a11y_set_value) {
+        app_set_text(&app, node, request.text, request.text_length);
         app.dirty = true;
     }
 }

@@ -13,9 +13,14 @@ typedef struct {
     const char *title;
 } AtspiPlace;
 
+enum { atspi_request_bytes = 2048 };
+
 typedef struct {
     uint32_t action;
     uint32_t identity;
+    const char *text;
+    uint32_t text_length;
+    uint32_t length;
 } AtspiRequest;
 
 bool atspi_open(const char *session_address);
