@@ -13,6 +13,7 @@
 // with no button, wheels and presses with modifiers stay mouse events); a header with `"pointer": "touch"` or `"device": "phone"` is a touch run in both passes. `pointer` and `scroll` lines are device pixels (docs/scenarios.md): positions are divided by the viewport's scale, and a `scroll` at a scale other than 1 goes in as the driver's wheel record (Chrome divides a CDP wheel delta by the scale). In both passes the driver invariants hold after every input step
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
+// An `expect` with a `cursor` also reads the canvas's CSS cursor.
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included), and its
 // role its node's role in the last update; an `a11y` expectation with a `name` and a `box` needs a mirror element of that name on that box
 // (CSS pixels from the canvas's corner).
@@ -41,7 +42,7 @@ import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 import { compileScenario, readScenario } from '../../../tools/scenario/js/compile.mjs';
-import { parseResult } from '../../../tools/scenario/js/check.mjs';
+import { cursors, parseResult } from '../../../tools/scenario/js/check.mjs';
 import { loadTable } from '../../../tools/scenario/js/records.mjs';
 import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
 import { convertSession } from '../../../tools/scenario/js/from_replay.mjs';
@@ -73,6 +74,7 @@ const named = {
   Enter: 13, Backspace: 8, Tab: 9, Escape: 27, Space: 32, PageUp: 33, PageDown: 34, End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38,
   ArrowRight: 39, ArrowDown: 40, Insert: 45, Delete: 46, ContextMenu: 93,
 };
+const cssCursor = ['default', 'pointer', 'text', 'col-resize'];
 const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
 const pointerPhase = { cancel: 4, scroll: 5 };
 const mousePointer = 1;
@@ -339,6 +341,7 @@ class Live {
     await this.attributesFollow(value.a11y ?? {}, line);
     await this.textsFollow(value.a11y ?? {}, line);
     await this.boxesFollow(value.a11y ?? {}, line);
+    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
   }
 
   async boxesFollow(nodes, line) {
@@ -350,6 +353,12 @@ class Live {
         && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
     if (!holds) this.failures.push(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
+  }
+
+  async cursorFollows(wanted, line) {
+    const query = 'document.getElementById("screen").style.cursor || "default"';
+    const holds = await until(this.session, `${query} === "${wanted}"`, digestWait, 'the cursor').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`);
   }
 
   async textsFollow(nodes, line) {

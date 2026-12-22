@@ -322,7 +322,25 @@ static void a_hover_point_survives_a_snapshot(ctest_t *test) {
     CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
 }
 
+static void the_resting_pointer_survives_a_snapshot(ctest_t *test) {
+    agent_messages(&engine);
+    kit_viewport(&engine, 300, 200);
+    kit_frame(&engine, 1766000000000u);
+    jui_engine_frame(&engine);
+    kit_pointer(&engine, records_pointer_move, 20, 10);
+    kit_scroll(&engine, 20, 10, 30);
+    CHECK(test, restore(snapshot_log()));
+    CHECK(test, twin.drag.mouse_known && twin.drag.hover_again);
+    CHECK_EQ_U64(test, twin.drag.mouse, sdk_point(20, 10));
+    jui_engine_frame(&engine);
+    jui_engine_frame(&twin);
+    CHECK_EQ_U64(test, twin.focus.hover_row, engine.focus.hover_row);
+    CHECK_EQ_U64(test, twin.focus.hover_at, engine.focus.hover_at);
+    CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
+}
+
 CTEST_SUITE("snapshot",
+            { "the_resting_pointer_survives_a_snapshot", the_resting_pointer_survives_a_snapshot },
             { "a_hover_point_survives_a_snapshot", a_hover_point_survives_a_snapshot },
             { "restored_state_draws_the_same", restored_state_draws_the_same },
             { "local_texts_are_restored", local_texts_are_restored },

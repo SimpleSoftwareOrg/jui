@@ -186,6 +186,7 @@ static bool dump_focus(FILE *file, const JuiEngine *engine) {
     uint32_t slot = row != jui_row_none ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
     bool done = fprintf(file, "focus %u %u\n", slot, row != jui_row_none ? engine->focus.item : RECORDS_NONE) > 0;
     uint32_t first = engine->frame.modal_first <= engine->frame.target_count ? engine->frame.modal_first : RECORDS_NONE;
+    done = done && fprintf(file, "cursor %u\n", jui_engine_cursor(engine)) > 0;
     return done && fprintf(file, "modal %u\n", first) > 0;
 }
 

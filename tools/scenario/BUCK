@@ -45,6 +45,7 @@ c_binary(
         "src/packages.c",
         "src/pictures.c",
         "src/session.c",
+        "src/still.c",
         "src/tap.c",
         "src/timing.c",
         "src/trace.c",
@@ -81,6 +82,7 @@ c_binary(
         "src/pictures.c",
         "src/raster.c",
         "src/ring_check.c",
+        "src/still.c",
     ],
     deps = [
         ":fonts",
