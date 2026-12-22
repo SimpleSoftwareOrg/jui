@@ -495,7 +495,7 @@ function listenClipboard(target, input) {
   });
 }
 
-const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned protected'.split(' ');
+const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned protected drawnOrder shortened'.split(' ');
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
 const action = { focus: 1, activate: 2, longPress: 9 };
 const textboxRole = 6;
@@ -542,6 +542,7 @@ function applyState(element, { flags, name, value, role, description }) {
   if (flags & flag.mixed) element.setAttribute('aria-checked', 'mixed');
   toggle(element, 'aria-live', flags & flag.liveAssertive ? 'assertive' : flags & flag.livePolite ? 'polite' : null);
   toggle(element, 'tabindex', flags & flag.focusable ? '-1' : null);
+  toggle(element, 'contenteditable', role === textboxRole && !(flags & flag.shortened) ? 'plaintext-only' : null);
   const labelled = !nameFromContent.has(role);
   const shown = role === textboxRole ? value : labelled ? '' : name;
   if (!element.children.length && element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
@@ -565,7 +566,6 @@ function place(element, [x, y, width, height], scale, [left, top] = [0, 0]) {
 function createElement(role) {
   const element = document.createElement(role === 1 ? 'span' : 'div');
   if (roles[role]) element.setAttribute('role', roles[role]);
-  if (role === textboxRole) element.setAttribute('contenteditable', 'plaintext-only');
   Object.assign(element.style, boxStyle);
   return element;
 }

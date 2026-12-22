@@ -3,8 +3,18 @@
 #include "core/a11y/a11y.h"
 #include "ctest/ctest.h"
 
+enum {
+    long_bytes = 5000,
+    part_bytes = 2000,
+    rest_rounds = 20,
+    node_head = jui_a11y_node_words * 4,
+    node_room = jui_a11y_update_bytes - 4 - node_head,
+    whole_letters = node_room - 2
+};
+
 static JuiEngine engine;
 static JuiA11yMirror mirror;
+static char long_text[long_bytes + 1];
 
 static void add_node(uint32_t node, uint32_t parent, uint32_t row, SdkPoint point) {
     JuiFrame *frame = &engine.frame;
@@ -248,7 +258,104 @@ static void boxes_follow_the_rubber_band(ctest_t *test) {
     CHECK(test, signed_at(1 + jui_a11y_node_words + 6) == 64);
 }
 
+static const char *repeated(const char *letter, uint32_t length) {
+    uint32_t size = (uint32_t)strlen(letter);
+    for (uint32_t i = 0; i < length; i++) {
+        long_text[i] = letter[i % size];
+    }
+    long_text[length] = 0;
+    return long_text;
+}
+
+static uint32_t rounds_to_rest(uint32_t *sent) {
+    uint32_t rounds = 0;
+    *sent = 0;
+    do {
+        (void)jui_a11y_update(&mirror, &engine);
+        *sent += word_at(0);
+        rounds++;
+    } while (mirror.pending && rounds < rest_rounds);
+    return rounds;
+}
+
+static void a_name_over_one_update_is_cut_and_marked(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    engine.frame.a11y_count = 1;
+    add_entry(1, sdk_role_button, repeated("no\xe2\x82\xac", long_bytes));
+    add_entry(2, sdk_role_checkbox, "Agree");
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK(test, mirror.pending);
+    CHECK_EQ_U64(test, word_at(0), 2);
+    CHECK_EQ_U64(test, word_at(1 + jui_a11y_node_words + 3), sdk_role_checkbox);
+    CHECK_EQ_U64(test, word_at(1 + jui_a11y_node_words + 4), 0);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(0), 1);
+    CHECK_EQ_U64(test, word_at(1 + 3), sdk_role_button);
+    CHECK_EQ_U64(test, word_at(1 + 4), sdk_a11y_focusable | sdk_a11y_shortened);
+    CHECK_EQ_U64(test, word_at(1 + 9), whole_letters);
+    CHECK(test, memcmp(mirror.bytes + 4 + node_head, long_text, whole_letters) == 0);
+    CHECK(test, !mirror.pending);
+    CHECK_EQ_U64(test, jui_a11y_update(&mirror, &engine), 0);
+    CHECK(test, !mirror.pending);
+}
+
+static void the_description_gives_way_before_the_value(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen(repeated("n", part_bytes));
+    JuiA11y *entry = &engine.frame.a11y[1];
+    entry->value_offset = entry->text_offset;
+    entry->value_length = part_bytes;
+    describe(1, repeated("d", part_bytes));
+    uint32_t sent = 0;
+    CHECK(test, rounds_to_rest(&sent) < rest_rounds);
+    CHECK_EQ_U64(test, sent, 3);
+    jui_a11y_reset(&mirror);
+    engine.frame.a11y[0] = engine.frame.a11y[1];
+    engine.frame.a11y_count = 1;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(1 + 9), part_bytes);
+    CHECK_EQ_U64(test, word_at(1 + 10), part_bytes);
+    CHECK_EQ_U64(test, word_at(1 + 11), node_room - 2 * part_bytes);
+    CHECK(test, (word_at(1 + 4) & sdk_a11y_shortened) != 0);
+    engine.frame.a11y[0].text_length = part_bytes + part_bytes / 2;
+    engine.frame.a11y[0].value_length = part_bytes;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(1 + 9), part_bytes + part_bytes / 2);
+    CHECK_EQ_U64(test, word_at(1 + 10), node_room - part_bytes - part_bytes / 2);
+    CHECK_EQ_U64(test, word_at(1 + 11), 0);
+}
+
+static void a_row_over_one_update_is_cut_and_marked(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    add_row(5, 0, sdk_role_row, repeated("r", long_bytes));
+    add_row(6, 0, sdk_role_row, "Latte");
+    uint32_t sent = 0;
+    CHECK(test, rounds_to_rest(&sent) < rest_rounds);
+    CHECK_EQ_U64(test, sent, 5);
+    CHECK_EQ_U64(test, word_at(0), 1);
+    CHECK_EQ_U64(test, word_at(1 + 3), sdk_role_row);
+    CHECK_EQ_U64(test, word_at(1 + 4), sdk_a11y_positioned | sdk_a11y_shortened);
+    CHECK_EQ_U64(test, word_at(1 + 9), node_room - jui_a11y_row_positions * 4);
+    CHECK_EQ_U64(test, jui_a11y_update(&mirror, &engine), 0);
+}
+
+static void a_text_that_just_fits_is_whole(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    engine.frame.a11y_count = 0;
+    add_entry(1, sdk_role_button, repeated("f", node_room));
+    CHECK_EQ_U64(test, jui_a11y_update(&mirror, &engine), jui_a11y_update_bytes);
+    CHECK_EQ_U64(test, word_at(1 + 9), node_room);
+    CHECK_EQ_U64(test, word_at(1 + 4), sdk_a11y_focusable);
+}
+
 CTEST_SUITE("a11y",
+            { "a_name_over_one_update_is_cut_and_marked", a_name_over_one_update_is_cut_and_marked },
+            { "the_description_gives_way_before_the_value", the_description_gives_way_before_the_value },
+            { "a_row_over_one_update_is_cut_and_marked", a_row_over_one_update_is_cut_and_marked },
+            { "a_text_that_just_fits_is_whole", a_text_that_just_fits_is_whole },
             { "children_read_in_drawn_order_when_asked", children_read_in_drawn_order_when_asked },
             { "boxes_follow_the_scrolls_sub_row_shift", boxes_follow_the_scrolls_sub_row_shift },
             { "boxes_follow_the_rubber_band", boxes_follow_the_rubber_band },
