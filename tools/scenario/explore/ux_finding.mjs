@@ -108,6 +108,17 @@ function buildOf() {
   return process.env.BUILD ?? spawnSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
 }
 
+function nodeNamed(tree, messages, handle) {
+  const found = tree?.byHandle.get(handle);
+  if (found) return found;
+  const componentId = handle.replace(/\[\d+\]$/, '');
+  for (const message of messages) {
+    const component = message.updateComponents?.components?.find((each) => each.id === componentId);
+    if (component) return { handle: componentId, componentId, type: component.component };
+  }
+  return null;
+}
+
 export function saveFinding(session, given) {
   const { meta } = session;
   const context = contextOf(meta.matrix, join(session.directory, 'save'));
@@ -116,8 +127,8 @@ export function saveFinding(session, given) {
   if (first.reason) return { refused: first.reason };
   const differs = meta.digests.findIndex((digest, check) => digest !== first.digests[check]);
   if (differs >= 0 || meta.digests.length !== first.digests.length) return { refused: `the replay differs from the explored session at check ${Math.max(differs, 0)}` };
-  const node = given.node ? session.tree?.byHandle.get(given.node.replace(/^#/, '')) : null;
-  if (given.node && !node) return { refused: `no node #${given.node.replace(/^#/, '')} in the last frame (ux tree DIR lists the handles)` };
+  const node = given.node ? nodeNamed(session.tree, given.messages ?? [], given.node.replace(/^#/, '')) : null;
+  if (given.node && !node) return { refused: `no node #${given.node.replace(/^#/, '')} in the last frame and no component of that id in the surface (ux tree DIR lists the handles)` };
   const record = {
     class: given.class, check: { kind: given.kind, text: given.check ?? '' }, type: node?.type ?? null, catalog: node ? catalogOf(given.messages ?? [], node.componentId) : null,
   };

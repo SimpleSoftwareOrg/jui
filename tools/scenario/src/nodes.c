@@ -74,11 +74,21 @@ static bool dump_owners(FILE *file, const JuiFrame *frame) {
     return done && fputc('\n', file) != EOF;
 }
 
+static bool dump_shifts(FILE *file, const JuiFrame *frame) {
+    bool done = fputs("shifts", file) >= 0;
+    for (uint32_t i = 0; i < frame->draw_count && done; i++) {
+        uint32_t node = frame->draws[i].node;
+        JuiShift shift = node < frame->nodes ? jui_frame_content_shift(frame, node) : (JuiShift){0, 0};
+        done = fprintf(file, " %" PRId64 ",%" PRId64, (int64_t)shift.across, (int64_t)shift.down) > 0;
+    }
+    return done && fputc('\n', file) != EOF;
+}
+
 bool runner_nodes(FILE *file, const JuiFrame *frame) {
     map_owners(frame);
     bool done = true;
     for (uint32_t i = 0; i < frame->a11y_count && done; i++) {
         done = dump_node(file, frame, i);
     }
-    return done && dump_owners(file, frame);
+    return done && dump_owners(file, frame) && dump_shifts(file, frame);
 }
