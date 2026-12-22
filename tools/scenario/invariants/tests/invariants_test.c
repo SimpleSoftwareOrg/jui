@@ -303,6 +303,23 @@ static void overlapping_texts_of_one_component(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void texts_inside_their_card(ctest_t *test) {
+    fresh(0);
+    rect(first_node, sdk_box_card);
+    text(first_node, sdk_style_body);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    rect(first_node, sdk_box_card);
+    text(first_node, sdk_style_body);
+    engine.frame.draws[1].point = sdk_point(icon_side, sdk_top(engine.frame.point[first_node]));
+    CHECK(test, broke(invariant_text_inside_card));
+    CHECK_EQ_U64(test, checks.found[0].detail, icon_side);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    engine.frame.draws[0].point = sdk_point(icon_side, 0);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -314,4 +331,5 @@ CTEST_SUITE("invariants",
             { "small_targets", small_targets },
             { "phone_targets", phone_targets },
             { "text_under_contrast", text_under_contrast },
-            { "overlapping_texts_of_one_component", overlapping_texts_of_one_component })
+            { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
+            { "texts_inside_their_card", texts_inside_their_card })
