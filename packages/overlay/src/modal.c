@@ -172,6 +172,7 @@ SdkSize overlay_sheet_measure(SdkNode node, SdkSize max) {
 static void sheet_panel(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t heading = overlay_heading(node, overlay_sheet_title);
+    sdk_rect(point, size, sdk_box_card);
     sdk_overlay_box(node, point, size, sdk_box_card);
     sdk_text_draw(node, overlay_sheet_title, sdk_point(sdk_left(point) + padding, sdk_top(point) + padding), sdk_style_strong);
     SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding + heading);

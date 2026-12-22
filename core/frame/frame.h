@@ -162,7 +162,6 @@ typedef struct {
     uint32_t box_style;
     JuiRect box;
     uint32_t first_target;
-    uint32_t panelled;
 } JuiOverlay;
 
 typedef struct {
