@@ -45,10 +45,11 @@ JUI 1.0 plays no media (#30); both components hold their place in the layout, dr
 
 - `Video` is 16:9 at the width it gets (320 px when unbounded). It draws `posterUrl` through the image pool when it has one (the
   placeholder box until the pixels arrive), else the placeholder box, with the visible caption "Video: not playable here" centred on it.
-  It is announced as a group named by its `@accessibility` `label` when the agent sends one (#293), else by that caption, so it is never
-  an unnamed image and never announces as playable.
+  It is announced as a group named by that caption. When the agent sends an `@accessibility` `label` (#293), the name is the label, a
+  comma and the caption ("Opening night, Video: not playable here", #649), so it is never an unnamed image and never announces as playable.
 - `AudioPlayer` is one control high: a field box with the visible caption of its `description` followed by ": not playable here" (or
-  "AudioPlayer: not playable here" when it has no description), which is also its accessible name.
+  "AudioPlayer: not playable here" when it has no description), which is also its accessible name; an `@accessibility` `label` comes
+  before it, joined by a comma, as for `Video`.
 
 `scenarios/basic/media.jsonl` shows both in Ant light and Material dark.
 
