@@ -66,6 +66,16 @@ async function selectInTextarea(session, start, end) {
   })`);
 }
 
+async function waitClipboard(session, wanted) {
+  const deadline = Date.now() + wait;
+  let got = await evaluate(session, 'navigator.clipboard.readText()');
+  while (got !== wanted && Date.now() < deadline) {
+    await sleep(25);
+    got = await evaluate(session, 'navigator.clipboard.readText()');
+  }
+  return got;
+}
+
 async function value(session, wanted, what, failures) {
   const read = 'document.querySelector("textarea").value';
   const deadline = Date.now() + wait;
@@ -115,6 +125,7 @@ async function main() {
     console.log(`${hidden ? 'ok  ' : 'FAIL'} the textarea's own selection is not painted: ${JSON.stringify(rules)}`);
     if (!hidden) failures.push('textarea selection painted');
     await key(session, 'c', control);
+    await waitClipboard(session, 'alpha');
     await key(session, 'Home');
     await selected(session, 0);
     await key(session, 'v', control);
@@ -123,13 +134,16 @@ async function main() {
     await value(session, 'alpha', 'undo takes the paste back in one step', failures);
     await key(session, 'a', control);
     await selected(session, 5);
+    await evaluate(session, 'navigator.clipboard.writeText("before-cut")');
     await key(session, 'x', control);
+    await waitClipboard(session, 'alpha');
     await value(session, '', 'cut deletes the selection', failures);
     await key(session, 'v', control);
     await value(session, 'alpha', 'paste puts the cut text back', failures);
     await selectInTextarea(session, 1, 3);
     await until(session, 'window.__selectionSeen.at(-1) === "lp" ? "x" : null', wait, 'the textarea selection to reach the core');
     await key(session, 'c', control);
+    await waitClipboard(session, 'lp');
     await key(session, 'End');
     await selected(session, 0);
     await key(session, 'v', control);

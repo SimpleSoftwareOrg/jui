@@ -175,9 +175,27 @@ function subset(expected, actual) {
   return Object.entries(expected).every(([key, value]) => subset(value, actual[key]));
 }
 
+function modeLabel(isTouch) {
+  return `${isTouch ? 'touch' : 'mouse'}${webgl ? ', WebGL2' : ''}`;
+}
+
+function failureAt(name, isTouch, frame, first, message) {
+  return `scenario ${name}, mode ${modeLabel(isTouch)}, frame ${frame}, first differing frame ${first}: ${message}`;
+}
+
 class Live {
-  constructor(session, native) {
-    Object.assign(this, { session, native, scale: 1, touch, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
+  constructor(session, native, name) {
+    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0,
+      firstDifferingFrame: 0, failures: [] });
+  }
+
+  currentFrame() {
+    return this.checks || 1;
+  }
+
+  fail(message, frame = this.currentFrame()) {
+    this.firstDifferingFrame ||= frame;
+    this.failures.push(failureAt(this.name, this.touch, frame, this.firstDifferingFrame, message));
   }
 
   page(call) {
@@ -204,7 +222,7 @@ class Live {
   }
 
   async frame(line) {
-    if (!(await this.page('frame()'))) this.failures.push(`line ${line}: the page drew no frame for the frame tick`);
+    if (!(await this.page('frame()'))) this.fail(`line ${line}: the page drew no frame for the frame tick`);
   }
 
   mouse(type, x, y, modifiers = [], extra = {}) {
@@ -317,6 +335,7 @@ class Live {
 
   async expect(value, line) {
     const index = this.checks++;
+    const frame = index + 1;
     const wanted = this.native.digests[index];
     await this.firstFrame(line, wanted);
     const deadline = Date.now() + digestWait;
@@ -325,11 +344,11 @@ class Live {
       await sleep(25);
       digest = await this.page('digest()');
     }
-    if (digest !== wanted) this.failures.push(`line ${line}: digest ${digest}, native ${wanted}`);
+    if (digest !== wanted) this.fail(`line ${line}: digest ${digest}, native ${wanted}`, frame);
     await this.keyboardFollows(line);
     const mirror = await this.page('a11y()');
-    if (mirror.wrong.length) this.failures.push(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
-    if (mirror.roled.length) this.failures.push(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
+    if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`, frame);
+    if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`, frame);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();
@@ -340,18 +359,18 @@ class Live {
     const fresh = sent.slice(this.seen);
     this.seen = sent.length;
     if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
-      this.failures.push(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
+      this.fail(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`, frame);
     }
     const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - Date.now()) < dayMilliseconds));
-    if (stale) this.failures.push(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
-    await this.multilineFollows(value.a11y ?? {}, line);
-    await this.attributesFollow(value.a11y ?? {}, line);
-    await this.textsFollow(value.a11y ?? {}, line);
-    await this.boxesFollow(value.a11y ?? {}, line);
-    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
+    if (stale) this.fail(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`, frame);
+    await this.multilineFollows(value.a11y ?? {}, line, frame);
+    await this.attributesFollow(value.a11y ?? {}, line, frame);
+    await this.textsFollow(value.a11y ?? {}, line, frame);
+    await this.boxesFollow(value.a11y ?? {}, line, frame);
+    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line, frame);
   }
 
-  async boxesFollow(nodes, line) {
+  async boxesFollow(nodes, line, frame) {
     const wanted = Object.values(nodes).filter((node) => node.box && node.name).map(({ name, box }) => [name, box]);
     if (!wanted.length) return;
     const query = `(wanted => { const canvas = document.getElementById('screen').getBoundingClientRect();
@@ -359,16 +378,16 @@ class Live {
       return wanted.filter(([name, [x, y, width, height]]) => !boxes.some(([text, box]) => text === name && Math.abs(box.left - canvas.left - x) <= 1
         && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
+    if (!holds) this.fail(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`, frame);
   }
 
-  async cursorFollows(wanted, line) {
+  async cursorFollows(wanted, line, frame) {
     const query = 'document.getElementById("screen").style.cursor || "default"';
     const holds = await until(this.session, `${query} === "${wanted}"`, digestWait, 'the cursor').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`);
+    if (!holds) this.fail(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`, frame);
   }
 
-  async textsFollow(nodes, line) {
+  async textsFollow(nodes, line, frame) {
     const wanted = Object.values(nodes).flatMap((node) => ['name', 'value', 'description'].filter((key) => node[key]).map((key) => [key, node[key]]));
     if (!wanted.length) return;
     const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent], '
@@ -376,21 +395,21 @@ class Live {
     const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
       return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ${read})`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y texts').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`);
+    if (!holds) this.fail(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`, frame);
   }
 
-  async attributesFollow(nodes, line) {
+  async attributesFollow(nodes, line, frame) {
     const marks = [['busy', 'aria-busy', 'true'], ['readOnly', 'aria-readonly', 'true'], ['protected', 'aria-roledescription', 'protected text']];
     for (const [flag, attribute, text] of marks) {
       const wanted = Object.values(nodes).filter((node) => node.flags?.[flag]).length;
       if (!wanted) continue;
       const query = `document.querySelectorAll('[${attribute}="${text}"]').length`;
       const holds = await until(this.session, `${query} >= ${wanted}`, digestWait, attribute).catch(() => false);
-      if (!holds) this.failures.push(`line ${line}: ${await evaluate(this.session, query)} elements ${attribute}="${text}", expected at least ${wanted}`);
+      if (!holds) this.fail(`line ${line}: ${await evaluate(this.session, query)} elements ${attribute}="${text}", expected at least ${wanted}`, frame);
     }
   }
 
-  async multilineFollows(nodes, line) {
+  async multilineFollows(nodes, line, frame) {
     const flags = Object.values(nodes).map((node) => node.flags?.multiline).filter((flag) => flag !== undefined);
     if (!flags.length) return;
     const many = flags.filter(Boolean).length;
@@ -398,7 +417,7 @@ class Live {
     const count = (multiline) => `[...document.querySelectorAll('[role="textbox"]')].filter((box) => (box.getAttribute('aria-multiline') === 'true') === ${multiline}).length`;
     const query = `[${count(true)}, ${count(false)}]`;
     const holds = await until(this.session, `(([m, o]) => m >= ${many} && o >= ${one})(${query})`, digestWait, 'aria-multiline').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: [multi-line, one-line] textboxes ${JSON.stringify(await evaluate(this.session, query))}, expected at least [${many}, ${one}]`);
+    if (!holds) this.fail(`line ${line}: [multi-line, one-line] textboxes ${JSON.stringify(await evaluate(this.session, query))}, expected at least [${many}, ${one}]`, frame);
   }
 
 
@@ -442,7 +461,7 @@ class Live {
       String(focus.scroll) !== String(this.scroll) && `the page scrolled to ${focus.scroll}`,
       ...(focus.editing ? editProblems(focus) : []),
     ].filter(Boolean);
-    if (problems.length) this.failures.push(`line ${line}: ${problems.join('; ')}`);
+    if (problems.length) this.fail(`line ${line}: ${problems.join('; ')}`);
   }
 
   async messages(file, line) {
@@ -468,7 +487,7 @@ class Live {
   }
 
   async loadPackages(line) {
-    if (!(await this.page('packages()'))) this.failures.push(`line ${line}: no catalog waited for the late load`);
+    if (!(await this.page('packages()'))) this.fail(`line ${line}: no catalog waited for the late load`);
   }
 
   keepsHold(step) {
@@ -541,11 +560,16 @@ function ringOf(bytes) {
   return { ...header, frames, whole: offset === bytes.length };
 }
 
+function frameOfFailure(text) {
+  const match = /frame (\d+)/.exec(text ?? '');
+  return match ? Number(match[1]) : 0;
+}
+
 async function checkRing(live, server, name) {
   const answer = await live.page('upload()');
   const body = server.posts.get(`/plain/live/${name}/replay-sink`);
   if (!answer.uploaded || !body || body.length !== answer.bytes) {
-    live.failures.push(`replay upload: ${JSON.stringify(answer)}, ${body ? body.length : 'no'} bytes arrived`);
+    live.fail(`replay upload: ${JSON.stringify(answer)}, ${body ? body.length : 'no'} bytes arrived`);
     return;
   }
   const [web, native] = [ringOf(body), ringOf(live.native.log)];
@@ -556,7 +580,7 @@ async function checkRing(live, server, name) {
     fonts(web) !== fonts(native) && 'font digests differ from native', web.frames.at(-1) !== last && `last frame ${web.frames.at(-1)} is not ${last}`,
     web.dropped === 0 && live.native.digests.some((digest) => !web.frames.includes(digest)) && 'a checked frame is not in the ring',
   ].filter(Boolean);
-  if (problems.length) live.failures.push(`replay ring: ${problems.join(', ')}`);
+  if (problems.length) live.fail(`replay ring: ${problems.join(', ')}`);
   else if (web.dropped === 0 && !sessionGap(live)) sessionToScenario(live, body, name);
 }
 
@@ -574,13 +598,13 @@ function sessionToScenario(live, body, name) {
   const bytes = new Uint8Array(Buffer.concat([body, Buffer.from(JSON.stringify({ version: 'live', screen: name, matrix, device: 'desktop' }))]));
   writeFileSync(join(folder, 'session.bin'), bytes);
   const { gaps, frames } = convertSession(table, bytes, { messages, matrix, ids: themeIds(liveTheme(live.path)), runner, out: join(folder, 'from_replay') });
-  if (gaps.length) live.failures.push(`session to scenario (#278): replay gap at ${gaps[0]}; ${gaps.length} of ${frames} frames differ`);
+  if (gaps.length) live.fail(`session to scenario (#278): replay gap at ${gaps[0]}; ${gaps.length} of ${frames} frames differ`, frameOfFailure(gaps[0]) || live.currentFrame());
   ringInvariants(live, name);
 }
 
 function ringInvariants(live, name) {
   if (!ringCheck) {
-    live.failures.push('RING_CHECK: the ring_check binary is not set');
+    live.fail('RING_CHECK: the ring_check binary is not set');
     return;
   }
   const folder = join(stage, 'live', name);
@@ -591,7 +615,7 @@ function ringInvariants(live, name) {
     out: join(folder, 'ring_check'), ids: themeIds(liveTheme(live.path)), options: live.touch && !live.mixed ? ringOptions.touch : 0,
     nativeFindings: readFindings(join(folder, 'native')),
   });
-  live.failures.push(...failures.map((failure) => `native invariants over the browser ring (#276): ${failure}`));
+  for (const failure of failures) live.fail(`native invariants over the browser ring (#276): ${failure}`, frameOfFailure(failure) || live.currentFrame());
 }
 
 async function runOne(session, server, path) {
@@ -599,7 +623,7 @@ async function runOne(session, server, path) {
   mkdirSync(join(stage, 'live', name), { recursive: true });
   const native = nativeRun(name, path);
   const steps = planOf(name, path);
-  const live = new Live(session, native);
+  const live = new Live(session, native, name);
   if (timedSteps(steps)) Object.assign(live, { timed: true, heldFrom: 0 });
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   live.phone = header.device === 'phone';
@@ -612,7 +636,7 @@ async function runOne(session, server, path) {
   if (opened) throw new Error(opened);
   const adapter = await live.page('adapter()');
   const backend = webkit ? adapter.vendor === 'webgl2' : webgl === (adapter.vendor === 'webgl2') && /swiftshader/i.test(adapter.architecture);
-  if (!backend) live.failures.push(`backend ${JSON.stringify(adapter)}`);
+  if (!backend) live.fail(`backend ${JSON.stringify(adapter)}`, 1);
   await evaluate(session, 'document.getElementById("screen").focus()');
   if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
   await live.preferences({});
@@ -626,20 +650,30 @@ async function runOne(session, server, path) {
   Object.assign(live, { steps, path });
   await checkRing(live, server, name);
   const errors = await live.page('errors()');
-  if (errors.length) live.failures.push(`the driver reported ${JSON.stringify(errors)}`);
+  if (errors.length) live.fail(`the driver reported ${JSON.stringify(errors)}`);
   await live.page('quiet()');
   await session.send('Page.navigate', { url: 'about:blank' });
   const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
-  if (lines.length) live.failures.push(`console: ${lines.join(' | ')}`);
+  if (lines.length) live.fail(`console: ${lines.join(' | ')}`);
   const tolerated = webgl ? consoleEvents(session).filter((line) => sharedImageWarnings.test(line)).length : 0;
   session.events.length = 0;
-  return { name, touch: live.touch, checks: live.checks, edited: live.edited, failures: live.failures, tolerated };
+  return { name, touch: live.touch, checks: live.checks, edited: live.edited, failures: live.failures, firstDifferingFrame: live.firstDifferingFrame, tolerated };
+}
+
+function scenarioTouch(path) {
+  if (touch) return true;
+  try {
+    const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+    return header.pointer === 'touch' || header.device === 'phone';
+  } catch {
+    return false;
+  }
 }
 
 async function main() {
   Object.assign(process.env, webFontGap.native);
   const fontFailures = stagedFontFailures(root, stage);
-  for (const failure of fontFailures) console.log(`FAIL web fonts: ${failure}`);
+  for (const failure of fontFailures) console.log(`FAIL ${failureAt('web fonts', touch, 1, 1, failure)}`);
   const server = await serve(stage);
   const { chrome, session } = await (webkit ? launchWebkit() : launch(profile, icd));
   let failed = fontFailures.length;
@@ -653,7 +687,11 @@ async function main() {
       } catch (error) {
         const nothing = error instanceof NothingDrawn;
         const failure = nothing ? error.message : String(error.stack || error);
-        outcome = { name: basename(path), checks: 0, edited: 0, failures: [failure], nothing, skipped: error instanceof Unsupported && error.message };
+        const name = basename(path, '.jsonl');
+        const isTouch = scenarioTouch(path);
+        const frame = frameOfFailure(failure) || 1;
+        outcome = { name, touch: isTouch, checks: 0, edited: 0, firstDifferingFrame: frame,
+          failures: [failureAt(name, isTouch, frame, frame, failure)], nothing, skipped: error instanceof Unsupported && error.message };
       }
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
@@ -661,12 +699,14 @@ async function main() {
       }
       ran += 1;
       failed += outcome.failures.length ? 1 : 0;
-      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
+      const first = outcome.firstDifferingFrame || 1;
+      const summary = `${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName} by ${outcome.touch ? 'touch' : 'mouse'}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`;
+      console.log(outcome.failures.length ? `${summary}, first differing frame ${first}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
       empty = outcome.nothing ? empty + 1 : 0;
       if (empty === nothingDrawnRuns) {
-        console.log(`FAIL live scenarios: nothing drawn in ${empty} scenarios, stopped`);
+        console.log(`FAIL live scenarios: nothing drawn in ${empty} scenarios, mode ${modeLabel(touch)}, frame 1, first differing frame 1, stopped`);
         break;
       }
     }
@@ -675,7 +715,7 @@ async function main() {
     server.close();
   }
   console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}`);
-  if (!ran) console.log('FAIL live scenarios: none ran');
+  if (!ran) console.log(`FAIL live scenarios: none ran, mode ${modeLabel(touch)}, frame 1, first differing frame 1`);
   process.exit(failed || !ran ? 1 : 0);
 }
 

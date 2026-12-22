@@ -67,9 +67,18 @@ async function value(session, wanted, what, failures) {
   return got;
 }
 
-async function clipboard(session) {
-  await sleep(100);
-  return evaluate(session, 'navigator.clipboard.readText()');
+async function clipboard(session, wanted) {
+  if (wanted === undefined) {
+    await sleep(100);
+    return evaluate(session, 'navigator.clipboard.readText()');
+  }
+  const deadline = Date.now() + wait;
+  let text = await evaluate(session, 'navigator.clipboard.readText()');
+  while (text !== wanted && Date.now() < deadline) {
+    await sleep(25);
+    text = await evaluate(session, 'navigator.clipboard.readText()');
+  }
+  return text;
 }
 
 function check(name, ok, detail, failures) {
@@ -110,7 +119,7 @@ async function main() {
     await until(session, 'window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null', wait, 'the held selection message');
     await key(session, 'x', control);
     const cutValue = await value(session, '', 'cut deletes the selection', failures);
-    const cutClipboard = await clipboard(session);
+    const cutClipboard = await clipboard(session, 'alpha');
     check('cut with the selection message held puts the selected text on the clipboard', cutClipboard === 'alpha',
       JSON.stringify({ text: cutValue, clipboard: cutClipboard }), failures);
 
@@ -128,7 +137,7 @@ async function main() {
     await selected(session, 5);
     await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', wait, 'the held new selection');
     await key(session, 'c', control);
-    const copyClipboard = await clipboard(session);
+    const copyClipboard = await clipboard(session, 'bravo');
     check('copy with the selection message held does not put the old selection on the clipboard', copyClipboard === 'bravo',
       JSON.stringify({ clipboard: copyClipboard, old: 'alpha', current: 'bravo' }), failures);
     await value(session, 'bravo', 'copy leaves the text in place', failures);
@@ -139,11 +148,11 @@ async function main() {
     await key(session, 'a', control);
     await sleep(200);
     await key(session, 'c', control);
-    const maskedCopy = await clipboard(session);
+    const maskedCopy = await clipboard(session, '');
     check('copy in an obscured field gives nothing to the clipboard', maskedCopy === '',
       JSON.stringify({ clipboard: maskedCopy, old: 'alpha' }), failures);
     await key(session, 'x', control);
-    const maskedCut = await clipboard(session);
+    const maskedCut = await clipboard(session, '');
     check('cut in an obscured field gives nothing to the clipboard', maskedCut === '',
       JSON.stringify({ clipboard: maskedCut, old: 'alpha' }), failures);
     await sleep(300);
@@ -156,7 +165,12 @@ async function main() {
       await selected(session, 4);
       await evaluate(session, 'navigator.clipboard.writeText("untouched")');
       await key(session, chord, control);
-      const composedClipboard = await clipboard(session);
+      const deadline = Date.now() + wait;
+      let composedClipboard = await clipboard(session);
+      while (composedClipboard === 'untouched' && Date.now() < deadline) {
+        await sleep(25);
+        composedClipboard = await clipboard(session);
+      }
       check(`${commands[chord].toLowerCase()} while composing in an obscured field gives no typed letter to the clipboard`, composedClipboard !== 'untouched' && !/[6-9]/.test(composedClipboard),
         JSON.stringify({ clipboard: composedClipboard }), failures);
       await session.send('Input.insertText', { text: '' });
