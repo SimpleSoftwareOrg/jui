@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/choice.c",
         "src/contrast.c",
+        "src/donut.c",
         "src/editor.c",
         "src/facts.c",
         "src/focus.c",

@@ -1,0 +1,11 @@
+{"scenario": {"title": "A donut's total stays inside its hole at 390 px and 100, 150 and 200 % text (#906): the exact figure, else the compact one, else a smaller style, else under the ring", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "pointer": "touch"}}
+{"viewport": [390, 420]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"money": [284000, 206000, 148000, 46000], "names": ["Entry", "Bar", "Cloakroom", "Private hire"]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["wide", "low", "tiny"]}, {"id": "wide", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "PieChart", "values": {"@path": "/money"}, "labels": {"@path": "/names"}, "donut": true, "decimals": 2, "height": 200, "@accessibility": {"label": "Takings"}}, {"id": "low", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "PieChart", "values": {"@path": "/money"}, "labels": {"@path": "/names"}, "donut": true, "decimals": 2, "height": 100, "@accessibility": {"label": "Takings, small"}}, {"id": "tiny", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "PieChart", "values": {"@path": "/money"}, "donut": true, "decimals": 2, "height": 60, "@accessibility": {"label": "Takings, no names"}}]}}
+{"preferences": {"textScale": 100}}
+{"expect": {"golden": "text100"}}
+{"preferences": {"textScale": 150}}
+{"expect": {"golden": "text150"}}
+{"preferences": {"textScale": 200}}
+{"expect": {"golden": "text200"}}

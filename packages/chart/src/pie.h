@@ -13,7 +13,10 @@ typedef struct {
     SdkPoint legend;
     uint32_t legend_width;
     uint32_t line;
+    uint32_t total_style;
+    uint32_t total_format;
     bool donut;
+    bool below;
 } ChartPie;
 
 typedef struct {

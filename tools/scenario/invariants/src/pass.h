@@ -46,6 +46,7 @@ void rule_reach(const Pass *pass);
 void rule_names(const Pass *pass);
 void rule_focus_tree(const Pass *pass);
 void rule_overlap(const Pass *pass);
+void rule_donut(const Pass *pass);
 void rule_inside(const Pass *pass);
 void rule_lifted(const Pass *pass);
 void rule_icons(const Pass *pass);
