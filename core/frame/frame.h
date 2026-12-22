@@ -235,6 +235,8 @@ typedef struct {
     uint32_t description_count;
     uint32_t refused;
     uint64_t digest;
+    uint64_t unread;
+    bool applied;
     SdkPoint points[jui_point_cap];
     uint32_t point_count;
     uint32_t editor_node;

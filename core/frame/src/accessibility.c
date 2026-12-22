@@ -1,5 +1,7 @@
 #include "context.h"
 
+#include "core/frame/names.h"
+
 #include <string.h>
 
 static const uint8_t key_label[] = {'l', 'a', 'b', 'e', 'l'};
@@ -86,11 +88,11 @@ static void modal_dialog(JuiFrame *frame, uint32_t node) {
 }
 
 static void apply_label(JuiFrame *frame, JuiA11y *entry, JuiBytes label, bool keep_name) {
-    JuiBytes given = {frame->text + entry->text_offset, entry->text_length};
-    bool joined = keep_name && given.length > 0;
-    uint32_t wanted = label.length + (joined ? sizeof name_joint + given.length : 0);
+    uint32_t wanted = label.length;
     uint32_t offset = context_keep_text(label);
-    if (joined) {
+    JuiBytes given = keep_name ? jui_frame_name(context_engine(), entry->node, entry->text_offset, entry->text_length) : (JuiBytes){0, 0};
+    if (given.length > 0) {
+        wanted += sizeof name_joint + given.length;
         (void)context_keep_text(bytes_of(name_joint, sizeof name_joint));
         (void)context_keep_text(given);
     }

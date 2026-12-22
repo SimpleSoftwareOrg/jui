@@ -270,7 +270,7 @@ uint32_t invariants_contrast_plan(Invariants *checks, JuiEngine *engine) {
     find_disabled(frame, &disabled);
     for (uint32_t i = 0; i < frame->draw_count && looks->planned < invariant_plan_cap; i++) {
         const JuiDraw *draw = &frame->draws[i];
-        bool text = draw->kind == jui_draw_text && draw->text_length > 0 && pass_node(frame, draw->node);
+        bool text = pass_words(draw) && pass_node(frame, draw->node);
         if (!text || exempt(frame, &disabled, draw->node)) {
             continue;
         }

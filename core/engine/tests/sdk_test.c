@@ -1,4 +1,5 @@
 #include "core/components/basic/basic.h"
+#include "core/frame/names.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -227,7 +228,7 @@ static void package_rows_enter_the_a11y_table(ctest_t *test) {
     sdk_a11y_row_position(entry, sdk_axis_horizontal, 0, 3);
     sdk_a11y_row_state(entry, sdk_a11y_active);
     const JuiA11yRow *kept = &engine.frame.a11y_rows.rows[entry];
-    CHECK_EQ_U64(test, kept->text_length, 4);
+    CHECK_EQ_U64(test, jui_frame_name(&engine, node, kept->text_offset, kept->text_length).length, 4);
     CHECK_EQ_U64(test, kept->position[1], 100000);
     CHECK_EQ_U64(test, kept->position[3], 3);
     sdk_a11y_row_level(entry, 2);
