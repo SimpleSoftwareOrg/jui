@@ -69,17 +69,76 @@ static void place_list(SdkNode node, SdkPoint point, uint32_t width) {
     sdk_overlay_box(node, point, sdk_size(width, top - sdk_top(point)), sdk_box_card);
 }
 
-static bool draw_chosen(SdkNode node, SdkPoint text) {
-    uint32_t left = sdk_left(text);
+typedef struct {
+    uint32_t left;
+    uint32_t top;
+    uint32_t limit;
+} Tags;
+
+static uint32_t tag_width(SdkNode option) {
+    uint32_t text = sdk_width(sdk_text_size(option, form_select_option_label, sdk_style_body, 0));
+    return text + sdk_token(sdk_token_control_padding) * form_halves;
+}
+
+static void paint_tag(SdkNode option, Tags *tags, uint32_t span) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    uint32_t inner = span > padding * form_halves ? span - padding * form_halves : 0;
+    sdk_rect(sdk_point(tags->left, tags->top - gap / form_tag_quarter), sdk_size(span, line + gap / form_halves), sdk_box_button);
+    uint32_t style = sdk_style_body | sdk_text_one_line | inner << sdk_text_width_shift;
+    sdk_text_draw_width(option, form_select_option_label, sdk_point(tags->left + padding, tags->top), style);
+    tags->left += span + gap;
+}
+
+static void paint_more(SdkNode node, Tags *tags, uint32_t hidden) {
+    sdk_scratch_clear();
+    (void)sdk_scratch_put('+');
+    uint32_t tens = hidden / form_decimal;
+    if (tens > 0) {
+        (void)sdk_scratch_put('0' + tens % form_decimal);
+    }
+    (void)sdk_scratch_put('0' + hidden % form_decimal);
+    sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(tags->left, tags->top), sdk_style_caption | sdk_text_one_line | form_more_width << sdk_text_width_shift);
+}
+
+static bool draw_plain(SdkNode node, SdkPoint text) {
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode option = sdk_child(node, i);
         if (form_chosen(option)) {
-            sdk_text_draw(option, form_select_option_label, sdk_point(left, sdk_top(text)), sdk_style_body | sdk_text_one_line);
-            left += sdk_width(sdk_text_size(option, form_select_option_label, sdk_style_body, 0)) + gap;
+            sdk_text_draw(option, form_select_option_label, text, sdk_style_body | sdk_text_one_line);
+            return true;
         }
     }
-    return left != sdk_left(text);
+    return false;
+}
+
+static bool draw_chosen(SdkNode node, SdkPoint text, uint32_t limit) {
+    if (!multiple(node)) {
+        return draw_plain(node, text);
+    }
+    Tags tags = {sdk_left(text), sdk_top(text), limit};
+    uint32_t shown = 0;
+    uint32_t hidden = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode option = sdk_child(node, i);
+        if (!form_chosen(option)) {
+            continue;
+        }
+        uint32_t room = tags.limit > tags.left ? tags.limit - tags.left : 0;
+        uint32_t span = form_less(tag_width(option), room);
+        bool whole = tag_width(option) <= room;
+        if (hidden == 0 && (whole || shown == 0) && span > 0) {
+            paint_tag(option, &tags, span);
+            shown++;
+        } else {
+            hidden++;
+        }
+    }
+    if (hidden > 0) {
+        paint_more(node, &tags, hidden);
+    }
+    return shown + hidden > 0;
 }
 
 static void append_label(SdkNode option) {
@@ -130,7 +189,9 @@ static void paint_arrow(SdkPoint point, SdkSize size, uint32_t field) {
 void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t field = form_field_line(node, form_select_label) + sdk_token(sdk_token_control_height);
     SdkPoint text = form_field_box(node, form_select_label, point, sdk_size(sdk_width(size), field));
-    if (!draw_chosen(node, text)) {
+    uint32_t reserve = sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_control_padding) * form_halves;
+    uint32_t limit = sdk_left(point) + sdk_width(size) - form_less(sdk_width(size), reserve);
+    if (!draw_chosen(node, text, limit)) {
         sdk_text_draw(node, form_select_placeholder, text, sdk_style_placeholder | sdk_text_one_line);
     }
     paint_arrow(point, size, field);
