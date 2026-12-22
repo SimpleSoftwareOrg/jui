@@ -23,6 +23,6 @@
 {"type": "0"}
 {"key": "Backspace"}
 {"type": "5"}
-{"expect": {"golden": "typed", "data": {"/tendered": 25}}}
+{"expect": {"keyboard": "none", "golden": "typed", "data": {"/tendered": 25}}}
 {"key": "Enter"}
 {"expect": {"actions": [{"name": "tender"}]}}
