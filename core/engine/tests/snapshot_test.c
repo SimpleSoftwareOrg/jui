@@ -117,7 +117,7 @@ typedef void (*Screen)(JuiEngine *target);
 static bool restore_with(JuiBytes log, Screen screen) {
     uint32_t offset = 0;
     static JuiSnapshotState state;
-    if (!jui_snapshot_find(log, &offset, &state)) {
+    if (jui_snapshot_find(log, &offset, &state) != jui_snapshot_ok) {
         return false;
     }
     screen(&twin);
@@ -185,8 +185,8 @@ static void lost_start_is_not_a_snapshot(ctest_t *test) {
     JuiBytes rest = {cut, log.length - offset + (uint32_t)sizeof(JuiReplayHeader)};
     static JuiSnapshotState state;
     uint32_t found = 0;
-    CHECK(test, !jui_snapshot_find(rest, &found, &state));
-    CHECK(test, jui_snapshot_find(log, &found, &state));
+    CHECK_EQ_U64(test, jui_snapshot_find(rest, &found, &state), jui_snapshot_malformed);
+    CHECK_EQ_U64(test, jui_snapshot_find(log, &found, &state), jui_snapshot_ok);
 }
 
 static void boundaries_make_snapshots_due(ctest_t *test) {

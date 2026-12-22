@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0xab528f843a271641ULL;
+const uint64_t jui_snapshot_layout_hash = 0xf5684fdd7f7ae41aULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -88,14 +88,8 @@ static void restore_scopes(JuiEngine *engine, const JuiSnapshotState *state, con
     }
 }
 
-typedef struct {
-    uint32_t slot;
-    uint32_t item;
-    uint32_t value;
-} SavedItemState;
-
 enum {
-    saved_item_bytes = sizeof(SavedItemState),
+    saved_item_bytes = sizeof(JuiSnapshotItemState),
     change_bytes = sizeof(JuiChange)
 };
 
@@ -156,7 +150,7 @@ static void put_item_states(Sink *sink, const JuiEngine *engine) {
     uint32_t count = item_state_count(states);
     for (uint32_t i = 0; i < count; i++) {
         const JuiItemState *item = &states->items[i];
-        SavedItemState saved = {slot_of(engine, item->row), item->item, item->value};
+        JuiSnapshotItemState saved = {slot_of(engine, item->row), item->item, item->value};
         jui_replay_put(sink->replay, &saved, sizeof saved);
     }
 }
@@ -166,7 +160,7 @@ static void restore_item_states(JuiEngine *engine, const JuiSnapshotState *state
     states->count = state->item_state_count;
     states->dropped = state->item_state_dropped;
     for (uint32_t i = 0; i < states->count; i++) {
-        SavedItemState saved;
+        JuiSnapshotItemState saved;
         memcpy(&saved, bytes + i * sizeof saved, sizeof saved);
         states->items[i].row = row_of(engine, saved.slot);
         states->items[i].item = saved.item;
