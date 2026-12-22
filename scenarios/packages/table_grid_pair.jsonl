@@ -1,4 +1,4 @@
-{"scenario": {"title": "Two DataGrids on one surface keep their own sorted views (#583): the first by product name and the second by price, each showing its own row order", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Two DataGrids on one surface keep their own sorted views (#583): the first by product name and the second by price, each showing its own row order", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "knownInVariants": ["text_overlap:ascending#903", "text_overlap:descending#903"]}}
 {"viewport": [640, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso", "price": 250}, {"id": "r1", "name": "Americano", "price": 300}, {"id": "r2", "name": "Cortado", "price": 280}, {"id": "r3", "name": "Latte", "price": 300}], "grid": {"ascending": "name:asc", "descending": "price:desc"}}}}

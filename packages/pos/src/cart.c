@@ -45,11 +45,30 @@ static int32_t lowest(SdkNode node) {
     return min > 0 ? min : 0;
 }
 
+static uint32_t part_at(SdkPoint where) {
+    uint32_t cell = sdk_token(sdk_token_control_height);
+    uint32_t column = sdk_left(where) / pos_more(cell, 1);
+    return column == 0 ? part_minus : (column == pos_halves ? part_plus : 0);
+}
+
+static bool part_off(SdkNode node, uint32_t part) {
+    return part == part_minus && sdk_number(node, pos_cart_line_quantity) <= lowest(node);
+}
+
+static uint32_t pointed_part(SdkNode node) {
+    SdkPoint where = sdk_hover_point(node);
+    uint32_t part = where == sdk_hover_none ? 0 : part_at(where);
+    if (part != 0) {
+        sdk_hover_takes(node, part_off(node, part) ? 0 : 1);
+    }
+    return sdk_state(node) != 0 && sdk_state(node) != part ? 0 : part;
+}
+
 static void stepper(SdkNode node, SdkPoint point, uint32_t part) {
     uint32_t cell = sdk_token(sdk_token_control_height);
     uint32_t icon = sdk_token(sdk_token_icon_size);
-    bool off = part == part_minus && sdk_number(node, pos_cart_line_quantity) <= lowest(node);
-    uint32_t states = off ? sdk_variant_disabled : (sdk_state(node) == part ? sdk_variant_pressed : 0);
+    uint32_t states = sdk_state(node) == part ? sdk_variant_pressed : 0;
+    states = part_off(node, part) ? sdk_variant_disabled : states | (pointed_part(node) == part ? sdk_variant_hover : 0);
     SdkPoint corner = sdk_point(sdk_left(point) + (part == part_plus ? cell * pos_halves : 0), sdk_top(point));
     sdk_rect(corner, sdk_size(cell, cell), sdk_box_button | states << sdk_variant_shift);
     SdkPoint middle = sdk_point(sdk_left(corner) + pos_centered(cell, icon), sdk_top(corner) + pos_centered(cell, icon));
@@ -111,12 +130,6 @@ static uint32_t step(SdkNode node, int32_t delta) {
     sdk_write_number(node, pos_cart_line_quantity, next);
     sdk_action(node, pos_cart_line_action);
     return 1;
-}
-
-static uint32_t part_at(SdkPoint where) {
-    uint32_t cell = sdk_token(sdk_token_control_height);
-    uint32_t column = sdk_left(where) / pos_more(cell, 1);
-    return column == 0 ? part_minus : (column == pos_halves ? part_plus : 0);
 }
 
 static uint32_t released(SdkNode node, uint32_t inside) {

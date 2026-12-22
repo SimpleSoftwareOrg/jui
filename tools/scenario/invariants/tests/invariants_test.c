@@ -365,6 +365,17 @@ static void a_total_stays_inside_the_hole(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void a_text_over_that_of_a_component_inside(ctest_t *test) {
+    fresh(0);
+    text(first_node, sdk_style_body);
+    text(second_node, sdk_style_body);
+    engine.frame.point[second_node] = engine.frame.point[first_node];
+    engine.frame.draws[1].point = engine.frame.point[first_node];
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.parent[second_node] = first_node;
+    CHECK(test, broke("text_overlap"));
+}
+
 static void texts_inside_their_card(ctest_t *test) {
     fresh(0);
     rect(first_node, sdk_box_card);
@@ -441,6 +452,7 @@ CTEST_SUITE("invariants",
             { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
             { "a_card_over_a_text_hides_it", a_card_over_a_text_hides_it },
             { "a_total_stays_inside_the_hole", a_total_stays_inside_the_hole },
+            { "a_text_over_that_of_a_component_inside", a_text_over_that_of_a_component_inside },
             { "texts_inside_their_card", texts_inside_their_card },
             { "anchored_panels_lift", anchored_panels_lift },
             { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures },

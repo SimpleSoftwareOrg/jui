@@ -48,6 +48,19 @@ static SdkPoint key_corner(SdkPoint point, uint32_t cell, uint32_t key) {
     return sdk_point(sdk_left(point) + key % pos_keypad_columns * pitch, sdk_top(point) + key / pos_keypad_columns * row_pitch);
 }
 
+static uint32_t key_at(SdkSize size, SdkPoint where) {
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t cell = pos_grid_cell(sdk_width(size), pos_keypad_columns, gap);
+    if (sdk_top(where) < readout_height()) {
+        return pos_key_none;
+    }
+    uint32_t row = (sdk_top(where) - readout_height()) / (key_height() + gap);
+    if (row >= pos_keypad_rows) {
+        return row == pos_keypad_rows ? pos_key_ok : pos_key_none;
+    }
+    return row * pos_keypad_columns + pos_less(sdk_left(where) / (cell + gap), pos_keypad_columns - 1);
+}
+
 static void key_face(SdkNode node, uint32_t key, SdkPoint corner, uint32_t cell) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
     SdkPoint middle = sdk_point(sdk_left(corner) + pos_centered(cell, icon), sdk_top(corner) + pos_centered(key_height(), icon));
@@ -61,23 +74,34 @@ static void key_face(SdkNode node, uint32_t key, SdkPoint corner, uint32_t cell)
     sdk_text_draw(node, text, sdk_point(left, sdk_top(corner) + pos_centered(key_height(), sdk_height(measured))), sdk_style_strong);
 }
 
-static void ok_key(SdkNode node, SdkPoint corner, uint32_t width) {
+static void ok_key(SdkNode node, SdkPoint corner, uint32_t width, uint32_t pointed) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
-    uint32_t pressed = sdk_state(node) == pos_key_ok + 1 ? sdk_variant_pressed : 0;
-    sdk_rect(corner, sdk_size(width, key_height()), sdk_box_button_primary | pressed << sdk_variant_shift);
+    uint32_t states = sdk_state(node) == pos_key_ok + 1 ? sdk_variant_pressed : 0;
+    states |= pointed == pos_key_ok ? sdk_variant_hover : 0;
+    sdk_rect(corner, sdk_size(width, key_height()), sdk_box_button_primary | states << sdk_variant_shift);
     SdkPoint middle = sdk_point(sdk_left(corner) + pos_centered(width, icon), sdk_top(corner) + pos_centered(key_height(), icon));
     sdk_icon(middle, sdk_size(icon, icon), pos_icon_check, sdk_style_inverse);
 }
 
+static uint32_t pointed_key(SdkNode node) {
+    SdkPoint where = sdk_hover_point(node);
+    uint32_t key = where == sdk_hover_none ? pos_key_none : key_at(sdk_child_size(node), where);
+    if (key != pos_key_none) {
+        sdk_hover_takes(node, 1);
+    }
+    return sdk_state(node) != 0 && sdk_state(node) != key + 1 ? pos_key_none : key;
+}
+
 static void paint_keys(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t pointed = pointed_key(node);
     uint32_t cell = pos_grid_cell(sdk_width(size), pos_keypad_columns, sdk_token(sdk_token_gap));
     for (uint32_t key = 0; key < pos_keypad_keys_total; key++) {
         SdkPoint corner = key_corner(point, cell, key);
-        uint32_t pressed = sdk_state(node) == key + 1 ? sdk_variant_pressed : 0;
-        sdk_rect(corner, sdk_size(cell, key_height()), sdk_box_button | pressed << sdk_variant_shift);
+        uint32_t states = (sdk_state(node) == key + 1 ? sdk_variant_pressed : 0) | (pointed == key ? sdk_variant_hover : 0);
+        sdk_rect(corner, sdk_size(cell, key_height()), sdk_box_button | states << sdk_variant_shift);
         key_face(node, key, corner, cell);
     }
-    ok_key(node, key_corner(point, cell, pos_key_ok), sdk_width(size));
+    ok_key(node, key_corner(point, cell, pos_key_ok), sdk_width(size), pointed);
 }
 
 void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -91,19 +115,6 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_key_editor(node, sdk_editor_number);
     }
     sdk_a11y(node, sdk_role_group, pos_keypad_label);
-}
-
-static uint32_t key_at(SdkSize size, SdkPoint where) {
-    uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t cell = pos_grid_cell(sdk_width(size), pos_keypad_columns, gap);
-    if (sdk_top(where) < readout_height()) {
-        return pos_key_none;
-    }
-    uint32_t row = (sdk_top(where) - readout_height()) / (key_height() + gap);
-    if (row >= pos_keypad_rows) {
-        return row == pos_keypad_rows ? pos_key_ok : pos_key_none;
-    }
-    return row * pos_keypad_columns + pos_less(sdk_left(where) / (cell + gap), pos_keypad_columns - 1);
 }
 
 static uint32_t press_key(SdkNode node, uint32_t key) {

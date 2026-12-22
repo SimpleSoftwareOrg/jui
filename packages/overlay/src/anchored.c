@@ -56,10 +56,19 @@ static SdkPoint beside(SdkNode node, SdkPoint point, SdkSize anchor) {
     }
 }
 
+static void paint_pointed(SdkNode node, SdkPoint point, SdkSize anchor) {
+    SdkPoint where = sdk_hover_point(node);
+    if (where != sdk_hover_none && sdk_left(where) < sdk_width(anchor) && sdk_top(where) < sdk_height(anchor)) {
+        sdk_hover_takes(node, 1);
+        sdk_rect(point, anchor, sdk_box_button_borderless | (uint32_t)sdk_variant_hover << sdk_variant_shift);
+    }
+}
+
 static void anchor_place(SdkNode node, SdkPoint point, SdkSize anchor) {
     SdkSize own = sdk_child_size(sdk_child(node, 0));
     uint32_t inner = sdk_height(own) < sdk_height(anchor) ? sdk_height(own) : sdk_height(anchor);
     SdkPoint top = sdk_point(sdk_left(point), sdk_top(point) + overlay_centered(sdk_height(anchor), inner));
+    paint_pointed(node, point, anchor);
     sdk_place(sdk_child(node, 0), top, sdk_size(sdk_width(anchor), inner));
     sdk_focus(node, point, anchor);
     if (sdk_focus_visible(node) != 0) {

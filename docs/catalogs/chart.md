@@ -12,6 +12,11 @@ data, not by sending the chart again.
 Values are integers. `decimals` says where the point goes: with 2, the value 1250 shows as `12.50` (money in cents). Axes pick
 ticks of 1, 2 or 5 times a power of ten in those units, so the same data always gives the same ticks on every platform. Values are
 clamped to ±(2^30 − 1); axis labels past 10,000 units switch to the compact form (`12.3k`, `4.5M`).
+On a low or narrow plot, or with large text, an axis labels every second, third, … tick, so that the labels keep a readable gap; the
+lowest and the highest label always stay, one at zero goes first when it fits, and every tick keeps its grid line. The labels along the bottom of a line or bar chart stay inside the plot (#934).
+A line, bar or scatter chart takes the pointer from the top of its plot down to its lower edge, the labels included, so that large
+text does not shrink the target below 48 px (#947): on a drawn category label the pointer reads and pins that category, between two
+labels the one above. The focus ring stays round the plot.
 
 ## Components
 
@@ -69,7 +74,8 @@ high contrast the ratio is 4.5:1. `tools/tokens/tests/tokens_test.sh` checks tho
 
 `packages/chart/tests/chart_test.c` builds each chart through the engine with the package registered, paints it and rasterises it
 on the CPU, and pins a frame digest and a pixel digest per chart in Ant light and Material dark (`CHART_PICTURES=dir` writes the
-pictures). `scale_test.c` pins the ticks, including the widest range. The web window is 2 KiB (1 KiB of stack); the package is
+pictures). `scale_test.c` pins the ticks, including the widest range. `axis_test.c` checks that
+no axis label touches another or leaves the chart at any of some 6,000 sizes. The web window is 2 KiB (1 KiB of stack); the package is
 about 4.8 KB gzipped.
 
 ## Status
