@@ -17,6 +17,10 @@ model, where the agent, `sendDataModel` and replay see it; paging and edits reac
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
 | `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend` | none | a key figure: an integer with `precision` digits after the separator, so money is minor units and nothing is floating point |
 
+**Layout.** The DataGrid scrolls its rows (and its columns) itself, so it calls `sdk_scroller` for both axes in `constrain`: in a List
+or any other parent that leaves its height unbounded it is at most the viewport tall and shows the rows that fit, never its whole row
+window ([basic.md](basic.md#list)).
+
 **Assistive tech.** The DataGrid is a `grid` and each DataColumn header a `columnheader`. Every visible row is an a11y row entry
 (`sdk_a11y_row`, core #457) keyed by its data row: its row index counts the header (the first body row is 2) out of the view's rows
 plus one, it is `selected` when chosen and `active` (the active descendant) at the cursor, and its cells follow with their column

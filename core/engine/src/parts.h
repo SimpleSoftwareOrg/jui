@@ -24,6 +24,7 @@ bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size)
 uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
 uint32_t parts_min(uint32_t first, uint32_t second);
 bool parts_unbound(const JuiEngine *engine, uint32_t node);
+bool parts_keeps_name(const JuiEngine *engine, uint32_t node);
 void input_press_frame(JuiEngine *engine);
 
 typedef struct {

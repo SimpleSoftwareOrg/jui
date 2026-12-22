@@ -489,7 +489,9 @@ void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick);
 bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state);
 JuiBytes jui_frame_selection(JuiEngine *engine);
 void jui_frame_hint(JuiEngine *engine, uint32_t node);
-void jui_frame_accessibility(JuiEngine *engine, uint32_t node);
+void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name);
+void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node);
+void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
 
 #include "core/frame/scroll.h"
 #include "core/frame/selection.h"

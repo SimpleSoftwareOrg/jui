@@ -8,7 +8,36 @@ enum {
     slot_button
 };
 
+enum {
+    media_root,
+    media_video,
+    media_audio,
+    media_named_video,
+    media_named_audio
+};
+
 static JuiEngine engine;
+
+static void put_media(void) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 1200);
+    kit_component(&engine, media_video, "video", "Video");
+    kit_text(&engine, media_video, "url", "https://example.org/clip.mp4");
+    kit_component(&engine, media_audio, "audio", "AudioPlayer");
+    kit_text(&engine, media_audio, "url", "https://example.org/song.ogg");
+    kit_text(&engine, media_audio, "description", "Theme song");
+    kit_component(&engine, media_named_video, "named_video", "Video");
+    kit_text(&engine, media_named_video, "url", "https://example.org/night.mp4");
+    kit_accessibility(&engine, media_named_video, "Opening night", "/none");
+    kit_component(&engine, media_named_audio, "named_audio", "AudioPlayer");
+    kit_text(&engine, media_named_audio, "url", "https://example.org/door.ogg");
+    kit_accessibility(&engine, media_named_audio, "Door music", "/none");
+    kit_component(&engine, media_root, "root", "Column");
+    const uint32_t children[] = {media_video, media_audio, media_named_video, media_named_audio};
+    kit_children(&engine, media_root, children, 4);
+    jui_engine_frame(&engine);
+}
 
 static void put_screen(void) {
     jui_engine_init(&engine);
@@ -113,8 +142,34 @@ static void a_busy_button_is_marked_and_takes_no_press(ctest_t *test) {
     CHECK(test, targets_of(slot_button) > 0);
 }
 
+static void media_keeps_not_playable_after_a_label(ctest_t *test) {
+    put_media();
+    const JuiA11y *video = entry_of(media_named_video);
+    const JuiA11y *audio = entry_of(media_named_audio);
+    CHECK(test, video != 0 && audio != 0);
+    if (video == 0 || audio == 0) {
+        return;
+    }
+    CHECK(test, kit_text_is(text_of(video), "Opening night, Video: not playable here"));
+    CHECK(test, kit_text_is(text_of(audio), "Door music, AudioPlayer: not playable here"));
+}
+
+static void media_without_a_label_is_named_by_its_caption(ctest_t *test) {
+    put_media();
+    const JuiA11y *video = entry_of(media_video);
+    const JuiA11y *audio = entry_of(media_audio);
+    CHECK(test, video != 0 && audio != 0);
+    if (video == 0 || audio == 0) {
+        return;
+    }
+    CHECK(test, kit_text_is(text_of(video), "Video: not playable here"));
+    CHECK(test, kit_text_is(text_of(audio), "Theme song: not playable here"));
+}
+
 CTEST_SUITE("accessibility",
             { "a_label_replaces_the_name", a_label_replaces_the_name },
             { "a_label_names_a_silent_component", a_label_names_a_silent_component },
             { "a_description_is_bound", a_description_is_bound },
-            { "a_busy_button_is_marked_and_takes_no_press", a_busy_button_is_marked_and_takes_no_press })
+            { "a_busy_button_is_marked_and_takes_no_press", a_busy_button_is_marked_and_takes_no_press },
+            { "media_keeps_not_playable_after_a_label", media_keeps_not_playable_after_a_label },
+            { "media_without_a_label_is_named_by_its_caption", media_without_a_label_is_named_by_its_caption })

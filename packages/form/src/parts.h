@@ -6,6 +6,9 @@
 
 enum {
     form_halves = 2,
+    form_decimal = 10,
+    form_more_width = 40,
+    form_tag_quarter = 4,
     form_field_width = 240,
     form_week_days = 7,
     form_month_rows = 6,

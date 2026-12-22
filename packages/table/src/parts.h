@@ -58,6 +58,7 @@ uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner);
 uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
 void table_build_view(SdkNode grid);
 void table_set_content(SdkNode column, uint32_t width);
+void table_widen(SdkNode column, uint32_t width);
 uint32_t table_content_width(SdkNode column);
 uint32_t table_cell_width(SdkNode grid, SdkNode column);
 uint32_t table_view_key(SdkNode grid);
@@ -100,6 +101,7 @@ uint32_t table_resized_width(SdkNode column);
 void table_resize_area(SdkNode column, SdkPoint point, SdkSize size);
 bool table_resizing(SdkNode column, uint32_t kind, uint32_t argument);
 
+void table_grid_constrain(SdkNode node, SdkSize max);
 SdkSize table_grid_measure(SdkNode node, SdkSize max);
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize table_column_measure(SdkNode node, SdkSize max);

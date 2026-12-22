@@ -65,6 +65,7 @@ window_module(
         "sdk_a11y_state",
         "sdk_action",
         "sdk_scroll",
+        "sdk_scroller",
         "sdk_hide",
         "sdk_text_hash",
         "sdk_option",

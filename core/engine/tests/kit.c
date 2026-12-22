@@ -411,5 +411,6 @@ uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot) {
 }
 
 int kit_text_is(JuiBytes bytes, const char *text) {
-    return bytes.length == strlen(text) && memcmp(bytes.bytes, text, bytes.length) == 0;
+    size_t length = strlen(text);
+    return bytes.length == length && (length == 0 || memcmp(bytes.bytes, text, length) == 0);
 }

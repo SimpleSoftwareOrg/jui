@@ -9,6 +9,14 @@ A `Text` wraps at its bounded width. When its width is bounded and its height is
 and ends the last visible line with "…" (U+2026); a line that is too wide is cut the same way. Text that fits is drawn
 unchanged, and the accessible name keeps the full text. `scenarios/basic/text_truncation.jsonl`.
 
+## List
+
+A `List` scrolls its children along its `direction` and gives each one an unbounded height (a horizontal List: width), so every child
+is as tall as its content: a Card taller than the screen keeps its height and the next child follows it (#840). A child that scrolls
+itself in that axis (a List, a DataGrid, any component that calls `sdk_scroller`, [sdk.md](../sdk.md)) is the exception: it is
+never taller (wider) than the viewport, like a nested scroll container, so it keeps its own scrolling and a wheel, drag or Tab
+inside it moves it, not the outer List. `scenarios/basic/list_child_grow.jsonl`.
+
 ## TextField
 
 - Editing belongs to the core's text editor (#126). TextField calls `sdk_text_editor(node, value, flags)` in `paint`. The core handles:
@@ -45,10 +53,11 @@ JUI 1.0 plays no media (#30); both components hold their place in the layout, dr
 
 - `Video` is 16:9 at the width it gets (320 px when unbounded). It draws `posterUrl` through the image pool when it has one (the
   placeholder box until the pixels arrive), else the placeholder box, with the visible caption "Video: not playable here" centred on it.
-  It is announced as a group named by its `@accessibility` `label` when the agent sends one (#293), else by that caption, so it is never
-  an unnamed image and never announces as playable.
+  It is announced as a group named by that caption. When the agent sends an `@accessibility` `label` (#293), the name is the label, a
+  comma and the caption ("Opening night, Video: not playable here", #649), so it is never an unnamed image and never announces as playable.
 - `AudioPlayer` is one control high: a field box with the visible caption of its `description` followed by ": not playable here" (or
-  "AudioPlayer: not playable here" when it has no description), which is also its accessible name.
+  "AudioPlayer: not playable here" when it has no description), which is also its accessible name; an `@accessibility` `label` comes
+  before it, joined by a comma, as for `Video`.
 
 `scenarios/basic/media.jsonl` shows both in Ant light and Material dark.
 

@@ -1,7 +1,7 @@
 #include "parts.h"
 
 static const SdkComponent table_components[table_kind_count] = {
-    [table_data_grid] = {0, table_grid_measure, table_grid_paint, table_grid_event},
+    [table_data_grid] = {table_grid_constrain, table_grid_measure, table_grid_paint, table_grid_event},
     [table_data_column] = {0, table_column_measure, table_column_paint, table_column_event},
     [table_data_pager] = {0, table_pager_measure, table_pager_paint, table_pager_event},
     [table_descriptions] = {0, table_details_measure, table_details_paint, 0},

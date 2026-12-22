@@ -68,6 +68,11 @@ bool parts_unbound(const JuiEngine *engine, uint32_t node) {
     return kind_of(engine, node) == jui_basic_kind_count && loaded_part(engine, node) == 0;
 }
 
+bool parts_keeps_name(const JuiEngine *engine, uint32_t node) {
+    uint32_t kind = kind_of(engine, node);
+    return kind == jui_basic_video || kind == jui_basic_audio;
+}
+
 bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size) {
     const SdkComponent *part = part_of(engine, node);
     if (part == 0 || part->paint == 0) {
