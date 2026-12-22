@@ -28,9 +28,9 @@ chart	Series	self	none		default	-	-	-	-	Draws nothing itself; its chart reacts
 chart	LineChart	plot	hint	category, each series' name and exact value	default	tap	arrows	-	gallery_chart#line!@30,50;70,50	Values between the ticks cannot be read from the picture
 chart	LineChart	legend	none		default	-	-	-	gallery_chart#line!@5,2	Names only; it filters nothing
 chart	BarChart	plot	hint	category, each series' name and exact value	default	tap	arrows	-	gallery_chart#bars_stacked!@30,50;70,50	As LineChart; a stacked part has no readable height at all
-chart	PieChart	slice	hint	label, exact value, share	default	tap	arrows	#872	gallery_chart#pie!@20,30;20,70	The picture shows no number; a legend row picks its slice, which helps with thin ones
-chart	ScatterChart	point	hint	series, x and value	default	tap	arrows	#872	gallery_chart#scatter!@50,50	Two axes to read at once; the nearest point within 24 px
-chart	HeatMap	cell	hint	row label, column label, exact value	default	tap	arrows	#872	gallery_chart#heat!@30,30;70,70	A shade is not a number
+chart	PieChart	slice	hint	label, exact value, share	default	tap	arrows	-	gallery_chart#pie!@20,30;20,70	The picture shows no number; a legend row picks its slice, which helps with thin ones
+chart	ScatterChart	point	hint	series, x and value	default	tap	arrows	-	gallery_chart#scatter!@45,45	Two axes to read at once; the nearest point within 24 px
+chart	HeatMap	cell	hint	row label, column label, exact value	default	tap	arrows	-	gallery_chart#heat!@30,30;70,70	A shade is not a number
 chart	Kpi	card	none		default	-	-	-	gallery_chart#kpi_revenue!@10,30	The figure is printed; the card does nothing
 chart	Kpi	trend	none		default	-	-	-	gallery_chart#kpi_revenue!@50,90	The sparkline shows a shape; its points have no labels a hint could name
 display	Tree	box	none		default	-	-	-	gallery_display#tree@99,99	The items react

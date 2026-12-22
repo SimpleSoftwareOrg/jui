@@ -331,6 +331,40 @@ static void overlapping_texts_of_one_component(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void a_card_over_a_text_hides_it(ctest_t *test) {
+    fresh(0);
+    text(first_node, sdk_style_body);
+    rect(first_node, sdk_box_card);
+    text(first_node, sdk_style_body);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    rect(first_node, sdk_box_button);
+    text(first_node, sdk_style_body);
+    CHECK(test, broke("text_overlap"));
+}
+
+static void ring_and_total(uint32_t hole) {
+    fresh(0);
+    rect(first_node, 0);
+    JuiDraw *arc = &engine.frame.draws[0];
+    uint32_t centre = side / 2 * sdk_path_unit;
+    arc->kind = jui_draw_arc;
+    arc->point = sdk_point(centre, centre + side * sdk_path_unit);
+    arc->size = sdk_size(side * sdk_path_unit, hole * sdk_path_unit);
+    text(first_node, sdk_style_body);
+}
+
+static void a_total_stays_inside_the_hole(ctest_t *test) {
+    ring_and_total(side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    ring_and_total(side / 2);
+    CHECK(test, broke("total_in_hole"));
+    ring_and_total(side / 2);
+    engine.frame.draws[1].point = sdk_point(0, side * 3);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 static void texts_inside_their_card(ctest_t *test) {
     fresh(0);
     rect(first_node, sdk_box_card);
@@ -405,6 +439,8 @@ CTEST_SUITE("invariants",
             { "phone_targets", phone_targets },
             { "text_under_contrast", text_under_contrast },
             { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
+            { "a_card_over_a_text_hides_it", a_card_over_a_text_hides_it },
+            { "a_total_stays_inside_the_hole", a_total_stays_inside_the_hole },
             { "texts_inside_their_card", texts_inside_their_card },
             { "anchored_panels_lift", anchored_panels_lift },
             { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures },

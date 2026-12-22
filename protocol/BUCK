@@ -15,6 +15,12 @@ c_test(
 )
 
 c_test(
+    name = "composition_test",
+    srcs = ["tests/composition_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
+    deps = [":protocol", "//records:records"],
+)
+
+c_test(
     name = "catalog_test",
     srcs = ["tests/catalog_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
     deps = [":protocol", "//records:records"],

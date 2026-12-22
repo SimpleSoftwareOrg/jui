@@ -9,6 +9,12 @@ enum {
     kit_surface = 0
 };
 
+enum {
+    kit_slot_root,
+    kit_slot_slider,
+    kit_slot_hidden
+};
+
 JuiApplyStatus kit_create(JuiEngine *engine);
 JuiApplyStatus kit_delete(JuiEngine *engine);
 JuiApplyStatus kit_metadata(JuiEngine *engine, const char *metadata);
@@ -75,6 +81,7 @@ JuiApplyStatus kit_program(JuiEngine *engine, uint32_t slot, const char *key, Ju
 JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type);
 JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length);
 
+void kit_slider_screen(JuiEngine *engine);
 uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot);
 int kit_text_is(JuiBytes bytes, const char *text);
 

@@ -178,6 +178,7 @@ sources=(
   core/engine/src/route.c
   core/engine/src/scopes.c
   core/engine/src/scroll.c
+  core/engine/src/scroll_reveal.c
   core/engine/src/select.c
   core/engine/src/shortcuts.c
   core/engine/src/tab.c

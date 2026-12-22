@@ -414,3 +414,27 @@ int kit_text_is(JuiBytes bytes, const char *text) {
     size_t length = strlen(text);
     return bytes.length == length && (length == 0 || memcmp(bytes.bytes, text, length) == 0);
 }
+
+void kit_slider_screen(JuiEngine *engine) {
+    jui_engine_init(engine);
+    kit_create(engine);
+    kit_viewport(engine, 400, 300);
+    uint32_t children[] = {kit_slot_slider, kit_slot_hidden};
+    kit_component(engine, kit_slot_root, "root", "Column");
+    kit_children(engine, kit_slot_root, children, 2);
+    kit_component(engine, kit_slot_slider, "slider", "Slider");
+    kit_bound(engine, kit_slot_slider, "label", "/options");
+    kit_bound(engine, kit_slot_slider, "value", "/level");
+    kit_bound(engine, kit_slot_slider, "min", "/chosen");
+    kit_component(engine, kit_slot_hidden, "hidden", "Text");
+    kit_text(engine, kit_slot_hidden, "text", "Gone");
+    kit_data_container(engine, "/options", records_value_array);
+    kit_data_text(engine, "/options/0/label", "Red");
+    kit_data_text(engine, "/options/0/value", "red");
+    kit_data_text(engine, "/options/1/label", "Blue");
+    kit_data_text(engine, "/options/1/value", "blue");
+    kit_data_number(engine, "/level", 0.25);
+    kit_data_container(engine, "/chosen", records_value_array);
+    jui_engine_frame(engine);
+    jui_frame_enter(engine);
+}
