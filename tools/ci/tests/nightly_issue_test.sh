@@ -41,6 +41,9 @@ check "a green run files nothing" '[ ! -s "$work/gh.log" ]'
 run refs/heads/main '{"jobs": [{"name": "android", "conclusion": "timed_out", "steps": [{"name": "Stop the emulator", "conclusion": "timed_out"}]}, {"name": "fuzz fold", "conclusion": "failure", "steps": [{"name": "14 minutes", "conclusion": "failure"}]}]}' '[]'
 check "each failed job gets its title" '[ "$(grep -c "issue	create	--title	nightly:" "$work/gh.log")" = 2 ]'
 check "a timed-out job names its timed-out step" 'grep -q "Failing step: Stop the emulator" "$work/gh.log"'
+run refs/heads/main '{"jobs": [{"name": "android", "conclusion": "cancelled", "steps": [{"name": "An emulator", "conclusion": "cancelled"}]}]}' '[]'
+check "a job cut off by its time limit is filed" 'grep -q "issue	create	--title	nightly: android failed	" "$work/gh.log"'
+check "and names the step it was in" 'grep -q "Failing step: An emulator" "$work/gh.log"'
 run refs/heads/main "$failed_run" '[]' 0
 check "FILE_ISSUES=0 only reports" '[ ! -s "$work/gh.log" ]'
 [ "$failed" = 0 ] || exit 1

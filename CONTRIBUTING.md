@@ -93,7 +93,8 @@ title (`tools/fuzz/triage.sh`). Add the reproducer to the target's `tests/corpus
 
 A last job of the nightly, when any job failed on `main`, opens an issue titled `nightly: <job> failed` with the run link and the
 failing step, or comments on the open issue of that title instead of opening a second one (`tools/ci/nightly_issue.sh`). It only files
-for `main`; a failed run on a branch or a manual run elsewhere stays in the run summary.
+for `main`; a failed run on a branch or a manual run elsewhere stays in the run summary. A job cut off by its time limit counts as
+failed. A fuzz finding is filed twice: by `triage.sh` with its reproducer, and here as the failed fuzz job.
 
 ## Budgets
 
