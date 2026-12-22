@@ -188,6 +188,63 @@ known one goes in the scenario header as `"knownReach": ["control_reachable:comp
 the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
 `--arrows off`.
 
+## Hover
+
+[`catalogs/hover.tsv`](../catalogs/hover.tsv) says what every part of every component does under the mouse, and
+`tools/scenario/explore/hover.mjs` (`hover_expected`, #870) holds the components to it. It finds both faults: a control that does not
+react (**missing hover**) and a static part that does (**unwanted hover**). A component of the Basic catalog or of a
+`catalogs/*/catalog.json` without a row fails, and so does a row without its component.
+
+```sh
+RUNNER=... node tools/scenario/explore/hover.mjs                          # the table
+RUNNER=... node tools/scenario/explore/hover.mjs --sweep                  # and every control of every demo screen, as in CI
+RUNNER=... node tools/scenario/explore/hover.mjs --matrix material-dark-touch
+```
+
+### What a verdict means
+
+| Verdict | Under the pointer | Give it when |
+|---|---|---|
+| `feedback` | its look changes, no new text | a press acts on it, on exactly the region that the press would take |
+| `hint` | new text appears, what was there stays as it is | JUI knows something that the picture does not say |
+| `feedback+hint` | both | both, as an icon-only Button |
+| `none` | nothing it draws changes | neither: a reaction promises an action. Also every disabled control |
+| `hold` | nothing it draws changes, but a timer waits | a Toast |
+
+Only the draws of the component itself count (the `owners` line of the check dump); its children have rows of their own.
+
+### Adding a row
+
+One row per part that behaves differently, tab-separated, next to its component's other rows (`*` as catalog and component: a rule for all):
+
+- `shows`: what a hint says. `cursor`: `default`, `pointer`, `text` or `column_resize`; not checked yet, the check dump has no cursor (#868).
+- `touch`, `keyboard`: how a hint is reached without a mouse (`tap`, `long_press`; `focus`, `arrows`, or `name`: only a screen reader gets
+  it). The check does the same gesture and the same keys (for `arrows` ArrowRight, then ArrowDown) and wants the same text, so a hint that
+  only a mouse can reach fails. For the other verdicts the two columns are documentation.
+- `gap`: `-`, or `#N`, the open issue because of which the part does not do this yet. The row must then still fail its verdict: once
+  the part behaves, the check fails with `fixed: remove gap #N`, and the pull request that fixed it puts `-` there. `touch:#N` excuses only
+  the touch way. The job summary lists the gaps a pull request adds.
+- `probe`: `SCREEN#component@x,y`, points in percent of the component's box. `SCREEN` is a demo agent screen (`gallery_pos`) or a file
+  under `scenarios/`, played up to its first input, or up to a golden with `basic/button_busy.jsonl:busy`. `component[2]` is an item of a
+  template. `x,y;x,y` are two regions that must react separately, or the finding is `reacts as one`. Several probes are separated by a space.
+  `component!` puts the component alone on the screen first: a component without an accessibility node needs it, since its draws cannot be
+  told from its parent's.
+- `reason`: one line, why. The finding prints it.
+
+A probe that finds nothing to hover fails as `not placed`, in a row with a gap too: the component is not on the screen, the opening is
+gone, or the runner is older than the catalog and draws placeholders. Only a part that draws nothing (a chart's `Series`) may have `-`.
+
+The sweep (`--sweep`) needs no rows: it hovers the centre of every a11y node and target of every demo screen. A component whose rows are
+all `none` and a disabled control must not react anywhere.
+
+A stroke or a filled shape that only moves its points looks unchanged to the check: the dump has its colour and width, not its points.
+
+### Arguing for another verdict
+
+Change the row and its `reason` in a pull request. Ask, in this order: does a press here do something (`feedback`)? Does the user want to
+know something that the picture does not say (`hint`)? If neither, it is `none`. "It looks livelier" is no reason, and "nothing happens today"
+is a `gap`, not a verdict. A verdict that breaks these rules on purpose says so in its reason, as the row of a DataGrid does.
+
 ## Looks lint
 
 `//tools/looks:looks_test` (#274) needs no scenario. It resolves every look of `render/paint` against the theme tokens, in Ant and
@@ -246,7 +303,7 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 
 In CI the scenario step saves each check's output and `tools/scenario/summary.mjs` writes one table to the job summary: every check, pass
 or fail, its count line and opt-out count, the first failures, and the known entries and opt-outs that scenario headers gain against the
-base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownReach`, `variants`), so a reviewer sees what a PR excuses.
+base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownReach`, `variants`) and the gaps `catalogs/hover.tsv` gains, so a reviewer sees what a PR excuses.
 
 ## How it runs
 

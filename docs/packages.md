@@ -11,6 +11,7 @@ package is its own `.wasm`, loaded into a fixed window of the render worker's on
 | `catalogs/<name>/catalog.json` | the catalog: an A2UI v1.0 catalog document with a JUI catalog id (`io.github.simplesoftwareorg.jui.<name>.v1`) |
 | `catalogs/<name>/BUCK` | `:wasm`, the package's web module (`window_module`) |
 | `catalogs/windows.tsv` | the one window table |
+| `catalogs/hover.tsv` | what every part of every component does under the mouse; a new component needs its rows ([scenarios.md](scenarios.md#hover)) |
 | `catalogs/BUCK` | `:release`, the content-hashed modules and `manifest.json` (`package_release`) |
 | `packages/<name>/` | the package library: `<name>.h` declares `<name>_package()`, the descriptor; `src/catalog.h` is generated |
 | `tools/packages/` | the generators, the link and its window check, the release step, their tests |

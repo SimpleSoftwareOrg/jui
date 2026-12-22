@@ -64,7 +64,7 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: A2UI scenarios natively, then the cadence and density relations and control_reachable (tools/scenario, docs/scenarios.md)
+      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable and hover_expected (tools/scenario, docs/scenarios.md)
         if: matrix.target == 'linux'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -78,12 +78,13 @@ jobs:
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/reach" node tools/scenario/explore/reach.mjs --densities touch,compact --scales 100 2>&1 \
             | tee "$reports/reach.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1
           RUNNER="$runner" RING_CHECK="$ring_check" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh 2>&1 \
             | tee "$reports/self_test.txt" || code=1
           [ -z "$BASE" ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
             "cadence and density (variants.sh)=$reports/variants.txt" "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
-            "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: Every c_fuzz target as the gate runs it, corpus replay then 200,000 runs under ASan + UBSan, hang guard 600 s each (.github/ci/fuzz.sh)
         if: matrix.target == 'linux'
