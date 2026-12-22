@@ -53,7 +53,7 @@ the looks lint and `ring_check` on browser rings.
 | 2.3.1 Three Flashes or Below Threshold | A | new | new (checks): `no_flash`, from the frame digests and CPU rasters, no area over the WCAG flash size changes luminance more than three times in any second |
 | 2.4.1 Bypass Blocks | A | manual | on the web, landmarks (`navigation` role) and a skip to the main content are host matters; check per site |
 | 2.4.2 Page Titled | A | manual | the web host's document title; check per site |
-| 2.4.3 Focus Order | A | partial, new | partial: `control_reachable` (every control in the Tab cycle), `focus_visible_after_move`, `focus_return`. New (checks): `focus_order`, along the Tab cycle focus moves in reading order (the order `reading_order` checks), except inside a modal |
+| 2.4.3 Focus Order | A | partial, new | partial: `control_reachable` (every control in the Tab cycle), `focus_visible_after_move`, `focus_return`, `focus_in_tree` (the focused target always has an a11y node). New (checks): `focus_order`, along the Tab cycle focus moves in reading order (the order `reading_order` checks), except inside a modal |
 | 2.4.4 Link Purpose (In Context) | A | partial | `accessible_name` for `link`. Manual: that the name says where it goes |
 | 2.4.5 Multiple Ways | AA | manual | site structure, not a component matter |
 | 2.4.6 Headings and Labels | AA | manual | descriptive wording is content |

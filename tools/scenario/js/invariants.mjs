@@ -39,6 +39,7 @@ const details = {
   settles: (detail) => `still animating ${detail} s after the last input`,
   focus_return: () => 'an overlay closed with focus inside it, and focus did not return to its opener',
   text_contrast: contrast,
+  focus_in_tree: () => 'the focused target has no a11y node that is not hidden',
   text_overlap: (detail) => `two text draws of one component overlap by ${Math.floor(detail / 65536)}×${detail % 65536} px`,
   text_inside_card: (detail) => `a text draw reaches ${detail} px outside the card its component draws`,
   overlay_inside: (detail) => `an anchored overlay panel or its focus ring reaches ${detail} px past the viewport`,

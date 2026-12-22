@@ -1,4 +1,4 @@
-{"scenario": {"title": "Tooltips stay under a modal: a line chart's selected-day tooltip and an overlay Tooltip shown by keyboard focus paint with the page, so a Dialog's scrim covers both", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Tooltips stay under a modal: a line chart's selected-day tooltip and an overlay Tooltip shown by keyboard focus paint with the page, so a Dialog's scrim covers both", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "known": ["focus_in_tree:line#727"]}}
 {"viewport": [420, 360]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "revenue": [120000, 132000, 101000, 134000, 290000], "dialog": false}}}
