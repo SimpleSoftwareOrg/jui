@@ -19,6 +19,7 @@ typedef struct {
     RecordsWriter writer;
     uint32_t surface;
     bool quiet;
+    bool masked;
 } LocalBatch;
 
 void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay);

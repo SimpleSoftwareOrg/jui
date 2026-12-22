@@ -347,7 +347,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   surface as `data_write` records in tree order (sparse arrays with their declared length), and one state entry (last protocol
   sequence applied, current surface, focus, caret and selection, the scroll offset and measured extent of every component that has
   one, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
-  the agent's session keeps. A snapshot is whole when all its records are still in the ring (the state entry counts them).
+  the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
+  typed while those entries last; text erased before the snapshot is not in its undo history (#909). A snapshot is whole when all its records are still in the ring (the state entry counts them).
 
 Entries are 8-byte aligned: `{kind, length}` then the bytes. `jui_replay_export` writes header plus entries oldest first;
 `jui_replay_next` walks them. The web driver keeps one ring per core (`jui_core_replay`).

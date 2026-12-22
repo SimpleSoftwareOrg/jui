@@ -274,6 +274,9 @@ records and replay sees only the keys that caused them.
   the history), when no package used the key. Undo in the focused text editor puts the caret at the end of what changed.
 - `sdk_undo(node)`, `sdk_redo(node)` (1 when something changed) and `sdk_history(node)` (`sdk_history_can_undo`, `can_redo`) act on the
   node's surface, for a catalog's `undo` and `redo` functions and to enable their buttons.
+- A write by a masked editor (`sdk_editor_masked`) is not recorded (#909) and drops what was undone. If the history has a change of the same
+  path, or of one above or below it, the whole history is forgotten and its bytes are cleared, so undo never mixes the two. Undo and redo
+  keys do nothing while a masked editor has the focus.
 - Overflow: when a change does not fit, the oldest changes are forgotten until it does; one that does not fit an empty history clears it.
   A write whose path held an object or an array (one that cannot be put back by a scalar record) clears the history too.
 - The rule for agent updates is **clear**: an agent's `data_write` or `data_delete` on the history's surface, or deleting the surface,
