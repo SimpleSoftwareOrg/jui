@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <string.h>
 
 #include "core/snapshot/snapshot.h"
@@ -12,8 +13,19 @@ enum {
     test_dropped = 2,
     test_changes = 2,
     test_history_bytes = 24,
-    test_caret = 5
+    test_caret = 5,
+    test_state_bytes = 472,
+    test_state_entry_bytes = 1021,
+    offset_layout_hash = 0,
+    offset_records = 8,
+    offset_windows = 88,
+    offset_drag = 192,
+    offset_clock = 368,
+    offset_long_press = 416,
+    offset_history = 440
 };
+
+static const uint64_t expected_layout_hash = 0xab528f843a271641ULL;
 
 static JuiEngine engine;
 static JuiEngine twin;
@@ -73,20 +85,36 @@ static JuiBytes write_snapshot(void) {
     return log;
 }
 
-static bool restore_snapshot(JuiBytes log) {
+static JuiSnapshotStatus restore_snapshot_status(JuiBytes log) {
     uint32_t offset = 0;
     static JuiSnapshotState state;
     if (!jui_snapshot_find(log, &offset, &state)) {
-        return false;
+        return jui_snapshot_malformed;
     }
     JuiReplayEntry entry;
-    bool applied = true;
+    JuiSnapshotStatus status = jui_snapshot_ok;
     bool more = jui_replay_next(log, &offset, &entry);
-    while (more && applied) {
-        applied = jui_snapshot_apply(&twin, &entry);
+    while (more && status == jui_snapshot_ok) {
+        status = jui_snapshot_apply(&twin, &entry);
         more = entry.kind != jui_replay_state && jui_replay_next(log, &offset, &entry);
     }
-    return applied;
+    return status;
+}
+
+static bool restore_snapshot(JuiBytes log) {
+    return restore_snapshot_status(log) == jui_snapshot_ok;
+}
+
+static JuiReplayEntry state_entry(JuiBytes log) {
+    uint32_t offset = 0;
+    JuiReplayEntry entry = {0, {0, 0}};
+    while (jui_replay_next(log, &offset, &entry)) {
+        if (entry.kind == jui_replay_state) {
+            return entry;
+        }
+    }
+    entry.bytes.length = 0;
+    return entry;
 }
 
 static void populate_item_states(JuiEngine *target) {
@@ -162,7 +190,61 @@ static void history_is_restored(ctest_t *test) {
     CHECK(test, memcmp(twin.history.bytes, engine.history.bytes, test_history_bytes) == 0);
 }
 
+static void populate_all_sections(JuiEngine *target) {
+    populate_item_states(target);
+    populate_history(&target->history);
+    JuiLocalText *text = &target->local_texts.texts[0];
+    text->row = jui_component_row(&target->tables, slot_first);
+    text->item = 2;
+    text->length = 5;
+    memcpy(text->bytes, "draft", 5);
+    target->local_texts.count = 1;
+    target->routing.book.entries[0].serial = 1;
+    target->routing.book.entries[0].state = 1;
+    target->routing.book.error_used = 1;
+    jui_component_set_state(&target->tables, jui_component_row(&target->tables, slot_root), 7);
+}
+
+static void layout_marker_is_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, jui_snapshot_layout_hash, expected_layout_hash);
+    CHECK_EQ_U64(test, sizeof(JuiSnapshotState), test_state_bytes);
+    CHECK_EQ_U64(test, offsetof(JuiSnapshotState, layout_hash), offset_layout_hash);
+    CHECK_EQ_U64(test, offsetof(JuiSnapshotState, records), offset_records);
+    CHECK_EQ_U64(test, offsetof(JuiSnapshotState, windows), offset_windows);
+    CHECK_EQ_U64(test, offsetof(JuiSnapshotState, drag), offset_drag);
+    CHECK_EQ_U64(test, offsetof(JuiSnapshotState, clock), offset_clock);
+    CHECK_EQ_U64(test, offsetof(JuiSnapshotState, long_press), offset_long_press);
+    CHECK_EQ_U64(test, offsetof(JuiSnapshotState, history), offset_history);
+}
+
+static void state_entry_length_is_pinned(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    populate_all_sections(&engine);
+    JuiBytes log = write_snapshot();
+    JuiReplayEntry entry = state_entry(log);
+    CHECK_EQ_U64(test, entry.kind, jui_replay_state);
+    CHECK_EQ_U64(test, entry.bytes.length, test_state_entry_bytes);
+}
+
+static void wrong_layout_marker_is_refused(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    next_sequence = 1;
+    CHECK(test, add_surface(&twin));
+    JuiBytes log = write_snapshot();
+    JuiReplayEntry entry = state_entry(log);
+    CHECK_EQ_U64(test, entry.kind, jui_replay_state);
+    uint64_t wrong = jui_snapshot_layout_hash ^ 1;
+    uint32_t place = (uint32_t)(entry.bytes.bytes - log.bytes);
+    memcpy(log_bytes + place, &wrong, sizeof wrong);
+    CHECK_EQ_U64(test, restore_snapshot_status(log), jui_snapshot_layout);
+}
+
 CTEST_SUITE("snapshot_item_states",
             { "item_states_are_restored_in_order", item_states_are_restored_in_order },
             { "empty_item_states_clear_target", empty_item_states_clear_target },
-            { "history_is_restored", history_is_restored })
+            { "history_is_restored", history_is_restored },
+            { "layout_marker_is_pinned", layout_marker_is_pinned },
+            { "state_entry_length_is_pinned", state_entry_length_is_pinned },
+            { "wrong_layout_marker_is_refused", wrong_layout_marker_is_refused })

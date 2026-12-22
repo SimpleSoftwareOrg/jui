@@ -77,9 +77,10 @@ bool jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state) 
     return found;
 }
 
-bool jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry) {
+JuiSnapshotStatus jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry) {
     if (entry->kind == jui_replay_state) {
         return snapshot_restore(engine, entry->bytes);
     }
-    return entry->kind == jui_replay_snapshot && jui_engine_apply(engine, entry->bytes) == jui_apply_ok;
+    bool applied = entry->kind == jui_replay_snapshot && jui_engine_apply(engine, entry->bytes) == jui_apply_ok;
+    return applied ? jui_snapshot_ok : jui_snapshot_malformed;
 }

@@ -200,7 +200,7 @@ void driver_bind(uint32_t mask) {
 }
 
 bool driver_snapshot(const JuiReplayEntry *entry) {
-    return jui_snapshot_apply(&driver.engine, entry);
+    return jui_snapshot_apply(&driver.engine, entry) == jui_snapshot_ok;
 }
 
 JuiBytes driver_outgoing(void) {

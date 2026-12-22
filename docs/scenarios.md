@@ -326,14 +326,18 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   one, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
   the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
   typed while those entries last; text erased before the snapshot is not in its undo history (#909). A snapshot is whole when all its records are still in the ring (the state entry counts them).
+  The state entry starts with `jui_snapshot_layout_hash`, a layout marker for the state struct and its saved sections; the snapshot
+  test pins its value and the layout it covers, so a layout change must move the marker (#618).
 
 Entries are 8-byte aligned: `{kind, length}` then the bytes. `jui_replay_export` writes header plus entries oldest first;
 `jui_replay_next` walks them. The web driver keeps one ring per core (`jui_core_replay`).
 
 **Restarting from a snapshot** (`jui_snapshot_find`, `jui_snapshot_apply`): a fresh core takes the protocol records up to the state's
 sequence from the agent's session, then the snapshot's records and state, then the ring's entries after it, skipping protocol records
-it already has. The runner checks both ways after every scenario: from the start when the ring dropped nothing, and from the newest
-whole snapshot always (and only that way when the ring has dropped its oldest entries). The gallery's snapshot is about 19 KiB.
+it already has. `jui_snapshot_apply` returns `JuiSnapshotStatus`: a state entry whose marker is not `jui_snapshot_layout_hash` is
+refused with `jui_snapshot_layout` before any field is restored, and a malformed entry with `jui_snapshot_malformed`. The runner
+checks both ways after every scenario: from the start when the ring dropped nothing, and from the newest whole snapshot always (and
+only that way when the ring has dropped its oldest entries). The gallery's snapshot is about 19 KiB.
 
 **Stand-ins until other tickets land**, each replaced without changing a scenario:
 

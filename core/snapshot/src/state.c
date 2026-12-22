@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+const uint64_t jui_snapshot_layout_hash = 0xab528f843a271641ULL;
+
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
 typedef struct {
@@ -189,6 +191,7 @@ static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
 
 static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     memset(state, 0, sizeof *state);
+    state->layout_hash = jui_snapshot_layout_hash;
     state->sequence = engine->protocol_sequence;
     state->surface = engine->surface;
     fill_focus(engine, state);
@@ -366,23 +369,44 @@ static void restore_heads(JuiEngine *engine, const JuiSnapshotState *state) {
     restore_pointer(engine, state);
 }
 
-bool snapshot_restore(JuiEngine *engine, JuiBytes bytes) {
-    static JuiSnapshotState state;
-    memcpy(&state, bytes.bytes, bytes.length < sizeof state ? 0 : sizeof state);
-    if (bytes.length < sizeof state || !sized(&state, bytes.length)) {
-        return false;
+static JuiSnapshotStatus snapshot_header(JuiSnapshotState *state, JuiBytes bytes) {
+    uint64_t layout = 0;
+    if (bytes.length < sizeof layout) {
+        return jui_snapshot_malformed;
     }
-    uint32_t locals_end = scopes_end + state.local_bytes;
-    uint32_t items_end = locals_end + state.item_state_count * saved_item_bytes;
-    uint32_t rows_end = items_end + state.rows * sizeof(JuiSnapshotRow);
-    uint32_t history_end = rows_end + history_size(&state.history);
-    restore_heads(engine, &state);
-    restore_scopes(engine, &state, bytes.bytes + sizeof state);
-    (void)restore_locals(engine, (JuiBytes){bytes.bytes + scopes_end, state.local_bytes});
-    restore_item_states(engine, &state, bytes.bytes + locals_end);
-    for (uint32_t i = 0; i < state.rows; i++) {
+    memcpy(&layout, bytes.bytes, sizeof layout);
+    if (layout != jui_snapshot_layout_hash) {
+        return jui_snapshot_layout;
+    }
+    if (bytes.length < sizeof *state) {
+        return jui_snapshot_malformed;
+    }
+    memcpy(state, bytes.bytes, sizeof *state);
+    return sized(state, bytes.length) ? jui_snapshot_ok : jui_snapshot_malformed;
+}
+
+static JuiSnapshotStatus restore_body(JuiEngine *engine, const JuiSnapshotState *state, JuiBytes bytes) {
+    uint32_t locals_end = scopes_end + state->local_bytes;
+    uint32_t items_end = locals_end + state->item_state_count * saved_item_bytes;
+    uint32_t rows_end = items_end + state->rows * sizeof(JuiSnapshotRow);
+    uint32_t history_end = rows_end + history_size(&state->history);
+    restore_heads(engine, state);
+    restore_scopes(engine, state, bytes.bytes + sizeof *state);
+    (void)restore_locals(engine, (JuiBytes){bytes.bytes + scopes_end, state->local_bytes});
+    restore_item_states(engine, state, bytes.bytes + locals_end);
+    for (uint32_t i = 0; i < state->rows; i++) {
         restore_row(engine, bytes.bytes + items_end + i * sizeof(JuiSnapshotRow));
     }
-    restore_history(engine, &state.history, bytes.bytes + rows_end);
-    return snapshot_routing_restore(&engine->routing, (JuiBytes){bytes.bytes + history_end, bytes.length - history_end});
+    restore_history(engine, &state->history, bytes.bytes + rows_end);
+    bool restored = snapshot_routing_restore(&engine->routing, (JuiBytes){bytes.bytes + history_end, bytes.length - history_end});
+    return restored ? jui_snapshot_ok : jui_snapshot_malformed;
+}
+
+JuiSnapshotStatus snapshot_restore(JuiEngine *engine, JuiBytes bytes) {
+    static JuiSnapshotState state;
+    JuiSnapshotStatus status = snapshot_header(&state, bytes);
+    if (status != jui_snapshot_ok) {
+        return status;
+    }
+    return restore_body(engine, &state, bytes);
 }

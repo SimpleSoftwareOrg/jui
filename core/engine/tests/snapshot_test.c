@@ -125,7 +125,7 @@ static bool restore_with(JuiBytes log, Screen screen) {
     bool applied = true;
     bool more = jui_replay_next(log, &offset, &entry);
     while (more && applied) {
-        applied = jui_snapshot_apply(&twin, &entry);
+        applied = jui_snapshot_apply(&twin, &entry) == jui_snapshot_ok;
         more = entry.kind != jui_replay_state && jui_replay_next(log, &offset, &entry);
     }
     return applied;

@@ -210,9 +210,9 @@ static bool restore_snapshot(JuiBytes steps, JuiBytes log, uint32_t *offset, con
     JuiReplayEntry entry;
     bool applied = jui_replay_next(log, offset, &entry);
     while (applied && entry.kind == jui_replay_snapshot) {
-        applied = jui_snapshot_apply(&twin, &entry) && jui_replay_next(log, offset, &entry);
+        applied = jui_snapshot_apply(&twin, &entry) == jui_snapshot_ok && jui_replay_next(log, offset, &entry);
     }
-    applied = applied && jui_snapshot_apply(&twin, &entry);
+    applied = applied && jui_snapshot_apply(&twin, &entry) == jui_snapshot_ok;
     packages_bind(&twin, state->packages);
     return applied;
 }
