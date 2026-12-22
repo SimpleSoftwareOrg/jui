@@ -179,23 +179,28 @@ function modeLabel(isTouch) {
   return `${isTouch ? 'touch' : 'mouse'}${webgl ? ', WebGL2' : ''}`;
 }
 
-function failureAt(name, isTouch, frame, first, message) {
-  return `scenario ${name}, mode ${modeLabel(isTouch)}, frame ${frame}, first differing frame ${first}: ${message}`;
+// Checks are counted from 1 as they start; 0 is before the first one.
+function placeLabel(check, firstFailed) {
+  if (!check) return 'before the first check';
+  if (firstFailed === check) return `check ${check}`;
+  return `check ${check}, first failing ${firstFailed ? `check ${firstFailed}` : 'before the first check'}`;
+}
+
+const summaryOf = ({ name, touch: isTouch, checks, edited, firstFailed, failures }) =>
+  ({ name, touch: isTouch, checks, edited, firstFailed, failures });
+
+function failureLine(name, isTouch, check, firstFailed, message) {
+  return `scenario ${name}, mode ${modeLabel(isTouch)}, ${placeLabel(check, firstFailed)}: ${message}`;
 }
 
 class Live {
   constructor(session, native, name) {
-    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0,
-      firstDifferingFrame: 0, failures: [] });
+    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
   }
 
-  currentFrame() {
-    return this.checks || 1;
-  }
-
-  fail(message, frame = this.currentFrame()) {
-    this.firstDifferingFrame ||= frame;
-    this.failures.push(failureAt(this.name, this.touch, frame, this.firstDifferingFrame, message));
+  fail(message) {
+    this.firstFailed ??= this.checks;
+    this.failures.push(failureLine(this.name, this.touch, this.checks, this.firstFailed, message));
   }
 
   page(call) {
@@ -335,7 +340,6 @@ class Live {
 
   async expect(value, line) {
     const index = this.checks++;
-    const frame = index + 1;
     const wanted = this.native.digests[index];
     await this.firstFrame(line, wanted);
     const deadline = Date.now() + digestWait;
@@ -344,11 +348,11 @@ class Live {
       await sleep(25);
       digest = await this.page('digest()');
     }
-    if (digest !== wanted) this.fail(`line ${line}: digest ${digest}, native ${wanted}`, frame);
+    if (digest !== wanted) this.fail(`line ${line}: digest ${digest}, native ${wanted}`);
     await this.keyboardFollows(line);
     const mirror = await this.page('a11y()');
-    if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`, frame);
-    if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`, frame);
+    if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
+    if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();
@@ -359,18 +363,18 @@ class Live {
     const fresh = sent.slice(this.seen);
     this.seen = sent.length;
     if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
-      this.fail(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`, frame);
+      this.fail(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
     }
     const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - Date.now()) < dayMilliseconds));
-    if (stale) this.fail(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`, frame);
-    await this.multilineFollows(value.a11y ?? {}, line, frame);
-    await this.attributesFollow(value.a11y ?? {}, line, frame);
-    await this.textsFollow(value.a11y ?? {}, line, frame);
-    await this.boxesFollow(value.a11y ?? {}, line, frame);
-    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line, frame);
+    if (stale) this.fail(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
+    await this.multilineFollows(value.a11y ?? {}, line);
+    await this.attributesFollow(value.a11y ?? {}, line);
+    await this.textsFollow(value.a11y ?? {}, line);
+    await this.boxesFollow(value.a11y ?? {}, line);
+    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
   }
 
-  async boxesFollow(nodes, line, frame) {
+  async boxesFollow(nodes, line) {
     const wanted = Object.values(nodes).filter((node) => node.box && node.name).map(({ name, box }) => [name, box]);
     if (!wanted.length) return;
     const query = `(wanted => { const canvas = document.getElementById('screen').getBoundingClientRect();
@@ -378,16 +382,16 @@ class Live {
       return wanted.filter(([name, [x, y, width, height]]) => !boxes.some(([text, box]) => text === name && Math.abs(box.left - canvas.left - x) <= 1
         && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
-    if (!holds) this.fail(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`, frame);
+    if (!holds) this.fail(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
   }
 
-  async cursorFollows(wanted, line, frame) {
+  async cursorFollows(wanted, line) {
     const query = 'document.getElementById("screen").style.cursor || "default"';
     const holds = await until(this.session, `${query} === "${wanted}"`, digestWait, 'the cursor').catch(() => false);
-    if (!holds) this.fail(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`, frame);
+    if (!holds) this.fail(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`);
   }
 
-  async textsFollow(nodes, line, frame) {
+  async textsFollow(nodes, line) {
     const wanted = Object.values(nodes).flatMap((node) => ['name', 'value', 'description'].filter((key) => node[key]).map((key) => [key, node[key]]));
     if (!wanted.length) return;
     const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent], '
@@ -395,21 +399,21 @@ class Live {
     const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
       return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ${read})`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y texts').catch(() => false);
-    if (!holds) this.fail(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`, frame);
+    if (!holds) this.fail(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`);
   }
 
-  async attributesFollow(nodes, line, frame) {
+  async attributesFollow(nodes, line) {
     const marks = [['busy', 'aria-busy', 'true'], ['readOnly', 'aria-readonly', 'true'], ['protected', 'aria-roledescription', 'protected text']];
     for (const [flag, attribute, text] of marks) {
       const wanted = Object.values(nodes).filter((node) => node.flags?.[flag]).length;
       if (!wanted) continue;
       const query = `document.querySelectorAll('[${attribute}="${text}"]').length`;
       const holds = await until(this.session, `${query} >= ${wanted}`, digestWait, attribute).catch(() => false);
-      if (!holds) this.fail(`line ${line}: ${await evaluate(this.session, query)} elements ${attribute}="${text}", expected at least ${wanted}`, frame);
+      if (!holds) this.fail(`line ${line}: ${await evaluate(this.session, query)} elements ${attribute}="${text}", expected at least ${wanted}`);
     }
   }
 
-  async multilineFollows(nodes, line, frame) {
+  async multilineFollows(nodes, line) {
     const flags = Object.values(nodes).map((node) => node.flags?.multiline).filter((flag) => flag !== undefined);
     if (!flags.length) return;
     const many = flags.filter(Boolean).length;
@@ -417,7 +421,7 @@ class Live {
     const count = (multiline) => `[...document.querySelectorAll('[role="textbox"]')].filter((box) => (box.getAttribute('aria-multiline') === 'true') === ${multiline}).length`;
     const query = `[${count(true)}, ${count(false)}]`;
     const holds = await until(this.session, `(([m, o]) => m >= ${many} && o >= ${one})(${query})`, digestWait, 'aria-multiline').catch(() => false);
-    if (!holds) this.fail(`line ${line}: [multi-line, one-line] textboxes ${JSON.stringify(await evaluate(this.session, query))}, expected at least [${many}, ${one}]`, frame);
+    if (!holds) this.fail(`line ${line}: [multi-line, one-line] textboxes ${JSON.stringify(await evaluate(this.session, query))}, expected at least [${many}, ${one}]`);
   }
 
 
@@ -560,11 +564,6 @@ function ringOf(bytes) {
   return { ...header, frames, whole: offset === bytes.length };
 }
 
-function frameOfFailure(text) {
-  const match = /frame (\d+)/.exec(text ?? '');
-  return match ? Number(match[1]) : 0;
-}
-
 async function checkRing(live, server, name) {
   const answer = await live.page('upload()');
   const body = server.posts.get(`/plain/live/${name}/replay-sink`);
@@ -598,7 +597,7 @@ function sessionToScenario(live, body, name) {
   const bytes = new Uint8Array(Buffer.concat([body, Buffer.from(JSON.stringify({ version: 'live', screen: name, matrix, device: 'desktop' }))]));
   writeFileSync(join(folder, 'session.bin'), bytes);
   const { gaps, frames } = convertSession(table, bytes, { messages, matrix, ids: themeIds(liveTheme(live.path)), runner, out: join(folder, 'from_replay') });
-  if (gaps.length) live.fail(`session to scenario (#278): replay gap at ${gaps[0]}; ${gaps.length} of ${frames} frames differ`, frameOfFailure(gaps[0]) || live.currentFrame());
+  if (gaps.length) live.fail(`session to scenario (#278): replay gap at ${gaps[0]}; ${gaps.length} of ${frames} frames differ`);
   ringInvariants(live, name);
 }
 
@@ -615,8 +614,10 @@ function ringInvariants(live, name) {
     out: join(folder, 'ring_check'), ids: themeIds(liveTheme(live.path)), options: live.touch && !live.mixed ? ringOptions.touch : 0,
     nativeFindings: readFindings(join(folder, 'native')),
   });
-  for (const failure of failures) live.fail(`native invariants over the browser ring (#276): ${failure}`, frameOfFailure(failure) || live.currentFrame());
+  for (const failure of failures) live.fail(`native invariants over the browser ring (#276): ${failure}`);
 }
+
+let running = null;
 
 async function runOne(session, server, path) {
   const name = basename(path, '.jsonl');
@@ -624,6 +625,7 @@ async function runOne(session, server, path) {
   const native = nativeRun(name, path);
   const steps = planOf(name, path);
   const live = new Live(session, native, name);
+  running = live;
   if (timedSteps(steps)) Object.assign(live, { timed: true, heldFrom: 0 });
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   live.phone = header.device === 'phone';
@@ -636,7 +638,7 @@ async function runOne(session, server, path) {
   if (opened) throw new Error(opened);
   const adapter = await live.page('adapter()');
   const backend = webkit ? adapter.vendor === 'webgl2' : webgl === (adapter.vendor === 'webgl2') && /swiftshader/i.test(adapter.architecture);
-  if (!backend) live.fail(`backend ${JSON.stringify(adapter)}`, 1);
+  if (!backend) live.fail(`backend ${JSON.stringify(adapter)}`);
   await evaluate(session, 'document.getElementById("screen").focus()');
   if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
   await live.preferences({});
@@ -657,23 +659,13 @@ async function runOne(session, server, path) {
   if (lines.length) live.fail(`console: ${lines.join(' | ')}`);
   const tolerated = webgl ? consoleEvents(session).filter((line) => sharedImageWarnings.test(line)).length : 0;
   session.events.length = 0;
-  return { name, touch: live.touch, checks: live.checks, edited: live.edited, failures: live.failures, firstDifferingFrame: live.firstDifferingFrame, tolerated };
-}
-
-function scenarioTouch(path) {
-  if (touch) return true;
-  try {
-    const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
-    return header.pointer === 'touch' || header.device === 'phone';
-  } catch {
-    return false;
-  }
+  return { ...summaryOf(live), tolerated };
 }
 
 async function main() {
   Object.assign(process.env, webFontGap.native);
   const fontFailures = stagedFontFailures(root, stage);
-  for (const failure of fontFailures) console.log(`FAIL ${failureAt('web fonts', touch, 1, 1, failure)}`);
+  for (const failure of fontFailures) console.log(`FAIL ${failureLine('web fonts', touch, 0, 0, failure)}`);
   const server = await serve(stage);
   const { chrome, session } = await (webkit ? launchWebkit() : launch(profile, icd));
   let failed = fontFailures.length;
@@ -688,10 +680,9 @@ async function main() {
         const nothing = error instanceof NothingDrawn;
         const failure = nothing ? error.message : String(error.stack || error);
         const name = basename(path, '.jsonl');
-        const isTouch = scenarioTouch(path);
-        const frame = frameOfFailure(failure) || 1;
-        outcome = { name, touch: isTouch, checks: 0, edited: 0, firstDifferingFrame: frame,
-          failures: [failureAt(name, isTouch, frame, frame, failure)], nothing, skipped: error instanceof Unsupported && error.message };
+        const live = running?.name === name ? running : new Live(null, null, name);
+        live.fail(failure);
+        outcome = { ...summaryOf(live), nothing, skipped: error instanceof Unsupported && error.message };
       }
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
@@ -699,14 +690,14 @@ async function main() {
       }
       ran += 1;
       failed += outcome.failures.length ? 1 : 0;
-      const first = outcome.firstDifferingFrame || 1;
-      const summary = `${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName} by ${outcome.touch ? 'touch' : 'mouse'}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`;
-      console.log(outcome.failures.length ? `${summary}, first differing frame ${first}` : summary);
+      const summary = `${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`;
+      const failedAt = outcome.firstFailed ? `first failing check ${outcome.firstFailed}` : 'failed before the first check';
+      console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
       empty = outcome.nothing ? empty + 1 : 0;
       if (empty === nothingDrawnRuns) {
-        console.log(`FAIL live scenarios: nothing drawn in ${empty} scenarios, mode ${modeLabel(touch)}, frame 1, first differing frame 1, stopped`);
+        console.log(`FAIL live scenarios: nothing drawn in ${empty} scenarios, stopped`);
         break;
       }
     }
@@ -715,7 +706,7 @@ async function main() {
     server.close();
   }
   console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}`);
-  if (!ran) console.log(`FAIL live scenarios: none ran, mode ${modeLabel(touch)}, frame 1, first differing frame 1`);
+  if (!ran) console.log('FAIL live scenarios: none ran');
   process.exit(failed || !ran ? 1 : 0);
 }
 

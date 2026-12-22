@@ -66,6 +66,9 @@ async function selectInTextarea(session, start, end) {
   })`);
 }
 
+// A marker goes on the clipboard before a key, so that a text left there cannot pass for the key's answer.
+const mark = (session) => evaluate(session, 'navigator.clipboard.writeText("untouched")');
+
 async function waitClipboard(session, wanted) {
   const deadline = Date.now() + wait;
   let got = await evaluate(session, 'navigator.clipboard.readText()');
@@ -124,6 +127,7 @@ async function main() {
     const hidden = rules.some((text) => /background:\s*transparent/.test(text));
     console.log(`${hidden ? 'ok  ' : 'FAIL'} the textarea's own selection is not painted: ${JSON.stringify(rules)}`);
     if (!hidden) failures.push('textarea selection painted');
+    await mark(session);
     await key(session, 'c', control);
     await waitClipboard(session, 'alpha');
     await key(session, 'Home');
@@ -134,7 +138,7 @@ async function main() {
     await value(session, 'alpha', 'undo takes the paste back in one step', failures);
     await key(session, 'a', control);
     await selected(session, 5);
-    await evaluate(session, 'navigator.clipboard.writeText("before-cut")');
+    await mark(session);
     await key(session, 'x', control);
     await waitClipboard(session, 'alpha');
     await value(session, '', 'cut deletes the selection', failures);
@@ -142,6 +146,7 @@ async function main() {
     await value(session, 'alpha', 'paste puts the cut text back', failures);
     await selectInTextarea(session, 1, 3);
     await until(session, 'window.__selectionSeen.at(-1) === "lp" ? "x" : null', wait, 'the textarea selection to reach the core');
+    await mark(session);
     await key(session, 'c', control);
     await waitClipboard(session, 'lp');
     await key(session, 'End');

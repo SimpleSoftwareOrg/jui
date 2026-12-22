@@ -250,27 +250,8 @@ commit, paste, copy and a record stream through the protocol worker, and that th
 the live passes by mouse, by touch and on WebGL2 each in a job `web` of their own, the rest in `build wasm32`.
 Not covered, because it needs hardware or another browser: Safari 26, Firefox, a real IME on a phone, real GPUs.
 
-## CI failures (#566)
-
-Every distinct failure of the "Web driver in headless Chrome on SwiftShader" step in the last 50 failed CI runs sampled for #566, with the run that recorded it, the scenario or test, the error line and its cause. A failing live scenario's line now names the scenario, the input mode (mouse, touch or WebGL2) and the first differing frame.
-
-| Run id | Scenario | Error line | Cause |
-|---|---|---|---|
-| 50594283108 (merge_group #471) | `table_grid` by touch | console: `warning: A valid external Instance reference no longer exists.` / `error: Uncaught (in promise) OperationError: A valid external Instance reference no longer exists.` | WebGPU work still pending when the page is torn down (#528, fixed by #545: `quiet()` waits for the frame and submitted work) |
-| 50567279465 (push `main` at `cd415ef1`) | `table_range` on WebGL2 | lines 8, 12, 15, 21: digest `f95591ac3cb091d1`, `327a60a6d21e691b`, `c2c5a1f7c79bd0ba` vs native `806815de417846b4`, `c5be5c444e53eae8`, `bfb60987102a4613`, `eec544045405f6e2` | The table package landed after the runner settled, so the first tap missed the grid (#492, fixed by #513/#533: `busy` includes the package landing frame) |
-| 50569783323 (PR #484) | `table_range` on WebGL2 | lines 8, 12: digest `f95591ac3cb091d1`, native `806815de417846b4` / `c5be5c444e53eae8` | same late package load (#492) |
-| 50518996991 (merge_group #370) | `pos_states_material` by touch | line 10: digest `7aa988829d8f5b31`, native `a969c540cc8a0df7` | A held press crossed the 500 ms long-press cutoff while the wall clock ran (#380/#366, fixed by the held scenario clock of #394/#545) |
-| 50520113231 (merge_group #367) | `pos_states_material` by touch | line 10: digest `7aa988829d8f5b31`, native `a969c540cc8a0df7` | same held-press clock (#380/#366) |
-| push `main` at `5c839f48` (#380) | `pos_states` by touch | line 10: digest differs from native | same held-press clock (#380/#366) |
-| PR runs #356 and #406 (#432) | `textedit_pointer` | line 42: digest `da0d7ea96d906f2a`, native `95071cb0013e32e2` | A `frame` line advanced the held clock without drawing the frame tick, so the 600 ms press became a tap (#432) |
-| #432 follow-up (#501) | `textedit_pointer` | line 26 (`golden: word`) and line 36 (select all) digest differs | The clock ran wall time between presses, so a double or triple press arrived more than 500 ms apart on a loaded runner (#501) |
-| #528/#545 report | `overlay_toast` | line 9: digest `5975af18...`, native `074e49ba...` | The Toast's 3 s duration started on the real clock before the scenario's frame time; a starved runner closed it early (#545) |
-| 50632293418 (PR #617) | `clipboard_test.mjs` | `FAIL copy, then paste at the caret`; `FAIL undo takes the paste back in one step`; `Error: timeout waiting for the selection` | `copy`/`cut` answered from the `selection` message still in flight (empty or old clipboard), and the test pasted before the clipboard held the text (#917/#933, fixed by #956 and the clipboard wait) |
-| 50606982258 (merge_group #544) | `clipboard_test.mjs` | `FAIL paste puts the cut text back`; `Error: timeout waiting for the selection` | same clipboard race (#917/#933) |
-| 51031432511 (PR #912) | `clipboard_test.mjs` | `FAIL paste puts the cut text back: ""`; `FAIL a selection made in the textarea reaches the core and is what Copy copies: ""`; `timeout waiting for the selection` | same clipboard race (#917/#933) |
-| 51073451110 (merge_group #952) | `clipboard_test.mjs` | `FAIL paste puts the cut text back`; `FAIL a selection made in the textarea reaches the core and is what Copy copies` | same clipboard race (#933, fixed by #956) |
-| 50834304906 (merge_group #637) | `overlay_states` on WebGL2 | Chrome GL console warnings `GL_INVALID_OPERATION: invalid mailbox name`, `texture is not a shared image`, `glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined.` | Chrome's own SwiftShader WebGL2 compositor copy warned; the step's "any console warning fails" rule counted it (#644, fixed by `glNotices` in `browser.mjs`) |
-| #644 report | Chrome launch | `chrome did not start` | Chrome was slow to write `DevToolsActivePort`; the driver now waits, reads Chrome's stderr and retries once (#644) |
+A failing live scenario's line names the scenario, the input mode (mouse, touch or WebGL2) and the check: the last one started when it
+failed, counted from 1, and the first failing one where that is another, or that it failed before the first check.
 
 ## Scenarios and the gallery
 
