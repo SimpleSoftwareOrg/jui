@@ -22,6 +22,7 @@ static void paint_rect(struct paint_target *target, const JuiDraw *draw) {
     JuiRect rect = {draw->point, draw->size};
     struct render_area area = paint_area(&rect, target->scale);
     struct render_box_style style = paint_box_style(draw->style, target->scale);
+    paint_lift(target->canvas.list, draw->style, target->scale, &area);
     render_list_box(target->canvas.list, &area, &style);
     if (paint_outline(draw->style, target->scale, &area, &style)) {
         render_list_box(target->canvas.list, &area, &style);

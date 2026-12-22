@@ -24,7 +24,7 @@ void overlay_panel(SdkNode node, uint32_t first, SdkPoint point) {
         sdk_place(sdk_child(node, i), sdk_point(sdk_left(point), top), sdk_size(sdk_width(panel), sdk_height(item)));
         top += sdk_height(item);
     }
-    sdk_overlay_box(node, point, panel, sdk_box_card);
+    sdk_overlay_box(node, point, panel, sdk_box_popup);
 }
 
 SdkSize overlay_anchor_measure(SdkNode node, SdkSize max) {

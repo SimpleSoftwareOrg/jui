@@ -40,6 +40,7 @@ const details = {
   focus_return: () => 'an overlay closed with focus inside it, and focus did not return to its opener',
   text_contrast: contrast,
   text_overlap: (detail) => `two text draws of one component overlap by ${Math.floor(detail / 65536)}×${detail % 65536} px`,
+  overlay_separated: (detail) => `an anchored overlay panel drawn in box look ${detail}, not the popup look (elevated fill and the theme's shadow)`,
   target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
 };
 

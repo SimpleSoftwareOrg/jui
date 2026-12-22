@@ -9,6 +9,7 @@ c_library(
         "src/facts.c",
         "src/gesture.c",
         "src/invariants.c",
+        "src/lifted.c",
         "src/names.c",
         "src/overlap.c",
         "src/reach.c",

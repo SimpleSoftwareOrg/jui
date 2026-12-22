@@ -32,7 +32,8 @@ enum	sdk_box	focus_ring	9
 enum	sdk_box	caret	10
 enum	sdk_box	selection	11
 enum	sdk_box	placeholder	12
-enum	sdk_box	count	13
+enum	sdk_box	popup	13
+enum	sdk_box	count	14
 enum	sdk_variant	shift	8
 enum	sdk_variant	hover	1
 enum	sdk_variant	pressed	2
@@ -96,7 +97,8 @@ enum	sdk_token	scrollbar_hover_size	51
 enum	sdk_token	color_scrollbar_track	52
 enum	sdk_token	color_link	53
 enum	sdk_token	color_text_button	54
-enum	sdk_token	count	55
+enum	sdk_token	color_popup	55
+enum	sdk_token	count	56
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2

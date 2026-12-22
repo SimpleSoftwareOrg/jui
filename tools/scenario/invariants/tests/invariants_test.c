@@ -303,6 +303,26 @@ static void overlapping_texts_of_one_component(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void anchored_panel(uint32_t look) {
+    JuiOverlay *overlay = &engine.frame.overlays[engine.frame.overlay_count++];
+    memset(overlay, 0, sizeof *overlay);
+    overlay->node = first_node;
+    overlay->caller = first_node;
+    overlay->layer = sdk_overlay_anchored;
+    overlay->boxed = 1;
+    overlay->box_style = look;
+}
+
+static void anchored_panels_lift(ctest_t *test) {
+    fresh(0);
+    anchored_panel(sdk_box_card);
+    CHECK(test, broke(invariant_overlay_separated));
+    CHECK_EQ_U64(test, checks.found[0].detail, sdk_box_card);
+    fresh(0);
+    anchored_panel(sdk_box_popup);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -314,4 +334,5 @@ CTEST_SUITE("invariants",
             { "small_targets", small_targets },
             { "phone_targets", phone_targets },
             { "text_under_contrast", text_under_contrast },
-            { "overlapping_texts_of_one_component", overlapping_texts_of_one_component })
+            { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
+            { "anchored_panels_lift", anchored_panels_lift })
