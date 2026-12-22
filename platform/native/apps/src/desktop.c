@@ -2,6 +2,7 @@
 #include "packages/display/display.h"
 #include "packages/edit/edit.h"
 #include "packages/form/form.h"
+#include "packages/log/log.h"
 #include "packages/nav/nav.h"
 #include "packages/overlay/overlay.h"
 #include "packages/pos/pos.h"
@@ -16,6 +17,7 @@ static const char *const display_names[] = {"Tree", "TreeItem", "Timeline", "Tim
 static const char *const pos_names[] = {"Keypad", "ProductGrid", "ProductTile", "CartLine"};
 static const char *const chart_names[] = {"Series", "LineChart", "BarChart", "PieChart", "ScatterChart", "HeatMap", "Kpi"};
 static const char *const edit_names[] = {"HistoryButton"};
+static const char *const log_names[] = {"LogView"};
 
 static const PackagesEntry desktop_entries[] = {
     {jui_basic_catalog_id, 0, apps_basic_names, jui_basic_kind_count, 0},
@@ -29,6 +31,7 @@ static const PackagesEntry desktop_entries[] = {
     {"io.github.simplesoftwareorg.jui.pos.v1", &pos_descriptor, pos_names, sizeof pos_names / sizeof pos_names[0], &protocol_catalog_pos},
     {"io.github.simplesoftwareorg.jui.chart.v1", &chart_descriptor, chart_names, sizeof chart_names / sizeof chart_names[0], &protocol_catalog_chart},
     {"io.github.simplesoftwareorg.jui.edit.v1", &edit_descriptor, edit_names, sizeof edit_names / sizeof edit_names[0], &protocol_catalog_edit},
+    {"io.github.simplesoftwareorg.jui.log.v1", &log_descriptor, log_names, sizeof log_names / sizeof log_names[0], &protocol_catalog_log},
 };
 
 const PackagesList packages_of_app = {desktop_entries, sizeof desktop_entries / sizeof desktop_entries[0]};

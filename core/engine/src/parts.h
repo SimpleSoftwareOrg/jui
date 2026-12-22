@@ -67,6 +67,7 @@ bool capture_press(JuiEngine *engine, SdkPoint point);
 bool capture_move(JuiEngine *engine, SdkPoint point);
 void capture_release(JuiEngine *engine);
 bool capture_over(const JuiEngine *engine, uint32_t node);
+JuiApplyStatus apply_log(JuiEngine *engine, const RecordsLogAppend *record);
 bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
 bool parts_inside(JuiRect rect, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);

@@ -264,6 +264,7 @@
       supportedCatalogIds:
         - "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
     org_simplesoftware_jui_window: {}
+    org_simplesoftware_jui_log: {}
     org_simplesoftware_jui_basic:
       TextField: ["readOnly", "maxLength", "disabled"]
       Button: ["juiShortcut", "juiBusy"]

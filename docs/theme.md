@@ -113,6 +113,19 @@ Still open as a token question: Material's `colorBgContainer` is surfaceContaine
 in dark mode the lowest container (`0f0d13`) is darker than the page (`141218`). Moving it to surface changes every Material golden, so
 it waits for the lead to time it.
 
+## Code text (#604)
+
+`sdk_style_code` draws in Noto Sans Mono Regular in both themes (SIL Open Font License 1.1,
+`tools/fonts/chunks/OFL-NotoSansMono.txt`). It uses the body size, line height and text colour (`font_size_body`,
+`line_height_body`, `color_text`), so it passes the same contrast checks as body text. It has no tokens of its own
+yet.
+
+- **Scripts.** The face is cut in Latin and Cyrillic only. A Greek letter falls back to the theme's regular face and
+  is not monospaced.
+- **Web.** The web page does not load the monospaced chunks yet, so there `code` and the lines of a LogView draw in the
+  theme's regular face ([web-driver.md](web-driver.md), Fonts).
+- **Android.** The Android app does not fetch the monospaced chunks yet, so there `code` draws in Roboto Regular.
+
 ## WCAG adjustments (#384, #385, #386)
 
 The looks lint (`tools/looks/looks_test.c`) holds every theme to WCAG: 4.5:1 for text, 3:1 for the focus ring, and a distinct look per

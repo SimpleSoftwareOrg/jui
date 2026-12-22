@@ -2,7 +2,7 @@
 
 #include "records/records.h"
 
-const uint64_t records_layout_hash = 0x25f34c1bbdafdb6fULL;
+const uint64_t records_layout_hash = 0x5eda8beda58ab092ULL;
 
 _Static_assert(sizeof(RecordsHello) == 32, "records.tsv: hello");
 _Static_assert(sizeof(RecordsCommit) == 24, "records.tsv: commit");
@@ -28,6 +28,7 @@ _Static_assert(sizeof(RecordsFunctionResult) == 48, "records.tsv: function_resul
 _Static_assert(sizeof(RecordsSurfaceMetadata) == 32, "records.tsv: surface_metadata");
 _Static_assert(sizeof(RecordsAgentCall) == 40, "records.tsv: agent_call");
 _Static_assert(sizeof(RecordsRoute) == 32, "records.tsv: route");
+_Static_assert(sizeof(RecordsLogAppend) == 48, "records.tsv: log_append");
 
 const RecordsLayout records_layouts[records_kind_count] = {
     [records_kind_hello] = {
@@ -255,6 +256,17 @@ const RecordsLayout records_layouts[records_kind_count] = {
         },
         {0},
         {0},
+    },
+    [records_kind_log_append] = {
+        sizeof(RecordsLogAppend), 1, 1, 2, 0,
+        {
+            offsetof(RecordsLogAppend, lines)
+        },
+        {
+            offsetof(RecordsLogAppend, surface),
+            offsetof(RecordsLogAppend, component)
+        },
+        {records_cap_surface, records_cap_component},
     },
 };
 

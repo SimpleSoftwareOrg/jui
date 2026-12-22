@@ -106,7 +106,7 @@ typedef struct {
 } Wanted;
 
 static bool wanted(const Wanted *range, const RecordsHeader *header) {
-    bool kind = !range->protocol || header->kind < records_kind_pointer;
+    bool kind = !range->protocol || header->kind < records_kind_pointer || header->kind == records_kind_log_append;
     return kind && header->sequence >= range->low && header->sequence <= range->high;
 }
 

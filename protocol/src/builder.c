@@ -17,14 +17,18 @@ enum {
     field_call_id = 1024,
     field_call_function = 2048,
     field_error = 4096,
+    field_log_component = 8192,
+    field_lines = 16384,
+    field_log_clear = 32768,
     kind_create = 2,
     kind_components = 4,
     kind_data = 8,
     kind_delete = 16,
     kind_call = 32,
     kind_response = 64,
-    kind_surface = kind_create | kind_components | kind_data | kind_delete,
-    payload_slot_count = 13
+    kind_log = 128,
+    kind_surface = kind_create | kind_components | kind_data | kind_delete | kind_log,
+    payload_slot_count = 16
 };
 
 typedef struct {
@@ -48,10 +52,13 @@ static const NamedSlot payload_slots[payload_slot_count] = {
     {"callFunction", slot_call_function, field_call_function, kind_call},
     {"value", slot_response_value, field_value, kind_response},
     {"error", slot_response_error, field_error, kind_response},
+    {"componentId", slot_log_component, field_log_component, kind_log},
+    {"lines", slot_lines, field_lines, kind_log},
+    {"clear", slot_log_clear, field_log_clear, kind_log},
 };
 
 static const char *const kind_names[message_kind_count] = {
-    "", "createSurface", "updateComponents", "updateDataModel", "deleteSurface", "callRendererFunction", "agentFunctionResponse",
+    "", "createSurface", "updateComponents", "updateDataModel", "deleteSurface", "callRendererFunction", "agentFunctionResponse", "juiAppendLog",
 };
 
 ProtocolFrame *frame_top(Protocol *protocol) {

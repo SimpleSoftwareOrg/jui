@@ -48,7 +48,8 @@ static void around_record(uint32_t kind, bool before) {
     if (before && input && (run_options & option_checks_only) == 0) {
         session_settle();
     }
-    if (!before && kind >= records_kind_pointer && (run_options & option_extra_frames) != 0 && extra_frame()) {
+    bool protocol = kind < records_kind_pointer || kind == records_kind_log_append;
+    if (!before && !protocol && (run_options & option_extra_frames) != 0 && extra_frame()) {
         session_frame();
     }
     bool traced = kind == records_kind_pointer || kind == records_kind_frame;

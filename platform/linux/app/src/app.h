@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "platform/linux/access/access.h"
+#include "platform/linux/app/src/font_files.h"
 #include "platform/linux/app/src/status.h"
 #include "platform/linux/client/client.h"
 #include "platform/linux/input/input.h"
@@ -20,7 +21,6 @@ enum app_limits {
     app_button_width = 46,
     app_hit_capacity = 8,
     app_chrome_instances = 64,
-    app_font_files = 13,
     app_chrome_faces = 2,
     app_line_bytes = 512,
     app_url_bytes = 1024,

@@ -444,7 +444,7 @@ static void capabilities_list_catalogs_and_limits(ctest_t *test) {
         input_number(protocol_limits[i].value);
         needle_put(input_text());
     }
-    needle_put("},\"org_simplesoftware_jui_window\":{},\"org_simplesoftware_jui_basic\":");
+    needle_put("},\"org_simplesoftware_jui_window\":{},\"org_simplesoftware_jui_log\":{},\"org_simplesoftware_jui_basic\":");
     needle_put(protocol_catalog_basic_extensions);
     needle_put("}\n");
     CHECK_EQ_MEM(test, line, length, needle, needle_used);

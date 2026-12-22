@@ -294,6 +294,16 @@
           "$ref": "common_types.json#/$defs/DynamicNumber",
           "description": "The start of a running clock in Unix milliseconds. When set, the figure is the time elapsed since then as H:MM:SS, taken from the frame clock and counted by the renderer every second, instead of `value` and `precision`; send `value` 0 with it."
         },
+        "status": {
+          "type": "string",
+          "description": "A check result: `failed` draws the prefix, figure and suffix in the error style and marks the figure invalid for assistive technology.",
+          "enum": [
+            "none",
+            "passed",
+            "failed"
+          ],
+          "default": "none"
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }

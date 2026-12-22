@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "records",
     srcs = ["src/layouts.c", "src/program.c", "src/records.c"],
-    headers = ["records.h"],
+    headers = ["program.h", "records.h"],
     visibility = ["PUBLIC"],
 )
 

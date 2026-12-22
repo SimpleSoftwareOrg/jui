@@ -50,5 +50,11 @@ compiler.message({ updateComponents: { surfaceId: 'main', components: [{ id: 'go
 const wrapped = records.findLast((record) => record.kind === 'property' && record.key_name === 'action');
 assert.deepEqual(wrapped.text, compiler.program({ functionCall: call }));
 assert.notDeepEqual(wrapped.text, compiler.program(call));
+compiler.message({ juiAppendLog: { surfaceId: 'main', componentId: 'out', lines: ['ab', 'é'], clear: true } });
+const log = records.findLast((record) => record.kind === 'log_append');
+assert.equal(log.count, 2);
+assert.equal(log.flags, table.enums.log_clear);
+assert.deepEqual([...log.lines], [0x61, 0x62, 0, 0xc3, 0xa9, 0]);
+assert.equal(records.at(-1).kind, 'commit');
 assert.notEqual(NONE, 0);
 console.log('compile_test: ok');
