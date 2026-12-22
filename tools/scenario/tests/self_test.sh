@@ -9,6 +9,7 @@
 # failure with noise around it to the lines that still fail, and the same seed gives the same steps; ring_check (#276) replays the saved session
 # with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has,
 # and text_contrast judges the ring's frames too;
+# a message the browser's protocol refuses fails with its line and reason, unless the header lists the refusal (#1050);
 # the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode; the LLM explorer's tool surface
 # (ux.mjs, #280) starts, steps, saves and verifies a finding on the till and refuses one that does not replay;
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
@@ -65,6 +66,19 @@ grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focu
   "$report" || broken "Tab onto a node off the viewport passes"
 grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \
   || broken "one_line judges the caret against the viewport after a scroll or a reflow that no input to the field caused"
+mkdir -p "$work/messages"
+grid="$root/scenarios/packages/table_window.jsonl"
+reason='/components/2/field: Component is missing a required property'
+sed -e 's/"component": "DataColumn", "field": "name"/"component": "DataColumn"/; /"expect"/d' "$grid" > "$work/messages/refused.jsonl"
+sed -e "1s|\"title\"|\"refusedMessages\": [\"$reason\"], \"title\"|" "$work/messages/refused.jsonl" > "$work/messages/listed.jsonl"
+sed -e "1s|\"title\"|\"refusedMessages\": [\"$reason\"], \"title\"|" "$grid" > "$work/messages/stale.jsonl"
+code=0
+OUT="$work/messages/out" "$root/tools/scenario/run.sh" "$work/messages"/*.jsonl > "$work/messages.report" || code=$?
+report="$work/messages.report"
+[ "$code" = 1 ] || broken "the scenarios with a refused message exited $code, not 1"
+grep -q "  refused: line [0-9]*: the browser refuses this message: $reason" "$report" || broken "a message the browser refuses plays, or its report lacks the line or the reason"
+grep -q "^ok   .*/listed.jsonl" "$report" || broken "a refusal the header lists fails"
+grep -q "  stale: refusedMessages: no message is refused with \"$reason\"" "$report" || broken "a listed refusal that does not occur passes"
 texts="$root/tools/scenario/tests/expect/a11y_texts.jsonl"
 OUT="$work/expect" "$root/tools/scenario/run.sh" "$texts" > "$work/expect.report" || { report="$work/expect.report"; broken "expect a11y fails a node's right name, value or description"; }
 mkdir -p "$work/expect/case"

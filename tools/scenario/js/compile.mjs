@@ -32,6 +32,11 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   let current = 0;
   const lines = [];
   const taps = [];
+  const messages = [];
+  const send = (message) => {
+    messages.push({ line: current, message });
+    compiler.message(message);
+  };
   const interner = new Interner(table);
   const record = (kind, values) => {
     lines[sequence] = current;
@@ -53,12 +58,11 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   for (const { line, value } of entries) {
     current = line;
     try {
-      if (value.version !== undefined) compiler.message(value);
+      if (value.version !== undefined) send(value);
       else if (value.agent !== undefined) {
         if (!agent) throw new Error('an agent line needs "agent" in the scenario line');
         const answered = value.actions ?? lastActions;
-        const messages = value.agent === 'start' ? agent.start() : answered.flatMap((action) => agent.act(action));
-        for (const message of messages) compiler.message(message);
+        for (const message of value.agent === 'start' ? agent.start() : answered.flatMap((action) => agent.act(action))) send(message);
       } else if (value.expect !== undefined) {
         lastActions = value.expect.actions ?? [];
         flush();
@@ -82,7 +86,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
     }
   }
   flush();
-  return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps };
+  return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps, messages };
 }
 
 function cadenceOptions({ cadence, seed = 0, reach = false }) {
