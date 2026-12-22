@@ -1,0 +1,120 @@
+#include "parts.h"
+
+uint32_t log_line_height(void) {
+    return sdk_token(sdk_token_line_height_body);
+}
+
+static bool follow_default(SdkNode node) {
+    return sdk_text_length(node, log_log_view_follow_tail) != log_false_length;
+}
+
+bool log_following(SdkNode node) {
+    return follow_default(node) != (sdk_state(node) >> log_toggle_shift != 0);
+}
+
+void log_follow(SdkNode node, bool following, uint32_t top) {
+    uint32_t toggled = following != follow_default(node) ? 1u << log_toggle_shift : 0;
+    sdk_set_state(node, toggled | (top & log_position_mask));
+}
+
+static uint32_t stored_index(SdkNode node) {
+    uint32_t index = (sdk_state(node) - sdk_log_dropped(node)) & log_position_mask;
+    return index > log_half_range ? 0 : index;
+}
+
+static uint32_t hidden_lines(SdkNode node, uint32_t kept) {
+    int32_t most = sdk_number(node, log_log_view_max_lines);
+    return most > 0 && kept > (uint32_t)most ? kept - (uint32_t)most : 0;
+}
+
+static uint32_t clamped(uint32_t value, uint32_t low, uint32_t high) {
+    if (value < low) {
+        return low;
+    }
+    return value > high ? high : value;
+}
+
+uint32_t log_last_top(const LogLayout *layout) {
+    return layout->kept > layout->low + layout->rows ? layout->kept - layout->rows : layout->low;
+}
+
+LogLayout log_layout(SdkNode node, uint32_t height) {
+    LogLayout layout = {sdk_log_count(node), 0, 0, 0, 0, false, !log_following(node)};
+    uint32_t dropped = sdk_log_dropped(node);
+    uint32_t line = log_line_height();
+    uint32_t fit = line > 0 ? height / line : 0;
+    layout.low = hidden_lines(node, layout.kept);
+    layout.before = dropped > UINT32_MAX - layout.low ? UINT32_MAX : dropped + layout.low;
+    layout.notice = layout.before > 0;
+    uint32_t taken = (layout.notice ? 1u : 0u) + (layout.jump ? 1u : 0u);
+    layout.rows = fit > taken ? fit - taken : 0;
+    uint32_t last = log_last_top(&layout);
+    layout.top = layout.jump ? clamped(stored_index(node), layout.low, last) : last;
+    return layout;
+}
+
+static uint32_t moved_to(SdkNode node, uint32_t index) {
+    uint32_t before = sdk_state(node);
+    LogLayout layout = log_layout(node, sdk_height(sdk_child_size(node)));
+    if (index >= log_last_top(&layout)) {
+        log_follow(node, true, 0);
+    } else {
+        log_follow(node, false, sdk_log_dropped(node) + (index > layout.low ? index : layout.low));
+    }
+    return sdk_state(node) != before ? 1 : 0;
+}
+
+static uint32_t stepped(uint32_t top, uint32_t step, bool back) {
+    if (back) {
+        return top > step ? top - step : 0;
+    }
+    return top > UINT32_MAX - step ? UINT32_MAX : top + step;
+}
+
+static uint32_t key_step(const LogLayout *layout, uint32_t key) {
+    uint32_t page = layout->rows > 1 ? layout->rows - 1 : 1;
+    switch (key) {
+    case sdk_key_up:
+    case sdk_key_down: return 1;
+    case sdk_key_page_up:
+    case sdk_key_page_down: return page;
+    case sdk_key_home:
+    case sdk_key_end: return UINT32_MAX;
+    default: return 0;
+    }
+}
+
+static uint32_t key_moved(SdkNode node, uint32_t key) {
+    LogLayout layout = log_layout(node, sdk_height(sdk_child_size(node)));
+    uint32_t step = key_step(&layout, key);
+    bool back = key == sdk_key_up || key == sdk_key_page_up || key == sdk_key_home;
+    return step > 0 ? moved_to(node, stepped(layout.top, step, back)) : 0;
+}
+
+static uint32_t scrolled(SdkNode node, uint32_t argument) {
+    uint32_t line = log_line_height();
+    uint32_t amount = argument & sdk_pack_mask;
+    uint32_t steps = line > 0 && amount / line > 1 ? amount / line : 1;
+    if ((argument & sdk_scroll_sideways) != 0) {
+        return 0;
+    }
+    LogLayout layout = log_layout(node, sdk_height(sdk_child_size(node)));
+    return moved_to(node, stepped(layout.top, steps, (argument & sdk_scroll_back) != 0));
+}
+
+static uint32_t pressed(SdkNode node, SdkPoint point) {
+    uint32_t height = sdk_height(sdk_child_size(node));
+    if (!log_following(node) && sdk_top(point) + log_line_height() >= height) {
+        log_follow(node, true, 0);
+    }
+    return 1;
+}
+
+uint32_t log_view_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    switch (kind) {
+    case sdk_event_scroll: return scrolled(node, argument);
+    case sdk_event_press: return pressed(node, argument);
+    case sdk_event_key: return key_moved(node, argument);
+    default: return 0;
+    }
+}

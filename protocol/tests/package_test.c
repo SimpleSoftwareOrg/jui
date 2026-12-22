@@ -95,6 +95,7 @@ static const KnownCatalog known_catalogs[] = {
     {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 0, 0x5a7e1e49aafa373cu},
     {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0x53dafcdc95355d5bu},
     {"io.github.simplesoftwareorg.jui.edit.v1", &protocol_catalog_edit, 1, 2, 0x8a70c29d09153bbeu},
+    {"io.github.simplesoftwareorg.jui.log.v1", &protocol_catalog_log, 1, 0, 0xc02beb8a3fe20e4cu},
 };
 
 static void package_catalogs_are_known(ctest_t *test) {

@@ -1,0 +1,174 @@
+#include "core/log/log.h"
+
+#include <stdbool.h>
+#include <string.h>
+
+enum {
+    log_ellipsis_bytes = 3,
+    log_space = 32,
+    log_delete = 127,
+    log_follower_mask = 192,
+    log_follower = 128
+};
+
+_Static_assert(jui_log_cap > 0 && jui_log_line_cap > 0, "log caps");
+_Static_assert(jui_log_line_bytes > log_ellipsis_bytes && jui_log_line_bytes <= jui_log_text_bytes, "log line bytes");
+
+static const uint8_t log_ellipsis[log_ellipsis_bytes] = {0xe2, 0x80, 0xa6};
+
+static void ring_reset(JuiLog *ring, uint32_t surface, uint32_t component) {
+    ring->surface = surface;
+    ring->component = component;
+    ring->first = 0;
+    ring->count = 0;
+    ring->dropped = 0;
+    ring->head = 0;
+}
+
+void jui_log_init(JuiLogs *logs) {
+    for (uint32_t i = 0; i < jui_log_cap; i++) {
+        ring_reset(&logs->logs[i], RECORDS_NONE, RECORDS_NONE);
+    }
+}
+
+void jui_log_forget(JuiLogs *logs, uint32_t surface) {
+    for (uint32_t i = 0; i < jui_log_cap; i++) {
+        if (logs->logs[i].surface == surface) {
+            ring_reset(&logs->logs[i], RECORDS_NONE, RECORDS_NONE);
+        }
+    }
+}
+
+const JuiLog *jui_log_find(const JuiLogs *logs, uint32_t surface, uint32_t component) {
+    for (uint32_t i = 0; i < jui_log_cap; i++) {
+        const JuiLog *ring = &logs->logs[i];
+        if (surface != RECORDS_NONE && ring->surface == surface && ring->component == component) {
+            return ring;
+        }
+    }
+    return 0;
+}
+
+static JuiLog *ring_take(JuiLogs *logs, uint32_t surface, uint32_t component) {
+    JuiLog *vacant = 0;
+    for (uint32_t i = 0; i < jui_log_cap; i++) {
+        JuiLog *ring = &logs->logs[i];
+        if (ring->surface == surface && ring->component == component) {
+            return ring;
+        }
+        vacant = vacant == 0 && ring->surface == RECORDS_NONE ? ring : vacant;
+    }
+    if (vacant != 0) {
+        ring_reset(vacant, surface, component);
+    }
+    return vacant;
+}
+
+static bool record_valid(const RecordsLogAppend *record, JuiBytes span) {
+    uint32_t ends = 0;
+    for (uint32_t i = 0; i < span.length; i++) {
+        ends += span.bytes[i] == 0 ? 1 : 0;
+    }
+    bool closed = span.length == 0 || span.bytes[span.length - 1] == 0;
+    return record->surface != RECORDS_NONE && closed && ends == record->count;
+}
+
+static void evict(JuiLog *ring) {
+    ring->first = (ring->first + 1) % jui_log_line_cap;
+    ring->count--;
+    ring->dropped += ring->dropped < UINT32_MAX ? 1 : 0;
+}
+
+static uint32_t oldest_start(const JuiLog *ring) {
+    return ring->lines[ring->first].start;
+}
+
+static uint32_t make_room(JuiLog *ring, uint32_t room) {
+    uint32_t place = ring->head + room <= jui_log_text_bytes ? ring->head : 0;
+    bool wrapped = place == 0 && ring->head != 0;
+    while (wrapped && ring->count > 0 && oldest_start(ring) >= ring->head) {
+        evict(ring);
+    }
+    while (ring->count > 0 && oldest_start(ring) >= place && oldest_start(ring) < place + room) {
+        evict(ring);
+    }
+    while (ring->count >= jui_log_line_cap) {
+        evict(ring);
+    }
+    return place;
+}
+
+static uint32_t cut_length(const uint8_t *bytes, uint32_t length) {
+    if (length <= jui_log_line_bytes) {
+        return length;
+    }
+    uint32_t kept = jui_log_line_bytes - log_ellipsis_bytes;
+    while (kept > 0 && (bytes[kept] & log_follower_mask) == log_follower) {
+        kept--;
+    }
+    return kept;
+}
+
+static void copy_clean(uint8_t *out, const uint8_t *bytes, uint32_t length) {
+    for (uint32_t i = 0; i < length; i++) {
+        out[i] = bytes[i] < log_space || bytes[i] == log_delete ? log_space : bytes[i];
+    }
+}
+
+static void store(JuiLog *ring, const uint8_t *bytes, uint32_t length) {
+    uint32_t kept = cut_length(bytes, length);
+    uint32_t total = kept < length ? kept + log_ellipsis_bytes : length;
+    uint32_t room = total > 0 ? total : 1;
+    uint32_t place = make_room(ring, room);
+    copy_clean(ring->text + place, bytes, kept);
+    if (kept < length) {
+        memcpy(ring->text + place + kept, log_ellipsis, log_ellipsis_bytes);
+    }
+    JuiLogLine *entry = &ring->lines[(ring->first + ring->count) % jui_log_line_cap];
+    entry->start = place;
+    entry->length = total;
+    ring->count++;
+    ring->head = place + room;
+}
+
+static void store_all(JuiLog *ring, JuiBytes span) {
+    uint32_t start = 0;
+    for (uint32_t i = 0; i < span.length; i++) {
+        if (span.bytes[i] == 0) {
+            store(ring, span.bytes + start, i - start);
+            start = i + 1;
+        }
+    }
+}
+
+static uint32_t saturated(uint32_t value, uint32_t more) {
+    return value > UINT32_MAX - more ? UINT32_MAX : value + more;
+}
+
+JuiLogStatus jui_log_append(JuiLogs *logs, const RecordsLogAppend *record) {
+    JuiBytes span = {records_span_bytes(&record->header, record->lines), record->lines.length};
+    if (!record_valid(record, span)) {
+        return jui_log_malformed;
+    }
+    JuiLog *ring = ring_take(logs, record->surface, record->component);
+    if (ring == 0) {
+        return jui_log_full;
+    }
+    if ((record->flags & records_log_clear) != 0) {
+        ring_reset(ring, record->surface, record->component);
+    }
+    ring->dropped = saturated(ring->dropped, record->dropped);
+    store_all(ring, span);
+    return jui_log_ok;
+}
+
+JuiBytes jui_log_line(const JuiLog *ring, uint32_t index) {
+    JuiBytes line = {0, 0};
+    if (ring == 0 || index >= ring->count) {
+        return line;
+    }
+    const JuiLogLine *entry = &ring->lines[(ring->first + index) % jui_log_line_cap];
+    line.bytes = ring->text + entry->start;
+    line.length = entry->length;
+    return line;
+}

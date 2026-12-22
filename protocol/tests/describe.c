@@ -229,6 +229,21 @@ static void put_result(Line *line, const RecordsFunctionResult *result) {
     }
 }
 
+static void put_log(Line *line, const RecordsLogAppend *log) {
+    uint32_t start = 0;
+    put_slot(line, log->surface);
+    put_slot(line, log->component);
+    put_slot(line, log->count);
+    put(line, (log->flags & records_log_clear) != 0 ? " clear" : "");
+    for (uint32_t i = 0; i < log->lines.length; i++) {
+        if (line->record[log->lines.offset + i] == 0) {
+            RecordsSpan one = {log->lines.offset + start, i - start};
+            put_span(line, one);
+            start = i + 1;
+        }
+    }
+}
+
 static void put_call_record(Line *line, const RecordsHeader *header) {
     const void *view = header;
     if (header->kind == records_kind_function_result) {
@@ -242,13 +257,15 @@ static void put_call_record(Line *line, const RecordsHeader *header) {
         const RecordsSurfaceMetadata *metadata = view;
         put_slot(line, metadata->surface);
         put_program(line, metadata->metadata);
+    } else if (header->kind == records_kind_log_append) {
+        put_log(line, view);
     }
 }
 
 static void put_record(Line *line, const RecordsHeader *header) {
     static const char *const kinds[] = {"?",      "hello",  "commit", "catalog", "create",     "delete", "component", "property",
                                         "children", "write", "remove", "action",  "error",      "pointer", "key",      "text",
-                                        "viewport", "frame", "preferences", "a11y", "call", "result", "metadata", "agent"};
+                                        "viewport", "frame", "preferences", "a11y", "call", "result", "metadata", "agent", "route", "log"};
     const void *view = header;
     put(line, kinds[header->kind]);
     put_call_record(line, header);

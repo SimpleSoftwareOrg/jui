@@ -70,6 +70,10 @@ static JuiValue option_eval(uint32_t node, uint32_t option) {
     return keyed ? jui_expr_key(&engine->expr, &engine->data, item, key) : item;
 }
 
+static JuiValue own_text(uint32_t node, uint32_t slot) {
+    return (slot & sdk_option_slot_mask) == sdk_ref_local ? context_local_text(node) : context_log_text(node, slot);
+}
+
 JuiValue context_eval(uint32_t node, uint32_t slot) {
     JuiValue value;
     memset(&value, 0, sizeof value);
@@ -83,8 +87,8 @@ JuiValue context_eval(uint32_t node, uint32_t slot) {
     if (base == sdk_ref_row || base == sdk_ref_scratch) {
         return context_package_text(slot);
     }
-    if (base == sdk_ref_local) {
-        return context_local_text(node);
+    if (base == sdk_ref_local || base == sdk_ref_log) {
+        return own_text(node, slot);
     }
     return (slot >> sdk_option_field_shift & sdk_option_field_mask) != 0 ? option_eval(node, slot) : context_slot_value(node, slot);
 }

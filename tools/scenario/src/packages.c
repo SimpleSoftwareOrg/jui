@@ -5,6 +5,7 @@
 #include "packages/chart/chart.h"
 #include "packages/display/display.h"
 #include "packages/edit/edit.h"
+#include "packages/log/log.h"
 #include "packages/form/form.h"
 #include "packages/nav/nav.h"
 #include "packages/overlay/overlay.h"
@@ -25,6 +26,7 @@ static const NativePackage natives[] = {
     {"io.github.simplesoftwareorg.jui.pos.v1", pos_package},
     {"io.github.simplesoftwareorg.jui.chart.v1", chart_package},
     {"io.github.simplesoftwareorg.jui.edit.v1", edit_package},
+    {"io.github.simplesoftwareorg.jui.log.v1", log_package},
 };
 
 static const SdkPackage *native_package(JuiBytes name) {

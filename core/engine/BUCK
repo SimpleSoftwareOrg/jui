@@ -4,6 +4,7 @@ c_library(
     name = "engine",
     srcs = [
         "src/apply.c",
+        "src/apply_log.c",
         "src/bar.c",
         "src/build.c",
         "src/catalogs.c",
@@ -396,6 +397,19 @@ c_test(
     ],
     deps = [
         ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "log_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/log_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
         "//core/host:text",
     ],
 )
