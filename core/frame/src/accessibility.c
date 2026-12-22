@@ -152,6 +152,11 @@ static const JuiNameFrom *hint_of(const JuiMarks *marks, uint32_t node) {
     return 0;
 }
 
+bool jui_frame_hinted_invalid(const JuiFrame *frame, uint32_t node) {
+    const JuiNameFrom *mark = hint_of(&frame->marks, node);
+    return mark != 0 && (mark->flags & sdk_a11y_invalid) != 0;
+}
+
 void jui_frame_hint(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     const JuiNameFrom *mark = hint_of(&frame->marks, node);

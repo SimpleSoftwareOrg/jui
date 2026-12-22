@@ -54,7 +54,7 @@ static void paint_summary(SdkNode node, SdkPoint point) {
         SdkNode item = sdk_child(node, i);
         if (sdk_text_length(item, form_form_item_error) > 0) {
             summary_text(item);
-            sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), top), sdk_style_strong | sdk_text_one_line);
+            sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), top), sdk_style_error | sdk_text_one_line);
             top += sdk_token(sdk_token_line_height_body);
         }
     }
@@ -101,7 +101,7 @@ static void paint_item(SdkNode node, SdkNode item, SdkPoint point, SdkSize size)
     }
     bool failed = sdk_text_length(item, form_form_item_error) > 0;
     SdkPoint hint = sdk_point(sdk_left(point) + label, top + form_more(field, sdk_token(sdk_token_line_height_body)));
-    sdk_text_draw(item, failed ? form_form_item_error : form_form_item_help, hint, failed ? sdk_style_strong : sdk_style_caption);
+    sdk_text_draw(item, failed ? form_form_item_error : form_form_item_help, hint, failed ? sdk_style_error : sdk_style_caption);
 }
 
 void form_layout_paint(SdkNode node, SdkPoint point, SdkSize size) {

@@ -27,6 +27,16 @@ static uint8_t chosen(uint8_t base, uint8_t variant) {
     return variant == paint_keep ? base : variant;
 }
 
+static void settle(const struct paint_look *look, uint32_t variants, uint8_t *fill, uint8_t *border) {
+    if ((variants & sdk_variant_error) != 0 && *border != paint_none) {
+        *border = sdk_token_color_error;
+    }
+    if ((variants & sdk_variant_disabled) != 0) {
+        *fill = look->fill == paint_none ? paint_none : sdk_token_color_fill_hover;
+        *border = look->border == paint_none ? paint_none : sdk_token_color_border;
+    }
+}
+
 static void pick(const struct paint_look *look, uint32_t variants, uint8_t *fill, uint8_t *border) {
     *fill = look->fill;
     *border = look->border;
@@ -41,10 +51,7 @@ static void pick(const struct paint_look *look, uint32_t variants, uint8_t *fill
     if ((variants & sdk_variant_focused) != 0) {
         *border = chosen(*border, look->focus_border);
     }
-    if ((variants & sdk_variant_disabled) != 0) {
-        *fill = look->fill == paint_none ? paint_none : sdk_token_color_fill_hover;
-        *border = look->border == paint_none ? paint_none : sdk_token_color_border;
-    }
+    settle(look, variants, fill, border);
 }
 
 struct render_box_style paint_box_style(uint32_t box, int32_t scale) {

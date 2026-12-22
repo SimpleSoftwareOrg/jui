@@ -16,10 +16,10 @@ Inputs beyond Basic and the layout that holds them. Every value lives in the dat
 | `Calendar` | `value`, `rangeEnd`, `month`, `view`, `mode`, `marked`, `action`, `min`, `max`, `firstDayOfWeek` | none | a month grid (or the cursor's week, `view: week`) under a title with paging arrows and a weekday row that starts on `firstDayOfWeek` (default Monday); the chosen day (`value`) is filled in the primary colour, and the keyboard cursor is a focus ring that starts on it; Left and Right move a day, Up and Down a week, Home and End to the week's first and last day, PageUp and PageDown a month (with Shift a year), writing `month` when it changes; Enter, Space or a tap chooses (writes `value` as ISO 8601 and sends `action`; `mode: range` takes two days into `value` and `rangeEnd`). Days before `min` or after `max` are drawn disabled and cannot be chosen |
 | `MoneyInput` | `label`, `value`, `currency`, `locale`, `min`, `max`, `placeholder` | none | an integer in minor units: a digit appends, Backspace removes the last, Delete clears; shown with the currency's minor digits (ISO 4217: EUR 2, JPY 0, KWD 3) and the locale's separators; kept within `min`..`max`; focused, it is a key editor (`sdk_key_editor`, `sdk_editor_number`), so a phone shows the number keyboard |
 | `Form` | `layout`, `labelWidth`, `summary` | FormItems | label column and field column (`horizontal`), labels above (`vertical`) or one line (`inline`) |
-| `FormItem` | `label`, `required`, `help`, `error` | `child`: the field | a required mark, the label, the field and, under it, `error` if set, else `help` |
+| `FormItem` | `label`, `required`, `help`, `error` | `child`: the field | a required mark, the label, the field and, under it, `error` if set (in the error style, and the field's box in the error variant, so its border takes the error colour, #789), else `help` |
 
 Every component also takes `weight`. Validation: a field's Basic `checks` write the item's `error` when the form's action runs;
-the agent may write `error` too. With `summary`, the form lists every error above itself, one line each ("Label: error"; the lines are text, a tap on one does not yet move focus to its field). A FormItem flags its field `required` and, with an `error`, `invalid`, and gives the field the error text as its description (else `help`): `aria-required`, `aria-invalid`, `aria-description` on the web.
+the agent may write `error` too. With `summary`, the form lists every error above itself, one line each in the error style ("Label: error"; the lines are text, a tap on one does not yet move focus to its field). A FormItem flags its field `required` and, with an `error`, `invalid`, and gives the field the error text as its description (else `help`): `aria-required`, `aria-invalid`, `aria-description` on the web.
 
 ## Status
 
@@ -36,7 +36,7 @@ text slot's bytes (`sdk_text_byte`), `form_write_text` writes bytes through the 
 through `sdk_parent` and the list writes (`sdk_list_has`, `sdk_list_pick`, `sdk_list_flip`; `src/select.c`). `form_today()` reads
 today from `sdk_today()` (days since 1970-01-01, UTC).
 
-Also needed: an `error` text style and box (red), an `expandMore` icon for the Select (it shows `moreVert` today), combobox, listbox and option roles (the Select is a button with
+Also needed: an `expandMore` icon for the Select (it shows `moreVert` today), combobox, listbox and option roles (the Select is a button with
 expanded state and its options list items today), the searchable Select's typed filter (a local text, as #452), and locale data for separators (today
 `,` and a space, the Bulgarian and most of Europe's format).
 
