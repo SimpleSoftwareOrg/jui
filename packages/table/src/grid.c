@@ -176,9 +176,7 @@ static void paint_row_fill(SdkPoint point, SdkSize line, bool selected, bool poi
     if (selected) {
         sdk_rect(point, line, sdk_box_selection);
     }
-    if (selected && pointed) {
-        paint_edge_lines(point, line, sdk_box_button_primary | hover);
-    } else if (pointed) {
+    if (!selected && pointed) {
         sdk_rect(point, line, sdk_box_button_borderless | hover);
     }
 }
@@ -203,6 +201,10 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index
     table_row_a11y(grid, point, size, index);
     walk_row(grid, point, size, row);
     sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + line - thin), sdk_size(sdk_width(size), thin), sdk_box_divider);
+    if (selected && pointed) {
+        uint32_t hover = (uint32_t)sdk_variant_hover << sdk_variant_shift;
+        paint_edge_lines(point, sdk_size(sdk_width(size), line), sdk_box_button_primary | hover);
+    }
     if (index == table_cursor_row(grid) && sdk_focus_visible(grid) != 0) {
         sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_focus_ring);
     }
