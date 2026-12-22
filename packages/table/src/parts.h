@@ -47,6 +47,7 @@ typedef struct {
     uint32_t key;
     uint32_t count;
     uint32_t recent;
+    uint32_t revision;
     bool ordered;
     uint8_t order[table_sort_cap];
 } TableView;
