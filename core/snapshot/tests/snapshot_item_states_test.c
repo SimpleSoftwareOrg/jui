@@ -9,7 +9,10 @@ enum {
     slot_first = 1,
     slot_second = 2,
     test_item_count = 3,
-    test_dropped = 2
+    test_dropped = 2,
+    test_changes = 2,
+    test_history_bytes = 24,
+    test_caret = 5
 };
 
 static JuiEngine engine;
@@ -128,6 +131,38 @@ static void empty_item_states_clear_target(ctest_t *test) {
     CHECK_EQ_U64(test, twin.item_states.dropped, 0);
 }
 
+static void populate_history(JuiHistory *line) {
+    line->changes[0] = (JuiChange){0, 4, 8, jui_change_typing, 1};
+    line->changes[1] = (JuiChange){12, 4, 8, jui_change_erasing, 2};
+    for (uint32_t i = 0; i < test_history_bytes; i++) {
+        line->bytes[i] = (uint8_t)(i + 1);
+    }
+    line->count = test_changes;
+    line->done = 1;
+    line->used = test_history_bytes;
+    line->surface = test_surface;
+    line->caret = test_caret;
+    line->hint = jui_change_typing;
+    line->hint_caret = test_caret;
+}
+
+static void history_is_restored(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    next_sequence = 1;
+    CHECK(test, add_surface(&twin));
+    populate_history(&engine.history);
+    CHECK(test, restore_snapshot(write_snapshot()));
+    CHECK_EQ_U64(test, jui_frame_history_state(&twin, test_surface), jui_frame_history_state(&engine, test_surface));
+    CHECK_EQ_U64(test, jui_frame_history_state(&twin, test_surface), jui_history_can_undo | jui_history_can_redo);
+    CHECK_EQ_U64(test, twin.history.used, test_history_bytes);
+    CHECK_EQ_U64(test, twin.history.caret, test_caret);
+    CHECK_EQ_U64(test, twin.history.hint, jui_change_typing);
+    CHECK(test, memcmp(twin.history.changes, engine.history.changes, test_changes * sizeof(JuiChange)) == 0);
+    CHECK(test, memcmp(twin.history.bytes, engine.history.bytes, test_history_bytes) == 0);
+}
+
 CTEST_SUITE("snapshot_item_states",
             { "item_states_are_restored_in_order", item_states_are_restored_in_order },
-            { "empty_item_states_clear_target", empty_item_states_clear_target })
+            { "empty_item_states_clear_target", empty_item_states_clear_target },
+            { "history_is_restored", history_is_restored })
