@@ -15,7 +15,7 @@ enum {
     size_choices = 4
 };
 
-static const uint32_t sizes[size_choices] = {10, 20, 50, 100};
+static const uint8_t sizes[size_choices] = {10, 20, 50, 100};
 static const char pager_name[] = "Pagination";
 static const char word_page[] = "Page ";
 static const char word_of[] = " of ";
