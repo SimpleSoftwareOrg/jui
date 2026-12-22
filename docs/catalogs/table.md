@@ -71,8 +71,9 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 
 Arrow keys move the cell focus, Home and End go to the row's ends, PageUp and PageDown by a view, Space selects a row, Shift+Space
 extends the selection, Ctrl+A selects all. Enter picks: in `single` mode it selects the cursor row (the selection becomes that row's
-`rowKey`), and in every mode it sends the grid's `action` (#610). Headers are buttons with their title as name and the sort as
-state; rows are list items.
+`rowKey`), and in every mode it sends the grid's `action` (#610). A row whose key has not arrived yet cannot be
+selected; in `single` mode Enter then sends nothing. Headers are buttons with their title as name and the sort as state; rows are
+list items.
 
 ## Virtualisation (#49)
 
@@ -165,6 +166,7 @@ Also needed: frame timing in the scenario runner for #55 (the scenario
 | `scenarios/packages/table_grid.jsonl` | typed cells (money, number, date, boolean), a header tap sorting by money and by date, a filter (Ant, Material) |
 | `scenarios/packages/table_window.jsonl` | 100,000 windowed rows: press, End, PageUp, Home, the wheel; the data model keeps one window |
 | `scenarios/packages/table_pick.jsonl` | Tab to the rows, Down, Enter: the row is selected and the action sent with the selection; rows that shrink under the view (Ant, Material) |
+| `scenarios/packages/table_pick_window.jsonl` | End in 1,000 windowed rows, then Enter and Space on a row whose data is not here yet: no change, no action; after the window has arrived Enter picks it (Ant) |
 | `scenarios/demo/issue_picker.jsonl` | the issue picker (#610): 500 windowed issues, the wheel to row 400, a server-side text filter from an AutoComplete, Tab to the rows, Down, Enter picking one (Ant) |
 | `scenarios/demo/issue_picker_material.jsonl` | the same in Material 3, dark: its rows are 40 px, so the wheel delta to row 400 differs from Ant's |
 | `scenarios/packages/table_pager.jsonl` | pager keys and actions, the numbered pages, light and dark |

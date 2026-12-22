@@ -125,6 +125,15 @@ static bool multiple(SdkNode grid) {
     return mode_of(grid) == table_data_grid_selection_mode_multiple;
 }
 
+static bool chosen(SdkNode grid, bool toggles) {
+    uint32_t row = table_data_row(grid, table_cursor_row(grid));
+    bool known = table_row_known(grid, row);
+    if (known) {
+        table_select(grid, row, toggles);
+    }
+    return known;
+}
+
 static uint32_t select_cursor(SdkNode grid) {
     uint32_t mode = mode_of(grid);
     if (table_row_count(grid) == 0 || (mode != table_data_grid_selection_mode_single && mode != table_data_grid_selection_mode_multiple)) {
@@ -136,8 +145,9 @@ static uint32_t select_cursor(SdkNode grid) {
         table_select_range(grid, anchor - 1, cursor);
         return 1;
     }
-    table_select(grid, table_data_row(grid, cursor), multiple(grid));
-    sdk_set_anchor(grid, cursor + 1);
+    if (chosen(grid, multiple(grid))) {
+        sdk_set_anchor(grid, cursor + 1);
+    }
     return 1;
 }
 
@@ -198,8 +208,8 @@ static uint32_t picked(SdkNode grid) {
     if (table_row_count(grid) == 0) {
         return 0;
     }
-    if (mode_of(grid) == table_data_grid_selection_mode_single) {
-        table_select(grid, table_data_row(grid, table_cursor_row(grid)), false);
+    if (mode_of(grid) == table_data_grid_selection_mode_single && !chosen(grid, false)) {
+        return 1;
     }
     sdk_action(grid, table_data_grid_action);
     return 1;

@@ -38,7 +38,7 @@ function components() {
       action: { event: { name: 'issues.filter', context: { query: { '@path': '/query' } } } } },
     { id: 'grid', '@catalogId': tableId, component: 'DataGrid', rows: { '@path': '/issues' }, rowKey: 'id', selection: { '@path': '/picked' },
       selectionMode: 'single', action: { event: { name: 'issues.pick', context: { picked: { '@path': '/picked' } } } }, weight: 1,
-      children: ['number', 'title', 'labels'] },
+      children: ['number', 'title', 'labels'], '@accessibility': { label: 'Issues' } },
     column('number', 'number', '#', { type: 'number', width: 72 }),
     column('title', 'title', 'Title'),
     column('labels', 'labels', 'Labels', { width: 120 }),

@@ -24,6 +24,10 @@ static uint32_t key_ref(SdkNode grid, uint32_t row) {
     return sdk_row_field(grid, table_data_grid_rows, row);
 }
 
+bool table_row_known(SdkNode grid, uint32_t row) {
+    return sdk_text_length(grid, key_ref(grid, row)) > 0;
+}
+
 bool table_selected(SdkNode grid, uint32_t row) {
     return sdk_list_has(grid, grid, table_data_grid_selection, key_ref(grid, row)) != 0;
 }

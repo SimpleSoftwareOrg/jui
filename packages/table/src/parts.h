@@ -74,6 +74,7 @@ uint32_t table_view_builds(void);
 uint32_t table_data_row(SdkNode grid, uint32_t index);
 uint32_t table_sort_mark(SdkNode column);
 bool table_shift_held(void);
+bool table_row_known(SdkNode grid, uint32_t row);
 bool table_selected(SdkNode grid, uint32_t row);
 void table_select(SdkNode grid, uint32_t row, bool toggles);
 void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor);
