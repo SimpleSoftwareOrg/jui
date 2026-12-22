@@ -12,3 +12,8 @@
 {"expect": {"golden": "trapped"}}
 {"key": "Escape"}
 {"expect": {"golden": "closed-again", "data": {"/drawer": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
+{"expect": {"data": {"/drawer": true}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"golden": "chosen", "data": {"/nav/route": "staff", "/drawer": false}}}
