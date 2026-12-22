@@ -14,6 +14,8 @@ enum {
     table_cell_cap = 64,
     table_field_cap = 64,
     table_skip_cap = 63,
+    table_content_window = 48,
+    table_content_lines = 15,
     table_icon_check = 8
 };
 
@@ -55,6 +57,9 @@ uint32_t table_column_align(SdkNode column);
 uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner);
 uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
 void table_build_view(SdkNode grid);
+void table_set_content(SdkNode column, uint32_t width);
+uint32_t table_content_width(SdkNode column);
+uint32_t table_cell_width(SdkNode grid, SdkNode column);
 uint32_t table_view_key(SdkNode grid);
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key);
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total);

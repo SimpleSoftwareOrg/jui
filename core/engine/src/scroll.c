@@ -103,15 +103,16 @@ void scroll_mark(JuiEngine *engine, uint32_t row) {
     drag->moved_at = engine->clock;
 }
 
-static bool takes(const JuiScroll *scroll, SdkPoint point, uint32_t amount) {
+static bool takes(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint point, uint32_t amount) {
     bool sideways = (amount & sdk_scroll_sideways) != 0;
     bool fits = amount == 0 || sideways == (scroll->axis == sdk_axis_horizontal);
-    return fits && parts_inside(scroll->rect, point) && jui_scroll_limit(scroll) > 0;
+    SdkPoint inner = point;
+    return fits && jui_scroll_point(frame, scroll, point, &inner) && jui_scroll_limit(scroll) > 0;
 }
 
 static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below, uint32_t amount) {
     for (uint32_t i = below; i > 0; i--) {
-        if (takes(&frame->scrolls[i - 1], point, amount)) {
+        if (takes(frame, &frame->scrolls[i - 1], point, amount)) {
             return i - 1;
         }
     }

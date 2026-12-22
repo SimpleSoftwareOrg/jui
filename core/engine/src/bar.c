@@ -42,12 +42,20 @@ static bool reachable(const JuiFrame *frame, uint32_t node) {
     return !modal;
 }
 
+static SdkPoint inner_of(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint point) {
+    SdkPoint inner = point;
+    bool seen = jui_frame_content_point(frame, scroll->node, point, &inner);
+    (void)seen;
+    return inner;
+}
+
 static uint32_t bar_at(const JuiEngine *engine, SdkPoint point, uint32_t reach, JuiThumb *thumb) {
     const JuiFrame *frame = &engine->frame;
     for (uint32_t i = frame->scroll_count; i > 0; i--) {
         const JuiScroll *scroll = &frame->scrolls[i - 1];
-        bool inside = parts_inside(scroll->rect, point) && reachable(frame, scroll->node);
-        if (inside && jui_scroll_thumb(scroll, thumb) && on_strip(scroll, thumb, point, reach)) {
+        SdkPoint inner = point;
+        bool inside = jui_scroll_point(frame, scroll, point, &inner) && reachable(frame, scroll->node);
+        if (inside && jui_scroll_thumb(scroll, thumb) && on_strip(scroll, thumb, inner, reach)) {
             return i - 1;
         }
     }
@@ -90,7 +98,7 @@ static void arm_hold(JuiEngine *engine, const JuiScroll *scroll, uint32_t grab, 
 }
 
 static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb *thumb, const PointerInput *pointer) {
-    uint32_t place = along(pointer->point, scroll->axis);
+    uint32_t place = along(inner_of(&engine->frame, scroll, pointer->point), scroll->axis);
     bool grabbed = on_thumb(thumb, place);
     engine->drag.last = place;
     if (profile(engine) == records_scroll_ios) {
@@ -134,7 +142,7 @@ static void drag_thumb(JuiEngine *engine, SdkPoint point) {
     if (scroll == 0 || !jui_scroll_thumb(scroll, &thumb)) {
         return;
     }
-    drag->last = along(point, scroll->axis);
+    drag->last = along(inner_of(&engine->frame, scroll, point), scroll->axis);
     uint32_t offset = offset_for(scroll, &thumb, (int64_t)drag->last - drag->grab);
     jui_component_set_state(&engine->tables, drag->row, offset);
     scroll_mark(engine, drag->row);

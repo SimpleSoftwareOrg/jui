@@ -119,6 +119,36 @@ static void gpu_atlas_streams_tiles(ctest_t *test) {
     CHECK(test, driver_text_atlas()->texels == NULL);
 }
 
+static uint32_t uploads;
+static uint32_t uploads_outside;
+
+static bool count_upload(const struct text_atlas_upload *tile) {
+    uploads++;
+    uploads_outside += tile_inside(tile) ? 0u : 1u;
+    return true;
+}
+
+static void whole_frame_has_its_glyphs(ctest_t *test, const char *jsonl) {
+    struct text_atlas_upload tile;
+    uploads = 0;
+    CHECK(test, show(jsonl));
+    driver_frame();
+    const struct render_list *list = driver_paint_whole(count_upload);
+    CHECK(test, list->count > 0);
+    CHECK(test, uploads > 0);
+    CHECK_EQ_U64(test, uploads_outside, 0);
+    CHECK_EQ_U64(test, driver_report().missing, 0);
+    CHECK(test, !driver_tile(&tile));
+    CHECK(test, !driver_tiles_done());
+}
+
+static void gpu_frame_draws_after_its_glyphs(ctest_t *test) {
+    CHECK(test, with_font(NULL));
+    whole_frame_has_its_glyphs(test, button_surface);
+    whole_frame_has_its_glyphs(test, long_surface);
+    CHECK(test, driver_text_atlas()->texels == NULL);
+}
+
 static void cpu_atlas_settles_in_one_frame(ctest_t *test) {
     CHECK(test, show(button_surface));
     CHECK(test, with_font(texels));
@@ -322,7 +352,8 @@ static void copy_and_paste_raise_requests(ctest_t *test) {
     CHECK_EQ_U64(test, driver_requests(), 0);
 }
 
-CTEST_SUITE("driver", {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"cpu_atlas_settles_in_one_frame", cpu_atlas_settles_in_one_frame},
+CTEST_SUITE("driver", {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"gpu_frame_draws_after_its_glyphs", gpu_frame_draws_after_its_glyphs},
+            {"cpu_atlas_settles_in_one_frame", cpu_atlas_settles_in_one_frame},
             {"long_frames_draw_in_parts", long_frames_draw_in_parts},
             {"refusals_leave_before_the_outbox", refusals_leave_before_the_outbox},
             {"linked_package_binds_and_draws", linked_package_binds_and_draws},

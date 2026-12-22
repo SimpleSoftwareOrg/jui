@@ -1,0 +1,13 @@
+{"scenario":{"title":"Nested scroll: after the page scrolls, the gallery's horizontal Button row draws its scrollbar inside the row, takes a sideways wheel where it is drawn, and Shift+Tab onto Default is inside the row (#683)","matrix":["ant-light-comfortable"],"agent":"gallery"}}
+{"viewport":[390,844],"time":16000}
+{"frame":1766000000000,"time":32000}
+{"agent":"start"}
+{"preferences":{"scheme":"light","motion":"full","textScale":200},"time":104000}
+{"expect":{}}
+{"scroll":[195,635,153],"time":136000}
+{"expect":{"golden":"paged"}}
+{"scroll":[195,283,0,120],"time":232000}
+{"expect":{"golden":"wheeled"}}
+{"pointer":["down",186,284,"right"],"time":264000}
+{"key":["Tab","shift"],"time":296000}
+{"expect":{"golden":"focused"}}

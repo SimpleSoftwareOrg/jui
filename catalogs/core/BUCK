@@ -77,6 +77,8 @@ window_module(
         "sdk_hovered",
         "sdk_pressed",
         "sdk_check_failed",
+        "sdk_check_notes",
+        "sdk_check_note",
         "sdk_argument",
         "sdk_model",
         "sdk_argument_path",

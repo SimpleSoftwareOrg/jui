@@ -42,6 +42,7 @@ struct paint_scroll {
     uint32_t axis;
     uint32_t variants;
     uint32_t shown;
+    JuiShift shift;
 };
 
 struct render_colour paint_colour(uint32_t token);

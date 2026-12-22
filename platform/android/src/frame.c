@@ -93,12 +93,18 @@ static void hand_on(void) {
     }
 }
 
+static bool upload_tile(const struct text_atlas_upload *tile) {
+    bool uploaded = present_tile(tile);
+    if (!uploaded) {
+        android_note("atlas tile upload failed", tile->area.width, tile->area.height);
+    }
+    return uploaded;
+}
+
 static bool upload_tiles(void) {
     struct text_atlas_upload tile;
     while (driver_tile(&tile)) {
-        if (!present_tile(&tile)) {
-            android_note("atlas tile upload failed", tile.area.width, tile.area.height);
-        }
+        (void)upload_tile(&tile);
     }
     return driver_tiles_done();
 }
@@ -199,7 +205,7 @@ const struct render_list *frame_build(bool *again) {
     driver_frame();
     bool refreshed = give_fallback();
     hand_on();
-    const struct render_list *first = driver_paint(!frame.gpu);
+    const struct render_list *first = frame.gpu ? driver_paint_whole(upload_tile) : driver_paint(true);
     const struct render_list *list = frame.gpu ? store_parts(first) : first;
     bool streaming = frame.gpu && upload_tiles();
     tell_access();

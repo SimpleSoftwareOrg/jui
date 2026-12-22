@@ -8,7 +8,7 @@
 
 enum frames_limits {
     frames_magic = 0x4655494au,
-    frames_version = 1,
+    frames_version = 2,
     frames_batch_limit = 64,
     frames_batch_capacity = 256,
     frames_instance_limit = frames_batch_limit * frames_batch_capacity,
@@ -30,6 +30,7 @@ struct frames_header {
     uint32_t texel_bytes;
     uint32_t batches;
     uint32_t frame_microseconds;
+    struct render_colour clear;
 };
 
 struct frames_batch {
@@ -83,6 +84,7 @@ static bool draw_batches(void) {
         render_list_reset(&list, instances + batches[batch].first, batches[batch].count, &surface);
         list.count = batches[batch].count;
         list.first = batches[batch].first;
+        list.clear = header.clear;
         drawn = batch + 1 < header.batches ? vulkan_renderer_part(&list) : vulkan_renderer_draw(&list);
     }
     return drawn;

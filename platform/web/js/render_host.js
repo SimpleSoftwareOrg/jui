@@ -184,7 +184,7 @@ export function encode(gpu, afterPass) {
   pass.setPipeline(gpu.pipeline);
   pass.setBindGroup(0, bindGroupOf(gpu));
   pass.setVertexBuffer(0, gpu.instances);
-  pass.draw(4, gpu.count);
+  if (gpu.count > 0) pass.draw(4, gpu.count);
   pass.end();
   if (afterPass) afterPass(encoder, texture);
   gpu.device.queue.submit([encoder.finish()]);
