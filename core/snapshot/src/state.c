@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0xf5684fdd7f7ae41aULL;
+const uint64_t jui_snapshot_layout_hash = 0xc4a2aa92103ac109ULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 

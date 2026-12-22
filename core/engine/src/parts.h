@@ -128,7 +128,7 @@ bool scopes_allow(const JuiEngine *engine, uint32_t node);
 uint32_t scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
 uint32_t input_first_within(const JuiEngine *engine, uint32_t node);
 void input_focus_target(JuiEngine *engine, uint32_t index);
-uint32_t parts_item_key(uint32_t outer, uint32_t index);
+uint32_t parts_item_key(const JuiEngine *engine, uint32_t list, uint32_t index);
 void collection_register(JuiEngine *engine, uint32_t node);
 bool collection_press(JuiEngine *engine, const JuiTarget *target, uint32_t anchor);
 void collection_release(JuiEngine *engine, const JuiTarget *target, uint32_t modifiers);
