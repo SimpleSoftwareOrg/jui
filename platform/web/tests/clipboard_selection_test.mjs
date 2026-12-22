@@ -1,6 +1,7 @@
 // Copy, cut and paste answer from the hidden textarea's selection, not only the selection message last published by the core (#933): with
 // the selection message held back after Ctrl+A, Ctrl+C copies the new selection and Ctrl+X puts it on the clipboard before deleting it;
-// an obscured field gives nothing to the clipboard and a cut there deletes nothing. Usage: node clipboard_selection_test.mjs STAGE PROFILE ICD
+// an obscured field gives nothing to the clipboard and a cut there deletes nothing, also while an IME composition holds the typed letters
+// in the textarea. Usage: node clipboard_selection_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -148,6 +149,18 @@ async function main() {
     await sleep(300);
     const maskedShown = await evaluate(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].some((element) => element.textContent === "1234")');
     check('cut in an obscured field deletes nothing it did not copy', maskedShown === true, JSON.stringify({ shown: maskedShown }), failures);
+    for (const chord of ['c', 'x']) {
+      await session.send('Input.imeSetComposition', { text: '9876', selectionStart: 4, selectionEnd: 4 });
+      await until(session, 'document.querySelector("textarea").value === "9876" ? "x" : null', wait, 'the composed letters');
+      await evaluate(session, 'document.querySelector("textarea").setSelectionRange(0, 4)');
+      await selected(session, 4);
+      await evaluate(session, 'navigator.clipboard.writeText("untouched")');
+      await key(session, chord, control);
+      const composedClipboard = await clipboard(session);
+      check(`${commands[chord].toLowerCase()} while composing in an obscured field gives no typed letter to the clipboard`, composedClipboard !== 'untouched' && !/[6-9]/.test(composedClipboard),
+        JSON.stringify({ clipboard: composedClipboard }), failures);
+      await session.send('Input.insertText', { text: '' });
+    }
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     if (lines.length) { console.log(`FAIL console: ${lines.join(' | ')}`); failures.push('console'); }
   } finally {

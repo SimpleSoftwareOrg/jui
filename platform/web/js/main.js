@@ -485,7 +485,7 @@ function listenText(textarea, input) {
 function listenClipboard(target, input) {
   const { batch, add, state, textarea } = input;
   const answer = (event) => {
-    const text = target === textarea && state.mirrored ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : state.selection;
+    const text = target === textarea && state.mirrored && !state.composing ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : state.selection;
     event.clipboardData.setData('text/plain', text);
     event.preventDefault();
     return text;
