@@ -54,6 +54,8 @@ broken() { echo "self_test: $1" >&2; cat "$report" >&2; exit 1; }
 grep -q '^ok   tools/scenario/tests/invariants/known_listed.jsonl' "$report" || broken "a listed known violation fails"
 grep -q 'unnamed_button \[ant-light-comfortable\] frame 1 (after line 5): accessible_name: close: button without an accessible name; see .*/invariant-1.png' \
   "$report" || broken "an unlisted violation passes, or its report lacks the frame, line, rule, instance or image"
+grep -q 'unnamed_tablist \[ant-light-comfortable\] frame 1 (after line 5): accessible_name: tabs: tablist without an accessible name' \
+  "$report" || broken "a focus stop without a name passes accessible_name"
 [ -s "$work/invariants/invariants/unnamed_button/ant-light-comfortable/invariant-1.png" ] || broken "no image of the failing frame"
 grep -q 'known_stale: fixed: remove accessible_name:close#1 from known' "$report" || broken "a stale known entry passes"
 grep -q 'unnamed_select_all \[ant-light-comfortable\] frame 1 (after line 6): accessible_name: root: checkbox without an accessible name' \
