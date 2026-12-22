@@ -1,0 +1,60 @@
+#include "parts.h"
+
+static uint32_t byte_length(SdkNode node, uint32_t slot) {
+    uint32_t low = 0;
+    uint32_t high = 1;
+    while (sdk_text_byte(node, slot, high - 1) != sdk_byte_end) {
+        low = high;
+        high *= log_twice;
+    }
+    while (low + 1 < high) {
+        uint32_t middle = low + (high - low) / log_twice;
+        if (sdk_text_byte(node, slot, middle - 1) != sdk_byte_end) {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    return low;
+}
+
+static uint32_t glyphs_across(SdkNode node) {
+    sdk_scratch_clear();
+    (void)sdk_scratch_put('0');
+    uint32_t glyph = sdk_width(sdk_text_size(node, sdk_ref_scratch, log_font_style(node) | sdk_text_one_line, 0));
+    return glyph > 0 ? log_text_width(sdk_child_size(node)) / glyph : 0;
+}
+
+static uint32_t text_cost(SdkNode node, uint32_t index, uint32_t across) {
+    uint32_t slot = sdk_log_line(node, index);
+    uint32_t bytes = byte_length(node, slot);
+    return sdk_text_length(node, slot) > across ? log_twice * bytes + log_ellipsis_bytes : bytes;
+}
+
+uint32_t log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most) {
+    uint32_t across = glyphs_across(node);
+    uint32_t used = 0;
+    uint32_t rows = 0;
+    while (rows < most && first + rows < end) {
+        used += text_cost(node, first + rows, across);
+        if (used > log_text_most) {
+            break;
+        }
+        rows++;
+    }
+    return rows;
+}
+
+uint32_t log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most) {
+    uint32_t across = glyphs_across(node);
+    uint32_t used = 0;
+    uint32_t rows = 0;
+    while (rows < most && low + rows < end) {
+        used += text_cost(node, end - rows - 1, across);
+        if (used > log_text_most) {
+            break;
+        }
+        rows++;
+    }
+    return rows;
+}
