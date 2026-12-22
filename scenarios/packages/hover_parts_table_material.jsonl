@@ -19,7 +19,7 @@
 {"pointer":["move",132,148]}
 {"expect":{"golden":"row","cursor":"default"}}
 {"pointer":["move",132,108]}
-{"expect":{"golden":"rest","cursor":"default"}}
+{"expect":{"golden":"selected-row","cursor":"default"}}
 {"preferences":{"scheme":"dark","contrast":"high"}}
 {"pointer":["move",132,148]}
 {"expect":{"golden":"contrast-row","cursor":"default"}}

@@ -207,6 +207,45 @@ static void exit_code_precedence(ctest_t *test) {
     CHECK_EQ_I64(test, launch_exit_code(&connect_beats_check), launch_exit_connect_failed);
 }
 
+static bool titled(char *title) {
+    char *argv[] = {"jui-linux", "--title", title};
+    return launch_parse(&options, 3, argv) && options.title == title;
+}
+
+static void a_title_is_taken_as_it_is(ctest_t *test) {
+    char *none[] = {"jui-linux"};
+    CHECK(test, launch_parse(&options, 1, none) && options.title == NULL);
+    CHECK(test, titled("Factory"));
+    CHECK(test, titled("K\xC3\xBC" "che \xE2\x80\x94 \xF0\x9F\x8D\xBA"));
+    char *open_end[] = {"jui-linux", "--title"};
+    CHECK(test, !launch_parse(&options, 2, open_end));
+}
+
+static void a_title_has_a_length(ctest_t *test) {
+    CHECK(test, titled("12345678901234567890123456789012"));
+    CHECK(test, !titled("123456789012345678901234567890123"));
+    CHECK(test, titled("123456789012345678901234567890\xC3\xBC"));
+    CHECK(test, !titled(""));
+}
+
+static void a_title_has_no_control_characters(ctest_t *test) {
+    CHECK(test, !titled("Fac\ntory"));
+    CHECK(test, !titled("Fac\033[1mtory"));
+    CHECK(test, !titled("Factory\177"));
+    CHECK(test, !titled("Factory\xC2\x9B"));
+    CHECK(test, titled("Factory\xC2\xA0" "1"));
+}
+
+static void a_title_is_utf8(ctest_t *test) {
+    CHECK(test, !titled("Fac\xFFtory"));
+    CHECK(test, !titled("Factory\xE2\x80"));
+    CHECK(test, !titled("\x80"));
+    CHECK(test, !titled("\xC0\xAF"));
+    CHECK(test, !titled("\xE0\x80\xAF"));
+    CHECK(test, !titled("\xED\xA0\x80"));
+    CHECK(test, !titled("\xF4\x90\x80\x80"));
+}
+
 static void usage_lists_every_option(ctest_t *test) {
     CHECK(test, strstr(launch_usage, "--agent") != NULL);
     CHECK(test, strstr(launch_usage, "--actions") != NULL);
@@ -220,6 +259,7 @@ static void usage_lists_every_option(ctest_t *test) {
     CHECK(test, strstr(launch_usage, "--script") != NULL);
     CHECK(test, strstr(launch_usage, "--replay-upload") != NULL);
     CHECK(test, strstr(launch_usage, "--timing") != NULL);
+    CHECK(test, strstr(launch_usage, "--title TEXT") != NULL);
 }
 
 CTEST_SUITE("linux_launch",
@@ -235,4 +275,8 @@ CTEST_SUITE("linux_launch",
             {"exit_code_table", exit_code_table},
             {"exit_code_check_failures", exit_code_check_failures},
             {"exit_code_precedence", exit_code_precedence},
+            {"a_title_is_taken_as_it_is", a_title_is_taken_as_it_is},
+            {"a_title_has_a_length", a_title_has_a_length},
+            {"a_title_has_no_control_characters", a_title_has_no_control_characters},
+            {"a_title_is_utf8", a_title_is_utf8},
             {"usage_lists_every_option", usage_lists_every_option})

@@ -1,6 +1,6 @@
 catalog	component	part	verdict	shows	cursor	touch	keyboard	gap	probe	reason
 *	*	disabled	none		default	-	-	-	basic/disabled.jsonl#name@50,80 basic/disabled.jsonl#agree@50,50 basic/disabled.jsonl#level@50,80 basic/disabled.jsonl#day@50,80 basic/disabled.jsonl#size@10,80 packages/pos_states.jsonl#t_off@50,50 packages/edit.jsonl#undo@50,50	A disabled control must not promise that a press does something. Button's failed check is the exception below
-*	*	cut_text	hint	the whole text	-	long_press	focus	#873	basic/text_truncation.jsonl#long@50,50	Text that ends in an ellipsis hides content the user has a right to; the core knows when it cut
+*	*	cut_text	hint	the whole text	-	long_press	focus	#873	basic/text_truncation.jsonl#root@50,50	Text that ends in an ellipsis hides content the user has a right to; the core knows when it cut
 basic	Text	body	none		default	-	-	-	gallery#text_body@50,50	Text to read; a reaction would promise an action
 basic	Row	box	none		default	-	-	-	gallery#button_row@99,50	Layout only
 basic	Column	box	none		default	-	-	-	gallery#texts_body@99,99	Layout only
@@ -20,6 +20,7 @@ basic	Image	box	none		default	-	-	-	gallery_more#image_feature@50,50	The descrip
 basic	Slider	thumb	feedback		pointer	press	focus	-	gallery_more#slider_volume@50,80	A press or a drag sets the value; the mark that reacts is the thumb
 basic	DateTimeInput	box	feedback		text	tap	focus	-	gallery_more#date_day@50,80	A press edits
 basic	ChoicePicker	option	feedback		pointer	press	arrows	-	basic/states.jsonl#chips@10,80;30,80	Each option acts alone, and nothing shows which one a press would take
+basic	ChoicePicker	filter	feedback		text	press	focus	-	gallery_more#choice_filter@50,15	The filter is a text field: a press puts the typing there, so it answers as a TextField does
 basic	Tabs	tab	feedback		pointer	press	arrows	-	gallery_more#tabs_bar@10,10;90,10	A press takes one tab, so only the tab under the pointer reacts
 basic	Modal	trigger	feedback		pointer	press	focus	-	basic/states_more.jsonl#modal@50,50	A press opens; a Button trigger reacts by itself, any other trigger does not
 basic	Video	box	none		default	-	-	-	gallery_more#media_video@50,50	It cannot play yet (#587), so it must not look as if it could
@@ -73,7 +74,9 @@ pos	ProductGrid	gap	none		default	-	-	-	gallery_pos#grid@99,99	Layout only
 pos	ProductTile	enabled	feedback		pointer	press	focus	-	gallery_pos#tile_beer@50,50	A press adds the product
 pos	CartLine	stepper	feedback		pointer	press	arrows	-	gallery_pos#line_beer@2,50	Minus and plus act alone; today neither reacts
 pos	CartLine	text	none		default	-	-	-	gallery_pos#line_beer@60,50	Name, note and price to read
-table	DataGrid	row	feedback		default	press	arrows	-	gallery_table#grid@50,40;50,70	A band across the row guides the eye over wide tables, and a press selects it; theme.md already names the colour
+table	DataGrid	row	feedback		default	press	arrows	-	gallery_table#grid@50,40;50,70;50,22	A band across the row guides the eye over wide tables, and a press selects it; a selected row answers too
+table	DataGrid	row_check	feedback		pointer	press	arrows	-	gallery_table#grid@2,22;2,40	The checkbox of a row selects or clears it
+table	DataGrid	select_all	feedback		pointer	press	focus	-	gallery_table#grid@2,4	A press selects or clears every row; hover marks the checkbox only, not the header row
 table	DataColumn	header	feedback		pointer	press	focus	-	gallery_table#col_name@30,50	A press sorts
 table	DataColumn	resize_edge	feedback		column_resize	drag	-	-	gallery_table#col_name@99,50	The cursor is the only sign that the edge can be dragged
 table	DataPager	cell	feedback		pointer	press	arrows	-	gallery_table#pager@2,50;6,50	Each page acts alone; today the whole pager lights up as one button

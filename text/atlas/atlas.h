@@ -15,7 +15,9 @@ enum text_atlas_limits {
     text_atlas_index_capacity = 512,
     text_atlas_shelf_capacity = 64,
     text_atlas_face_capacity = 16,
-    text_atlas_staging_bytes = 10240,
+    text_atlas_tile_bytes = 10240,
+    text_atlas_tallest_thin_tile = text_atlas_tile_bytes / (2 * text_atlas_texel_bytes) - 1,
+    text_atlas_staging_bytes = 3 * (text_atlas_tallest_thin_tile + 2) * text_atlas_texel_bytes,
     text_atlas_em_texels = 32,
     text_atlas_range_texels = 4,
     text_atlas_plane_unit = 1024

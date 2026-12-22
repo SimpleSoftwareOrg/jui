@@ -1,13 +1,12 @@
 #include "parts.h"
 
+#include "core/frame/window.h"
+
 #include <string.h>
 
 typedef struct {
-    uint32_t first;
-    uint32_t count;
-    uint32_t length;
+    JuiVisibleRange range;
     bool hole;
-    JuiBytes path;
 } Seen;
 
 static bool overlaps(uint32_t start, uint32_t extent, uint32_t other_start, uint32_t other_extent) {
@@ -33,13 +32,13 @@ static uint32_t bound_array(const JuiEngine *engine, uint32_t node, JuiBytes *pa
 
 static Seen seen_in(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    Seen seen = {0, 0, 0, false, {0, 0}};
-    seen.length = jui_data_declared(&engine->data, bound_array(engine, node, &seen.path));
+    Seen seen = {{node, 0, 0, 0, {0, 0}}, false};
+    seen.range.length = jui_data_declared(&engine->data, bound_array(engine, node, &seen.range.path));
     uint32_t end = frame->first[node] + frame->count[node];
-    for (uint32_t child = frame->first[node]; seen.length > 0 && child < end; child++) {
+    for (uint32_t child = frame->first[node]; seen.range.length > 0 && child < end; child++) {
         if (shown(frame, node, child)) {
-            seen.first = seen.count == 0 ? frame->index[child] : seen.first;
-            seen.count++;
+            seen.range.first = seen.range.count == 0 ? frame->index[child] : seen.range.first;
+            seen.range.count++;
             seen.hole = seen.hole || frame->context[child] == jui_data_none;
         }
     }
@@ -48,8 +47,7 @@ static Seen seen_in(const JuiEngine *engine, uint32_t node) {
 
 static void report(JuiEngine *engine, uint32_t node) {
     Seen seen = seen_in(engine, node);
-    JuiWindowReport range = {engine->frame.row[node], seen.first, seen.count};
-    if (seen.hole && !jui_frame_window_send(engine, &range, seen.path, seen.length)) {
+    if (seen.hole && !jui_frame_window_send(engine, &seen.range)) {
         engine->frame.refused++;
     }
 }
@@ -61,15 +59,14 @@ void window_report(JuiEngine *engine) {
             report(engine, node);
         }
     }
+    jui_frame_windows_turn(engine);
 }
 
 void window_reset(JuiEngine *engine) {
     for (uint32_t i = 0; i < jui_window_cap; i++) {
-        engine->windows[i].row = jui_row_none;
-        engine->windows[i].first = jui_row_none;
-        engine->windows[i].count = 0;
+        engine->windows[i] = (JuiWindowReport){jui_row_none, jui_row_none, jui_row_none, 0};
     }
-    engine->window_next = 0;
+    engine->windows_asked = 0;
     engine->action_count = 0;
     memset(&engine->drag, 0, sizeof engine->drag);
     engine->drag.row = jui_row_none;

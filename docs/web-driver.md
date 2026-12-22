@@ -248,6 +248,9 @@ driver when present). Three runs: transfer channel, ring channel (served with CO
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
 the live passes by mouse, by touch and on WebGL2 each in a job `web` of their own, the rest in `build wasm32`.
+A wait of these tests follows the page: it gives up after 5 s only when the driver has sent nothing new (no frame, field or record),
+and then says how many frames were drawn, where the focus is and the last console error. A red CI job uploads `failed-web-*` (7 days):
+per failed live scenario the plan, its messages, the browser's ring (`session.bin`), the picture, the console and the failures.
 Not covered, because it needs hardware or another browser: Safari 26, Firefox, a real IME on a phone, real GPUs.
 
 A failing live scenario's line names the scenario, the input mode (mouse, touch or WebGL2) and the check: the last one started when it

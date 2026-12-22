@@ -250,7 +250,10 @@ A probe that finds nothing to hover fails as `not placed`, in a row with a gap t
 gone, or the runner is older than the catalog and draws placeholders. Only a part that draws nothing (a chart's `Series`) may have `-`.
 
 The sweep (`--sweep`) needs no rows: it hovers the centre of every a11y node and target of every demo screen. A component whose rows are
-all `none` and a disabled control must not react anywhere.
+all `none` and a disabled control must not react anywhere. It also hovers the middle of everything drawn inside a target, and presses
+every point where nothing shows (no draw changes, the default cursor): a press that changes the frame or sends an action there fails, so
+a part that no row names is found too. A press that only moves the focus or the text caret passes. A component with a `gap` row for a
+part that a press takes is left out until the gap closes.
 
 A stroke or a filled shape that only moves its points looks unchanged to the check: the dump has its colour and width, not its points.
 

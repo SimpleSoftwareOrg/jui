@@ -1,4 +1,4 @@
-{"scenario":{"title":"TextField multiline at 200 % text: typing that wraps the field to a second line scrolls the page so the caret stays inside the viewport (#696)","matrix":["ant-light-comfortable"],"agent":"gallery"}}
+{"scenario":{"title":"TextField multiline at 200 % text: typing that wraps the field to a second line scrolls the page so the caret stays inside the viewport (#696)","matrix":["ant-light-comfortable"],"agent":"gallery","variants":{"coalescing.characters":"#882: typed one character at a time, the caret ends up outside the field","coalescing.ime":"#882: the same when the text is composed one character at a time"}}}
 {"viewport":[768,1024],"time":16000}
 {"preferences":{"textScale":200},"time":16000}
 {"frame":1766000000000,"time":32000}

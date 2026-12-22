@@ -155,7 +155,8 @@ function stepLines(given, before, session) {
   if (!parsed.length) throw new Error(`step: no lines\n${usage}`);
   const scale = deviceScaleOf(session.lines);
   const tapped = expandTaps(parsed.filter((line) => line.expect === undefined), before.tree, scale);
-  return timed(tapped.flatMap((line) => hoverLines(line, before.tree, scale, placeOf)), lastTime(session.lines));
+  const place = { placeOf, viewport: viewportOf(session.lines, session.meta.viewport) };
+  return timed(tapped.flatMap((line) => hoverLines(line, before.tree, scale, place)), lastTime(session.lines));
 }
 
 function dataText(entry) {

@@ -118,7 +118,8 @@ void sdk_hover_takes(SdkNode node, uint32_t press) {
     }
     JuiMarks *marks = &context_engine()->frame.marks;
     marks->pointed_node = node;
-    marks->pointed_cursor = press != 0 ? jui_pointed_press : jui_pointed_nothing;
+    uint32_t pressed = press != 0 ? jui_pointed_press : jui_pointed_nothing;
+    marks->pointed_cursor = press == sdk_hover_text ? jui_pointed_text : pressed;
 }
 
 uint32_t sdk_pressed(SdkNode node) {
@@ -164,6 +165,7 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     entry->node = node;
     entry->role = role;
     entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
+    entry->flags |= context_shortened(node) ? sdk_a11y_shortened : 0;
     a11y_name(frame, entry, name.length > 0 ? name : context_name_from(node));
     entry->value_offset = frame->text_used;
     entry->value_length = 0;

@@ -8,14 +8,23 @@ import { nameOf, readTable } from './hover_table.mjs';
 import { catalogOf } from './ux_finding.mjs';
 import { root } from './ux_session.mjs';
 
-export function hoverLines(line, tree, scale, placeOf) {
+// The pointer cannot rest on what is outside the viewport: a hover there would only print "nothing".
+function pointOn(tree, handle, at, { placeOf, viewport }) {
+  const id = handle.replace(/^#/, '');
+  const node = tree.byHandle.get(id);
+  if (!node) throw new Error(`hover: no node #${id} in the tree now`);
+  const [across, down] = inside(placeOf(tree.result, node), at);
+  const [width, height] = viewport;
+  if (across >= 0 && down >= 0 && across < width && down < height) return [across, down];
+  throw new Error(`hover: #${id} is at ${across},${down}, outside the viewport ${width}x${height}: scroll to it first, {"scroll": [x, y, dy]} with x,y on the list and dy of about ${down - Math.round(height / 2)}`);
+}
+
+export function hoverLines(line, tree, scale, place) {
   if (line.hover === undefined) return [line];
   const { hover, at = [50, 50], ...rest } = line;
   let point = hover;
   if (typeof hover === 'string') {
-    const node = tree.byHandle.get(hover.replace(/^#/, ''));
-    if (!node) throw new Error(`hover: no node #${hover.replace(/^#/, '')} in the tree now`);
-    point = inside(placeOf(tree.result, node), at).map((each) => Math.round(each * scale));
+    point = pointOn(tree, hover, at, place).map((each) => Math.round(each * scale));
   }
   return [{ leave: true }, { expect: {} }, { ...rest, hover: point, ...(typeof hover === 'string' ? { on: hover.replace(/^#/, '') } : {}) }, { expect: {} }];
 }
@@ -37,11 +46,20 @@ function told(sdk, rest, now, names) {
 
 const rowLine = (row) => `  hover_row: ${row.catalog} ${row.component} ${row.part} ${row.verdict} ${row.shows || '-'} ${row.touch} ${row.keyboard}: ${row.reason}${row.gap === '-' ? '' : ` (gap ${row.gap})`}`;
 
+// A node that opens a Popover or a Menu answers for it too: the anchor row is the panel's, not the node's.
+function anchorRows(table, components, componentId) {
+  const opens = (each) => each.child === componentId || each.trigger === componentId || each.children?.[0] === componentId;
+  const opened = components.filter(opens).map((each) => each.component);
+  return table.filter((row) => row.part === 'anchor' && opened.includes(row.component)).map(rowLine);
+}
+
 function rowsOf(table, messages, componentId) {
-  const type = messages.flatMap((message) => message.updateComponents?.components ?? []).find((component) => component.id === componentId)?.component;
+  const components = messages.flatMap((message) => message.updateComponents?.components ?? []);
+  const type = components.find((component) => component.id === componentId)?.component;
   const catalog = catalogOf(messages, componentId);
   const rows = table.filter((row) => row.catalog === catalog && row.component === type);
-  return rows.length ? rows.map(rowLine) : [`  no row for ${nameOf({ component: type ?? componentId, part: '*' })} of the ${catalog} catalog in catalogs/hover.tsv`];
+  const anchored = anchorRows(table, components, componentId);
+  return rows.length + anchored.length ? [...rows.map(rowLine), ...anchored] : [`  no row for ${nameOf({ component: type ?? componentId, part: '*' })} of the ${catalog} catalog in catalogs/hover.tsv`];
 }
 
 export function hoverReport(added, results, stepper) {

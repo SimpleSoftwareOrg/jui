@@ -19,4 +19,4 @@
 {"pointer":["move",132,120]}
 {"expect":{"golden":"row","cursor":"default"}}
 {"pointer":["move",132,88]}
-{"expect":{"golden":"rest","cursor":"default"}}
+{"expect":{"golden":"selected-row","cursor":"default"}}

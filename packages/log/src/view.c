@@ -31,6 +31,11 @@ uint32_t log_text_width(SdkSize size) {
     return width > log_twice * padding() ? width - log_twice * padding() : 0;
 }
 
+void log_view_constrain(SdkNode node, SdkSize max) {
+    (void)max;
+    sdk_scroller(node, sdk_axis_vertical);
+}
+
 SdkSize log_view_measure(SdkNode node, SdkSize max) {
     (void)node;
     uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : log_width_default;
