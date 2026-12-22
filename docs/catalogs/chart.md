@@ -14,6 +14,9 @@ ticks of 1, 2 or 5 times a power of ten in those units, so the same data always 
 clamped to ±(2^30 − 1); axis labels past 10,000 units switch to the compact form (`12.3k`, `4.5M`).
 On a low or narrow plot, or with large text, an axis labels every second, third, … tick, so that the labels keep a readable gap; the
 lowest and the highest label always stay, one at zero goes first when it fits, and every tick keeps its grid line. The labels along the bottom of a line or bar chart stay inside the plot (#934).
+A line, bar or scatter chart takes the pointer from the top of its plot down to its lower edge, the labels included, so that large
+text does not shrink the target below 48 px (#947): on a drawn category label the pointer reads and pins that category, between two
+labels the one above. The focus ring stays round the plot.
 
 ## Components
 

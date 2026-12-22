@@ -55,6 +55,6 @@ void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     guide_mark(node, &plot, chart_mark_aside(node, plot.count, chart_shown(node, &plot)));
     guide_mark(node, &plot, chart_shown(node, &plot));
-    chart_tooltip(node, &plot);
+    chart_tooltip(&frame, &plot);
     chart_expose_series(node, chart_line_chart_decimals);
 }

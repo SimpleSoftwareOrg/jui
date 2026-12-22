@@ -133,21 +133,44 @@ static uint32_t label_stride(SdkNode node, uint32_t slot, const ChartPlot *plot,
     return stride;
 }
 
-static uint32_t label_left(const ChartPlot *plot, uint32_t centre, uint32_t width) {
+static SdkSize label_span(SdkNode node, uint32_t item, const ChartPlot *plot, uint32_t index) {
+    uint32_t width = sdk_width(sdk_item_size(node, item, sdk_style_caption));
+    uint32_t centre = chart_band_centre(plot, index) / chart_quarter;
     uint32_t left = chart_more(centre - chart_less(width / chart_halves, centre), plot->left);
     uint32_t last = plot->left + plot->width - chart_less(width, plot->width);
-    return chart_less(left, last);
+    return sdk_size(chart_less(left, last), width);
+}
+
+static uint32_t labelled(SdkNode node, uint32_t slot, const ChartPlot *plot) {
+    return chart_less(chart_less(sdk_list_count(node, slot), category_limit), plot->count);
 }
 
 void chart_category_axis(SdkNode node, uint32_t slot, const ChartPlot *plot) {
-    uint32_t count = chart_less(chart_less(sdk_list_count(node, slot), category_limit), plot->count);
+    uint32_t count = labelled(node, slot, plot);
     uint32_t stride = count > 0 ? label_stride(node, slot, plot, count) : 1;
     for (uint32_t index = 0; index < count; index += stride) {
         uint32_t item = sdk_point(slot, index);
-        uint32_t centre = chart_band_centre(plot, index) / chart_quarter;
-        uint32_t left = label_left(plot, centre, sdk_width(sdk_item_size(node, item, sdk_style_caption)));
+        uint32_t left = sdk_width(label_span(node, item, plot, index));
         sdk_item_draw(node, item, sdk_point(left, plot->top + plot->height + axis_gap / chart_halves), sdk_style_caption);
     }
+}
+
+static uint32_t label_at(SdkNode node, uint32_t slot, const ChartPlot *plot, uint32_t across) {
+    uint32_t count = labelled(node, slot, plot);
+    uint32_t stride = count > 0 ? label_stride(node, slot, plot, count) : 1;
+    for (uint32_t index = 0; index < count; index += stride) {
+        SdkSize span = label_span(node, sdk_point(slot, index), plot, index);
+        if (across >= sdk_width(span) && across < sdk_width(span) + sdk_height(span)) {
+            return index + 1;
+        }
+    }
+    return 0;
+}
+
+uint32_t chart_category_at(const ChartFrame *frame, const ChartPlot *plot, SdkPoint point) {
+    uint32_t label = sdk_top(point) >= plot->height ? label_at(frame->node, frame->labels, plot, plot->left + sdk_left(point)) : 0;
+    uint32_t band = chart_less(sdk_left(point) * plot->count / chart_more(plot->width, 1), plot->count - 1);
+    return label > 0 ? label : band + 1;
 }
 
 uint32_t chart_band_centre(const ChartPlot *plot, uint32_t index) {

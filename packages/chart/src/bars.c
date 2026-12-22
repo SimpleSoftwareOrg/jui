@@ -62,6 +62,6 @@ void chart_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
             one_bar(node, index, series, &plot);
         }
     }
-    chart_tooltip(node, &plot);
+    chart_tooltip(&frame, &plot);
     chart_expose_series(node, chart_bar_chart_decimals);
 }

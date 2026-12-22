@@ -145,8 +145,9 @@ void chart_tip(SdkNode node, uint32_t mark, const ChartTipPlace *place) {
     tip_rows(node, &card, card.top + sdk_height(title));
 }
 
-void chart_tooltip(SdkNode node, const ChartPlot *plot) {
-    chart_target(node, sdk_point(plot->left, plot->top), sdk_size(plot->width, plot->height));
+void chart_tooltip(const ChartFrame *frame, const ChartPlot *plot) {
+    SdkNode node = frame->node;
+    chart_plot_target(frame, plot);
     uint32_t shown = chart_shown(node, plot);
     if (shown > 0) {
         uint32_t half = sdk_kind(node) == chart_bar_chart ? plot->width / (plot->count * chart_halves) : 0;

@@ -174,7 +174,8 @@ void chart_scatter_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t shown = chart_mark_shown(node, cloud.count, hover == sdk_hover_none ? 0 : dot_at(&cloud, hover));
     ring(&cloud, chart_mark_aside(node, cloud.count, shown));
     ring(&cloud, shown);
-    chart_target(node, sdk_point(plot->left, plot->top), sdk_size(plot->width, plot->height));
+    ChartFrame frame = chart_frame_of(node, point, size);
+    chart_plot_target(&frame, plot);
     if (shown > 0) {
         scatter_tip(&cloud, shown - 1, point, size);
     }
