@@ -193,6 +193,9 @@ static void tip_card(const ChartFrame *frame, const ChartPlot *plot, uint32_t in
 
 void chart_tooltip(SdkNode node, const ChartPlot *plot) {
     sdk_focus(node, sdk_point(plot->left, plot->top), sdk_size(plot->width, plot->height));
+    if (sdk_focus_visible(node) != 0) {
+        sdk_rect(sdk_point(plot->left, plot->top), sdk_size(plot->width, plot->height), sdk_box_focus_ring);
+    }
     uint32_t shown = chart_shown(node, plot);
     if (shown > 0) {
         ChartFrame frame = chart_frame_of(node, 0, 0);
