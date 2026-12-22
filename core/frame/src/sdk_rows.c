@@ -45,8 +45,10 @@ void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size) {
 void sdk_a11y_row_text(uint32_t entry, uint32_t slot) {
     JuiA11yRow *kept = row_entry(entry);
     if (kept != 0) {
-        kept->text_offset = context_share_text(context_text(kept->node, slot));
+        JuiBytes text = context_text(kept->node, slot);
+        kept->text_offset = context_share_text(text);
         kept->text_length = context_engine()->frame.text_used - kept->text_offset;
+        kept->flags |= kept->text_length < text.length ? sdk_a11y_shortened : 0;
     }
 }
 

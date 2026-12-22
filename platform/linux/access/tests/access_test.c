@@ -165,6 +165,7 @@ static void long_text_is_clipped(ctest_t *test) {
     const AccessNode *clipped = access_node(&tree, 2);
     CHECK(test, clipped != NULL && clipped->name_length + clipped->value_length + 2 + 12 == access_text_bytes);
     CHECK(test, clipped != NULL && clipped->value_length == 0 && access_value(&tree, clipped)[0] == 0);
+    CHECK(test, clipped != NULL && clipped->clipped);
     CHECK_EQ_U64(test, tree.clipped, 1);
     CHECK(test, !access_apply(&tree, raw, raw_entry(3, "More", "")));
     CHECK(test, access_apply(&tree, raw, raw_entry(2, "Short", "")));
@@ -172,7 +173,24 @@ static void long_text_is_clipped(ctest_t *test) {
     CHECK(test, access_named(&tree, "More", false) != NULL && access_named(&tree, "Total", false) != NULL);
 }
 
+static void a_shortened_entry_is_marked(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    access_reset(&tree);
+    screen("Pay now", false);
+    engine.frame.a11y[1].flags = sdk_a11y_shortened;
+    CHECK(test, mirror_into_tree());
+    const AccessNode *button = access_named(&tree, "Pay now", false);
+    CHECK(test, button != NULL && button->clipped);
+    CHECK(test, button != NULL && (button->flags & sdk_a11y_shortened) != 0);
+    CHECK_EQ_U64(test, tree.clipped, 1);
+    engine.frame.a11y[1].flags = 0;
+    CHECK(test, mirror_into_tree());
+    button = access_named(&tree, "Pay now", false);
+    CHECK(test, button != NULL && !button->clipped);
+}
+
 CTEST_SUITE("linux_access", {"first_update_fills_the_tree", first_update_fills_the_tree},
             {"changes_and_removals_follow", changes_and_removals_follow}, {"focus_is_found", focus_is_found},
             {"cut_updates_are_refused", cut_updates_are_refused}, {"text_survives_churn", text_survives_churn},
-            {"long_text_is_clipped", long_text_is_clipped}, {"rows_carry_positions", rows_carry_positions})
+            {"long_text_is_clipped", long_text_is_clipped}, {"rows_carry_positions", rows_carry_positions},
+            {"a_shortened_entry_is_marked", a_shortened_entry_is_marked})
