@@ -295,6 +295,13 @@ JuiApplyStatus kit_data_length(JuiEngine *engine, const char *path, uint32_t len
     return finish(engine);
 }
 
+JuiApplyStatus kit_data_delete(JuiEngine *engine, const char *path) {
+    RecordsDataDelete *record = begin(records_kind_data_delete);
+    record->surface = kit_surface;
+    record->path = tail_text(path);
+    return finish(engine);
+}
+
 typedef struct {
     uint32_t phase;
     uint32_t left;

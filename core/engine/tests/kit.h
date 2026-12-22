@@ -42,6 +42,7 @@ JuiApplyStatus kit_data_text(JuiEngine *engine, const char *path, const char *te
 JuiApplyStatus kit_data_number(JuiEngine *engine, const char *path, double number);
 JuiApplyStatus kit_data_flag(JuiEngine *engine, const char *path, uint32_t flag);
 JuiApplyStatus kit_data_length(JuiEngine *engine, const char *path, uint32_t length);
+JuiApplyStatus kit_data_delete(JuiEngine *engine, const char *path);
 JuiApplyStatus kit_data_container(JuiEngine *engine, const char *path, uint32_t value);
 JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top);
 typedef struct {

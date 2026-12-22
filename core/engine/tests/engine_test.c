@@ -358,6 +358,33 @@ static void surface_metadata_is_kept(ctest_t *test) {
     CHECK_EQ_U64(test, jui_surface_metadata(&engine.tables, kit_surface).length, 0);
 }
 
+static uint32_t model_kind(const char *path) {
+    JuiBytes bytes = {(const uint8_t *)path, (uint32_t)strlen(path)};
+    return jui_data_kind(&engine.data, jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), bytes));
+}
+
+static void data_delete_removes_a_value(ctest_t *test) {
+    till(&engine, 3);
+    CHECK_EQ_U64(test, kit_data_delete(&engine, "/items/1/name"), jui_apply_ok);
+    CHECK_EQ_U64(test, model_kind("/items/1/name"), jui_kind_absent);
+    CHECK_EQ_U64(test, model_kind("/items/2/name"), jui_kind_string);
+    CHECK_EQ_U64(test, kit_data_delete(&engine, "/not/there"), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_data_delete(&engine, "/items"), jui_apply_ok);
+    CHECK_EQ_U64(test, model_kind("/items"), jui_kind_absent);
+}
+
+static void data_delete_of_the_root_empties_the_model(ctest_t *test) {
+    till(&engine, 3);
+    till(&twin, 0);
+    CHECK_EQ_U64(test, kit_data_delete(&twin, "/items"), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_data_delete(&engine, ""), jui_apply_ok);
+    CHECK_EQ_U64(test, model_kind(""), jui_kind_object);
+    CHECK_EQ_U64(test, model_kind("/items"), jui_kind_absent);
+    jui_engine_frame(&twin);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.digest, twin.frame.digest);
+}
+
 CTEST_SUITE("engine",
             { "column_places_children", column_places_children },
             { "row_places_children", row_places_children },
@@ -375,4 +402,6 @@ CTEST_SUITE("engine",
             { "unaligned_record_is_refused", unaligned_record_is_refused },
             { "unknown_type_draws_placeholder", unknown_type_draws_placeholder },
             { "enums_arrive_as_names", enums_arrive_as_names },
+            { "data_delete_removes_a_value", data_delete_removes_a_value },
+            { "data_delete_of_the_root_empties_the_model", data_delete_of_the_root_empties_the_model },
             { "surface_metadata_is_kept", surface_metadata_is_kept })
