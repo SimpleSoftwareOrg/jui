@@ -25,9 +25,14 @@ step() { # step NAME COMMAND...: runs it in the checked tree with its output in 
   else
     echo "$name" >> "$out/failed"
     say FAIL "$name" $((SECONDS - start)) "exit $code, $out/$name.log"
-    { grep -E '^(FAIL|  )|error:|warning:|Action failed|self_test:|gate_job: failed|^budget:|over the' "$out/$name.log" || tail -n 5 "$out/$name.log"; } | head -n 12 | sed 's/^/     /'
+    explain "$out/$name.log" | sed 's/^/     /'
   fi
   return "$code"
+}
+
+explain() { # explain LOG: the first lines that name a failure, else the last lines
+  { grep -E $'^FAIL |^  |^[a-z-]+\t//|error:|Action failed|self_test:|gate_job: failed|^budget:' "$1" | grep -vE '^ *ok ' | awk '!seen[$0]++'; } \
+    | head -n 12 | grep . || tail -n 5 "$1"
 }
 
 summary() {
