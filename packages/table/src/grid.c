@@ -161,8 +161,11 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index
     uint32_t thin = sdk_token(sdk_token_divider_thickness);
     uint32_t row = table_data_row(grid, index);
     bool selected = table_selected(grid, row);
+    SdkPoint where = sdk_hover_point(grid);
     if (selected) {
         sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_selection);
+    } else if (where != sdk_hover_none && sdk_top(where) / line == index - table_first_row(grid) + 1) {
+        sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_button_borderless | (uint32_t)sdk_variant_hover << sdk_variant_shift);
     }
     paint_check(grid, point, selected ? table_check_on : table_check_off);
     table_row_a11y(grid, point, size, index);

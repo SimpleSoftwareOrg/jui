@@ -196,6 +196,45 @@ static PagerBox placed_box(const PagerLayout *layout, uint32_t index, SdkPoint o
     return box;
 }
 
+static bool part_takes(SdkNode node, const PagerLayout *layout, uint32_t box) {
+    if (box == 1) {
+        return current_page(node) > 0;
+    }
+    if (box == layout->slots + pager_turns) {
+        return current_page(node) + 1 < page_count(node);
+    }
+    if (box > layout->slots + pager_turns) {
+        return true;
+    }
+    uint32_t page = box > 0 ? slot_page(node, box - pager_turns, layout->slots) : pager_gap;
+    return page != pager_gap && page != current_page(node);
+}
+
+static uint32_t pointed_box(SdkNode node, const PagerLayout *layout) {
+    SdkPoint where = sdk_hover_point(node);
+    if (where == sdk_hover_none) {
+        return 0;
+    }
+    uint32_t box = box_at(layout, where);
+    bool takes = part_takes(node, layout, box);
+    sdk_hover_takes(node, takes ? 1 : 0);
+    box = sdk_state(node) != 0 && sdk_state(node) != box ? 0 : box;
+    return takes ? box : 0;
+}
+
+static void paint_back(SdkNode node, const PagerLayout *layout, SdkPoint point, SdkSize size) {
+    uint32_t pointed = pointed_box(node, layout);
+    uint32_t states = table_states(node);
+    uint32_t resting = pointed > 0 ? states & sdk_variant_focused : states & ~(uint32_t)sdk_variant_hover;
+    if (pointed == 0 || resting != 0) {
+        sdk_rect(point, size, sdk_box_button_borderless | resting << sdk_variant_shift);
+    }
+    if (pointed > 0) {
+        PagerBox box = placed_box(layout, pointed - 1, point);
+        sdk_rect(box.point, box.size, sdk_box_button_borderless | states << sdk_variant_shift);
+    }
+}
+
 static void speak_value(SdkNode node) {
     sdk_scratch_clear();
     table_speak_bytes(word_page, sizeof word_page - 1);
@@ -219,7 +258,7 @@ static void expose(SdkNode node) {
 void table_pager_paint(SdkNode node, SdkPoint point, SdkSize size) {
     PagerLayout layout = layout_of(node, sdk_width(size));
     uint32_t next = layout.slots + 1;
-    sdk_rect(point, size, sdk_box_button_borderless | table_states(node) << sdk_variant_shift);
+    paint_back(node, &layout, point, size);
     paint_turn(placed_box(&layout, 0, point), icon_back, current_page(node) > 0);
     for (uint32_t slot = 0; slot < layout.slots; slot++) {
         paint_page(node, placed_box(&layout, slot + 1, point), slot_page(node, slot, layout.slots));

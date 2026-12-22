@@ -43,9 +43,9 @@ form	Select	field	feedback		pointer	press	focus	-	gallery_form#select_one@50,80	
 form	SelectOption	row	feedback		pointer	press	focus	-	packages/form_select.jsonl:open#tea@50,50	A press chooses
 form	AutoComplete	field	feedback		text	tap	focus	-	gallery_form#guest@50,80	A press edits
 form	DateRangePicker	field	feedback		pointer	press	focus	-	gallery_form#stay@50,80	A press opens the month
-form	DateRangePicker	day	feedback		pointer	press	arrows	#871	packages/form_dates.jsonl#stay@30,60;60,60	Each day acts alone; while the end is open, the range up to the day under the pointer shows as it does for the arrow keys
-form	Calendar	day	feedback		pointer	press	arrows	#871	gallery_form#day@8,60;20,60	Each day acts alone; a day outside min and max does not react
-form	Calendar	paging_arrow	feedback		pointer	press	arrows	#871	gallery_form#day@2,7	A press turns the month
+form	DateRangePicker	day	feedback		pointer	press	arrows	-	packages/form_range_narrow.jsonl#stay@20,70;50,70	Each day acts alone; while the end is open, the range up to the day under the pointer shows as it does for the arrow keys
+form	Calendar	day	feedback		pointer	press	arrows	-	gallery_form#day@42,60;50,60	Each day acts alone; a day outside min and max does not react
+form	Calendar	paging_arrow	feedback		pointer	press	arrows	-	gallery_form#day@39,7	A press turns the month
 form	MoneyInput	field	feedback		text	tap	focus	-	gallery_form#deposit@50,80	A press edits
 form	Form	box	none		default	-	-	-	gallery_form#booking@99,99	Layout only
 form	FormItem	label	none		default	-	-	-	gallery_form#deposit_item@2,50	A label; the field reacts
@@ -60,24 +60,25 @@ nav	Breadcrumb	separator	none		default	-	-	-	gallery_nav#crumbs@99,50	A level re
 nav	Steps	step	none		default	-	-	-	gallery_nav#steps@5,50	Shows progress; a step cannot be pressed
 overlay	Dialog	card	none		default	-	-	-	packages/overlay_dialog.jsonl:open#dialog@50,99	A surface
 overlay	Sheet	panel	none		default	-	-	-	packages/overlay_dialog.jsonl:sheet#sheet@50,99	A surface
-overlay	Popover	anchor	feedback		pointer	press	focus	#871	packages/overlay_states.jsonl#pop@5,50	A press opens it; an anchor that is no control of its own (a Text) gives no sign
-overlay	Menu	anchor	feedback		pointer	press	focus	#871	packages/overlay_states.jsonl#menu@5,50	As Popover
+overlay	Popover	anchor	feedback		pointer	press	focus	-	packages/overlay_states.jsonl#pop@5,50	A press opens it; an anchor that is no control of its own (a Text) gives no sign
+overlay	Menu	anchor	feedback		pointer	press	focus	-	packages/overlay_states.jsonl#menu@5,50	As Popover
 overlay	MenuItem	row	feedback		pointer	press	focus	-	packages/overlay_menu.jsonl:open#m_edit@50,50	A press acts
 overlay	ContextMenu	target	none		default	long_press	context_key	-	packages/overlay_states.jsonl#context@50,50	The target reacts by itself; a second menu nobody asked for must not announce itself on hover
 overlay	Tooltip	anchor	hint	its text	-	long_press	focus	touch:#873	packages/overlay_states.jsonl#tip@5,50	This is what the component is for
 overlay	Toast	card	hold	nothing; its timer waits	default	-	focus	-	packages/overlay_states.jsonl#toast@30,50	Time to read (WCAG 2.2.1); the card itself does nothing
 overlay	Toast	action_or_close	feedback		pointer	press	focus	#871	packages/overlay_toast_close.jsonl#toast@95,30	Only the action and the close mark act, and nothing sets them apart from the message
-pos	Keypad	key	feedback		pointer	press	arrows	#871	gallery_pos#pad@16,40;50,40	Each key acts alone; today no key reacts
+pos	Keypad	key	feedback		pointer	press	arrows	-	gallery_pos#pad@16,40;50,40	Each key acts alone; today no key reacts
 pos	Keypad	readout	none		default	-	-	-	gallery_pos#pad@50,4	Shows the value
 pos	ProductGrid	gap	none		default	-	-	-	gallery_pos#grid@99,99	Layout only
 pos	ProductTile	enabled	feedback		pointer	press	focus	-	gallery_pos#tile_beer@50,50	A press adds the product
-pos	CartLine	stepper	feedback		pointer	press	arrows	#871	gallery_pos#line_beer@2,50	Minus and plus act alone; today neither reacts
+pos	CartLine	stepper	feedback		pointer	press	arrows	-	gallery_pos#line_beer@2,50	Minus and plus act alone; today neither reacts
 pos	CartLine	text	none		default	-	-	-	gallery_pos#line_beer@60,50	Name, note and price to read
-table	DataGrid	row	feedback		default	press	arrows	#871	gallery_table#grid@50,40;50,70	A band across the row guides the eye over wide tables, and a press selects it; theme.md already names the colour
+table	DataGrid	row	feedback		default	press	arrows	-	gallery_table#grid@50,40;50,70	A band across the row guides the eye over wide tables, and a press selects it; theme.md already names the colour
 table	DataColumn	header	feedback		pointer	press	focus	-	gallery_table#col_name@30,50	A press sorts
 table	DataColumn	resize_edge	feedback		column_resize	drag	-	-	gallery_table#col_name@99,50	The cursor is the only sign that the edge can be dragged
-table	DataPager	cell	feedback		pointer	press	arrows	#871	gallery_table#pager@2,50;6,50	Each page acts alone; today the whole pager lights up as one button
-table	DataPager	gap_or_end	none		default	-	-	#871	gallery_table#pager@90,50	The ellipsis, the empty rest of the row and an arrow at its end do nothing
+table	DataPager	cell	feedback		pointer	press	arrows	-	gallery_table#pager@2,50;6,50	Each page acts alone; today the whole pager lights up as one button
+table	DataPager	current_page	none		default	-	-	-	gallery_table#pager@8,50	The page already shown: a press on it changes nothing
+table	DataPager	gap_or_end	none		default	-	-	-	gallery_table#pager@90,50	The ellipsis, the empty rest of the row and an arrow at its end do nothing
 table	Descriptions	box	none		default	-	-	-	gallery_table#order@50,2	Text to read
 table	DescriptionItem	cell	none		default	-	-	-	gallery_table#who@50,50	Text to read
 table	Statistic	figure	none		default	-	-	-	gallery_table#stat_guests@50,50	The figure is printed in full

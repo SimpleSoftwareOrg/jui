@@ -39,6 +39,8 @@ typedef struct {
     bool week;
     uint32_t start;
     uint32_t column;
+    uint32_t end;
+    uint32_t pointed;
 } FormDayMarks;
 
 uint32_t form_less(uint32_t first, uint32_t second);
@@ -92,6 +94,7 @@ void form_month_a11y(SdkNode node, const FormDayMarks *marks);
 uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);
 uint32_t form_week_start(SdkNode node, uint32_t slot);
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where);
+void form_month_point(SdkNode node, FormDayMarks *marks, uint32_t hit);
 SdkSize form_calendar_measure(SdkNode node, SdkSize max);
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument);
