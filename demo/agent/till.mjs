@@ -16,7 +16,7 @@ function components() {
     { id: 'root', component: 'Column', children: ['catalogue', 'order'] },
     { id: 'catalogue', component: 'List', weight: 1, children: { path: '/products', componentId: 'product' } },
     { id: 'product', component: 'Button', child: 'product_body', action: { event: { name: 'add', context: { id: { '@path': 'id' } } } } },
-    { id: 'product_body', component: 'Row', justify: 'spaceBetween', children: ['product_name', 'product_price'] },
+    { id: 'product_body', component: 'Row', justify: 'spaceBetween', align: 'center', children: ['product_name', 'product_price'] },
     { id: 'product_name', component: 'Text', text: { '@path': 'name' } },
     { id: 'product_price', component: 'Text', text: money('price'), variant: 'caption' },
     { id: 'order', component: 'Card', child: 'order_body' },
@@ -38,7 +38,8 @@ function components() {
     { id: 'undo_label', component: 'Text', text: 'Undo' },
     { id: 'clear', component: 'Button', child: 'clear_label', action: { event: { name: 'clear' } } },
     { id: 'clear_label', component: 'Text', text: 'Clear' },
-    { id: 'pay', component: 'Button', variant: 'primary', child: 'pay_label', action: { event: { name: 'pay', context: { total: { '@path': '/total' } } } } },
+    { id: 'pay', component: 'Button', variant: 'primary', child: 'pay_label', action: { event: { name: 'pay', context: { total: { '@path': '/total' } } } },
+      '@checks': [{ condition: { '@path': '/payable' }, message: 'Nothing to pay' }] },
     { id: 'pay_label', component: 'Text', text: 'Pay' },
   ];
 }
@@ -48,12 +49,12 @@ export function createTill(surfaceId = 'till') {
   let removed = [];
   const total = () => Math.round(cart.reduce((sum, line) => sum + line.amount, 0) * 100) / 100;
   const update = (path, value) => ({ version: '1.0', updateDataModel: { surfaceId, path, value } });
-  const cartMessages = (status) => [update('/cart', cart.map((line) => ({ ...line }))), update('/total', total()), update('/status', status)];
+  const cartMessages = (status) => [update('/cart', cart.map((line) => ({ ...line }))), update('/total', total()), update('/payable', cart.length > 0), update('/status', status)];
   return {
     start() {
       return [
         { version: '1.0', createSurface: { surfaceId, catalogId } },
-        { version: '1.0', updateDataModel: { surfaceId, value: { products: products.map(({ id, name, price }) => ({ id, name, price })), cart: [], total: 0, status: 'Ready' } } },
+        { version: '1.0', updateDataModel: { surfaceId, value: { products: products.map(({ id, name, price }) => ({ id, name, price })), cart: [], total: 0, payable: false, status: 'Ready' } } },
         { version: '1.0', updateComponents: { surfaceId, components: components() } },
       ];
     },
