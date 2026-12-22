@@ -84,7 +84,7 @@ static void x_axis(const ChartPlot *plot, const ChartScale *horizontal) {
     uint32_t ticks = chart_tick_count(horizontal, chart_ticks * chart_halves);
     uint32_t widest = widest_value(plot, horizontal, ticks);
     uint32_t overhang = widest / chart_halves - chart_less(value_gap, widest / chart_halves);
-    uint32_t stride = chart_tick_stride(ticks, plot->width, widest + value_gap + overhang);
+    uint32_t stride = chart_tick_stride(horizontal, plot->width, widest + value_gap + overhang);
     uint32_t first = plot->left - chart_less(value_gap, plot->left);
     for (uint32_t index = 0; index < ticks; index += stride) {
         int32_t value = chart_tick(horizontal, index);

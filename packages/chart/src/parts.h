@@ -103,7 +103,7 @@ int32_t chart_stack(SdkNode node, uint32_t index, uint32_t series);
 
 uint32_t chart_legend(SdkNode node, SdkPoint point, uint32_t width);
 ChartPlot chart_plot_of(const ChartFrame *frame, ChartScale scale);
-uint32_t chart_tick_stride(uint32_t ticks, uint32_t extent, uint32_t needed);
+uint32_t chart_tick_stride(const ChartScale *scale, uint32_t extent, uint32_t needed);
 void chart_value_axis(const ChartPlot *plot);
 void chart_category_axis(SdkNode node, uint32_t slot, const ChartPlot *plot);
 uint32_t chart_band_centre(const ChartPlot *plot, uint32_t index);
