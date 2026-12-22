@@ -1,4 +1,4 @@
-{"scenario": {"title": "Issue picker (#610): 500 issues in a DataGrid served a window at a time; the wheel to row 400 asks for that window only; Tab into the filter and typing sends the query, and the server's answer replaces the rows; Tab to the rows, Down, Enter picks issue 124 and sends its number", "agent": "issue_picker", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Issue picker (#610): 500 issues in a DataGrid served a window at a time; the wheel to row 400 asks for that window only; Tab into the filter and typing sends the query, and the server's answer replaces the rows; Tab to the rows, Down, Enter picks issue 124 and sends its number", "agent": "issue_picker", "variants": {"coalescing.characters": "the filter sends its text at every change, so three characters are three queries", "coalescing.ime": "the filter sends its text at every change, so three characters are three queries"}, "matrix": ["ant-light-comfortable"]}}
 {"viewport": [480, 400]}
 {"frame": 1766000000000}
 {"agent": "start"}
