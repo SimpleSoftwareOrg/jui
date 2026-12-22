@@ -23,7 +23,9 @@ enum {
     deposit_bytes = 7,
     long_bytes = 200,
     long_rows = 40,
-    field_kind = 3
+    field_kind = 3,
+    described_after_kind = 4,
+    described_before_kind = 5
 };
 
 static JuiEngine engine;
@@ -50,9 +52,20 @@ static void paint_field(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, 0, value_slot);
 }
 
-static const SdkComponent components[] = {{0, line_measure, paint_both, 0}, {0, line_measure, draw_line, 0},
-                                          {0, line_measure, announce_line, 0}, {0, line_measure, paint_field, 0}};
-static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = room_hash, .component_count = 4, .components = components};
+static void paint_described_after(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_a11y(node, point > 0 || size > 0 ? sdk_role_textbox : sdk_role_group, sdk_slot_count);
+    sdk_a11y_description(node, value_slot);
+}
+
+static void paint_described_before(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_a11y_description(node, value_slot);
+    sdk_a11y(node, point > 0 || size > 0 ? sdk_role_textbox : sdk_role_group, sdk_slot_count);
+}
+
+static const SdkComponent components[] = {{0, line_measure, paint_both, 0},         {0, line_measure, draw_line, 0},
+                                          {0, line_measure, announce_line, 0},      {0, line_measure, paint_field, 0},
+                                          {0, line_measure, paint_described_after, 0}, {0, line_measure, paint_described_before, 0}};
+static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = room_hash, .component_count = 6, .components = components};
 
 static void start(const uint32_t *children, uint32_t count) {
     jui_engine_init(&engine);
@@ -74,6 +87,11 @@ static void line(uint32_t slot, uint32_t kind, const char *path) {
 static void field(uint32_t slot, const char *path) {
     kit_typed(&engine, slot, room_catalog, field_kind);
     kit_slot_bound(&engine, slot, label, "/label");
+    kit_slot_bound(&engine, slot, value_slot, path);
+}
+
+static void described_field(uint32_t slot, uint32_t kind, const char *path) {
+    kit_typed(&engine, slot, room_catalog, kind);
     kit_slot_bound(&engine, slot, value_slot, path);
 }
 
@@ -197,9 +215,33 @@ static void a_value_that_fits_again_loses_the_mark(ctest_t *test) {
     CHECK(test, entry != 0 && entry->value_length == 2 && (entry->flags & sdk_a11y_shortened) == 0);
 }
 
+static void descriptions_that_do_not_fit_mark_in_either_order(ctest_t *test) {
+    static char text[long_bytes + 1];
+    static uint32_t children[long_rows + 2];
+    for (uint32_t i = 0; i < long_rows + 2; i++) {
+        children[i] = slot_first + i;
+    }
+    for (uint32_t i = 0; i < long_bytes; i++) {
+        text[i] = "abcdefghijklmnopqrstuvwxyz"[i % alphabet];
+    }
+    start(children, long_rows + 2);
+    kit_data_text(&engine, "/label", text);
+    for (uint32_t i = 0; i < long_rows; i++) {
+        line(slot_first + i, both, "/label");
+    }
+    described_field(slot_first + long_rows, described_before_kind, "/label");
+    described_field(slot_first + long_rows + 1, described_after_kind, "/label");
+    jui_engine_frame(&engine);
+    const JuiA11y *before = entry_of(slot_first + long_rows);
+    const JuiA11y *after = entry_of(slot_first + long_rows + 1);
+    CHECK(test, before != 0 && (before->flags & sdk_a11y_shortened) != 0);
+    CHECK(test, after != 0 && (after->flags & sdk_a11y_shortened) != 0);
+}
+
 CTEST_SUITE("text_room",
             { "a_drawn_and_announced_text_is_kept_once", a_drawn_and_announced_text_is_kept_once },
             { "another_text_is_kept_beside_it", another_text_is_kept_beside_it },
             { "a_page_of_long_lines_fits", a_page_of_long_lines_fits },
             { "a_dropped_value_is_shortened", a_dropped_value_is_shortened },
-            { "a_value_that_fits_again_loses_the_mark", a_value_that_fits_again_loses_the_mark })
+            { "a_value_that_fits_again_loses_the_mark", a_value_that_fits_again_loses_the_mark },
+            { "descriptions_that_do_not_fit_mark_in_either_order", descriptions_that_do_not_fit_mark_in_either_order })
