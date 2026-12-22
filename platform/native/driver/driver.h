@@ -67,6 +67,7 @@ bool driver_access_pending(void);
 uint32_t driver_keyboard(void);
 DriverReport driver_report(void);
 uint64_t driver_digest(void);
+uint64_t driver_wake_at(void);
 bool driver_still(void);
 uint32_t driver_cursor(void);
 JuiBytes driver_text(void);

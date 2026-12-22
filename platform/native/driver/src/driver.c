@@ -332,6 +332,10 @@ uint32_t driver_keyboard(void) {
     return editing ? driver_keyboard_show : driver_keyboard_hide;
 }
 
+uint64_t driver_wake_at(void) {
+    return driver.engine.wake_at != 0 ? driver.engine.wake_at : UINT64_MAX;
+}
+
 bool driver_still(void) {
     return driver.shown_known && !jui_engine_animating(&driver.engine) && jui_draw_digest(&driver.engine) == driver.shown_digest;
 }
