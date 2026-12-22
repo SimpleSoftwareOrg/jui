@@ -14,7 +14,8 @@
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included), and its
-// role its node's role in the last update.
+// role its node's role in the last update; an `a11y` expectation with a `name` and a `box` needs a mirror element of that name on that box
+// (CSS pixels from the canvas's corner).
 // Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line (nor
 // an `expect` while a button is still down), the page's input stamps and frame times read the runner's clock (the scenario time since
 // the press, as the native runner counts it), so a late frame on a slow runner never turns a press the scenario holds into the core's
@@ -337,6 +338,18 @@ class Live {
     await this.multilineFollows(value.a11y ?? {}, line);
     await this.attributesFollow(value.a11y ?? {}, line);
     await this.textsFollow(value.a11y ?? {}, line);
+    await this.boxesFollow(value.a11y ?? {}, line);
+  }
+
+  async boxesFollow(nodes, line) {
+    const wanted = Object.values(nodes).filter((node) => node.box && node.name).map(({ name, box }) => [name, box]);
+    if (!wanted.length) return;
+    const query = `(wanted => { const canvas = document.getElementById('screen').getBoundingClientRect();
+      const boxes = [...document.querySelectorAll('[data-jui-a11y] *')].map((box) => [box.getAttribute('aria-label') || box.textContent, box.getBoundingClientRect()]);
+      return wanted.filter(([name, [x, y, width, height]]) => !boxes.some(([text, box]) => text === name && Math.abs(box.left - canvas.left - x) <= 1
+        && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
+    const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
   }
 
   async textsFollow(nodes, line) {
