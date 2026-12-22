@@ -22,7 +22,7 @@ static uint32_t hint_slot(SdkNode item) {
 }
 
 static uint32_t hint_style(SdkNode item) {
-    return failed(item) ? sdk_style_strong : sdk_style_caption;
+    return failed(item) ? sdk_style_error : sdk_style_caption;
 }
 
 static uint32_t column(SdkNode node, uint32_t width) {
@@ -76,7 +76,7 @@ static void summary_start(SdkNode item) {
 }
 
 static uint32_t summary_line(SdkNode node, SdkPoint point, uint32_t top) {
-    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), top), sdk_style_strong | sdk_text_one_line);
+    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), top), sdk_style_error | sdk_text_one_line);
     return top + sdk_token(sdk_token_line_height_body);
 }
 

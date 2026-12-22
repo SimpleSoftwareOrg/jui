@@ -22,7 +22,8 @@ enum {
     ink_row = 60,
     ink_columns = 4,
     channel_top = 255,
-    overlap_shift = 16
+    overlap_shift = 16,
+    icon_floor = 12
 };
 
 static const double top_level = 255.0;
@@ -376,6 +377,20 @@ static void one_picture_digest_with_two_pictures(ctest_t *test) {
     CHECK_EQ_U64(test, checks.found[0].rule, invariant_same_picture);
 }
 
+static void small_icons(ctest_t *test) {
+    fresh(0);
+    rect(first_node, 0);
+    engine.frame.draws[0].kind = jui_draw_icon;
+    engine.frame.draws[0].size = sdk_size(icon_floor - 1, icon_floor - 1);
+    CHECK(test, broke(invariant_icon_readable));
+    CHECK_EQ_U64(test, checks.found[0].detail >> overlap_shift, icon_floor - 1);
+    fresh(0);
+    rect(first_node, 0);
+    engine.frame.draws[0].kind = jui_draw_icon;
+    engine.frame.draws[0].size = sdk_size(icon_floor, icon_floor);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -392,4 +407,5 @@ CTEST_SUITE("invariants",
             { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
             { "texts_inside_their_card", texts_inside_their_card },
             { "anchored_panels_lift", anchored_panels_lift },
-            { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures })
+            { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures },
+            { "small_icons", small_icons })

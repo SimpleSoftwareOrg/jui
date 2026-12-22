@@ -10,6 +10,7 @@ c_library(
         "src/focus.c",
         "src/gesture.c",
         "src/inside.c",
+        "src/icons.c",
         "src/invariants.c",
         "src/lifted.c",
         "src/names.c",

@@ -10,6 +10,7 @@ enum {
     table_check_column = 40,
     table_label_width = 120,
     table_triangle_corners = 3,
+    table_sort_mark_divisor = 3,
     table_cell_cap = 64,
     table_field_cap = 64,
     table_skip_cap = 63,
@@ -39,6 +40,7 @@ uint32_t table_side_width(SdkNode grid, uint32_t pin);
 uint32_t table_skip_limit(SdkNode grid);
 uint32_t table_column_skip(SdkNode grid);
 void table_put_scratch(const uint8_t *bytes, uint32_t length);
+uint32_t table_middle_width(SdkNode grid, uint32_t index);
 
 typedef struct {
     SdkNode grid;

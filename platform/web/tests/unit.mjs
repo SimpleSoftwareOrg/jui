@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { keyCode, keyName } from '../js/main.js';
+import { keyCode } from '../js/main.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/main.js';
 import { actionForKey, decodeUpdate, flag } from '../js/main.js';
 import { glNotices } from './browser.mjs';
@@ -38,7 +38,7 @@ assert.equal(keyCode('a'), 97);
 assert.equal(keyCode('é'), 233);
 assert.equal(keyCode('Enter'), 0x110000);
 assert.equal(keyCode('Dead'), 0);
-assert.equal(keyName(keyCode('ArrowLeft')), 'ArrowLeft');
+assert.equal(keyCode('ArrowLeft'), 0x110000 + 5);
 const nativeKeys = readFileSync(new URL('../../native/keys/keys.h', import.meta.url), 'utf8');
 const nativeNames = [...nativeKeys.matchAll(/^ {4}platform_key_(\w+),$/gm)].map((match) => match[1]);
 const camel = (name) => name.replace(/(^|_)(\w)/g, (_, gap, letter) => letter.toUpperCase());

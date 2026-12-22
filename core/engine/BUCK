@@ -17,6 +17,7 @@ c_library(
         "src/input.c",
         "src/overlay.c",
         "src/packages.c",
+        "src/pan.c",
         "src/passes.c",
         "src/attribute.c",
         "src/property.c",
