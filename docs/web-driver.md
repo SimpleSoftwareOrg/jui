@@ -250,6 +250,9 @@ commit, paste, copy and a record stream through the protocol worker, and that th
 the live passes by mouse, by touch and on WebGL2 each in a job `web` of their own, the rest in `build wasm32`.
 Not covered, because it needs hardware or another browser: Safari 26, Firefox, a real IME on a phone, real GPUs.
 
+A failing live scenario's line names the scenario, the input mode (mouse, touch or WebGL2) and the check: the last one started when it
+failed, counted from 1, and the first failing one where that is another, or that it failed before the first check.
+
 ## Scenarios and the gallery
 
 `platform/web/scenario.html` runs scenarios in the driver, in two forms.

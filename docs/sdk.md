@@ -43,7 +43,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | Group | Function | What |
 |---|---|---|
 | tree | `sdk_child_count(node)`, `sdk_child(node, index)` | the node's children in this frame (template instances included) |
-| | `sdk_kind(node)` | the component's index in its package's `components` |
+| | `sdk_kind(node)` | the component's index in the `components` of the calling package; `UINT32_MAX` for a node of another package, whose index would mean nothing here (#887) |
 | data | `sdk_number(node, slot)` | the slot's value as an integer: numbers rounded half away from zero, booleans 0 or 1, enumerations their index plus one (0: absent, the default) |
 | | `sdk_data_count(node)`, `sdk_data_value(node, index)` | the length and integer items of the list bound to the node (charts, Lists) |
 | | `sdk_list_count(node, slot)`, `sdk_list_value(node, slot, index)` | the length and integer items (rounded as `sdk_number` rounds) of the list in a slot: a literal list or a binding to a data-model array, so one component reads several series (charts) |
@@ -286,8 +286,8 @@ records and replay sees only the keys that caused them.
   another surface starts a new history.
 
 Press, key and context events that a node does not use (its `event` returns 0) go to its parent, and so on up: a press on a plain
-anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the top overlay's
-caller. The platform's back button arrives as Escape. Overlays stack by layer (modal, anchored, toast) and then in the order they
+anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the caller of the
+top overlay that is no toast (#890). The platform's back button arrives as Escape. Overlays stack by layer (modal, toast, anchored) and then in the order they
 opened, at most `jui_overlay_cap` (8); the engine keeps them across frames by the caller's row and item.
 Hover follows pointer moves over `sdk_focus` targets; a pointer cancel (the pointer left the surface) clears hover and cancels a press. When a
 wheel or a glide moves the content under a resting mouse, the engine tests the kept position again in the new layout (#868), so the row that

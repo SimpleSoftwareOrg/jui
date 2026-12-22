@@ -1,5 +1,9 @@
 #include "parts.h"
 
+enum {
+    scope_notice = 2
+};
+
 static uint32_t mark_of(const JuiFrame *frame, uint32_t row, uint32_t item) {
     for (uint32_t i = 0; i < frame->scope_mark_count; i++) {
         uint32_t node = frame->scope_marks[i].node;
@@ -53,9 +57,37 @@ static void open_scope(JuiEngine *engine, const JuiScopeMark *mark) {
     input_focus_target(engine, input_first_within(engine, mark->node));
 }
 
+static bool on_notice(const JuiFrame *frame, uint32_t index) {
+    uint32_t owner = index < frame->target_count ? jui_frame_owner(frame, frame->targets[index].node) : jui_overlay_cap;
+    return owner < jui_overlay_cap && frame->overlays[owner].layer == sdk_overlay_toast;
+}
+
+void scopes_notice(JuiEngine *engine, const JuiTarget *target) {
+    const JuiFocus *focus = &engine->focus;
+    JuiScope scope = {target->row, target->item, focus->row, focus->item, scope_notice};
+    if (!on_notice(&engine->frame, parts_target_of(&engine->frame, target->row, target->item))) {
+        return;
+    }
+    JuiScope *last = engine->scope_count > 0 ? &engine->scopes[engine->scope_count - 1] : 0;
+    if (last != 0 && last->trap == scope_notice) {
+        last->row = target->row;
+        last->item = target->item;
+    } else if (engine->scope_count < jui_scope_cap) {
+        engine->scopes[engine->scope_count] = scope;
+        engine->scope_count++;
+    }
+}
+
+static bool scope_ended(const JuiEngine *engine, const JuiScope *scope) {
+    if (scope->trap == scope_notice) {
+        return focus_lost(engine) || engine->focus.row != scope->row || engine->focus.item != scope->item;
+    }
+    return mark_of(&engine->frame, scope->row, scope->item) == jui_scope_cap;
+}
+
 void scopes_settle(JuiEngine *engine) {
     for (uint32_t i = engine->scope_count; i > 0; i--) {
-        if (mark_of(&engine->frame, engine->scopes[i - 1].row, engine->scopes[i - 1].item) == jui_scope_cap) {
+        if (scope_ended(engine, &engine->scopes[i - 1])) {
             close_scope(engine, i - 1);
         }
     }

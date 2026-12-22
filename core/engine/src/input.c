@@ -57,6 +57,7 @@ static SdkPoint relative(const JuiFrame *frame, const JuiTarget *target, SdkPoin
 
 static void focus_on(JuiEngine *engine, const JuiTarget *target) {
     if (engine->focus.row != target->row || engine->focus.item != target->item) {
+        scopes_notice(engine, target);
         engine->focus.row = target->row;
         engine->focus.item = target->item;
         engine->focus.caret = 0;

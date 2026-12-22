@@ -101,6 +101,7 @@ uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize form_money_measure(SdkNode node, SdkSize max);
 void form_money_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_money_event(SdkNode node, uint32_t kind, uint32_t argument);
+void form_layout_constrain(SdkNode node, SdkSize max);
 SdkSize form_layout_measure(SdkNode node, SdkSize max);
 void form_layout_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize form_item_measure(SdkNode node, SdkSize max);

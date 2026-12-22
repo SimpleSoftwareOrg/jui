@@ -233,6 +233,36 @@ async function roleChangeScenario(jui, label) {
     JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
 }
 
+function namedUpdate(nodes) {
+  const words = [nodes.length];
+  for (const [id, parent, role, flags, name] of nodes) {
+    const bytes = new Uint8Array(Math.ceil(name.length / 4) * 4);
+    bytes.set(new TextEncoder().encode(name));
+    words.push(id, parent, id, role, flags, 0, 0, 10, 10, name.length, 0, 0, ...new Int32Array(bytes.buffer));
+  }
+  return [...new Uint8Array(Int32Array.from(words).buffer)];
+}
+
+async function namesBesideChildrenScenario(jui, label) {
+  const [alert, status, button, icon, removed] = [11, 10, 2, 3, 1 << 14];
+  const first = [[931, 0, alert, 0, 'Card declined'], [932, 931, button, 0, 'Retry'], [933, 0, status, 0, 'Sent'], [934, 0, button, 0, 'Favourite'], [935, 934, icon, 0, 'Star']];
+  const second = [[931, 0, alert, 0, 'Card expired'], [933, 0, status, 0, 'Printed'], [934, 0, button, 0, 'Remove']];
+  const updates = JSON.stringify([first, second, [[932, 931, button, removed, ''], [935, 934, icon, removed, '']]].map(namedUpdate));
+  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const a11y = createA11y(canvas, () => {}, document.createElement('textarea'));
+    const read = (id) => { const { textContent, ariaLabel } = document.getElementById('jui-node-' + id); return [textContent, ariaLabel]; };
+    const found = ${updates}.map((bytes) => { a11y.apply(new Uint8Array(bytes)); return [931, 933, 934].map(read); });
+    a11y.destroy();
+    canvas.remove();
+    return JSON.stringify(found);
+  })`));
+  const wanted = [[['Card declinedRetry', null], ['Sent', null], ['', 'Favourite']], [['Card expiredRetry', null], ['Printed', null], ['', 'Remove']],
+    [['Card expired', null], ['Printed', null], ['Remove', null]]];
+  check(`${label}: a message that changes beside its buttons is written again, and a button with children carries its name once, as its label`,
+    JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
+}
+
 async function run(jui, base, query, label, withText) {
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm${query}`, label);
   const adapter = JSON.parse(await page(jui, 'jui.debug({command:"adapter"}).then(r=>JSON.stringify(r.adapter))'));
@@ -244,6 +274,7 @@ async function run(jui, base, query, label, withText) {
   if (withText) await a11yScenario(jui, label);
   if (withText) await hostCallsScenario(jui, label);
   if (withText) await rowsScenario(jui, label);
+  if (withText) await namesBesideChildrenScenario(jui, label);
   if (withText) await roleChangeScenario(jui, label);
   await themeScenario(jui, label);
   await scenePixels(jui, `${label} dark`, false);

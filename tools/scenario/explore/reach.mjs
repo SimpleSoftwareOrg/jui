@@ -278,7 +278,7 @@ function report(file, swept, whole) {
   return { failures, excused };
 }
 
-function defaultScenarios(root) {
+export function defaultScenarios(root) {
   const packages = readdirSync(join(root, 'scenarios/packages')).filter((name) => name.endsWith('.jsonl')).sort();
   const files = [join(root, 'scenarios/demo/gallery.jsonl'), ...packages.map((name) => join(root, 'scenarios/packages', name))];
   const seen = new Set();
@@ -302,7 +302,7 @@ function argumentsOf(list) {
   return options;
 }
 
-async function pool(items, jobs, work) {
+export async function pool(items, jobs, work) {
   const results = new Array(items.length);
   let next = 0;
   const lane = async () => {

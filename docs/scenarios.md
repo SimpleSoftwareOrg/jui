@@ -178,6 +178,30 @@ known one goes in the scenario header as `"knownReach": ["control_reachable:comp
 the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
 `--arrows off`.
 
+## Every screen twice on one page
+
+`tools/scenario/explore/twins.mjs` (`twins`, #999) asks whether a component does the same when the page shows it once or twice. It puts the
+opening of the gallery and of every package scenario twice on one page, in two Lists of one item that name the same template, and plays
+the same input on a second page where each List has its own copy of the components. The data model is one for all copies, and both pages
+look the same, so after every input both must have the same picture, actions, data, focus, semantics and cursor. A focus, a hover, an open
+menu, a scroll offset or a typed text that reaches the other copy fails, and so does a tap that does nothing. Comparing one copy with the
+other would miss a fault that hits both alike.
+
+Each pointer target is hovered, tapped, typed into and left with Escape, in the second copy and in the first; then Tab walks over the page.
+CI runs it on every PR (about 25 s, light Ant).
+
+```sh
+RUNNER=... node tools/scenario/explore/twins.mjs [SCENARIO.jsonl ...]
+```
+
+- A known finding goes in the scenario header as `"knownTwins": ["componentId#issue"]`, or `"opening#issue"` for the page as it opens and
+  the Tab walk. An entry that excuses nothing fails.
+- `"noTwins": "reason"` marks an opening that does not fit twice into the core's stores. Without it such an opening fails, and with it one that fits.
+- The last line says how many cases were judged and names the openings without room. An opening that judged nothing fails.
+- `tools/scenario/tests/twins_test.mjs` holds pages that are wrong on purpose; each must fail with its message.
+
+It presses pointer targets only: the days of a calendar or the pages of a pager are parts inside one target and are not pressed one by one.
+
 ## Hover
 
 [`catalogs/hover.tsv`](../catalogs/hover.tsv) says what every part of every component does under the mouse, and

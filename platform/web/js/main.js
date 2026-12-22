@@ -509,6 +509,7 @@ const nodeWords = 12;
 const positionWords = 5;
 export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
+const liveText = new Set([1, 10, 11]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'hidden', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
 const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expanded', flag.expanded, flag.hasExpanded], ['aria-selected', flag.selected, flag.hasSelected]];
@@ -534,7 +535,25 @@ function toggle(element, name, value) {
   if (value === null) element.removeAttribute(name); else element.setAttribute(name, value);
 }
 
-function applyState(element, { flags, name, value, role, description }) {
+const isText = (child) => child.nodeType === 3;
+
+function writeOwnText(element, text) {
+  const own = [...element.childNodes].find(isText);
+  if (own) own.data = text; else if (text) element.prepend(text);
+}
+
+// The name of a role in nameFromContent is the element's own text. Beside child elements only a text or a live region keeps it there (a
+// screen reader announces a changed text, not a changed label); a button's or a link's name becomes its label, so it is not read twice.
+function applyName(element, { name, value, role }) {
+  const parent = element.children.length > 0;
+  const content = nameFromContent.has(role) && !(parent && !liveText.has(role));
+  const shown = role === textboxRole ? value : content ? name : '';
+  if (parent) writeOwnText(element, shown); else if (element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
+  toggle(element, 'aria-label', !content && name ? name : null);
+}
+
+function applyState(element, node) {
+  const { flags, value, role, description } = node;
   toggle(element, 'aria-description', description || null);
   toggle(element, 'aria-roledescription', flags & flag.protected ? 'protected text' : null);
   attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit ? 'true' : null));
@@ -543,10 +562,7 @@ function applyState(element, { flags, name, value, role, description }) {
   toggle(element, 'aria-live', flags & flag.liveAssertive ? 'assertive' : flags & flag.livePolite ? 'polite' : null);
   toggle(element, 'tabindex', flags & flag.focusable ? '-1' : null);
   toggle(element, 'contenteditable', role === textboxRole && !(flags & flag.shortened) ? 'plaintext-only' : null);
-  const labelled = !nameFromContent.has(role);
-  const shown = role === textboxRole ? value : labelled ? '' : name;
-  if (!element.children.length && element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
-  toggle(element, 'aria-label', labelled && name ? name : null);
+  applyName(element, node);
   toggle(element, 'aria-valuetext', value && role !== textboxRole ? value : null);
 }
 
@@ -603,8 +619,10 @@ export function createA11y(canvas, send, textarea, setValue) {
   const remove = (id) => {
     const element = entries.get(id)?.element;
     element?.querySelectorAll('[data-id]').forEach((child) => entries.delete(Number(child.dataset.id)));
+    const owner = entries.get(Number(element?.parentElement.dataset.id));
     element?.remove();
     entries.delete(id);
+    if (owner) applyName(owner.element, owner.node);
   };
   const build = ({ id, role }) => {
     const element = createElement(role);
@@ -626,7 +644,11 @@ export function createA11y(canvas, send, textarea, setValue) {
     } else if (entry.node.role !== node.role) rebuild(entry, node);
     entry.node = node;
     const parent = parentElement(node);
-    if (entry.element.parentElement !== parent) parent.append(entry.element);
+    if (entry.element.parentElement !== parent) {
+      parent.append(entry.element);
+      const owner = entries.get(node.parent);
+      if (owner) applyName(owner.element, owner.node);
+    }
     applyState(entry.element, node);
     applyPosition(entry.element, node);
     [entry.element, ...entry.element.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(Number(element.dataset.id))));
