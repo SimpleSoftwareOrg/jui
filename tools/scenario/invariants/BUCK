@@ -5,11 +5,13 @@ c_library(
     srcs = [
         "src/choice.c",
         "src/contrast.c",
+        "src/donut.c",
         "src/editor.c",
         "src/facts.c",
         "src/focus.c",
         "src/gesture.c",
         "src/inside.c",
+        "src/icons.c",
         "src/invariants.c",
         "src/lifted.c",
         "src/names.c",

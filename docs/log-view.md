@@ -103,13 +103,14 @@ A surface's logs go with the surface. A `component` record that defines the comp
 ## Drawing
 
 - **One row per line, never wrapped.** The row height is the text style's line height. In a monospaced style every
-  column lines up (`sdk_style_code`, #604, the default). A line wider than the view is cut at its right edge
-  (`sdk_text_one_line`); there is no horizontal scrolling.
-- **Only the rows in view are drawn**, at most `jui_list_window` (48) per view. Each row is
-  `sdk_text_draw(node, sdk_log_line(node, index), point, style | sdk_text_one_line)`.
-  - Only those rows go through frame text: 48 rows of 80 bytes take 3,840 of its 8,192 bytes.
-  - A screen of full 256-byte lines does not fit. Those draws are refused and counted in `frame.refused`, like any
-    text past the frame's bytes; the desktop profile raises the frame text.
+  column lines up (`sdk_style_code`, #604, the default). A line wider than the view is cut and ends in "…"
+  (`sdk_text_draw_width`); there is no horizontal scrolling.
+- **Only the rows in view are drawn**, and only as many as the frame has text room for. The frame's text is 8,192
+  bytes; the view takes at most 6,144 of them (`log_text_most`) and leaves the rest to its neighbours.
+  - A row takes the bytes of its line. A row that is cut takes them twice, since its accessible text is the whole line
+    and its drawn text ends in "…", and 3 more for the "…".
+  - A window with room for more rows than that stays empty below the last one, and a page is the rows that are drawn:
+    Page Down, Page Up, the wheel and End reach every line. No row is refused, so none is missing without a sign.
 - **What the package sees.** `sdk_log_count(node)` gives the lines kept for the node's log, `sdk_log_dropped(node)`
   the lines evicted, and `sdk_log_line(node, index)` a reference to line `index`, from 0 for the oldest kept. A
   reference works in every call that takes a text slot. No line is copied into the package.
@@ -145,7 +146,7 @@ hash of `display`.
 
 - **Following.** While following, the last line stays in view. Scrolling up (wheel, drag, Up, Page Up, Home) stops
   following, and the view keeps its place while lines arrive. Scrolling to the end, End, or the "Jump to end" control
-  (shown only while not following) starts it again.
+  (shown only while not following, and only when the log has lines) starts it again.
 - **Keys and accessibility.** The view is one Tab stop. It is announced with role `log` (`sdk_role_log`), which
   platforms map to their log region (`aria` role `log` on the web). The visible rows are list items with their 1-based
   position among the kept lines.
@@ -162,7 +163,7 @@ snapshot's sequence from the agent's session ([scenarios.md](scenarios.md)), and
 no extra snapshots.
 
 **What a restarted client shows.** Until those records arrive, the `LogView` is empty: no rows, no "earlier lines
-dropped" row, and "Jump to end" only if its saved state says it was not following. When the session no longer holds
+dropped" row and no "Jump to end". When the session no longer holds
 the appends (a new session, or one that dropped them), the view stays empty until the server sends lines again. On
 reconnect the server should send the newest lines it wants shown in one `juiAppendLog` with `clear: true` (at most one
 record, 64 KiB); the dropped count then starts again from 0.

@@ -107,7 +107,8 @@ The package builds for the web and natively, registers with the core and runs in
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
 - **Pinned columns and sideways scrolling (#51).** Columns pinned to the start or the end stay at their edge; the unpinned columns
-  between them scroll a whole column at a time: Left and Right in the rows, or Shift with the wheel. The grid never scrolls past the
+  between them scroll a whole column at a time: Left and Right in the rows, Shift with the wheel, or a sideways drag (a touch pan,
+  `sdk_scroll_pan`: one column once the finger has moved half its width, so the columns follow the finger). The grid never scrolls past the
   last column, draws only the columns that fit whole (as Ant's `scroll.x` with `fixed` columns), and draws a divider on each pinned
   edge that has columns under it. A header scrolled out of view takes no focus. The scroll position lives in the grid's state word
   next to the first row and the cursor (first row 20 bits, cursor 6, columns 6), so replay keeps it; rows past 1,048,575 are not
@@ -148,8 +149,7 @@ Still missing, each waiting for an SDK or host addition (core and platform lanes
 | CSV export on Android and Linux | the share sheet and the save dialog for the core's save stage (the web downloads it) | #53 |
 | a signed or affixed cell (`+12`, `−4`) | `prefix` and `suffix` on DataColumn for number cells | #615 (column titles carry the sign meanwhile) |
 
-Also needed: a horizontal wheel or trackpad (`delta_x` reaches no package: the core keeps only `delta_y`) and a touch drag for
-sideways scrolling, and frame timing in the scenario runner for #55 (the scenario
+Also needed: frame timing in the scenario runner for #55 (the scenario
 `scenarios/packages/table_window.jsonl` is the benchmark's input: 100,000 rows, End, PageUp, Home, the wheel).
 
 ## Scenarios

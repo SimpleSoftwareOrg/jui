@@ -89,7 +89,21 @@ static uint32_t slid(SdkNode grid, uint32_t steps, bool back) {
     return sdk_state(grid) != before ? 1 : 0;
 }
 
+static uint32_t panned(SdkNode grid, uint32_t argument) {
+    bool back = (argument & sdk_scroll_back) != 0;
+    uint32_t skip = table_column_skip(grid);
+    bool room = back ? skip > 0 : skip < table_skip_limit(grid);
+    uint32_t width = room ? table_middle_width(grid, back ? skip - 1 : skip) : 0;
+    if (width == 0 || (argument & sdk_pack_mask) * table_halves < width) {
+        return 0;
+    }
+    return slid(grid, 1, back) != 0 ? width : 0;
+}
+
 static uint32_t scrolled(SdkNode grid, uint32_t argument) {
+    if ((argument & sdk_scroll_pan) != 0) {
+        return panned(grid, argument);
+    }
     if (table_shift_held() || (argument & sdk_scroll_sideways) != 0) {
         return slid(grid, table_more((argument & sdk_pack_mask) / wheel_column, 1), (argument & sdk_scroll_back) != 0);
     }

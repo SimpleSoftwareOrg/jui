@@ -1,3 +1,4 @@
+#include "edit.h"
 #include "history.h"
 
 #include <string.h>
@@ -43,6 +44,7 @@ void context_batch_open(LocalBatch *batch, uint32_t node) {
     records_writer_open(&batch->writer, engine->local, sizeof engine->local, engine->input_cause);
     batch->surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
     batch->quiet = false;
+    batch->masked = edit_masked(node);
 }
 
 void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value) {
@@ -62,7 +64,9 @@ void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value
 
 void context_batch_apply(const LocalBatch *batch) {
     JuiEngine *engine = context_engine();
-    if (!batch->quiet) {
+    if (batch->masked) {
+        history_pass_masked(batch);
+    } else if (!batch->quiet) {
         history_record(batch);
     }
     uint32_t offset = 0;

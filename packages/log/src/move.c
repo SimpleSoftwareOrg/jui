@@ -34,29 +34,27 @@ static uint32_t clamped(uint32_t value, uint32_t low, uint32_t high) {
     return value > high ? high : value;
 }
 
-uint32_t log_last_top(const LogLayout *layout) {
-    return layout->kept > layout->low + layout->rows ? layout->kept - layout->rows : layout->low;
-}
-
 LogLayout log_layout(SdkNode node, uint32_t height) {
-    LogLayout layout = {sdk_log_count(node), 0, 0, 0, 0, false, !log_following(node)};
+    LogLayout layout = {.kept = sdk_log_count(node)};
     uint32_t dropped = sdk_log_dropped(node);
     uint32_t line = log_line_height();
     uint32_t fit = line > 0 ? height / line : 0;
     layout.low = hidden_lines(node, layout.kept);
     layout.before = dropped > UINT32_MAX - layout.low ? UINT32_MAX : dropped + layout.low;
     layout.notice = layout.before > 0;
+    layout.jump = layout.kept > layout.low && !log_following(node);
     uint32_t taken = (layout.notice ? 1u : 0u) + (layout.jump ? 1u : 0u);
-    layout.rows = fit > taken ? fit - taken : 0;
-    uint32_t last = log_last_top(&layout);
-    layout.top = layout.jump ? clamped(stored_index(node), layout.low, last) : last;
+    layout.fit = fit > taken ? fit - taken : 0;
+    layout.last = layout.kept - log_rows_before(node, layout.low, layout.kept, layout.fit);
+    layout.top = layout.jump ? clamped(stored_index(node), layout.low, layout.last) : layout.last;
+    layout.rows = log_rows_after(node, layout.top, layout.kept, layout.fit);
     return layout;
 }
 
 static uint32_t moved_to(SdkNode node, uint32_t index) {
     uint32_t before = sdk_state(node);
     LogLayout layout = log_layout(node, sdk_height(sdk_child_size(node)));
-    if (index >= log_last_top(&layout)) {
+    if (index >= layout.last) {
         log_follow(node, true, 0);
     } else {
         log_follow(node, false, sdk_log_dropped(node) + (index > layout.low ? index : layout.low));
@@ -71,8 +69,15 @@ static uint32_t stepped(uint32_t top, uint32_t step, bool back) {
     return top > UINT32_MAX - step ? UINT32_MAX : top + step;
 }
 
-static uint32_t key_step(const LogLayout *layout, uint32_t key) {
-    uint32_t page = layout->rows > 1 ? layout->rows - 1 : 1;
+static uint32_t page_step(SdkNode node, const LogLayout *layout, bool back) {
+    uint32_t rows = back ? log_rows_before(node, layout->low, layout->top, layout->fit) : layout->rows;
+    if (back && layout->top - rows <= layout->low) {
+        return layout->fit;
+    }
+    return rows > 1 ? rows - 1 : 1;
+}
+
+static uint32_t key_step(uint32_t key, uint32_t page) {
     switch (key) {
     case sdk_key_up:
     case sdk_key_down: return 1;
@@ -86,8 +91,8 @@ static uint32_t key_step(const LogLayout *layout, uint32_t key) {
 
 static uint32_t key_moved(SdkNode node, uint32_t key) {
     LogLayout layout = log_layout(node, sdk_height(sdk_child_size(node)));
-    uint32_t step = key_step(&layout, key);
     bool back = key == sdk_key_up || key == sdk_key_page_up || key == sdk_key_home;
+    uint32_t step = key_step(key, page_step(node, &layout, back));
     return step > 0 ? moved_to(node, stepped(layout.top, step, back)) : 0;
 }
 
@@ -104,7 +109,7 @@ static uint32_t scrolled(SdkNode node, uint32_t argument) {
 
 static uint32_t pressed(SdkNode node, SdkPoint point) {
     uint32_t height = sdk_height(sdk_child_size(node));
-    if (!log_following(node) && sdk_top(point) + log_line_height() >= height) {
+    if (log_layout(node, height).jump && sdk_top(point) + log_line_height() >= height) {
         log_follow(node, true, 0);
     }
     return 1;

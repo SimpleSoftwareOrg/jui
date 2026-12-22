@@ -17,6 +17,7 @@ c_library(
         "src/input.c",
         "src/overlay.c",
         "src/packages.c",
+        "src/pan.c",
         "src/passes.c",
         "src/attribute.c",
         "src/property.c",
@@ -24,9 +25,11 @@ c_library(
         "src/scopes.c",
         "src/scroll.c",
         "src/scroll_keys.c",
+        "src/scroll_reveal.c",
         "src/select.c",
         "src/shortcuts.c",
         "src/tab.c",
+        "src/wake.c",
         "src/window.c",
     ],
     headers = ["engine.h"],
@@ -151,6 +154,18 @@ c_test(
 )
 
 c_test(
+    name = "text_room_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/text_room_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "marks_test",
     srcs = [
         "tests/kit.c",
@@ -227,6 +242,19 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/sdk_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "sdk_text_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/sdk_text_test.c",
     ],
     deps = [
         ":engine",

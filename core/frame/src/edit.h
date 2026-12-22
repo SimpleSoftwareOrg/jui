@@ -32,6 +32,7 @@ bool edit_store(const Edit *edit);
 void edit_select(uint32_t caret, uint32_t anchor);
 void edit_follow(const Edit *old);
 uint32_t edit_flags(void);
+bool edit_masked(uint32_t node);
 void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style);
 
 #endif

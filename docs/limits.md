@@ -32,7 +32,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 32,768 (16 columns) | 238 (gallery) |
 | Draws | `jui_draw_cap` | 512 | 16,384 | 225 (gallery) |
 | Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 1,024 | 4,096 | 336 (the chart package's 7 by 24 heat map golden: two points a cell). Sized for one dashboard: a line chart of three 120-point series with their areas (360), eight 30-point sparklines (240), a 7 by 24 heat map (336) and two 14-bar charts (56), 992 points; held at 4 KiB or less by the lead's RAM decision |
-| Frame text (labels, formatted values) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 1,515 (gallery) |
+| Frame text (labels, formatted values; a text a node draws and then announces is kept once) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 990 (gallery) |
 | Targets (hit test) | `jui_target_cap` | 256 | 5,120 | 60 (gallery) |
 | Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |

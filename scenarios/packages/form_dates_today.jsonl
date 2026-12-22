@@ -1,4 +1,4 @@
-{"scenario": {"title": "Calendar and DateRangePicker open on the UTC date from frame.wall when no date is chosen (#579): no stub date is shown, Enter selects today, and replay gives the same digest", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Calendar and DateRangePicker open on the UTC date from frame.wall when no date is chosen (#579): no stub date is shown, Enter selects today, and replay gives the same digest", "matrix": ["ant-light-comfortable"], "nativeOnly": "the web driver takes the frame's wall time from the browser's clock, so it does not open on the pinned day (#579)"}}
 {"viewport": [360, 640]}
 {"frame": 1786795200000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}

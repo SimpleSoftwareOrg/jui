@@ -7,30 +7,6 @@
 #include "core/engine/engine.h"
 
 enum {
-    invariant_pressed_exclusive = 0,
-    invariant_focused_exclusive = 1,
-    invariant_single_select = 2,
-    invariant_one_line = 3,
-    invariant_paint_semantics = 4,
-    invariant_focus_visible = 5,
-    invariant_hover_exclusive = 6,
-    invariant_accessible_name = 7,
-    invariant_target_size = 8,
-    invariant_thumb_under_pointer = 9,
-    invariant_target_reachable = 10,
-    invariant_gesture_monotone = 11,
-    invariant_no_ghost_frame = 12,
-    invariant_input_reflected = 13,
-    invariant_settles = 14,
-    invariant_focus_return = 15,
-    invariant_text_contrast = 16,
-    invariant_text_overlap = 17,
-    invariant_text_inside_card = 18,
-    invariant_overlay_inside = 19,
-    invariant_overlay_separated = 20,
-    invariant_focus_in_tree = 21,
-    invariant_same_picture = 22,
-    invariant_rule_count = 23,
     invariant_picture_cap = 64,
     invariant_instance_cap = 1024,
     invariant_state_count = 4,
@@ -46,7 +22,7 @@ enum {
 };
 
 typedef struct {
-    uint32_t rule;
+    const char *rule;
     uint32_t slot;
     uint32_t item;
     uint32_t detail;
@@ -133,7 +109,6 @@ typedef struct {
     uint32_t found_count;
     InvariantFound seen[invariant_seen_cap];
     uint32_t seen_count;
-    uint32_t broken;
     InvariantTimeline timeline;
     InvariantLooks looks;
     InvariantPictures pictures;
@@ -153,6 +128,5 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast_plan(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const InvariantRaster *raster);
 uint32_t invariants_picture(Invariants *checks, JuiEngine *engine, uint64_t digest, uint64_t picture);
-const char *invariants_rule(uint32_t rule);
 
 #endif

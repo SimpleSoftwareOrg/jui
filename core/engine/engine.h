@@ -7,6 +7,7 @@ void jui_engine_init(JuiEngine *engine);
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record);
 void jui_engine_frame(JuiEngine *engine);
 bool jui_engine_animating(const JuiEngine *engine);
+uint64_t jui_engine_wake_at(const JuiEngine *engine);
 uint32_t jui_engine_take_requests(JuiEngine *engine);
 
 typedef enum {

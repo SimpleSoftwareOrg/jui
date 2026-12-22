@@ -19,6 +19,7 @@ typedef struct {
     RecordsWriter writer;
     uint32_t surface;
     bool quiet;
+    bool masked;
 } LocalBatch;
 
 void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay);
@@ -40,6 +41,7 @@ bool context_local_put(uint32_t node, JuiBytes text);
 bool context_row_path(uint32_t reference, JuiBytes *path);
 JuiBytes context_text(uint32_t node, uint32_t slot);
 uint32_t context_keep_text(JuiBytes text);
+uint32_t context_share_text(JuiBytes text);
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text);
 bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path);
 void context_write(uint32_t node, JuiBytes path, const LocalValue *value);

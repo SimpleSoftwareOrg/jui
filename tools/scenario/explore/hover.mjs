@@ -28,13 +28,15 @@ const wallClock = 1766000000000;
 const screenSize = [1000, 4000];
 const sweepBatch = 32;
 const keyCap = 40;
+const gridRows = 12;
+const gridColumns = 24;
 const marks = ['hover_mark_first', 'hover_mark_second', 'hover_mark_last'];
 const inputWords = ['pointer', 'key', 'tap', 'hover', 'scroll', 'type', 'ime', 'leave', 'record', 'burst'];
 const rectKind = 1;
 const textKind = 2;
 const shapeKinds = [4, 5, 6, 7];
 
-function sdkValues(root) {
+export function sdkValues(root) {
   const values = new Map();
   for (const line of readFileSync(join(root, 'core/sdk/sdk.tsv'), 'utf8').split('\n')) {
     const [word, family, name, value] = line.split('\t');
@@ -141,7 +143,7 @@ function drawsWhere(frame, wanted) {
   return drawsOf(frame).filter((draw, index) => wanted(frame.a11y[frame.owners[index]]?.[0] ?? none));
 }
 
-function drawsBySlot(frame) {
+export function drawsBySlot(frame) {
   const owned = new Map();
   drawsOf(frame).forEach((draw, index) => {
     const slot = frame.a11y[frame.owners[index]]?.[0] ?? none;
@@ -186,7 +188,7 @@ function boxOf(frame, slot, item) {
   return place ? place.slice(2, 6) : null;
 }
 
-const inside = ([left, top, width, height], [across, down]) => [Math.floor(left + ((width - 1) * across) / 100), Math.floor(top + ((height - 1) * down) / 100)];
+export const inside = ([left, top, width, height], [across, down]) => [Math.floor(left + ((width - 1) * across) / 100), Math.floor(top + ((height - 1) * down) / 100)];
 
 function typeFault(opening, row, probe) {
   const component = opening.tree.get(probe.id);
@@ -261,6 +263,12 @@ async function keyWay(opening, row, placed, texts, rest) {
   }
   for (const key of focused ? ['ArrowRight', 'ArrowDown'] : []) {
     for (let count = 0; count < keyCap; count += 1) if (shown(await press(key))) return true;
+  }
+  for (let count = 0; focused && count < keyCap; count += 1) await press('ArrowUp');
+  for (let line = 0; focused && line < gridRows; line += 1) {
+    await press('Home');
+    for (let count = 0; count < gridColumns; count += 1) if (shown(await press('ArrowRight'))) return true;
+    await press('ArrowDown');
   }
   return false;
 }

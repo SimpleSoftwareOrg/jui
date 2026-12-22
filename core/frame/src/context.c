@@ -120,6 +120,15 @@ uint32_t context_keep_text(JuiBytes text) {
     return offset;
 }
 
+uint32_t context_share_text(JuiBytes text) {
+    const JuiFrame *frame = &context_engine()->frame;
+    if (text.length == 0 || text.length > frame->text_used) {
+        return context_keep_text(text);
+    }
+    uint32_t last = frame->text_used - text.length;
+    return memcmp(frame->text + last, text.bytes, text.length) == 0 ? last : context_keep_text(text);
+}
+
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
     JuiFrame *frame = &context_engine()->frame;
     if (frame->draw_count >= jui_draw_cap) {

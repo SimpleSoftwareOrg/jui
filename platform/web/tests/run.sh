@@ -5,9 +5,8 @@
 # CLANG (default: the pinned LLVM of the build, //tools/llvm:llvm; any clang with the wasm32 target and ld.lld beside it) builds the packages spike's
 # toy for the package loader tests (packages/).
 # scenario_live.mjs then plays A2UI scenarios through the driver as a user meets it; the ones left out stay native only
-# (docs/web-driver.md, Scenarios and the gallery, says why). Every package scenario plays live but those in native_only, which differ
-# live today (nav_history, whose route record is the host's way back, which the live player does not send; table_window, whose jui.visibleRange the live session answers by loading rows, so later
-# moves ask for nothing), nor those with a burst step, which the live driver does not play. They run twice: by mouse, then by touch on a mobile viewport (LIVE_TOUCH=1).
+# (docs/web-driver.md, Scenarios and the gallery, says why). Every package scenario plays live but those whose
+# header has "nativeOnly" with the reason, and those with a burst step, which the live driver does not play. They run twice: by mouse, then by touch on a mobile viewport (LIVE_TOUCH=1).
 # The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
@@ -105,6 +104,7 @@ node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-pr
 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
+node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
 live=()
@@ -112,9 +112,8 @@ for name in accessibility_attributes button agent_actions pointer_scale2 scroll_
   text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline textfield_state theme_family touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done
-native_only=" form_dates_today nav_history table_window "
 for path in "$root"/scenarios/packages/*.jsonl; do
-  [[ "$native_only" == *" $(basename "$path" .jsonl) "* ]] || grep -q '"burst"' "$path" || live+=("$path")
+  head -1 "$path" | grep -q '"nativeOnly": "[^"]' || grep -q '"burst"' "$path" || live+=("$path")
 done
 if part mouse; then
 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"

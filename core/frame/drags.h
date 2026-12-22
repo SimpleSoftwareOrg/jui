@@ -22,6 +22,13 @@ typedef struct {
 } JuiDragAreas;
 
 typedef struct {
+    bool armed;
+    bool active;
+    SdkPoint start;
+    int32_t used;
+} JuiPan;
+
+typedef struct {
     uint32_t row;
     uint32_t item;
     bool active;

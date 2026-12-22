@@ -35,7 +35,9 @@ void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     uint32_t kind = box & ((1u << sdk_variant_shift) - 1);
     uint32_t count = engine->frame.draw_count;
     bool dimmed = jui_frame_disabled(&engine->frame, engine->frame.current);
-    context_draw(jui_draw_rect, rect, box | (dimmed ? (uint32_t)sdk_variant_disabled << sdk_variant_shift : 0), none);
+    bool failed = kind == sdk_box_field && jui_frame_hinted_invalid(&engine->frame, engine->frame.current);
+    uint32_t variants = (dimmed ? (uint32_t)sdk_variant_disabled : 0) | (failed ? (uint32_t)sdk_variant_error : 0);
+    context_draw(jui_draw_rect, rect, box | variants << sdk_variant_shift, none);
     engine->frame.caret_rect = kind == sdk_box_caret ? rect : engine->frame.caret_rect;
     if (kind == sdk_box_selection && engine->frame.draw_count > count) {
         under_text(&engine->frame);
@@ -110,6 +112,15 @@ SdkPoint sdk_hover_point(SdkNode node) {
     return sdk_hovered(node) != 0 ? context_engine()->focus.hover_at : sdk_hover_none;
 }
 
+void sdk_hover_takes(SdkNode node, uint32_t press) {
+    if (sdk_hovered(node) == 0) {
+        return;
+    }
+    JuiMarks *marks = &context_engine()->frame.marks;
+    marks->pointed_node = node;
+    marks->pointed_cursor = press != 0 ? jui_pointed_press : jui_pointed_nothing;
+}
+
 uint32_t sdk_pressed(SdkNode node) {
     const JuiEngine *engine = context_engine();
     uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;
@@ -147,7 +158,7 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     entry->node = node;
     entry->role = role;
     entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
-    entry->text_offset = context_keep_text(name.length > 0 ? name : context_name_from(node));
+    entry->text_offset = context_share_text(name.length > 0 ? name : context_name_from(node));
     entry->text_length = frame->text_used - entry->text_offset;
     entry->value_offset = frame->text_used;
     entry->value_length = 0;

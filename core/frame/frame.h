@@ -346,6 +346,7 @@ typedef struct {
     SdkPoint mouse;
     bool mouse_known;
     bool hover_again;
+    JuiPan pan;
 } JuiDrag;
 
 typedef struct {
@@ -483,7 +484,6 @@ void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 JuiBytes jui_frame_selection(JuiEngine *engine);
-void jui_frame_hint(JuiEngine *engine, uint32_t node);
 
 #include "core/frame/editing.h"
 #include "core/frame/names.h"

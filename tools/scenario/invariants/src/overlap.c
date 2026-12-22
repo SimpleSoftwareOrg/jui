@@ -4,7 +4,8 @@
 enum {
     overlap_shift = 16,
     overlap_mask = 65535,
-    halves = 2
+    halves = 2,
+    look_mask = 255
 };
 
 static bool text_of(const JuiDraw *draw, uint32_t node) {
@@ -18,7 +19,7 @@ static uint32_t shared(uint32_t start, uint32_t length, uint32_t other_start, ui
     return end > first ? end - first : 0;
 }
 
-static uint32_t leading_of(const JuiDraw *draw) {
+uint32_t pass_leading(const JuiDraw *draw) {
     bool caption = (draw->style & sdk_pack_mask) == sdk_style_caption;
     uint32_t line = jui_host_token(caption ? sdk_token_line_height_caption : sdk_token_line_height_body);
     uint32_t font = jui_host_token(caption ? sdk_token_font_size_caption : sdk_token_font_size_body);
@@ -28,21 +29,27 @@ static uint32_t leading_of(const JuiDraw *draw) {
 
 static uint32_t overlap_of(const JuiDraw *one, const JuiDraw *two) {
     uint32_t across = shared(sdk_left(one->point), sdk_width(one->size), sdk_left(two->point), sdk_width(two->size));
-    uint32_t first = leading_of(one);
-    uint32_t second = leading_of(two);
+    uint32_t first = pass_leading(one);
+    uint32_t second = pass_leading(two);
     uint32_t top = sdk_top(one->point) + first;
     uint32_t other_top = sdk_top(two->point) + second;
     uint32_t down = shared(top, sdk_height(one->size) - first * halves, other_top, sdk_height(two->size) - second * halves);
     return across > 0 && down > 0 ? (across & overlap_mask) << overlap_shift | (down & overlap_mask) : 0;
 }
 
+static bool covers(const JuiDraw *card, const JuiDraw *text) {
+    bool opaque = card->kind == jui_draw_rect && (card->style & look_mask) == sdk_box_card;
+    return opaque && shared(sdk_left(card->point), sdk_width(card->size), sdk_left(text->point), sdk_width(text->size)) > 0 &&
+           shared(sdk_top(card->point), sdk_height(card->size), sdk_top(text->point), sdk_height(text->size)) > 0;
+}
+
 static void check_run(const Pass *pass, uint32_t index) {
     const JuiFrame *frame = pass->frame;
     const JuiDraw *text = &frame->draws[index];
-    for (uint32_t i = index + 1; i < frame->draw_count && frame->draws[i].node == text->node; i++) {
+    for (uint32_t i = index + 1; i < frame->draw_count && frame->draws[i].node == text->node && !covers(&frame->draws[i], text); i++) {
         uint32_t overlap = text_of(&frame->draws[i], text->node) ? overlap_of(text, &frame->draws[i]) : 0;
         if (overlap != 0) {
-            pass_found(pass, invariant_text_overlap, text->node, overlap);
+            pass_found(pass, "text_overlap", text->node, overlap);
             return;
         }
     }

@@ -68,6 +68,10 @@ static bool numeric(uint32_t type) {
     return type == table_data_column_type_number || type == table_data_column_type_money || type == table_data_column_type_boolean;
 }
 
+static bool text_keyed(uint32_t type) {
+    return !numeric(type) && type != table_data_column_type_date;
+}
+
 static int64_t row_key(SdkNode grid, uint32_t row, SdkNode column) {
     uint32_t type = table_type(column);
     uint32_t field = table_row_ref(grid, row, column);
@@ -75,7 +79,7 @@ static int64_t row_key(SdkNode grid, uint32_t row, SdkNode column) {
         return sdk_number(grid, field);
     }
     TableBytes text = table_read(grid, field, cell_text, key_cap);
-    return type == table_data_column_type_date ? table_digits_key(text) : table_text_key(text);
+    return text_keyed(type) ? table_text_key(text) : table_digits_key(text);
 }
 
 static int64_t number_bound(TableBytes bound, uint32_t type) {
@@ -139,7 +143,7 @@ void table_view_sort(TableView *slot, SdkNode grid) {
         for (uint32_t j = 0; j < slot->count; j++) {
             keys[j] = row_key(grid, slot->order[j], column);
         }
-        if (table_type(column) == table_data_column_type_text) {
+        if (text_keyed(table_type(column))) {
             TableTextSort sort = {0, grid, column, cell_text, other_cell, table_cell_cap, descending};
             table_sort_texts(keys, slot->order, slot->count, &sort);
         } else {

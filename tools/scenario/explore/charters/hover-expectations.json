@@ -1,0 +1,34 @@
+{
+ "id": "hover-expectations",
+ "title": "What should react to hover",
+ "persona": "A mouse user who sees this screen for the first time and moves the pointer over things before pressing.",
+ "start": [
+  "gallery",
+  "gallery_more",
+  "till",
+  "gallery_chart",
+  "gallery_display",
+  "gallery_nav",
+  "gallery_overlay",
+  "gallery_edit",
+  "gallery_form",
+  "gallery_pos",
+  "gallery_table"
+ ],
+ "variant": {
+  "viewport": "1024x768",
+  "pointer": "mouse",
+  "matrix": "ant-light-comfortable"
+ },
+ "focus": "For each kind of thing on the screen, say first whether it should react to the mouse and with what, then hover it and compare with catalogs/hover.tsv. Does a part a press would take show that it is the one? Is there something the picture does not say that a hint should?",
+ "checklist": [
+  "hover",
+  "consistency",
+  "copy",
+  "flow"
+ ],
+ "budget": {
+  "steps": 80
+ },
+ "notABug": []
+}

@@ -86,7 +86,7 @@ static void count_changes(const Pass *pass, InvariantInstance *instance, bool wa
         instance->rises[state] += !was && now && instance->rises[state] < UINT8_MAX ? 1 : 0;
         instance->falls[state] += was && !now && instance->falls[state] < UINT8_MAX ? 1 : 0;
         if (instance->rises[state] > 1 || instance->falls[state] > 1) {
-            pass_found(pass, invariant_gesture_monotone, instance->node, state + 1);
+            pass_found(pass, "gesture_monotone", instance->node, state + 1);
         }
     }
     instance->before = instance->now;
@@ -133,7 +133,7 @@ static void check_return(const Pass *pass, const InvariantScope *scope) {
     uint32_t focused = pass_focused(engine);
     bool tabbed_out = pass->checks->timeline.tabs > 0 && focused != jui_row_none && pass_target(pass->frame, focused);
     if (opener != jui_row_none && pass_target(pass->frame, opener) && !returned && !tabbed_out) {
-        pass_found(pass, invariant_focus_return, opener, 0);
+        pass_found(pass, "focus_return", opener, 0);
     }
 }
 

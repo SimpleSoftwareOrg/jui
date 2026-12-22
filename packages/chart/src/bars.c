@@ -55,7 +55,7 @@ void chart_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     chart_legend(node, point, sdk_width(size));
     chart_value_axis(&plot);
     chart_category_axis(node, chart_bar_chart_labels, &plot);
-    band_mark(&plot, chart_set_aside(node, &plot));
+    band_mark(&plot, chart_mark_aside(node, plot.count, chart_shown(node, &plot)));
     band_mark(&plot, chart_shown(node, &plot));
     for (uint32_t index = 0; index < plot.count; index++) {
         for (uint32_t series = 0; series < sdk_child_count(node); series++) {

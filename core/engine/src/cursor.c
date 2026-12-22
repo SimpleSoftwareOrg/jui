@@ -25,6 +25,14 @@ static uint32_t of_role(uint32_t role) {
     return role < sizeof role_cursors ? role_cursors[role] : jui_cursor_default;
 }
 
+static uint32_t said_by_part(const JuiFrame *frame, uint32_t node, uint32_t role) {
+    uint32_t said = frame->marks.pointed_node == node ? frame->marks.pointed_cursor : jui_pointed_by_role;
+    if (said == jui_pointed_by_role) {
+        return of_role(role);
+    }
+    return said == jui_pointed_press ? jui_cursor_pointer : jui_cursor_default;
+}
+
 uint32_t jui_engine_cursor(const JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     const JuiCapture *held = &engine->capture;
@@ -41,5 +49,5 @@ uint32_t jui_engine_cursor(const JuiEngine *engine) {
     if (parted && capture_over(engine, node)) {
         return role == sdk_role_columnheader ? jui_cursor_column_resize : jui_cursor_pointer;
     }
-    return of_role(role);
+    return held->active ? of_role(role) : said_by_part(frame, node, role);
 }

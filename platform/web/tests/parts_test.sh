@@ -23,8 +23,6 @@ done
 diff <(sort "$work/full") <(sort "$work/union") > "$work/diff" \
   || { cat "$work/diff" >&2; fail "the parts do not add up to the full run (<: in no part, >: in more than one)"; }
 
-native_only="$(sed -n 's/^native_only="\(.*\)"$/\1/p' "$here/run.sh")"
-[ -n "$native_only" ] || fail "run.sh has no native_only list"
 grep -F 'scenario_live.mjs' "$work/mouse" | grep '^node LIVE_TOUCH= JUI_WEBGL= ' > "$work/pass-mouse" || fail "no mouse pass"
 grep -F 'scenario_live.mjs' "$work/touch" | grep '^node LIVE_TOUCH=1 JUI_WEBGL= ' > "$work/pass-touch" || fail "no touch pass"
 grep -F 'scenario_live.mjs' "$work/webgl" | grep '^node LIVE_TOUCH= JUI_WEBGL=1 ' > "$work/pass-webgl" || fail "no WebGL2 pass"
@@ -32,7 +30,13 @@ for pass in mouse touch webgl; do
   tr ' ' '\n' < "$work/pass-$pass" > "$work/tokens-$pass"
 done
 for path in "$root"/scenarios/packages/*.jsonl; do
-  [[ " $native_only " == *" $(basename "$path" .jsonl) "* ]] && continue
+  if grep -q '"nativeOnly"' "$path"; then
+    node -e 'const { scenario } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8").split("\n")[0]);
+      process.exit(typeof scenario?.nativeOnly === "string" && scenario.nativeOnly.length > 9 ? 0 : 1)' "$path" \
+      || fail "${path#"$root"/}: nativeOnly takes the reason why the web cannot play it, in the first line"
+    ! cat "$work"/pass-* | tr ' ' '\n' | grep -qxF "$path" || fail "${path#"$root"/} is nativeOnly and plays live"
+    continue
+  fi
   grep -q '"burst"' "$path" && continue
   for pass in mouse touch webgl; do
     grep -qxF "$path" "$work/tokens-$pass" || fail "${path#"$root"/} is not in the $pass pass"

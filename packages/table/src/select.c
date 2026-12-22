@@ -8,8 +8,19 @@ bool table_shift_held(void) {
     return (sdk_modifiers() & sdk_modifier_shift) != 0;
 }
 
+static const char default_key[] = "id";
+
+static uint32_t key_slot(SdkNode grid) {
+    if (sdk_text_length(grid, table_data_grid_row_key) > 0) {
+        return table_data_grid_row_key;
+    }
+    sdk_scratch_clear();
+    table_speak_bytes(default_key, sizeof default_key - 1);
+    return sdk_ref_scratch;
+}
+
 static uint32_t key_ref(SdkNode grid, uint32_t row) {
-    sdk_row_key(grid, table_data_grid_row_key);
+    sdk_row_key(grid, key_slot(grid));
     return sdk_row_field(grid, table_data_grid_rows, row);
 }
 

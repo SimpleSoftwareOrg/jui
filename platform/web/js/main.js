@@ -236,17 +236,11 @@ export const openReader = (end) => (isRing(end) ? new RingReader(end) : new Port
 const namedBase = 0x110000;
 const named = 'Enter Backspace Delete Tab Escape ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown Insert CapsLock Shift Control Alt Meta ContextMenu F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12'.split(' ');
 
-export const unidentified = 0;
-
 export function keyCode(key) {
   const position = named.indexOf(key);
   if (position >= 0) return namedBase + position;
   const points = [...key];
-  return points.length === 1 ? points[0].codePointAt(0) : unidentified;
-}
-
-export function keyName(code) {
-  return code >= namedBase && code - namedBase < named.length ? named[code - namedBase] : String.fromCodePoint(code);
+  return points.length === 1 ? points[0].codePointAt(0) : 0;
 }
 
 const batchCapacity = 65536;
@@ -273,7 +267,7 @@ const clock = () => Math.round(performance.now() * 1000);
 const dpr = () => self.devicePixelRatio || 1;
 const units = (css) => Math.round(css * dpr() * pointerUnit);
 
-export function createInput(canvas, send) {
+function createInput(canvas, send) {
   const batch = new RecordBatch(batchCapacity);
   const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', mirrored: false, start: 0, end: 0, base: 0, tail: 0, before: '', word: '', caret: [0, 0] };
   const flush = () => {
@@ -349,7 +343,7 @@ function createTextarea(canvas) {
 
 function placeTextarea(textarea, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
-  const field = matchMedia('(pointer: coarse)').matches && textarea.editing && textarea.field;
+  const field = matchMedia('(pointer:coarse)').matches && textarea.editing && textarea.field;
   Object.assign(textarea.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + y / scale}px`,
     width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${Math.max(1, height / scale)}px`, pointerEvents: field ? 'auto' : 'none',
     zIndex: field ? '1' : '-1' });
@@ -372,13 +366,12 @@ function listenPointer(canvas, input, target) {
     add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
       state.buttons, modifiersOf(event)));
   };
-  const buttonsOf = (event) => event.buttons;
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
-    state.buttons = buttonsOf(event);
+    state.buttons = event.buttons;
     send(pointerPhase.down, event, 0, 0);
   });
-  target.addEventListener('pointerup', (event) => { state.buttons = buttonsOf(event); send(pointerPhase.up, event, 0, 0); });
+  target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
   target.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
   const cancel = (event) => send(pointerPhase.cancel, event, 0, 0);
   target.addEventListener('pointercancel', cancel);
@@ -522,6 +515,7 @@ const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expand
 
 export function decodeUpdate(bytes) {
   const words = new Int32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + (bytes.length & ~3)));
+  const read = (start, length) => decoder.decode(bytes.subarray(start, start + length));
   const nodes = [];
   let at = 1;
   for (let index = 0; index < words[0] && at + nodeWords <= words.length; index++) {
@@ -529,9 +523,8 @@ export function decodeUpdate(bytes) {
     const [nameLength, valueLength, describedLength] = words.subarray(at + 9, at + nodeWords);
     const position = [...words.subarray(at + nodeWords, at + nodeWords + (flags & flag.positioned ? positionWords : 0))];
     const text = (at + nodeWords + position.length) * 4;
-    const valueEnd = text + nameLength + valueLength;
-    nodes.push({ id, parent, order, role, flags, rect, position, name: decoder.decode(bytes.subarray(text, text + nameLength)),
-      value: decoder.decode(bytes.subarray(text + nameLength, valueEnd)), description: decoder.decode(bytes.subarray(valueEnd, valueEnd + describedLength)) });
+    nodes.push({ id, parent, order, role, flags, rect, position, name: read(text, nameLength),
+      value: read(text + nameLength, valueLength), description: read(text + nameLength + valueLength, describedLength) });
     at += nodeWords + position.length + Math.ceil((nameLength + valueLength + describedLength) / 4);
   }
   return nodes;
@@ -545,15 +538,15 @@ function applyState(element, { flags, name, value, role, description }) {
   toggle(element, 'aria-description', description || null);
   toggle(element, 'aria-roledescription', flags & flag.protected ? 'protected text' : null);
   attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit ? 'true' : null));
-  tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has || (attribute === 'aria-checked' && flags & flag.mixed) ? String(!!(flags & on)) : null));
+  tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has ? String(!!(flags & on)) : null));
   if (flags & flag.mixed) element.setAttribute('aria-checked', 'mixed');
-  toggle(element, 'aria-live', flags & (flag.livePolite | flag.liveAssertive) ? (flags & flag.liveAssertive ? 'assertive' : 'polite') : null);
+  toggle(element, 'aria-live', flags & flag.liveAssertive ? 'assertive' : flags & flag.livePolite ? 'polite' : null);
   toggle(element, 'tabindex', flags & flag.focusable ? '-1' : null);
   const labelled = !nameFromContent.has(role);
   const shown = role === textboxRole ? value : labelled ? '' : name;
   if (!element.children.length && element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
   toggle(element, 'aria-label', labelled && name ? name : null);
-  toggle(element, 'aria-valuetext', value && role !== 6 ? value : null);
+  toggle(element, 'aria-valuetext', value && role !== textboxRole ? value : null);
 }
 
 function applyPosition(element, { flags, role, position: [row, rows, column, columns, level] }) {
@@ -601,17 +594,16 @@ export function createA11y(canvas, send, textarea, setValue) {
     });
     element.addEventListener('input', () => setValue?.(id, element.textContent));
   };
-  const parentElement = (node) => (node.parent && entries.has(node.parent) ? entries.get(node.parent).element : host);
+  const parentElement = (node) => (node.parent && entries.get(node.parent)?.element) || host;
   const placeEntry = ({ element, node }) => place(element, node.rect, state.scale, entries.get(Number(element.parentElement.dataset.id))?.node.rect);
   const reorder = (parent) => {
     const children = [...parent.children].sort((first, second) => entries.get(Number(first.dataset.id)).node.order - entries.get(Number(second.dataset.id)).node.order);
     children.forEach((child, index) => { if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] || null); });
   };
   const remove = (id) => {
-    const entry = entries.get(id);
-    if (!entry) return;
-    entry.element.querySelectorAll('[data-id]').forEach((child) => entries.delete(Number(child.dataset.id)));
-    entry.element.remove();
+    const element = entries.get(id)?.element;
+    element?.querySelectorAll('[data-id]').forEach((child) => entries.delete(Number(child.dataset.id)));
+    element?.remove();
     entries.delete(id);
   };
   const build = ({ id, role }) => {
@@ -660,8 +652,10 @@ export function createA11y(canvas, send, textarea, setValue) {
       nodes.forEach((node) => { if (node.flags & flag.removed) remove(node.id); else touched.add(upsert(node)); });
       touched.forEach(reorder);
       const focused = nodes.find((node) => node.flags & flag.focused);
-      if (focused) [textarea, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
-      if (focused) state.focused = focused.id;
+      if (focused) {
+        [textarea, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
+        state.focused = focused.id;
+      }
       const field = entries.get(state.focused);
       textarea.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
       if (!textarea.field) textarea.style.pointerEvents = 'none';
@@ -731,22 +725,16 @@ function worker() {
   return new Worker(new URL('render_host.js', import.meta.url), { type: 'module' });
 }
 
-function once(target, type) {
+function chooseRenderer(render) {
   return new Promise((resolve) => {
-    const handler = ({ data }) => { if (data.type === type) { target.removeEventListener('message', handler); resolve(data); } };
-    target.addEventListener('message', handler);
+    render.onmessage = ({ data }) => { if (data.type === 'probe') resolve(data.gpu === true); };
+    setTimeout(resolve, 10000, false);
+    render.postMessage({ type: 'probe' });
   });
 }
 
-async function chooseRenderer(render) {
-  render.postMessage({ type: 'probe' });
-  const result = await Promise.race([once(render, 'probe'), new Promise((resolve) => setTimeout(resolve, 10000, { gpu: false }))]);
-  return result.gpu === true;
-}
-
 function sizeOf(canvas) {
-  const scale = self.devicePixelRatio || 1;
-  return [Math.max(1, Math.round(canvas.clientWidth * scale)), Math.max(1, Math.round(canvas.clientHeight * scale))];
+  return [canvas.clientWidth, canvas.clientHeight].map((side) => Math.max(1, Math.round(side * dpr())));
 }
 
 function connect(canvas, config, listener) {
@@ -770,7 +758,7 @@ function hostMessage(session, data) {
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
   else if (data.type === 'cursor') canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code];
-  else if (data.type === 'a11y' && session.a11y) session.a11y.apply(data.bytes);
+  else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
   else if (data.type === 'route') history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
@@ -813,7 +801,7 @@ function watchSize(canvas, session, resize) {
     const [width, height] = sizeOf(canvas);
     resize(width, height);
     session.input.viewport(width, height);
-    if (session.a11y) session.a11y.scale(self.devicePixelRatio || 1);
+    session.a11y?.scale(dpr());
   });
   observer.observe(canvas);
   return observer;
@@ -850,26 +838,22 @@ export async function startJui(canvas, options = {}) {
   session.input.hello();
   session.input.viewport(width, height);
   session.a11y = createA11y(canvas, session.input.a11yAction, session.input.textarea, session.input.setValue);
-  session.a11y.scale(self.devicePixelRatio || 1);
-  const preferences = watchPreferences((prefs) => session.input.preferences(prefs));
+  session.a11y.scale(dpr());
+  const preferences = watchPreferences(session.input.preferences);
   const observer = watchSize(canvas, session, resize);
+  const ask = (message) => new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ id, ...message }); });
   const debug = async (message) => {
-    if (inWorker) {
-      return new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ type: 'debug', id, ...message }); });
-    }
+    if (inWorker) return ask({ type: 'debug', ...message });
     return (await import('./debug.js')).run(mainState, message);
   };
-  const inject = (write) => session.input.inject(write);
   const uploadReplay = async (keepalive = false, url = replayUrl(config)) => {
-    if (inWorker) {
-      return new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ type: 'replay', id, url, keepalive }); });
-    }
+    if (inWorker) return ask({ type: 'replay', url, keepalive });
     return (await import('./render_host.js')).uploadReplay(mainState, url, keepalive);
   };
   const leave = () => { uploadReplay(true); };
   addEventListener('pagehide', leave);
   const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
   addEventListener('popstate', back);
-  return { debug, inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
+  return { debug, inject: session.input.inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
     stop: () => { removeEventListener('pagehide', leave); removeEventListener('popstate', back); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }
