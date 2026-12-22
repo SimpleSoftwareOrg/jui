@@ -45,7 +45,7 @@ static const struct {
     {88, "link"},            {44, "radio button"}, {130, "switch"},      {51, "slider"},       {42, "progress bar"},
     {64, "tool tip"},        {12, "date editor"}, {55, "table"},         {90, "table row"},    {56, "table cell"},
     {57, "table column header"}, {11, "combo box"}, {98, "list box"},    {32, "list item"},    {65, "tree"},
-    {91, "tree item"},
+    {91, "tree item"},       {99, "grouping"},
 };
 
 static const struct {
