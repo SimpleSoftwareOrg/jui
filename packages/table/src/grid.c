@@ -11,8 +11,6 @@ typedef struct {
 } RowPick;
 
 static const uint32_t header_row = UINT32_MAX;
-static const char word_ascending[] = "ascending";
-static const char word_descending[] = "descending";
 
 static uint32_t shown_rows(SdkNode grid, SdkSize max) {
     uint32_t rows = table_less(table_row_count(grid), body_window);
@@ -179,17 +177,26 @@ static uint32_t title_left(SdkNode node, SdkSize size) {
     return table_aligned(table_column_align(node), room, title);
 }
 
+static void speak_ending(void) {
+    (void)sdk_scratch_put('e');
+    (void)sdk_scratch_put('n');
+    (void)sdk_scratch_put('d');
+    (void)sdk_scratch_put('i');
+    (void)sdk_scratch_put('n');
+    (void)sdk_scratch_put('g');
+}
+
 static void expose_sort(SdkNode node) {
     uint32_t mark = table_sort_mark(node);
     if (mark == table_sort_none) {
         return;
     }
+    TableBytes word = table_sort_word(mark);
     sdk_scratch_clear();
-    if (mark == table_sort_up) {
-        table_speak_bytes(word_ascending, sizeof word_ascending - 1);
-    } else {
-        table_speak_bytes(word_descending, sizeof word_descending - 1);
+    for (uint32_t i = 0; i < word.length; i++) {
+        (void)sdk_scratch_put(word.bytes[i]);
     }
+    speak_ending();
     sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
