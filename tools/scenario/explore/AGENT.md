@@ -36,6 +36,24 @@ checks that already exist (do not report what they report) and the "not a bug" l
    under it; `ux tree S [--all] [--depth N]` reprints the tree.
 5. Keep going until the charter's step budget is spent. A session only grows: to try another path, `ux start` a new directory.
 
+## Should this react to hover?
+
+For each kind of thing on the screen, answer before you move the pointer there:
+
+1. **Does a press act here?** Then it should show that it is the thing a press would take: this key, this row, not the whole block around it. Expected: `feedback`.
+2. **Is there something the user wants to know that the picture does not say?** An exact value in a chart, the rest of a cut text, what an icon means, why a button is grey. Expected: `hint`, and say which words it should show.
+3. **Neither?** Then nothing should move. A heading or a card that reacts promises an action that does not exist. Expected: `none`.
+
+Then hover (`ux step S '{"hover": "HANDLE"}'`) and compare three things: your answer, the row of `catalogs/hover.tsv` that is printed, and what happened.
+
+- *What happened differs from the row*: `hover_expected` reports it. Not your finding, unless the row's probe does not reach this case; then say which probe would.
+- *Your answer differs from the row, or there is no row for this part*: this is your finding. Propose the new row, with its reason.
+- *All three agree*: go on.
+
+For a hint ask further: are these the words the user needs, or are they on the screen already? Does it cover what the user is reading? Does it go away when the pointer leaves, and on Escape? Can a user with a finger or a keyboard get the same? Information that only a mouse can reach is a finding, whatever the row says.
+
+Save with `--class hover --kind predicate --check 'hover_row: <catalog> <component> <part> <verdict> <shows> <touch> <keyboard>: <reason>'`. You propose, the owner or the lead decides, and the table changes in a pull request. Nothing you say fails CI.
+
 ## What is a finding
 
 Something your persona would call wrong, in a class of the charter, that the existing checks do not report: a dead end, an action

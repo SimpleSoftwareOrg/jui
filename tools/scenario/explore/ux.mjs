@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { encodePng, readPpm } from '../js/png.mjs';
 import { NONE } from '../js/records.mjs';
 import { opening, signature } from './explore.mjs';
+import { hoverLines, hoverReport } from './ux_hover.mjs';
 import { checkKinds, checkRefusal, classIds, findingFiles, recordOf, saveFinding, verifyFinding } from './ux_finding.mjs';
 import { Replay, Session, digestList, findingLines, lastTime, root, timed } from './ux_session.mjs';
 import { diffTrees, drawLine, nodeLine, renderTree, subtreeOf } from './ux_tree.mjs';
@@ -17,7 +18,8 @@ import { diffTrees, drawLine, nodeLine, renderTree, subtreeOf } from './ux_tree.
 const usage = `usage: RUNNER=runner node tools/scenario/explore/ux.mjs COMMAND
   start DIR --start SCREEN|AREA|SCENARIO.jsonl [--charter FILE] [--viewport 390x844] [--scale 2] [--text-scale 150]
         [--pointer touch] [--device phone] [--matrix ENTRY]      a new session: the tree and the opening's violations
-  step DIR 'LINE' ['LINE' ...]        scenario lines (time added); {"tap": "HANDLE"} taps a node of the tree, "hold": ms makes it long
+  step DIR 'LINE' ['LINE' ...]        scenario lines (time added); {"tap": "HANDLE"} taps a node of the tree, "hold": ms makes it long;
+                                      {"hover": "HANDLE", "at": [x%, y%]} rests the mouse on it, {"leave": true} takes it away
   tree DIR [--depth N] [--width N] [--all]      the semantics tree now
   shot DIR [--region x,y,w,h] [--out FILE.png]  the CPU raster of the frame now
   facts DIR HANDLE                    rect, hit area, draws, colours and a11y entry of one node
@@ -151,7 +153,9 @@ function stepLines(given, before, session) {
     }
   });
   if (!parsed.length) throw new Error(`step: no lines\n${usage}`);
-  return timed(expandTaps(parsed.filter((line) => line.expect === undefined), before.tree, deviceScaleOf(session.lines)), lastTime(session.lines));
+  const scale = deviceScaleOf(session.lines);
+  const tapped = expandTaps(parsed.filter((line) => line.expect === undefined), before.tree, scale);
+  return timed(tapped.flatMap((line) => hoverLines(line, before.tree, scale, placeOf)), lastTime(session.lines));
 }
 
 function dataText(entry) {
@@ -182,6 +186,7 @@ async function step(directory, options) {
   const next = [...session.lines, ...added, { expect: {} }];
   let after = await replay.advance(next);
   const findings = [...after.run.findings];
+  const hovers = hoverReport([...added, { expect: {} }], after.results, replay.stepper);
   const actions = after.run.actions(after.result);
   const digests = digestList(after.results);
   if (actions.length && session.meta.header.agent) {
@@ -198,7 +203,7 @@ async function step(directory, options) {
   const viewport = viewportOf(next, session.meta.viewport);
   const out = [`step ${session.meta.steps}: ${added.length} input line${added.length === 1 ? '' : 's'}${actions.length && session.meta.header.agent ? ', then the agent answered' : ''}`];
   if (drift) out.push('warning: the session no longer replays with the digests it was explored with (the runner changed?)');
-  out.push(...actionLines(actions), ...dataLines(before.result, after.result));
+  out.push(...hovers, ...actionLines(actions), ...dataLines(before.result, after.result));
   if (before.tree.focusHandle !== after.tree.focusHandle) out.push(`focus: ${before.tree.focusHandle ? `#${before.tree.focusHandle}` : 'none'} → ${after.tree.focusHandle ? `#${after.tree.focusHandle}` : 'none'}`);
   if (after.result.caret) out.push(`editing: caret ${after.result.caret.join(',')}, selection ${after.result.edit?.selection?.join('-')}`);
   out.push(...diffTrees(before.tree, after.tree, viewport), ...violationLines({ ...after.run, findings }, session.meta.background, replay), ...warnings);
