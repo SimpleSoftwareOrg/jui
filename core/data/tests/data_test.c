@@ -152,16 +152,42 @@ static void null_slot_becomes_container(ctest_t *test) {
     CHECK(test, text_at("/slot/inner", "v"));
 }
 
-static void node_cap_refuses_and_keeps_model(ctest_t *test) {
-    setup();
+static void fill_until(ctest_t *test, uint32_t left) {
     char path[] = "/big/0000";
-    uint32_t spare = jui_data_node_cap - jui_data_nodes_used(&data) - 1;
-    for (uint32_t i = 0; i < spare; i++) {
+    uint32_t values = jui_data_node_cap - jui_data_nodes_used(&data) - 1 - left;
+    for (uint32_t i = 0; i < values; i++) {
         for (uint32_t place = sizeof path - 2, rest = i; path[place] != '/'; place--, rest /= 10) {
             path[place] = (char)('0' + rest % 10);
         }
         CHECK_EQ_U64(test, put_null(path), jui_data_ok);
     }
+}
+
+static void refused_write_leaves_no_containers(ctest_t *test) {
+    setup();
+    fill_until(test, 3);
+    CHECK_EQ_U64(test, put_null("/x/y/z/w"), jui_data_full);
+    CHECK_EQ_U64(test, jui_data_nodes_used(&data), jui_data_node_cap - 3);
+    CHECK_EQ_U64(test, find("/x"), jui_data_none);
+    CHECK_EQ_U64(test, put_null("/x/y"), jui_data_ok);
+    CHECK_EQ_U64(test, jui_data_nodes_used(&data), jui_data_node_cap - 1);
+}
+
+static void refused_write_leaves_values_on_its_way(ctest_t *test) {
+    setup();
+    uint32_t used = jui_data_nodes_used(&data);
+    CHECK_EQ_U64(test, put_string("/items/5/deep/__proto__", "v"), jui_data_invalid);
+    CHECK_EQ_U64(test, jui_data_count(&data, find("/items")), 3);
+    CHECK_EQ_U64(test, jui_data_nodes_used(&data), used);
+    CHECK_EQ_U64(test, put_null("/slot"), jui_data_ok);
+    CHECK_EQ_U64(test, put_string("/slot/deep/__proto__", "v"), jui_data_invalid);
+    CHECK_EQ_U64(test, jui_data_kind(&data, find("/slot")), jui_kind_null);
+    CHECK_EQ_U64(test, jui_data_nodes_used(&data), used + 1);
+}
+
+static void node_cap_refuses_and_keeps_model(ctest_t *test) {
+    setup();
+    fill_until(test, 0);
     CHECK_EQ_U64(test, jui_data_nodes_used(&data), jui_data_node_cap);
     CHECK_EQ_U64(test, put_null("/more"), jui_data_full);
     CHECK_EQ_U64(test, jui_data_nodes_used(&data), jui_data_node_cap);
@@ -257,6 +283,8 @@ CTEST_SUITE("data",
             { "forbidden_segments_fail", forbidden_segments_fail },
             { "root_replacement_and_relative", root_replacement_and_relative },
             { "null_slot_becomes_container", null_slot_becomes_container },
+            { "refused_write_leaves_no_containers", refused_write_leaves_no_containers },
+            { "refused_write_leaves_values_on_its_way", refused_write_leaves_values_on_its_way },
             { "node_cap_refuses_and_keeps_model", node_cap_refuses_and_keeps_model },
             { "deep_paths_write", deep_paths_write },
             { "close_frees_everything", close_frees_everything },

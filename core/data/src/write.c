@@ -7,7 +7,36 @@ typedef struct {
     JuiData *data;
     bool erase;
     JuiDataStatus status;
+    uint32_t created;
+    uint32_t changed;
+    JuiKind kind_before;
+    uint32_t count_before;
 } Writer;
+
+static Writer writer_on(JuiData *data, bool erase) {
+    Writer writer = {data, erase, jui_data_ok, jui_data_none, jui_data_none, jui_kind_absent, 0};
+    return writer;
+}
+
+static void before_change(Writer *writer, uint32_t node) {
+    if (writer->changed == jui_data_none) {
+        writer->changed = node;
+        writer->kind_before = writer->data->kind[node];
+        writer->count_before = writer->data->count[node];
+    }
+}
+
+static void take_back(const Writer *writer) {
+    JuiData *data = writer->data;
+    if (writer->created != jui_data_none) {
+        tree_unlink(data, writer->created);
+        tree_free(data, writer->created);
+    }
+    if (writer->changed != jui_data_none) {
+        data->kind[writer->changed] = writer->kind_before;
+        data->count[writer->changed] = writer->count_before;
+    }
+}
 
 static bool is_container(const JuiData *data, uint32_t node) {
     return data->kind[node] == jui_kind_object || data->kind[node] == jui_kind_array;
@@ -46,11 +75,13 @@ static uint32_t create_child(Writer *writer, uint32_t node, JuiBytes segment, Ju
         *status = jui_data_full;
         return jui_data_none;
     }
+    before_change(writer, node);
     *status = attach_new(data, node, segment, child);
     if (*status != jui_data_ok) {
         tree_free(data, child);
         return jui_data_none;
     }
+    writer->created = writer->created == jui_data_none ? child : writer->created;
     return child;
 }
 
@@ -69,6 +100,7 @@ static uint32_t step_write(Writer *writer, uint32_t node, JuiBytes segment, JuiB
         return create_child(writer, node, segment, following);
     }
     if (data->kind[child] == jui_kind_null) {
+        before_change(writer, child);
         data->kind[child] = container_for(following);
     }
     return child;
@@ -141,6 +173,7 @@ static JuiDataStatus write_path(Writer *writer, uint32_t root, JuiBytes path, ui
     JuiBytes last = {0, 0};
     uint32_t container = descend(writer, root, path, &last);
     if (container == jui_data_none) {
+        take_back(writer);
         tree_free(writer->data, fresh);
         return writer->status == jui_data_ok ? jui_data_invalid : writer->status;
     }
@@ -149,6 +182,7 @@ static JuiDataStatus write_path(Writer *writer, uint32_t root, JuiBytes path, ui
     }
     JuiDataStatus status = put_last(writer->data, container, last, fresh);
     if (status == jui_data_invalid || status == jui_data_full) {
+        take_back(writer);
         tree_free(writer->data, fresh);
     }
     return status;
@@ -168,7 +202,7 @@ JuiDataStatus jui_data_remove(JuiData *data, uint32_t surface, JuiBytes path) {
     if (jui_data_root(data, surface) == jui_data_none) {
         return jui_data_invalid;
     }
-    Writer writer = {data, true, jui_data_ok};
+    Writer writer = writer_on(data, true);
     return place(&writer, surface, path, jui_data_none);
 }
 
@@ -193,7 +227,7 @@ JuiDataStatus jui_data_put(JuiData *data, uint32_t surface, JuiBytes path, const
     if (jui_data_root(data, surface) == jui_data_none) {
         return jui_data_invalid;
     }
-    Writer writer = {data, false, jui_data_ok};
+    Writer writer = writer_on(data, false);
     uint32_t fresh = scalar_node(data, value, &writer.status);
     return place(&writer, surface, path, fresh);
 }
