@@ -78,7 +78,8 @@ static void tell_refusal(void) {
     fprintf(stderr, "jui: core refused a record (kind %u, status %u), the agent gets an error\n", report.refused_kind, report.refused_status);
 }
 
-bool client_step(uint64_t now) {
+bool client_step(uint64_t now, uint64_t wall) {
+    driver_begin(now, wall);
     transport_step(&client.transport, now);
     uint32_t length = 0;
     const uint8_t *records = transport_records(&client.transport, &length);
