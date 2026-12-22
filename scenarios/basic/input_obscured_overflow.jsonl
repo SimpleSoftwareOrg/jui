@@ -2,7 +2,7 @@
 {"viewport":[390,844],"time":16000}
 {"frame":1766000000000,"time":32000}
 {"agent":"start"}
-{"key":["Tab","shift"],"time":2316000}
+{"tap":"field_obscured"}
 {"type":"The quick brown fox jumps over the lazy dog The quick brown fox jumps over the lazy dog","time":2460000}
 {"type":"😀🎉👍","time":3908000}
 {"expect":{}}
