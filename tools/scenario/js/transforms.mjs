@@ -27,24 +27,27 @@ export function withPreferences(wanted) {
   };
 }
 
+function deviceScaled(value, ratio) {
+  const scaled = (part) => Math.round(part * ratio);
+  if (value.burst) return { ...value, burst: value.burst.map((inner) => deviceScaled(inner, ratio)) };
+  if (value.viewport) {
+    const [width, height, scale = 1] = value.viewport;
+    return { ...value, viewport: [width, height, scale * ratio] };
+  }
+  if (value.pointer) {
+    const [phase, x, y, ...rest] = value.pointer;
+    return { ...value, pointer: [phase, scaled(x), scaled(y), ...rest] };
+  }
+  if (value.hover) return { ...value, hover: value.hover.map(scaled) };
+  if (value.scroll) {
+    const [x, y, delta, across = 0] = value.scroll;
+    return { ...value, scroll: [scaled(x), scaled(y), scaled(delta), scaled(across)] };
+  }
+  return value;
+}
+
 export function withDeviceScale(ratio) {
-  const scaled = (value) => Math.round(value * ratio);
-  return (entries) => entries.map(({ line, value }) => {
-    if (value.viewport) {
-      const [width, height, scale = 1] = value.viewport;
-      return { line, value: { ...value, viewport: [width, height, scale * ratio] } };
-    }
-    if (value.pointer) {
-      const [phase, x, y, ...rest] = value.pointer;
-      return { line, value: { ...value, pointer: [phase, scaled(x), scaled(y), ...rest] } };
-    }
-    if (value.hover) return { line, value: { ...value, hover: value.hover.map(scaled) } };
-    if (value.scroll) {
-      const [x, y, delta, across = 0] = value.scroll;
-      return { line, value: { ...value, scroll: [scaled(x), scaled(y), scaled(delta), scaled(across)] } };
-    }
-    return { line, value };
-  });
+  return (entries) => entries.map(({ line, value }) => ({ line, value: deviceScaled(value, ratio) }));
 }
 
 function splitMove(line, value, from, time, previous) {

@@ -332,6 +332,9 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
 
 void input_pointer(JuiEngine *engine, const PointerInput *pointer) {
     jui_frame_enter(engine);
+    if (pointer->phase == jui_pointer_up && engine->long_press.armed) {
+        hold(engine, pointer->point, pointer->time);
+    }
     engine->long_press.armed = engine->long_press.armed && pointer->phase == jui_pointer_move;
     if (pointer->phase == jui_pointer_down) {
         pointer_down(engine, pointer);
