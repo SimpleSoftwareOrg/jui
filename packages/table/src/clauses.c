@@ -111,14 +111,6 @@ uint32_t table_sort_state(TableBytes text, TableBytes field) {
     return table_sort_none;
 }
 
-TableBytes table_sort_word(uint32_t mark) {
-    bool up = mark == table_sort_up;
-    TableBytes word;
-    word.bytes = up ? word_asc : word_desc;
-    word.length = up ? sizeof word_asc : sizeof word_desc;
-    return word;
-}
-
 static bool put_bytes(TableText *out, const uint8_t *bytes, uint32_t length) {
     if (out->length > out->capacity || length > out->capacity - out->length) {
         return false;

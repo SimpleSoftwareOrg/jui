@@ -1,7 +1,9 @@
 #include "parts.h"
 
 enum {
-    body_window = 48
+    body_window = 48,
+    word_byte_bits = 8,
+    word_byte_mask = 255
 };
 
 typedef struct {
@@ -11,6 +13,10 @@ typedef struct {
 } RowPick;
 
 static const uint32_t header_row = UINT32_MAX;
+static const uint32_t letters_asc = 0x637361;
+static const uint32_t letters_desc = 0x63736564;
+static const uint32_t letters_end = 0x646e65;
+static const uint32_t letters_ing = 0x676e69;
 
 static uint32_t shown_rows(SdkNode grid, SdkSize max) {
     uint32_t rows = table_less(table_row_count(grid), body_window);
@@ -177,13 +183,10 @@ static uint32_t title_left(SdkNode node, SdkSize size) {
     return table_aligned(table_column_align(node), room, title);
 }
 
-static void speak_ending(void) {
-    (void)sdk_scratch_put('e');
-    (void)sdk_scratch_put('n');
-    (void)sdk_scratch_put('d');
-    (void)sdk_scratch_put('i');
-    (void)sdk_scratch_put('n');
-    (void)sdk_scratch_put('g');
+static void speak(uint32_t letters) {
+    for (; letters != 0; letters >>= word_byte_bits) {
+        (void)sdk_scratch_put(letters & word_byte_mask);
+    }
 }
 
 static void expose_sort(SdkNode node) {
@@ -191,12 +194,10 @@ static void expose_sort(SdkNode node) {
     if (mark == table_sort_none) {
         return;
     }
-    TableBytes word = table_sort_word(mark);
     sdk_scratch_clear();
-    for (uint32_t i = 0; i < word.length; i++) {
-        (void)sdk_scratch_put(word.bytes[i]);
-    }
-    speak_ending();
+    speak(mark == table_sort_up ? letters_asc : letters_desc);
+    speak(letters_end);
+    speak(letters_ing);
     sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
