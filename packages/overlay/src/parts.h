@@ -15,6 +15,7 @@ enum {
     overlay_toast_width = 344,
     overlay_icon_count = 59,
     overlay_icon_check = 8,
+    overlay_icon_close = 9,
     overlay_icon_error = 14,
     overlay_icon_info = 21,
     overlay_icon_warning = 58
