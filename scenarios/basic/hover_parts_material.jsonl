@@ -1,0 +1,45 @@
+{"scenario": {"title": "Hover per part (#871), Material, whose controls are taller: the tab, the option, the list item and the plain Modal trigger under the pointer, alone and on the selected one; nothing for a gap, a label or a disabled picker", "matrix": ["material-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 420]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"size": ["s"], "milk": ["oat"], "off": ["a"], "selected": ["k0"], "rows": [{"id": "k0", "name": "Espresso"}, {"id": "k1", "name": "Americano"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs", "size", "milk", "off", "list", "modal"]}, {"id": "tabs", "component": "Tabs", "tabs": [{"title": "Menu", "child": "menu"}, {"title": "Orders", "child": "orders"}], "@accessibility": {"label": "Sections"}}, {"id": "menu", "component": "Text", "text": "Hot drinks"}, {"id": "orders", "component": "Text", "text": "No open orders"}, {"id": "size", "component": "ChoicePicker", "label": "Size", "displayStyle": "chips", "variant": "mutuallyExclusive", "options": [{"label": "Small", "value": "s"}, {"label": "Large", "value": "l"}], "value": {"@path": "/size"}}, {"id": "milk", "component": "ChoicePicker", "label": "Milk", "variant": "multipleSelection", "options": [{"label": "Oat", "value": "oat"}, {"label": "Soy", "value": "soy"}], "value": {"@path": "/milk"}}, {"id": "off", "component": "ChoicePicker", "label": "Cups", "disabled": true, "displayStyle": "chips", "options": [{"label": "Paper", "value": "a"}, {"label": "Glass", "value": "b"}], "value": {"@path": "/off"}}, {"id": "list", "component": "List", "children": {"path": "/rows", "componentId": "row"}, "juiSelection": {"@path": "/selected"}}, {"id": "row", "component": "Text", "text": {"@path": "name"}}, {"id": "modal", "component": "Modal", "trigger": "more", "content": "body"}, {"id": "more", "component": "Text", "text": "About the house blend"}, {"id": "body", "component": "Text", "text": "Roasted weekly"}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 70, 106]}
+{"expect": {"golden": "rest", "cursor": "default"}}
+{"pointer": ["move", 10, 140]}
+{"expect": {"golden": "rest", "cursor": "default"}}
+{"pointer": ["move", 33, 304]}
+{"expect": {"golden": "rest", "cursor": "default"}}
+{"pointer": ["move", 108, 304]}
+{"expect": {"golden": "rest", "cursor": "default"}}
+{"pointer": ["move", 270, 15]}
+{"expect": {"golden": "tab", "cursor": "pointer"}}
+{"pointer": ["move", 90, 15]}
+{"expect": {"golden": "tab-selected", "cursor": "pointer"}}
+{"pointer": ["move", 108, 106]}
+{"expect": {"golden": "chip", "cursor": "pointer"}}
+{"pointer": ["move", 33, 106]}
+{"expect": {"golden": "chip-selected", "cursor": "pointer"}}
+{"pointer": ["move", 8, 213]}
+{"expect": {"golden": "check", "cursor": "pointer"}}
+{"pointer": ["move", 8, 173]}
+{"expect": {"golden": "check-selected", "cursor": "pointer"}}
+{"pointer": ["move", 100, 370]}
+{"expect": {"golden": "row", "cursor": "pointer"}}
+{"pointer": ["move", 100, 342]}
+{"expect": {"golden": "row-selected", "cursor": "pointer"}}
+{"pointer": ["move", 80, 398]}
+{"expect": {"golden": "trigger", "cursor": "pointer"}}
+{"pointer": ["move", 270, 15]}
+{"pointer": ["down", 270, 15]}
+{"expect": {"golden": "tab-pressed", "cursor": "pointer"}}
+{"pointer": ["move", 90, 15]}
+{"expect": {"golden": "tab-held"}}
+{"pointer": ["cancel", 90, 15]}
+{"preferences": {"scheme": "dark", "contrast": "high"}}
+{"pointer": ["move", 90, 15]}
+{"expect": {"golden": "contrast-tab-selected", "cursor": "pointer"}}
+{"pointer": ["move", 33, 106]}
+{"expect": {"golden": "contrast-chip-selected", "cursor": "pointer"}}
+{"pointer": ["move", 100, 342]}
+{"expect": {"golden": "contrast-row-selected", "cursor": "pointer"}}
