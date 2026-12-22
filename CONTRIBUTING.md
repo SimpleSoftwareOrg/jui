@@ -70,8 +70,9 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build or
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |
 | `gate` | house rules, the tests of `tools/`, the gate's structure check |
 | `budget` | joins the numbers into one record and holds them to `budgets.json` (below) |
+| `reuse` | on `main` only: finds the green merge group run of the same commit (`tools/ci/reuse.sh`); found, only `ledger` runs after it |
 | `ledger` | on `main` only: adds the record to the branch `ledger` |
-| `ci green` | the one check to require: every job above succeeded |
+| `ci green` | the one check to require: every job above succeeded (on a reused `main` commit: none had to run) |
 
 `.github/workflows/nightly.yml` runs every night and by hand, outside `ci green`. Besides the scenario relations, WebKit and Android,
 its `fuzz` jobs give each `c_fuzz` target 14 minutes of fork-mode libFuzzer under ASan + UBSan, one process per processor
