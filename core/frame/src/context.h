@@ -33,6 +33,7 @@ uint32_t context_local_flags(uint32_t node);
 void context_set_local_flag(uint32_t node, uint32_t slot, bool value);
 JuiValue context_eval(uint32_t node, uint32_t slot);
 JuiValue context_local_text(uint32_t node);
+JuiValue context_log_text(uint32_t node, uint32_t slot);
 bool context_local_put(uint32_t node, JuiBytes text);
 bool context_row_path(uint32_t reference, JuiBytes *path);
 JuiBytes context_text(uint32_t node, uint32_t slot);

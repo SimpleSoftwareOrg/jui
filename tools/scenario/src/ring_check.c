@@ -58,7 +58,7 @@ static uint32_t keep_protocol(JuiBytes batch, uint32_t kept) {
             return kept;
         }
         bool fits = header.length <= sizeof protocol - kept;
-        if (header.kind < records_kind_pointer && fits) {
+        if ((header.kind < records_kind_pointer || header.kind == records_kind_log_append) && fits) {
             memcpy(protocol + kept, batch.bytes + offset, header.length);
             kept += header.length;
         }

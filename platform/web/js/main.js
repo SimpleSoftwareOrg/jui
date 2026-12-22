@@ -488,7 +488,7 @@ export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]
 
 const nodeWords = 12;
 const positionWords = 5;
-const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem'.split(' ');
+const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'hidden', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);

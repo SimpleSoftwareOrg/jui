@@ -16,6 +16,7 @@
 #include "core/frame/reads.h"
 #include "core/frame/rows.h"
 #include "core/frame/states.h"
+#include "core/log/log.h"
 #include "core/scroll/scroll.h"
 #include "core/sdk/sdk.h"
 #include "core/tables/tables.h"
@@ -450,6 +451,7 @@ typedef struct {
     JuiPressShown press_shown;
     JuiLocalTexts local_texts;
     JuiCapture capture;
+    JuiLogs logs;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
@@ -486,14 +488,10 @@ uint32_t jui_frame_history_state(const JuiEngine *engine, uint32_t surface);
 void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick);
 bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state);
 JuiBytes jui_frame_selection(JuiEngine *engine);
-uint32_t jui_frame_selection_of(const JuiFrame *frame, uint32_t node);
-uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node);
-uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node);
-void jui_frame_selection_item(JuiEngine *engine, uint32_t node);
 void jui_frame_hint(JuiEngine *engine, uint32_t node);
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node);
-void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
 
 #include "core/frame/scroll.h"
+#include "core/frame/selection.h"
 
 #endif

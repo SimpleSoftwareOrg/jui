@@ -1,0 +1,97 @@
+#include "parts.h"
+
+static const char notice_tail[] = " earlier lines dropped";
+static const char jump_text[] = "Jump to end";
+
+static uint32_t padding(void) {
+    return sdk_token(sdk_token_control_padding);
+}
+
+static void put_text(const char *text) {
+    for (uint32_t i = 0; text[i] != 0 && sdk_scratch_put((uint8_t)text[i]) != 0; i++) {
+    }
+}
+
+static void put_number(uint32_t value) {
+    uint32_t scale = 1;
+    while (value / scale >= log_decimal) {
+        scale *= log_decimal;
+    }
+    for (; scale > 0; scale /= log_decimal) {
+        (void)sdk_scratch_put('0' + value / scale % log_decimal);
+    }
+}
+
+static uint32_t font_style(SdkNode node) {
+    return sdk_number(node, log_log_view_font) == log_log_view_font_body ? sdk_style_body : sdk_style_code;
+}
+
+SdkSize log_view_measure(SdkNode node, SdkSize max) {
+    (void)node;
+    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : log_width_default;
+    uint32_t most = log_line_height() * log_rows_default;
+    return sdk_size(width, sdk_height(max) < most ? sdk_height(max) : most);
+}
+
+static void paint_notice(SdkNode node, SdkPoint point, uint32_t before) {
+    sdk_scratch_clear();
+    put_number(before);
+    put_text(notice_tail);
+    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point) + padding(), sdk_top(point)), sdk_style_caption | sdk_text_one_line);
+    uint32_t entry = sdk_a11y_row(node, log_position_mask, 0, sdk_role_text);
+    if (entry != sdk_node_none) {
+        sdk_a11y_row_box(entry, point, sdk_size(sdk_width(sdk_child_size(node)), log_line_height()));
+        sdk_a11y_row_text(entry, sdk_ref_scratch);
+    }
+}
+
+static void row_a11y(SdkNode node, const LogLayout *layout, uint32_t index, SdkPoint row) {
+    uint32_t entry = sdk_a11y_row(node, sdk_log_dropped(node) + index, 0, sdk_role_listitem);
+    if (entry == sdk_node_none) {
+        return;
+    }
+    sdk_a11y_row_box(entry, row, sdk_size(sdk_width(sdk_child_size(node)), log_line_height()));
+    sdk_a11y_row_text(entry, sdk_log_line(node, index));
+    sdk_a11y_row_position(entry, sdk_axis_vertical, index - layout->low + 1, layout->kept - layout->low);
+}
+
+static void paint_lines(SdkNode node, SdkPoint point, const LogLayout *layout) {
+    uint32_t line = log_line_height();
+    uint32_t style = font_style(node) | sdk_text_one_line;
+    uint32_t left = layout->kept > layout->top ? layout->kept - layout->top : 0;
+    uint32_t shown = left < layout->rows ? left : layout->rows;
+    for (uint32_t i = 0; i < shown; i++) {
+        SdkPoint row = sdk_point(sdk_left(point), sdk_top(point) + line * i);
+        sdk_text_draw(node, sdk_log_line(node, layout->top + i), sdk_point(sdk_left(row) + padding(), sdk_top(row)), style);
+        row_a11y(node, layout, layout->top + i, row);
+    }
+}
+
+static void paint_jump(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t line = log_line_height();
+    uint32_t top = sdk_height(size) > line ? sdk_top(point) + sdk_height(size) - line : sdk_top(point);
+    SdkPoint row = sdk_point(sdk_left(point), top);
+    sdk_rect(row, sdk_size(sdk_width(size), line), sdk_box_placeholder);
+    sdk_scratch_clear();
+    put_text(jump_text);
+    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(row) + padding(), top), sdk_style_link | sdk_text_one_line);
+}
+
+void log_view_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    LogLayout layout = log_layout(node, sdk_height(size));
+    uint32_t line = log_line_height();
+    sdk_rect(point, size, sdk_box_card);
+    sdk_clip(node, point, size);
+    if (layout.notice) {
+        paint_notice(node, point, layout.before);
+    }
+    paint_lines(node, sdk_point(sdk_left(point), sdk_top(point) + (layout.notice ? line : 0)), &layout);
+    if (layout.jump) {
+        paint_jump(node, point, size);
+    }
+    sdk_focus(node, point, size);
+    if (sdk_focus_visible(node) != 0) {
+        sdk_rect(point, size, sdk_box_focus_ring);
+    }
+    sdk_a11y(node, sdk_role_log, log_log_view_label);
+}

@@ -216,6 +216,7 @@ sources=(
   core/frame/src/sdk_layout.c
   core/frame/src/sdk_lists.c
   core/frame/src/sdk_local.c
+  core/frame/src/sdk_log.c
   core/frame/src/sdk_option.c
   core/frame/src/sdk_overlay.c
   core/frame/src/sdk_reading.c
@@ -234,6 +235,7 @@ sources=(
   core/host/src/motion.c
   core/host/src/text.c
   core/host/src/tokens.c
+  core/log/src/log.c
   core/regex/src/regex.c
   core/regex/src/regex_class.c
   core/regex/src/regex_compile.c

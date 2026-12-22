@@ -100,6 +100,8 @@ static uint32_t value_inner(Protocol *protocol, ProtocolFrame *frame, const Json
         return window_value(protocol, frame, event);
     case context_accessibility:
         return accessibility_value(protocol, frame, event);
+    case context_log:
+        return log_message_line(protocol, event);
     default:
         return skip_value(protocol, event->kind);
     }
@@ -163,6 +165,9 @@ static uint32_t close_frame(Protocol *protocol) {
     }
     if (frame->context == context_component) {
         return component_end(protocol);
+    }
+    if (frame->context == context_log) {
+        return log_message_close(protocol);
     }
     frame_pop(protocol);
     return 0;

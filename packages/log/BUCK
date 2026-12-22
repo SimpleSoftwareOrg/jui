@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "log",
+    srcs = [
+        "src/move.c",
+        "src/package.c",
+        "src/view.c",
+    ],
+    headers = ["log.h"],
+    deps = [
+        "//core/frame:frame",
+    ],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "log_test",
+    srcs = ["tests/log_test.c"],
+    deps = [
+        ":log",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

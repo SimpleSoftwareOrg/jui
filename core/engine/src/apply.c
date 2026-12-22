@@ -71,6 +71,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     }
     jui_frame_item_states_forget(engine, record->surface);
     jui_frame_local_texts_forget(engine, record->surface);
+    jui_log_forget(&engine->logs, record->surface);
     jui_surface_delete(&engine->tables, record->surface);
     jui_data_close(&engine->data, record->surface);
     jui_eval_route_forget(&engine->routing, record->surface);
@@ -208,7 +209,21 @@ static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t 
     return jui_frame_data_delete(engine, erase);
 }
 
+static JuiApplyStatus log_append(JuiEngine *engine, const RecordsLogAppend *record) {
+    if (!jui_surface_live(&engine->tables, record->surface)) {
+        return jui_apply_integrity;
+    }
+    JuiLogStatus status = jui_log_append(&engine->logs, record);
+    if (status == jui_log_full) {
+        return jui_apply_full;
+    }
+    return status == jui_log_ok ? jui_apply_ok : jui_apply_malformed;
+}
+
 static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
+    if (kind == records_kind_log_append) {
+        return log_append(engine, view);
+    }
     if (kind == records_kind_function_call || kind == records_kind_function_result) {
         return function_record(engine, view, kind);
     }
@@ -248,7 +263,7 @@ static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     if (user && engine->input_unsettled) {
         frame_now(engine);
     }
-    if (header->kind >= records_kind_pointer) {
+    if (header->kind >= records_kind_pointer && header->kind != records_kind_log_append) {
         engine->input_cause = header->sequence;
     } else {
         engine->protocol_sequence = header->sequence;
@@ -303,9 +318,14 @@ static void clear_pointer(JuiEngine *engine) {
     memset(&engine->capture, 0, sizeof engine->capture);
 }
 
-void jui_engine_init(JuiEngine *engine) {
+static void stores_init(JuiEngine *engine) {
     jui_tables_init(&engine->tables);
     jui_data_init(&engine->data);
+    jui_log_init(&engine->logs);
+}
+
+void jui_engine_init(JuiEngine *engine) {
+    stores_init(engine);
     memset(&engine->frame, 0, sizeof engine->frame);
     focus_reset(&engine->focus);
     catalogs_reset(engine);
