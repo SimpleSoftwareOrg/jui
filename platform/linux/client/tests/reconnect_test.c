@@ -69,7 +69,7 @@ static void pump_once(void) {
     }
     server_poll(&server);
     clock_now += step_micros;
-    (void)client_step(clock_now);
+    (void)client_step(clock_now, 1700000000000u + clock_now / 1000);
     (void)client_frame(clock_now, 1700000000000u + clock_now / 1000, true);
     uint32_t length = 0;
     const uint8_t *update = client_access(&length);
@@ -130,7 +130,7 @@ static bool step_until_down(void) {
             (void)poll(watched, count, wait_ms);
         }
         clock_now += step_micros;
-        (void)client_step(clock_now);
+        (void)client_step(clock_now, 1700000000000u + clock_now / 1000);
     }
     return client_disconnected();
 }

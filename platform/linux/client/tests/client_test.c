@@ -16,6 +16,9 @@
 
 enum { request_bytes = 8192, url_bytes = 96, rounds = 400, wait_ms = 20, step_micros = 20000, texel_bytes = 4, scratch_bytes = 256 };
 
+static const uint64_t idle_hour_micros = 3600000000ull;
+static const uint64_t idle_hour_wall = 1700003600000ull;
+
 static const char stream_body[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"value\":{\"said\":\"nothing yet\"}}}\n"
@@ -127,7 +130,7 @@ static void round_trip(void) {
     wait_a_little();
     server_poll();
     clock_now += step_micros;
-    (void)client_step(clock_now);
+    (void)client_step(clock_now, 1700000000000u + clock_now / 1000);
     (void)client_frame(clock_now, 1700000000000u + clock_now / 1000, true);
     uint32_t length = 0;
     const uint8_t *update = client_access(&length);
@@ -176,4 +179,26 @@ static void agent_session_draws_and_answers_a_press(ctest_t *test) {
     close(server.listener);
 }
 
-CTEST_SUITE("linux_client", {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press})
+static void action_after_an_idle_hour_has_the_press_time(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session());
+    const AccessNode *button = wait_for("Go now");
+    CHECK(test, button != NULL);
+    if (button == NULL) {
+        return;
+    }
+    uint32_t frames = client_report().frames;
+    clock_now += idle_hour_micros;
+    (void)client_step(clock_now, idle_hour_wall);
+    CHECK_EQ_U64(test, client_report().frames, frames);
+    pointer(records_pointer_down, button);
+    pointer(records_pointer_up, button);
+    CHECK(test, wait_for("pressed") != NULL);
+    CHECK(test, strstr(server.last, "POST /g/actions") != NULL && strstr(server.last, "\"timestamp\":\"2023-11-14T23:13:20.000Z\"") != NULL);
+    client_close();
+    close(server.listener);
+}
+
+CTEST_SUITE("linux_client",
+            {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press},
+            {"action_after_an_idle_hour_has_the_press_time", action_after_an_idle_hour_has_the_press_time})
