@@ -57,6 +57,7 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
     scalar.text = span_of(&record->header, record->text);
     JuiDataStatus status = jui_data_put(&engine->data, record->surface, path, &scalar);
     mark(engine, record->surface, path, status);
+    engine->content_revision += status == jui_data_ok ? 1 : 0;
     return status_of(status);
 }
 
@@ -68,5 +69,6 @@ JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete 
     }
     JuiDataStatus status = jui_data_set(&engine->data, record->surface, path, nothing);
     mark(engine, record->surface, path, status);
+    engine->content_revision += status == jui_data_ok ? 1 : 0;
     return status_of(status);
 }

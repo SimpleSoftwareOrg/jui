@@ -8,10 +8,13 @@
 #include "records/records.h"
 
 enum {
-    scene_bytes = 2048,
+    scene_bytes = 32768,
     scene_count = 4,
     basic_catalog_slot = 0,
-    scene_catalog_slot = 1
+    scene_catalog_slot = 1,
+    prefixed_first_frame_reads = 4096,
+    prefixed_settled_frame_reads = 600,
+    prefixed_measure_reads = 64
 };
 
 static const char table_id[] = "io.github.simplesoftwareorg.jui.table.v1";
@@ -175,6 +178,81 @@ static void scene_enum_grid(void) {
     scene_children(0, children, 1);
 }
 
+static uint32_t put_digits(char *out, uint32_t used, uint32_t value) {
+    if (value >= 100) {
+        out[used++] = (char)('0' + value / 100);
+    }
+    if (value >= 10) {
+        out[used++] = (char)('0' + value / 10 % 10);
+    }
+    out[used++] = (char)('0' + value % 10);
+    return used;
+}
+
+static uint32_t put_three(char *out, uint32_t used, uint32_t value) {
+    out[used++] = (char)('0' + value / 100);
+    out[used++] = (char)('0' + value / 10 % 10);
+    out[used++] = (char)('0' + value % 10);
+    return used;
+}
+
+static void scene_prefixed_grid(void) {
+    static const uint32_t children[] = {1};
+    static const char prefix[] = "Invoice order ";
+    scene_open();
+    scene_data("/rows", 0);
+    for (uint32_t i = 0; i < table_sort_cap; i++) {
+        char path[32];
+        char text[32];
+        uint32_t value = table_sort_cap - 1 - i;
+        memcpy(path, "/rows/", 6);
+        uint32_t used = put_digits(path, 6, i);
+        memcpy(path + used, "/name", 6);
+        memcpy(text, prefix, sizeof prefix - 1);
+        uint32_t end = put_three(text, (uint32_t)sizeof prefix - 1, value);
+        text[end] = 0;
+        scene_data(path, text);
+    }
+    scene_grid(0, "root", "name:asc");
+    scene_column(1, "column");
+    scene_property_number(1, table_data_column_width, 160);
+    scene_children(0, children, 1);
+}
+
+static void paint_grid(uint32_t node);
+
+static uint32_t frame_evals(uint32_t measured) {
+    uint32_t before = engine.frame.text_evals;
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    (void)table_package()->components[table_data_grid].measure(0, sdk_size(400, 300));
+    if (measured != 0) {
+        paint_grid(0);
+    }
+    return engine.frame.text_evals - before;
+}
+
+static void prefixed_rows_build_once_and_read_little(ctest_t *test) {
+    scene_prefixed_grid();
+    CHECK_EQ_U64(test, scene_failures, 0);
+    uint32_t builds = table_view_builds();
+    uint32_t first_frame = frame_evals(1);
+    CHECK_EQ_U64(test, table_row_count(0), table_sort_cap);
+    CHECK_EQ_U64(test, table_data_row(0, 0), table_sort_cap - 1);
+    CHECK_EQ_U64(test, table_data_row(0, table_sort_cap - 1), 0);
+    CHECK_EQ_U64(test, table_view_builds() - builds, 1);
+    uint32_t settled_builds = table_view_builds();
+    uint32_t total = 0;
+    for (uint32_t frame = 0; frame < 3; frame++) {
+        total += frame_evals(1);
+    }
+    CHECK_EQ_U64(test, table_view_builds() - settled_builds, 0);
+    uint32_t settled_measure = frame_evals(0);
+    CHECK(test, first_frame < prefixed_first_frame_reads);
+    CHECK(test, total < prefixed_settled_frame_reads);
+    CHECK(test, settled_measure < prefixed_measure_reads);
+}
+
 static void scene_two_grids(void) {
     static const uint32_t ascending[] = {3};
     static const uint32_t descending[] = {4};
@@ -307,6 +385,7 @@ static void emptied_rows_rebuild_an_unsorted_grid(ctest_t *test) {
 CTEST_SUITE("table_view",
             { "one_grid_builds_once_over_three_frames", one_grid_builds_once_over_three_frames },
             { "two_grids_alternating_build_two_views", two_grids_alternating_build_two_views },
+            { "prefixed_rows_build_once_and_read_little", prefixed_rows_build_once_and_read_little },
             { "changed_sort_rebuilds_once_per_frame", changed_sort_rebuilds_once_per_frame },
             { "changed_filter_and_cell_rebuild_once_each", changed_filter_and_cell_rebuild_once_each },
             { "enum_sort_breaks_key_ties_with_full_text", enum_sort_breaks_key_ties_with_full_text },

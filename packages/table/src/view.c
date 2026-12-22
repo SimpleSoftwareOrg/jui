@@ -14,7 +14,6 @@ static TableClause clauses[table_clause_cap];
 static SdkNode columns[table_clause_cap];
 static uint8_t clause_text[table_text_cap];
 static uint8_t cell_text[table_cell_cap];
-static uint8_t other_cell[table_cell_cap];
 static SdkTextSpan read_span;
 
 TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity) {
@@ -144,7 +143,7 @@ void table_view_sort(TableView *slot, SdkNode grid) {
             keys[j] = row_key(grid, slot->order[j], column);
         }
         if (text_keyed(table_type(column))) {
-            TableTextSort sort = {0, grid, column, cell_text, other_cell, table_cell_cap, descending};
+            TableTextSort sort = {0, grid, column, cell_text, clause_text, table_cell_cap, descending};
             table_sort_texts(keys, slot->order, slot->count, &sort);
         } else {
             table_sort_order(keys, slot->order, slot->count, descending);

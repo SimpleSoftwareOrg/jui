@@ -281,7 +281,9 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
         return jui_apply_ok;
     }
     note_input(engine, header);
-    return protocol_record(engine, view, header->kind);
+    JuiApplyStatus status = protocol_record(engine, view, header->kind);
+    engine->content_revision += status == jui_apply_ok && header->kind >= records_kind_catalog && header->kind <= records_kind_data_delete ? 1 : 0;
+    return status;
 }
 
 static void focus_reset(JuiFocus *focus) {
@@ -329,6 +331,7 @@ void jui_engine_init(JuiEngine *engine) {
     overlays_reset(engine);
     engine->input_cause = 0;
     engine->protocol_sequence = 0;
+    engine->content_revision = 0;
     host_records_reset(engine);
     window_reset(engine);
     jui_frame_package_windows_clear();

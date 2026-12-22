@@ -432,6 +432,7 @@ typedef struct {
     uint64_t action_digest[jui_action_digest_cap];
     uint32_t action_count;
     uint32_t protocol_sequence;
+    uint32_t content_revision;
     RecordsViewport viewport_record;
     RecordsPreferences preferences_record;
     JuiDrag drag;
