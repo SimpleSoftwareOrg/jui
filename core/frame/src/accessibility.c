@@ -8,6 +8,7 @@ static const uint8_t key_hidden[] = {'h', 'i', 'd', 'd', 'e', 'n'};
 static const uint8_t key_live[] = {'l', 'i', 'v', 'e'};
 static const uint8_t live_polite[] = {'p', 'o', 'l', 'i', 't', 'e'};
 static const uint8_t live_assertive[] = {'a', 's', 's', 'e', 'r', 't', 'i', 'v', 'e'};
+static const uint8_t name_joint[] = {',', ' '};
 
 static JuiBytes bytes_of(const uint8_t *bytes, uint32_t length) {
     JuiBytes view = {bytes, length};
@@ -80,7 +81,18 @@ static void modal_dialog(JuiFrame *frame, uint32_t node) {
     }
 }
 
-void jui_frame_accessibility(JuiEngine *engine, uint32_t node) {
+static void apply_label(JuiFrame *frame, JuiA11y *entry, JuiBytes label, bool keep_name) {
+    JuiBytes given = {frame->text + entry->text_offset, entry->text_length};
+    uint32_t offset = context_keep_text(label);
+    if (keep_name && given.length > 0) {
+        (void)context_keep_text(bytes_of(name_joint, sizeof name_joint));
+        (void)context_keep_text(given);
+    }
+    entry->text_offset = offset;
+    entry->text_length = frame->text_used - offset;
+}
+
+void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name) {
     modal_dialog(&engine->frame, node);
     object = context_slot_value(node, jui_field_accessibility);
     if (object.type != jui_type_object) {
@@ -90,9 +102,17 @@ void jui_frame_accessibility(JuiEngine *engine, uint32_t node) {
     JuiBytes label = member_text(engine, bytes_of(key_label, sizeof key_label));
     JuiA11y *entry = entry_for(frame, node, label.length > 0);
     if (entry != 0 && label.length > 0) {
-        entry->text_offset = context_keep_text(label);
-        entry->text_length = frame->text_used - entry->text_offset;
+        apply_label(frame, entry, label, keep_name);
     }
+}
+
+void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node) {
+    object = context_slot_value(node, jui_field_accessibility);
+    if (object.type != jui_type_object) {
+        return;
+    }
+    JuiFrame *frame = &engine->frame;
+    JuiA11y *entry = entry_for(frame, node, false);
     bool hidden = jui_expr_truthy(*member(engine, bytes_of(key_hidden, sizeof key_hidden)));
     if (entry != 0) {
         entry->flags |= live_flags(engine) | (hidden ? sdk_a11y_hidden : 0);

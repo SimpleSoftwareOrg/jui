@@ -491,7 +491,8 @@ uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node);
 uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node);
 void jui_frame_selection_item(JuiEngine *engine, uint32_t node);
 void jui_frame_hint(JuiEngine *engine, uint32_t node);
-void jui_frame_accessibility(JuiEngine *engine, uint32_t node);
+void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name);
+void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node);
 void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
 
 #include "core/frame/scroll.h"

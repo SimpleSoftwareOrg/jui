@@ -229,7 +229,8 @@ End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generat
   ([`scenarios/basic/selection.jsonl`](../scenarios/basic/selection.jsonl)).
 
 **A2UI `@accessibility` (#45).** A component's `@accessibility` object (A2UI v1.0 common types) applies after the component's own
-`paint`, in any catalog: `label` replaces the accessible name the component gave (a component that announced nothing gets a `group` node
+`paint`, in any catalog: `label` replaces the accessible name the component gave, except that Basic `Video` and `AudioPlayer` keep their
+not-playable caption after the label and a comma (#649; the engine's `parts_keeps_name`) (a component that announced nothing gets a `group` node
 with that name), `description` adds an accessible description, `hidden: true` sets `sdk_a11y_hidden` and `live` (`"polite"`,
 `"assertive"`) the live-region flag. Each member may be bound (`{"@path": ...}`). The object is kept in its own component field, not in a
 part's slots, so no package has to read it.
