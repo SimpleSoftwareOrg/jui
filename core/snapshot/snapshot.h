@@ -26,6 +26,7 @@ typedef struct {
     uint32_t caret_reveal;
     uint32_t hover_slot;
     uint32_t hover_item;
+    SdkPoint hover_at;
     uint32_t input_cause;
     uint32_t outbox_sequence;
     uint32_t window_next;

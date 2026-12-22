@@ -26,6 +26,7 @@ enum chart_layout {
     chart_area_alpha = 89,
     chart_area_fade = 8,
     chart_dot_alpha = 191,
+    chart_guide_alpha = 128,
     chart_shift_limit = 16
 };
 
@@ -88,6 +89,9 @@ void chart_block(SdkPoint corner, SdkPoint far, uint32_t colour);
 
 uint32_t chart_event(SdkNode node, uint32_t kind, uint32_t argument);
 uint32_t chart_selected(SdkNode node, uint32_t count);
+uint32_t chart_shown(SdkNode node, const ChartPlot *plot);
+uint32_t chart_set_aside(SdkNode node, const ChartPlot *plot);
+bool chart_has_value(SdkNode series, uint32_t index);
 void chart_tooltip(SdkNode node, const ChartPlot *plot);
 
 SdkSize chart_line_measure(SdkNode node, SdkSize max);

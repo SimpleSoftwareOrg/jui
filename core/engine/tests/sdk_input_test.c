@@ -9,6 +9,11 @@ enum {
     slot_list,
     slot_item,
     slot_other,
+    probe_catalog = 1,
+    probe_hash = 0x51d0,
+    probe_width = 120,
+    probe_height = 40,
+    probe_inset = 12,
     key_a = 'a',
     key_escape = records_key_named_base + 4
 };
@@ -138,7 +143,76 @@ static void a_tap_between_frames_shows_its_press_for_one_frame(ctest_t *test) {
     CHECK_EQ_U64(test, drawn_pressed(), 0);
 }
 
+static uint32_t pressed_at;
+
+static SdkSize probe_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(probe_width, probe_height) : 0;
+}
+
+static void probe_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    SdkPoint inner = sdk_point(sdk_left(point) + probe_inset, sdk_top(point));
+    sdk_focus(node, inner, sdk_size(sdk_width(size) - probe_inset, sdk_height(size)));
+}
+
+static uint32_t probe_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    pressed_at = node != sdk_node_none && kind == sdk_event_press ? argument : pressed_at;
+    return 1;
+}
+
+static const SdkComponent probe_components[] = {{0, probe_measure, probe_paint, probe_event}};
+static const SdkPackage probe_package = {
+    .abi_hash = sdk_abi_hash, .catalog_hash = probe_hash, .component_count = 1, .components = probe_components};
+
+static void probe_screen(void) {
+    static const uint32_t children[] = {slot_item, slot_other};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    kit_catalog(&engine, probe_catalog, "https://example.org/probe.json", probe_hash);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, 2);
+    kit_typed(&engine, slot_item, probe_catalog, 0);
+    kit_typed(&engine, slot_other, probe_catalog, 0);
+    jui_engine_register(&engine, &probe_package);
+    jui_engine_frame(&engine);
+    pressed_at = sdk_hover_none;
+}
+
+static SdkPoint hover_of(uint32_t slot) {
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    return sdk_hover_point(kit_node_of(&engine, slot));
+}
+
+static void the_hover_point_is_the_argument_of_a_press_there(ctest_t *test) {
+    probe_screen();
+    CHECK_EQ_U64(test, hover_of(slot_item), sdk_hover_none);
+    kit_pointer(&engine, records_pointer_move, 50, 20);
+    CHECK_EQ_U64(test, hover_of(slot_item), sdk_point(50 - probe_inset, 20));
+    CHECK_EQ_U64(test, hover_of(slot_other), sdk_hover_none);
+    kit_pointer(&engine, records_pointer_down, 50, 20);
+    CHECK_EQ_U64(test, pressed_at, hover_of(slot_item));
+    kit_pointer(&engine, records_pointer_up, 50, 20);
+    kit_pointer(&engine, records_pointer_move, 5, 20);
+    CHECK_EQ_U64(test, hover_of(slot_item), sdk_hover_none);
+}
+
+static void a_leave_or_a_key_ends_the_hover_point(ctest_t *test) {
+    probe_screen();
+    kit_pointer(&engine, records_pointer_move, 50, 20);
+    kit_pointer(&engine, records_pointer_cancel, 0, 0);
+    CHECK_EQ_U64(test, hover_of(slot_item), sdk_hover_none);
+    kit_pointer(&engine, records_pointer_move, 50, 20);
+    kit_key(&engine, key_escape, 0);
+    CHECK_EQ_U64(test, hover_of(slot_item), sdk_hover_none);
+    CHECK_EQ_U64(test, sdk_hovered(kit_node_of(&engine, slot_item)), 1);
+    kit_pointer(&engine, records_pointer_move, 60, 20);
+    CHECK_EQ_U64(test, hover_of(slot_item), sdk_point(60 - probe_inset, 20));
+}
+
 CTEST_SUITE("sdk_input",
+            { "the_hover_point_is_the_argument_of_a_press_there", the_hover_point_is_the_argument_of_a_press_there },
+            { "a_leave_or_a_key_ends_the_hover_point", a_leave_or_a_key_ends_the_hover_point },
             { "items_flip_and_pick_in_an_owner_list", items_flip_and_pick_in_an_owner_list },
             { "modifiers_of_the_last_key_are_read", modifiers_of_the_last_key_are_read },
             { "escape_with_nothing_focused_goes_to_the_escape_target", escape_with_nothing_focused_goes_to_the_escape_target },

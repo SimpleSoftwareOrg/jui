@@ -231,7 +231,7 @@ static uint64_t picture(const char *name, const char *theme) {
 
 static const Golden goldens[] = {
     {"line_area", line_area, 0xdb2fcb703d997ef0u, 0xeb5ff96a8f169d23u},
-    {"line_tooltip", line_tooltip, 0xb5ad2fd78631798du, 0x74382a924696fe3bu},
+    {"line_tooltip", line_tooltip, 0xada53340fedd3c48u, 0xfc511c531fc52a83u},
     {"bars_grouped", bars_grouped, 0xbcbb05608de1ccefu, 0x5b1146e24b802cb2u},
     {"bars_stacked", bars_stacked, 0x30fb89cb118c3864u, 0xb5cb01e984f12ebfu},
     {"pie", pie_plain, 0xea0920b4545c69f3u, 0x022ff55f406afd50u},
@@ -260,4 +260,48 @@ static void every_chart_matches_its_golden(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("chart", {"every_chart_matches_its_golden", every_chart_matches_its_golden})
+static uint64_t hovered_frame(uint32_t left, uint32_t top) {
+    kit_pointer(&engine, records_pointer_move, left, top);
+    jui_engine_frame(&engine);
+    return jui_frame_digest(&engine.frame);
+}
+
+static void check_bands(ctest_t *test, Builder build) {
+    build();
+    uint64_t rest = jui_frame_digest(&engine.frame);
+    uint64_t first = hovered_frame(300, 120);
+    CHECK(test, first != rest);
+    CHECK_EQ_U64(test, hovered_frame(310, 160), first);
+    CHECK(test, hovered_frame(370, 120) != first);
+    kit_pointer(&engine, records_pointer_cancel, 0, 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, jui_frame_digest(&engine.frame), rest);
+}
+
+static void the_hint_changes_only_with_the_category(ctest_t *test) {
+    check_bands(test, line_area);
+    check_bands(test, bars_grouped);
+    check_bands(test, bars_stacked);
+}
+
+static void a_press_released_outside_pins_nothing(ctest_t *test) {
+    line_area();
+    uint64_t rest = jui_frame_digest(&engine.frame);
+    kit_pointer(&engine, records_pointer_down, 300, 120);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, jui_frame_digest(&engine.frame), rest);
+    kit_pointer(&engine, records_pointer_up, 300, 255);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, jui_frame_digest(&engine.frame), rest);
+    kit_click(&engine, 300, 120);
+    jui_engine_frame(&engine);
+    CHECK(test, jui_frame_digest(&engine.frame) != rest);
+    kit_click(&engine, 300, 120);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, jui_frame_digest(&engine.frame), rest);
+}
+
+CTEST_SUITE("chart",
+            {"every_chart_matches_its_golden", every_chart_matches_its_golden},
+            {"the_hint_changes_only_with_the_category", the_hint_changes_only_with_the_category},
+            {"a_press_released_outside_pins_nothing", a_press_released_outside_pins_nothing})

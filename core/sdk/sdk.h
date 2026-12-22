@@ -53,6 +53,7 @@ int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale);
 void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale);
 uint32_t sdk_focus_visible(SdkNode node);
 uint32_t sdk_hovered(SdkNode node);
+SdkPoint sdk_hover_point(SdkNode node);
 uint32_t sdk_pressed(SdkNode node);
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot);
 uint32_t sdk_check_notes(SdkNode node);

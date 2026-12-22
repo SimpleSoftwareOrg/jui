@@ -265,6 +265,7 @@ typedef struct {
     uint32_t pressed_row;
     uint32_t hover_row;
     uint32_t hover_item;
+    SdkPoint hover_at;
     bool keyboard;
     uint32_t slot;
     uint32_t compose_start;
