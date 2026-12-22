@@ -79,5 +79,5 @@ The package builds for the web and natively and registers with the core. Not yet
 | Gap | Needs |
 |---|---|
 | charts arriving by name (scenarios, agents) draw as placeholders | type and property names of a package catalog in the scenario compiler and the protocol (as for nav) |
-| accessibility | a chart role and a text summary through `sdk_a11y` |
+| accessibility | done (#727): each chart is an `image` named by its `@accessibility` `label`, else by its first Series' label, with a text summary as its value (the range of each series, or `N: v1, v2` for the selected category of a line or bar chart; a pie's shares; a heat map's range); a Kpi is a `text` node named by its label whose value is the figure and its change (`12345.67 +12.5%`). Per-series legend entries are not exposed as list items |
 | a large figure style for the KPI | a display text style in the SDK; the figure uses the strong body style |

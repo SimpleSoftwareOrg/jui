@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/axes.c",
         "src/bars.c",
+        "src/exposed.c",
         "src/heat.c",
         "src/kpi.c",
         "src/lines.c",

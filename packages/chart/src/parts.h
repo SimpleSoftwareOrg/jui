@@ -94,6 +94,12 @@ uint32_t chart_set_aside(SdkNode node, const ChartPlot *plot);
 bool chart_has_value(SdkNode series, uint32_t index);
 void chart_tooltip(SdkNode node, const ChartPlot *plot);
 
+void chart_scratch_value(int32_t value, uint32_t decimals);
+void chart_expose_series(SdkNode node, uint32_t decimals_slot);
+void chart_expose_heat(SdkNode node);
+void chart_expose_pie(SdkNode node, uint32_t count, int32_t total);
+void chart_expose_kpi(SdkNode node, uint32_t decimals, int32_t value, int32_t delta);
+
 SdkSize chart_line_measure(SdkNode node, SdkSize max);
 void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size);
 void chart_bar_paint(SdkNode node, SdkPoint point, SdkSize size);
