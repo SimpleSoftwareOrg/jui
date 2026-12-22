@@ -55,19 +55,56 @@ static uint32_t step_width(SdkSize title) {
     return mark_size() + sdk_token(sdk_token_gap) + sdk_width(title);
 }
 
+typedef struct {
+    uint32_t room;
+    uint32_t across;
+    uint32_t line;
+    uint32_t widest;
+} StepFlow;
+
+static uint32_t step_joint(void) {
+    return sdk_token(sdk_token_gap) * nav_halves;
+}
+
+static uint32_t step_fitted(const StepFlow *flow, uint32_t width) {
+    return flow->room > 0 && width > flow->room ? flow->room : width;
+}
+
+static uint32_t step_flow_next(StepFlow *flow, uint32_t width) {
+    if (flow->across > 0 && flow->room > 0 && flow->across + width > flow->room) {
+        flow->line++;
+        flow->across = 0;
+    }
+    uint32_t left = flow->across;
+    flow->across = left + width + step_joint();
+    flow->widest = nav_more(flow->widest, left + width);
+    return left;
+}
+
+static uint32_t step_line(SdkNode node) {
+    uint32_t height = mark_size();
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        height = nav_more(height, sdk_height(sdk_child_size(sdk_child(node, i))));
+    }
+    return height;
+}
+
 SdkSize nav_steps_measure(SdkNode node, SdkSize max) {
-    bool vertical = steps_vertical(node);
-    uint32_t joint = sdk_token(sdk_token_gap) * nav_halves;
     uint32_t along = 0;
     uint32_t across = mark_size();
-    (void)max;
+    if (!steps_vertical(node)) {
+        StepFlow flow = {sdk_width(max), 0, 0, 0};
+        for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+            (void)step_flow_next(&flow, step_fitted(&flow, step_width(sdk_child_size(sdk_child(node, i)))));
+        }
+        return sdk_size(flow.widest, (flow.line + 1) * step_line(node) + flow.line * step_joint());
+    }
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkSize title = sdk_child_size(sdk_child(node, i));
-        uint32_t extent = vertical ? nav_more(mark_size(), sdk_height(title)) : step_width(title);
-        along += extent + (i > 0 ? joint : 0);
-        across = nav_more(across, vertical ? step_width(title) : sdk_height(title));
+        along += nav_more(mark_size(), sdk_height(title)) + (i > 0 ? step_joint() : 0);
+        across = nav_more(across, step_width(title));
     }
-    return vertical ? sdk_size(across, along) : sdk_size(along, across);
+    return sdk_size(across, along);
 }
 
 static void step_mark(SdkNode node, uint32_t index, SdkPoint point) {
@@ -85,27 +122,40 @@ static void step_mark(SdkNode node, uint32_t index, SdkPoint point) {
     }
 }
 
-static uint32_t step_paint(SdkNode node, uint32_t index, SdkPoint point, uint32_t across) {
+static uint32_t step_paint(SdkNode node, uint32_t index, SdkPoint point, uint32_t limit) {
     SdkNode title = sdk_child(node, index);
     SdkSize measured = sdk_child_size(title);
     uint32_t mark = mark_size();
+    uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t height = nav_more(mark, sdk_height(measured));
-    uint32_t top = sdk_top(point) + nav_centered(steps_vertical(node) ? height : across, mark);
+    uint32_t across = steps_vertical(node) ? height : step_line(node);
+    uint32_t top = sdk_top(point) + nav_centered(across, mark);
     step_mark(node, index, sdk_point(sdk_left(point), top));
-    uint32_t text_top = sdk_top(point) + nav_centered(steps_vertical(node) ? height : across, sdk_height(measured));
-    sdk_place(title, sdk_point(sdk_left(point) + mark + sdk_token(sdk_token_gap), text_top), measured);
-    return steps_vertical(node) ? height : step_width(measured);
+    uint32_t text_top = sdk_top(point) + nav_centered(across, sdk_height(measured));
+    uint32_t text = limit > mark + gap ? nav_less(sdk_width(measured), limit - mark - gap) : sdk_width(measured);
+    sdk_place(title, sdk_point(sdk_left(point) + mark + gap, text_top), sdk_size(text, sdk_height(measured)));
+    return height;
+}
+
+static void steps_flow_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    StepFlow flow = {sdk_width(size), 0, 0, 0};
+    uint32_t line = step_line(node);
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        uint32_t width = step_fitted(&flow, step_width(sdk_child_size(sdk_child(node, i))));
+        uint32_t left = step_flow_next(&flow, width);
+        uint32_t top = flow.line * (line + step_joint());
+        (void)step_paint(node, i, sdk_point(sdk_left(point) + left, sdk_top(point) + top), width);
+    }
 }
 
 void nav_steps_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    bool vertical = steps_vertical(node);
-    uint32_t joint = sdk_token(sdk_token_gap) * nav_halves;
-    uint32_t left = sdk_left(point);
-    uint32_t top = sdk_top(point);
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        uint32_t extent = step_paint(node, i, sdk_point(left, top), sdk_height(size)) + joint;
-        left += vertical ? 0 : extent;
-        top += vertical ? extent : 0;
+    if (!steps_vertical(node)) {
+        steps_flow_paint(node, point, size);
+    } else {
+        uint32_t top = sdk_top(point);
+        for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+            top += step_paint(node, i, sdk_point(sdk_left(point), top), 0) + step_joint();
+        }
     }
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
 }

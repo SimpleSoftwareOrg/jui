@@ -26,7 +26,7 @@ A deep link is an agent message that writes `/nav/route` (and, if wanted, `/nav/
 | `NavigationRail` | `route` | NavItems | a narrow column of items (80 px) |
 | `Drawer` | `route`, `variant`, `open` | NavItems, Text, Divider | a 256 px column; `modal` shows only while `open`, as a modal overlay panel at the start edge over a scrim (Tab stays inside), and writes `open` false when Escape, a press on the scrim or the choice of one of its NavItems closes it |
 | `Breadcrumb` | `separator` | the levels, root first | a row with a slash or chevron between levels; the last is the current page |
-| `Steps` | `current`, `direction`, `status` | one Text per step | markers before the titles: done steps checked, the current one filled (a cross in the error style with `status: error`), later ones empty |
+| `Steps` | `current`, `direction`, `status` | one Text per step | markers before the titles: done steps checked, the current one filled (a cross in the error style with `status: error`), later ones empty. Horizontal steps that do not fit the width wrap onto the next row, each step kept whole (a step wider than the Steps is cut to its width); vertical steps stack as before (#825) |
 
 Every component also takes `weight` (slot 7), as Basic's do.
 
