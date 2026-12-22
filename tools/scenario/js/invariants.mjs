@@ -126,10 +126,14 @@ export function a11yMismatch(names, result, componentId, wanted) {
   if (index < 0) return 'no a11y node';
   const [, , role, flags] = result.a11y[index];
   if (wanted.role !== undefined && roles[role] !== wanted.role) return `role ${roles[role] ?? role}, expected ${wanted.role}`;
-  for (const [name, on] of Object.entries(wanted.flags ?? {})) {
+  return flagsMismatch(flags, wanted.flags) ?? textMismatch(result.nodes[index]?.texts ?? [], wanted);
+}
+
+export function flagsMismatch(flags, wanted) {
+  for (const [name, on] of Object.entries(wanted ?? {})) {
     const bit = flagNames.indexOf(name);
     if (bit < 0) return `unknown flag ${name}`;
     if (Boolean(flags & (2 ** bit)) !== on) return `flag ${name} is ${!on}, expected ${on}`;
   }
-  return textMismatch(result.nodes[index]?.texts ?? [], wanted);
+  return null;
 }

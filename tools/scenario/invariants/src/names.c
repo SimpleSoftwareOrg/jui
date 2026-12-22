@@ -46,6 +46,17 @@ static bool named(const JuiFrame *frame, const JuiA11y *entry) {
     return named_by_content(entry->role) && content_text(frame, entry->node);
 }
 
+static void row_names(const Pass *pass) {
+    const JuiFrame *frame = pass->frame;
+    for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
+        const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
+        bool shown = pass_node(frame, entry->node) && !jui_frame_hidden(frame, entry->node);
+        if (needs_name(entry->role) && shown && entry->text_length == 0) {
+            pass_found(pass, invariant_accessible_name, entry->node, entry->role);
+        }
+    }
+}
+
 void rule_names(const Pass *pass) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
@@ -54,4 +65,5 @@ void rule_names(const Pass *pass) {
             pass_found(pass, invariant_accessible_name, entry->node, entry->role);
         }
     }
+    row_names(pass);
 }

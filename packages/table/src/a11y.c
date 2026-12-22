@@ -45,3 +45,14 @@ void table_cell_a11y(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
     sdk_a11y_row_position(entry, sdk_axis_horizontal, index + 1, sdk_child_count(grid));
     table_cell_name(grid, row, column, entry);
 }
+
+void table_check_a11y(SdkNode grid, uint32_t row, SdkPoint point, uint32_t check) {
+    uint32_t entry = sdk_a11y_row(grid, row, 0, sdk_role_checkbox);
+    if (entry == sdk_node_none) {
+        return;
+    }
+    uint32_t flags = check == table_check_on ? sdk_a11y_checked : 0;
+    sdk_a11y_row_box(entry, point, sdk_size(table_check_column, table_row_height()));
+    sdk_a11y_row_text(entry, table_data_grid_select_all_label);
+    sdk_a11y_row_state(entry, flags | (check == table_check_mixed ? sdk_a11y_mixed : 0) | sdk_a11y_has_checked);
+}

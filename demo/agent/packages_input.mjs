@@ -126,7 +126,7 @@ function tablePage() {
     sections: [
       () => section('grids', 'DataGrid and DataColumn', ['grid'], [
         table('grid', 'DataGrid', {
-          rows: bound('/rows'), sort: bound('/grid/sort'), selection: bound('/grid/selection'), selectionMode: 'multiple',
+          rows: bound('/rows'), sort: bound('/grid/sort'), selection: bound('/grid/selection'), selectionMode: 'multiple', selectAllLabel: 'Select all rows',
           children: ['col_name', 'col_price', 'col_sold', 'col_count', 'col_hot', 'col_kind'],
         }),
         column('col_name', 'name', 'Product', { pinned: 'start' }), column('col_price', 'price', 'Price', { type: 'money', width: 96, editable: true }),
