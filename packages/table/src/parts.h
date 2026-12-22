@@ -14,6 +14,8 @@ enum {
     table_cell_cap = 64,
     table_field_cap = 64,
     table_skip_cap = 63,
+    table_column_cap = 64,
+    table_content_window = 48,
     table_icon_check = 8
 };
 
@@ -43,6 +45,7 @@ typedef struct {
     uint32_t recent;
     bool ordered;
     uint8_t order[table_sort_cap];
+    uint16_t content[table_column_cap];
 } TableView;
 
 _Static_assert(table_sort_cap <= UINT8_MAX + 1, "TableView.order is uint8_t");
@@ -55,6 +58,9 @@ uint32_t table_column_align(SdkNode column);
 uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner);
 uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
 void table_build_view(SdkNode grid);
+void table_store_content(SdkNode grid, uint32_t index, uint32_t width);
+uint32_t table_content_width(SdkNode grid, uint32_t index);
+uint32_t table_cell_width(SdkNode grid, SdkNode column);
 uint32_t table_view_key(SdkNode grid);
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key);
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total);

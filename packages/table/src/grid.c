@@ -21,8 +21,17 @@ static uint32_t shown_rows(SdkNode grid, SdkSize max) {
     return table_more(rows, 1);
 }
 
+static void measure_columns(SdkNode grid) {
+    for (uint32_t i = 0; i < sdk_child_count(grid) && i < table_column_cap; i++) {
+        SdkNode column = sdk_child(grid, i);
+        bool free = sdk_number(column, table_data_column_width) <= 0 && table_resized_width(column) == 0;
+        table_store_content(grid, i, free ? table_cell_width(grid, column) : 0);
+    }
+}
+
 SdkSize table_grid_measure(SdkNode node, SdkSize max) {
     table_build_view(node);
+    measure_columns(node);
     uint32_t sides = table_side_width(node, table_data_column_pinned_start) + table_side_width(node, table_data_column_pinned_end);
     uint32_t columns = table_lead_width(node) + sides + table_side_width(node, table_data_column_pinned_none);
     uint32_t height = table_row_height() * (1 + shown_rows(node, max));
@@ -134,6 +143,7 @@ static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size) {
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = table_row_height();
     table_build_view(node);
+    measure_columns(node);
     table_export_resume(node);
     sdk_rect(point, size, sdk_box_card);
     sdk_clip(node, point, size);
@@ -146,6 +156,16 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, 0, sdk_slot_count);
 }
 
+static uint32_t content_width(SdkNode column) {
+    SdkNode grid = sdk_parent(column);
+    for (uint32_t i = 0; grid != sdk_node_none && i < sdk_child_count(grid); i++) {
+        if (sdk_child(grid, i) == column) {
+            return table_content_width(grid, i);
+        }
+    }
+    return 0;
+}
+
 SdkSize table_column_measure(SdkNode node, SdkSize max) {
     int32_t width = sdk_number(node, table_data_column_width);
     width = table_resized_width(node) > 0 ? (int32_t)table_resized_width(node) : width;
@@ -153,6 +173,7 @@ SdkSize table_column_measure(SdkNode node, SdkSize max) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t natural = sdk_width(title) + padding * (table_halves + 1);
     (void)max;
+    natural = table_more(natural, content_width(node));
     return sdk_size(width > 0 ? (uint32_t)width : natural, table_row_height());
 }
 

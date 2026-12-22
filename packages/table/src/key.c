@@ -115,6 +115,8 @@ static uint32_t view_clock;
 static uint32_t view_active;
 static uint32_t view_builds;
 
+static void viewed(SdkNode grid);
+
 static uint32_t view_index(SdkNode grid) {
     uint32_t oldest = UINT32_MAX;
     uint32_t victim = 0;
@@ -134,12 +136,26 @@ void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
     slot->grid = grid;
     slot->key = key;
+    for (uint32_t i = 0; i < table_column_cap; i++) {
+        slot->content[i] = 0;
+    }
     slot->ordered = total <= table_sort_cap;
     slot->count = total;
     if (slot->ordered) {
         table_view_filter(slot, grid, total);
         table_view_sort(slot, grid);
     }
+}
+
+void table_store_content(SdkNode grid, uint32_t index, uint32_t width) {
+    if (index < table_column_cap && views[view_active].grid == grid) {
+        views[view_active].content[index] = (uint16_t)table_less(width, UINT16_MAX);
+    }
+}
+
+uint32_t table_content_width(SdkNode grid, uint32_t index) {
+    viewed(grid);
+    return index < table_column_cap && views[view_active].grid == grid ? views[view_active].content[index] : 0;
 }
 
 void table_build_view(SdkNode grid) {
