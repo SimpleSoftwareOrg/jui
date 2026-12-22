@@ -332,6 +332,7 @@ void input_key(JuiEngine *engine, uint32_t key) {
     uint32_t index = parts_target_of(&engine->frame, engine->focus.row, engine->focus.item);
     uint32_t from = index != jui_row_none ? engine->frame.targets[index].node : jui_row_none;
     if (jui_frame_editor_at(engine, from) && jui_frame_editor_key(engine, key)) {
+        engine->focus.caret_reveal = true;
         return;
     }
     from = from == jui_row_none && key == sdk_key_escape ? escape_from(engine) : from;

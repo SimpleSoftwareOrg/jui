@@ -20,14 +20,19 @@ typedef struct {
     int64_t bottom;
 } Bounds;
 
-static bool one_line_box(const JuiFrame *frame, uint32_t node) {
+static const JuiA11y *text_box(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         const JuiA11y *entry = &frame->a11y[i];
         if (entry->node == node && entry->role == sdk_role_textbox) {
-            return (entry->flags & sdk_a11y_multiline) == 0;
+            return entry;
         }
     }
-    return false;
+    return 0;
+}
+
+static bool one_line_box(const JuiFrame *frame, uint32_t node) {
+    const JuiA11y *entry = text_box(frame, node);
+    return entry != 0 && (entry->flags & sdk_a11y_multiline) == 0;
 }
 
 static bool field_box(const JuiFrame *frame, uint32_t node, JuiRect *box) {
@@ -170,7 +175,7 @@ static void boxes_hold(const Pass *pass) {
 void rule_editor(const Pass *pass) {
     const JuiFrame *frame = pass->frame;
     boxes_hold(pass);
-    if (!pass_node(frame, frame->editor_node) || !one_line_box(frame, frame->editor_node)) {
+    if (!pass_node(frame, frame->editor_node) || text_box(frame, frame->editor_node) == 0) {
         return;
     }
     uint32_t detail = sdk_width(frame->caret_rect.size) > 0 ? caret_detail(pass->engine, caret_moved(pass)) : 0;
