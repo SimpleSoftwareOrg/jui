@@ -19,7 +19,7 @@ void rule_icons(const Pass *pass) {
         const JuiDraw *draw = &frame->draws[i];
         if (small_icon(draw) && pass_node(frame, draw->node) && !jui_frame_hidden(frame, draw->node)) {
             uint32_t detail = (sdk_width(draw->size) & icon_mask) << icon_shift | (sdk_height(draw->size) & icon_mask);
-            pass_found(pass, invariant_icon_readable, draw->node, detail);
+            pass_found(pass, "icon_readable", draw->node, detail);
         }
     }
 }

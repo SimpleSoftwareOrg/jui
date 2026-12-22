@@ -17,7 +17,7 @@ static bool anchored(const JuiFrame *frame, uint32_t overlay) {
 static void judge(const Pass *pass, uint32_t node, JuiRect rect) {
     uint32_t outside = overflow(pass->engine, rect);
     if (outside != 0) {
-        pass_found(pass, invariant_overlay_inside, node, outside);
+        pass_found(pass, "overlay_inside", node, outside);
     }
 }
 

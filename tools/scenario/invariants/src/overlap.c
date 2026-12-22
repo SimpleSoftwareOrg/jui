@@ -42,7 +42,7 @@ static void check_run(const Pass *pass, uint32_t index) {
     for (uint32_t i = index + 1; i < frame->draw_count && frame->draws[i].node == text->node; i++) {
         uint32_t overlap = text_of(&frame->draws[i], text->node) ? overlap_of(text, &frame->draws[i]) : 0;
         if (overlap != 0) {
-            pass_found(pass, invariant_text_overlap, text->node, overlap);
+            pass_found(pass, "text_overlap", text->node, overlap);
             return;
         }
     }

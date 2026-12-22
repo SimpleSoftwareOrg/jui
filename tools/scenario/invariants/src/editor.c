@@ -167,7 +167,7 @@ static void boxes_hold(const Pass *pass) {
         uint32_t node = frame->a11y[i].node;
         bool box = frame->a11y[i].role == sdk_role_textbox && pass_node(frame, node) && !jui_frame_hidden(frame, node);
         if (box && one_line_box(frame, node) && !lines_hold(frame, node)) {
-            pass_found(pass, invariant_one_line, node, detail_wrapped);
+            pass_found(pass, "one_line", node, detail_wrapped);
         }
     }
 }
@@ -180,6 +180,6 @@ void rule_editor(const Pass *pass) {
     }
     uint32_t detail = sdk_width(frame->caret_rect.size) > 0 ? caret_detail(pass->engine, caret_moved(pass)) : 0;
     if (detail != 0) {
-        pass_found(pass, invariant_one_line, frame->editor_node, detail);
+        pass_found(pass, "one_line", frame->editor_node, detail);
     }
 }

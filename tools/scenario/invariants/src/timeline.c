@@ -161,7 +161,7 @@ static void steady(const Pass *pass, uint64_t data, bool animating) {
     uint64_t digest = pass->frame->digest;
     bool quiet = timeline->records == 0 && !timeline->animating && !animating;
     if (quiet && digest != timeline->digest) {
-        pass_found(pass, invariant_no_ghost_frame, pass_focused(pass->engine), 0);
+        pass_found(pass, "no_ghost_frame", pass_focused(pass->engine), 0);
     }
     uint32_t newest = newest_action(pass->engine, timeline->action_sequence);
     bool inputs_only = timeline->records > 0 && timeline->messages == 0;
@@ -170,11 +170,11 @@ static void steady(const Pass *pass, uint64_t data, bool animating) {
     bool dense = (pass->checks->options & invariant_sparse) == 0;
     bool edited = cause == detail_data && edit_moved(timeline, edit_trace(pass->engine));
     if (dense && inputs_only && cause != 0 && !edited && digest == timeline->digest) {
-        pass_found(pass, invariant_input_reflected, pass_focused(pass->engine), cause);
+        pass_found(pass, "input_reflected", pass_focused(pass->engine), cause);
     }
     bool late = timeline->last_input > 0 && timeline->now > timeline->last_input + settle_budget;
     if (animating && late) {
-        pass_found(pass, invariant_settles, jui_row_none, (uint32_t)((timeline->now - timeline->last_input) / microseconds_per_second));
+        pass_found(pass, "settles", jui_row_none, (uint32_t)((timeline->now - timeline->last_input) / microseconds_per_second));
     }
 }
 

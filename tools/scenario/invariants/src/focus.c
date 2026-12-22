@@ -17,5 +17,5 @@ void rule_focus_tree(const Pass *pass) {
     if (engine->focus.row == jui_row_none || shown_in_tree(pass->frame, engine)) {
         return;
     }
-    pass_found_at(pass, invariant_focus_in_tree, (PassInstance){engine->focus.row, engine->focus.item}, 0);
+    pass_found_at(pass, "focus_in_tree", (PassInstance){engine->focus.row, engine->focus.item}, 0);
 }

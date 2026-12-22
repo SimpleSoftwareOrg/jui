@@ -26,7 +26,7 @@ static void single_lists(const Pass *pass) {
         }
         uint32_t count = selected_in(pass->engine, container);
         if (count > 1) {
-            pass_found(pass, invariant_single_select, node, count);
+            pass_found(pass, "single_select", node, count);
         }
     }
 }
@@ -77,7 +77,7 @@ static void single_marks(const Pass *pass, const Exclusive *kind) {
         }
         uint32_t count = marked_in(frame, kind, group_of(frame, entry->node, kind->group_role));
         if (count > 1) {
-            pass_found(pass, invariant_single_select, entry->node, count);
+            pass_found(pass, "single_select", entry->node, count);
         }
     }
 }
@@ -124,7 +124,7 @@ static void paint_semantics(const Pass *pass) {
         }
         bool selected = (entry->flags & sdk_a11y_selected) != 0;
         if (selected != painted_selected(frame, entry->node)) {
-            pass_found(pass, invariant_paint_semantics, entry->node, selected ? 1 : 0);
+            pass_found(pass, "paint_semantics", entry->node, selected ? 1 : 0);
         }
     }
 }

@@ -45,6 +45,7 @@ function entriesOf(text) {
     return [];
   }
   const entries = listed.flatMap((field) => (header[field] ?? []).map((entry) => `${field}: ${entry}`));
+  if (header.nativeOnly) entries.push(`nativeOnly: ${header.nativeOnly}`);
   return [...entries, ...Object.entries(header.variants ?? {}).map(([variant, reason]) => `variants: ${variant}: ${reason}`)];
 }
 

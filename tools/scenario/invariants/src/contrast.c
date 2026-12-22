@@ -241,7 +241,7 @@ static const InvariantLook *look_of(const InvariantLooks *looks, uint64_t key) {
 static bool judged(const Pass *pass, uint32_t node, uint64_t key) {
     const InvariantLook *look = look_of(&pass->checks->looks, key);
     if (look != 0 && look->detail != 0) {
-        pass_found(pass, invariant_text_contrast, node, look->detail - 1);
+        pass_found(pass, "text_contrast", node, look->detail - 1);
     }
     return look != 0;
 }
@@ -301,7 +301,7 @@ uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const Invari
         bool skipped = detail == UINT32_MAX;
         remember(looks, skipped ? placed_key(pass.frame, index, looks->keys[i]) : looks->keys[i], skipped ? 0 : detail);
         if (detail != UINT32_MAX && detail != 0) {
-            pass_found(&pass, invariant_text_contrast, pass.frame->draws[index].node, detail - 1);
+            pass_found(&pass, "text_contrast", pass.frame->draws[index].node, detail - 1);
         }
     }
     looks->planned = 0;

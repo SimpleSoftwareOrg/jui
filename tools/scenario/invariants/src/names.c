@@ -61,7 +61,7 @@ static void row_names(const Pass *pass) {
         const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
         bool shown = pass_node(frame, entry->node) && !jui_frame_hidden(frame, entry->node);
         if (needs_name(entry->role) && shown && entry->text_length == 0) {
-            pass_found(pass, invariant_accessible_name, entry->node, entry->role);
+            pass_found(pass, "accessible_name", entry->node, entry->role);
         }
     }
 }
@@ -71,7 +71,7 @@ void rule_names(const Pass *pass) {
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         const JuiA11y *entry = &frame->a11y[i];
         if ((needs_name(entry->role) || takes_focus(frame, entry)) && shown_entry(frame, entry) && !named(frame, entry)) {
-            pass_found(pass, invariant_accessible_name, entry->node, entry->role);
+            pass_found(pass, "accessible_name", entry->node, entry->role);
         }
     }
     row_names(pass);

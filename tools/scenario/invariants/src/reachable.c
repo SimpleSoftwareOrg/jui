@@ -35,7 +35,7 @@ void rule_reachable(const Pass *pass) {
     for (uint32_t i = 0; i < frame->target_count; i++) {
         uint32_t detail = reach_of(pass, &frame->targets[i]);
         if (detail != 0) {
-            pass_found(pass, invariant_target_reachable, frame->targets[i].node, detail);
+            pass_found(pass, "target_reachable", frame->targets[i].node, detail);
         }
     }
 }
