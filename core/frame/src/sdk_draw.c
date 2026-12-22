@@ -212,6 +212,7 @@ uint64_t jui_frame_digest(const JuiFrame *frame) {
     }
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         hash = mix(mix(mix(mix(hash, frame->scrolls[i].rect.point), frame->scrolls[i].content), frame->scrolls[i].offset), frame->scrolls[i].remainder);
+        hash = mix(hash, (uint32_t)frame->scrolls[i].over);
     }
     return hash;
 }
