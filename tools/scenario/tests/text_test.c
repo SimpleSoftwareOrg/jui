@@ -56,8 +56,24 @@ static void fonts_follow_the_theme(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
 }
 
+static void code_columns_line_up(ctest_t *test) {
+    jui_fonts_reset(NULL);
+    CHECK(test, scenario_fonts_load());
+    for (uint32_t theme = JUI_THEME_ID_ANT; theme < JUI_THEME_ID_COUNT; theme++) {
+        CHECK(test, jui_host_theme(theme, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+        SdkSize narrow = jui_host_text_size(text("iiii"), sdk_style_code, 0);
+        CHECK(test, sdk_width(narrow) > 0);
+        CHECK_EQ_U64(test, sdk_width(jui_host_text_size(text("WWWW"), sdk_style_code, 0)), sdk_width(narrow));
+        CHECK_EQ_U64(test, sdk_width(jui_host_text_size(text("\xd0\x96\xd0\x96\xd0\x96\xd0\x96"), sdk_style_code, 0)), sdk_width(narrow));
+        CHECK(test, sdk_width(jui_host_text_size(text("iiii"), sdk_style_body, 0)) < sdk_width(narrow));
+        CHECK_EQ_U64(test, sdk_height(narrow), jui_host_token(sdk_token_line_height_body));
+    }
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+}
+
 CTEST_SUITE("host_text",
             { "measures_with_the_theme_font", measures_with_the_theme_font },
             { "wraps_to_the_width", wraps_to_the_width },
             { "carets_and_hits_agree", carets_and_hits_agree },
-            { "fonts_follow_the_theme", fonts_follow_the_theme })
+            { "fonts_follow_the_theme", fonts_follow_the_theme },
+            { "code_columns_line_up", code_columns_line_up })

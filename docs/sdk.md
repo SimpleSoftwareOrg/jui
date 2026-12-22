@@ -364,7 +364,8 @@ templates render only a window of `jui_list_window` items starting at the scroll
 runs the passes. The Basic catalog is linked into the core: the engine calls its `jui_basic_components` table directly. Text
 measurement goes through `core/host`; the core links only its header, and the final binary picks the implementation.
 `//core/host:text` measures, wraps, places carets and hits with `text/layout` on the theme's faces (Noto Sans for Ant, Roboto for
-Material, regular and strong, Latin, Cyrillic and Greek, plus the icon font); the binary hands it each font chunk
+Material, regular and strong, Latin, Cyrillic and Greek, plus the icon font; the `code` style draws in Noto Sans Mono, Latin and
+Cyrillic, in both themes, files `jui_font_mono` and `jui_font_mono + 1`, then the theme's regular chunks); the binary hands it each font chunk
 (`jui_fonts_add`; on the web the driver copies fetched chunks into the font window, docs/web-driver.md) and, for a script whose
 chunk is not there, it falls back to fixed advances. Each family has one fallback file (`jui_font_noto_fallback`,
 `jui_font_roboto_fallback`): a face the platform found for a missing script (Android `AFontMatcher`, Linux fontconfig) joins
@@ -381,7 +382,7 @@ it is drawn in that style.
 
 | Group | Values |
 |---|---|
-| `sdk_style_*` text styles | body, caption, strong, inverse, placeholder, link, error, borderless (the label of a borderless or text Button, `color_text_button`, #671) |
+| `sdk_style_*` text styles | body, caption, strong, inverse, placeholder, link, error, borderless (the label of a borderless or text Button, `color_text_button`, #671), code (monospaced, at the body size, #604) |
 | `sdk_box_*` boxes | surface, card, divider, button, button_primary, button_borderless, field, check_off, check_on, focus_ring, caret, selection, placeholder |
 | `sdk_token_*` | sizes: gap, padding, control_height, control_padding, radius, border_width, font sizes and line heights of body and caption, divider_thickness, check_size, icon_size, card_padding, focus_width, caret_width; colours: text, text_secondary, text_inverse, text_placeholder, primary (+ hover, active), border, background, container, fill_hover, divider, focus, selection, error, mask (the modal scrim), link (link text: its own slot, so a dark theme keeps white text on primary buttons while links stay legible), text_button (the label of a borderless or text button: the text colour in Ant, primary in Material, #671); chart colours: chart_1 to chart_8 (categorical, 3:1 against the container, 4.5:1 in high contrast), sequential_low and _high, diverging_low, _middle and _high (#61); motion (#135): motion_duration (the theme's mid duration in ms, 0 under reduced motion), motion_ease_x1, _y1, _x2, _y2 (its easing curve, thousandths); scrollbar (#298): scrollbar_size and scrollbar_hover_size (px), color_scrollbar_track (transparent where the theme shows no track) |
 | `sdk_role_*` | none, text, button, group, image, checkbox, textbox, list, listitem, separator |

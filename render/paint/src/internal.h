@@ -22,6 +22,7 @@ struct paint_words {
     uint8_t size;
     uint8_t line;
     bool strong;
+    bool code;
 };
 
 extern const struct paint_look paint_looks[sdk_box_count];

@@ -3,6 +3,8 @@
 #include "core/host/fonts.h"
 #include "render/render.h"
 #include "tools/fonts/chunks/icons_material.h"
+#include "tools/fonts/chunks/noto_mono_regular_cyrillic.h"
+#include "tools/fonts/chunks/noto_mono_regular_latin.h"
 #include "tools/fonts/chunks/noto_regular_cyrillic.h"
 #include "tools/fonts/chunks/noto_regular_greek.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
@@ -51,5 +53,7 @@ bool scenario_fonts_load(void) {
     good = add(10, roboto_medium_cyrillic, roboto_medium_cyrillic_len) && good;
     good = add(11, roboto_medium_greek, roboto_medium_greek_len) && good;
     good = add(12, icons_material, icons_material_len) && good;
+    good = add(jui_font_mono, noto_mono_regular_latin, noto_mono_regular_latin_len) && good;
+    good = add(jui_font_mono + 1, noto_mono_regular_cyrillic, noto_mono_regular_cyrillic_len) && good;
     return good;
 }

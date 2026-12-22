@@ -12,6 +12,8 @@ c_library(
         "//core/host:text",
         "//render:render",
         "//tools/fonts/chunks:icons_material",
+        "//tools/fonts/chunks:noto_mono_regular_cyrillic",
+        "//tools/fonts/chunks:noto_mono_regular_latin",
         "//tools/fonts/chunks:noto_regular_cyrillic",
         "//tools/fonts/chunks:noto_regular_greek",
         "//tools/fonts/chunks:noto_regular_latin",
@@ -140,6 +142,7 @@ c_test(
     srcs = ["tests/fonts_test.c"],
     deps = [
         "//core/host:text",
+        "//tools/fonts/chunks:noto_mono_regular_latin",
         "//tools/fonts/chunks:noto_regular_cyrillic",
         "//tools/fonts/chunks:noto_regular_greek",
         "//tools/fonts/chunks:noto_regular_latin",
