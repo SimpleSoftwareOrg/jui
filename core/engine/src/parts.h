@@ -72,6 +72,8 @@ uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);
 void tab_move(JuiEngine *engine, bool backward);
 bool tab_resume(JuiEngine *engine);
 uint32_t parts_list_more(const JuiEngine *engine, uint32_t node);
+uint32_t parts_list_held(const JuiEngine *engine, uint32_t node);
+uint32_t parts_list_count(const JuiEngine *engine, uint32_t node);
 void parts_cancel_press(JuiEngine *engine);
 uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point, uint32_t amount);
 bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
