@@ -8,16 +8,14 @@ bool table_shift_held(void) {
     return (sdk_modifiers() & sdk_modifier_shift) != 0;
 }
 
-static const uint8_t default_key[] = {'i', 'd'};
+static const char default_key[] = "id";
 
 static uint32_t key_slot(SdkNode grid) {
     if (sdk_text_length(grid, table_data_grid_row_key) > 0) {
         return table_data_grid_row_key;
     }
     sdk_scratch_clear();
-    for (uint32_t i = 0; i < sizeof default_key; i++) {
-        (void)sdk_scratch_put(default_key[i]);
-    }
+    table_speak_bytes(default_key, sizeof default_key - 1);
     return sdk_ref_scratch;
 }
 

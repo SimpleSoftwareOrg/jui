@@ -10,6 +10,7 @@ enum {
     table_check_column = 40,
     table_label_width = 120,
     table_triangle_corners = 3,
+    table_sort_mark_divisor = 3,
     table_cell_cap = 64,
     table_field_cap = 64,
     table_skip_cap = 63,
