@@ -16,7 +16,7 @@ renderer writes `false` when the user closes it (the agent sees that with `sendD
 | `Sheet` | `title`, `open`, `side` | the content | modal panel from the bottom edge (touch) or the end edge (360 px); Escape closes it |
 | `Popover` | `open`, `placement` | the anchor, then the content | non-modal panel next to the anchor, named by the anchor's text (#742); a press on the anchor toggles it, Escape and a press outside close it |
 | `Tooltip` | `text`, `placement` | `child`: the anchor | a short tip on hover, keyboard focus and long press; it is also the anchor's accessible description |
-| `Toast` | `message`, `variant`, `open`, `duration`, `actionLabel`, `action` | none | a passing notice with a variant icon (info, success, warning, error) and one optional action; closes after `duration` ms (0 keeps it and draws a close icon that closes it on release), paused while hovered or focused; the action label is the node's description |
+| `Toast` | `message`, `variant`, `open`, `duration`, `actionLabel`, `action` | none | a passing notice with a variant icon (info, success, warning, error) and one optional action; closes after `duration` ms (0 keeps it and draws a close icon that closes it on release), paused while hovered or focused; only the action and the close icon act on a press, the rest of the card does nothing (#890); the action label is the node's description |
 | `Menu` | `open`, `placement` | the anchor, then MenuItems and Dividers | a list of actions next to the anchor, named by the anchor's text (#742); a choice, Escape or a press outside closes it |
 | `MenuItem` | `label`, `icon`, `shortcut`, `destructive`, `action` | none | icon, label and a shortcut hint at the end; choosing it runs `action` and closes the menu |
 | `ContextMenu` (#133) | none | the target, then MenuItems and Dividers | right click, the context-menu key, Shift+F10 or a long press on the target opens the menu at the pointer (at the target for the keyboard); the ContextMenu is no Tab stop of its own, so the target must take focus (a Button, a Card with an action) for the keyboard to reach it, and the menu keys bubble up from it |
@@ -37,7 +37,9 @@ non-modal overlay.
 ## Keyboard and accessibility
 
 Dialog and Sheet report the dialog role with their title as name; Menu and ContextMenu the menu role, MenuItems the menuitem role;
-Toast is a polite live region (assertive for `error`). In a menu, Up and Down move between items, Home and End go to the ends, Enter
+Toast is a polite live region (assertive for `error`) with its action and `Close` as buttons: Tab reaches it, Left and Right move
+between the two, Enter and Space run the one with the focus ring, Escape closes the Toast that has the focus, and when it closes the
+focus goes back to where it was. In a menu, Up and Down move between items, Home and End go to the ends, Enter
 and Space choose, Escape closes and returns focus.
 
 ## Status
@@ -50,7 +52,7 @@ The package uses the overlay SDK of core #196; nothing is stubbed (`sdk_next.c` 
 | `Popover` | its own target over the anchor's box: a press, Enter or Space on it (or on an anchor that does not use them: they bubble) toggles `open`; open, it lifts its content (child 1) to the anchored layer (`sdk_overlay(sdk_child(node, 1), sdk_overlay_anchored)`), places it next to the anchor and makes it a focus scope. Escape and `dismiss` (a press outside) close it. The content brings its own surface (a Basic `Card`); a press on it stays in the Popover |
 | `Menu`, `ContextMenu` | open, the items (children 1…) are lifted to the anchored layer as one overlay (`sdk_overlay_children`) over their panel (`sdk_overlay_box`), so they float above later siblings and outside the page's clips; the trigger is the node's own target over the anchor: a press, Enter, Space or ArrowDown opens a Menu, `sdk_event_context` (right press, long press, the menu key, Shift+F10) opens a ContextMenu at the point; the first item becomes a focus scope (the focus moves to it and back to the opener when the menu closes); ArrowDown and ArrowUp move the focus between the MenuItems with `sdk_focus_move` (Dividers skipped, wrapping at both ends), Home and End to the first and last; a MenuItem's `shortcut` text is its `sdk_shortcut` while its menu is open; Escape bubbles from an item to its menu and closes it; a MenuItem that is chosen sends its action and closes its menu through `sdk_parent`; a press outside closes it (`sdk_event_dismiss`) |
 | `Tooltip` | the tip shows while the anchor is hovered or has keyboard focus, above, below, at the start or the end; `sdk_a11y_description(node, text)` |
-| `Toast` | lifts itself to the toast layer at the bottom centre of the viewport, or in the space the core finds beside or above the top modal panel (`overlays_toast_room`, #729, #889; a panel that reaches the bottom edge counts down to its last control or text), so it never covers the panel's actions; without that space it gets the size 0, draws nothing and starts its time again when it is shown; `duration` runs on the frame clock (`sdk_now_ms`, a wake-up with `sdk_wake_after`) and restarts while the toast is hovered, focused or covered by an anchored panel (`sdk_covered`); then it writes `open` false. `dismiss` (the stack is full) closes it; Escape is left to the overlays below. An error toast draws its icon in `sdk_style_error` and is an assertive live region, the others polite |
+| `Toast` | lifts itself to the toast layer at the bottom centre of the viewport, or in the space the core finds beside or above the top modal panel (`overlays_toast_room`, #729, #889; a panel that reaches the bottom edge counts down to its last control or text), so it never covers the panel's actions; without that space it gets the size 0, draws nothing and starts its time again when it is shown; `duration` runs on the frame clock (`sdk_now_ms`, a wake-up with `sdk_wake_after`) and restarts while the toast is hovered, focused or covered by an anchored panel (`sdk_covered`); then it writes `open` false. `dismiss` (the stack is full) closes it. The action and the close icon are two parts of one focus target (#890): `sdk_anchor` holds the active one, a press or Enter acts on the part under the pointer or in the ring, each is a button of its own for assistive technology (`sdk_a11y_row`), and the message does nothing. Escape closes the Toast that has the focus; without it Escape is left to the overlays below. An error toast draws its icon in `sdk_style_error` and is an assertive live region, the others polite |
 | `MenuItem` | a destructive item draws its label and icon in `sdk_style_error` |
 
 **Menus and the overlay stack.** A menu's anchor is child 0 and its items are children 1 to n. An open Menu or ContextMenu lifts the
@@ -87,7 +89,8 @@ right button and no F10 or menu key yet, so the right press and Shift+F10 are co
 - Popover and Menu open with Enter and close with Escape; the first menu item runs with Enter.
 - The ContextMenu key opens a ContextMenu on a focused target.
 - Tab stays inside an open Dialog.
-- The Toast is a Tab stop, and Enter runs its action.
+- The Toast is a Tab stop, and Enter runs its action. `overlay_toast_keys.jsonl` has the rest: Close by keyboard, Escape, and the focus
+  going back.
 
 The ContextMenu gives the focus back to its target when it closes (`overlay_context_keys.jsonl`), and the Popover and Menu anchors
 draw the focus ring under keyboard focus.

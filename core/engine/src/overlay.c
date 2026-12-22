@@ -148,9 +148,13 @@ void overlays_scrim(JuiEngine *engine, uint32_t overlay, bool top) {
 }
 
 uint32_t overlays_top_caller(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
     uint32_t order[jui_overlay_cap];
     uint32_t count = overlays_order(engine, order);
-    return count > 0 ? engine->frame.overlays[order[count - 1]].caller : jui_row_none;
+    while (count > 0 && frame->overlays[order[count - 1]].layer == sdk_overlay_toast) {
+        count--;
+    }
+    return count > 0 ? frame->overlays[order[count - 1]].caller : jui_row_none;
 }
 
 uint32_t overlays_top_modal(const JuiEngine *engine) {
