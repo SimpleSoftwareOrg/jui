@@ -7,7 +7,10 @@ enum {
     width_mask = 65535,
     resize_edge = 8,
     resize_step = 16,
-    column_least = 24
+    column_least = 24,
+    content_shift = 24,
+    content_unit = 4,
+    content_mask = 255
 };
 
 uint32_t table_column_sort(SdkNode column) {
@@ -68,4 +71,17 @@ bool table_resizing(SdkNode column, uint32_t kind, uint32_t argument) {
         return true;
     }
     return kind == sdk_event_key && stepped(column, argument);
+}
+
+uint32_t table_content_width(SdkNode column) {
+    return (sdk_state(column) >> content_shift & content_mask) * content_unit;
+}
+
+void table_set_content(SdkNode column, uint32_t width) {
+    uint32_t units = table_less((width + content_unit - 1) / content_unit, content_mask);
+    uint32_t state = sdk_state(column) & ~((uint32_t)content_mask << content_shift);
+    state |= units << content_shift;
+    if (state != sdk_state(column)) {
+        sdk_set_state(column, state);
+    }
 }
