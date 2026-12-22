@@ -103,8 +103,10 @@ int32_t chart_stack(SdkNode node, uint32_t index, uint32_t series);
 
 uint32_t chart_legend(SdkNode node, SdkPoint point, uint32_t width);
 ChartPlot chart_plot_of(const ChartFrame *frame, ChartScale scale);
+uint32_t chart_tick_stride(const ChartScale *scale, uint32_t extent, uint32_t needed);
 void chart_value_axis(const ChartPlot *plot);
 void chart_category_axis(SdkNode node, uint32_t slot, const ChartPlot *plot);
+uint32_t chart_category_at(const ChartFrame *frame, const ChartPlot *plot, SdkPoint point);
 uint32_t chart_band_centre(const ChartPlot *plot, uint32_t index);
 uint32_t chart_value_top(const ChartPlot *plot, int32_t value);
 
@@ -123,13 +125,14 @@ uint32_t chart_selected(SdkNode node, uint32_t count);
 uint32_t chart_mark_shown(SdkNode node, uint32_t count, uint32_t under);
 uint32_t chart_mark_aside(SdkNode node, uint32_t count, uint32_t shown);
 void chart_target(SdkNode node, SdkPoint point, SdkSize size);
+void chart_plot_target(const ChartFrame *frame, const ChartPlot *plot);
 uint32_t chart_moved(uint32_t chosen, uint32_t key, uint32_t count);
 uint32_t chart_shown(SdkNode node, const ChartPlot *plot);
 
 bool chart_has_value(SdkNode series, uint32_t index);
 bool chart_named(SdkNode node, uint32_t slot, uint32_t index);
 uint32_t chart_label(uint32_t slot, uint32_t index);
-void chart_tooltip(SdkNode node, const ChartPlot *plot);
+void chart_tooltip(const ChartFrame *frame, const ChartPlot *plot);
 void chart_tip(SdkNode node, uint32_t mark, const ChartTipPlace *place);
 uint32_t chart_tip_rows(SdkNode node);
 uint32_t chart_tip_heading(SdkNode node, uint32_t mark);

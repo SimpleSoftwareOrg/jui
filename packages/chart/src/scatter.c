@@ -7,6 +7,8 @@ enum {
     near_limit = reach * reach
 };
 
+static const uint32_t value_gap = 6;
+
 typedef struct {
     SdkNode node;
     uint32_t count;
@@ -69,14 +71,26 @@ static int32_t dot_value(const Dot *dot) {
     return sdk_list_value(dot->series, chart_series_values, dot->index);
 }
 
-static void x_axis(const ChartPlot *plot, const ChartScale *horizontal) {
-    uint32_t line = chart_caption_line();
-    uint32_t ticks = chart_tick_count(horizontal, chart_ticks * chart_halves);
+static uint32_t widest_value(const ChartPlot *plot, const ChartScale *horizontal, uint32_t ticks) {
+    uint32_t widest = 0;
     for (uint32_t index = 0; index < ticks; index++) {
+        widest = chart_more(widest, sdk_width(sdk_value_size(chart_tick(horizontal, index), plot->format, sdk_style_caption)));
+    }
+    return widest;
+}
+
+static void x_axis(const ChartPlot *plot, const ChartScale *horizontal) {
+    uint32_t top = plot->top + plot->height + chart_caption_line() / chart_halves;
+    uint32_t ticks = chart_tick_count(horizontal, chart_ticks * chart_halves);
+    uint32_t widest = widest_value(plot, horizontal, ticks);
+    uint32_t overhang = widest / chart_halves - chart_less(value_gap, widest / chart_halves);
+    uint32_t stride = chart_tick_stride(horizontal, plot->width, widest + value_gap + overhang);
+    uint32_t first = plot->left - chart_less(value_gap, plot->left);
+    for (uint32_t index = 0; index < ticks; index += stride) {
         int32_t value = chart_tick(horizontal, index);
         uint32_t centre = across(plot, horizontal, value) / chart_quarter;
         uint32_t half = sdk_width(sdk_value_size(value, plot->format, sdk_style_caption)) / chart_halves;
-        sdk_value_draw(value, plot->format, sdk_point(centre - chart_less(half, centre), plot->top + plot->height + line / chart_halves), sdk_style_caption);
+        sdk_value_draw(value, plot->format, sdk_point(chart_more(centre - chart_less(half, centre), first), top), sdk_style_caption);
     }
 }
 
@@ -160,7 +174,8 @@ void chart_scatter_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t shown = chart_mark_shown(node, cloud.count, hover == sdk_hover_none ? 0 : dot_at(&cloud, hover));
     ring(&cloud, chart_mark_aside(node, cloud.count, shown));
     ring(&cloud, shown);
-    chart_target(node, sdk_point(plot->left, plot->top), sdk_size(plot->width, plot->height));
+    ChartFrame frame = chart_frame_of(node, point, size);
+    chart_plot_target(&frame, plot);
     if (shown > 0) {
         scatter_tip(&cloud, shown - 1, point, size);
     }
