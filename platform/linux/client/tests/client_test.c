@@ -171,7 +171,8 @@ static void idle_moves(ctest_t *test, const AccessNode *button) {
     CHECK_EQ_U64(test, client_report().frames, frames);
     CHECK_EQ_U64(test, driver_cursor(), jui_cursor_pointer);
     CHECK(test, still_after_a_move(button));
-    AccessNode beside = *button;
+    static AccessNode beside;
+    beside = *button;
     beside.top += beside.height / 4;
     CHECK(test, still_after_a_move(&beside));
 }
