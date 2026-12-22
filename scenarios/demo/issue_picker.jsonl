@@ -1,0 +1,24 @@
+{"scenario": {"title": "Issue picker (#610): 500 issues in a DataGrid served a window at a time; the wheel to row 400 asks for that window only; Tab into the filter and typing sends the query, and the server's answer replaces the rows; Tab to the rows, Down, Enter picks issue 124 and sends its number", "agent": "issue_picker", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [480, 400]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {"golden": "top", "data": {"/issues": {"$count": 500}, "/issues/0/number": 101, "/issues/49/number": 150, "/issues/50": "$absent"}}}
+{"scroll": [240, 300, 12800]}
+{"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/issues", "first": 400, "count": 8, "length": 500}}]}}
+{"agent": "respond"}
+{"expect": {"golden": "row400", "data": {"/issues": {"$count": 500}, "/issues/0": "$absent", "/issues/400/number": 501}}}
+{"key": "Tab"}
+{"type": "log"}
+{"expect": {"data": {"/query": "log"}, "actions": [{"name": "issues.filter", "context": {"query": "log"}}]}}
+{"agent": "respond"}
+{"expect": {"golden": "filtered", "data": {"/issues": {"$count": 50}, "/issues/0/number": 104, "/issues/2/number": 124, "/issues/49/number": 594}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"golden": "picked", "data": {"/picked": {"$count": 1}, "/picked/0": "124"}, "actions": [{"name": "issues.pick", "context": {"picked": ["124"]}}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/status": "Picked #124"}}}
