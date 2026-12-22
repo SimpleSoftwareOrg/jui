@@ -122,15 +122,16 @@ static void step_mark(SdkNode node, uint32_t index, SdkPoint point) {
     }
 }
 
-static uint32_t step_paint(SdkNode node, uint32_t index, SdkPoint point, uint32_t across, uint32_t limit) {
+static uint32_t step_paint(SdkNode node, uint32_t index, SdkPoint point, uint32_t limit) {
     SdkNode title = sdk_child(node, index);
     SdkSize measured = sdk_child_size(title);
     uint32_t mark = mark_size();
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t height = nav_more(mark, sdk_height(measured));
-    uint32_t top = sdk_top(point) + nav_centered(steps_vertical(node) ? height : across, mark);
+    uint32_t across = steps_vertical(node) ? height : step_line(node);
+    uint32_t top = sdk_top(point) + nav_centered(across, mark);
     step_mark(node, index, sdk_point(sdk_left(point), top));
-    uint32_t text_top = sdk_top(point) + nav_centered(steps_vertical(node) ? height : across, sdk_height(measured));
+    uint32_t text_top = sdk_top(point) + nav_centered(across, sdk_height(measured));
     uint32_t text = limit > mark + gap ? nav_less(sdk_width(measured), limit - mark - gap) : sdk_width(measured);
     sdk_place(title, sdk_point(sdk_left(point) + mark + gap, text_top), sdk_size(text, sdk_height(measured)));
     return height;
@@ -143,7 +144,7 @@ static void steps_flow_paint(SdkNode node, SdkPoint point, SdkSize size) {
         uint32_t width = step_fitted(&flow, step_width(sdk_child_size(sdk_child(node, i))));
         uint32_t left = step_flow_next(&flow, width);
         uint32_t top = flow.line * (line + step_joint());
-        (void)step_paint(node, i, sdk_point(sdk_left(point) + left, sdk_top(point) + top), line, width);
+        (void)step_paint(node, i, sdk_point(sdk_left(point) + left, sdk_top(point) + top), width);
     }
 }
 
@@ -153,7 +154,7 @@ void nav_steps_paint(SdkNode node, SdkPoint point, SdkSize size) {
     } else {
         uint32_t top = sdk_top(point);
         for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-            top += step_paint(node, i, sdk_point(sdk_left(point), top), sdk_height(size), 0) + step_joint();
+            top += step_paint(node, i, sdk_point(sdk_left(point), top), 0) + step_joint();
         }
     }
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
