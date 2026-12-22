@@ -145,10 +145,10 @@ uint32_t sdk_composing(SdkNode node) {
     return sdk_focused(node) != 0 && engine->focus.compose_end > engine->focus.compose_start ? 1 : 0;
 }
 
-static void a11y_name(JuiFrame *frame, JuiA11y *entry, JuiBytes wanted) {
-    entry->text_offset = context_share_text(wanted);
-    entry->text_length = frame->text_used - entry->text_offset;
-    entry->flags |= entry->text_length < wanted.length ? sdk_a11y_shortened : 0;
+static uint32_t a11y_name(JuiA11y *entry, uint32_t slot) {
+    uint32_t cut = context_keep_name(entry->node, slot, &entry->text_offset, &entry->text_length);
+    bool none = entry->text_length == 0 && cut == 0;
+    return none ? context_share_name(context_name_from(entry->node), &entry->text_offset, &entry->text_length) : cut;
 }
 
 void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
@@ -160,13 +160,12 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
         frame->refused++;
         return;
     }
-    JuiBytes name = slot != sdk_slot_count ? context_text(node, slot) : (JuiBytes){0, 0};
     JuiA11y *entry = &frame->a11y[frame->a11y_count];
     entry->node = node;
     entry->role = role;
     entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
     entry->flags |= context_shortened(node) ? sdk_a11y_shortened : 0;
-    a11y_name(frame, entry, name.length > 0 ? name : context_name_from(node));
+    entry->flags |= a11y_name(entry, slot);
     entry->value_offset = frame->text_used;
     entry->value_length = 0;
     frame->a11y_count++;
@@ -234,9 +233,8 @@ uint64_t jui_frame_digest(const JuiFrame *frame) {
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         hash = mix_draw(hash, &frame->draws[i]);
     }
-    for (uint32_t i = 0; i < frame->text_used; i++) {
-        hash = (hash ^ frame->text[i]) * digest_prime;
-    }
+    hash = (hash ^ frame->unread) * digest_prime;
+    hash = context_mix(hash, (JuiBytes){frame->text, frame->text_used});
     for (uint32_t i = 0; i < frame->target_count; i++) {
         hash = mix(mix(hash, frame->targets[i].rect.point), frame->targets[i].rect.size);
     }

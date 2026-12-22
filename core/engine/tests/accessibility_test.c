@@ -1,3 +1,4 @@
+#include "core/frame/names.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -68,8 +69,7 @@ static const JuiA11y *entry_of(uint32_t slot) {
 }
 
 static JuiBytes text_of(const JuiA11y *entry) {
-    JuiBytes text = {engine.frame.text + entry->text_offset, entry->text_length};
-    return text;
+    return jui_frame_name(&engine, entry->node, entry->text_offset, entry->text_length);
 }
 
 static void a_label_replaces_the_name(ctest_t *test) {
