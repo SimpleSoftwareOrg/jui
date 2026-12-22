@@ -73,6 +73,8 @@ typedef struct {
     uint32_t left;
     uint32_t top;
     uint32_t limit;
+    uint32_t shown;
+    uint32_t hidden;
 } Tags;
 
 static uint32_t tag_width(SdkNode option) {
@@ -99,7 +101,8 @@ static void paint_more(SdkNode node, Tags *tags, uint32_t hidden) {
         (void)sdk_scratch_put('0' + tens % form_decimal);
     }
     (void)sdk_scratch_put('0' + hidden % form_decimal);
-    sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(tags->left, tags->top), sdk_style_caption | sdk_text_one_line | form_more_width << sdk_text_width_shift);
+    uint32_t style = sdk_style_caption | sdk_text_one_line | form_more_width << sdk_text_width_shift;
+    sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(tags->left, tags->top), style);
 }
 
 static bool draw_plain(SdkNode node, SdkPoint text) {
@@ -113,32 +116,33 @@ static bool draw_plain(SdkNode node, SdkPoint text) {
     return false;
 }
 
+static void place_tag(SdkNode option, Tags *tags) {
+    uint32_t room = tags->limit > tags->left ? tags->limit - tags->left : 0;
+    uint32_t span = form_less(tag_width(option), room);
+    bool whole = tag_width(option) <= room;
+    if (tags->hidden == 0 && (whole || tags->shown == 0) && span > 0) {
+        paint_tag(option, tags, span);
+        tags->shown++;
+    } else {
+        tags->hidden++;
+    }
+}
+
 static bool draw_chosen(SdkNode node, SdkPoint text, uint32_t limit) {
     if (!multiple(node)) {
         return draw_plain(node, text);
     }
-    Tags tags = {sdk_left(text), sdk_top(text), limit};
-    uint32_t shown = 0;
-    uint32_t hidden = 0;
+    Tags tags = {sdk_left(text), sdk_top(text), limit, 0, 0};
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode option = sdk_child(node, i);
-        if (!form_chosen(option)) {
-            continue;
-        }
-        uint32_t room = tags.limit > tags.left ? tags.limit - tags.left : 0;
-        uint32_t span = form_less(tag_width(option), room);
-        bool whole = tag_width(option) <= room;
-        if (hidden == 0 && (whole || shown == 0) && span > 0) {
-            paint_tag(option, &tags, span);
-            shown++;
-        } else {
-            hidden++;
+        if (form_chosen(option)) {
+            place_tag(option, &tags);
         }
     }
-    if (hidden > 0) {
-        paint_more(node, &tags, hidden);
+    if (tags.hidden > 0) {
+        paint_more(node, &tags, tags.hidden);
     }
-    return shown + hidden > 0;
+    return tags.shown + tags.hidden > 0;
 }
 
 static void append_label(SdkNode option) {
