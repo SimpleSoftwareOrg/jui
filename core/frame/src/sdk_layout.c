@@ -104,7 +104,8 @@ static SdkSize oriented(uint32_t main, uint32_t cross, uint32_t axis) {
 }
 
 static uint32_t weight_of(SdkNode child) {
-    int32_t weight = sdk_number(child, sdk_slot_weight);
+    bool left_out = context_node(child) && jui_frame_left_out(&context_engine()->frame, child);
+    int32_t weight = left_out ? 0 : sdk_number(child, sdk_slot_weight);
     uint32_t value = 0;
     if (weight > 0 && weight <= weight_limit) {
         memcpy(&value, &weight, sizeof value);
@@ -113,8 +114,7 @@ static uint32_t weight_of(SdkNode child) {
 }
 
 static bool vacant(SdkNode child) {
-    bool gone = context_node(child) && jui_frame_hidden(&context_engine()->frame, child);
-    return gone || (sdk_child_size(child) == 0 && weight_of(child) == 0);
+    return sdk_child_size(child) == 0 && weight_of(child) == 0;
 }
 
 static Content content_of(SdkNode node, Stack stack) {

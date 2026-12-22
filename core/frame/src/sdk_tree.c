@@ -177,6 +177,17 @@ void jui_frame_hide(JuiFrame *frame, uint32_t node) {
     }
 }
 
+void jui_frame_leave_out(JuiFrame *frame, uint32_t node) {
+    jui_frame_hide(frame, node);
+    if (node < frame->nodes) {
+        frame->left_out[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
+    }
+}
+
+bool jui_frame_left_out(const JuiFrame *frame, uint32_t node) {
+    return node < frame->nodes && (frame->left_out[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
+}
+
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node) {
     for (uint32_t walked = node; walked < frame->nodes; walked = frame->parent[walked]) {
         if ((frame->marks.disabled[walked / jui_mark_bits] >> (walked % jui_mark_bits) & 1) != 0) {
