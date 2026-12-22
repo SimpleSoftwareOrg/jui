@@ -1,0 +1,9 @@
+{"scenario": {"title": "A multiple Select draws each chosen option as a tag with a gap between tags, keeps the tags inside the field and ends in +N when more are chosen than fit (#788); its a11y value joins the labels with a comma", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"extras": ["oat", "ice", "sugar", "vanilla"], "more": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["extras"]}, {"id": "extras", "component": "Select", "label": "Extras", "placeholder": "None", "mode": "multiple", "value": {"@path": "/extras"}, "open": {"@path": "/more"}, "children": ["oat", "ice", "sugar", "vanilla"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "oat", "component": "SelectOption", "label": "Oat milk", "value": "oat", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "ice", "component": "SelectOption", "label": "Ice", "value": "ice", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "sugar", "component": "SelectOption", "label": "Brown sugar", "value": "sugar", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "vanilla", "component": "SelectOption", "label": "Vanilla syrup", "value": "vanilla", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"golden": "overflow", "a11y": {"extras": {"role": "combobox", "value": "Oat milk, Ice, Brown sugar, Vanilla syrup"}}}}
+{"tap": "extras"}
+{"tap": "ice"}
+{"expect": {"golden": "two", "data": {"/extras/0": "oat", "/extras/1": "sugar", "/extras/2": "vanilla"}, "a11y": {"extras": {"value": "Oat milk, Brown sugar, Vanilla syrup"}}}}
