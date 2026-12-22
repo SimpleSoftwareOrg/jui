@@ -82,10 +82,11 @@ static uint32_t filter_height(SdkNode node) {
     return filtering(node) ? sdk_token(sdk_token_control_height) + sdk_token(sdk_token_gap) : 0;
 }
 
-static uint32_t option_width(SdkNode node, uint32_t index) {
+static uint32_t option_width(SdkNode node, uint32_t index, uint32_t width) {
     uint32_t text = sdk_width(sdk_text_size(node, option_label(index), sdk_style_body, 0));
     if (chips(node)) {
-        return text + sdk_token(sdk_token_control_padding) * basic_halves;
+        uint32_t chip = text + sdk_token(sdk_token_control_padding) * basic_halves;
+        return width > 0 && chip > width ? width : chip;
     }
     return sdk_token(sdk_token_check_size) + sdk_token(sdk_token_gap) + text;
 }
@@ -99,7 +100,7 @@ static SdkPoint option_at(SdkNode node, uint32_t index, uint32_t width) {
         if (i < index && !shown(node, i)) {
             continue;
         }
-        uint32_t span = option_width(node, i);
+        uint32_t span = option_width(node, i, width);
         bool wrap = !chips(node) ? placed : left > 0 && left + span > width;
         top += wrap ? row : 0;
         left = wrap ? 0 : left;
@@ -145,14 +146,18 @@ static uint32_t cursor_states(SdkNode node, uint32_t index) {
     return error | (sdk_focus_visible(node) != 0 && cursor_of(node) == index + 1 ? sdk_variant_focused : 0);
 }
 
-static void paint_chip(SdkNode node, uint32_t index, SdkPoint corner) {
+static void paint_chip(SdkNode node, uint32_t index, SdkPoint corner, uint32_t width) {
     bool selected = chosen(node, index);
     uint32_t height = sdk_token(sdk_token_control_height);
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t span = option_width(node, index, width);
     uint32_t box = (selected ? sdk_box_button_primary : sdk_box_button) | cursor_states(node, index) << sdk_variant_shift;
-    sdk_rect(corner, sdk_size(option_width(node, index), height), box);
+    sdk_rect(corner, sdk_size(span, height), box);
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
-    SdkPoint text = sdk_point(sdk_left(corner) + sdk_token(sdk_token_control_padding), top);
-    sdk_text_draw(node, option_label(index), text, selected ? sdk_style_inverse : sdk_style_body);
+    SdkPoint text = sdk_point(sdk_left(corner) + padding, top);
+    uint32_t inner = span > padding * basic_halves ? span - padding * basic_halves : 0;
+    uint32_t style = (selected ? sdk_style_inverse : sdk_style_body) | sdk_text_one_line;
+    sdk_text_draw_width(node, option_label(index), text, style | inner << sdk_text_width_shift);
 }
 
 static void paint_check(SdkNode node, uint32_t index, SdkPoint corner) {
@@ -199,7 +204,7 @@ static void paint_options(SdkNode node, SdkPoint point, SdkSize size) {
         SdkPoint offset = option_at(node, i, sdk_width(size));
         SdkPoint corner = sdk_point(sdk_left(point) + sdk_left(offset), sdk_top(point) + sdk_top(offset));
         if (chips(node)) {
-            paint_chip(node, i, corner);
+            paint_chip(node, i, corner, sdk_width(size));
         } else {
             paint_check(node, i, corner);
         }
@@ -241,7 +246,7 @@ static uint32_t index_at(SdkNode node, SdkPoint where) {
             continue;
         }
         SdkPoint corner = option_at(node, i, width);
-        bool across = sdk_left(where) >= sdk_left(corner) && sdk_left(where) < sdk_left(corner) + option_width(node, i);
+        bool across = sdk_left(where) >= sdk_left(corner) && sdk_left(where) < sdk_left(corner) + option_width(node, i, width);
         if (across && sdk_top(where) >= sdk_top(corner) && sdk_top(where) < sdk_top(corner) + height) {
             return i;
         }
