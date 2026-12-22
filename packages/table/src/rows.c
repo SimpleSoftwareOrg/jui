@@ -9,11 +9,14 @@ enum {
 };
 
 uint32_t table_first_row(SdkNode grid) {
-    return sdk_state(grid) & first_mask;
+    uint32_t first = sdk_state(grid) & first_mask;
+    return first < table_row_count(grid) ? first : 0;
 }
 
 uint32_t table_cursor_row(SdkNode grid) {
-    return table_first_row(grid) + (sdk_state(grid) >> cursor_shift & cursor_mask);
+    uint32_t cursor = table_first_row(grid) + (sdk_state(grid) >> cursor_shift & cursor_mask);
+    uint32_t count = table_row_count(grid);
+    return cursor < count || count == 0 ? cursor : count - 1;
 }
 
 uint32_t table_column_skip(SdkNode grid) {
@@ -177,12 +180,23 @@ static uint32_t key_pressed(SdkNode grid, uint32_t key) {
     return 1;
 }
 
+static uint32_t picked(SdkNode grid) {
+    if (table_row_count(grid) == 0) {
+        return 0;
+    }
+    if (mode_of(grid) == table_data_grid_selection_mode_single) {
+        table_select(grid, table_data_row(grid, table_cursor_row(grid)), false);
+    }
+    sdk_action(grid, table_data_grid_action);
+    return 1;
+}
+
 uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_release: return released(node, argument);
-    case sdk_event_key: return key_pressed(node, argument);
+    case sdk_event_key: return argument == sdk_key_enter ? picked(node) : key_pressed(node, argument);
     default: return 0;
     }
 }
