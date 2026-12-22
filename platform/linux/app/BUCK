@@ -59,6 +59,31 @@ c_test(
 )
 
 c_library(
+    name = "hold",
+    srcs = ["src/hold.c"],
+    headers = ["src/hold.h"],
+    deps = [
+        "//core/sdk:sdk",
+        "//records:records",
+    ],
+    exported_deps = [
+        "//platform/linux/access:access",
+        "//platform/linux/atspi:atspi",
+    ],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "hold_test",
+    srcs = ["tests/hold_test.c"],
+    deps = [
+        ":hold",
+        "//core/sdk:sdk",
+        "//records:records",
+    ],
+)
+
+c_library(
     name = "fonts",
     srcs = ["src/fonts.c"],
     headers = ["src/app.h"],
@@ -68,6 +93,7 @@ c_library(
     ],
     exported_deps = [
         ":font_files",
+        ":hold",
         ":status",
         "//platform/linux/access:access",
         "//platform/linux/client:client",

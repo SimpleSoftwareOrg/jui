@@ -12,6 +12,7 @@ typedef struct {
     const char *registry;
     uint32_t serial;
     AtspiRequest request;
+    char request_text[atspi_request_bytes];
 } ServeContext;
 
 void serve_call(ServeContext *context, const uint8_t *message, const DbusHeader *header, DbusOut *out);

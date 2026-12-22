@@ -122,7 +122,8 @@ void accessible_states(AccessibleObject object, uint32_t *words) {
     }
     bool enabled = (flags & sdk_a11y_disabled) == 0;
     bool shown = (flags & sdk_a11y_hidden) == 0;
-    bool editable = object.kind == accessible_node && object.node->role == sdk_role_textbox && (flags & sdk_a11y_read_only) == 0;
+    bool editable = object.kind == accessible_node && object.node->role == sdk_role_textbox &&
+                    (flags & (sdk_a11y_read_only | sdk_a11y_disabled)) == 0;
     set_state(words, state_enabled, enabled);
     set_state(words, state_sensitive, enabled);
     set_state(words, state_showing, shown);

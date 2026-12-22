@@ -41,6 +41,7 @@ typedef struct {
     uint8_t moving;
     TableBytes cached;
     bool loaded;
+    int64_t key;
 } TextCursor;
 
 static TableBytes read_sort_text(const TableTextSort *sort, uint16_t row, uint8_t *out) {
@@ -70,16 +71,35 @@ static bool text_before(TextCursor *cursor, int64_t key, int64_t other_key, uint
     return descending ? difference > 0 : difference < 0;
 }
 
+static uint32_t insert_slot(TextCursor *cursor, const int64_t *keys, const uint8_t *order, uint32_t count) {
+    if (text_before(cursor, cursor->key, keys[0], order[0])) {
+        return 0;
+    }
+    if (count == 1 || !text_before(cursor, cursor->key, keys[count - 1], order[count - 1])) {
+        return count;
+    }
+    uint32_t low = 1;
+    uint32_t high = count - 1;
+    while (low < high) {
+        uint32_t middle = low + (high - low) / table_halves;
+        if (text_before(cursor, cursor->key, keys[middle], order[middle])) {
+            high = middle;
+        } else {
+            low = middle + 1;
+        }
+    }
+    return low;
+}
+
 void table_sort_texts(int64_t *keys, uint8_t *order, uint32_t count, const TableTextSort *sort) {
     uint32_t total = table_less(count, table_sort_cap);
     for (uint32_t i = 1; i < total; i++) {
         int64_t key = keys[i];
-        TextCursor cursor = {sort, order[i], {0, 0}, false};
-        uint32_t slot = i;
-        while (slot > 0 && text_before(&cursor, key, keys[slot - 1], order[slot - 1])) {
-            keys[slot] = keys[slot - 1];
-            order[slot] = order[slot - 1];
-            slot--;
+        TextCursor cursor = {sort, order[i], {0, 0}, false, key};
+        uint32_t slot = insert_slot(&cursor, keys, order, i);
+        for (uint32_t index = i; index > slot; index--) {
+            keys[index] = keys[index - 1];
+            order[index] = order[index - 1];
         }
         keys[slot] = key;
         order[slot] = cursor.moving;
