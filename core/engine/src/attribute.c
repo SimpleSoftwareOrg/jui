@@ -2,7 +2,12 @@
 
 #include <string.h>
 
-static const char live_names[][10] = {"off", "polite", "assertive"};
+enum {
+    live_count = 3
+};
+
+static const char *const live_names[live_count] = {"off", "polite", "assertive"};
+static const uint8_t live_sizes[live_count] = {3, 6, 9};
 
 static bool starts_with(JuiBytes text, const char *prefix) {
     size_t length = strlen(prefix);
@@ -54,13 +59,23 @@ static uint32_t members_count(JuiBytes existing, uint32_t ops) {
     return ops > 0 && records_program_op(existing.bytes, existing.length, ops, &instruction) ? instruction.count : 0;
 }
 
+static void put_live(RecordsProgramWriter *writer, double number) {
+    for (uint32_t index = 0; index < live_count; index++) {
+        if (number == (double)index) {
+            records_program_text(writer, records_op_string, (const uint8_t *)live_names[index], live_sizes[index]);
+            return;
+        }
+    }
+    records_program_text(writer, records_op_string, (const uint8_t *)live_names[0], live_sizes[0]);
+}
+
 static void put_value(RecordsProgramWriter *writer, const PropertyInput *input) {
-    if (input->value == records_value_boolean) {
+    if (input->value == records_value_program && records_program_check(input->text.bytes, input->text.length, false)) {
+        copy_ops(writer, input->text, input->text.length);
+    } else if (input->value == records_value_boolean) {
         records_program_emit(writer, input->number > 0 || input->number < 0 ? records_op_true : records_op_false, 0, 0);
     } else if (input->value == records_value_number) {
-        bool known = input->number >= 0 && input->number < 3;
-        const char *live = live_names[known ? (uint32_t)input->number : 0];
-        records_program_text(writer, records_op_string, (const uint8_t *)live, (uint32_t)strlen(live));
+        put_live(writer, input->number);
     } else if (input->value == records_value_string) {
         records_program_text(writer, records_op_string, input->text.bytes, input->text.length);
     } else {
@@ -77,14 +92,7 @@ JuiBytes parts_attribute_program(JuiEngine *engine, JuiBytes existing, const Pro
     records_program_reset(writer);
     copy_ops(writer, existing, ops);
     records_program_text(writer, records_op_string, name.bytes, name.length);
-    if (input->value == records_value_program && records_program_check(input->text.bytes, input->text.length, false)) {
-        RecordsOp instruction;
-        for (uint32_t position = 0; records_program_op(input->text.bytes, input->text.length, position, &instruction); position++) {
-            copy_op(writer, input->text.bytes, &instruction);
-        }
-    } else {
-        put_value(writer, input);
-    }
+    put_value(writer, input);
     records_program_emit(writer, records_op_object, members + 1, 0);
     program.length = records_program_finish(writer, engine->payload, jui_payload_bytes);
     return program;

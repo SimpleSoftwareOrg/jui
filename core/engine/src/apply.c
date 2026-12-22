@@ -97,6 +97,17 @@ static uint32_t row_of(const JuiEngine *engine, uint32_t surface, uint32_t slot)
     return row != jui_row_none && jui_component_surface(&engine->tables, row) == surface ? row : jui_row_none;
 }
 
+static bool accessibility_key(JuiBytes key) {
+    return parts_accessibility_key(key) || parts_attribute_record(key);
+}
+
+static JuiBytes property_program(JuiEngine *engine, uint32_t row, const PropertyInput *input) {
+    if (parts_attribute_record(input->key)) {
+        return parts_attribute_program(engine, jui_component_field(&engine->tables, row, jui_field_accessibility), input);
+    }
+    return parts_property_program(engine, input);
+}
+
 static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record) {
     uint32_t row = row_of(engine, record->surface, record->component);
     if (row == jui_row_none) {
@@ -107,13 +118,11 @@ static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record)
                            record->value, record->number, span_of(&record->header, record->text)};
     uint32_t keyed = record->key < sdk_slot_count ? record->key : sdk_slot_count;
     uint32_t slot = basic ? parts_slot_named(input.kind, input.key) : keyed;
-    bool attribute = parts_attribute_record(input.key);
-    slot = parts_accessibility_key(input.key) || attribute ? jui_field_accessibility : slot;
+    slot = accessibility_key(input.key) ? jui_field_accessibility : slot;
     if (slot == sdk_slot_count) {
         return jui_apply_ok;
     }
-    JuiBytes program = attribute ? parts_attribute_program(engine, jui_component_field(&engine->tables, row, jui_field_accessibility), &input)
-                                 : parts_property_program(engine, &input);
+    JuiBytes program = property_program(engine, row, &input);
     if (program.length == 0) {
         return jui_apply_expression;
     }
