@@ -107,11 +107,13 @@ static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record)
                            record->value, record->number, span_of(&record->header, record->text)};
     uint32_t keyed = record->key < sdk_slot_count ? record->key : sdk_slot_count;
     uint32_t slot = basic ? parts_slot_named(input.kind, input.key) : keyed;
-    slot = parts_accessibility_key(input.key) ? jui_field_accessibility : slot;
+    bool attribute = parts_attribute_record(input.key);
+    slot = parts_accessibility_key(input.key) || attribute ? jui_field_accessibility : slot;
     if (slot == sdk_slot_count) {
         return jui_apply_ok;
     }
-    JuiBytes program = parts_property_program(engine, &input);
+    JuiBytes program = attribute ? parts_attribute_program(engine, jui_component_field(&engine->tables, row, jui_field_accessibility), &input)
+                                 : parts_property_program(engine, &input);
     if (program.length == 0) {
         return jui_apply_expression;
     }
