@@ -21,6 +21,12 @@ to its end (#970, #967).
   `weight` it takes the height that is left, so a button bar after it stays at the foot. `scenarios/basic/page_fill_*.jsonl`.
 - Where such a List stands in a page that scrolls too, a wheel or a drag over it moves the List first, and the page once the List is at its
   end. `scenarios/basic/page_nested_list.jsonl`.
+- A `Column`, `Row` or `Card` that gets its height from its `weight` in a Column, and the panel of a Tabs that is the page or has such a
+  `weight`, follows the same rule: when its content is higher than its share it scrolls that content, and what stands after it keeps its
+  place, so a button bar stays at the foot below a long form. When the content fits, nothing changes (#1041).
+  A weighted part is never lower than its content or three controls (`control_height`), whichever is less; when that does not fit, the
+  page scrolls (`weight_floor.jsonl`).
+  `scenarios/basic/weight_*.jsonl`, `scenarios/basic/tabs_scrolls.jsonl`.
 
 Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scenarios/packages/form_calendar_low_window.jsonl`.
 
