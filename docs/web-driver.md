@@ -118,7 +118,7 @@ picks one, else the theme's family). It starts right after `jui_web_start`, post
 No frame is drawn before the fonts are handed in (or have failed): a frame before them would lay text out without its faces, which the
 replay ring cannot show, so a saved session would not replay from its first frame (#379).
 
-**Known gap: the monospaced face.** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and
+**Known gap: the monospaced face (#883).** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and
 has no room for them. `sdk_style_code`, and with it a LogView, draws in the theme's regular face on the web. `tests/font_gap.mjs` names
 exactly these two chunks. For the live scenarios the native runner leaves them out too (`JUI_WEB_FONT_GAP`), so the digests can be
 compared. Any other chunk the page misses fails the live run, and so does the entry itself once the page loads the chunks.

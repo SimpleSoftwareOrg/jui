@@ -1,4 +1,4 @@
-// The one known font gap of the web page (docs/web-driver.md, Fonts). `chunks` are the shipped chunks the page does not load, by the name
+// The one known font gap of the web page (#883; docs/web-driver.md, Fonts). `chunks` are the shipped chunks the page does not load, by the name
 // before the content hash, and nothing else: the native runner that scenario_live.mjs compares the page with leaves out exactly these
 // (`native`, read in tools/scenario/fonts/fonts.c), so any other chunk the page misses still differs from native. The entry goes when
 // the page loads them: fontGapFailures then fails every live run until it is removed here and in fonts.c.
@@ -8,6 +8,7 @@ import { join } from 'node:path';
 export const webFontGap = {
   chunks: ['noto-sans-mono-regular-latin', 'noto-sans-mono-regular-cyrillic'],
   native: { JUI_WEB_FONT_GAP: '1' },
+  issue: 883,
   reason: 'the 160 KiB font window holds one family and has no room for the monospaced face',
 };
 
