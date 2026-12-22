@@ -151,6 +151,18 @@ c_test(
 )
 
 c_test(
+    name = "text_room_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/text_room_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "marks_test",
     srcs = [
         "tests/kit.c",
