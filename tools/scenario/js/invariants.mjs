@@ -8,7 +8,7 @@ export const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 't
   'dialog', 'tablist', 'tab', 'tabpanel', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar',
   'tooltip', 'date_time', 'grid', 'row', 'cell', 'columnheader', 'combobox', 'listbox', 'option', 'tree', 'treeitem', 'radiogroup'];
 export const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
-  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected'];
+  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder'];
 export const rowPositions = ['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'level'];
 const oneLine = ['', 'text takes more than one line or leaves the field', 'caret outside the field', 'caret outside the clip',
   'caret outside the viewport', 'IME caret differs from the drawn caret'];
@@ -121,6 +121,17 @@ function textMismatch(texts, wanted) {
   return key ? `${key} ${JSON.stringify(texts[a11yTexts.indexOf(key)] ?? '')}, expected ${JSON.stringify(wanted[key])}` : null;
 }
 
+function readingOrder(result, index) {
+  const parent = result.nodes[index]?.numbers[1];
+  const drawn = Boolean((result.a11y[parent]?.[3] ?? 0) & (2 ** flagNames.indexOf('drawnOrder')));
+  const place = (at) => [drawn ? result.nodes[at].numbers[3] : 0, drawn ? result.nodes[at].numbers[2] : 0, at];
+  const before = (one, two) => {
+    const first = one.findIndex((value, at) => value !== two[at]);
+    return first >= 0 && one[first] < two[first];
+  };
+  return result.nodes.filter((node, at) => at !== index && node.numbers[1] === parent && before(place(at), place(index))).length;
+}
+
 export function a11yMismatch(names, result, componentId, wanted) {
   const index = result.a11y.findIndex(([slot]) => names.components[slot]?.componentId === componentId);
   if (index < 0) return 'no a11y node';
@@ -131,5 +142,6 @@ export function a11yMismatch(names, result, componentId, wanted) {
     if (bit < 0) return `unknown flag ${name}`;
     if (Boolean(flags & (2 ** bit)) !== on) return `flag ${name} is ${!on}, expected ${on}`;
   }
+  if (wanted.order !== undefined && readingOrder(result, index) !== wanted.order) return `reading order ${readingOrder(result, index)}, expected ${wanted.order}`;
   return textMismatch(result.nodes[index]?.texts ?? [], wanted);
 }

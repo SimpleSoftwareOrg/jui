@@ -192,7 +192,24 @@ static void package_rows_and_cells_are_sent(ctest_t *test) {
     CHECK_EQ_U64(test, word_at(1 + 4), sdk_a11y_removed);
 }
 
+static void children_read_in_drawn_order_when_asked(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    add_node(1, 0, 2, sdk_point(10, 80));
+    uint32_t button = 1 + jui_a11y_node_words;
+    uint32_t checkbox = button + jui_a11y_node_words + 1;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(button + 2), 0);
+    CHECK_EQ_U64(test, word_at(checkbox + 2), 1);
+    engine.frame.a11y[0].flags = sdk_a11y_drawn_order;
+    jui_a11y_reset(&mirror);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(button + 2), 1);
+    CHECK_EQ_U64(test, word_at(checkbox + 2), 0);
+}
+
 CTEST_SUITE("a11y",
+            { "children_read_in_drawn_order_when_asked", children_read_in_drawn_order_when_asked },
             { "package_rows_and_cells_are_sent", package_rows_and_cells_are_sent },
             { "a_description_follows_name_and_value", a_description_follows_name_and_value },
             { "same_row_in_other_contexts_gets_other_ids", same_row_in_other_contexts_gets_other_ids },
