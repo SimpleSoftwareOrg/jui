@@ -20,7 +20,7 @@ bool route_decode(JuiRouteScratch *scratch, JuiExpr *expr, JuiBytes program, Jui
 JuiExprStatus route_remote(JuiExpr *expr, const JuiData *data, const JuiRoute *route);
 JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result);
 JuiExprStatus eval_explained(JuiExprStatus status);
-JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function);
+JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function, const JuiRoute *route);
 EvalFunction eval_function_of(JuiBytes name);
 void eval_note_reset(const char *text, JuiBytes detail);
 

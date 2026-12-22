@@ -55,6 +55,7 @@ typedef struct {
     DbusText member;
     DbusText error;
     DbusText sender;
+    DbusText destination;
     DbusText signature;
     uint32_t body_at;
     uint32_t total;

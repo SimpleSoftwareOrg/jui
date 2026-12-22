@@ -178,9 +178,11 @@ static JuiExprStatus elsewhere(const RouteCall *call, JuiExpr *expr, const JuiDa
 
 static JuiExprStatus local_call(const RouteCall *call, JuiExpr *expr, const JuiData *data, EvalFunction function) {
     if (function == eval_open_url && !call->route->activated) {
-        return eval_fail("Function requires user activation: ", expr->called);
+        JuiExprStatus status = eval_fail("Function requires user activation: ", expr->called);
+        route_open_refused(call->route->routing, call->route->surface, jui_eval_reason());
+        return status;
     }
-    return eval_local(expr, data, function);
+    return eval_local(expr, data, function, call->route);
 }
 
 static JuiExprStatus route_answer(RouteCall *call, JuiExpr *expr, const JuiData *data) {
@@ -404,6 +406,8 @@ bool jui_eval_route_error(JuiRouting *routing, JuiRouteError *error) {
 
 void jui_eval_route_reset(JuiRouting *routing) {
     memset(&routing->book, 0, sizeof routing->book);
+    memset(&routing->open, 0, sizeof routing->open);
+    routing->collect_open = false;
     routing->book.serial_next = 1;
     routing->book.scope_next = 1;
 }

@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include "internal.h"
 
 enum {
@@ -164,12 +166,15 @@ static bool folded_same(JuiBytes text, const char *word) {
 }
 
 static bool allowed_scheme(JuiBytes scheme) {
-    static const char *const allowed[] = {"http", "https", "mailto", "tel"};
-    bool found = false;
-    for (uint32_t i = 0; i < sizeof allowed / sizeof allowed[0]; i++) {
-        found = found || folded_same(scheme, allowed[i]);
+    return folded_same(scheme, "https");
+}
+
+static JuiExprStatus open_url_error(const EvalCall *call, const char *message, JuiBytes detail) {
+    JuiExprStatus status = eval_fail(message, detail);
+    if (call->route != NULL) {
+        route_open_refused(call->route->routing, call->route->surface, jui_eval_reason());
     }
-    return found;
+    return status;
 }
 
 JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result) {
@@ -184,7 +189,13 @@ JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result) {
     }
     uint32_t end = scheme_end(url.text, start);
     JuiBytes scheme = {url.text.bytes + start, end - start};
-    return scheme.length > 0 && allowed_scheme(scheme) ? jui_expr_ok : eval_fail("Unsupported URL scheme: ", scheme);
+    if (scheme.length == 0 || !allowed_scheme(scheme)) {
+        return open_url_error(call, "Unsupported URL scheme: ", scheme);
+    }
+    if (call->route != NULL) {
+        route_open_ready(call->route->routing, call->route->surface, url.text);
+    }
+    return jui_expr_ok;
 }
 
 JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result) {

@@ -9,6 +9,7 @@ enum {
     jui_route_value_bytes = 384,
     jui_route_error_cap = 8,
     jui_route_message_bytes = 160,
+    jui_route_open_bytes = 2048,
     jui_route_id_bytes = 12,
     jui_route_all_local = 0x3FFF,
     jui_route_all_remote = 0xFFFF,
@@ -75,10 +76,27 @@ typedef struct {
     uint32_t walk_count[jui_route_walk_cap];
 } JuiRouteScratch;
 
+typedef enum {
+    jui_open_none = 0,
+    jui_open_ready = 1,
+    jui_open_refused = 2
+} JuiOpenState;
+
+typedef struct {
+    uint32_t state;
+    uint32_t surface;
+    uint32_t url_length;
+    uint32_t message_length;
+    uint8_t url[jui_route_open_bytes];
+    uint8_t message[jui_route_message_bytes];
+} JuiOpenUrl;
+
 typedef struct {
     JuiRouteNames names;
     JuiRouteBook book;
     JuiRouteScratch scratch;
+    JuiOpenUrl open;
+    bool collect_open;
 } JuiRouting;
 
 typedef struct {
@@ -117,6 +135,9 @@ void jui_eval_route_touch(JuiRouting *routing, uint32_t surface);
 void jui_eval_route_forget(JuiRouting *routing, uint32_t surface);
 bool jui_eval_route_error(JuiRouting *routing, JuiRouteError *error);
 void jui_eval_route_reset(JuiRouting *routing);
+uint32_t jui_eval_route_open_state(const JuiRouting *routing);
+bool jui_eval_route_take_open(JuiRouting *routing, JuiBytes *url);
+bool jui_eval_route_take_refusal(JuiRouting *routing, uint32_t *surface, JuiBytes *message);
 bool jui_eval_route_valid(const JuiRouting *routing);
 bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name);
 void jui_eval_names_add(JuiRouteNames *names, uint32_t slot, JuiBytes name);

@@ -11,7 +11,7 @@ struct client_font_file {
     uint32_t size;
 };
 
-enum { client_outgoing_bytes = 16384, client_micros_per_second = 1000000 };
+enum { client_outgoing_bytes = 16384, client_micros_per_second = 1000000, client_open_url_bytes = 2048 };
 
 struct client_state {
     Transport transport;
@@ -21,7 +21,10 @@ struct client_state {
     uint32_t fonts;
     bool refusal_told;
     bool advanced;
+    bool open_url_pending;
+    uint32_t open_url_length;
     _Alignas(records_align) uint8_t outgoing[client_outgoing_bytes];
+    uint8_t open_url[client_open_url_bytes];
 };
 
 static struct client_state client;
@@ -32,6 +35,8 @@ bool client_open(const ClientConfig *config) {
     client.fonts = 0;
     client.refusal_told = false;
     client.advanced = false;
+    client.open_url_pending = false;
+    client.open_url_length = 0;
     if (!packages_protocol(&packages_of_app, &client.linked) || !driver_start(&packages_of_app, config->theme)) {
         return false;
     }
@@ -123,12 +128,41 @@ void client_input(const uint8_t *records, uint32_t length) {
     }
 }
 
-static uint32_t fitting(JuiBytes bytes) {
+static bool take_open_url(JuiBytes bytes, uint32_t size) {
+    if (size < sizeof(RecordsOpenUrl)) {
+        return false;
+    }
+    RecordsHeader header;
+    memcpy(&header, bytes.bytes, sizeof header);
+    if (header.kind != records_kind_open_url) {
+        return false;
+    }
+    RecordsOpenUrl record;
+    memcpy(&record, bytes.bytes, sizeof record);
+    const void *view = bytes.bytes;
+    const RecordsHeader *header_view = view;
+    JuiBytes url = {records_span_bytes(header_view, record.url), record.url.length};
+    if (url.length <= client_open_url_bytes) {
+        memcpy(client.open_url, url.bytes, url.length);
+        client.open_url_length = url.length;
+        client.open_url_pending = true;
+    }
+    return true;
+}
+
+static uint32_t non_open_prefix(JuiBytes bytes) {
     uint32_t place = 0;
-    uint32_t size = records_check(bytes.bytes, bytes.length);
-    while (size > 0 && place + size <= client_outgoing_bytes) {
+    while (place + records_header_bytes <= bytes.length) {
+        uint32_t size = records_check(bytes.bytes + place, bytes.length - place);
+        if (size == 0) {
+            break;
+        }
+        RecordsHeader header;
+        memcpy(&header, bytes.bytes + place, sizeof header);
+        if (header.kind == records_kind_open_url || size > client_outgoing_bytes - place) {
+            break;
+        }
         place += size;
-        size = records_check(bytes.bytes + place, bytes.length - place);
     }
     return place;
 }
@@ -140,11 +174,19 @@ static void hand_on(void) {
             driver_sent(bytes.length);
             continue;
         }
-        uint32_t length = fitting(bytes);
+        uint32_t first = records_check(bytes.bytes, bytes.length);
+        if (first > 0 && take_open_url(bytes, first)) {
+            driver_sent(first);
+            continue;
+        }
+        uint32_t length = non_open_prefix(bytes);
+        if (length == 0) {
+            return;
+        }
         memcpy(client.outgoing, bytes.bytes, length);
         uint32_t taken = transport_send(&client.transport, client.outgoing, length);
         driver_sent(taken);
-        if (taken < bytes.length || length == 0) {
+        if (taken < length) {
             return;
         }
     }
@@ -194,6 +236,17 @@ const uint8_t *client_access(uint32_t *length) {
 
 bool client_access_pending(void) {
     return driver_access_pending();
+}
+
+bool client_take_open_url(JuiBytes *url) {
+    if (!client.open_url_pending) {
+        return false;
+    }
+    url->bytes = client.open_url;
+    url->length = client.open_url_length;
+    client.open_url_pending = false;
+    client.open_url_length = 0;
+    return true;
 }
 
 bool client_disconnected(void) {

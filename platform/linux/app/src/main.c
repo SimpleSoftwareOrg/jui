@@ -301,6 +301,7 @@ static void step(bool scripted) {
     }
     serve_accessibility();
     app_clipboard(&app);
+    app_open_url();
     app.dirty = app_fallback_step(&app) || app.dirty;
     app.dirty = app_script_step(&app) || app.dirty;
     if (app_script_failed()) {

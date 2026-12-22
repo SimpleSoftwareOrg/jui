@@ -112,6 +112,7 @@ void input_context(JuiEngine *engine);
 void input_tick(JuiEngine *engine);
 bool input_hover_again(JuiEngine *engine);
 JuiApplyStatus route_arrived(JuiEngine *engine, const RecordsRoute *record);
+void route_open_flush(JuiEngine *engine);
 uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
 void overlays_open(JuiEngine *engine);
 void overlays_reset(JuiEngine *engine);

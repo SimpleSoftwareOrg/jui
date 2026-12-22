@@ -84,8 +84,8 @@ uint32_t jui_eval_function_bit(JuiBytes name) {
     return function == eval_function_count ? 0 : 1u << function;
 }
 
-JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function) {
-    EvalCall call = {expr, data, expr->arguments};
+JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function, const JuiRoute *route) {
+    EvalCall call = {expr, data, expr->arguments, route};
     JuiValue value = eval_blank(jui_type_null);
     JuiExprStatus status = dispatch(&call, function, &value);
     return status == jui_expr_ok ? jui_expr_answer(expr, value) : status;
@@ -99,7 +99,7 @@ JuiExprStatus jui_eval_answer(JuiExpr *expr, const JuiData *data) {
         bool captured = expr->capture && expr->called_catalog < records_cap_catalog;
         return captured ? jui_expr_answer(expr, expr->arguments) : jui_expr_unknown_function;
     }
-    return eval_local(expr, data, function);
+    return eval_local(expr, data, function, NULL);
 }
 
 JuiExprStatus eval_explained(JuiExprStatus status) {

@@ -15,6 +15,7 @@ c_library(
         "src/capture.c",
         "src/focused.c",
         "src/input.c",
+        "src/open_url.c",
         "src/overlay.c",
         "src/packages.c",
         "src/pan.c",
@@ -134,6 +135,18 @@ c_test(
     name = "functions_test",
     srcs = [
         "tests/functions_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "open_url_test",
+    srcs = [
+        "tests/open_url_test.c",
         "tests/kit.c",
     ],
     deps = [

@@ -138,6 +138,7 @@ void app_cursor(struct app_state *app);
 void app_tap(struct app_state *app, const AccessNode *node);
 void app_set_text(struct app_state *app, const char *text, uint32_t length);
 void app_clipboard(struct app_state *app);
+void app_open_url(void);
 void app_viewport(struct app_state *app);
 void app_pin_lavapipe(void);
 bool app_present(struct app_state *app, uint8_t *pixels);

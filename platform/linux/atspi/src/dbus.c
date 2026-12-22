@@ -194,8 +194,8 @@ bool dbus_equal(DbusText text, const char *wanted) {
 
 static void read_field(DbusIn *reader, DbusHeader *header) {
     DbusText ignored = {"", 0};
-    DbusText *slots[] = {&ignored, &header->path, &header->interface, &header->member, &header->error, &ignored, &ignored, &header->sender,
-                         &header->signature};
+    DbusText *slots[] = {&ignored, &header->path, &header->interface, &header->member, &header->error, &ignored, &header->destination,
+                         &header->sender, &header->signature};
     in_align(reader, quad);
     uint8_t code = in_byte(reader);
     DbusText type = in_signature(reader);

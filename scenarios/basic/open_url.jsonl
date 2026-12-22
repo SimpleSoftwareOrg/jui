@@ -1,0 +1,10 @@
+{"scenario": {"title": "openUrl (#614): a Button whose action calls openUrl with the URL from its evaluated arguments emits one open-URL record when pressed, and none before the user activates it", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 120]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"target": "https://example.org/pull/614"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Button", "child": "label", "action": {"functionCall": {"@call": "openUrl", "args": {"url": {"@path": "/target"}}}}}, {"id": "label", "component": "Text", "text": "Open pull request"}]}}
+{"expect": {"opened": [], "actions": []}}
+{"tap": "root"}
+{"expect": {"opened": ["https://example.org/pull/614"], "actions": []}}
+{"expect": {"opened": [], "actions": []}}

@@ -147,7 +147,7 @@ console.log('ok   only the named font gap is excused, and a stale one fails');
 
 // A message the core writes during a frame leaves in that frame, without further input.
 globalThis.self = { document: {} }; // the host is a worker's module too: it listens for messages only where there is no document
-const { wake } = await import('../js/render_host.js');
+const { wake, splitOpenUrls } = await import('../js/render_host.js');
 let written = 0;
 const sent = [];
 const memory = new WebAssembly.Memory({ initial: 1 });
@@ -169,3 +169,11 @@ wake({
   input: { arm: nothing },
 });
 assert.deepEqual(sent, [[7, 9]]);
+
+const opened = new RecordBatch(256);
+assert.equal(opened.hello(3), true);
+assert.equal(opened.spanned('open_url', [], 'https://example.org/open'), true);
+const split = splitOpenUrls(opened.take());
+assert.deepEqual(split.urls, ['https://example.org/open']);
+assert.equal(split.rest.length, 32);
+console.log('ok   open_url records leave the outbox for the host before the protocol');

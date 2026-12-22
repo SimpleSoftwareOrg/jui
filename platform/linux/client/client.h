@@ -40,6 +40,7 @@ bool client_tiles_done(void);
 const uint8_t *client_access(uint32_t *length);
 bool client_access_pending(void);
 bool client_disconnected(void);
+bool client_take_open_url(JuiBytes *url);
 uint32_t client_retry_seconds(uint64_t now);
 ClientReport client_report(void);
 

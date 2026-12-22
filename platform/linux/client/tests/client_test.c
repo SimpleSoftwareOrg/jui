@@ -27,6 +27,11 @@ static const char stream_body[] =
     "{\"id\":\"go\",\"component\":\"Button\",\"child\":\"label\",\"action\":{\"event\":{\"name\":\"press\",\"context\":{\"which\":\"go\"}}}},"
     "{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Go now\"},{\"id\":\"said\",\"component\":\"Text\",\"text\":{\"@path\":\"/said\"}}]}}\n";
 static const char answer_body[] = "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"path\":\"/said\",\"value\":\"pressed\"}}\n";
+static const char url_body[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Button\",\"child\":\"label\","
+    "\"action\":{\"functionCall\":{\"@call\":\"openUrl\",\"args\":{\"url\":\"https://example.org/pull/614\"}}}},"
+    "{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Open link\"}]}}\n";
 static const char toast_body[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"io.github.simplesoftwareorg.jui.overlay.v1\"}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"value\":{\"toast\":true}}}\n"
@@ -275,6 +280,31 @@ static void action_after_an_idle_hour_has_the_press_time(ctest_t *test) {
     close(server.listener);
 }
 
+static void open_url_stays_with_the_host(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(url_body));
+    const AccessNode *button = wait_for("Open link");
+    CHECK(test, button != NULL);
+    if (button == NULL) {
+        return;
+    }
+    AccessNode copy = *button;
+    pointer(records_pointer_down, &copy);
+    pointer(records_pointer_up, &copy);
+    JuiBytes url = {0, 0};
+    bool found = false;
+    for (uint32_t round = 0; round < rounds && !found; round++) {
+        round_trip();
+        found = client_take_open_url(&url);
+    }
+    const char *wanted = "https://example.org/pull/614";
+    CHECK(test, found && url.length == strlen(wanted) && memcmp(url.bytes, wanted, url.length) == 0);
+    CHECK(test, !client_take_open_url(&url));
+    CHECK_EQ_U64(test, client_report().transport.actions_sent, 0);
+    client_close();
+    close(server.listener);
+}
+
 static void toast_expires_on_its_wake_without_input_or_message(ctest_t *test) {
     CHECK(test, server_open());
     CHECK(test, open_session_for(toast_body));
@@ -391,6 +421,7 @@ static void an_overdue_long_press_wake_draws_one_frame(ctest_t *test) {
 CTEST_SUITE("linux_client",
             {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press},
             {"action_after_an_idle_hour_has_the_press_time", action_after_an_idle_hour_has_the_press_time},
+            {"open_url_stays_with_the_host", open_url_stays_with_the_host},
             {"toast_expires_on_its_wake_without_input_or_message", toast_expires_on_its_wake_without_input_or_message},
             {"long_press_fires_at_its_wake_without_input", long_press_fires_at_its_wake_without_input},
             {"a_release_read_late_but_sent_soon_is_a_tap", a_release_read_late_but_sent_soon_is_a_tap},

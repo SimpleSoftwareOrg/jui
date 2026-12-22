@@ -8,9 +8,11 @@ c_library(
         "src/serve.c",
         "src/accessible.c",
         "src/dbus.c",
+        "src/portal.c",
     ],
     headers = [
         "atspi.h",
+        "portal.h",
         "src/bus.h",
         "src/serve.h",
         "src/accessible.h",
@@ -32,4 +34,10 @@ c_test(
         "//core/sdk:sdk",
         "//records:records",
     ],
+)
+
+c_test(
+    name = "portal_test",
+    srcs = ["tests/portal_test.c"],
+    deps = [":atspi"],
 )

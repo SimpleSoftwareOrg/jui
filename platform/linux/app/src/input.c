@@ -1,6 +1,9 @@
 #include "app.h"
 #include "core/engine/engine.h"
+#include "platform/linux/atspi/portal.h"
 #include "platform/native/driver/driver.h"
+
+#include <stdlib.h>
 
 enum { double_click_ms = 400, micros_per_ms = 1000, key_letter_a = 'a', keysym_backspace = 0xff08 };
 
@@ -119,6 +122,16 @@ void app_clipboard(struct app_state *app) {
         JuiSaveChunk chunk = driver_save_take();
         bool saved = app->downloads[0] != 0 && native_save_chunk(&app->save, app->downloads, &chunk);
         (void)saved;
+    }
+}
+
+void app_open_url(void) {
+    const char *address = getenv("DBUS_SESSION_BUS_ADDRESS");
+    JuiBytes url = {0, 0};
+    while (client_take_open_url(&url)) {
+        if (address != NULL && address[0] != 0) {
+            (void)portal_open_url(address, (const char *)url.bytes, url.length);
+        }
     }
 }
 

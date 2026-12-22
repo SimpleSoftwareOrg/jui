@@ -782,6 +782,7 @@ function hostMessage(session, data) {
   else if (data.type === 'cursor') canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code];
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.type === 'save') save(session, data);
+  else if (data.type === 'open_url') window.open(data.url, '_blank', 'noopener');
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
   else if (data.type === 'route') history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
   listener('render', data);

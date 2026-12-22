@@ -1,4 +1,34 @@
 import { now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './main.js';
+import * as layout from './records_layout.js';
+
+const openDecoder = new TextDecoder();
+
+export function splitOpenUrls(bytes) {
+  const urls = [];
+  const records = [];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = 0;
+  while (offset + layout.headerBytes <= bytes.length) {
+    const length = view.getUint32(offset, true);
+    if (length < layout.headerBytes || length % layout.alignment !== 0 || offset + length > bytes.length) {
+      return { urls: [], rest: bytes };
+    }
+    if (view.getUint32(offset + 4, true) === layout.kind.open_url) {
+      const [span] = layout.fields.open_url;
+      const start = offset + view.getUint32(offset + span[0], true);
+      const size = view.getUint32(offset + span[0] + 4, true);
+      if (start + size > bytes.length) return { urls: [], rest: bytes };
+      urls.push(openDecoder.decode(bytes.subarray(start, start + size)));
+    } else {
+      records.push(bytes.subarray(offset, offset + length));
+    }
+    offset += length;
+  }
+  if (offset < bytes.length) return { urls: [], rest: bytes };
+  const rest = new Uint8Array(records.reduce((sum, part) => sum + part.length, 0));
+  records.reduce((at, part) => { rest.set(part, at); return at + part.length; }, 0);
+  return { urls, rest };
+}
 
 // Package windows and the package loader (docs/web-driver.md, Packages).
 export const registerStatus = ['ok', 'slot', 'abi', 'catalog', 'bounds', 'shape'];
@@ -323,7 +353,10 @@ function deliver(state) {
 
 function sendActions(state) {
   const length = state.exports.jui_web_outbox_take();
-  if (length) state.actions.send(bytesOf(state, state.exports.jui_web_outbox(), length).slice());
+  if (!length) return;
+  const { urls, rest } = splitOpenUrls(bytesOf(state, state.exports.jui_web_outbox(), length).slice());
+  urls.forEach((url) => state.post({ type: 'open_url', url }));
+  if (rest.length) state.actions.send(rest);
 }
 
 function frame(state) {

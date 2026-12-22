@@ -8,6 +8,7 @@ c_library(
         "src/format.c",
         "src/logic.c",
         "src/numbers.c",
+        "src/open_url.c",
         "src/route.c",
         "src/route_names.c",
         "src/route_value.c",

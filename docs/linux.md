@@ -88,6 +88,15 @@ Paste asks the current selection offer for UTF-8 text through a pipe, read witho
 core as committed IME text, in pieces of at most 768 bytes cut between characters. A paste while the window's own copy is still on its
 way to the compositor pastes the clip directly. At most 1 KiB each way (the core's editor holds 1 KiB).
 
+## Opening links (#614)
+
+A server-sent action's `openUrl` call with an `https` URL, evaluated after the user activated the control, makes the core emit an
+`open_url` record. `platform/linux/client` takes that record out of the render outbox (so it never reaches the protocol) and the app
+passes the URL to `portal_open_url` (`platform/linux/atspi/portal.h`): it connects to the session bus, calls
+`org.freedesktop.portal.OpenURI.OpenURI` (`ssa{sv}`) with an empty parent window, the URL and empty options, and checks the reply.
+Another scheme is refused by the core with an `EXPRESSION_ERROR` error record to the server, and opens nothing; a call without user
+activation emits nothing.
+
 ## Replay (#26)
 
 The driver (`platform/native/driver`, shared with Android) keeps the core's replay ring (`core/replay`, [scenarios.md](scenarios.md#replay-logs)):

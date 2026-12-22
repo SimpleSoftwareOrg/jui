@@ -345,6 +345,7 @@ uint32_t jui_engine_take_requests(JuiEngine *engine) {
 
 static void route_flush(JuiEngine *engine) {
     JuiRouteError error;
+    route_open_flush(engine);
     jui_eval_route_send(&engine->routing, &engine->writer, engine->protocol_sequence);
     while (jui_eval_route_error(&engine->routing, &error)) {
         RecordsError *record = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);
@@ -471,7 +472,6 @@ static bool scroll_clamped(const JuiFrame *frame) {
     }
     return clamped;
 }
-
 static void build_settled(JuiEngine *engine) {
     rebuild(engine);
     if (engine->overlay_evicted || scroll_clamped(&engine->frame)) {
