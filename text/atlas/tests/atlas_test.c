@@ -397,6 +397,17 @@ static void shelf_index_follows_merge(ctest_t *test) {
     check_glyph_area(test, fourth, (struct render_area){0, 0, glyph_tile_side(1400), glyph_tile_side(1200)});
 }
 
+static void evicted_glyph_leaves_no_texels_above_next_shelf(ctest_t *test) {
+    static const struct glyph_spec specs[4] = {{1400, 843}, {1400, 400}, {1400, 300}, {1400, 300}};
+    CHECK(test, init_atlas_with_font(small_side, texels, specs, 4) && text_atlas_lookup(&atlas, 0, 0) != NULL && text_atlas_lookup(&atlas, 0, 1) != NULL);
+    CHECK_EQ_U64(test, text_atlas_step(&atlas, 2), 2);
+    text_atlas_next_frame(&atlas);
+    CHECK(test, text_atlas_lookup(&atlas, 0, 1) != NULL && text_atlas_lookup(&atlas, 0, 2) != NULL && text_atlas_lookup(&atlas, 0, 3) != NULL);
+    CHECK_EQ_U64(test, text_atlas_step(&atlas, 2), 2);
+    const uint8_t *above = &texels[(15 * small_side + 24) * texel_bytes];
+    CHECK(test, atlas.glyphs[3].texels.top == 16 && atlas.glyphs[3].texels.left == 0 && (above[0] | above[1] | above[2]) == 0);
+}
+
 static void tile_writes_texels_and_gutter(ctest_t *test) {
     static const struct glyph_spec specs[1] = {{400, 300}};
     CHECK(test, init_atlas_with_font(small_side, texels, specs, 1));
@@ -481,6 +492,7 @@ CTEST_SUITE("atlas",
             {"same_glyph_on_two_faces_gets_two_tiles", same_glyph_on_two_faces_gets_two_tiles},
             {"shelf_index_follows_split", shelf_index_follows_split},
             {"shelf_index_follows_merge", shelf_index_follows_merge},
+            {"evicted_glyph_leaves_no_texels_above_next_shelf", evicted_glyph_leaves_no_texels_above_next_shelf},
             {"tile_writes_texels_and_gutter", tile_writes_texels_and_gutter},
             {"blank_and_oversized_glyphs", blank_and_oversized_glyphs},
             {"dirty_and_view_track_rendered_tiles", dirty_and_view_track_rendered_tiles},

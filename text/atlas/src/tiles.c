@@ -20,8 +20,47 @@ static void widen_row(uint8_t *row, int32_t width) {
     }
 }
 
-static int32_t kept(int32_t start, int32_t length, int32_t side) {
-    return start + length < side ? length + tile_gutter : length;
+static int32_t gutter_before(int32_t start) {
+    return start > 0 ? tile_gutter : 0;
+}
+
+static struct render_area tile_area(const struct text_atlas *atlas, const struct render_area *texels) {
+    int32_t left = texels->left - gutter_before(texels->left);
+    int32_t top = texels->top - gutter_before(texels->top);
+    int32_t right = texels->left + texels->width + tile_gutter;
+    int32_t bottom = texels->top + texels->height + tile_gutter;
+    right = right > atlas->side ? atlas->side : right;
+    bottom = bottom > atlas->side ? atlas->side : bottom;
+    struct render_area area = {left, top, right - left, bottom - top};
+    return area;
+}
+
+static void fill_row(uint8_t *row, int32_t width) {
+    for (int32_t column = 0; column < width; column++) {
+        set_texel(&row[column * text_atlas_texel_bytes], 0, 0, 0);
+    }
+}
+
+static void fill_column(uint8_t *column, int32_t stride, int32_t height) {
+    for (int32_t row = 0; row < height; row++) {
+        set_texel(&column[(size_t)row * (size_t)stride], 0, 0, 0);
+    }
+}
+
+static void fill_borders(uint8_t *staging, int32_t stride, const struct render_area *area, const struct render_area *texels) {
+    int32_t pad_left = gutter_before(texels->left);
+    int32_t pad_top = gutter_before(texels->top);
+    uint8_t *rows = &staging[(size_t)pad_top * (size_t)stride];
+    if (pad_top != 0) {
+        fill_row(staging, area->width);
+    }
+    for (int32_t row = 0; row < texels->height; row++) {
+        widen_row(&rows[(size_t)row * (size_t)stride + (size_t)pad_left * text_atlas_texel_bytes], texels->width);
+    }
+    if (pad_left != 0) {
+        fill_column(rows, stride, texels->height);
+    }
+    fill_row(&rows[(size_t)texels->height * (size_t)stride], area->width);
 }
 
 static void copy_tile(struct text_atlas *atlas, const struct text_atlas_upload *tile) {
@@ -52,28 +91,30 @@ static uint8_t *staging_in_shape(struct text_atlas *atlas) {
     return (uint8_t *)&atlas->job.shape;
 }
 
-static void hand_over(struct text_atlas *atlas, const struct render_area *texels, int32_t stride) {
-    struct render_area area = {texels->left, texels->top, kept(texels->left, texels->width, atlas->side), kept(texels->top, texels->height, atlas->side)};
-    atlas->upload = (struct text_atlas_upload){area, staging_in_shape(atlas), stride};
+static void hand_over(struct text_atlas *atlas, const struct render_area *area, int32_t stride) {
+    atlas->upload = (struct text_atlas_upload){*area, staging_in_shape(atlas), stride};
     if (atlas->texels == NULL) {
         atlas->pending = true;
         return;
     }
     copy_tile(atlas, &atlas->upload);
-    grow_dirty(atlas, &area);
+    grow_dirty(atlas, area);
 }
 
 bool atlas_render_tile(struct text_atlas *atlas, const struct render_area *texels) {
-    int32_t stride = (texels->width + tile_gutter) * text_atlas_texel_bytes;
-    if (stride * (texels->height + tile_gutter) > text_atlas_staging_bytes || !glyph_render(&atlas->job, staging_in_shape(atlas), stride)) {
+    struct render_area area = tile_area(atlas, texels);
+    int32_t stride = area.width * text_atlas_texel_bytes;
+    if (stride * area.height > text_atlas_staging_bytes) {
         return false;
     }
-    for (int32_t row = 0; row < texels->height; row++) {
-        widen_row(&staging_in_shape(atlas)[row * stride], texels->width);
+    int32_t pad_left = gutter_before(texels->left);
+    int32_t pad_top = gutter_before(texels->top);
+    uint8_t *staging = staging_in_shape(atlas);
+    uint8_t *origin = &staging[(size_t)pad_top * (size_t)stride + (size_t)pad_left * text_atlas_texel_bytes];
+    if (!glyph_render(&atlas->job, origin, stride)) {
+        return false;
     }
-    for (int32_t column = 0; column <= texels->width; column++) {
-        set_texel(&staging_in_shape(atlas)[texels->height * stride + column * text_atlas_texel_bytes], 0, 0, 0);
-    }
-    hand_over(atlas, texels, stride);
+    fill_borders(staging, stride, &area, texels);
+    hand_over(atlas, &area, stride);
     return true;
 }
