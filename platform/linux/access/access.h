@@ -4,14 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum access_limits {
-    access_node_cap = 640,
-    access_text_bytes = 32768,
-    access_none = 0,
-    access_positions = 5,
-    access_checked_bit = 30,
-    access_covered_bit = 31
-};
+enum access_limits { access_node_cap = 640, access_text_bytes = 32768, access_none = 0, access_positions = 5 };
 
 typedef struct {
     uint32_t identity;
@@ -47,6 +40,5 @@ const AccessNode *access_focused(const AccessTree *tree);
 const char *access_name(const AccessTree *tree, const AccessNode *node);
 uint32_t access_position(const AccessTree *tree, const AccessNode *node, uint32_t word);
 const char *access_value(const AccessTree *tree, const AccessNode *node);
-bool access_reaches(const AccessTree *tree, const AccessNode *node);
 
 #endif

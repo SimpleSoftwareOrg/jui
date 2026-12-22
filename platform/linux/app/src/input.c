@@ -157,9 +157,9 @@ static int32_t subpixels_of(const struct app_state *app, int32_t device) {
     return (int32_t)((int64_t)device * app_subpixel * app_scale_unit / (int64_t)app->size.scale);
 }
 
-void app_tap(struct app_state *app, const AccessNode *node) {
-    if (node == NULL || !access_reaches(&app->access, node)) {
-        return;
+bool app_tap(struct app_state *app, const AccessNode *node) {
+    if (node == NULL || !driver_access_reaches(node->identity)) {
+        return false;
     }
     int32_t across = subpixels_of(app, node->left + node->width / 2);
     int32_t down = subpixels_of(app, node->top + node->height / 2) + app_title_height * app_subpixel;
@@ -170,6 +170,7 @@ void app_tap(struct app_state *app, const AccessNode *node) {
     app_input(app, &move);
     app_input(app, &press);
     app_input(app, &release);
+    return true;
 }
 
 static void key_press(struct app_state *app, uint32_t keysym, uint32_t modifiers) {

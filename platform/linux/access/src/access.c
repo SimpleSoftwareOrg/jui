@@ -4,7 +4,7 @@
 
 #include "core/sdk/sdk.h"
 
-enum { access_depth_cap = 64, word_bytes = 4, node_words = 12, header_words = 1, field_name = 9, field_value = 10, field_description = 11 };
+enum { word_bytes = 4, node_words = 12, header_words = 1, field_name = 9, field_value = 10, field_description = 11 };
 
 void access_reset(AccessTree *tree) {
     tree->text_used = 0;
@@ -208,112 +208,4 @@ uint32_t access_position(const AccessTree *tree, const AccessNode *node, uint32_
 
 const char *access_value(const AccessTree *tree, const AccessNode *node) {
     return tree->text + node->text_at + position_bytes(node) + node->name_length + 1;
-}
-
-static bool point_inside(const AccessNode *node, int64_t across, int64_t down) {
-    if (node->width <= 0 || node->height <= 0) {
-        return false;
-    }
-    int64_t right = (int64_t)node->left + node->width;
-    int64_t bottom = (int64_t)node->top + node->height;
-    return across >= node->left && down >= node->top && across < right && down < bottom;
-}
-
-static bool hidden_node(const AccessNode *node) {
-    return (node->flags & sdk_a11y_hidden) != 0;
-}
-
-static bool scroll_clips(uint32_t role) {
-    return role == sdk_role_list || role == sdk_role_grid || role == sdk_role_log || role == sdk_role_tree || role == sdk_role_listbox;
-}
-
-static bool blocking_node(const AccessNode *node) {
-    uint32_t role = node->role;
-    bool overlay = role == sdk_role_dialog || role == sdk_role_menu || role == sdk_role_menuitem || role == sdk_role_listbox ||
-                   role == sdk_role_option || role == sdk_role_alert || role == sdk_role_status;
-    return overlay || (role == sdk_role_group && (node->flags & sdk_a11y_focusable) != 0);
-}
-
-static bool related(const AccessTree *tree, uint32_t ancestor, const AccessNode *node) {
-    uint32_t current = node->identity;
-    for (uint32_t depth = 0; depth < access_depth_cap; depth++) {
-        if (current == ancestor) {
-            return true;
-        }
-        const AccessNode *parent = access_node(tree, current);
-        if (parent == NULL) {
-            return false;
-        }
-        current = parent->parent;
-    }
-    return false;
-}
-
-static uint32_t path_to_root(const AccessTree *tree, const AccessNode *node, uint32_t *path) {
-    uint32_t count = 0;
-    const AccessNode *current = node;
-    while (current != NULL && count < access_depth_cap) {
-        path[count++] = current->identity;
-        current = access_node(tree, current->parent);
-    }
-    return count;
-}
-
-static bool drawn_before(const AccessNode *first, const AccessNode *second) {
-    return first->order < second->order || (first->order == second->order && first->identity < second->identity);
-}
-
-static bool comes_after(const AccessTree *tree, const AccessNode *first, const AccessNode *second) {
-    uint32_t first_path[access_depth_cap];
-    uint32_t second_path[access_depth_cap];
-    uint32_t first_count = path_to_root(tree, first, first_path);
-    uint32_t second_count = path_to_root(tree, second, second_path);
-    int32_t first_at = (int32_t)first_count - 1;
-    int32_t second_at = (int32_t)second_count - 1;
-    while (first_at >= 0 && second_at >= 0 && first_path[first_at] == second_path[second_at]) {
-        first_at--;
-        second_at--;
-    }
-    if (first_at < 0 || second_at < 0) {
-        return second_at < 0 && first_at >= 0;
-    }
-    const AccessNode *first_child = access_node(tree, first_path[first_at]);
-    const AccessNode *second_child = access_node(tree, second_path[second_at]);
-    return first_child != NULL && second_child != NULL && !drawn_before(first_child, second_child);
-}
-
-static bool clipped_by_scroll(const AccessTree *tree, const AccessNode *node, int64_t across, int64_t down) {
-    const AccessNode *parent = access_node(tree, node->parent);
-    for (uint32_t depth = 0; parent != NULL && depth < access_depth_cap; depth++) {
-        if (scroll_clips(parent->role) && !point_inside(parent, across, down)) {
-            return true;
-        }
-        parent = access_node(tree, parent->parent);
-    }
-    return false;
-}
-
-bool access_reaches(const AccessTree *tree, const AccessNode *node) {
-    if (node == NULL || hidden_node(node) || node->width <= 0 || node->height <= 0) {
-        return false;
-    }
-    if ((node->flags & ((uint32_t)1 << access_checked_bit)) != 0) {
-        return (node->flags & ((uint32_t)1 << access_covered_bit)) == 0;
-    }
-    int64_t across = (int64_t)node->left + node->width / 2;
-    int64_t down = (int64_t)node->top + node->height / 2;
-    if (!point_inside(node, across, down) || clipped_by_scroll(tree, node, across, down)) {
-        return false;
-    }
-    for (uint32_t index = 0; index < tree->count; index++) {
-        const AccessNode *other = &tree->nodes[index];
-        if (other == node || hidden_node(other) || !blocking_node(other)) {
-            continue;
-        }
-        bool family = related(tree, other->identity, node) || related(tree, node->identity, other);
-        if (!family && point_inside(other, across, down) && comes_after(tree, other, node)) {
-            return false;
-        }
-    }
-    return true;
 }

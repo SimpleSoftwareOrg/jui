@@ -15,6 +15,8 @@ typedef struct {
 
 enum { atspi_request_bytes = 2048 };
 
+typedef bool (*AtspiReaches)(uint32_t identity);
+
 typedef struct {
     uint32_t action;
     uint32_t identity;
@@ -25,6 +27,7 @@ typedef struct {
 
 bool atspi_open(const char *session_address);
 int atspi_descriptor(void);
+void atspi_reaches(AtspiReaches reaches);
 AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place, bool listening);
 void atspi_close(void);
 

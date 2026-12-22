@@ -16,7 +16,7 @@
 # driver's frame and its draw, median and max over the run) as a record fragment, target native_frame (tools/budget/record.sh).
 # JUI_ATSPI_CHECK=1 also runs the gallery under a private session bus (dbus-run-session) and reads and clicks it over AT-SPI
 # (platform/linux/atspi/tests/live.py: python3 with gi and the Atspi typelib, PYTHON overrides; at-spi2-core for the bus), then sets a
-# text field over AT-SPI and checks the value the Save button's action sends (atspi/tests/live_value.py).
+# text field over AT-SPI and checks the value the Save button's action sends (atspi/tests/live_value.py), and presses a button under an open dialog (atspi/tests/live_covered.py).
 # Needs weston (WESTON overrides), Xvfb (XVFB overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -87,6 +87,13 @@ atspi_value_check() { # the edit screen under a private session bus: set a text 
   [ "$after" -gt "$before" ] || { echo "smoke: the AT-SPI set value did not reach the agent" >&2; exit 1; }
   echo "smoke: the AT-SPI set value reached the agent"
 }
+atspi_covered_check() { # the overlay screen: a button under an open dialog is not pressed over AT-SPI, and is once the dialog is closed
+  dbus-run-session -- bash -c '"$1" --agent "$2" --actions "$3" --replay-upload none --frames 1000000 2> "$4" & app=$!
+    "$5" "$6" "$7"; code=$?; sleep 1; kill "$app"; wait "$app" 2> /dev/null; exit "$code"' atspi "$out/jui-linux" \
+    "http://127.0.0.1:$port/gallery_overlay.jsonl" "http://127.0.0.1:$port/gallery_overlay/actions" "$out/atspi-covered.log" \
+    "${PYTHON:-python3}" "$here/atspi/tests/live_covered.py" "$out/agent.log" \
+    || { cat "$out/atspi-covered.log" >&2; echo "smoke: the AT-SPI covered button check failed" >&2; exit 1; }
+}
 JUI_VALIDATE=1 gallery vulkan
 JUI_RASTER=cpu gallery cpu
 [ -z "${JUI_NATIVE_TIMING:-}" ] || timing
@@ -112,5 +119,5 @@ print(f"smoke: {first[0].decode()} Vulkan against CPU, largest difference {large
 sys.exit(0 if largest <= 8 and share < 0.001 else 1)
 PY
 "$here/skeleton.sh" "$out"
-[ -z "${JUI_ATSPI_CHECK:-}" ] || { atspi_check; atspi_value_check; }
+[ -z "${JUI_ATSPI_CHECK:-}" ] || { atspi_check; atspi_value_check; atspi_covered_check; }
 bash "$here/disconnect.sh"

@@ -19,6 +19,7 @@ enum {
     slot_opener,
     slot_first,
     slot_second,
+    slot_label,
     catalog = 1,
     overlay_hash = 0x51a7e,
     key_tab = records_key_named_base + 3,
@@ -324,6 +325,39 @@ static void a_covered_target_is_not_reached_by_a_press(ctest_t *test) {
     CHECK(test, jui_engine_press_reaches(&engine, sdk_point(opened.left, opened.top), kit_node_of(&engine, slot_ok)));
 }
 
+static bool press_reaches(KitPlace place, uint32_t slot) {
+    return jui_engine_press_reaches(&engine, sdk_point(place.left, place.top), kit_node_of(&engine, slot));
+}
+
+static void an_uncovered_button_and_its_label_are_reached_by_a_press(ctest_t *test) {
+    static const uint32_t label[] = {slot_label};
+    screen();
+    kit_component(&engine, slot_label, "label", "Text");
+    kit_text(&engine, slot_label, "text", "Pay");
+    kit_children(&engine, slot_under, label, 1);
+    jui_engine_frame(&engine);
+    CHECK(test, press_reaches(middle_of(slot_under), slot_under));
+    CHECK(test, press_reaches(middle_of(slot_label), slot_label));
+}
+
+static void an_anchored_panel_covers_what_lies_below_it(ctest_t *test) {
+    screen();
+    jui_engine_frame(&engine);
+    CHECK(test, press_reaches(middle_of(slot_target), slot_target));
+    set_flag("/popover", 1);
+    jui_engine_frame(&engine);
+    CHECK(test, !press_reaches(middle_of(slot_target), slot_target));
+    CHECK(test, press_reaches(middle_of(slot_content), slot_content));
+}
+
+static void a_target_scrolled_out_of_view_is_not_reached(ctest_t *test) {
+    screen();
+    kit_viewport(&engine, 400, 60);
+    jui_engine_frame(&engine);
+    CHECK(test, press_reaches(middle_of(slot_under), slot_under));
+    CHECK(test, !press_reaches(middle_of(slot_target), slot_target));
+}
+
 static void a_trapping_scope_takes_the_focus_and_gives_it_back(ctest_t *test) {
     screen();
     jui_engine_frame(&engine);
@@ -445,6 +479,9 @@ CTEST_SUITE("overlay",
             { "a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page", a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page },
             { "a_trapping_scope_takes_the_focus_and_gives_it_back", a_trapping_scope_takes_the_focus_and_gives_it_back },
             { "a_covered_target_is_not_reached_by_a_press", a_covered_target_is_not_reached_by_a_press },
+            { "an_uncovered_button_and_its_label_are_reached_by_a_press", an_uncovered_button_and_its_label_are_reached_by_a_press },
+            { "an_anchored_panel_covers_what_lies_below_it", an_anchored_panel_covers_what_lies_below_it },
+            { "a_target_scrolled_out_of_view_is_not_reached", a_target_scrolled_out_of_view_is_not_reached },
             { "an_anchored_overlay_closes_on_a_press_outside", an_anchored_overlay_closes_on_a_press_outside },
             { "lifted_children_share_one_overlay_over_a_panel", lifted_children_share_one_overlay_over_a_panel },
             { "right_click_long_press_and_the_menu_key_send_context", right_click_long_press_and_the_menu_key_send_context },

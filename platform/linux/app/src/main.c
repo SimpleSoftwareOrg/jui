@@ -142,16 +142,6 @@ void app_save(const char *path, const uint8_t *pixels, struct wayland_size size)
     fclose(file);
 }
 
-static void mark_access(void) {
-    for (uint32_t index = 0; index < app.access.count; index++) {
-        AccessNode *node = &app.access.nodes[index];
-        uint32_t covered = (uint32_t)1 << access_covered_bit;
-        node->flags &= ~covered;
-        node->flags |= (uint32_t)1 << access_checked_bit;
-        node->flags |= driver_access_reaches(node->identity) ? 0u : covered;
-    }
-}
-
 static void follow_access(void) {
     uint32_t length = 0;
     const uint8_t *update = client_access(&length);
@@ -160,7 +150,6 @@ static void follow_access(void) {
     }
     struct app_status_place place = {app_title_pixels(&app), app.size.buffer_width, app_status_pixels(&app)};
     (void)app_status_follow_access(&app.access, app.status.phase, place);
-    mark_access();
     app.again = app.again || client_access_pending();
     const AccessNode *focused = access_focused(&app.access);
     if (focused != NULL && focused->role == sdk_role_textbox && app.size.scale > 0) {
@@ -251,13 +240,14 @@ static bool accessibility_free(void) {
 
 static void take_request(const AtspiRequest *request) {
     if (app_hold_take(&app.hold, request, &app.access, app.now)) {
-        app_tap(&app, access_node(&app.access, request->identity));
+        (void)app_tap(&app, access_node(&app.access, request->identity));
         app.dirty = true;
     }
 }
 
 static void serve_accessibility(void) {
     AtspiPlace place = {0, app_title_pixels(&app), app.size.scale, "JUI"};
+    atspi_reaches(driver_access_reaches);
     while (accessibility_free()) {
         AtspiRequest request = atspi_step(&app.access, place, true);
         if (request.action == 0) {

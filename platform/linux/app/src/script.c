@@ -201,7 +201,9 @@ static bool waiting(const struct app_state *app) {
 static bool act(struct app_state *app) {
     if (strcmp(script.command, "tap") == 0) {
         mark();
-        app_tap(app, access_named(&app->access, script.argument, false));
+        if (!app_tap(app, access_named(&app->access, script.argument, false))) {
+            fail(app, "nothing there to press: the element is missing or covered");
+        }
         return true;
     }
     if (strcmp(script.command, "type") == 0) {
