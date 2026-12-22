@@ -115,11 +115,11 @@ static uint32_t view_clock;
 static uint32_t view_active;
 static uint32_t view_builds;
 
-static uint32_t view_index(SdkNode grid) {
+static uint32_t view_index(uint64_t identity) {
     uint32_t oldest = UINT32_MAX;
     uint32_t victim = 0;
     for (uint32_t i = 0; i < view_cache_cap; i++) {
-        if (views[i].recent != 0 && views[i].grid == grid) {
+        if (views[i].recent != 0 && views[i].identity == identity) {
             return i;
         }
         if (views[i].recent < oldest) {
@@ -132,7 +132,7 @@ static uint32_t view_index(SdkNode grid) {
 
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
-    slot->grid = grid;
+    slot->identity = sdk_identity(grid);
     slot->key = key;
     slot->ordered = total <= table_sort_cap;
     slot->count = total;
@@ -149,11 +149,12 @@ static void view_touch(TableView *slot, uint32_t revision) {
 }
 
 void table_build_view(SdkNode grid) {
-    uint32_t index = view_index(grid);
+    uint64_t identity = sdk_identity(grid);
+    uint32_t index = view_index(identity);
     TableView *slot = &views[index];
     view_active = index;
     uint32_t revision = sdk_content_revision();
-    bool same = slot->recent != 0 && slot->grid == grid;
+    bool same = slot->recent != 0 && slot->identity == identity;
     if (same && slot->revision == revision) {
         view_touch(slot, revision);
         return;
@@ -167,7 +168,7 @@ void table_build_view(SdkNode grid) {
 }
 
 static void viewed(SdkNode grid) {
-    if (views[view_active].recent == 0 || views[view_active].grid != grid) {
+    if (views[view_active].recent == 0 || views[view_active].identity != sdk_identity(grid)) {
         table_build_view(grid);
     }
 }
