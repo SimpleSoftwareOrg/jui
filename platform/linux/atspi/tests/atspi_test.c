@@ -358,7 +358,7 @@ static void a_shortened_value_is_not_edited(ctest_t *test) {
     screen();
     add_value(mail, top, sdk_role_textbox, sdk_a11y_focusable | sdk_a11y_shortened, "Mail", "");
     const AccessNode *node = access_node(&tree, mail);
-    CHECK(test, node != NULL && node->shortened);
+    CHECK(test, node != NULL && node->clipped);
     DbusIn reader = insert_at_start("/org/a11y/atspi/accessible/12", "x");
     CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
     begin_call("/org/a11y/atspi/accessible/12", "org.a11y.atspi.EditableText", "DeleteText", "ii");

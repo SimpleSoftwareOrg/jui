@@ -20,7 +20,6 @@ typedef struct {
     uint32_t name_length;
     uint32_t value_length;
     bool clipped;
-    bool shortened;
 } AccessNode;
 
 typedef struct {
@@ -31,7 +30,6 @@ typedef struct {
     uint32_t updates;
     uint32_t refused;
     uint32_t clipped;
-    uint32_t shortened;
 } AccessTree;
 
 void access_reset(AccessTree *tree);

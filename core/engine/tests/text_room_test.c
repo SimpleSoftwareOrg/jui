@@ -159,7 +159,7 @@ static void a_page_of_long_lines_fits(ctest_t *test) {
     CHECK(test, draws(slot_first + long_rows - 1, text) && names(slot_first + long_rows - 1, text));
 }
 
-static void a_dropped_value_is_shortened(ctest_t *test) {
+static void full_store_with_two_fields(void) {
     static char text[long_bytes + 1];
     static uint32_t children[long_rows + 2];
     for (uint32_t i = 0; i < long_rows + 2; i++) {
@@ -177,14 +177,29 @@ static void a_dropped_value_is_shortened(ctest_t *test) {
     field(slot_first + long_rows, "/label");
     field(slot_first + long_rows + 1, "/short");
     jui_engine_frame(&engine);
+}
+
+static void a_dropped_value_is_shortened(ctest_t *test) {
+    full_store_with_two_fields();
     const JuiA11y *dropped = entry_of(slot_first + long_rows);
     const JuiA11y *kept = entry_of(slot_first + long_rows + 1);
     CHECK(test, dropped != 0 && dropped->value_length == 0 && (dropped->flags & sdk_a11y_shortened) != 0);
     CHECK(test, kept != 0 && kept->value_length == 2 && (kept->flags & sdk_a11y_shortened) == 0);
 }
 
+static void a_value_that_fits_again_loses_the_mark(ctest_t *test) {
+    full_store_with_two_fields();
+    const JuiA11y *entry = entry_of(slot_first + long_rows);
+    CHECK(test, entry != 0 && (entry->flags & sdk_a11y_shortened) != 0);
+    kit_data_text(&engine, "/label", "ok");
+    jui_engine_frame(&engine);
+    entry = entry_of(slot_first + long_rows);
+    CHECK(test, entry != 0 && entry->value_length == 2 && (entry->flags & sdk_a11y_shortened) == 0);
+}
+
 CTEST_SUITE("text_room",
             { "a_drawn_and_announced_text_is_kept_once", a_drawn_and_announced_text_is_kept_once },
             { "another_text_is_kept_beside_it", another_text_is_kept_beside_it },
             { "a_page_of_long_lines_fits", a_page_of_long_lines_fits },
-            { "a_dropped_value_is_shortened", a_dropped_value_is_shortened })
+            { "a_dropped_value_is_shortened", a_dropped_value_is_shortened },
+            { "a_value_that_fits_again_loses_the_mark", a_value_that_fits_again_loses_the_mark })

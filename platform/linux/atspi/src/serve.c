@@ -78,10 +78,6 @@ static bool editable_field(AccessibleObject object) {
            (object.node->flags & (sdk_a11y_read_only | sdk_a11y_disabled)) == 0;
 }
 
-static bool complete_field(const AccessNode *node) {
-    return !node->clipped && !node->shortened && (node->flags & sdk_a11y_shortened) == 0;
-}
-
 static DbusText readable_value(const ServeContext *context, AccessibleObject object) {
     if (object.kind != accessible_node || (object.node->flags & sdk_a11y_protected) != 0) {
         return (DbusText){"", 0};
@@ -400,7 +396,7 @@ static bool insert_text(ServeContext *context, AccessibleObject object, DbusIn *
         uint32_t points = characters(base.text, base.length);
         uint32_t room = sizeof context->request_text - 1;
         uint32_t amount = insert_length(contents, length);
-        accepted = complete_field(object.node) && base.length <= room && amount <= room - base.length && (uint32_t)position <= points;
+        accepted = !object.node->clipped && base.length <= room && amount <= room - base.length && (uint32_t)position <= points;
         if (accepted) {
             uint32_t place = byte_offset(base.text, (uint32_t)position);
             memcpy(context->request_text, base.text, place);
@@ -423,7 +419,7 @@ static bool delete_text(ServeContext *context, AccessibleObject object, DbusIn *
         DbusText base = readable_value(context, object);
         uint32_t points = characters(base.text, base.length);
         uint32_t last = finish < 0 || (uint32_t)finish > points ? points : (uint32_t)finish;
-        accepted = complete_field(object.node) && (uint32_t)start <= points && last >= (uint32_t)start && base.length < sizeof context->request_text;
+        accepted = !object.node->clipped && (uint32_t)start <= points && last >= (uint32_t)start && base.length < sizeof context->request_text;
         if (accepted) {
             uint32_t low = byte_offset(base.text, (uint32_t)start);
             uint32_t high = byte_offset(base.text, last);
