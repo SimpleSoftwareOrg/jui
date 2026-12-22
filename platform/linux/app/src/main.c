@@ -244,8 +244,12 @@ static void take_request(const AtspiRequest *request) {
     }
 }
 
+static const char *window_name(void) {
+    return app.launch.title != NULL ? app.launch.title : "JUI";
+}
+
 static void serve_accessibility(void) {
-    AtspiPlace place = {0, app_title_pixels(&app), app.size.scale, "JUI"};
+    AtspiPlace place = {0, app_title_pixels(&app), app.size.scale, window_name()};
     while (accessibility_free()) {
         AtspiRequest request = atspi_step(&app.access, place, true);
         if (request.action == 0) {
@@ -378,13 +382,19 @@ static bool start(LaunchOutcome *outcome) {
         record_exit_code(launch_exit_setup_failed);
         return false;
     }
+    if (!app_chrome_holds(&app, app.launch.title)) {
+        fprintf(stderr, "jui: the title has more different letters than the title bar can hold\n");
+        outcome->bad_arguments = true;
+        record_exit_code(launch_exit_bad_args);
+        return false;
+    }
     linux_input_open(&app.input);
     access_reset(&app.access);
     const char *bridge = getenv("NO_AT_BRIDGE");
     if ((bridge == NULL || strcmp(bridge, "1") != 0) && atspi_open(getenv("DBUS_SESSION_BUS_ADDRESS"))) {
         fprintf(stderr, "jui: AT-SPI on the accessibility bus\n");
     }
-    app.window = wayland_open("JUI");
+    app.window = wayland_open(window_name());
     if (app.window == NULL) {
         fprintf(stderr, "jui: no Wayland compositor answered (WAYLAND_DISPLAY, XDG_RUNTIME_DIR)\n");
         outcome->setup_failed = true;

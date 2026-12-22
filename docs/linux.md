@@ -31,7 +31,9 @@ over one Unix-domain socket; must start with `unix:` and cannot be combined with
 derived replay upload URL; an explicit `--replay-upload URL` is kept, and the replay ring goes there over HTTP), `--exit-on-disconnect` (exit on connection failure, disconnect or clean end instead of reconnecting),
 `--fonts DIR` (the font chunks, default `fonts/` beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`,
 `--frames N`, `--shot FILE.ppm`, `--script FILE`, `--replay-upload URL|none` (where the replay ring goes, below; default the actions
-URL with `/actions` replaced by `/replay`), `--timing FILE.json`.
+URL with `/actions` replaced by `/replay`), `--timing FILE.json`, `--title TEXT` (1 to 32 bytes of UTF-8 without control characters: the
+text in the title bar, the window's name for the desktop and for assistive tools; without it "JUI — Linux" and "JUI"). The title bar holds
+about twenty different letters; a title with more stops the start with a line that says so.
 `JUI_RASTER=cpu` draws with the CPU rasteriser, `JUI_VALIDATE=1` turns on the Khronos validation layer. The Vulkan loader is pinned to
 lavapipe unless `VK_DRIVER_FILES` is set.
 
