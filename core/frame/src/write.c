@@ -11,7 +11,7 @@ enum {
 static uint8_t resolved[resolved_cap][resolved_bytes];
 static uint32_t resolved_next;
 
-static bool resolved_path(uint32_t node, JuiBytes relative, JuiBytes *path) {
+bool context_whole_path(uint32_t node, JuiBytes relative, JuiBytes *path) {
     const JuiEngine *engine = context_engine();
     uint8_t *out = resolved[resolved_next];
     resolved_next = (resolved_next + 1) % resolved_cap;
@@ -36,7 +36,7 @@ bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path) {
     if (!single || !jui_expr_next_path(program, &position, path) || path->length == 0) {
         return false;
     }
-    return path->bytes[0] == '/' || resolved_path(node, *path, path);
+    return path->bytes[0] == '/' || context_whole_path(node, *path, path);
 }
 
 void context_batch_open(LocalBatch *batch, uint32_t node) {

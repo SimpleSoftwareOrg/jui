@@ -9,6 +9,7 @@
 
 typedef struct {
     uint32_t slot;
+    uint32_t item;
     uint32_t first;
     uint32_t count;
 } JuiSnapshotWindow;
@@ -49,7 +50,7 @@ typedef struct {
     SdkPoint hover_at;
     uint32_t input_cause;
     uint32_t outbox_sequence;
-    uint32_t window_next;
+    uint32_t windows_asked;
     uint32_t rows;
     uint32_t local_bytes;
     uint32_t item_state_count;

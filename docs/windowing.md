@@ -53,13 +53,15 @@ hole), and the range in view differs from the one it last reported for that List
  "timestamp": "...", "context": {"path": "/rows", "first": 100, "count": 13, "length": 100000}}}
 ```
 
-- `path` is the template's path as the agent wrote it; `first` is the first index in view, `count` how many items are in view (by
+- `path` is the template's path as the agent wrote it; when it is relative (a List or DataGrid in the items of a List) it is sent whole,
+  `/groups/1/rows`, so the agent knows whose rows are asked for (#1014); `first` is the first index in view, `count` how many items are in view (by
   their laid-out rectangles against the List's), `length` the declared length.
 - Only a hole in view sends it, so an agent that answers with some overscan (the demo agent sends two screens either side) hears from
   the renderer once per window, not once per scrolled pixel. The same range is never sent twice in a row for one List, so an agent that
   does not answer is not asked again until the view moves.
 - The action is a plain action record (`records/` kind `action`); its payload is a constant program `{name, context}` written by the core
-  (`core/engine/src/window.c`). No new record kind is needed. The last reported range per List is kept for `jui_window_cap` (8) Lists.
+  (`core/engine/src/window.c`). No new record kind is needed. The last reported range is kept for `jui_window_cap` (8) Lists that have a hole in view, each item of an
+  outer List on its own. With more of them the others wait: as soon as one has its rows, the next is asked for.
 
 The agent answers with a window around `first` (declared length plus items). Until the answer arrives the holes render empty; when it
 arrives the next frame draws the items.
