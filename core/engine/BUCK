@@ -24,6 +24,7 @@ c_library(
         "src/scopes.c",
         "src/scroll.c",
         "src/scroll_keys.c",
+        "src/scroll_reveal.c",
         "src/select.c",
         "src/shortcuts.c",
         "src/tab.c",
@@ -240,6 +241,19 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/sdk_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "sdk_text_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/sdk_text_test.c",
     ],
     deps = [
         ":engine",
