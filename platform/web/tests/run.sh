@@ -104,7 +104,7 @@ node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/ch
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
 live=()
-for name in accessibility_attributes button card checkbox choicepicker datetime icon image keyboard_reach layout list modal nested_focus preferences scrollbar slider tabs \
+for name in accessibility_attributes button pointer_scale2 scroll_scale2 card checkbox choicepicker datetime icon image keyboard_reach layout list modal nested_focus preferences scrollbar slider tabs \
   text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline textfield_state theme_family touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done
