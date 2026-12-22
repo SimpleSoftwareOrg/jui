@@ -25,7 +25,7 @@ A deep link is an agent message that writes `/nav/route` (and, if wanted, `/nav/
 | `NavBar` | `route` | NavItems | bottom bar of touch layouts, items spread evenly |
 | `NavigationRail` | `route` | NavItems | a narrow column of items (80 px) |
 | `Drawer` | `route`, `variant`, `open` | NavItems, Text, Divider | a 256 px column; `modal` shows only while `open`, as a modal overlay panel at the start edge over a scrim (Tab stays inside), and writes `open` false when Escape or a press on the scrim closes it |
-| `Breadcrumb` | `separator` | the levels, root first | a row with a slash or chevron between levels; the last is the current page |
+| `Breadcrumb` | `separator` | the levels, root first | a row with a slash or chevron between levels; the last is the current page. Levels and separators that do not fit wrap onto the next line, each level kept whole (a level wider than the Breadcrumb is cut to its width), as Ant's wrapping list does (#790) |
 | `Steps` | `current`, `direction`, `status` | one Text per step | markers before the titles: done steps checked, the current one filled (a cross in the error style with `status: error`), later ones empty |
 
 Every component also takes `weight` (slot 7), as Basic's do.

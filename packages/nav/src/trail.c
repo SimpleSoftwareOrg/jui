@@ -8,16 +8,45 @@ static uint32_t crumb_spacer(void) {
     return mark_size() + sdk_token(sdk_token_gap) * nav_halves;
 }
 
-SdkSize nav_crumbs_measure(SdkNode node, SdkSize max) {
-    uint32_t width = 0;
+typedef struct {
+    uint32_t room;
+    uint32_t across;
+    uint32_t line;
+    uint32_t widest;
+} CrumbFlow;
+
+static uint32_t crumb_line(SdkNode node) {
     uint32_t height = mark_size();
-    (void)max;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        SdkSize child = sdk_child_size(sdk_child(node, i));
-        width += sdk_width(child) + (i > 0 ? crumb_spacer() : 0);
-        height = nav_more(height, sdk_height(child));
+        height = nav_more(height, sdk_height(sdk_child_size(sdk_child(node, i))));
     }
-    return sdk_size(width, height);
+    return height;
+}
+
+static uint32_t fitted(const CrumbFlow *flow, uint32_t width) {
+    return flow->room > 0 && width > flow->room ? flow->room : width;
+}
+
+static uint32_t flow_next(CrumbFlow *flow, uint32_t width) {
+    if (flow->across > 0 && flow->room > 0 && flow->across + width > flow->room) {
+        flow->line++;
+        flow->across = 0;
+    }
+    uint32_t left = flow->across;
+    flow->across += width;
+    flow->widest = nav_more(flow->widest, flow->across);
+    return left;
+}
+
+SdkSize nav_crumbs_measure(SdkNode node, SdkSize max) {
+    CrumbFlow flow = {sdk_width(max), 0, 0, 0};
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        if (i > 0) {
+            (void)flow_next(&flow, crumb_spacer());
+        }
+        (void)flow_next(&flow, fitted(&flow, sdk_width(sdk_child_size(sdk_child(node, i)))));
+    }
+    return sdk_size(fitted(&flow, flow.widest), (flow.line + 1) * crumb_line(node));
 }
 
 static void crumb_separator(SdkNode node, uint32_t left, uint32_t top, uint32_t height) {
@@ -32,17 +61,19 @@ static void crumb_separator(SdkNode node, uint32_t left, uint32_t top, uint32_t 
 }
 
 void nav_crumbs_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t left = sdk_left(point);
-    uint32_t top = sdk_top(point);
+    CrumbFlow flow = {sdk_width(size), 0, 0, 0};
+    uint32_t line = crumb_line(node);
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
         SdkSize measured = sdk_child_size(child);
         if (i > 0) {
-            crumb_separator(node, left, top, sdk_height(size));
-            left += crumb_spacer();
+            uint32_t mark = flow_next(&flow, crumb_spacer());
+            crumb_separator(node, sdk_left(point) + mark, sdk_top(point) + flow.line * line, line);
         }
-        sdk_place(child, sdk_point(left, top + nav_centered(sdk_height(size), sdk_height(measured))), measured);
-        left += sdk_width(measured);
+        uint32_t width = fitted(&flow, sdk_width(measured));
+        uint32_t left = sdk_left(point) + flow_next(&flow, width);
+        uint32_t top = sdk_top(point) + flow.line * line + nav_centered(line, sdk_height(measured));
+        sdk_place(child, sdk_point(left, top), sdk_size(width, sdk_height(measured)));
     }
     sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
 }
