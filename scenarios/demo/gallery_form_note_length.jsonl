@@ -1,0 +1,15 @@
+{"scenario":{"title":"Gallery form: the Note field's 'Too long' comes from a length check (#801): typing past 40 characters shows it and disables Book, deleting back to 40 clears both","matrix":["ant-light-comfortable"],"agent":"gallery_form"}}
+{"viewport":[1280,2400],"time":16000}
+{"frame":1766000000000,"time":32000}
+{"agent":"start"}
+{"expect":{"a11y":{"note":{"role":"textbox","flags":{"invalid":true}},"booking_send":{"role":"button","flags":{"disabled":true}}}}}
+{"tap":"note","time":48000}
+{"key":["a","control"],"time":64000}
+{"key":"Delete","time":80000}
+{"expect":{"a11y":{"note":{"value":"","flags":{"invalid":false}},"booking_send":{"flags":{"disabled":false}}}}}
+{"type":"Window table, please, near the stage too","time":96000}
+{"expect":{"a11y":{"note":{"flags":{"invalid":false}},"booking_send":{"flags":{"disabled":false}}}}}
+{"type":"!","time":112000}
+{"expect":{"a11y":{"note":{"flags":{"invalid":true}},"booking_send":{"flags":{"disabled":true}}}}}
+{"key":"Backspace","time":128000}
+{"expect":{"a11y":{"note":{"value":"Window table, please, near the stage too","flags":{"invalid":false}},"booking_send":{"flags":{"disabled":false}}}}}

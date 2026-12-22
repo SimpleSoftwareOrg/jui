@@ -24,6 +24,8 @@ function editPage() {
   };
 }
 
+const noteFits = { condition: { '@call': 'length', args: { value: bound('/note'), max: 40 } }, message: 'Too long' };
+
 function formSections() {
   const option = (id, label) => form(id, 'SelectOption', { label, value: id.replace(/^\w+?_/, '') });
   const item = (id, label, child, extra = {}) => form(id, 'FormItem', { label, child, ...extra });
@@ -48,9 +50,9 @@ function formSections() {
       form('booking', 'Form', { summary: true, labelWidth: 120, children: ['deposit_item', 'note_item', 'booking_item'] }),
       item('deposit_item', 'Deposit', 'deposit', { required: true, help: 'In euro, up to 1 000,00 €', error: bound('/errors/deposit') }),
       form('deposit', 'MoneyInput', { value: bound('/deposit'), currency: 'EUR', locale: 'bg-BG', max: 100000 }),
-      item('note_item', 'Note', 'note', { error: 'Too long' }),
-      { id: 'note', component: 'TextField', label: '', value: bound('/note') },
-      { id: 'booking_send', component: 'Button', variant: 'primary', child: 'booking_send_label', action: event('book', { deposit: bound('/deposit') }) },
+      item('note_item', 'Note', 'note', { help: 'Up to 40 characters' }),
+      { id: 'note', component: 'TextField', label: '', value: bound('/note'), '@checks': [noteFits] },
+      { id: 'booking_send', component: 'Button', variant: 'primary', child: 'booking_send_label', action: event('book', { deposit: bound('/deposit') }), '@checks': [noteFits] },
       text('booking_send_label', 'Book'),
       item('booking_item', '', 'booking_send'),
       { ...text('booking_status', bound('/bookingStatus'), 'caption'), '@accessibility': { live: 'polite' } },
