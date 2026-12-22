@@ -1,0 +1,8 @@
+{"scenario": {"title": "FormItem: an error the agent sends after the form was drawn grows its row, so the message wraps inside the field column and pushes the next field down and overlaps nothing (#781)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [300, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"errors": {"deposit": ""}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["booking"]}, {"id": "booking", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "summary": true, "labelWidth": 120, "children": ["deposit_item", "note_item"]}, {"id": "deposit_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Deposit", "required": true, "help": "In euro", "error": {"@path": "/errors/deposit"}, "child": "deposit"}, {"id": "deposit", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "MoneyInput", "value": 0, "currency": "EUR", "placeholder": "0,00"}, {"id": "note_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Note", "child": "note"}, {"id": "note", "component": "TextField", "label": "", "value": "Window table, please"}]}}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/errors/deposit", "value": "Enter a deposit of at least ten euro"}}
+{"expect": {"golden": "error"}}
