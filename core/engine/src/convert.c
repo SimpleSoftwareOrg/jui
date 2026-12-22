@@ -214,7 +214,9 @@ static JuiApplyStatus viewport(JuiEngine *engine, const RecordsViewport *record)
     engine->viewport_record = *record;
     jui_host_phone(record->device == records_device_phone);
     engine->scale = record->scale > 0 ? record->scale : jui_scale_unit;
-    engine->viewport = sdk_size(device(record->width, engine->scale), device(record->height, engine->scale));
+    SdkSize viewport = sdk_size(device(record->width, engine->scale), device(record->height, engine->scale));
+    engine->focus.caret_reveal = engine->focus.caret_reveal || viewport != engine->viewport;
+    engine->viewport = viewport;
     return jui_apply_ok;
 }
 

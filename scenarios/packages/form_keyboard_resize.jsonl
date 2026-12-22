@@ -1,0 +1,15 @@
+{"scenario": {"title": "The on-screen keyboard shrinks the viewport (#840): the focused field stays in view, a text field by its caret and a MoneyInput (a key editor, no caret) by its box", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f1": "", "f2": "", "f3": "", "f4": "", "f5": "", "f6": "", "f7": "", "f8": "", "f9": "", "deposit": 5000}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "deposit", "f9"]}, {"id": "f1", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "Field 1", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "Field 2", "value": {"@path": "/f2"}}, {"id": "f3", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "Field 3", "value": {"@path": "/f3"}}, {"id": "f4", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "Field 4", "value": {"@path": "/f4"}}, {"id": "f5", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "Field 5", "value": {"@path": "/f5"}}, {"id": "f6", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "Field 6", "value": {"@path": "/f6"}}, {"id": "f7", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "Field 7", "value": {"@path": "/f7"}}, {"id": "f8", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "Field 8", "value": {"@path": "/f8"}}, {"id": "f9", "component": "TextField", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "label": "Field 9", "value": {"@path": "/f9"}}, {"id": "deposit", "component": "MoneyInput", "label": "Deposit", "value": {"@path": "/deposit"}, "currency": "EUR", "locale": "bg-BG"}]}}
+{"expect": {"golden": "start"}}
+{"tap": "f8"}
+{"expect": {"caret": [15, 509, 1, 22]}}
+{"viewport": [360, 360]}
+{"expect": {"caret": [15, 338, 1, 22]}}
+{"viewport": [360, 640]}
+{"tap": "deposit"}
+{"expect": {"caret": [0, 504, 360, 60]}}
+{"viewport": [360, 360]}
+{"expect": {"caret": [0, 300, 360, 60], "golden": "shrunk"}}
