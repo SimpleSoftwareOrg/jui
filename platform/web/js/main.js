@@ -275,7 +275,7 @@ const units = (css) => Math.round(css * dpr() * pointerUnit);
 
 export function createInput(canvas, send) {
   const batch = new RecordBatch(batchCapacity);
-  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', start: 0, end: 0, base: 0, tail: 0 };
+  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', start: 0, end: 0, base: 0, tail: 0, before: '', word: '', caret: [0, 0] };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -411,6 +411,20 @@ function listenKeys(target, input) {
   });
 }
 
+function regionOf(text, word, start, end) {
+  for (let at = Math.max(0, end - word.length); word && at <= start; at++) if (text.startsWith(word, at)) return [at, at + word.length];
+  return [start, end];
+}
+
+const keeps = (before, value, from, to) => value.length >= from + before.length - to && value.startsWith(before.slice(0, from)) && value.endsWith(before.slice(to));
+
+function changedRegion(before, value, start, end) {
+  let [head, tail] = [0, 0];
+  while (head < start && before[head] === value[head]) head++;
+  while (tail < before.length - end && tail < value.length - head && before.at(-1 - tail) === value.at(-1 - tail)) tail++;
+  return [head, before.length - tail];
+}
+
 function listenText(textarea, input) {
   const { batch, add, state } = input;
   const commit = (event, text) => {
@@ -428,13 +442,20 @@ function listenText(textarea, input) {
     textarea.value = state.mirror;
     textarea.setSelectionRange(state.start, state.end);
   };
-  textarea.addEventListener('compositionstart', () => {
+  const settle = (event, value) => {
+    const { before, word, caret: [start, end] } = state;
+    let [from, to] = regionOf(before, word, start, end);
+    if (!keeps(before, value, from, to)) [from, to] = changedRegion(before, value, start, end);
+    [state.base, state.tail] = [from, before.length - to];
+    if (to > from) add(() => batch.text(microseconds(event), textPhase.compose_region, bytesBefore(before, from), bytesBefore(before, to), ''));
+  };
+  textarea.addEventListener('compositionstart', (event) => {
     state.composing = true;
-    state.base = textarea.selectionStart;
-    state.tail = textarea.value.length - textarea.selectionEnd;
+    Object.assign(state, { before: textarea.value, word: event.data || '', caret: [textarea.selectionStart, textarea.selectionEnd], base: null });
   });
   textarea.addEventListener('compositionend', (event) => {
     state.composing = false;
+    if (state.base === null) settle(event, textarea.value);
     add(() => batch.text(microseconds(event), textPhase.preedit, 0, 0, ''));
     commit(event, event.data);
     restore();
@@ -442,6 +463,7 @@ function listenText(textarea, input) {
   textarea.addEventListener('input', (event) => {
     const { value, selectionStart, selectionEnd } = textarea;
     if (state.composing || event.isComposing) {
+      if (state.base === null) settle(event, value);
       const composed = value.slice(state.base, value.length - state.tail);
       const at = (index) => bytesBefore(composed, index - state.base);
       add(() => batch.text(microseconds(event), textPhase.preedit, at(selectionStart), at(selectionEnd), composed));
