@@ -333,7 +333,7 @@ uint32_t driver_keyboard(void) {
 }
 
 uint64_t driver_wake_at(void) {
-    return driver.engine.wake_at != 0 ? driver.engine.wake_at : UINT64_MAX;
+    return jui_engine_wake_at(&driver.engine);
 }
 
 bool driver_still(void) {
