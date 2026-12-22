@@ -339,10 +339,7 @@ typedef struct {
     uint32_t moved_row;
     uint64_t moved_at;
     uint64_t shown_at;
-    bool pan_armed;
-    bool panning;
-    SdkPoint pan_start;
-    int32_t pan_used;
+    JuiPan pan;
 } JuiDrag;
 
 typedef struct {
