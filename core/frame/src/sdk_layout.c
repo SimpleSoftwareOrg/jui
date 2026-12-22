@@ -30,6 +30,22 @@ void sdk_constrain(SdkNode child, SdkSize max) {
     }
 }
 
+void sdk_scroller(SdkNode node, uint32_t axis) {
+    if (!context_node(node)) {
+        return;
+    }
+    JuiEngine *engine = context_engine();
+    SdkSize max = engine->frame.max[node];
+    uint32_t width = sdk_width(max);
+    uint32_t height = sdk_height(max);
+    if (axis == sdk_axis_vertical) {
+        height = context_min(height, sdk_height(engine->viewport));
+    } else {
+        width = context_min(width, sdk_width(engine->viewport));
+    }
+    engine->frame.max[node] = sdk_size(width, height);
+}
+
 SdkSize sdk_child_size(SdkNode child) {
     return context_node(child) ? context_engine()->frame.size[child] : 0;
 }
