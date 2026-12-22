@@ -7,7 +7,7 @@
 #include "platform/linux/atspi/src/dbus.h"
 #include "records/records.h"
 
-enum { raw_words = 13, raw_text = 64, top = 10, pay = 11, mail = 12, hidden = 13, send = 14, caption = 15, cell = 16, branch = 17 };
+enum { raw_words = 13, raw_text = 64, top = 10, pay = 11, mail = 12, hidden = 13, send = 14, caption = 15, cell = 16, branch = 17, choices = 18 };
 enum { attribute_text = 96, state_active_bit = 1 };
 
 static AccessTree tree;
@@ -92,6 +92,17 @@ static void roles_and_names_are_served(ctest_t *test) {
     begin_call("/org/a11y/atspi/accessible/12", "org.a11y.atspi.Accessible", "GetRoleName", NULL);
     reader = serve();
     CHECK(test, dbus_equal(dbus_in_text(&reader), "entry") && !reader.bad);
+}
+
+static void radio_groups_are_groupings(ctest_t *test) {
+    screen();
+    add(choices, top, sdk_role_radiogroup, 0);
+    begin_call("/org/a11y/atspi/accessible/18", "org.a11y.atspi.Accessible", "GetRole", NULL);
+    DbusIn reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 99 && !reader.bad);
+    begin_call("/org/a11y/atspi/accessible/18", "org.a11y.atspi.Accessible", "GetRoleName", NULL);
+    reader = serve();
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "grouping") && !reader.bad);
 }
 
 static void protected_fields_are_password_text(ctest_t *test) {
@@ -213,6 +224,7 @@ static void positions_become_attributes(ctest_t *test) {
 }
 
 CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles_and_names_are_served", roles_and_names_are_served},
+            {"radio_groups_are_groupings", radio_groups_are_groupings},
             {"children_follow_the_order", children_follow_the_order}, {"states_and_extents", states_and_extents},
             {"actions_become_requests", actions_become_requests}, {"unknown_objects_are_errors", unknown_objects_are_errors},
             {"buttons_take_their_label", buttons_take_their_label}, {"positions_become_attributes", positions_become_attributes},

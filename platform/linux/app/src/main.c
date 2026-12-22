@@ -256,7 +256,7 @@ static void step(bool scripted) {
     app.running = wayland_dispatch(app.window, 0) && app.running;
     app.now = clock_micros(CLOCK_MONOTONIC);
     app.wall = clock_micros(CLOCK_REALTIME) / millis;
-    app.dirty = client_step(app.now) || app.dirty;
+    app.dirty = client_step(app.now, app.wall) || app.dirty;
     app_status_sync(&app);
     take_input();
     serve_accessibility();

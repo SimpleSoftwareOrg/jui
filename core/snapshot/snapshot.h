@@ -14,6 +14,17 @@ typedef struct {
 } JuiSnapshotWindow;
 
 typedef struct {
+    uint32_t count;
+    uint32_t done;
+    uint32_t used;
+    uint32_t surface;
+    uint32_t caret;
+    uint32_t kind;
+    uint32_t hint;
+    uint32_t hint_caret;
+} JuiSnapshotHistory;
+
+typedef struct {
     uint32_t records;
     uint32_t sequence;
     uint32_t surface;
@@ -40,9 +51,11 @@ typedef struct {
     uint64_t clock;
     uint32_t packages;
     uint32_t tab_pending;
+    uint64_t focus_order;
     JuiPressShown press;
     JuiCapture capture;
     JuiLongPress long_press;
+    JuiSnapshotHistory history;
 } JuiSnapshotState;
 
 typedef struct {

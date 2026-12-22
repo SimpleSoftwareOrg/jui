@@ -30,7 +30,7 @@ bool client_font(uint32_t file, const uint8_t *bytes, uint32_t size);
 bool client_atlas(uint8_t *texels);
 uint32_t client_descriptors(struct pollfd *descriptors, uint32_t capacity);
 uint64_t client_wake_at(void);
-bool client_step(uint64_t now);
+bool client_step(uint64_t now, uint64_t wall);
 void client_input(const uint8_t *records, uint32_t length);
 const struct render_list *client_frame(uint64_t now, uint64_t wall, bool settle);
 const struct render_list *client_frame_whole(uint64_t now, uint64_t wall, DriverUpload upload);

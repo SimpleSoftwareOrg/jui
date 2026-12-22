@@ -11,6 +11,15 @@ static bool needs_name(uint32_t role) {
     return false;
 }
 
+static bool takes_focus(const JuiFrame *frame, const JuiA11y *entry) {
+    for (uint32_t i = 0; i < frame->target_count; i++) {
+        if (frame->targets[i].node == entry->node) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool named_by_content(uint32_t role) {
     return role == sdk_role_button || role == sdk_role_tab || role == sdk_role_menuitem || role == sdk_role_link;
 }
@@ -61,7 +70,7 @@ void rule_names(const Pass *pass) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         const JuiA11y *entry = &frame->a11y[i];
-        if (needs_name(entry->role) && shown_entry(frame, entry) && !named(frame, entry)) {
+        if ((needs_name(entry->role) || takes_focus(frame, entry)) && shown_entry(frame, entry) && !named(frame, entry)) {
             pass_found(pass, invariant_accessible_name, entry->node, entry->role);
         }
     }

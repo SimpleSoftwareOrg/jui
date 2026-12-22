@@ -14,5 +14,6 @@ c_test(
     deps = [
         ":access",
         "//core/a11y:a11y",
+        "//core/host:text",
     ],
 )
