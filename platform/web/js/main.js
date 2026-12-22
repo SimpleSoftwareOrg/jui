@@ -275,7 +275,7 @@ const units = (css) => Math.round(css * dpr() * pointerUnit);
 
 export function createInput(canvas, send) {
   const batch = new RecordBatch(batchCapacity);
-  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', start: 0, end: 0, base: 0, tail: 0, before: '', word: '', caret: [0, 0] };
+  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', mirrored: false, start: 0, end: 0, base: 0, tail: 0, before: '', word: '', caret: [0, 0] };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -359,6 +359,7 @@ function mirror(textarea, state, edit) {
   const bytes = encoder.encode(edit.text);
   const unit = (offset) => decoder.decode(bytes.subarray(0, offset)).length;
   state.mirror = textarea.value = edit.text;
+  state.mirrored = true;
   state.start = unit(Math.min(edit.start, edit.end));
   state.end = unit(Math.max(edit.start, edit.end));
   textarea.setSelectionRange(state.start, state.end);
@@ -482,15 +483,17 @@ function listenText(textarea, input) {
 }
 
 function listenClipboard(target, input) {
-  const { batch, add, state } = input;
+  const { batch, add, state, textarea } = input;
   const answer = (event) => {
-    event.clipboardData.setData('text/plain', state.selection);
+    const text = target === textarea && state.mirrored ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : state.selection;
+    event.clipboardData.setData('text/plain', text);
     event.preventDefault();
+    return text;
   };
   target.addEventListener('copy', answer);
   target.addEventListener('cut', (event) => {
-    answer(event);
-    if (target === input.textarea) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
+    const text = answer(event);
+    if (target === textarea && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
   });
   target.addEventListener('paste', (event) => {
     event.preventDefault();
