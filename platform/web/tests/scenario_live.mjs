@@ -142,7 +142,7 @@ function planOf(name, path) {
   for (const { line, value } of entries) {
     if (value.scenario) continue;
     if (value.version !== undefined) group.push(value);
-    else if (value.agent !== undefined) group.push(...(value.agent === 'start' ? agent.start() : lastActions.flatMap((action) => agent.act(action))));
+    else if (value.agent !== undefined) group.push(...(value.agent === 'start' ? agent.start() : (value.actions ?? lastActions).flatMap((action) => agent.act(action))));
     else {
       flush();
       if (value.expect) lastActions = value.expect.actions ?? [];
