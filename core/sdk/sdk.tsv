@@ -441,3 +441,4 @@ fn	uint32_t	sdk_today	void
 fn	uint32_t	sdk_log_count	SdkNode node
 fn	uint32_t	sdk_log_dropped	SdkNode node
 fn	uint32_t	sdk_log_line	SdkNode node, uint32_t index
+fn	uint32_t	sdk_elapsed_ms	SdkNode node, uint32_t slot

@@ -445,7 +445,8 @@ enum {
     sdk_abi_fn_sdk_log_count = (sdk_abi_fn_sdk_today * 31ULL + 54829603ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_log_dropped = (sdk_abi_fn_sdk_log_count * 31ULL + 1082906202ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_log_line = (sdk_abi_fn_sdk_log_dropped * 31ULL + 704431968ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_log_line
+    sdk_abi_fn_sdk_elapsed_ms = (sdk_abi_fn_sdk_log_line * 31ULL + 1586197880ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_elapsed_ms
 };
 
 #endif
