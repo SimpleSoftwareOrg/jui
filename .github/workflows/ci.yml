@@ -5,7 +5,8 @@
 # the gate's structure check, the house rules and the tests of the repository's own tools; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
 # `conformance` runs the A2UI conformance suites against the protocol; `budget` holds the numbers to budgets.json; on main, `ledger`
-# keeps them on the branch ledger.
+# keeps them on the branch ledger. The merge queue puts the commit it tested on main, so on main `reuse` looks for that commit's green
+# merge group run (tools/ci/reuse.sh): found, only `ledger` runs, with that run's record; not found, every job runs.
 name: ci
 on:
   pull_request:
@@ -24,7 +25,36 @@ defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
 jobs:
+  reuse:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+      record: ${{ steps.find.outputs.record }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/ci
+            tools/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: A green merge group run of this commit (tools/ci/reuse.sh)
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/ci/reuse.sh
+
   build:
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -148,6 +178,8 @@ jobs:
           if-no-files-found: ignore
 
   web:
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -173,6 +205,8 @@ jobs:
         run: platform/web/tests/run.sh
 
   fuzz:
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -201,6 +235,8 @@ jobs:
           if-no-files-found: ignore
 
   gate:
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -226,6 +262,8 @@ jobs:
           if-no-files-found: ignore
 
   vulkan:
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -305,6 +343,8 @@ jobs:
         run: platform/android/vulkan/host.sh
 
   fonts:
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -333,6 +373,8 @@ jobs:
           if-no-files-found: error
 
   conformance:
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -380,7 +422,10 @@ jobs:
           exit "$code"
 
   budget:
-    needs: [build, gate, fonts, vulkan]
+    needs: [reuse, build, gate, fonts, vulkan]
+    if: >-
+      ${{ !cancelled() && !needs.reuse.outputs.run && needs.build.result == 'success' && needs.gate.result == 'success'
+      && needs.fonts.result == 'success' && needs.vulkan.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -431,12 +476,15 @@ jobs:
           if-no-files-found: ignore
 
   ledger:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: budget
+    needs: [reuse, budget]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && (needs.budget.result == 'success' || needs.reuse.outputs.run) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: read
     concurrency:
       group: ledger
       cancel-in-progress: false
@@ -453,8 +501,10 @@ jobs:
         run: .github/ci/guard.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.budget.outputs.record }}
+          name: ${{ needs.reuse.outputs.record || needs.budget.outputs.record }}
           path: ${{ runner.temp }}/record
+          run-id: ${{ needs.reuse.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Add this commit's record to the branch ledger (tools/budget/ledger.sh)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -463,13 +513,14 @@ jobs:
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [build, web, fuzz, gate, fonts, budget, vulkan, conformance]
+    needs: [reuse, build, web, fuzz, gate, fonts, budget, vulkan, conformance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Every required job succeeded
+      - name: Every required job succeeded, or none ran because a green merge group run of this commit did them (job reuse)
         env:
           NEEDS: ${{ toJSON(needs) }}
+          REUSED: ${{ needs.reuse.outputs.run }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
+          jq -e --arg reused "$REUSED" 'del(.reuse) | all(.[]; .result == (if $reused == "" then "success" else "skipped" end))' <<< "$NEEDS" > /dev/null
