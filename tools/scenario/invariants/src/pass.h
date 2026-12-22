@@ -23,8 +23,8 @@ typedef struct {
     uint32_t count;
 } PassKeys;
 
-void pass_found(const Pass *pass, uint32_t rule, uint32_t node, uint32_t detail);
-void pass_found_at(const Pass *pass, uint32_t rule, PassInstance instance, uint32_t detail);
+void pass_found(const Pass *pass, const char *rule, uint32_t node, uint32_t detail);
+void pass_found_at(const Pass *pass, const char *rule, PassInstance instance, uint32_t detail);
 bool pass_node(const JuiFrame *frame, uint32_t node);
 JuiRect pass_node_rect(const JuiFrame *frame, uint32_t node);
 JuiRect pass_shown(const JuiFrame *frame, uint32_t node, JuiRect rect);

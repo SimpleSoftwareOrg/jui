@@ -2,17 +2,6 @@
 
 #include "pass.h"
 
-static const char *const rule_labels[] = {"pressed_exclusive", "focused_exclusive", "single_select", "one_line",
-                                         "paint_semantics", "focus_visible_after_move", "hover_exclusive", "accessible_name",
-                                          "target_size", "thumb_under_pointer", "target_reachable", "gesture_monotone",
-                                          "no_ghost_frame", "input_reflected", "settles", "focus_return", "text_contrast", "text_overlap",
-                                          "text_inside_card", "overlay_inside", "overlay_separated", "focus_in_tree",
-                                          "same_picture", "icon_readable"};
-
-const char *invariants_rule(uint32_t rule) {
-    return rule < invariant_rule_count ? rule_labels[rule] : "unknown";
-}
-
 void invariants_start(Invariants *checks, uint32_t options) {
     memset(checks, 0, sizeof *checks);
     checks->options = options;
@@ -57,7 +46,7 @@ void invariants_note(Invariants *checks, JuiBytes record) {
 static bool seen_before(Invariants *checks, const InvariantFound *found) {
     for (uint32_t i = 0; i < checks->seen_count; i++) {
         const InvariantFound *old = &checks->seen[i];
-        if (old->rule == found->rule && old->slot == found->slot && old->item == found->item) {
+        if (strcmp(old->rule, found->rule) == 0 && old->slot == found->slot && old->item == found->item) {
             return true;
         }
     }
@@ -67,16 +56,15 @@ static bool seen_before(Invariants *checks, const InvariantFound *found) {
     return checks->seen_count >= invariant_seen_cap;
 }
 
-void pass_found(const Pass *pass, uint32_t rule, uint32_t node, uint32_t detail) {
+void pass_found(const Pass *pass, const char *rule, uint32_t node, uint32_t detail) {
     uint32_t row = pass_node(pass->frame, node) ? pass->frame->row[node] : jui_row_none;
     pass_found_at(pass, rule, (PassInstance){row, pass_node(pass->frame, node) ? pass->frame->item[node] : jui_row_none}, detail);
 }
 
-void pass_found_at(const Pass *pass, uint32_t rule, PassInstance instance, uint32_t detail) {
+void pass_found_at(const Pass *pass, const char *rule, PassInstance instance, uint32_t detail) {
     Invariants *checks = pass->checks;
     uint32_t slot = instance.row != jui_row_none ? jui_component_slot_id(&pass->engine->tables, instance.row) : jui_row_none;
     InvariantFound found = {rule, slot, instance.item, detail};
-    checks->broken |= 1u << rule;
     if (checks->found_count < invariant_found_cap && !seen_before(checks, &found)) {
         checks->found[checks->found_count++] = found;
     }

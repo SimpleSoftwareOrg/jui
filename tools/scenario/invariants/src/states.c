@@ -10,7 +10,7 @@ static void variant_keys(const JuiFrame *frame, uint32_t variant, PassKeys *keys
     }
 }
 
-static void exclusive(const Pass *pass, uint32_t variant, uint32_t rule) {
+static void exclusive(const Pass *pass, uint32_t variant, const char *rule) {
     PassKeys keys;
     variant_keys(pass->frame, variant, &keys);
     for (uint32_t i = 0; i < keys.count && keys.count > 1; i++) {
@@ -43,7 +43,7 @@ static void one_focus(const Pass *pass) {
         last = focused ? pass->frame->a11y[i].node : last;
     }
     if (count > 1) {
-        pass_found(pass, invariant_focused_exclusive, last, count);
+        pass_found(pass, "focused_exclusive", last, count);
     }
 }
 
@@ -57,14 +57,14 @@ static void hover_rows(const Pass *pass) {
             others += j != i && frame->row[keys.nodes[j]] == frame->row[keys.nodes[i]] ? 1 : 0;
         }
         if (others > 0 || (pass->checks->options & invariant_touch) != 0) {
-            pass_found(pass, invariant_hover_exclusive, keys.nodes[i], others + 1);
+            pass_found(pass, "hover_exclusive", keys.nodes[i], others + 1);
         }
     }
 }
 
 void rule_states(const Pass *pass) {
-    exclusive(pass, sdk_variant_pressed, invariant_pressed_exclusive);
-    exclusive(pass, sdk_variant_focused, invariant_focused_exclusive);
+    exclusive(pass, sdk_variant_pressed, "pressed_exclusive");
+    exclusive(pass, sdk_variant_focused, "focused_exclusive");
     one_focus(pass);
     hover_rows(pass);
 }
