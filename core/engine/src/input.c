@@ -31,6 +31,16 @@ static uint32_t panel_at(const JuiFrame *frame, SdkPoint point, uint32_t index) 
     return jui_row_none;
 }
 
+bool jui_engine_press_reaches(const JuiEngine *engine, SdkPoint point, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t index = target_at(frame, point);
+    if (index == jui_row_none || panel_at(frame, point, index) != jui_row_none) {
+        return false;
+    }
+    uint32_t hit = frame->targets[index].node;
+    return hit == node || jui_frame_within(frame, hit, node) || jui_frame_within(frame, node, hit);
+}
+
 uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item) {
     for (uint32_t i = 0; i < frame->target_count; i++) {
         if (frame->targets[i].row == row && frame->targets[i].item == item) {

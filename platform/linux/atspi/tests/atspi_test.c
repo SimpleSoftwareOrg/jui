@@ -182,6 +182,22 @@ static void actions_become_requests(ctest_t *test) {
     CHECK(test, dbus_equal(dbus_in_text(&reader), "@\xc3\xa9z") && !reader.bad);
 }
 
+static void a_covered_element_is_not_pressed(ctest_t *test) {
+    screen();
+    add(19, top, sdk_role_dialog, sdk_a11y_focusable);
+    CHECK(test, access_named(&tree, "Pay", false) != NULL);
+    CHECK(test, access_node(&tree, 19) != NULL);
+    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Action", "DoAction", "i");
+    dbus_u32(&call, 0);
+    DbusIn reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    begin_call("/org/a11y/atspi/accessible/19", "org.a11y.atspi.Action", "DoAction", "i");
+    dbus_u32(&call, 0);
+    reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 1 && !reader.bad && context.request.action == records_a11y_activate &&
+                   context.request.identity == 19);
+}
+
 static void unknown_objects_are_errors(ctest_t *test) {
     screen();
     begin_call("/org/a11y/atspi/accessible/99", "org.a11y.atspi.Accessible", "GetRole", NULL);
@@ -377,7 +393,7 @@ static void password_fields_do_not_reveal_text(ctest_t *test) {
 CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles_and_names_are_served", roles_and_names_are_served},
             {"radio_groups_are_groupings", radio_groups_are_groupings},
             {"children_follow_the_order", children_follow_the_order}, {"states_and_extents", states_and_extents},
-            {"actions_become_requests", actions_become_requests}, {"unknown_objects_are_errors", unknown_objects_are_errors},
+            {"actions_become_requests", actions_become_requests}, {"a_covered_element_is_not_pressed", a_covered_element_is_not_pressed}, {"unknown_objects_are_errors", unknown_objects_are_errors},
             {"buttons_take_their_label", buttons_take_their_label}, {"positions_become_attributes", positions_become_attributes},
             {"protected_fields_are_password_text", protected_fields_are_password_text},
             {"single_line_fields_offer_editable_text", single_line_fields_offer_editable_text},

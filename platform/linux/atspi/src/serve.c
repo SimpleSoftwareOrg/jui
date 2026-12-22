@@ -360,7 +360,8 @@ static bool request_contents(ServeContext *context, AccessibleObject object, Dbu
 }
 
 static bool request(ServeContext *context, AccessibleObject object, uint32_t action, DbusOut *out) {
-    bool possible = object.kind == accessible_node && (object.node->flags & sdk_a11y_disabled) == 0;
+    bool reachable = action != records_a11y_activate || (object.kind == accessible_node && access_reaches(context->tree, object.node));
+    bool possible = object.kind == accessible_node && (object.node->flags & sdk_a11y_disabled) == 0 && reachable;
     if (possible) {
         context->request = (AtspiRequest){action, object.node->identity, NULL, 0, 0};
     }

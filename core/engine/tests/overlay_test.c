@@ -302,6 +302,28 @@ static void a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page(ctest_t 
     CHECK_EQ_U64(test, flag("/dialog"), 0);
 }
 
+static bool entry_present(uint32_t node) {
+    for (uint32_t index = 0; index < engine.frame.a11y_count; index++) {
+        if (engine.frame.a11y[index].node == node) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void a_covered_target_is_not_reached_by_a_press(ctest_t *test) {
+    screen();
+    set_flag("/dialog", 1);
+    jui_engine_frame(&engine);
+    uint32_t under = kit_node_of(&engine, slot_under);
+    uint32_t dialog = kit_node_of(&engine, slot_dialog);
+    CHECK(test, entry_present(under) && entry_present(dialog));
+    KitPlace lower = middle_of(slot_under);
+    KitPlace opened = middle_of(slot_ok);
+    CHECK(test, !jui_engine_press_reaches(&engine, sdk_point(lower.left, lower.top), under));
+    CHECK(test, jui_engine_press_reaches(&engine, sdk_point(opened.left, opened.top), kit_node_of(&engine, slot_ok)));
+}
+
 static void a_trapping_scope_takes_the_focus_and_gives_it_back(ctest_t *test) {
     screen();
     jui_engine_frame(&engine);
@@ -422,6 +444,7 @@ static void a_wake_asks_for_a_frame_at_its_time(ctest_t *test) {
 CTEST_SUITE("overlay",
             { "a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page", a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page },
             { "a_trapping_scope_takes_the_focus_and_gives_it_back", a_trapping_scope_takes_the_focus_and_gives_it_back },
+            { "a_covered_target_is_not_reached_by_a_press", a_covered_target_is_not_reached_by_a_press },
             { "an_anchored_overlay_closes_on_a_press_outside", an_anchored_overlay_closes_on_a_press_outside },
             { "lifted_children_share_one_overlay_over_a_panel", lifted_children_share_one_overlay_over_a_panel },
             { "right_click_long_press_and_the_menu_key_send_context", right_click_long_press_and_the_menu_key_send_context },

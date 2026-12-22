@@ -63,6 +63,7 @@ const struct render_list *driver_part(uint32_t part);
 bool driver_tile(struct text_atlas_upload *tile);
 bool driver_tiles_done(void);
 const uint8_t *driver_access(uint32_t *length);
+bool driver_access_reaches(uint32_t identity);
 bool driver_access_pending(void);
 uint32_t driver_keyboard(void);
 DriverReport driver_report(void);

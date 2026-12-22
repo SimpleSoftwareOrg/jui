@@ -19,6 +19,7 @@ typedef enum {
 } JuiCursor;
 
 uint32_t jui_engine_cursor(const JuiEngine *engine);
+bool jui_engine_press_reaches(const JuiEngine *engine, SdkPoint point, uint32_t node);
 
 typedef enum {
     jui_package_ok,

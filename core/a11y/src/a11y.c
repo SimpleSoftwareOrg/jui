@@ -89,6 +89,10 @@ static void fill_box(uint32_t *words, JuiRect rect, JuiShift shift, uint32_t sca
     words[field_height] = device(sdk_height(rect.size), scale);
 }
 
+uint32_t jui_a11y_identity(const JuiFrame *frame, uint32_t node) {
+    return node < frame->nodes ? stable_id(frame, node) : 0u;
+}
+
 void jui_a11y_reset(JuiA11yMirror *mirror) {
     mirror->known = 0;
     mirror->next_known = 0;

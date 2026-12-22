@@ -158,6 +158,9 @@ static int32_t subpixels_of(const struct app_state *app, int32_t device) {
 }
 
 void app_tap(struct app_state *app, const AccessNode *node) {
+    if (node == NULL || !access_reaches(&app->access, node)) {
+        return;
+    }
     int32_t across = subpixels_of(app, node->left + node->width / 2);
     int32_t down = subpixels_of(app, node->top + node->height / 2) + app_title_height * app_subpixel;
     struct wayland_input move = {.kind = wayland_input_move, .across = across, .down = down};

@@ -299,6 +299,30 @@ bool driver_tiles_done(void) {
     return made && driver.drawing.missing > 0;
 }
 
+static bool centered_point(const JuiFrame *frame, uint32_t node, SdkPoint *point) {
+    JuiShift shift = jui_frame_content_shift(frame, node);
+    int64_t across = (int64_t)sdk_left(frame->point[node]) + (int64_t)sdk_width(frame->size[node]) / 2 - shift.across;
+    int64_t down = (int64_t)sdk_top(frame->point[node]) + (int64_t)sdk_height(frame->size[node]) / 2 - shift.down;
+    bool placed = across >= 0 && down >= 0 && across <= sdk_pack_mask && down <= sdk_pack_mask;
+    if (placed) {
+        *point = sdk_point((uint32_t)across, (uint32_t)down);
+    }
+    return placed;
+}
+
+bool driver_access_reaches(uint32_t identity) {
+    const JuiFrame *frame = &driver.engine.frame;
+    for (uint32_t index = 0; index < frame->a11y_count; index++) {
+        uint32_t node = frame->a11y[index].node;
+        if (jui_a11y_identity(frame, node) != identity) {
+            continue;
+        }
+        SdkPoint point;
+        return centered_point(frame, node, &point) && jui_engine_press_reaches(&driver.engine, point, node);
+    }
+    return false;
+}
+
 const uint8_t *driver_access(uint32_t *length) {
     *length = jui_a11y_update(&driver.mirror, &driver.engine);
     if (*length > 0) {
