@@ -1,0 +1,9 @@
+{"scenario": {"title": "Pointer lines are device pixels (#841): a press at device scale 2 reaches the same CSS point in the native runner and in the live browser", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [240, 160, 2]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pay", "skip"]}, {"id": "pay", "component": "Button", "variant": "primary", "child": "pay_label", "action": {"event": {"name": "pay"}}}, {"id": "pay_label", "component": "Text", "text": "Pay"}, {"id": "skip", "component": "Button", "child": "skip_label", "action": {"event": {"name": "skip"}}}, {"id": "skip_label", "component": "Text", "text": "Skip"}]}}
+{"expect": {}}
+{"pointer": ["down", 40, 100], "time": 1000000}
+{"pointer": ["up", 40, 100], "time": 1050000}
+{"expect": {"actions": [{"name": "skip", "surfaceId": "main", "sourceComponentId": "skip"}]}}
