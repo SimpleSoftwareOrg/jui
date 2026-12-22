@@ -149,7 +149,7 @@ void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
 
 void table_store_content(SdkNode grid, uint32_t index, uint32_t width) {
     if (index < table_column_cap && views[view_active].grid == grid) {
-        views[view_active].content[index] = (uint16_t)table_less(width, UINT16_MAX);
+        views[view_active].content[index] = width;
     }
 }
 

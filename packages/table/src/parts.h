@@ -16,6 +16,7 @@ enum {
     table_skip_cap = 63,
     table_column_cap = 64,
     table_content_window = 48,
+    table_content_lines = 15,
     table_icon_check = 8
 };
 
@@ -45,7 +46,7 @@ typedef struct {
     uint32_t recent;
     bool ordered;
     uint8_t order[table_sort_cap];
-    uint16_t content[table_column_cap];
+    uint32_t content[table_column_cap];
 } TableView;
 
 _Static_assert(table_sort_cap <= UINT8_MAX + 1, "TableView.order is uint8_t");

@@ -21,17 +21,25 @@ static uint32_t shown_rows(SdkNode grid, SdkSize max) {
     return table_more(rows, 1);
 }
 
-static void measure_columns(SdkNode grid) {
+static uint32_t columns_total(SdkNode grid) {
+    uint32_t sides = table_side_width(grid, table_data_column_pinned_start) + table_side_width(grid, table_data_column_pinned_end);
+    return table_lead_width(grid) + sides + table_side_width(grid, table_data_column_pinned_none);
+}
+
+static void measure_columns(SdkNode grid, uint32_t room) {
     for (uint32_t i = 0; i < sdk_child_count(grid) && i < table_column_cap; i++) {
         SdkNode column = sdk_child(grid, i);
         bool free = sdk_number(column, table_data_column_width) <= 0 && table_resized_width(column) == 0;
         table_store_content(grid, i, free ? table_cell_width(grid, column) : 0);
     }
+    for (uint32_t i = 0; i < sdk_child_count(grid) && i < table_column_cap && columns_total(grid) > room; i++) {
+        table_store_content(grid, i, 0);
+    }
 }
 
 SdkSize table_grid_measure(SdkNode node, SdkSize max) {
     table_build_view(node);
-    measure_columns(node);
+    measure_columns(node, sdk_width(max));
     uint32_t sides = table_side_width(node, table_data_column_pinned_start) + table_side_width(node, table_data_column_pinned_end);
     uint32_t columns = table_lead_width(node) + sides + table_side_width(node, table_data_column_pinned_none);
     uint32_t height = table_row_height() * (1 + shown_rows(node, max));
@@ -143,7 +151,7 @@ static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size) {
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = table_row_height();
     table_build_view(node);
-    measure_columns(node);
+    measure_columns(node, sdk_width(size));
     table_export_resume(node);
     sdk_rect(point, size, sdk_box_card);
     sdk_clip(node, point, size);

@@ -110,7 +110,8 @@ uint32_t table_cell_width(SdkNode grid, SdkNode column) {
             widest = table_more(widest, sdk_width(sdk_text_size(grid, cell_text(grid, field, type), sdk_style_body, 0)));
         }
     }
-    return widest + sdk_token(sdk_token_control_padding) * (table_halves + 1);
+    uint32_t cap = sdk_token(sdk_token_line_height_body) * table_content_lines;
+    return table_less(widest + sdk_token(sdk_token_control_padding) * (table_halves + 1), cap);
 }
 
 uint32_t table_sort_mark(SdkNode column) {
