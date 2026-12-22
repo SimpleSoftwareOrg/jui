@@ -297,3 +297,4 @@ metric menuItemPaddingInline 1
 metric tableRowHeight 1
 metric tableHeaderHeight 1
 metric tableCellPaddingInline 1
+metric iconSize 1

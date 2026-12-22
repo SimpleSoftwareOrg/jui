@@ -22,7 +22,8 @@ enum {
     ink_row = 60,
     ink_columns = 4,
     channel_top = 255,
-    overlap_shift = 16
+    overlap_shift = 16,
+    icon_floor = 12
 };
 
 static const double top_level = 255.0;
@@ -303,6 +304,20 @@ static void overlapping_texts_of_one_component(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void small_icons(ctest_t *test) {
+    fresh(0);
+    rect(first_node, 0);
+    engine.frame.draws[0].kind = jui_draw_icon;
+    engine.frame.draws[0].size = sdk_size(icon_floor - 1, icon_floor - 1);
+    CHECK(test, broke(invariant_icon_readable));
+    CHECK_EQ_U64(test, checks.found[0].detail >> overlap_shift, icon_floor - 1);
+    fresh(0);
+    rect(first_node, 0);
+    engine.frame.draws[0].kind = jui_draw_icon;
+    engine.frame.draws[0].size = sdk_size(icon_floor, icon_floor);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -314,4 +329,5 @@ CTEST_SUITE("invariants",
             { "small_targets", small_targets },
             { "phone_targets", phone_targets },
             { "text_under_contrast", text_under_contrast },
-            { "overlapping_texts_of_one_component", overlapping_texts_of_one_component })
+            { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
+            { "small_icons", small_icons })

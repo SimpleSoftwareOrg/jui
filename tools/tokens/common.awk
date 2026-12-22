@@ -76,7 +76,7 @@ function controlsizes(    unit, step, height) {
   unit = S["size.unit"]; step = S["size.step"]; height = S["control.height"]
   T["sizeXXL"] = unit * (step + 8); T["sizeXL"] = unit * (step + 4); T["sizeLG"] = unit * (step + 2); T["sizeMD"] = unit * (step + 1)
   T["sizeMS"] = unit * step; T["size"] = unit * step; T["sizeSM"] = unit * (step - 1); T["sizeXS"] = unit * (step - 2)
-  T["sizeXXS"] = unit * (step - 3); T["sizePopupArrow"] = S["size.popupArrow"]
+  T["sizeXXS"] = unit * (step - 3); T["sizePopupArrow"] = S["size.popupArrow"]; T["iconSize"] = unit * S["size.step"]
   controlheights(height)
 }
 function controlheights(height) {
@@ -89,7 +89,7 @@ function compactsizes(    unit, step) {
   unit = S["size.unit"]; step = S["size.step"] - 2
   T["sizeXXL"] = unit * (step + 10); T["sizeXL"] = unit * (step + 6); T["sizeLG"] = unit * (step + 2); T["sizeMD"] = unit * (step + 2)
   T["sizeMS"] = unit * (step + 1); T["size"] = unit * step; T["sizeSM"] = unit * step; T["sizeXS"] = unit * (step - 1); T["sizeXXS"] = unit * (step - 1)
-  T["sizePopupArrow"] = S["size.popupArrow"]
+  T["sizePopupArrow"] = S["size.popupArrow"]; T["iconSize"] = unit * S["size.step"]
 }
 
 function spacing() {

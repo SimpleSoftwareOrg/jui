@@ -80,6 +80,7 @@ components.
 | `dialogTitleSize`, `dialogTitleHeight`, `dialogTitleWeight` | `fontSizeLG` 16, `fontHeightLG` 24, `fontWeightStrong` 600 | Headline Small 24, 32, 400 |
 | `menuRadius`, `menuPadding`, `menuItemHeight`, `menuItemRadius`, `menuItemPaddingInline` | `borderRadiusLG` 8, `paddingXXS` 4, `controlHeight` 32, `borderRadiusSM` 4, `controlPaddingHorizontal` 12 | `shapeExtraSmall` 4, 8, 48, 0, 12 |
 | `tableRowHeight`, `tableHeaderHeight`, `tableCellPaddingInline` | `padding * 2 + fontHeight + lineWidth` 55, 55, `padding` 16 | 52, 56, 16 (Material 2 data table; M3 has none) |
+| `iconSize` (`sdk_token_icon_size`, #787) | `sizeUnit * sizeStep` 16 at every density and text scale: compact shrinks spacing, not icons | the same 16 |
 | `colorBgPopup` | `colorBgElevated` | surfaceContainer (menus) |
 | `colorTextButton` | `colorText`: Ant's `type=text` button keeps a neutral label | `colorPrimary`: the label of an M3 text button (#671) |
 | `colorFillAlterSolid` | `colorFillAlter` over `colorBgContainer`, opaque (`fafafa`): table header and row hover | surfaceContainer |

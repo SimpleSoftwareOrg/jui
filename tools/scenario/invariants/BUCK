@@ -8,6 +8,7 @@ c_library(
         "src/editor.c",
         "src/facts.c",
         "src/gesture.c",
+        "src/icons.c",
         "src/invariants.c",
         "src/names.c",
         "src/overlap.c",
