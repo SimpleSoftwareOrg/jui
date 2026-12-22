@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "core/host/host.h"
+#include "core/tables/tables.h"
 
 enum {
     masked_bytes = 768,
@@ -56,6 +57,13 @@ bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node) {
     return engine->focus.row == frame->row[node] && engine->focus.item == frame->item[node];
 }
 
+static void compose_check(JuiFocus *focus, JuiBytes text) {
+    if (focus->compose_end > focus->compose_start && jui_tables_hash(text) != focus->compose_over) {
+        focus->compose_start = 0;
+        focus->compose_end = 0;
+    }
+}
+
 void edit_register(uint32_t node, uint32_t slot) {
     JuiEngine *engine = context_engine();
     if (sdk_focused(node) == 0) {
@@ -67,6 +75,7 @@ void edit_register(uint32_t node, uint32_t slot) {
         engine->focus.compose_start = 0;
         engine->focus.compose_end = 0;
     }
+    compose_check(&engine->focus, context_text(node, slot));
     if (engine->focus.select_all) {
         engine->focus.select_all = false;
         engine->focus.caret = edit_points(context_text(node, slot));
@@ -133,6 +142,7 @@ bool edit_open(Edit *edit) {
     if (text.length > jui_edit_bytes) {
         return false;
     }
+    compose_check(&engine->focus, text);
     memcpy(engine->edit, text.bytes, text.length);
     uint32_t total = edit_points(text);
     Edit opened = {engine->edit, text.length, context_min(engine->focus.caret, total), context_min(engine->focus.anchor, total)};

@@ -4,9 +4,11 @@
 #include <string.h>
 
 #include "core/host/host.h"
+#include "core/tables/tables.h"
 
-static void compose(uint32_t start, uint32_t end) {
+static void compose(uint32_t start, uint32_t end, JuiBytes over) {
     JuiFocus *focus = &context_engine()->focus;
+    focus->compose_over = jui_tables_hash(over);
     focus->compose_start = start < end ? start : 0;
     focus->compose_end = start < end ? end : 0;
 }
@@ -24,7 +26,7 @@ static void commit(Edit *edit, JuiBytes text) {
     }
     uint32_t start = focus->compose_start;
     uint32_t end = focus->compose_end;
-    compose(0, 0);
+    compose(0, 0, edit_text(edit));
     edit_select(end, start);
     history_hint(jui_change_composing, context_engine()->history.caret);
     JuiBytes none = {0, 0};
@@ -40,7 +42,7 @@ static void preedit(Edit *edit, JuiBytes text, uint32_t start, uint32_t end) {
     if (!edit_replace(edit, low, high, text) || !edit_store(edit)) {
         return;
     }
-    compose(low, low + edit_points(text));
+    compose(low, low + edit_points(text), edit_text(edit));
     edit_select(low + edit_index(text, end), low + edit_index(text, start));
 }
 
@@ -52,7 +54,7 @@ static void surrounding(Edit *edit, uint32_t before, uint32_t after) {
     uint32_t from = edit_index(text, low_byte > before ? low_byte - before : 0);
     uint32_t until = edit_index(text, edit_byte(text, high) + after);
     JuiBytes none = {0, 0};
-    compose(0, 0);
+    compose(0, 0, edit_text(edit));
     bool done = edit_replace(edit, high, until, none) && edit_replace(edit, from, low, none);
     edit->anchor = from;
     edit->caret = from + high - low;
@@ -64,7 +66,7 @@ static void region(const Edit *edit, uint32_t start, uint32_t end) {
     JuiBytes text = edit_text(edit);
     uint32_t low = edit_index(text, start < end ? start : end);
     uint32_t high = edit_index(text, start < end ? end : start);
-    compose(low, high);
+    compose(low, high, text);
 }
 
 static void cursor(Edit *edit, const JuiTextInput *input) {
@@ -138,7 +140,7 @@ void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick) {
     case jui_pick_word: pick_word(&edit, index); break;
     default: edit_select(edit_points(edit_text(&edit)), 0); break;
     }
-    compose(0, 0);
+    compose(0, 0, edit_text(&edit));
 }
 
 static uint32_t lessened(uint32_t value, int32_t amount) {

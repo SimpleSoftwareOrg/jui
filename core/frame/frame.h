@@ -274,6 +274,7 @@ typedef struct {
     uint32_t slot;
     uint32_t compose_start;
     uint32_t compose_end;
+    uint32_t compose_over;
     uint32_t clicks;
     uint64_t click_time;
     SdkPoint click_point;
