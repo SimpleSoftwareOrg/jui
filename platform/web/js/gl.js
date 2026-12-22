@@ -135,7 +135,7 @@ export function encode(gpu) {
   gl.uniform1f(gpu.height, height);
   gl.clearColor(unit(0), unit(8), unit(16), unit(24));
   gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gpu.count);
+  if (gpu.count > 0) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gpu.count);
 }
 
 export function readPixels(gpu) {

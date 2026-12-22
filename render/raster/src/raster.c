@@ -1,4 +1,6 @@
 #include "render/raster/raster.h"
+
+#include <string.h>
 #include "render/shade/shade.h"
 
 static const float byte_maximum = 255.0f;
@@ -64,10 +66,17 @@ void raster_over(const struct render_list *list, const struct render_atlas *atla
     }
 }
 
+static uint8_t premultiplied(uint8_t channel, uint8_t alpha) {
+    return shade_byte((float)channel / byte_maximum * ((float)alpha / byte_maximum));
+}
+
 void raster_rows(const struct render_list *list, const struct render_atlas *atlas, struct raster_rows *rows) {
-    size_t bytes = (size_t)rows->width * rows->count * raster_pixel_bytes;
-    for (size_t index = 0; index < bytes; index++) {
-        rows->pixels[index] = 0;
+    struct render_colour clear = list->clear;
+    uint8_t pixel[raster_pixel_bytes] = {premultiplied(clear.red, clear.alpha), premultiplied(clear.green, clear.alpha),
+                                         premultiplied(clear.blue, clear.alpha), clear.alpha};
+    size_t count = (size_t)rows->width * rows->count;
+    for (size_t index = 0; index < count; index++) {
+        memcpy(rows->pixels + index * raster_pixel_bytes, pixel, sizeof pixel);
     }
     raster_over(list, atlas, rows);
 }

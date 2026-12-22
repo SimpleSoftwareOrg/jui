@@ -55,7 +55,7 @@ static void put_screen(void) {
 }
 
 static uint32_t operations[host_op_atlas_tile + 1];
-static uint32_t last_draw_count;
+static uint32_t last_clear;
 
 static void take_commands(void) {
     const uint32_t *commands = host_commands();
@@ -63,7 +63,7 @@ static void take_commands(void) {
     for (uint32_t i = 0; i < count; i++) {
         uint32_t operation = commands[i * host_command_words];
         operations[operation <= host_op_atlas_tile ? operation : 0]++;
-        last_draw_count = operation == host_op_draw ? commands[i * host_command_words + 2] : last_draw_count;
+        last_clear = operation == host_op_draw ? commands[i * host_command_words + 3] : last_clear;
     }
 }
 
@@ -85,7 +85,8 @@ static void drives_a_frame_through_the_host(ctest_t *test) {
     CHECK(test, operations[host_op_atlas] > 0);
     CHECK_EQ_U64(test, operations[host_op_viewport], frames + 1);
     CHECK_EQ_U64(test, operations[host_op_a11y], 1);
-    CHECK(test, last_draw_count >= 1);
+    CHECK(test, operations[host_op_draw] >= 1);
+    CHECK_EQ_U64(test, last_clear >> 24, 255);
     CHECK_EQ_U64(test, jui_core_a11y()->known, 1);
     CHECK(test, jui_web_digest(0) != 0 || jui_web_digest(1) != 0);
     CHECK_EQ_U64(test, jui_web_outbox_take(), 0);

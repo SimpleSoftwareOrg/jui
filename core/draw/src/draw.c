@@ -27,12 +27,6 @@ static int32_t paint_scale(const JuiEngine *engine) {
     return scaled < paint_scale_limit ? (int32_t)scaled : paint_scale_limit;
 }
 
-static void background(JuiDrawing *drawing, const struct render_surface *surface, int32_t scale) {
-    struct render_area whole = {0, 0, (int32_t)(surface->width * render_subpixels), (int32_t)(surface->height * render_subpixels)};
-    struct render_box_style style = paint_box_style(sdk_box_surface, scale);
-    bool drawn = render_list_box(&drawing->list, &whole, &style);
-    drawing->missing += drawn ? 0 : 1;
-}
 
 static uint32_t bar_variants(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiDrag *drag = &engine->drag;
@@ -76,7 +70,7 @@ static bool paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint32_t 
     render_list_window(&drawing->list, first);
     int32_t scale = paint_scale(engine);
     drawing->missing = 0;
-    background(drawing, &surface, scale);
+    drawing->list.clear = paint_box_style(sdk_box_surface, scale).fill;
     struct paint_images pictures = draw_images_resolve(drawing, engine, scale);
     struct paint_target target = {{&drawing->list, drawing->atlas}, jui_fonts_current(), scale, pictures};
     drawing->missing += paint_frame(&target, &engine->frame);
