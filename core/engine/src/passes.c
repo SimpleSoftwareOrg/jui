@@ -137,12 +137,29 @@ static void measure_pass(JuiEngine *engine) {
 #endif
 }
 
+static bool docked_below(const JuiFrame *frame, const JuiOverlay *lifted, uint32_t height) {
+    uint32_t top = sdk_top(lifted->box.point);
+    bool shown = lifted->layer == sdk_overlay_modal && lifted->boxed != 0 && !jui_frame_hidden(frame, lifted->node);
+    return shown && top > 0 && top + sdk_height(lifted->box.size) >= height;
+}
+
+static SdkSize toast_room(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t height = sdk_height(engine->viewport);
+    uint32_t bottom = height;
+    for (uint32_t i = 0; i < frame->overlay_count; i++) {
+        uint32_t top = sdk_top(frame->overlays[i].box.point);
+        bottom = docked_below(frame, &frame->overlays[i], height) && top < bottom ? top : bottom;
+    }
+    return sdk_size(sdk_width(engine->viewport), bottom);
+}
+
 static void lift(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     uint32_t overlay = jui_frame_overlay_of(frame, node);
     if (overlay < jui_overlay_cap && frame->overlays[overlay].placed == 0) {
         frame->point[node] = 0;
-        frame->size[node] = engine->viewport;
+        frame->size[node] = frame->overlays[overlay].layer == sdk_overlay_toast ? toast_room(engine) : engine->viewport;
     }
 }
 

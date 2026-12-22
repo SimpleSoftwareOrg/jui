@@ -99,6 +99,17 @@ void sdk_overlay_children(SdkNode node, uint32_t first, uint32_t layer) {
     }
 }
 
+static void draw_panel(JuiFrame *frame, const JuiOverlay *lifted) {
+    JuiBytes none = {0, 0};
+    uint32_t current = frame->current;
+    uint32_t clip = frame->clip[lifted->caller];
+    frame->current = lifted->caller;
+    frame->clip[lifted->caller] = 0;
+    context_draw(jui_draw_rect, lifted->box, lifted->box_style, none);
+    frame->clip[lifted->caller] = clip;
+    frame->current = current;
+}
+
 void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
     JuiFrame *frame = context_node(node) ? &context_engine()->frame : 0;
     for (uint32_t i = 0; frame != 0 && i < frame->overlay_count; i++) {
@@ -108,6 +119,9 @@ void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
             lifted->box = rect;
             lifted->box_style = box;
             lifted->boxed = 1;
+            if (lifted->panelled != 0) {
+                draw_panel(frame, lifted);
+            }
             return;
         }
     }
@@ -117,15 +131,10 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
     JuiFrame *frame = &engine->frame;
     JuiOverlay *lifted = &frame->overlays[overlay];
     lifted->first_target = frame->target_count;
-    if (lifted->boxed == 0) {
-        return;
+    lifted->panelled = 1;
+    if (lifted->boxed != 0) {
+        draw_panel(frame, lifted);
     }
-    JuiBytes none = {0, 0};
-    uint32_t clip = frame->clip[lifted->caller];
-    frame->current = lifted->caller;
-    frame->clip[lifted->caller] = 0;
-    context_draw(jui_draw_rect, lifted->box, lifted->box_style, none);
-    frame->clip[lifted->caller] = clip;
 }
 
 void sdk_focus_scope(SdkNode node, uint32_t trap) {
