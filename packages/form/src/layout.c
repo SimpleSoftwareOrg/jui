@@ -37,10 +37,19 @@ static uint32_t under(SdkNode node, SdkNode item, uint32_t width) {
     return sdk_height(sdk_text_size(item, hint_slot(item), hint_style(item), column(node, width)));
 }
 
+static SdkNode field_of(SdkNode item) {
+    return sdk_child_count(item) > 0 ? sdk_child(item, 0) : sdk_node_none;
+}
+
+static uint32_t item_lines(SdkNode item) {
+    uint32_t own = sdk_text_length(item, form_form_item_error) > 0 ? 1 : 0;
+    return own + sdk_check_notes(field_of(item));
+}
+
 static uint32_t summary_lines(SdkNode node) {
     uint32_t lines = 0;
     for (uint32_t i = 0; sdk_number(node, form_form_summary) != 0 && i < sdk_child_count(node); i++) {
-        lines += sdk_text_length(sdk_child(node, i), form_form_item_error) > 0 ? 1 : 0;
+        lines += item_lines(sdk_child(node, i));
     }
     return lines;
 }
@@ -59,23 +68,37 @@ static void append_slot(SdkNode node, uint32_t slot) {
     }
 }
 
-static void summary_text(SdkNode item) {
+static void summary_start(SdkNode item) {
     sdk_scratch_clear();
     append_slot(item, form_form_item_label);
     (void)sdk_scratch_put(':');
     (void)sdk_scratch_put(' ');
-    append_slot(item, form_form_item_error);
+}
+
+static uint32_t summary_line(SdkNode node, SdkPoint point, uint32_t top) {
+    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), top), sdk_style_strong | sdk_text_one_line);
+    return top + sdk_token(sdk_token_line_height_body);
+}
+
+static uint32_t paint_item_summary(SdkNode node, SdkNode item, SdkPoint point, uint32_t top) {
+    if (sdk_text_length(item, form_form_item_error) > 0) {
+        summary_start(item);
+        append_slot(item, form_form_item_error);
+        top = summary_line(node, point, top);
+    }
+    uint32_t notes = sdk_check_notes(field_of(item));
+    for (uint32_t i = 0; i < notes; i++) {
+        summary_start(item);
+        (void)sdk_check_note(field_of(item), i);
+        top = summary_line(node, point, top);
+    }
+    return top;
 }
 
 static void paint_summary(SdkNode node, SdkPoint point) {
     uint32_t top = sdk_top(point);
     for (uint32_t i = 0; sdk_number(node, form_form_summary) != 0 && i < sdk_child_count(node); i++) {
-        SdkNode item = sdk_child(node, i);
-        if (sdk_text_length(item, form_form_item_error) > 0) {
-            summary_text(item);
-            sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), top), sdk_style_strong | sdk_text_one_line);
-            top += sdk_token(sdk_token_line_height_body);
-        }
+        top = paint_item_summary(node, sdk_child(node, i), point, top);
     }
 }
 
