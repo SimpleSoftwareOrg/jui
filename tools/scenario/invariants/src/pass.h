@@ -42,6 +42,7 @@ void rule_overlap(const Pass *pass);
 void rule_inside(const Pass *pass);
 void rule_targets(const Pass *pass);
 void rule_thumb(const Pass *pass);
+void rule_overlay(const Pass *pass);
 void rule_reachable(const Pass *pass);
 void rule_timeline(const Pass *pass);
 void timeline_states(const Pass *pass);

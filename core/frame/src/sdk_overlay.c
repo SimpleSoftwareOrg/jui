@@ -114,6 +114,7 @@ void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
 }
 
 void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
+    jui_frame_overlay_fit(engine, overlay);
     JuiFrame *frame = &engine->frame;
     JuiOverlay *lifted = &frame->overlays[overlay];
     lifted->first_target = frame->target_count;
