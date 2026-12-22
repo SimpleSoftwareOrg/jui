@@ -2,7 +2,8 @@
 // part of the Chrome DevTools Protocol that scenario_live.mjs speaks. The browser runs in the official Playwright image
 // (platform/web/tests/webkit.sh starts it as a server); PLAYWRIGHT_CORE is the matching playwright-core's index.mjs and
 // JUI_WEBKIT the server's ws:// endpoint. A context is a mobile one with touch, new for each scenario (about:blank
-// starts one, so no mouse or touch state carries over); once the scenario's page is open, a resize keeps the emulated screen (Playwright would set it to the viewport).
+// starts one, so no mouse or touch state carries over); the requested screen is installed in every document, and once the scenario's
+// page is open, a resize keeps the emulated screen (Playwright would set it to the viewport).
 // What Playwright cannot send to WebKit throws `unsupported`, and the runner lists the scenario as one WebKit cannot play:
 // a touch that moves before it lifts (Playwright's touchscreen only taps) and IME composition. Mobile WebKit has no mouse wheel, so the
 // runner injects a `scroll` line as the wheel record the driver would have sent.
@@ -21,6 +22,9 @@ class WebkitSession {
     if (this.context) await this.context.close();
     const screen = { width: screenWidth ?? width, height: screenHeight ?? height };
     this.context = await this.browser.newContext({ viewport: { width, height }, screen, deviceScaleFactor, isMobile: true, hasTouch: true });
+    await this.context.addInitScript((size) => {
+      for (const [name, value] of [['width', size.width], ['height', size.height]]) Object.defineProperty(window.screen, name, { configurable: true, get: () => value });
+    }, screen);
     this.page = await this.context.newPage();
     Object.assign(this, { contextKey: key, navigated: false });
     this.page.on('console', (message) => this.events.push({ method: 'Runtime.consoleAPICalled', params: { type: message.type(), args: [{ value: message.text() }] } }));
