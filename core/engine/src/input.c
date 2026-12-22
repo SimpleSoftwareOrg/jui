@@ -312,7 +312,7 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
 static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.held = false;
     engine->drag.mouse = pointer->point;
-    engine->drag.hover_again = engine->drag.hover_again || engine->capture.active;
+    engine->drag.hover_again = engine->drag.hover_again || engine->capture.active || engine->drag.pan.active;
     capture_release(engine);
     pan_release(engine);
     if (bar_release(engine)) {
