@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # tools/fonts/cut.sh: cuts the pinned upstream fonts into the per-script chunks in tools/fonts/chunks/ (J17, #105) and writes its
-# faces.tsv and BUCK. Faces: Noto Sans (Ant) Regular and SemiBold, Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek.
+# faces.tsv and BUCK. Faces: Noto Sans (Ant) Regular and SemiBold, Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek;
+# and Noto Sans Mono Regular, the code style's face in both themes (#604), in latin and cyrillic only.
 # It also cuts the icon font (#20): the A2UI basic catalogue's icons from Material Symbols Outlined (Apache-2.0), listed in
 # chunks/icons.tsv with their notice, and tools/fonts/icons.py writes icons/src/names.c from that list.
 # Each chunk is a plain TTF with GPOS kerning, no hinting, named by its content hash. Downloads go to JUI_FONTS_CACHE and are
@@ -23,6 +24,7 @@ fetch() { # fetch NAME URL SHA256
 }
 fetch NotoSans-Regular.ttf "$noto/fonts/NotoSans/unhinted/ttf/NotoSans-Regular.ttf" f3961a9cde016d41a4879aecda1474d3a36d6bf54fa0e4643de029cc2248b0e8
 fetch NotoSans-SemiBold.ttf "$noto/fonts/NotoSans/unhinted/ttf/NotoSans-SemiBold.ttf" a7af8d4a11e8e49fea9a19786a6469210b512cd4061413e8036bdd2425722795
+fetch NotoSansMono-Regular.ttf "$noto/fonts/NotoSansMono/unhinted/ttf/NotoSansMono-Regular.ttf" b08581eed23b186c88738cebd46f40773650fbf8abc985d439a1642b6886af20
 fetch NotoSans-OFL.txt "$noto_licence" cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a
 fetch Roboto_v3.016.zip "$roboto/releases/download/v3.016/Roboto_v3.016.zip" 1653dbe12f248da8fb0b9920db7b9496cd677ed3981154f6f15285c8bd4e334f
 ucd=https://www.unicode.org/Public/16.0.0/ucd
