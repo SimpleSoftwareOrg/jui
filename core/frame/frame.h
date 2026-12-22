@@ -205,6 +205,7 @@ typedef struct {
     uint32_t depth[jui_frame_node_cap];
     uint32_t hidden[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t unmounted[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t left_out[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiMarks marks;
     uint32_t current;
     uint32_t nodes;
@@ -486,6 +487,8 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay);
 uint32_t jui_frame_owner(const JuiFrame *frame, uint32_t node);
 bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
+void jui_frame_leave_out(JuiFrame *frame, uint32_t node);
+bool jui_frame_left_out(const JuiFrame *frame, uint32_t node);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 JuiBytes jui_frame_selection(JuiEngine *engine);
