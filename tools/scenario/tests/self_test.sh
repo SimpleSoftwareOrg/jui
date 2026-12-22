@@ -14,7 +14,8 @@
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
 # physics keep their reference curves per platform profile (tools/scenario/physics, #275); control_reachable (#472) reports the items of a
 # Menu opened by its data when the arrow keys are left out, passes with them, and reports a knownReach entry that excuses nothing;
-# hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong.
+# hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong; a runner built before a catalog
+# changed is refused, and a scenario that would run in no matrix entry fails.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -206,6 +207,27 @@ node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
 node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
+stale="$work/stale"
+mkdir -p "$stale/catalogs" "$stale/protocol/catalogs"
+ln -s "$root/records" "$root/theme" "$root/tools" "$stale/"
+ln -s "$root/protocol/catalogs/basic.c" "$stale/protocol/catalogs/basic.c"
+cp -r "$root"/catalogs/*/ "$stale/catalogs/"
+printf '\n' >> "$stale/catalogs/pos/catalog.json"
+report="$work/stale.report"
+runner="${RUNNER:-}"
+if [ -z "$runner" ]; then
+  runner="$("${BUCK2:-gate/tools/buck2}" build --config-file "$root/.github/ci/local.buckconfig" --show-full-output \
+    --target-platforms toolchains//:linux_release //tools/scenario:runner 2> /dev/null | awk '{print $2}')"
+fi
+code=0
+node "$root/tools/scenario/js/run.mjs" "$stale" "$runner" "$work/stale.out" "$root/scenarios/packages/pos.jsonl" > "$report" || code=$?
+[ "$code" = 1 ] && grep -q 'built from another version of the catalog io.github.simplesoftwareorg.jui.pos.v1' "$report" \
+  || broken "a runner built before a catalog changed is not refused (exit $code)"
+sed -e '1s/"matrix": \[[^]]*\]/"matrix": ["no-such-entry"]/' "$root/scenarios/packages/pos.jsonl" > "$work/case/unmatched.jsonl"
+report="$work/unmatched.report"
+code=0
+OUT="$work/out" "$root/tools/scenario/run.sh" "$work/case/unmatched.jsonl" > "$report" || code=$?
+[ "$code" = 1 ] && grep -q 'so nothing ran' "$report" || broken "a scenario that runs in no matrix entry passes (exit $code)"
 report="$work/physics.report"
 node "$root/tools/scenario/physics/physics.mjs" "$work/physics" > "$report" 2>&1 \
   || broken "the scroll physics left their reference curves or a known entry is stale (tools/scenario/physics, docs/scenarios.md)"

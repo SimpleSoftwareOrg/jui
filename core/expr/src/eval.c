@@ -122,28 +122,13 @@ static JuiExprStatus index_step(const Step *step) {
     return push(step->expr, value);
 }
 
-static JuiExprStatus pend(const Step *step, JuiValue arguments) {
+static JuiExprStatus call_step(const Step *step) {
     JuiExpr *expr = step->expr;
     expr->called = pool_text(step);
     expr->called_catalog = step->instruction.count;
     expr->called_function = step->instruction.index;
-    expr->arguments = arguments;
+    expr->arguments = pop(expr);
     return jui_expr_call;
-}
-
-static JuiExprStatus call_step(const Step *step) {
-    JuiValue arguments = pop(step->expr);
-    if (step->expr->delegate) {
-        return pend(step, arguments);
-    }
-    JuiValue result = value_blank(jui_type_null);
-    JuiExprStatus status = functions_call(step->expr, pool_text(step), arguments, &result);
-    if (status == jui_expr_unknown_function && step->expr->capture && step->instruction.count < records_cap_catalog) {
-        step->expr->called = pool_text(step);
-        step->expr->called_catalog = step->instruction.count;
-        return push(step->expr, arguments);
-    }
-    return status == jui_expr_ok ? push(step->expr, result) : status;
 }
 
 static JuiExprStatus concat_step(const Step *step) {
@@ -169,7 +154,6 @@ JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input) {
     expr->scratch_used = 0;
     expr->called.length = 0;
     expr->position = 0;
-    expr->delegate = true;
     return records_program_check(input.program.bytes, input.program.length, false) ? jui_expr_ok : jui_expr_invalid;
 }
 
@@ -194,13 +178,6 @@ JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *resul
 
 JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value) {
     return push(expr, value);
-}
-
-JuiExprStatus jui_expr_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
-    JuiExprStatus status = jui_expr_start(expr, input);
-    expr->delegate = false;
-    *result = value_blank(jui_type_absent);
-    return status == jui_expr_ok ? jui_expr_resume(expr, input, result) : status;
 }
 
 bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path) {
