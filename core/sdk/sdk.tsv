@@ -272,6 +272,7 @@ fn	uint32_t	sdk_state	SdkNode node
 fn	void	sdk_set_state	SdkNode node, uint32_t value
 fn	uint32_t	sdk_anchor	SdkNode node
 fn	void	sdk_set_anchor	SdkNode node, uint32_t value
+fn	uint64_t	sdk_identity	SdkNode node
 fn	uint32_t	sdk_content_revision	void
 fn	void	sdk_write_number	SdkNode node, uint32_t slot, int32_t value
 fn	void	sdk_write_flag	SdkNode node, uint32_t slot, uint32_t value

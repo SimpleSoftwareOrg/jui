@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/sdk/sdk.h"
 #include "core/snapshot/snapshot.h"
 #include "ctest/ctest.h"
 #include "kit.h"
@@ -139,6 +140,29 @@ static void other_rows_keep_the_focus(ctest_t *test) {
     CHECK(test, text_is(&twin, "/open/1/name", "Row"));
 }
 
+static uint64_t identity_of(uint32_t node) {
+    jui_frame_enter(&engine);
+    return sdk_identity(node);
+}
+
+static void an_identity_outlives_the_node(ctest_t *test) {
+    start(&engine);
+    kit_viewport(&engine, 300, 60);
+    put_list(&engine, slot_root, "root", "/open");
+    put_field(&engine);
+    jui_engine_frame(&engine);
+    uint32_t first = item_of(&engine, slot_root, 0);
+    uint64_t second_item = identity_of(first + 1);
+    CHECK(test, identity_of(first) != second_item);
+    jui_component_set_state(&engine.tables, engine.frame.row[0], jui_component_extent(&engine.tables, engine.frame.row[first]));
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.index[item_of(&engine, slot_root, 0)], 1);
+    CHECK_EQ_U64(test, item_of(&engine, slot_root, 0), first);
+    CHECK_EQ_U64(test, identity_of(first), second_item);
+    CHECK_EQ_U64(test, identity_of(sdk_node_none), UINT64_MAX);
+}
+
 CTEST_SUITE("item_key",
             { "a_second_list_leaves_the_focus", a_second_list_leaves_the_focus },
-            { "other_rows_keep_the_focus", other_rows_keep_the_focus })
+            { "other_rows_keep_the_focus", other_rows_keep_the_focus },
+            { "an_identity_outlives_the_node", an_identity_outlives_the_node })

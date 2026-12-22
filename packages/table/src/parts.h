@@ -43,7 +43,7 @@ void table_put_scratch(const uint8_t *bytes, uint32_t length);
 uint32_t table_middle_width(SdkNode grid, uint32_t index);
 
 typedef struct {
-    SdkNode grid;
+    uint64_t identity;
     uint32_t key;
     uint32_t count;
     uint32_t recent;
