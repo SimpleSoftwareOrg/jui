@@ -28,11 +28,14 @@ native_only="$(sed -n 's/^native_only="\(.*\)"$/\1/p' "$here/run.sh")"
 grep -F 'scenario_live.mjs' "$work/mouse" | grep '^node LIVE_TOUCH= JUI_WEBGL= ' > "$work/pass-mouse" || fail "no mouse pass"
 grep -F 'scenario_live.mjs' "$work/touch" | grep '^node LIVE_TOUCH=1 JUI_WEBGL= ' > "$work/pass-touch" || fail "no touch pass"
 grep -F 'scenario_live.mjs' "$work/webgl" | grep '^node LIVE_TOUCH= JUI_WEBGL=1 ' > "$work/pass-webgl" || fail "no WebGL2 pass"
+for pass in mouse touch webgl; do
+  tr ' ' '\n' < "$work/pass-$pass" > "$work/tokens-$pass"
+done
 for path in "$root"/scenarios/packages/*.jsonl; do
   [[ " $native_only " == *" $(basename "$path" .jsonl) "* ]] && continue
   grep -q '"burst"' "$path" && continue
   for pass in mouse touch webgl; do
-    tr ' ' '\n' < "$work/pass-$pass" | grep -qxF "$path" || fail "${path#"$root"/} is not in the $pass pass"
+    grep -qxF "$path" "$work/tokens-$pass" || fail "${path#"$root"/} is not in the $pass pass"
   done
 done
 
