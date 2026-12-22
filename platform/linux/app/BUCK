@@ -45,6 +45,20 @@ c_test(
 )
 
 c_library(
+    name = "font_files",
+    srcs = ["src/font_files.c"],
+    headers = ["src/font_files.h"],
+    deps = ["//core/host:text", "//theme:theme"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "font_files_test",
+    srcs = ["tests/font_files_test.c"],
+    deps = [":font_files", "//core/host:text", "//theme:theme"],
+)
+
+c_library(
     name = "fonts",
     srcs = ["src/fonts.c"],
     headers = ["src/app.h"],
@@ -53,6 +67,7 @@ c_library(
         "//theme:theme",
     ],
     exported_deps = [
+        ":font_files",
         ":status",
         "//platform/linux/access:access",
         "//platform/linux/client:client",
