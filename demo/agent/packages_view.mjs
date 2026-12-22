@@ -29,12 +29,12 @@ function chartSections() {
       chart('bars_stacked', 'BarChart', { labels: bound('/days'), stacked: true, decimals: 2, height: 200, children: ['bar_revenue', 'bar_costs'] }),
       series('bar_revenue', '/revenue', 'Revenue'), series('bar_costs', '/costs', 'Costs'),
     ]),
-    () => section('pies', 'PieChart', ['pie_row'], [
+    () => section('pies', 'PieChart: takings by area (EUR)', ['pie_row'], [
       { id: 'pie_row', component: 'Row', children: ['pie', 'donut'] },
-      chart('pie', 'PieChart', { values: bound('/shares'), labels: bound('/names'), height: 160, weight: 1 }),
-      chart('donut', 'PieChart', { values: bound('/shares'), labels: bound('/names'), donut: true, height: 160, weight: 1 }),
+      chart('pie', 'PieChart', { values: bound('/shares'), labels: bound('/names'), decimals: 2, height: 160, weight: 1 }),
+      chart('donut', 'PieChart', { values: bound('/shares'), labels: bound('/names'), donut: true, decimals: 2, height: 160, weight: 1 }),
     ]),
-    () => section('scatters', 'ScatterChart', ['scatter'], [
+    () => section('scatters', 'ScatterChart: spend (EUR) against minutes stayed', ['scatter'], [
       chart('scatter', 'ScatterChart', { height: 200, children: ['scatter_guests'] }),
       chart('scatter_guests', 'Series', { values: bound('/stay'), x: bound('/spend'), label: 'Guests' }),
     ]),

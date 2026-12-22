@@ -44,14 +44,16 @@ function formSections() {
       form('day', 'Calendar', { value: bound('/day'), marked: bound('/marked'), action: event('day', { day: bound('/day') }) }),
       form('week', 'Calendar', { view: 'week', mode: 'range', value: bound('/week/start'), rangeEnd: bound('/week/end'), marked: bound('/marked') }),
     ]),
-    () => section('forms', 'Form, FormItem and MoneyInput', ['booking', 'booking_inline'], [
-      form('booking', 'Form', { summary: true, labelWidth: 120, children: ['deposit_item', 'note_item', 'booking_send'] }),
-      item('deposit_item', 'Deposit', 'deposit', { required: true, help: 'In euro, up to 1 000,00 €' }),
+    () => section('forms', 'Form, FormItem and MoneyInput', ['booking', 'booking_status', 'booking_inline'], [
+      form('booking', 'Form', { summary: true, labelWidth: 120, children: ['deposit_item', 'note_item', 'booking_item'] }),
+      item('deposit_item', 'Deposit', 'deposit', { required: true, help: 'In euro, up to 1 000,00 €', error: bound('/errors/deposit') }),
       form('deposit', 'MoneyInput', { value: bound('/deposit'), currency: 'EUR', locale: 'bg-BG', max: 100000 }),
       item('note_item', 'Note', 'note', { error: 'Too long' }),
       { id: 'note', component: 'TextField', label: '', value: bound('/note') },
       { id: 'booking_send', component: 'Button', variant: 'primary', child: 'booking_send_label', action: event('book', { deposit: bound('/deposit') }) },
       text('booking_send_label', 'Book'),
+      item('booking_item', '', 'booking_send'),
+      { ...text('booking_status', bound('/bookingStatus'), 'caption'), '@accessibility': { live: 'polite' } },
       form('booking_inline', 'Form', { layout: 'inline', children: ['tip_item'] }),
       item('tip_item', 'Tip', 'tip'),
       form('tip', 'MoneyInput', { value: bound('/tip'), currency: 'EUR', placeholder: '0,00' }),
@@ -65,9 +67,14 @@ function formPage() {
     model: {
       drink: ['coffee'], extras: ['oat', 'ice'], country: [], guest: '',
       stay: { start: '2026-12-24', end: '2026-12-27' }, day: '2026-12-19', week: { start: '2026-12-21', end: '2026-12-23' },
-      marked: ['2026-12-24', '2026-12-31'], deposit: 5000, note: 'Window table, please, near the stage if possible', tip: 0,
+      errors: { deposit: '' }, bookingStatus: '', marked: ['2026-12-24', '2026-12-31'], deposit: 5000, note: 'Window table, please, near the stage if possible', tip: 0,
     },
-    answer(action, { replace }) {
+    answer(action, { update, replace }) {
+      if (action.name === 'book') {
+        const deposit = Number(action.context?.deposit ?? 0);
+        if (deposit <= 0) return [update('/errors/deposit', 'Enter a deposit'), update('/bookingStatus', 'Not booked: enter a deposit')];
+        return [update('/errors/deposit', ''), update('/bookingStatus', `Booked with a deposit of ${(deposit / 100).toFixed(2)} EUR`)];
+      }
       if (action.name !== 'suggest') return [];
       const typed = String(action.context?.text ?? '').toLowerCase();
       const found = typed ? guests.filter((name) => name.toLowerCase().split(' ').some((word) => word.startsWith(typed))) : [];
