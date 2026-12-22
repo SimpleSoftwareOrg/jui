@@ -2,7 +2,7 @@
 #include "core/engine/engine.h"
 #include "platform/native/driver/driver.h"
 
-enum { double_click_ms = 400, micros_per_ms = 1000 };
+enum { double_click_ms = 400, micros_per_ms = 1000, key_letter_a = 'a', keysym_backspace = 0xff08 };
 
 static uint32_t edges_at(const struct app_state *app, int32_t across, int32_t down) {
     uint32_t edges = wayland_edge_none;
@@ -167,4 +167,27 @@ void app_tap(struct app_state *app, const AccessNode *node) {
     app_input(app, &move);
     app_input(app, &press);
     app_input(app, &release);
+}
+
+static void key_press(struct app_state *app, uint32_t keysym, uint32_t modifiers) {
+    struct wayland_input press = {.kind = wayland_input_key, .pressed = true, .keysym = keysym, .modifiers = modifiers};
+    struct wayland_input release = press;
+    release.pressed = false;
+    app_input(app, &press);
+    app_input(app, &release);
+}
+
+void app_set_text(struct app_state *app, const char *text, uint32_t length) {
+    key_press(app, key_letter_a, wayland_control);
+    if (length == 0) {
+        key_press(app, keysym_backspace, 0);
+        return;
+    }
+    for (uint32_t taken = 0, offset = 0; offset < length; offset += taken) {
+        uint32_t used = linux_input_paste(&app->input, (const uint8_t *)text + offset, length - offset, app->now, &taken);
+        client_input(linux_input_records(&app->input), used);
+        if (taken == 0) {
+            return;
+        }
+    }
 }

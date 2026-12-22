@@ -73,6 +73,18 @@ static uint32_t byte_offset(const char *text, uint32_t wanted) {
     return index;
 }
 
+static bool editable_field(AccessibleObject object) {
+    return object.kind == accessible_node && object.node->role == sdk_role_textbox &&
+           (object.node->flags & (sdk_a11y_read_only | sdk_a11y_disabled)) == 0;
+}
+
+static DbusText readable_value(const ServeContext *context, AccessibleObject object) {
+    if (object.kind != accessible_node || (object.node->flags & sdk_a11y_protected) != 0) {
+        return (DbusText){"", 0};
+    }
+    return (DbusText){access_value(context->tree, object.node), object.node->value_length};
+}
+
 void serve_object(DbusOut *out, const char *bus_name, AccessibleObject object) {
     char path[accessible_path_bytes];
     accessible_path(object, path);
@@ -99,10 +111,8 @@ static void variant_number(DbusOut *out, uint32_t value) {
 }
 
 static uint32_t value_characters(const ServeContext *context, AccessibleObject object) {
-    if (object.kind != accessible_node) {
-        return 0;
-    }
-    return characters(access_value(context->tree, object.node), object.node->value_length);
+    DbusText value = readable_value(context, object);
+    return characters(value.text, value.length);
 }
 
 static bool text_property(ServeContext *context, AccessibleObject object, DbusText name, DbusOut *out) {
@@ -279,6 +289,7 @@ static bool interfaces(ServeContext *context, AccessibleObject object, DbusIn *r
     }
     if (node && object.node->role == sdk_role_textbox) {
         dbus_text(out, "org.a11y.atspi.Text");
+        dbus_text(out, "org.a11y.atspi.EditableText");
     }
     dbus_close(out);
     return true;
@@ -329,12 +340,95 @@ static bool at_point(ServeContext *context, AccessibleObject object, DbusIn *rea
     return true;
 }
 
+static bool request_from_buffer(ServeContext *context, AccessibleObject object, uint32_t length) {
+    if (!editable_field(object) || length >= sizeof context->request_text) {
+        return false;
+    }
+    context->request_text[length] = 0;
+    context->request = (AtspiRequest){records_a11y_set_value, object.node->identity, context->request_text, length, length};
+    return true;
+}
+
+static bool request_contents(ServeContext *context, AccessibleObject object, DbusText contents) {
+    if (!editable_field(object) || contents.length >= sizeof context->request_text) {
+        return false;
+    }
+    if (contents.length > 0) {
+        memcpy(context->request_text, contents.text, contents.length);
+    }
+    return request_from_buffer(context, object, contents.length);
+}
+
 static bool request(ServeContext *context, AccessibleObject object, uint32_t action, DbusOut *out) {
     bool possible = object.kind == accessible_node && (object.node->flags & sdk_a11y_disabled) == 0;
     if (possible) {
-        context->request = (AtspiRequest){action, object.node->identity};
+        context->request = (AtspiRequest){action, object.node->identity, NULL, 0, 0};
     }
     dbus_u32(out, possible ? 1u : 0u);
+    return true;
+}
+
+static bool set_text_contents(ServeContext *context, AccessibleObject object, DbusIn *reader, DbusOut *out) {
+    DbusText contents = dbus_in_text(reader);
+    bool accepted = !reader->bad && request_contents(context, object, contents);
+    dbus_u32(out, accepted ? 1u : 0u);
+    return true;
+}
+
+static uint32_t insert_length(DbusText text, int32_t length) {
+    if (length < 0) {
+        return text.length;
+    }
+    uint32_t points = characters(text.text, text.length);
+    if ((uint32_t)length <= points) {
+        return byte_offset(text.text, (uint32_t)length);
+    }
+    return (uint32_t)length < text.length ? (uint32_t)length : text.length;
+}
+
+static bool insert_text(ServeContext *context, AccessibleObject object, DbusIn *reader, DbusOut *out) {
+    int32_t position = (int32_t)dbus_in_u32(reader);
+    DbusText contents = dbus_in_text(reader);
+    int32_t length = (int32_t)dbus_in_u32(reader);
+    bool accepted = !reader->bad && editable_field(object) && position >= 0 && (object.node->flags & sdk_a11y_protected) == 0;
+    if (accepted) {
+        DbusText base = readable_value(context, object);
+        uint32_t points = characters(base.text, base.length);
+        uint32_t room = sizeof context->request_text - 1;
+        uint32_t amount = insert_length(contents, length);
+        accepted = !object.node->clipped && base.length <= room && amount <= room - base.length && (uint32_t)position <= points;
+        if (accepted) {
+            uint32_t place = byte_offset(base.text, (uint32_t)position);
+            memcpy(context->request_text, base.text, place);
+            if (amount > 0) {
+                memcpy(context->request_text + place, contents.text, amount);
+            }
+            memcpy(context->request_text + place + amount, base.text + place, base.length - place);
+            accepted = request_from_buffer(context, object, base.length + amount);
+        }
+    }
+    dbus_u32(out, accepted ? 1u : 0u);
+    return true;
+}
+
+static bool delete_text(ServeContext *context, AccessibleObject object, DbusIn *reader, DbusOut *out) {
+    int32_t start = (int32_t)dbus_in_u32(reader);
+    int32_t finish = (int32_t)dbus_in_u32(reader);
+    bool accepted = !reader->bad && editable_field(object) && start >= 0 && (object.node->flags & sdk_a11y_protected) == 0;
+    if (accepted) {
+        DbusText base = readable_value(context, object);
+        uint32_t points = characters(base.text, base.length);
+        uint32_t last = finish < 0 || (uint32_t)finish > points ? points : (uint32_t)finish;
+        accepted = !object.node->clipped && (uint32_t)start <= points && last >= (uint32_t)start && base.length < sizeof context->request_text;
+        if (accepted) {
+            uint32_t low = byte_offset(base.text, (uint32_t)start);
+            uint32_t high = byte_offset(base.text, last);
+            memcpy(context->request_text, base.text, low);
+            memcpy(context->request_text + low, base.text + high, base.length - high);
+            accepted = request_from_buffer(context, object, base.length - (high - low));
+        }
+    }
+    dbus_u32(out, accepted ? 1u : 0u);
     return true;
 }
 
@@ -369,12 +463,15 @@ static bool actions(ServeContext *context, AccessibleObject object, DbusIn *read
 }
 
 static bool text(ServeContext *context, AccessibleObject object, DbusIn *reader, DbusOut *out) {
-    const char *value = object.kind == accessible_node ? access_value(context->tree, object.node) : "";
+    DbusText value = readable_value(context, object);
     int32_t start = (int32_t)dbus_in_u32(reader);
     int32_t end = (int32_t)dbus_in_u32(reader);
-    uint32_t from = byte_offset(value, start > 0 ? (uint32_t)start : 0u);
-    uint32_t upto = end < 0 ? (uint32_t)strlen(value) : byte_offset(value, (uint32_t)end);
-    dbus_span(out, value + from, upto > from ? upto - from : 0u);
+    uint32_t from = byte_offset(value.text, start > 0 ? (uint32_t)start : 0u);
+    uint32_t upto = end < 0 ? value.length : byte_offset(value.text, (uint32_t)end);
+    uint32_t total = value.length;
+    upto = upto > total ? total : upto;
+    from = from > upto ? upto : from;
+    dbus_span(out, value.text + from, upto > from ? upto - from : 0u);
     return true;
 }
 
@@ -416,6 +513,9 @@ static const struct {
     {"org.a11y.atspi.Action", "GetLocalizedName", "s", action_name},
     {"org.a11y.atspi.Action", "GetActions", "a(sss)", actions},
     {"org.a11y.atspi.Text", "GetText", "s", text},
+    {"org.a11y.atspi.EditableText", "SetTextContents", "b", set_text_contents},
+    {"org.a11y.atspi.EditableText", "InsertText", "b", insert_text},
+    {"org.a11y.atspi.EditableText", "DeleteText", "b", delete_text},
     {"org.a11y.atspi.Cache", "GetItems", "a((so)(so)(so)iiassusau)", empty_array},
 };
 
