@@ -3,7 +3,8 @@
 // core's selection), Home and Ctrl+V paste it at the caret (not where typing goes on, which the core merges into the typing step), Ctrl+Z takes the paste back as one undo step; Ctrl+X cuts the selection
 // (cut event: the selection is deleted) and Ctrl+V puts it back. A selection made in the hidden textarea itself (what iOS's long
 // press and Select All make) reaches the core: Copy then copies what the textarea selected. The field's value is read from the
-// textarea, which mirrors the focused editor. The textarea's own selection is not painted over the field (#669).
+// textarea, which mirrors the focused editor. The textarea's own selection is not painted over the field (#669). An IME that reopens
+// the composition on an existing word (Android keyboards' setComposingRegion, CDP's replacement range) replaces that word (#839).
 // Usage: node clipboard_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,6 +29,14 @@ async function key(session, name, modifiers = 0) {
   const extra = modifiers && commands[name] ? { commands: [commands[name]] } : {};
   await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event, ...extra });
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+}
+
+async function recompose(session, start, end, steps) {
+  for (const text of steps) {
+    await session.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length, replacementStart: start, replacementEnd: end });
+    await sleep(100);
+  }
+  await session.send('Input.insertText', { text: steps.at(-1) });
 }
 
 async function selected(session, length) {
@@ -101,6 +110,16 @@ async function main() {
     await selected(session, 0);
     await key(session, 'v', control);
     await value(session, 'alphalp', 'a selection made in the textarea reaches the core and is what Copy copies', failures);
+    await key(session, 'a', control);
+    await selected(session, 7);
+    await session.send('Input.insertText', { text: 'Table 7' });
+    await value(session, 'Table 7', 'typed over the selection', failures);
+    await recompose(session, 6, 7, ['7', '7b']);
+    await value(session, 'Table 7b', 'an IME that recomposes the word before the caret replaces it (Gboard\'s setComposingRegion)', failures);
+    await evaluate(session, 'document.querySelector("textarea").setSelectionRange(3, 3)');
+    await sleep(200);
+    await recompose(session, 0, 5, ['Table', 'Tables']);
+    await value(session, 'Tables 7b', 'a recomposed word around the caret is replaced whole', failures);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     if (lines.length) { console.log(`FAIL console: ${lines.join(' | ')}`); failures.push('console'); }
   } finally {
