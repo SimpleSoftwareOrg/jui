@@ -54,6 +54,8 @@ static void fill_pointer(const JuiEngine *engine, JuiSnapshotState *state) {
     state->drag.row = slot_of(engine, engine->drag.row);
     state->drag.bar_row = slot_of(engine, engine->drag.bar_row);
     state->drag.moved_row = slot_of(engine, engine->drag.moved_row);
+    state->long_press = engine->long_press;
+    state->long_press.row = slot_of(engine, engine->long_press.row);
 }
 
 static JuiScope scope_slots(const JuiEngine *engine, uint32_t index) {
@@ -298,6 +300,8 @@ static void restore_pointer(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->press_shown.row = row_of(engine, state->press.row);
     engine->capture = state->capture;
     engine->capture.row = row_of(engine, state->capture.row);
+    engine->long_press = state->long_press;
+    engine->long_press.row = row_of(engine, state->long_press.row);
 }
 
 bool snapshot_restore(JuiEngine *engine, JuiBytes bytes) {
