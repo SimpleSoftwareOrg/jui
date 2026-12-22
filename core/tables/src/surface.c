@@ -124,6 +124,12 @@ void jui_component_note(JuiTables *tables, uint32_t row, JuiNote note) {
     }
 }
 
+void jui_component_touch(JuiTables *tables, uint32_t row) {
+    if (block_is_row(tables, row)) {
+        tables->flags[row] |= flag_dirty;
+    }
+}
+
 void jui_tables_clean(JuiTables *tables) {
     for (uint32_t row = 0; row < jui_row_cap; row++) {
         tables->flags[row] &= UINT32_MAX - flag_dirty;

@@ -38,7 +38,7 @@ compile-time constants in `core/log/log.h`. #597 moves them into the build profi
 | `jui_log_text_bytes`: text per log | 8,192 | 262,144 |
 | `jui_log_line_cap`: lines per log | 256 | 8,192 |
 | `jui_log_line_bytes`: bytes per line | 256 | 1,024 |
-| owned RAM | 10,264 | 1,310,816 |
+| owned RAM | 10,272 | 1,310,848 |
 
 Why the default is small:
 
@@ -116,6 +116,27 @@ A surface's logs go with the surface. A `component` record that defines the comp
 - **Position.** The view keeps its first visible line in its state word (`sdk_state`) as an absolute number: dropped
   plus index. Evictions then do not move what the user is reading. The top bit of the word says whether the view
   follows the tail.
+
+## Many appends, one frame
+
+Applying a record changes state only; the frame is built when the host asks for the next one, once, however many
+records came in between. A `log_append` therefore stores its lines, marks its `LogView` dirty and returns; 1,000 appends
+between two frames cost one build of the next frame, as one append does. A process that prints 1,000 lines a second
+costs one frame per display frame, and the transport's backpressure (16 KiB of waiting records,
+[transport.md](transport.md)) bounds how much waits.
+
+Appending never takes memory: the lines go into the log's two rings, which are part of the engine, and the oldest
+lines go first. For tests, `jui_log_counts` (`core/log/log.h`) gives a log's counters:
+
+| Counter | Meaning |
+|---|---|
+| `kept` | lines held now |
+| `appended` | lines stored since the log was taken or cleared (saturating) |
+| `evicted` | lines this client evicted since then (saturating); `dropped` adds the server's own count to it |
+| `used_bytes` | text bytes the kept lines take (an empty line takes 1); never above `jui_log_text_bytes` |
+
+The engine counts its frame builds in `builds`; `core/engine/tests/log_test.c` checks that 1,000 appends and one frame
+make one build, and `core/log/tests/log_test.c` that 1,000,000 lines use the same bytes as 1,000.
 
 ## Past each cap
 

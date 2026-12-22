@@ -7,7 +7,8 @@ enum {
     slot_root,
     slot_other,
     log_sequence = 4000,
-    log_bytes = 256
+    log_bytes = 256,
+    many_appends = 1000
 };
 
 static JuiEngine engine;
@@ -102,8 +103,51 @@ static void a_node_without_a_log_reads_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_text_length(node, sdk_log_line(node, 0)), 0);
 }
 
+static uint32_t builds_for(uint32_t appends) {
+    screen();
+    jui_engine_frame(&engine);
+    uint32_t before = engine.builds;
+    for (uint32_t i = 0; i < appends; i++) {
+        (void)append(slot_root, "line", sizeof "line", 1);
+    }
+    if (engine.builds != before) {
+        return UINT32_MAX;
+    }
+    jui_engine_frame(&engine);
+    return engine.builds - before;
+}
+
+static void appends_build_nothing_until_the_frame(ctest_t *test) {
+    CHECK_EQ_U64(test, builds_for(1), 1);
+    CHECK_EQ_U64(test, builds_for(many_appends), 1);
+    const JuiLog *found = jui_log_find(&engine.logs, kit_surface, slot_root);
+    CHECK_EQ_U64(test, jui_log_counts(found).appended, many_appends);
+}
+
+static void an_append_marks_the_component_dirty(ctest_t *test) {
+    screen();
+    jui_engine_frame(&engine);
+    uint32_t row = jui_component_row(&engine.tables, slot_root);
+    CHECK(test, row != jui_row_none && !jui_component_dirty(&engine.tables, row));
+    CHECK_EQ_U64(test, append(slot_root, "a", sizeof "a", 1), jui_apply_ok);
+    CHECK(test, jui_component_dirty(&engine.tables, row));
+    jui_engine_frame(&engine);
+    CHECK(test, !jui_component_dirty(&engine.tables, row));
+}
+
+static void a_refused_append_marks_nothing(ctest_t *test) {
+    screen();
+    jui_engine_frame(&engine);
+    uint32_t row = jui_component_row(&engine.tables, slot_root);
+    CHECK_EQ_U64(test, append(slot_root, "one\0two", sizeof "one\0two", 3), jui_apply_malformed);
+    CHECK(test, row != jui_row_none && !jui_component_dirty(&engine.tables, row));
+}
+
 CTEST_SUITE("log", {"lines_reach_the_component_log", lines_reach_the_component_log}, {"a_log_needs_a_live_surface", a_log_needs_a_live_surface},
             {"malformed_lines_take_no_log", malformed_lines_take_no_log}, {"logs_past_the_cap_are_full", logs_past_the_cap_are_full},
             {"deleting_the_surface_forgets_the_log", deleting_the_surface_forgets_the_log},
             {"a_log_append_is_protocol_not_input", a_log_append_is_protocol_not_input}, {"the_sdk_reads_the_log", the_sdk_reads_the_log},
-            {"a_node_without_a_log_reads_nothing", a_node_without_a_log_reads_nothing})
+            {"a_node_without_a_log_reads_nothing", a_node_without_a_log_reads_nothing},
+            {"appends_build_nothing_until_the_frame", appends_build_nothing_until_the_frame},
+            {"an_append_marks_the_component_dirty", an_append_marks_the_component_dirty},
+            {"a_refused_append_marks_nothing", a_refused_append_marks_nothing})
