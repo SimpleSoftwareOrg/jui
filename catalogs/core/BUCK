@@ -93,6 +93,7 @@ window_module(
         "sdk_list_pop",
         "sdk_image",
         "sdk_overlay",
+        "sdk_covered",
         "sdk_focus_scope",
         "sdk_parent",
         "sdk_now_ms",

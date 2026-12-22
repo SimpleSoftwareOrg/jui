@@ -1,0 +1,22 @@
+{"scenario": {"title": "A toast never lies on an open Dialog (#889): where the Dialog leaves no room it waits, with its time stopped, and comes when the Dialog closes; a tap on the Dialog's lowest button sends that button's action, and a tap on the Dialog's text closes nothing", "matrix": ["ant-light-touch", "material-light-touch"], "pointer": "touch"}}
+{"viewport": [320, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dialog": true, "toast": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "dialog", "toast"]}, {"id": "note", "component": "Text", "text": "Orders"}, {"id": "dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Close the tab?", "open": {"@path": "/dialog"}, "children": ["d_text", "d_no", "d_ok"]}, {"id": "d_text", "component": "Text", "text": "Two tickets are still open at this table. Closing it sends both to the kitchen and prints the bill."}, {"id": "d_no", "component": "Button", "child": "d_no_t", "action": {"event": {"name": "keep"}}}, {"id": "d_no_t", "component": "Text", "text": "Keep the tab open"}, {"id": "d_ok", "component": "Button", "child": "d_ok_t", "action": {"event": {"name": "close"}}}, {"id": "d_ok_t", "component": "Text", "text": "Close it anyway"}, {"id": "toast", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Card declined", "variant": "error", "open": {"@path": "/toast"}, "duration": 3000, "actionLabel": "Retry", "action": {"event": {"name": "retry"}}}]}}
+{"frame": 1766000000000, "time": 1000000}
+{"expect": {"golden": "waits", "data": {"/toast": true}}}
+{"tap": "d_ok"}
+{"expect": {"actions": [{"name": "close"}], "data": {"/dialog": true}}}
+{"tap": "d_text"}
+{"expect": {"actions": [], "data": {"/dialog": true, "/toast": true}}}
+{"frame": 1766000009000, "time": 10000000}
+{"expect": {"data": {"/toast": true}}}
+{"tap": "d_text"}
+{"expect": {"data": {"/dialog": true, "/toast": true}}}
+{"viewport": [320, 640]}
+{"expect": {"golden": "room", "data": {"/dialog": true, "/toast": true}}}
+{"viewport": [320, 360]}
+{"key": "Escape"}
+{"expect": {"golden": "closed", "data": {"/dialog": false, "/toast": true}}}
+{"frame": 1766000013000, "time": 14000000}
+{"expect": {"data": {"/toast": false}}}

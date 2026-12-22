@@ -21,6 +21,7 @@ c_library(
         "src/reach.c",
         "src/reachable.c",
         "src/refused.c",
+        "src/reached.c",
         "src/states.c",
         "src/targets.c",
         "src/thumb.c",
@@ -45,6 +46,12 @@ c_test(
         ":invariants",
         "//tools/looks:contrast",
     ],
+)
+
+c_test(
+    name = "reached_test",
+    srcs = ["tests/reached_test.c"],
+    deps = [":invariants"],
 )
 
 c_test(

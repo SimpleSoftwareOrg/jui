@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/panels.h"
 
 static bool lifts(const JuiFrame *frame, const JuiOverlay *lifted, uint32_t node) {
     if (lifted->children == 0) {
