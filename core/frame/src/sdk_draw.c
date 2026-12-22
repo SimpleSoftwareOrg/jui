@@ -183,12 +183,17 @@ static uint64_t mix(uint64_t hash, uint32_t word) {
     return hash;
 }
 
+static bool shaped(uint32_t kind) {
+    return kind >= jui_draw_stroke && kind <= jui_draw_arc;
+}
+
 static uint64_t mix_draw(uint64_t hash, const JuiDraw *draw) {
     hash = mix(hash, draw->kind);
     hash = mix(hash, draw->point);
     hash = mix(hash, draw->size);
     hash = mix(hash, draw->style);
     hash = mix(hash, draw->text_length);
+    hash = shaped(draw->kind) ? mix(hash, draw->text_offset) : hash;
     return mix(hash, draw->clip);
 }
 
