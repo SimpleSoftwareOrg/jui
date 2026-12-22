@@ -23,6 +23,21 @@ const messages = [
 ];
 const codes = { Home: 36, a: 65, c: 67, v: 86, x: 88, z: 90, End: 35, Tab: 9 };
 const commands = { c: 'Copy', x: 'Cut', v: 'Paste' };
+const selectionScript = `(() => {
+  const Native = window.Worker;
+  window.__selectionSeen = [];
+  window.Worker = function (...args) {
+    const worker = new Native(...args);
+    let handler = null;
+    worker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'selection') window.__selectionSeen.push(event.data.text);
+      if (handler) handler(event);
+    });
+    Object.defineProperty(worker, 'onmessage', { get: () => handler, set: (next) => { handler = next; } });
+    return worker;
+  };
+  window.Worker.prototype = Native.prototype;
+})();`;
 
 async function key(session, name, modifiers = 0) {
   const event = { key: name, code: name.length === 1 ? `Key${name.toUpperCase()}` : name, windowsVirtualKeyCode: codes[name], modifiers };
@@ -41,6 +56,14 @@ async function recompose(session, start, end, steps) {
 
 async function selected(session, length) {
   await until(session, `(({ selectionStart, selectionEnd }) => selectionEnd - selectionStart === ${length} ? 'x' : null)(document.querySelector('textarea'))`, wait, 'the selection');
+}
+
+async function selectInTextarea(session, start, end) {
+  await evaluate(session, `new Promise((resolve) => {
+    const textarea = document.querySelector('textarea');
+    document.addEventListener('selectionchange', () => resolve(true), { once: true });
+    textarea.setSelectionRange(${start}, ${end});
+  })`);
 }
 
 async function value(session, wanted, what, failures) {
@@ -67,6 +90,7 @@ async function main() {
   const failures = [];
   try {
     await session.send('Browser.grantPermissions', { origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
+    await session.send('Page.addScriptToEvaluateOnNewDocument', { source: selectionScript });
     await session.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 120, deviceScaleFactor: 1, mobile: false });
     await session.send('Page.navigate', { url: `${origin}/plain/scenario.html?plan=live/clipboard/plan.json` });
     await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
@@ -103,8 +127,8 @@ async function main() {
     await value(session, '', 'cut deletes the selection', failures);
     await key(session, 'v', control);
     await value(session, 'alpha', 'paste puts the cut text back', failures);
-    await evaluate(session, 'document.querySelector("textarea").setSelectionRange(1, 3)');
-    await sleep(200);
+    await selectInTextarea(session, 1, 3);
+    await until(session, 'window.__selectionSeen.at(-1) === "lp" ? "x" : null', wait, 'the textarea selection to reach the core');
     await key(session, 'c', control);
     await key(session, 'End');
     await selected(session, 0);
@@ -116,8 +140,7 @@ async function main() {
     await value(session, 'Table 7', 'typed over the selection', failures);
     await recompose(session, 6, 7, ['7', '7b']);
     await value(session, 'Table 7b', 'an IME that recomposes the word before the caret replaces it (Gboard\'s setComposingRegion)', failures);
-    await evaluate(session, 'document.querySelector("textarea").setSelectionRange(3, 3)');
-    await sleep(200);
+    await selectInTextarea(session, 3, 3);
     await recompose(session, 0, 5, ['Table', 'Tables']);
     await value(session, 'Tables 7b', 'a recomposed word around the caret is replaced whole', failures);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));

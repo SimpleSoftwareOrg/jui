@@ -23,6 +23,10 @@ int32_t sdk_number(SdkNode node, uint32_t slot) {
     return jui_expr_integer(context_eval(node, slot));
 }
 
+uint32_t sdk_content_revision(void) {
+    return context_engine()->content_revision;
+}
+
 static uint32_t bound_list(SdkNode node) {
     JuiEngine *engine = context_engine();
     JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);

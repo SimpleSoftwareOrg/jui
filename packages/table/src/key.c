@@ -142,20 +142,28 @@ void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
     }
 }
 
+static void view_touch(TableView *slot, uint32_t revision) {
+    view_clock++;
+    slot->recent = view_clock;
+    slot->revision = revision;
+}
+
 void table_build_view(SdkNode grid) {
-    uint32_t key = table_view_key(grid);
     uint32_t index = view_index(grid);
     TableView *slot = &views[index];
     view_active = index;
-    if (slot->recent != 0 && slot->grid == grid && slot->key == key) {
-        view_clock++;
-        slot->recent = view_clock;
+    uint32_t revision = sdk_content_revision();
+    bool same = slot->recent != 0 && slot->grid == grid;
+    if (same && slot->revision == revision) {
+        view_touch(slot, revision);
         return;
     }
-    view_clock++;
-    slot->recent = view_clock;
-    table_rebuild_view(slot, grid, key);
-    view_builds++;
+    uint32_t key = table_view_key(grid);
+    view_touch(slot, revision);
+    if (!same || slot->key != key) {
+        table_rebuild_view(slot, grid, key);
+        view_builds++;
+    }
 }
 
 static void viewed(SdkNode grid) {

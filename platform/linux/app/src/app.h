@@ -6,6 +6,7 @@
 
 #include "platform/linux/access/access.h"
 #include "platform/linux/app/src/font_files.h"
+#include "platform/linux/app/src/hold.h"
 #include "platform/linux/app/src/status.h"
 #include "platform/linux/client/client.h"
 #include "platform/linux/input/input.h"
@@ -90,6 +91,7 @@ struct app_state {
     struct app_pointer pointer;
     LinuxInput input;
     AccessTree access;
+    AppHold hold;
     uint64_t now;
     uint64_t wall;
     uint32_t frames;
@@ -134,6 +136,7 @@ uint32_t app_hit_at(const struct app_state *app, int32_t across, int32_t down);
 void app_input(struct app_state *app, const struct wayland_input *input);
 void app_cursor(struct app_state *app);
 void app_tap(struct app_state *app, const AccessNode *node);
+void app_set_text(struct app_state *app, const char *text, uint32_t length);
 void app_clipboard(struct app_state *app);
 void app_viewport(struct app_state *app);
 void app_pin_lavapipe(void);

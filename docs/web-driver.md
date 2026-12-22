@@ -194,9 +194,12 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   (`ResizeObserver`). Setting the canvas's size clears it, so the render worker calls `jui_web_redraw` with it.
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
-  iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. `copy` and `cut` answer with
-  the selection last published by the core; `cut` then deletes the selection in the core (a Delete key record); `paste` becomes a text
-  commit at the caret, one undo step (the core merges a commit into the typing step when it lands where typing goes on). The core's
+  iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits,
+  `copy` and `cut` answer with the textarea's own selection, so a selection the core has not published yet still copies what is
+  selected; otherwise they answer with the selection last published by the core. `cut` then deletes the selection in the core (a
+  Delete key record) only when it copied non-empty text. During a composition the textarea still holds the letters just typed, also in
+  an obscured field, so both then answer with the selection last published by the core; `paste` becomes a text commit at the caret, one undo step (the core merges a
+  commit into the typing step when it lands where typing goes on). The core's
   own clipboard requests (`jui_request_copy`, `jui_request_paste`: a menu or an SDK key, not the chords) come as `host_clipboard`
   (op 13: requests, the copied bytes) and are answered with `navigator.clipboard` where the browser allows it (a gesture, a focused
   page); the Linux driver answers the same requests through the Wayland data device.
@@ -213,7 +216,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   overlay reaches the canvas and the core; a tap on an overlay over a field likewise does not focus the textarea
   (`scenarios/packages/form_select_over.jsonl`: a Select's open list over a focused AutoComplete).
 - `tests/clipboard_test.mjs` (Chrome, real core): type, select all, copy, paste at the caret, undo the paste in one step, cut, paste
-  back, and copy a selection made in the textarea. WebKit joins when #282 lands; the iPhone check is the owner's.
+  back, and copy a selection made in the textarea. `tests/clipboard_selection_test.mjs` holds the core's `selection` message back:
+  copy takes the textarea's current selection, not the old one, cut puts the selected text on the clipboard before deleting it, and an
+  obscured field gives nothing to the clipboard and a cut there deletes nothing. WebKit joins when #282 lands; the iPhone check is the
+  owner's.
 
 The accessibility DOM (parallel nodes, live region) comes with 0.3; the textarea is where it will start.
 

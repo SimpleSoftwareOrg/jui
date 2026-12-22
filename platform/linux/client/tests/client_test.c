@@ -236,7 +236,8 @@ static void agent_session_draws_and_answers_a_press(ctest_t *test) {
     if (button == NULL) {
         return;
     }
-    AccessNode pressed = *button;
+    static AccessNode pressed;
+    pressed = *button;
     idle_moves(test, &pressed);
     pointer(records_pointer_down, &pressed);
     pointer(records_pointer_up, &pressed);
