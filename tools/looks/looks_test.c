@@ -18,7 +18,8 @@ enum {
     state_pressed = 2,
     state_focused = 3,
     state_disabled = 4,
-    text_on_page = 1 << sdk_style_body | 1 << sdk_style_caption | 1 << sdk_style_strong | 1 << sdk_style_link | 1 << sdk_style_error,
+    text_on_page = 1 << sdk_style_body | 1 << sdk_style_caption | 1 << sdk_style_strong | 1 << sdk_style_link | 1 << sdk_style_error |
+                   1 << sdk_style_code,
     text_on_button = 1 << sdk_style_body | 1 << sdk_style_strong,
     text_on_item = text_on_button | 1 << sdk_style_caption | 1 << sdk_style_error,
     text_on_borderless = text_on_item | 1 << sdk_style_borderless,
@@ -57,7 +58,7 @@ static const bool neutral_text_buttons[theme_count] = {true, false};
 static const char *const mode_names[JUI_THEME_MODE_COUNT] = {"light", "dark"};
 static const char *const contrast_names[JUI_THEME_CONTRAST_COUNT] = {"normal", "high"};
 static const char *const state_names[state_count] = {"base", "hover", "pressed", "focused", "disabled"};
-static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error", "borderless"};
+static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error", "borderless", "code"};
 
 static const Control controls[] = {
     {"button", sdk_box_button, true},

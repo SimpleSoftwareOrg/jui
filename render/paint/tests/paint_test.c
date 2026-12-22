@@ -12,7 +12,7 @@ static const struct render_surface surface = {side, side, side, side};
 
 static uint32_t paint_boxes(int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale, {NULL, 0}};
+    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_frame(&target, &frame);
 }
 
@@ -89,6 +89,20 @@ static void text_and_icons_need_fonts(ctest_t *test) {
     CHECK_EQ_U64(test, list.count, 0);
 }
 
+static void fonts_follow_the_style(ctest_t *test) {
+    static struct text_font regular;
+    static struct text_font strong;
+    static struct text_font code;
+    struct paint_fonts fonts = {&regular, &strong, NULL, &code};
+    CHECK(test, paint_font_of(&fonts, sdk_style_body) == &regular);
+    CHECK(test, paint_font_of(&fonts, sdk_style_caption) == &regular);
+    CHECK(test, paint_font_of(&fonts, sdk_style_strong) == &strong);
+    CHECK(test, paint_font_of(&fonts, sdk_style_code) == &code);
+    CHECK(test, paint_font_of(&fonts, sdk_style_count) == &regular);
+    fonts.code = NULL;
+    CHECK(test, paint_font_of(&fonts, sdk_style_code) == &regular);
+}
+
 static void nested_clips_meet(ctest_t *test) {
     frame.draw_count = 0;
     frame.clip_count = 2;
@@ -160,7 +174,7 @@ static bool placed(const struct render_instance *instance, const float *expected
 
 static struct render_instance *bar(struct paint_scroll scroll, int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale, {NULL, 0}};
+    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_scrollbar(&target, &scroll) ? &storage[0] : NULL;
 }
 
@@ -216,6 +230,7 @@ CTEST_SUITE("paint",
             {"every_box_kind_draws_once", every_box_kind_draws_once},
             {"clips_follow_the_draw", clips_follow_the_draw},
             {"text_and_icons_need_fonts", text_and_icons_need_fonts},
+            {"fonts_follow_the_style", fonts_follow_the_style},
             {"nested_clips_meet", nested_clips_meet},
             {"scrolled_content_moves_with_its_own_clips", scrolled_content_moves_with_its_own_clips},
             {"scrollbar_thumb_follows_the_offset", scrollbar_thumb_follows_the_offset},

@@ -14,18 +14,18 @@ enum {
 typedef struct {
     uint32_t size;
     uint32_t line;
-    bool strong;
 } Words;
 
 static const Words words[sdk_style_count] = {
-    [sdk_style_body] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
-    [sdk_style_caption] = {sdk_token_font_size_caption, sdk_token_line_height_caption, false},
-    [sdk_style_strong] = {sdk_token_font_size_body, sdk_token_line_height_body, true},
-    [sdk_style_inverse] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
-    [sdk_style_placeholder] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
-    [sdk_style_link] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
-    [sdk_style_error] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
-    [sdk_style_borderless] = {sdk_token_font_size_body, sdk_token_line_height_body, false},
+    [sdk_style_body] = {sdk_token_font_size_body, sdk_token_line_height_body},
+    [sdk_style_caption] = {sdk_token_font_size_caption, sdk_token_line_height_caption},
+    [sdk_style_strong] = {sdk_token_font_size_body, sdk_token_line_height_body},
+    [sdk_style_inverse] = {sdk_token_font_size_body, sdk_token_line_height_body},
+    [sdk_style_placeholder] = {sdk_token_font_size_body, sdk_token_line_height_body},
+    [sdk_style_link] = {sdk_token_font_size_body, sdk_token_line_height_body},
+    [sdk_style_error] = {sdk_token_font_size_body, sdk_token_line_height_body},
+    [sdk_style_borderless] = {sdk_token_font_size_body, sdk_token_line_height_body},
+    [sdk_style_code] = {sdk_token_font_size_body, sdk_token_line_height_body},
 };
 
 static struct text_line line_storage[line_capacity];
@@ -42,8 +42,7 @@ static const Words *words_of(uint32_t style) {
 
 static struct text_style style_of(uint32_t style) {
     struct paint_fonts fonts = jui_fonts_current();
-    const Words *chosen = words_of(style);
-    struct text_style result = {chosen->strong ? fonts.strong : fonts.regular, subpixels(jui_host_token(chosen->size)), no_colour};
+    struct text_style result = {paint_font_of(&fonts, style), subpixels(jui_host_token(words_of(style)->size)), no_colour};
     return result;
 }
 
