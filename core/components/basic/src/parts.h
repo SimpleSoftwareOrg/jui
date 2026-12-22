@@ -24,6 +24,7 @@ SdkSize basic_row_measure(SdkNode node, SdkSize max);
 void basic_row_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize basic_column_measure(SdkNode node, SdkSize max);
 void basic_column_paint(SdkNode node, SdkPoint point, SdkSize size);
+void basic_list_constrain(SdkNode node, SdkSize max);
 SdkSize basic_list_measure(SdkNode node, SdkSize max);
 void basic_list_paint(SdkNode node, SdkPoint point, SdkSize size);
 void basic_card_constrain(SdkNode node, SdkSize max);

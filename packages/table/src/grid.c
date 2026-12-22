@@ -37,6 +37,12 @@ static void measure_columns(SdkNode grid, uint32_t room) {
     }
 }
 
+void table_grid_constrain(SdkNode node, SdkSize max) {
+    (void)max;
+    sdk_scroller(node, sdk_axis_vertical);
+    sdk_scroller(node, sdk_axis_horizontal);
+}
+
 SdkSize table_grid_measure(SdkNode node, SdkSize max) {
     table_build_view(node);
     measure_columns(node, sdk_width(max));

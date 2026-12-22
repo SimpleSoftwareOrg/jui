@@ -101,6 +101,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_layer(node)` | the rest of the node's paint and all of its subtree go on the overlay layer: drawn after every other draw of the frame and unclipped. No package uses it today: Tooltip and Popover are `sdk_overlay` layers, and the chart tooltip draws with its chart so a modal's scrim covers it |
 | theme | `sdk_token(token)` | a theme token (`sdk_token_*`): sizes in pixels, colours as 0xRRGGBBAA |
 | focus | `sdk_focus(node, point, size)` | the node is a hit and focus target at this rectangle in this frame |
+| | `sdk_scroller(node, axis)` | in `constrain`: the node scrolls its own content along `axis` (call it once per axis), so the core caps the node's own largest size in that axis at the viewport's. A parent that leaves the axis unbounded (a List gives its children an unbounded main axis) thus still gets a scroll container no taller (wider) than the screen instead of one as long as its content; the `max` the node's `constrain` got, which it passes to its children, stays unbounded. Basic List and the DataGrid call it (#840) |
 | | `sdk_drag_area(node, point, size)` | a press on the node's target inside this rectangle captures the pointer: until release every move sends `sdk_event_drag` to the node, with the pointer from the node's origin (clamped at 0), and no scroll container takes the drag (a Slider's track, a column's resize edge); 32 areas a frame, past that refused |
 | | `sdk_focused(node)` | 1 when the node has the keyboard focus |
 | | `sdk_composing(node)` | 1 while `node` is the focused editor and an IME composition is open: a change notice in between (`""`, `"I"`) is a composing one; the committed text comes after the composition ends |
@@ -152,7 +153,8 @@ A package brings components, functions or both: one with no components (`compone
 A frame runs three passes over the layout tree, level by level, with no recursion:
 
 1. `constrain(node, max)`, parents first: give each child its largest size with `sdk_constrain`. A null `constrain` passes `max`
-   to every child.
+   to every child. `sdk_pack_mask` (65,535) in an axis means unbounded there: a List leaves its main axis unbounded, a Card keeps it
+   so, and a component that measures to its content then takes its full size; a scroll container caps itself with `sdk_scroller`.
 2. `measure(node, max)`, children first: return the node's size, reading the children's with `sdk_child_size`.
 3. `paint(node, point, size)`, parents first: place the children with `sdk_place` and draw.
 

@@ -100,6 +100,7 @@ uint32_t table_resized_width(SdkNode column);
 void table_resize_area(SdkNode column, SdkPoint point, SdkSize size);
 bool table_resizing(SdkNode column, uint32_t kind, uint32_t argument);
 
+void table_grid_constrain(SdkNode node, SdkSize max);
 SdkSize table_grid_measure(SdkNode node, SdkSize max);
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize table_column_measure(SdkNode node, SdkSize max);

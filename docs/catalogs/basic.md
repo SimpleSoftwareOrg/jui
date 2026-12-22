@@ -9,6 +9,14 @@ A `Text` wraps at its bounded width. When its width is bounded and its height is
 and ends the last visible line with "…" (U+2026); a line that is too wide is cut the same way. Text that fits is drawn
 unchanged, and the accessible name keeps the full text. `scenarios/basic/text_truncation.jsonl`.
 
+## List
+
+A `List` scrolls its children along its `direction` and gives each one an unbounded height (a horizontal List: width), so every child
+is as tall as its content: a Card taller than the screen keeps its height and the next child follows it (#840). A child that scrolls
+itself in that axis (a List, a DataGrid, any component that calls `sdk_scroller`, [sdk.md](../sdk.md)) is the exception: it is
+never taller (wider) than the viewport, like a nested scroll container, so it keeps its own scrolling and a wheel, drag or Tab
+inside it moves it, not the outer List. `scenarios/basic/list_child_grow.jsonl`.
+
 ## TextField
 
 - Editing belongs to the core's text editor (#126). TextField calls `sdk_text_editor(node, value, flags)` in `paint`. The core handles:
