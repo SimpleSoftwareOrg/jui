@@ -9,7 +9,7 @@ typedef struct {
     uint32_t length;
 } Diagnosis;
 
-static const char unknown_text[] = "The catalog has no such component type; the renderer shows a placeholder";
+static const char unknown_text[] = "The catalog has no such component type; the renderer leaves it out";
 static const char cyclic_text[] = "The component is its own ancestor; the renderer stops the cycle there";
 
 enum { unknown_bytes = sizeof unknown_text - 1, cyclic_bytes = sizeof cyclic_text - 1 };
@@ -60,6 +60,7 @@ static void report(JuiEngine *engine, uint32_t row, const Diagnosis *diagnosis) 
 bool diagnose_node(JuiEngine *engine, uint32_t node) {
     uint32_t row = engine->frame.row[node];
     if (type_unknown(engine, row)) {
+        jui_frame_hide(&engine->frame, node);
         report(engine, row, &unknown_type);
     }
     if (!cyclic(&engine->frame, node)) {

@@ -113,7 +113,8 @@ static uint32_t weight_of(SdkNode child) {
 }
 
 static bool vacant(SdkNode child) {
-    return sdk_child_size(child) == 0 && weight_of(child) == 0;
+    bool gone = context_node(child) && jui_frame_hidden(&context_engine()->frame, child);
+    return gone || (sdk_child_size(child) == 0 && weight_of(child) == 0);
 }
 
 static Content content_of(SdkNode node, Stack stack) {
