@@ -230,6 +230,19 @@ static void chrome_atlas_resets_between_title_and_bar(ctest_t *test) {
     CHECK(test, memcmp(frame_pixels, reference_title, sizeof reference_title) == 0);
 }
 
+static uint32_t missing_of(const char *text) {
+    struct app_status_title title = {&fixture.atlas, &fixture.regular, &fixture.strong, &fixture.list, chrome_items, test_chrome_instances, text};
+    return reset_fixture_atlas(&fixture) ? app_status_title_missing(&title) : UINT32_MAX;
+}
+
+static void a_title_with_too_many_letters_is_known(ctest_t *test) {
+    CHECK(test, open_fixture());
+    CHECK_EQ_U64(test, missing_of("JUI \xE2\x80\x94 Linux"), 0);
+    CHECK_EQ_U64(test, missing_of("Factory"), 0);
+    CHECK_EQ_U64(test, missing_of("WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"), 0);
+    CHECK(test, missing_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ123456") > 0);
+}
+
 static void single_chrome_atlas_fits_every_bar_string(ctest_t *test) {
     static const char *const bar_strings[] = {
         "Disconnected, connecting...",
@@ -290,6 +303,7 @@ CTEST_SUITE("linux_app_status",
             {"access_node_changes_only_on_state_change", access_node_changes_only_on_state_change},
             {"access_node_reapplied_once_after_reset", access_node_reapplied_once_after_reset},
             {"chrome_atlas_resets_between_title_and_bar", chrome_atlas_resets_between_title_and_bar},
+            {"a_title_with_too_many_letters_is_known", a_title_with_too_many_letters_is_known},
             {"single_chrome_atlas_fits_every_bar_string", single_chrome_atlas_fits_every_bar_string},
             {"status_wait_stays_bounded_while_disconnected", status_wait_stays_bounded_while_disconnected},
             {"access_node_follows_resize_while_disconnected", access_node_follows_resize_while_disconnected})

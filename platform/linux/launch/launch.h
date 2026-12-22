@@ -26,7 +26,8 @@ enum {
 };
 
 enum {
-    launch_url_bytes = 1024
+    launch_url_bytes = 1024,
+    launch_title_bytes = 32
 };
 
 typedef struct {
@@ -37,6 +38,7 @@ typedef struct {
     const char *shot;
     const char *upload;
     const char *timing;
+    const char *title;
     uint32_t frame_limit;
     uint32_t theme;
     uint32_t mode;
@@ -66,6 +68,7 @@ typedef struct {
 
 extern const char launch_usage[];
 
+bool launch_title_fits(const char *title);
 bool launch_parse(LaunchOptions *options, int argc, char **argv);
 LaunchWatch launch_watch(const LaunchOptions *options, const TransportStatus *status);
 int32_t launch_exit_code(const LaunchOutcome *outcome);
