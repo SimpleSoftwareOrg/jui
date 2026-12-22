@@ -35,7 +35,7 @@ static void gather(JuiFrame *frame, uint32_t index) {
     entry->text_offset = frame->text_used;
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         const JuiA11y *part = &frame->a11y[i];
-        bool hidden = (part->flags & sdk_a11y_hidden) != 0 || jui_frame_hidden(frame, part->node);
+        bool hidden = (part->flags & sdk_a11y_hidden) != 0;
         bool shown = i != index && part->text_length > 0 && !hidden;
         if (shown && inside(frame, part->node, entry->node)) {
             append_part(frame, entry, part);
