@@ -164,11 +164,19 @@ static uint32_t index_at(SdkNode node, SdkPoint where) {
     return count;
 }
 
+static bool over_filter(SdkNode node) {
+    SdkPoint where = sdk_hover_point(node);
+    if (!filtering(node) || where == sdk_hover_none) {
+        return false;
+    }
+    return sdk_top(where) >= label_height(node) && sdk_top(where) - label_height(node) < sdk_token(sdk_token_control_height);
+}
+
 static uint32_t pointed_option(SdkNode node) {
     uint32_t count = sdk_option_count(node, jui_basic_choice_options);
     SdkPoint where = sdk_hover_point(node);
     uint32_t index = where == sdk_hover_none ? count : index_at(node, where);
-    sdk_hover_takes(node, index < count ? 1 : 0);
+    sdk_hover_takes(node, index < count ? 1 : over_filter(node) ? sdk_hover_text : 0);
     return sdk_pressed(node) != 0 && cursor_of(node) != index + 1 ? count : index;
 }
 
@@ -219,7 +227,8 @@ static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {
     }
     uint32_t height = sdk_token(sdk_token_control_height);
     SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + label_height(node));
-    sdk_rect(corner, sdk_size(width, height), sdk_box_field);
+    uint32_t states = over_filter(node) ? sdk_variant_hover : 0;
+    sdk_rect(corner, sdk_size(width, height), sdk_box_field | states << sdk_variant_shift);
     uint32_t query = query_of(node);
     sdk_scratch_clear();
     for (uint32_t i = 0; i < query_length(query); i++) {

@@ -67,4 +67,9 @@ await failsWith('Kpi.card', { probe: 'gallery_other#kpi_revenue@50,50' }, /: not
 
 const { findings } = await sweepScreen(context, 'gallery_pos', rowsWith('ProductTile.enabled', { verdict: 'none' }));
 ok(findings.length > 0 && findings.every((finding) => /^gallery_pos: ProductTile \w+: unwanted hover: expected none, every row of ProductTile says none; saw feedback with the pointer at [\d,]+$/.test(finding)), findings.join('; '));
+// A part that no row names, or whose row's gap is gone, is found by what a press does where hover shows nothing.
+const silent = async (rows) => (await sweepScreen(context, 'gallery_overlay', rows)).findings.filter((finding) => / a press at [\d,]+ acts /.test(finding));
+deepStrictEqual(await silent(table), []);
+const unexcused = await silent(rowsWith('Toast.action_or_close', { gap: '-' }));
+ok(unexcused.length > 0 && unexcused.every((finding) => /^gallery_overlay: Toast toast item \d+: a press at .*, but hover shows nothing there and the default cursor$/.test(finding)), unexcused.join('; '));
 console.log('hover_test: ok');

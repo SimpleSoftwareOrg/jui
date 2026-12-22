@@ -142,13 +142,45 @@ static void paint_edges(SdkNode grid, SdkPoint point, SdkSize size) {
     }
 }
 
-static void paint_check(SdkNode grid, SdkPoint point, uint32_t check) {
+static void paint_check(SdkNode grid, SdkPoint point, uint32_t check, uint32_t states) {
     if (table_lead_width(grid) == 0) {
         return;
     }
     uint32_t line = table_row_height();
     uint32_t mark = sdk_token(sdk_token_check_size);
-    table_check_box(sdk_point(sdk_left(point) + table_centered(table_check_column, mark), sdk_top(point) + table_centered(line, mark)), check);
+    table_check_box(sdk_point(sdk_left(point) + table_centered(table_check_column, mark), sdk_top(point) + table_centered(line, mark)), check, states);
+}
+
+static uint32_t check_states(SdkNode grid, bool pointed) {
+    if (!pointed || table_lead_width(grid) == 0 || sdk_left(sdk_hover_point(grid)) >= table_check_column) {
+        return 0;
+    }
+    sdk_hover_takes(grid, 1);
+    return sdk_variant_hover;
+}
+
+static bool row_pointed(SdkNode grid, uint32_t shown_row) {
+    SdkPoint where = sdk_hover_point(grid);
+    return where != sdk_hover_none && sdk_top(where) / table_row_height() == shown_row;
+}
+
+static void paint_edge_lines(SdkPoint point, SdkSize line, uint32_t box) {
+    uint32_t thin = sdk_token(sdk_token_border_width);
+    SdkSize across = sdk_size(sdk_width(line), thin);
+    sdk_rect(point, across, box);
+    sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + sdk_height(line) - thin), across, box);
+}
+
+static void paint_row_fill(SdkPoint point, SdkSize line, bool selected, bool pointed) {
+    uint32_t hover = (uint32_t)sdk_variant_hover << sdk_variant_shift;
+    if (selected) {
+        sdk_rect(point, line, sdk_box_selection);
+    }
+    if (selected && pointed) {
+        paint_edge_lines(point, line, sdk_box_button_primary | hover);
+    } else if (pointed) {
+        sdk_rect(point, line, sdk_box_button_borderless | hover);
+    }
 }
 
 static void paint_head_check(SdkNode grid, SdkPoint point) {
@@ -156,7 +188,7 @@ static void paint_head_check(SdkNode grid, SdkPoint point) {
         return;
     }
     uint32_t check = table_select_state(grid);
-    paint_check(grid, point, check);
+    paint_check(grid, point, check, check_states(grid, row_pointed(grid, 0)));
     table_check_a11y(grid, header_row, point, check);
 }
 
@@ -165,13 +197,9 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index
     uint32_t thin = sdk_token(sdk_token_divider_thickness);
     uint32_t row = table_data_row(grid, index);
     bool selected = table_selected(grid, row);
-    SdkPoint where = sdk_hover_point(grid);
-    if (selected) {
-        sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_selection);
-    } else if (where != sdk_hover_none && sdk_top(where) / line == index - table_first_row(grid) + 1) {
-        sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_button_borderless | (uint32_t)sdk_variant_hover << sdk_variant_shift);
-    }
-    paint_check(grid, point, selected ? table_check_on : table_check_off);
+    bool pointed = row_pointed(grid, index - table_first_row(grid) + 1);
+    paint_row_fill(point, sdk_size(sdk_width(size), line), selected, pointed);
+    paint_check(grid, point, selected ? table_check_on : table_check_off, check_states(grid, pointed));
     table_row_a11y(grid, point, size, index);
     walk_row(grid, point, size, row);
     sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + line - thin), sdk_size(sdk_width(size), thin), sdk_box_divider);

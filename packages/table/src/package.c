@@ -90,8 +90,8 @@ void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour
     }
 }
 
-void table_check_box(SdkPoint box, uint32_t check) {
+void table_check_box(SdkPoint box, uint32_t check, uint32_t states) {
     uint32_t mark = sdk_token(sdk_token_check_size);
     uint32_t style = check == table_check_on ? sdk_box_check_mark : check == table_check_mixed ? sdk_box_check_mixed : sdk_box_check_off;
-    sdk_rect(box, sdk_size(mark, mark), style);
+    sdk_rect(box, sdk_size(mark, mark), style | states << sdk_variant_shift);
 }
