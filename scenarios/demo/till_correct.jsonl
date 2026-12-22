@@ -1,4 +1,4 @@
-{"scenario": {"title": "Till (#697): an order line has a remove button that takes one off (a line at zero goes); Clear keeps the order for Undo", "agent": "till", "pointer": "touch"}}
+{"scenario": {"title": "Till (#697): an order line has a remove button that takes one off (a line at zero goes); Clear keeps the order for Undo", "agent": "till", "pointer": "touch", "known": ["focus_in_tree:line_remove#810"]}}
 {"viewport": [360, 640]}
 {"frame": 1766000000000}
 {"agent": "start"}

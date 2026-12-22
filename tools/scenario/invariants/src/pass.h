@@ -14,11 +14,17 @@ typedef struct {
 } Pass;
 
 typedef struct {
+    uint32_t row;
+    uint32_t item;
+} PassInstance;
+
+typedef struct {
     uint32_t nodes[pass_keys_cap];
     uint32_t count;
 } PassKeys;
 
 void pass_found(const Pass *pass, uint32_t rule, uint32_t node, uint32_t detail);
+void pass_found_at(const Pass *pass, uint32_t rule, PassInstance instance, uint32_t detail);
 bool pass_node(const JuiFrame *frame, uint32_t node);
 JuiRect pass_node_rect(const JuiFrame *frame, uint32_t node);
 JuiRect pass_shown(const JuiFrame *frame, uint32_t node, JuiRect rect);
@@ -38,6 +44,7 @@ void rule_choice(const Pass *pass);
 void rule_editor(const Pass *pass);
 void rule_reach(const Pass *pass);
 void rule_names(const Pass *pass);
+void rule_focus_tree(const Pass *pass);
 void rule_overlap(const Pass *pass);
 void rule_targets(const Pass *pass);
 void rule_thumb(const Pass *pass);

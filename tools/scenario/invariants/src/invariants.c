@@ -5,7 +5,8 @@
 static const char *const rule_labels[] = {"pressed_exclusive", "focused_exclusive", "single_select", "one_line",
                                          "paint_semantics", "focus_visible_after_move", "hover_exclusive", "accessible_name",
                                           "target_size", "thumb_under_pointer", "target_reachable", "gesture_monotone",
-                                          "no_ghost_frame", "input_reflected", "settles", "focus_return", "text_contrast", "text_overlap"};
+                                          "no_ghost_frame", "input_reflected", "settles", "focus_return", "text_contrast", "text_overlap",
+                                          "focus_in_tree"};
 
 const char *invariants_rule(uint32_t rule) {
     return rule < invariant_rule_count ? rule_labels[rule] : "unknown";
@@ -66,10 +67,14 @@ static bool seen_before(Invariants *checks, const InvariantFound *found) {
 }
 
 void pass_found(const Pass *pass, uint32_t rule, uint32_t node, uint32_t detail) {
-    Invariants *checks = pass->checks;
     uint32_t row = pass_node(pass->frame, node) ? pass->frame->row[node] : jui_row_none;
-    uint32_t slot = row != jui_row_none ? jui_component_slot_id(&pass->engine->tables, row) : jui_row_none;
-    InvariantFound found = {rule, slot, pass_node(pass->frame, node) ? pass->frame->item[node] : jui_row_none, detail};
+    pass_found_at(pass, rule, (PassInstance){row, pass_node(pass->frame, node) ? pass->frame->item[node] : jui_row_none}, detail);
+}
+
+void pass_found_at(const Pass *pass, uint32_t rule, PassInstance instance, uint32_t detail) {
+    Invariants *checks = pass->checks;
+    uint32_t slot = instance.row != jui_row_none ? jui_component_slot_id(&pass->engine->tables, instance.row) : jui_row_none;
+    InvariantFound found = {rule, slot, instance.item, detail};
     checks->broken |= 1u << rule;
     if (checks->found_count < invariant_found_cap && !seen_before(checks, &found)) {
         checks->found[checks->found_count++] = found;
@@ -85,6 +90,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_editor(&pass);
     rule_reach(&pass);
     rule_names(&pass);
+    rule_focus_tree(&pass);
     rule_overlap(&pass);
     rule_targets(&pass);
     rule_thumb(&pass);

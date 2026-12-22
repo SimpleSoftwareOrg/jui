@@ -207,6 +207,20 @@ static void focus_moved_off_the_viewport(ctest_t *test) {
     CHECK(test, broke(invariant_focus_visible));
 }
 
+static void focus_without_its_node(ctest_t *test) {
+    fresh(0);
+    engine.frame.row[second_node] = focus_row;
+    engine.frame.targets[engine.frame.target_count++].node = second_node;
+    entry(second_node, sdk_role_button, 0);
+    engine.focus.row = focus_row;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.a11y[0].flags = sdk_a11y_hidden;
+    CHECK(test, broke(invariant_focus_in_tree));
+    fresh(0);
+    engine.focus.row = focus_row;
+    CHECK(test, broke(invariant_focus_in_tree));
+}
+
 static void unnamed_controls(ctest_t *test) {
     fresh(0);
     entry(first_node, sdk_role_button, 0);
@@ -310,6 +324,7 @@ CTEST_SUITE("invariants",
             { "open_folder_selection_covers_its_own_row", open_folder_selection_covers_its_own_row },
             { "pressed_and_hover_are_exclusive", pressed_and_hover_are_exclusive },
             { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
+            { "focus_without_its_node", focus_without_its_node },
             { "unnamed_controls", unnamed_controls },
             { "small_targets", small_targets },
             { "phone_targets", phone_targets },
