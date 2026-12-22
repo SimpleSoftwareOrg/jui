@@ -131,12 +131,21 @@ uint32_t context_share_text(JuiBytes text) {
 
 void context_mark_shortened(uint32_t node) {
     JuiFrame *frame = &context_engine()->frame;
+    if (node < jui_frame_node_cap) {
+        frame->marks.shortened[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
+    }
     for (uint32_t i = frame->a11y_count; i > 0; i--) {
         if (frame->a11y[i - 1].node == node) {
             frame->a11y[i - 1].flags |= sdk_a11y_shortened;
             return;
         }
     }
+}
+
+bool context_shortened(uint32_t node) {
+    const JuiFrame *frame = &context_engine()->frame;
+    return node < jui_frame_node_cap &&
+           (frame->marks.shortened[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
 }
 
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
