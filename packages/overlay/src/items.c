@@ -211,20 +211,26 @@ void overlay_toast_paint(SdkNode node, SdkPoint point, SdkSize size) {
     toast_card(node, sdk_point(sdk_left(point) + overlay_centered(sdk_width(size), sdk_width(card)), top), card);
 }
 
+static bool close_released(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind != sdk_event_release) {
+        return false;
+    }
+    bool pressed_on_close = sdk_anchor(node) != 0;
+    sdk_set_anchor(node, 0);
+    return pressed_on_close && argument != 0;
+}
+
 uint32_t overlay_toast_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_press) {
         sdk_set_anchor(node, on_close(node, argument) ? 1 : 0);
         return 1;
     }
-    bool close = kind == sdk_event_release && sdk_anchor(node) != 0;
-    if (kind == sdk_event_release) {
-        sdk_set_anchor(node, 0);
-    }
+    bool close = close_released(node, kind, argument);
     bool chosen = !close && overlay_activates(node, kind, argument) && sdk_text_length(node, overlay_toast_action_label) > 0;
     if (chosen) {
         sdk_action(node, overlay_toast_action);
     }
-    if (chosen || (close && argument != 0) || kind == sdk_event_dismiss) {
+    if (chosen || close || kind == sdk_event_dismiss) {
         sdk_write_flag(node, overlay_toast_open, 0);
         return 1;
     }
