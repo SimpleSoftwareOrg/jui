@@ -9,8 +9,10 @@ enum {
     refusal_protocol = 1,
     refusal_surface_kinds = 1u << records_kind_surface_create | 1u << records_kind_surface_delete | 1u << records_kind_component |
                             1u << records_kind_property | 1u << records_kind_children | 1u << records_kind_data_write |
-                            1u << records_kind_data_delete | 1u << records_kind_function_call | 1u << records_kind_surface_metadata,
-    refusal_component_kinds = 1u << records_kind_component | 1u << records_kind_property | 1u << records_kind_children
+                            1u << records_kind_data_delete | 1u << records_kind_function_call | 1u << records_kind_surface_metadata |
+                            1u << records_kind_log_append,
+    refusal_component_kinds = 1u << records_kind_component | 1u << records_kind_property | 1u << records_kind_children |
+                              1u << records_kind_log_append
 };
 
 static const char refusal_head[] = "The renderer refused a ";
@@ -30,6 +32,7 @@ static const char *const refusal_kinds[records_kind_count] = {
     [records_kind_data_delete] = "data_delete",
     [records_kind_function_call] = "function_call",
     [records_kind_surface_metadata] = "surface_metadata",
+    [records_kind_log_append] = "log_append",
 };
 
 static uint32_t word_or_none(const uint8_t *record, uint32_t length, uint32_t offset, bool present) {

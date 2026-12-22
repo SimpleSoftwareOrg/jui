@@ -9,6 +9,12 @@ enum {
     kit_surface = 0
 };
 
+enum {
+    kit_slot_root,
+    kit_slot_slider,
+    kit_slot_hidden
+};
+
 JuiApplyStatus kit_create(JuiEngine *engine);
 JuiApplyStatus kit_delete(JuiEngine *engine);
 JuiApplyStatus kit_metadata(JuiEngine *engine, const char *metadata);
@@ -36,6 +42,7 @@ JuiApplyStatus kit_data_text(JuiEngine *engine, const char *path, const char *te
 JuiApplyStatus kit_data_number(JuiEngine *engine, const char *path, double number);
 JuiApplyStatus kit_data_flag(JuiEngine *engine, const char *path, uint32_t flag);
 JuiApplyStatus kit_data_length(JuiEngine *engine, const char *path, uint32_t length);
+JuiApplyStatus kit_data_delete(JuiEngine *engine, const char *path);
 JuiApplyStatus kit_data_container(JuiEngine *engine, const char *path, uint32_t value);
 JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top);
 typedef struct {
@@ -64,9 +71,18 @@ typedef struct {
 } KitHints;
 
 JuiApplyStatus kit_hinted_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, KitHints hints);
+typedef struct {
+    uint64_t hash;
+    const char *names;
+    uint32_t length;
+} KitListed;
+
+JuiApplyStatus kit_listed_catalog(JuiEngine *engine, uint32_t catalog, const char *identifier, KitListed listed);
+JuiApplyStatus kit_program(JuiEngine *engine, uint32_t slot, const char *key, JuiBytes program);
 JuiApplyStatus kit_typed(JuiEngine *engine, uint32_t slot, uint32_t catalog, uint32_t type);
 JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length);
 
+void kit_slider_screen(JuiEngine *engine);
 uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot);
 int kit_text_is(JuiBytes bytes, const char *text);
 

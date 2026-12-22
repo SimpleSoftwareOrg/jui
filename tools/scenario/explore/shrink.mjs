@@ -1,11 +1,12 @@
 const smaller = [[320, 480], [240, 320]];
 const defaults = { scheme: 'light', contrast: 'normal', motion: 'full', textScale: 100, scroll: 'android' };
 
-function wellFormed(lines) {
+function wellFormed(lines, touch) {
   let pressed = false;
   for (const line of lines) {
     const phase = line.pointer?.[0];
     if ((phase === 'down' && pressed) || (phase === 'up' && !pressed)) return false;
+    if (touch && (line.hover || (phase === 'move' && !pressed))) return false;
     pressed = phase === 'down' ? true : phase === 'up' ? false : pressed;
   }
   return true;
@@ -25,6 +26,14 @@ function dropChunks(state) {
     while (at < state.lines.length) {
       if (!state.accept(without(state.lines, at, size))) at += size;
     }
+  }
+}
+
+function dropPresses(state) {
+  let at = 0;
+  while (at < state.lines.length) {
+    const up = state.lines[at].pointer?.[0] === 'down' ? state.lines.findIndex((line, index) => index > at && line.pointer?.[0] === 'up') : -1;
+    if (up < 0 || !state.accept(without(state.lines, at, up - at + 1))) at += 1;
   }
 }
 
@@ -74,13 +83,13 @@ function plainPreferences(state) {
   }
 }
 
-export function shrink(head, lines, reproduces, budget) {
+export function shrink(head, lines, reproduces, budget, touch = false) {
   const state = {
     head,
     lines,
     runs: 0,
     tried(candidateHead, candidate) {
-      if (this.runs >= budget || !wellFormed([...candidateHead, ...candidate])) return false;
+      if (this.runs >= budget || !wellFormed([...candidateHead, ...candidate], touch)) return false;
       this.runs += 1;
       return reproduces(candidateHead, candidate);
     },
@@ -98,7 +107,7 @@ export function shrink(head, lines, reproduces, budget) {
   let before = -1;
   while (state.lines.length !== before && state.runs < budget) {
     before = state.lines.length;
-    for (const pass of [dropChunks, shortenText, dragsToTaps, reduceViewport, plainPreferences]) pass(state);
+    for (const pass of [dropChunks, dropPresses, shortenText, dragsToTaps, reduceViewport, plainPreferences]) pass(state);
   }
   return { lines: [...state.head, ...state.lines], runs: state.runs };
 }

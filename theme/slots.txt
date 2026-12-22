@@ -53,6 +53,7 @@ colour colorErrorBgActive
 colour colorLink
 colour colorLinkHover
 colour colorLinkActive
+colour colorTextButton
 colour colorText
 colour colorTextSecondary
 colour colorTextTertiary
@@ -296,3 +297,4 @@ metric menuItemPaddingInline 1
 metric tableRowHeight 1
 metric tableHeaderHeight 1
 metric tableCellPaddingInline 1
+metric iconSize 1

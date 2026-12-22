@@ -1,6 +1,14 @@
 #ifndef JUI_CORE_ENGINE_SRC_PARTS_H
 #define JUI_CORE_ENGINE_SRC_PARTS_H
 
+#ifdef JUI_FRAME_COST
+#define JUI_ORDER_RANK_BITS 14
+#define JUI_ORDER_INDEX_BITS 13
+#else
+#define JUI_ORDER_RANK_BITS 11
+#define JUI_ORDER_INDEX_BITS 8
+#endif
+
 #include "core/engine/engine.h"
 
 enum {
@@ -10,12 +18,13 @@ enum {
     parts_button_shortcut = 5
 };
 
-void parts_constrain(const JuiEngine *engine, uint32_t node, SdkSize max);
-SdkSize parts_measure(const JuiEngine *engine, uint32_t node, SdkSize max);
-bool parts_paint(const JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
-uint32_t parts_event(const JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
+void parts_constrain(JuiEngine *engine, uint32_t node, SdkSize max);
+SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max);
+bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
+uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
 uint32_t parts_min(uint32_t first, uint32_t second);
 bool parts_unbound(const JuiEngine *engine, uint32_t node);
+bool parts_keeps_name(const JuiEngine *engine, uint32_t node);
 void input_press_frame(JuiEngine *engine);
 
 typedef struct {
@@ -33,6 +42,8 @@ void catalogs_reset(JuiEngine *engine);
 uint32_t parts_kind_named(JuiBytes name);
 uint32_t parts_slot_named(uint32_t kind, JuiBytes key);
 JuiBytes parts_property_program(JuiEngine *engine, const PropertyInput *input);
+bool parts_attribute_record(JuiBytes key);
+JuiBytes parts_attribute_program(JuiEngine *engine, JuiBytes existing, const PropertyInput *input);
 JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind);
 uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text);
 void build_frame(JuiEngine *engine);
@@ -52,14 +63,34 @@ typedef struct {
 void input_pointer(JuiEngine *engine, const PointerInput *pointer);
 void select_press(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer, uint32_t anchor);
 bool select_drag(JuiEngine *engine, SdkPoint point);
+bool capture_press(JuiEngine *engine, SdkPoint point);
+bool capture_move(JuiEngine *engine, SdkPoint point);
+void capture_release(JuiEngine *engine);
+bool capture_over(const JuiEngine *engine, uint32_t node);
+JuiApplyStatus apply_log(JuiEngine *engine, const RecordsLogAppend *record);
+uint32_t parts_node_at(const JuiFrame *frame, SdkPoint point);
+void pan_press(JuiEngine *engine, SdkPoint point);
+bool pan_move(JuiEngine *engine, SdkPoint point);
+void pan_release(JuiEngine *engine);
 bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
 bool parts_inside(JuiRect rect, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);
+uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);
+void tab_move(JuiEngine *engine, bool backward);
+bool tab_resume(JuiEngine *engine);
+bool tab_fixup(JuiEngine *engine);
+uint32_t parts_list_more(const JuiEngine *engine, uint32_t node);
+uint32_t parts_list_held(const JuiEngine *engine, uint32_t node);
+uint32_t parts_list_count(const JuiEngine *engine, uint32_t node);
+uint32_t parts_list_position(const JuiEngine *engine, uint32_t child);
+uint32_t parts_list_offset(const JuiEngine *engine, uint32_t child, uint32_t position);
 void parts_cancel_press(JuiEngine *engine);
 uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point, uint32_t amount);
 bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
+const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node);
 const JuiScroll *scroll_of_row(const JuiFrame *frame, uint32_t row);
 uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
+uint32_t scroll_along(uint32_t packed, uint32_t axis);
 void scroll_mark(JuiEngine *engine, uint32_t row);
 bool bar_press(JuiEngine *engine, const PointerInput *pointer);
 bool bar_move(JuiEngine *engine, const PointerInput *pointer);
@@ -79,8 +110,9 @@ void input_key(JuiEngine *engine, uint32_t key);
 void input_text(JuiEngine *engine, uint32_t code_point);
 void input_context(JuiEngine *engine);
 void input_tick(JuiEngine *engine);
+bool input_hover_again(JuiEngine *engine);
 JuiApplyStatus route_arrived(JuiEngine *engine, const RecordsRoute *record);
-uint32_t parts_bubble(const JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
+uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
 void overlays_open(JuiEngine *engine);
 void overlays_reset(JuiEngine *engine);
 uint32_t overlays_order(const JuiEngine *engine, uint32_t *order);
@@ -89,12 +121,15 @@ void overlays_scrim(JuiEngine *engine, uint32_t overlay, bool top);
 void overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
 void overlays_dismiss_tab(JuiEngine *engine, uint32_t node);
 uint32_t overlays_top_caller(const JuiEngine *engine);
+uint32_t overlays_top_modal(const JuiEngine *engine);
+SdkSize overlays_toast_room(JuiEngine *engine, uint32_t node);
 void scopes_settle(JuiEngine *engine);
+void scopes_notice(JuiEngine *engine, const JuiTarget *target);
 bool scopes_allow(const JuiEngine *engine, uint32_t node);
 uint32_t scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
 uint32_t input_first_within(const JuiEngine *engine, uint32_t node);
 void input_focus_target(JuiEngine *engine, uint32_t index);
-uint32_t parts_item_key(uint32_t outer, uint32_t index);
+uint32_t parts_item_key(const JuiEngine *engine, uint32_t list, uint32_t index);
 void collection_register(JuiEngine *engine, uint32_t node);
 bool collection_press(JuiEngine *engine, const JuiTarget *target, uint32_t anchor);
 void collection_release(JuiEngine *engine, const JuiTarget *target, uint32_t modifiers);
@@ -104,5 +139,20 @@ bool collection_tab_stop(const JuiEngine *engine, uint32_t index);
 void shortcut_register(JuiEngine *engine, uint32_t node);
 bool parts_accessibility_key(JuiBytes key);
 bool shortcut_key(JuiEngine *engine, const RecordsKey *key, uint32_t mapped);
+
+#ifdef JUI_FRAME_COST
+#include "frame_cost.h"
+uint64_t frame_cost_now(void);
+void frame_cost_hit_done(uint64_t started);
+void frame_cost_tab_start(void);
+void frame_cost_tab_end(void);
+void frame_cost_overflow(void);
+#else
+static inline void frame_cost_tab_start(void) {
+}
+
+static inline void frame_cost_tab_end(void) {
+}
+#endif
 
 #endif

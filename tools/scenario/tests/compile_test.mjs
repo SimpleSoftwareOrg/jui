@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Compiler, Interner } from '../js/a2ui.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { NONE, loadTable } from '../js/records.mjs';
+import { createIssues, filterIssues, issue } from '../../../demo/agent/issues.mjs';
 
 const root = join(fileURLToPath(import.meta.url), '../../../..');
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
@@ -50,5 +51,20 @@ compiler.message({ updateComponents: { surfaceId: 'main', components: [{ id: 'go
 const wrapped = records.findLast((record) => record.kind === 'property' && record.key_name === 'action');
 assert.deepEqual(wrapped.text, compiler.program({ functionCall: call }));
 assert.notDeepEqual(wrapped.text, compiler.program(call));
+compiler.message({ juiAppendLog: { surfaceId: 'main', componentId: 'out', lines: ['ab', 'é'], clear: true } });
+const log = records.findLast((record) => record.kind === 'log_append');
+assert.equal(log.count, 2);
+assert.equal(log.flags, table.enums.log_clear);
+assert.deepEqual([...log.lines], [0x61, 0x62, 0, 0xc3, 0xa9, 0]);
+assert.equal(records.at(-1).kind, 'commit');
 assert.notEqual(NONE, 0);
+assert.deepEqual(issue(0), { id: '101', number: 101, title: 'Fix the grid', labels: 'core' });
+const logged = filterIssues('log');
+assert.equal(logged.length, 50);
+assert.deepEqual(logged.slice(0, 3).map((item) => item.number), [104, 114, 124]);
+const picker = createIssues();
+assert.deepEqual(picker.act({ name: 'issues.pick', context: { picked: ['124'] } }),
+  [{ version: '1.0', updateDataModel: { surfaceId: 'issues', path: '/status', value: 'Picked #124' } }]);
+assert.deepEqual(picker.act({ name: 'issues.pick', context: { picked: [] } }), []);
+assert.equal(picker.act({ name: 'issues.filter', context: { query: 'log' } })[0].updateDataModel.juiWindow.length, 50);
 console.log('compile_test: ok');

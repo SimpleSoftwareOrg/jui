@@ -1,3 +1,6 @@
+#ifdef JUI_FRAME_COST
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "parts.h"
 
 #include <string.h>
@@ -5,10 +8,12 @@
 #include "core/components/basic/basic.h"
 #include "core/eval/eval.h"
 #include "core/host/host.h"
+#include "core/frame/window.h"
 
 static const uint8_t root_identifier[] = "root";
 static const uint32_t location_basis = 2166136261u;
 static const uint32_t location_prime = 16777619u;
+static const uint32_t tab_rounds = 4;
 
 static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
     JuiBytes bytes = {records_span_bytes(header, span), span.length};
@@ -64,12 +69,13 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     if (!jui_surface_live(&engine->tables, record->surface)) {
         return jui_apply_integrity;
     }
+    jui_frame_item_states_forget(engine, record->surface);
+    jui_frame_local_texts_forget(engine, record->surface);
+    jui_log_forget(&engine->logs, record->surface);
     jui_surface_delete(&engine->tables, record->surface);
     jui_data_close(&engine->data, record->surface);
-    jui_eval_route_forget(record->surface);
+    jui_eval_route_forget(&engine->routing, record->surface);
     jui_frame_history_forget(engine, record->surface);
-    engine->item_states.count = 0;
-    engine->local_texts.count = 0;
     engine->surface = engine->surface == record->surface ? any_surface(&engine->tables) : engine->surface;
     return jui_apply_ok;
 }
@@ -92,6 +98,17 @@ static uint32_t row_of(const JuiEngine *engine, uint32_t surface, uint32_t slot)
     return row != jui_row_none && jui_component_surface(&engine->tables, row) == surface ? row : jui_row_none;
 }
 
+static bool accessibility_key(JuiBytes key) {
+    return parts_accessibility_key(key) || parts_attribute_record(key);
+}
+
+static JuiBytes property_program(JuiEngine *engine, uint32_t row, const PropertyInput *input) {
+    if (parts_attribute_record(input->key)) {
+        return parts_attribute_program(engine, jui_component_field(&engine->tables, row, jui_field_accessibility), input);
+    }
+    return parts_property_program(engine, input);
+}
+
 static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record) {
     uint32_t row = row_of(engine, record->surface, record->component);
     if (row == jui_row_none) {
@@ -102,11 +119,11 @@ static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record)
                            record->value, record->number, span_of(&record->header, record->text)};
     uint32_t keyed = record->key < sdk_slot_count ? record->key : sdk_slot_count;
     uint32_t slot = basic ? parts_slot_named(input.kind, input.key) : keyed;
-    slot = parts_accessibility_key(input.key) ? jui_field_accessibility : slot;
+    slot = accessibility_key(input.key) ? jui_field_accessibility : slot;
     if (slot == sdk_slot_count) {
         return jui_apply_ok;
     }
-    JuiBytes program = parts_property_program(engine, &input);
+    JuiBytes program = property_program(engine, row, &input);
     if (program.length == 0) {
         return jui_apply_expression;
     }
@@ -135,19 +152,20 @@ static JuiApplyStatus template_children(JuiEngine *engine, uint32_t row, const R
     return from_tables(jui_component_set(&engine->tables, row, jui_field_children, bytes));
 }
 
-static void mount_pending(JuiEngine *engine, uint32_t parent) {
+static JuiTablesStatus mount_pending(JuiEngine *engine, uint32_t parent) {
     JuiBytes listed = jui_component_field(&engine->tables, parent, jui_field_children);
-    uint32_t surface = jui_component_surface(&engine->tables, parent);
-    JuiDefinition pending = {surface, 0, jui_component_catalog(&engine->tables, parent), jui_kind_pending, false, 0};
+    JuiDefinition pending = {jui_component_surface(&engine->tables, parent), 0, jui_component_catalog(&engine->tables, parent), jui_kind_pending, false, 0};
     uint32_t count = jui_children_count(listed);
     for (uint32_t i = 0; i < count; i++) {
-        bool found = jui_children_at(listed, i, &pending.slot);
         uint32_t row = jui_row_none;
-        if (found && jui_component_row(&engine->tables, pending.slot) == jui_row_none) {
+        if (jui_children_at(listed, i, &pending.slot) && jui_component_row(&engine->tables, pending.slot) == jui_row_none) {
             JuiTablesStatus status = jui_component_define(&engine->tables, &pending, &row);
-            (void)status;
+            if (status != jui_tables_ok) {
+                return status;
+            }
         }
     }
+    return jui_tables_ok;
 }
 
 static JuiApplyStatus children(JuiEngine *engine, const RecordsChildren *record) {
@@ -160,9 +178,12 @@ static JuiApplyStatus children(JuiEngine *engine, const RecordsChildren *record)
     }
     JuiChildLocation location = {location_key(record), span_of(&record->header, record->list)};
     JuiChildBuffer buffer = {engine->payload, jui_payload_bytes};
-    JuiTablesStatus status = jui_children_merge(&engine->tables, row, location, buffer);
+    JuiTablesStatus status = jui_children_fit(&engine->tables, row, location, buffer);
     if (status == jui_tables_ok) {
-        mount_pending(engine, row);
+        status = jui_children_merge(&engine->tables, row, location, buffer);
+    }
+    if (status == jui_tables_ok) {
+        status = mount_pending(engine, row);
     }
     return from_tables(status);
 }
@@ -171,24 +192,27 @@ static JuiApplyStatus function_record(JuiEngine *engine, const void *view, uint3
     if (kind == records_kind_function_call) {
         return jui_eval_rpc(&engine->expr, &engine->data, view, &engine->writer) > 0 ? jui_apply_ok : jui_apply_full;
     }
-    jui_eval_route_settle(view);
+    jui_eval_route_settle(&engine->routing, view);
     return jui_apply_ok;
 }
 
 static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t kind) {
     if (kind == records_kind_data_write) {
         const RecordsDataWrite *write = view;
-        jui_eval_route_touch(write->surface);
+        jui_eval_route_touch(&engine->routing, write->surface);
         jui_frame_history_forget(engine, write->surface);
         return jui_frame_data_write(engine, write);
     }
     const RecordsDataDelete *erase = view;
-    jui_eval_route_touch(erase->surface);
+    jui_eval_route_touch(&engine->routing, erase->surface);
     jui_frame_history_forget(engine, erase->surface);
     return jui_frame_data_delete(engine, erase);
 }
 
 static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
+    if (kind == records_kind_log_append) {
+        return apply_log(engine, view);
+    }
     if (kind == records_kind_function_call || kind == records_kind_function_result) {
         return function_record(engine, view, kind);
     }
@@ -228,7 +252,7 @@ static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     if (user && engine->input_unsettled) {
         frame_now(engine);
     }
-    if (header->kind >= records_kind_pointer) {
+    if (header->kind >= records_kind_pointer && header->kind != records_kind_log_append) {
         engine->input_cause = header->sequence;
     } else {
         engine->protocol_sequence = header->sequence;
@@ -237,7 +261,16 @@ static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     engine->input_unsettled = engine->input_unsettled || user;
 }
 
+static bool record_aligned(const uint8_t *bytes) {
+    uintptr_t address = 0;
+    memcpy(&address, &bytes, sizeof address);
+    return address % records_align == 0;
+}
+
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
+    if (!record_aligned(record.bytes)) {
+        return jui_apply_malformed;
+    }
     uint32_t length = records_check(record.bytes, record.length);
     if (length == 0 || length != record.length) {
         return jui_apply_malformed;
@@ -248,7 +281,9 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
         return jui_apply_ok;
     }
     note_input(engine, header);
-    return protocol_record(engine, view, header->kind);
+    JuiApplyStatus status = protocol_record(engine, view, header->kind);
+    jui_frame_record_applied(engine, header->kind);
+    return status;
 }
 
 static void focus_reset(JuiFocus *focus) {
@@ -258,6 +293,7 @@ static void focus_reset(JuiFocus *focus) {
     focus->pressed_row = jui_row_none;
     focus->hover_row = jui_row_none;
     focus->hover_item = jui_row_none;
+    focus->hover_at = sdk_hover_none;
 }
 
 static void host_records_reset(JuiEngine *engine) {
@@ -268,9 +304,20 @@ static void host_records_reset(JuiEngine *engine) {
     jui_host_phone(false);
 }
 
-void jui_engine_init(JuiEngine *engine) {
+static void clear_pointer(JuiEngine *engine) {
+    memset(&engine->item_states, 0, sizeof engine->item_states);
+    memset(&engine->press_shown, 0, sizeof engine->press_shown);
+    memset(&engine->capture, 0, sizeof engine->capture);
+}
+
+static void stores_init(JuiEngine *engine) {
     jui_tables_init(&engine->tables);
     jui_data_init(&engine->data);
+    jui_log_init(&engine->logs);
+}
+
+void jui_engine_init(JuiEngine *engine) {
+    stores_init(engine);
     memset(&engine->frame, 0, sizeof engine->frame);
     focus_reset(&engine->focus);
     catalogs_reset(engine);
@@ -278,15 +325,16 @@ void jui_engine_init(JuiEngine *engine) {
     engine->surface = jui_row_none;
     engine->viewport = 0;
     engine->primary_modifier = records_modifier_control;
-    memset(&engine->item_states, 0, sizeof engine->item_states);
-    memset(&engine->press_shown, 0, sizeof engine->press_shown);
+    clear_pointer(engine);
     engine->scale = jui_scale_unit;
     engine->wall = 0;
     overlays_reset(engine);
     engine->input_cause = 0;
     engine->protocol_sequence = 0;
+    jui_frame_content_changed(engine);
     host_records_reset(engine);
     window_reset(engine);
+    jui_frame_package_windows_clear();
 }
 
 uint32_t jui_engine_take_requests(JuiEngine *engine) {
@@ -297,8 +345,8 @@ uint32_t jui_engine_take_requests(JuiEngine *engine) {
 
 static void route_flush(JuiEngine *engine) {
     JuiRouteError error;
-    jui_eval_route_send(&engine->writer, engine->protocol_sequence);
-    while (jui_eval_route_error(&error)) {
+    jui_eval_route_send(&engine->routing, &engine->writer, engine->protocol_sequence);
+    while (jui_eval_route_error(&engine->routing, &error)) {
         RecordsError *record = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);
         if (record == 0) {
             return;
@@ -315,12 +363,86 @@ static bool focus_settled(JuiEngine *engine) {
     uint32_t row = engine->focus.row;
     uint32_t item = engine->focus.item;
     scopes_settle(engine);
-    return engine->focus.row != row || engine->focus.item != item;
+    bool fixed = tab_fixup(engine);
+    return fixed || engine->focus.row != row || engine->focus.item != item;
 }
 
+#ifdef JUI_FRAME_COST
+#include <time.h>
+
+enum {
+    ns_per_sec = 1000000000
+};
+
+extern uint32_t jui_frame_coordinate_overflows;
+
+static JuiFrameCost cost_state;
+static uint64_t tab_started_ns;
+
+JuiFrameCost *jui_frame_cost_state(void) {
+    return &cost_state;
+}
+
+void jui_frame_cost_reset(void) {
+    memset(&cost_state, 0, sizeof cost_state);
+    jui_frame_coordinate_overflows = 0;
+}
+
+uint64_t frame_cost_now(void) {
+    struct timespec moment;
+    if (clock_gettime(CLOCK_MONOTONIC, &moment) != 0) {
+        cost_state.clock_failures++;
+        return 0;
+    }
+    return (uint64_t)moment.tv_sec * ns_per_sec + (uint64_t)moment.tv_nsec;
+}
+
+void frame_cost_hit_done(uint64_t started) {
+    cost_state.hit_calls++;
+    cost_state.hit_test_ns += frame_cost_now() - started;
+}
+
+void frame_cost_tab_start(void) {
+    tab_started_ns = frame_cost_now();
+}
+
+void frame_cost_tab_end(void) {
+    cost_state.tab_calls++;
+    cost_state.tab_order_ns += frame_cost_now() - tab_started_ns;
+}
+
+void frame_cost_overflow(void) {
+    cost_state.overflows++;
+}
+
+static void frame_cost_check_overflow(const JuiFrame *frame) {
+    if (frame->nodes >= ((uint64_t)1 << JUI_ORDER_RANK_BITS) ||
+        frame->target_count >= ((uint64_t)1 << JUI_ORDER_INDEX_BITS)) {
+        frame_cost_overflow();
+    }
+}
+#endif
+
 static void rebuild(JuiEngine *engine) {
+#ifdef JUI_FRAME_COST
+    cost_state.rebuilds++;
+    uint64_t started = frame_cost_now();
     build_frame(engine);
+    cost_state.build_ns += frame_cost_now() - started;
+#else
+    build_frame(engine);
+#endif
     passes_run(engine);
+#ifdef JUI_FRAME_COST
+    frame_cost_check_overflow(&engine->frame);
+#endif
+}
+
+static void resume_tab(JuiEngine *engine) {
+    for (uint32_t round = 0; round < tab_rounds && tab_resume(engine); round++) {
+        rebuild(engine);
+        scopes_settle(engine);
+    }
 }
 
 static void reveal_caret(JuiEngine *engine) {
@@ -331,22 +453,45 @@ static void reveal_caret(JuiEngine *engine) {
 }
 
 void jui_engine_frame(JuiEngine *engine) {
+    input_tick(engine);
     input_press_frame(engine);
+#ifdef JUI_FRAME_COST
+    uint64_t frame_started = frame_cost_now();
     frame_now(engine);
+    cost_state.frame_ns += frame_cost_now() - frame_started;
+#else
+    frame_now(engine);
+#endif
 }
 
-static void frame_now(JuiEngine *engine) {
-    jui_frame_enter(engine);
-    engine->input_unsettled = false;
+static bool scroll_clamped(const JuiFrame *frame) {
+    bool clamped = false;
+    for (uint32_t i = 0; i < frame->scroll_count; i++) {
+        clamped = clamped || frame->shift[frame->scrolls[i].node] > frame->scrolls[i].offset;
+    }
+    return clamped;
+}
+
+static void build_settled(JuiEngine *engine) {
     rebuild(engine);
-    if (engine->overlay_evicted) {
+    if (engine->overlay_evicted || scroll_clamped(&engine->frame)) {
         engine->overlay_evicted = false;
+        rebuild(engine);
+    }
+    if (input_hover_again(engine)) {
         rebuild(engine);
     }
     if (focus_settled(engine)) {
         rebuild(engine);
         scopes_settle(engine);
     }
+}
+
+static void frame_now(JuiEngine *engine) {
+    jui_frame_enter(engine);
+    engine->input_unsettled = false;
+    build_settled(engine);
+    resume_tab(engine);
     route_flush(engine);
     reveal_caret(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);

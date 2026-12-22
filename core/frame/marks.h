@@ -1,24 +1,67 @@
 #ifndef JUI_CORE_FRAME_MARKS_H
 #define JUI_CORE_FRAME_MARKS_H
 
+#ifdef JUI_FRAME_COST
+#include "core/frame/caps.h"
+#endif
 #include <stdint.h>
 
 enum {
     jui_mark_bits = 32,
+#ifdef JUI_FRAME_COST
+    jui_mark_words = (JUI_FRAME_NODE_CAP + jui_mark_bits - 1) / jui_mark_bits,
+#else
     jui_mark_words = 16,
-    jui_name_cap = 16
+#endif
+    jui_name_cap = 16,
+    jui_child_state_cap = 32,
+    jui_check_note_cap = 32
+};
+
+enum {
+    jui_severity_error = 0,
+    jui_severity_warning = 1,
+    jui_severity_info = 2
+};
+
+enum {
+    jui_pointed_by_role = 0,
+    jui_pointed_nothing = 1,
+    jui_pointed_press = 2,
+    jui_pointed_text = 3
 };
 
 typedef struct {
     uint32_t node;
     uint32_t source;
     uint32_t slot;
+    uint32_t flags;
+    uint32_t hint_source;
+    uint32_t hint_slot;
 } JuiNameFrom;
+
+typedef struct {
+    uint32_t node;
+    uint32_t flags;
+} JuiChildState;
+
+typedef struct {
+    uint32_t node;
+    uint32_t severity;
+    uint32_t offset;
+    uint32_t length;
+} JuiCheckNote;
 
 typedef struct {
     uint32_t disabled[jui_mark_words];
     JuiNameFrom names[jui_name_cap];
     uint32_t name_count;
+    JuiChildState child_states[jui_child_state_cap];
+    uint32_t child_state_count;
+    JuiCheckNote checks[jui_check_note_cap];
+    uint32_t check_count;
+    uint32_t pointed_node;
+    uint32_t pointed_cursor;
 } JuiMarks;
 
 #endif

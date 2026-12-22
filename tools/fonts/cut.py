@@ -19,13 +19,16 @@ SCRIPTS = {
     "cyrillic": ["U+0400-04FF", "U+20B4", "U+20BD", "U+2116"],
     "greek": ["U+0370-03FF"],
 }
+EVERY_SCRIPT = ("latin", "cyrillic", "greek")
+MONO_SCRIPTS = ("latin", "cyrillic")
 FACES = [
-    ("noto-sans", "regular", "NotoSans-Regular.ttf", "OFL-NotoSans.txt"),
-    ("noto-sans", "semibold", "NotoSans-SemiBold.ttf", "OFL-NotoSans.txt"),
-    ("roboto", "regular", "Roboto-Regular.ttf", "OFL-Roboto.txt"),
-    ("roboto", "medium", "Roboto-Medium.ttf", "OFL-Roboto.txt"),
+    ("noto-sans", "regular", "NotoSans-Regular.ttf", "OFL-NotoSans.txt", EVERY_SCRIPT),
+    ("noto-sans", "semibold", "NotoSans-SemiBold.ttf", "OFL-NotoSans.txt", EVERY_SCRIPT),
+    ("roboto", "regular", "Roboto-Regular.ttf", "OFL-Roboto.txt", EVERY_SCRIPT),
+    ("roboto", "medium", "Roboto-Medium.ttf", "OFL-Roboto.txt", EVERY_SCRIPT),
+    ("noto-sans-mono", "regular", "NotoSansMono-Regular.ttf", "OFL-NotoSansMono.txt", MONO_SCRIPTS),
 ]
-LICENCES = {"OFL-NotoSans.txt": "NotoSans-OFL.txt", "OFL-Roboto.txt": "Roboto-OFL.txt"}
+LICENCES = {"OFL-NotoSans.txt": "NotoSans-OFL.txt", "OFL-Roboto.txt": "Roboto-OFL.txt", "OFL-NotoSansMono.txt": "NotoSans-OFL.txt"}
 ROBOTO_MEMBERS = {"Roboto-Regular.ttf": "unhinted/static/Roboto-Regular.ttf", "Roboto-Medium.ttf": "unhinted/static/Roboto-Medium.ttf"}
 EMBED_LIMIT = 131072
 ICONS = [
@@ -131,7 +134,7 @@ def icons(directory):
 def sources(directory):
     with zipfile.ZipFile(directory / "Roboto_v3.016.zip") as archive:
         found = {name: archive.read(member) for name, member in ROBOTO_MEMBERS.items()}
-    for _, _, name, _ in FACES:
+    for _, _, name, _, _ in FACES:
         if name not in found:
             found[name] = (directory / name).read_bytes()
     return found
@@ -140,8 +143,10 @@ def sources(directory):
 def chunks(directory):
     found = sources(directory)
     files, rows = {}, []
-    for family, weight, name, licence in FACES:
+    for family, weight, name, licence, scripts in FACES:
         for script, ranges in SCRIPTS.items():
+            if script not in scripts:
+                continue
             data = cut(found[name], ranges)
             digest = hashlib.sha256(data).hexdigest()
             chunk = f"{family}-{weight}-{script}-{digest[:12]}.ttf"

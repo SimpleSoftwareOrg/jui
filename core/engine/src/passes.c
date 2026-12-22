@@ -48,6 +48,38 @@ static void root_scroll(JuiEngine *engine, uint32_t node) {
     jui_frame_scroll_register(engine, 0, rect, sdk_axis_vertical);
 }
 
+static bool basic_row(const JuiEngine *engine, uint32_t node) {
+    uint32_t row = engine->frame.row[node];
+    bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic;
+    return basic && jui_component_kind(&engine->tables, row) == jui_basic_row;
+}
+
+static uint32_t row_content(const JuiFrame *frame, uint32_t node) {
+    uint32_t start = sdk_left(frame->point[node]);
+    uint32_t end = start;
+    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
+        uint32_t reach = sdk_left(frame->point[child]) + sdk_width(frame->size[child]);
+        bool flowed = !jui_frame_hidden(frame, child) && jui_frame_overlay_of(frame, child) == jui_overlay_cap;
+        end = flowed && reach > end ? reach : end;
+    }
+    return end - start;
+}
+
+static void row_scroll(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    if (!basic_row(engine, node) || jui_frame_scroll_of(frame, node) != 0) {
+        return;
+    }
+    uint32_t content = row_content(frame, node);
+    JuiRect rect = {frame->point[node], frame->size[node]};
+    if (content <= sdk_width(rect.size)) {
+        return;
+    }
+    frame->size[node] = sdk_size(content, sdk_height(rect.size));
+    sdk_clip(node, rect.point, rect.size);
+    jui_frame_scroll_register(engine, node, rect, sdk_axis_horizontal);
+}
+
 static void default_constraints(JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->count[node]; i++) {
         frame->max[frame->first[node] + i] = frame->max[node];
@@ -71,6 +103,9 @@ static void hide_unbound(JuiEngine *engine, uint32_t node) {
 
 static void constrain_pass(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
+#ifdef JUI_FRAME_COST
+    uint64_t constrain_started = frame_cost_now();
+#endif
     for (uint32_t node = 0; node < frame->nodes; node++) {
         default_constraints(frame, node);
         frame->current = node;
@@ -79,6 +114,9 @@ static void constrain_pass(JuiEngine *engine) {
             hide_unbound(engine, node);
         }
     }
+#ifdef JUI_FRAME_COST
+    jui_frame_cost_state()->constrain_ns += frame_cost_now() - constrain_started;
+#endif
 }
 
 static SdkSize clamped(SdkSize size, SdkSize max) {
@@ -87,10 +125,16 @@ static SdkSize clamped(SdkSize size, SdkSize max) {
 
 static void measure_pass(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
+#ifdef JUI_FRAME_COST
+    uint64_t measure_started = frame_cost_now();
+#endif
     for (uint32_t node = frame->nodes; node > 0; node--) {
         bool hidden = jui_frame_hidden(frame, node - 1);
         frame->size[node - 1] = hidden ? 0 : clamped(parts_measure(engine, node - 1, frame->max[node - 1]), frame->max[node - 1]);
     }
+#ifdef JUI_FRAME_COST
+    jui_frame_cost_state()->measure_ns += frame_cost_now() - measure_started;
+#endif
 }
 
 static void lift(JuiEngine *engine, uint32_t node) {
@@ -98,7 +142,7 @@ static void lift(JuiEngine *engine, uint32_t node) {
     uint32_t overlay = jui_frame_overlay_of(frame, node);
     if (overlay < jui_overlay_cap && frame->overlays[overlay].placed == 0) {
         frame->point[node] = 0;
-        frame->size[node] = engine->viewport;
+        frame->size[node] = frame->overlays[overlay].layer == sdk_overlay_toast ? overlays_toast_room(engine, node) : engine->viewport;
     }
 }
 
@@ -106,9 +150,12 @@ static void after_paint(JuiEngine *engine, uint32_t node) {
     jui_frame_selection_announce(engine, node);
     list_scroll(engine, node);
     root_scroll(engine, node);
+    row_scroll(engine, node);
     collection_register(engine, node);
     shortcut_register(engine, node);
-    jui_frame_accessibility(engine, node);
+    jui_frame_hint(engine, node);
+    jui_frame_accessibility(engine, node, parts_keeps_name(engine, node));
+    jui_frame_accessibility_details(engine, node);
 }
 
 static void paint_node(JuiEngine *engine, uint32_t node) {
@@ -133,14 +180,31 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
 
 static void paint_layer(JuiEngine *engine, uint32_t overlay) {
     JuiFrame *frame = &engine->frame;
+#ifdef JUI_FRAME_COST
+    uint64_t paint_started = frame_cost_now();
+#endif
     for (uint32_t node = 0; node < frame->nodes; node++) {
         if (jui_frame_owner(frame, node) == overlay) {
             paint_node(engine, node);
         }
     }
+#ifdef JUI_FRAME_COST
+    jui_frame_cost_state()->paint_ns += frame_cost_now() - paint_started;
+#endif
+}
+
+static void paint_overlays(JuiEngine *engine) {
+    uint32_t order[jui_overlay_cap];
+    uint32_t count = overlays_order(engine, order);
+    for (uint32_t i = 0; i < count; i++) {
+        overlays_scrim(engine, order[i], !overlays_modal_above(engine, order, i + 1, count));
+        jui_frame_overlay_panel(engine, order[i]);
+        paint_layer(engine, order[i]);
+    }
 }
 
 void passes_run(JuiEngine *engine) {
+    engine->builds++;
     JuiFrame *frame = &engine->frame;
     if (frame->nodes == 0) {
         return;
@@ -152,11 +216,6 @@ void passes_run(JuiEngine *engine) {
     root_size(engine);
     overlays_open(engine);
     paint_layer(engine, jui_overlay_cap);
-    uint32_t order[jui_overlay_cap];
-    uint32_t count = overlays_order(engine, order);
-    for (uint32_t i = 0; i < count; i++) {
-        overlays_scrim(engine, order[i], !overlays_modal_above(engine, order, i + 1, count));
-        jui_frame_overlay_panel(engine, order[i]);
-        paint_layer(engine, order[i]);
-    }
+    paint_overlays(engine);
+    jui_frame_name_stops(engine);
 }

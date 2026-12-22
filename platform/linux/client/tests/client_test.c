@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "core/engine/engine.h"
 #include "core/host/fonts.h"
 #include "ctest/ctest.h"
 #include "platform/linux/access/access.h"
@@ -16,6 +17,9 @@
 
 enum { request_bytes = 8192, url_bytes = 96, rounds = 400, wait_ms = 20, step_micros = 20000, texel_bytes = 4, scratch_bytes = 256 };
 
+static const uint64_t idle_hour_micros = 3600000000ull;
+static const uint64_t idle_hour_wall = 1700003600000ull;
+
 static const char stream_body[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"value\":{\"said\":\"nothing yet\"}}}\n"
@@ -23,6 +27,19 @@ static const char stream_body[] =
     "{\"id\":\"go\",\"component\":\"Button\",\"child\":\"label\",\"action\":{\"event\":{\"name\":\"press\",\"context\":{\"which\":\"go\"}}}},"
     "{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Go now\"},{\"id\":\"said\",\"component\":\"Text\",\"text\":{\"@path\":\"/said\"}}]}}\n";
 static const char answer_body[] = "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"path\":\"/said\",\"value\":\"pressed\"}}\n";
+static const char toast_body[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"io.github.simplesoftwareorg.jui.overlay.v1\"}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"value\":{\"toast\":true}}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Toast\","
+    "\"message\":\"Saved\",\"duration\":3000,\"open\":{\"@path\":\"/toast\"}}]}}\n";
+static const char context_body[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"context\"]},"
+    "{\"id\":\"context\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.overlay.v1\",\"component\":\"ContextMenu\",\"children\":[\"table\",\"move\"]},"
+    "{\"id\":\"table\",\"component\":\"Button\",\"child\":\"table_label\",\"action\":{\"event\":{\"name\":\"open\"}}},"
+    "{\"id\":\"table_label\",\"component\":\"Text\",\"text\":\"Table 7\"},"
+    "{\"id\":\"move\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.overlay.v1\",\"component\":\"MenuItem\",\"label\":\"Move table\","
+    "\"action\":{\"event\":{\"name\":\"move\"}}}]}}\n";
 
 struct server {
     int listener;
@@ -30,6 +47,7 @@ struct server {
     uint16_t port;
     uint32_t used;
     uint32_t served;
+    const char *stream;
     char request[request_bytes];
     char last[request_bytes];
 };
@@ -41,6 +59,7 @@ static uint8_t texels[(size_t)client_atlas_side * client_atlas_side * texel_byte
 static _Alignas(8) uint8_t scratch[scratch_bytes];
 
 static bool server_open(void) {
+    server.stream = stream_body;
     server.listener = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
     server.peer = -1;
     struct sockaddr_in address = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
@@ -66,7 +85,7 @@ static uint32_t wanted_bytes(void) {
 }
 
 static void answer(void) {
-    const char *body = strncmp(server.request, "GET ", 4) == 0 ? stream_body : answer_body;
+    const char *body = strncmp(server.request, "GET ", 4) == 0 ? server.stream : answer_body;
     char head[128];
     int written = snprintf(head, sizeof head, "HTTP/1.1 200 OK\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n", strlen(body));
     bool sent = written > 0 && send(server.peer, head, (size_t)written, MSG_NOSIGNAL) == written;
@@ -123,11 +142,29 @@ static void pointer(uint32_t phase, const AccessNode *node) {
     }
 }
 
+static void pointer_at(const AccessNode *node, uint32_t phase, uint64_t time) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, RECORDS_NONE);
+    if (record != NULL) {
+        record->time = time;
+        record->phase = phase;
+        record->pos_x = (node->left + node->width / 2) * 64;
+        record->pos_y = (node->top + node->height / 2) * 64;
+        record->buttons = phase == records_pointer_down ? 1 : 0;
+        client_input(scratch, records_writer_finish(&writer));
+    }
+}
+
+static void press_at(const AccessNode *node) {
+    pointer_at(node, records_pointer_down, clock_now);
+}
+
 static void round_trip(void) {
     wait_a_little();
     server_poll();
     clock_now += step_micros;
-    (void)client_step(clock_now);
+    (void)client_step(clock_now, 1700000000000u + clock_now / 1000);
     (void)client_frame(clock_now, 1700000000000u + clock_now / 1000, true);
     uint32_t length = 0;
     const uint8_t *update = client_access(&length);
@@ -143,15 +180,55 @@ static const AccessNode *wait_for(const char *name) {
     return access_named(&tree, name, false);
 }
 
-static bool open_session(void) {
+static uint64_t wall_now(void) {
+    return 1700000000000u + clock_now / 1000;
+}
+
+static uint32_t frame_count(void) {
+    return client_report().frames;
+}
+
+static void take_access(void) {
+    uint32_t length = 0;
+    const uint8_t *update = client_access(&length);
+    if (length > 0) {
+        (void)access_apply(&tree, update, length);
+    }
+}
+
+static bool open_session_for(const char *body) {
     static char stream[url_bytes];
     static char actions[url_bytes];
+    server.stream = body;
     (void)snprintf(stream, sizeof stream, "http://127.0.0.1:%u/g.jsonl", server.port);
     (void)snprintf(actions, sizeof actions, "http://127.0.0.1:%u/g/actions", server.port);
     ClientConfig config = {stream, actions, {JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE}};
     access_reset(&tree);
     return client_open(&config) && client_atlas(texels) && client_font(jui_font_noto_regular, noto_regular_latin, (uint32_t)noto_regular_latin_len) &&
            viewport();
+}
+
+static bool open_session(void) {
+    return open_session_for(stream_body);
+}
+
+static bool still_after_a_move(const AccessNode *node) {
+    pointer(records_pointer_move, node);
+    clock_now += step_micros;
+    return client_still(clock_now, 1700000000000u + clock_now / 1000);
+}
+
+static void idle_moves(ctest_t *test, const AccessNode *button) {
+    CHECK(test, !still_after_a_move(button));
+    uint32_t frames = client_report().frames;
+    (void)client_frame(clock_now, 1700000000000u + clock_now / 1000, true);
+    CHECK_EQ_U64(test, client_report().frames, frames);
+    CHECK_EQ_U64(test, driver_cursor(), jui_cursor_pointer);
+    CHECK(test, still_after_a_move(button));
+    static AccessNode beside;
+    beside = *button;
+    beside.top += beside.height / 4;
+    CHECK(test, still_after_a_move(&beside));
 }
 
 static void agent_session_draws_and_answers_a_press(ctest_t *test) {
@@ -163,7 +240,9 @@ static void agent_session_draws_and_answers_a_press(ctest_t *test) {
     if (button == NULL) {
         return;
     }
-    AccessNode pressed = *button;
+    static AccessNode pressed;
+    pressed = *button;
+    idle_moves(test, &pressed);
     pointer(records_pointer_down, &pressed);
     pointer(records_pointer_up, &pressed);
     CHECK(test, wait_for("pressed") != NULL);
@@ -176,4 +255,143 @@ static void agent_session_draws_and_answers_a_press(ctest_t *test) {
     close(server.listener);
 }
 
-CTEST_SUITE("linux_client", {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press})
+static void action_after_an_idle_hour_has_the_press_time(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session());
+    const AccessNode *button = wait_for("Go now");
+    CHECK(test, button != NULL);
+    if (button == NULL) {
+        return;
+    }
+    uint32_t frames = client_report().frames;
+    clock_now += idle_hour_micros;
+    (void)client_step(clock_now, idle_hour_wall);
+    CHECK_EQ_U64(test, client_report().frames, frames);
+    pointer(records_pointer_down, button);
+    pointer(records_pointer_up, button);
+    CHECK(test, wait_for("pressed") != NULL);
+    CHECK(test, strstr(server.last, "POST /g/actions") != NULL && strstr(server.last, "\"timestamp\":\"2023-11-14T23:13:20.000Z\"") != NULL);
+    client_close();
+    close(server.listener);
+}
+
+static void toast_expires_on_its_wake_without_input_or_message(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(toast_body));
+    const AccessNode *toast = wait_for("Saved");
+    CHECK(test, toast != NULL);
+    if (toast == NULL) {
+        return;
+    }
+    uint64_t due = client_wake_at();
+    CHECK(test, due != UINT64_MAX && due > clock_now);
+    uint32_t frames = frame_count();
+    clock_now = due - 1;
+    CHECK(test, !client_step(clock_now, wall_now()));
+    CHECK_EQ_U64(test, frame_count(), frames);
+    CHECK_EQ_U64(test, client_wake_at(), due);
+    clock_now = due;
+    CHECK(test, client_step(clock_now, wall_now()));
+    CHECK_EQ_U64(test, client_wake_at(), UINT64_MAX);
+    CHECK(test, !client_still(clock_now, wall_now()));
+    (void)client_frame(clock_now, wall_now(), true);
+    take_access();
+    CHECK(test, access_named(&tree, "Saved", false) == NULL);
+    CHECK_EQ_U64(test, frame_count(), frames + 1);
+    client_close();
+    close(server.listener);
+}
+
+static void long_press_fires_at_its_wake_without_input(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(context_body));
+    const AccessNode *target = wait_for("Table 7");
+    CHECK(test, target != NULL);
+    if (target == NULL) {
+        return;
+    }
+    AccessNode pressed = *target;
+    press_at(&pressed);
+    uint64_t due = clock_now + jui_long_press_us;
+    CHECK_EQ_U64(test, client_wake_at(), due);
+    if (client_wake_at() != due) {
+        client_close();
+        close(server.listener);
+        return;
+    }
+    clock_now = due - 1;
+    CHECK(test, !client_step(clock_now, wall_now()));
+    (void)client_frame(clock_now, wall_now(), true);
+    take_access();
+    CHECK(test, access_named(&tree, "Move table", false) == NULL);
+    clock_now = due;
+    CHECK(test, client_step(clock_now, wall_now()));
+    CHECK_EQ_U64(test, client_wake_at(), UINT64_MAX);
+    CHECK(test, !client_still(clock_now, wall_now()));
+    (void)client_frame(clock_now, wall_now(), true);
+    take_access();
+    CHECK(test, access_named(&tree, "Move table", false) != NULL);
+    CHECK(test, !client_step(clock_now, wall_now()));
+    client_close();
+    close(server.listener);
+}
+
+static void a_release_read_late_but_sent_soon_is_a_tap(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(context_body));
+    const AccessNode *target = wait_for("Table 7");
+    CHECK(test, target != NULL);
+    if (target == NULL) {
+        return;
+    }
+    static AccessNode pressed;
+    pressed = *target;
+    uint64_t down = clock_now;
+    press_at(&pressed);
+    clock_now = down + jui_long_press_us + 200000;
+    pointer_at(&pressed, records_pointer_up, down + 80000);
+    (void)client_step(clock_now, wall_now());
+    (void)client_frame(clock_now, wall_now(), true);
+    take_access();
+    CHECK(test, access_named(&tree, "Move table", false) == NULL);
+    for (int turn = 0; turn < 200 && client_report().transport.actions_sent == 0; turn++) {
+        round_trip();
+    }
+    CHECK_EQ_U64(test, client_report().transport.actions_sent, 1);
+    client_close();
+    close(server.listener);
+}
+
+static void an_overdue_long_press_wake_draws_one_frame(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(context_body));
+    const AccessNode *target = wait_for("Table 7");
+    CHECK(test, target != NULL);
+    if (target == NULL) {
+        return;
+    }
+    AccessNode pressed = *target;
+    press_at(&pressed);
+    uint64_t due = clock_now + jui_long_press_us;
+    uint32_t frames = frame_count();
+    clock_now = due + step_micros;
+    CHECK(test, client_step(clock_now, wall_now()));
+    CHECK_EQ_U64(test, client_wake_at(), UINT64_MAX);
+    CHECK(test, !client_still(clock_now, wall_now()));
+    (void)client_frame(clock_now, wall_now(), true);
+    take_access();
+    CHECK(test, access_named(&tree, "Move table", false) != NULL);
+    CHECK_EQ_U64(test, frame_count(), frames + 1);
+    CHECK(test, !client_step(clock_now, wall_now()));
+    CHECK_EQ_U64(test, frame_count(), frames + 1);
+    client_close();
+    close(server.listener);
+}
+
+CTEST_SUITE("linux_client",
+            {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press},
+            {"action_after_an_idle_hour_has_the_press_time", action_after_an_idle_hour_has_the_press_time},
+            {"toast_expires_on_its_wake_without_input_or_message", toast_expires_on_its_wake_without_input_or_message},
+            {"long_press_fires_at_its_wake_without_input", long_press_fires_at_its_wake_without_input},
+            {"a_release_read_late_but_sent_soon_is_a_tap", a_release_read_late_but_sent_soon_is_a_tap},
+            {"an_overdue_long_press_wake_draws_one_frame", an_overdue_long_press_wake_draws_one_frame})

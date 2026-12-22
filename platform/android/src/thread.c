@@ -11,6 +11,7 @@ struct shared_state {
     pthread_cond_t handled_signal;
     struct lifecycle_mailbox mailbox;
     struct input_inbox inbox;
+    struct input_routes routes;
     ANativeWindow *incoming;
     pthread_t thread;
     uint32_t posted;
@@ -33,6 +34,7 @@ struct worker_state {
     uint32_t epoch;
     uint32_t frames;
     uint32_t edits;
+    uint32_t typed;
     bool again;
 };
 
@@ -118,6 +120,16 @@ void android_inbox_close(bool wrote) {
     unlock();
 }
 
+void android_route_changed(uint32_t how, const uint8_t *text, uint32_t length) {
+    lock();
+    input_route_changed(&shared.routes, how, text, length);
+    unlock();
+}
+
+bool android_route_back(struct input_inbox *inbox, uint64_t time) {
+    return input_route_back(&shared.routes, inbox, time);
+}
+
 void android_inbox_close_edit(bool wrote) {
     shared.edits++;
     android_inbox_close(wrote);
@@ -125,6 +137,10 @@ void android_inbox_close_edit(bool wrote) {
 
 uint32_t android_thread_edits(void) {
     return worker.edits;
+}
+
+uint32_t android_thread_typed(void) {
+    return worker.typed;
 }
 
 void android_thread_wake(void) {
@@ -285,6 +301,7 @@ static void consume_inbox(void) {
     }
     input_inbox_reset(&shared.inbox, shared.inbox.sequence);
     worker.edits = shared.edits;
+    worker.typed = shared.inbox.typed;
     shared.input_pending = false;
     unlock();
 }
@@ -298,11 +315,11 @@ static bool viewport_due(void) {
 
 static void draw(void) {
     struct render_atlas atlas = text_atlas_view(driver_text_atlas());
+    frame_begin();
     if (viewport_due()) {
         write_viewport();
     }
     consume_inbox();
-    frame_begin();
     worker.drawn = frame_build(&worker.again);
     if (!present_frame(worker.drawn, &atlas, &worker.origin)) {
         android_note("frame failed", worker.frames, worker.drawn->count);

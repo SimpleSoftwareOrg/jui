@@ -12,7 +12,7 @@ static const char basic_strings[] = "Text\000Button\000Column\000text";
 static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0, 0}};
 static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions,
-                                      NULL, 0, NULL, NULL, NULL, NULL};
+                                      NULL, 0, NULL, NULL, NULL, NULL, NULL, 0};
 static const ProtocolCatalog *const basic_list[] = {&basic};
 
 static void run(bool strict, const char *input, Capture *into) {
@@ -444,7 +444,7 @@ static void capabilities_list_catalogs_and_limits(ctest_t *test) {
         input_number(protocol_limits[i].value);
         needle_put(input_text());
     }
-    needle_put("},\"org_simplesoftware_jui_window\":{},\"org_simplesoftware_jui_basic\":");
+    needle_put("},\"org_simplesoftware_jui_window\":{},\"org_simplesoftware_jui_log\":{},\"org_simplesoftware_jui_basic\":");
     needle_put(protocol_catalog_basic_extensions);
     needle_put("}\n");
     CHECK_EQ_MEM(test, line, length, needle, needle_used);
@@ -458,7 +458,7 @@ static void capabilities_list_basic_extensions(ctest_t *test) {
     uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
     line[length] = 0;
     CHECK(test, strstr((const char *)line, "\"org_simplesoftware_jui_basic\":{\"TextField\":[\"readOnly\",\"maxLength\",\"disabled\"],"
-                                           "\"Button\":[\"juiShortcut\"],\"List\":[\"juiSelection\",\"juiSelectionMode\"],"
+                                           "\"Button\":[\"juiShortcut\",\"juiBusy\"],\"List\":[\"juiSelection\",\"juiSelectionMode\"],"
                                            "\"CheckBox\":[\"disabled\"],\"ChoicePicker\":[\"disabled\"],\"Slider\":[\"disabled\"],"
                                            "\"DateTimeInput\":[\"disabled\"]}}\n") != NULL);
     config.catalog_count = 0;

@@ -140,6 +140,37 @@ static void calendars_know_weeks(ctest_t *test) {
     CHECK_EQ_U64(test, form_days_in_month(2026, 12), 31);
 }
 
+static void send_frame(uint64_t wall) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, 1);
+    RecordsFrame *record = records_writer_start(&writer, records_kind_frame, 0);
+    record->wall = wall;
+    JuiBytes bytes = {buffer, records_writer_finish(&writer) > 0 ? writer.used : 0};
+    (void)jui_engine_apply(&engine, bytes);
+}
+
+static FormDate today_at(uint64_t wall) {
+    send_frame(wall);
+    jui_frame_enter(&engine);
+    FormDate date = form_today();
+    jui_frame_enter(0);
+    return date;
+}
+
+static void today_follows_frame_wall_utc(ctest_t *test) {
+    jui_engine_init(&engine);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_today(), 0);
+    CHECK(test, same_date(today_at(0), (FormDate){1970, 1, 1}));
+    CHECK(test, same_date(today_at(1709208000000ULL), (FormDate){2024, 2, 29}));
+    CHECK(test, same_date(today_at(1797724799999ULL), (FormDate){2026, 12, 19}));
+    CHECK(test, same_date(today_at(1797724800000ULL), (FormDate){2026, 12, 20}));
+    CHECK(test, same_date(today_at(1798761599999ULL), (FormDate){2026, 12, 31}));
+    CHECK(test, same_date(today_at(1798761600000ULL), (FormDate){2027, 1, 1}));
+    CHECK(test, same_date(today_at(4107542399999ULL), (FormDate){2100, 2, 28}));
+    CHECK(test, same_date(today_at(4107542400000ULL), (FormDate){2100, 3, 1}));
+}
+
 static void search_matches_word_starts(ctest_t *test) {
     const uint8_t *label = (const uint8_t *)"Flat White Coffee";
     CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"whi", 3));
@@ -149,7 +180,68 @@ static void search_matches_word_starts(ctest_t *test) {
     CHECK(test, !form_prefix_match(label, 17, (const uint8_t *)"coffees", 7));
 }
 
+static void apply(RecordsWriter *writer) {
+    JuiBytes bytes = {buffer, records_writer_finish(writer) > 0 ? writer->used : 0};
+    (void)jui_engine_apply(&engine, bytes);
+}
+
+static void text_property(uint32_t component, uint32_t key, const char *text) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, 4);
+    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->surface = 0;
+    record->component = component;
+    record->key = key;
+    record->value = records_value_string;
+    record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    apply(&writer);
+}
+
+static void open_surface(void) {
+    RecordsWriter writer;
+    announce(form_package()->catalog_hash);
+    (void)jui_engine_register(&engine, form_package());
+    records_writer_open(&writer, buffer, buffer_bytes, 2);
+    RecordsSurfaceCreate *surface = records_writer_start(&writer, records_kind_surface_create, 0);
+    surface->surface = 0;
+    surface->catalog = form_slot;
+    surface->surface_id = records_writer_tail(&writer, "main", 4);
+    apply(&writer);
+}
+
+static void open_money_input(const char *locale, const char *currency) {
+    RecordsWriter writer;
+    open_surface();
+    records_writer_open(&writer, buffer, buffer_bytes, 3);
+    RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
+    component->surface = 0;
+    component->component = 0;
+    component->catalog = form_slot;
+    component->type = 5;
+    component->component_id = records_writer_tail(&writer, "root", 4);
+    apply(&writer);
+    text_property(0, 3, locale);
+    text_property(0, 2, currency);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+}
+
+static uint32_t measure_money_input_evals(const char *locale) {
+    open_money_input(locale, "USD");
+    uint32_t before = engine.frame.text_evals;
+    form_package()->components[5].paint(0, sdk_point(0, 0), sdk_size(240, 40));
+    return engine.frame.text_evals - before;
+}
+
+static void money_input_locale_evals_do_not_grow_with_length(ctest_t *test) {
+    uint32_t short_evals = measure_money_input_evals("en");
+    uint32_t long_evals = measure_money_input_evals("en-US-0123456789");
+    CHECK(test, engine.frame.nodes > 0);
+    CHECK_EQ_U64(test, long_evals, short_evals);
+}
+
 CTEST_SUITE("form",
+            { "money_input_locale_evals_do_not_grow_with_length", money_input_locale_evals_do_not_grow_with_length },
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },
             { "the_core_binds_form_to_its_catalog", the_core_binds_form_to_its_catalog },
             { "another_catalog_hash_is_refused", another_catalog_hash_is_refused },
@@ -160,4 +252,5 @@ CTEST_SUITE("form",
             { "dates_parse_and_format", dates_parse_and_format },
             { "calendars_know_weeks", calendars_know_weeks },
             { "serials_round_trip", serials_round_trip },
+            { "today_follows_frame_wall_utc", today_follows_frame_wall_utc },
             { "search_matches_word_starts", search_matches_word_starts })

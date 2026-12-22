@@ -117,8 +117,25 @@ static bool dump_a11y(FILE *file, const JuiEngine *engine) {
         const JuiA11y *entry = &frame->a11y[i];
         uint32_t row = entry->node < frame->nodes ? frame->row[entry->node] : RECORDS_NONE;
         uint32_t slot = row != RECORDS_NONE ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
-        uint32_t item = entry->node < frame->nodes ? frame->item[entry->node] : RECORDS_NONE;
+        uint32_t item = invariant_place(frame, entry->node);
         done = fprintf(file, "a11y %u %u %u %u\n", slot, item, entry->role, entry->flags) > 0;
+    }
+    return done;
+}
+
+static bool dump_row(FILE *file, const JuiEngine *engine, const JuiA11yRow *entry) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t row = entry->node < frame->nodes ? frame->row[entry->node] : RECORDS_NONE;
+    uint32_t slot = row != RECORDS_NONE ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
+    bool done = fprintf(file, "a11y_row %u %u %u %u %u %u %u %u %u %u ", slot, entry->row, entry->column, entry->role, entry->flags,
+                        entry->position[0], entry->position[1], entry->position[2], entry->position[3], entry->position[4]) > 0;
+    return done && runner_hex(file, frame->text + entry->text_offset, entry->text_length);
+}
+
+static bool dump_rows(FILE *file, const JuiEngine *engine) {
+    bool done = true;
+    for (uint32_t i = 0; i < engine->frame.a11y_rows.count && done; i++) {
+        done = dump_row(file, engine, &engine->frame.a11y_rows.rows[i]);
     }
     return done;
 }
@@ -128,7 +145,7 @@ static bool dump_place(FILE *file, const JuiFrame *frame, const JuiTarget *targe
     int64_t left = (int64_t)sdk_left(target->rect.point) - shift.across;
     int64_t top = (int64_t)sdk_top(target->rect.point) - shift.down;
     uint32_t hidden = target->node < frame->nodes && jui_frame_hidden(frame, target->node) ? 1 : 0;
-    return fprintf(file, "place %u %u %" PRId64 " %" PRId64 " %u %u %u\n", slot, target->item, left, top, sdk_width(target->rect.size),
+    return fprintf(file, "place %u %u %" PRId64 " %" PRId64 " %u %u %u\n", slot, invariant_place(frame, target->node), left, top, sdk_width(target->rect.size),
                    sdk_height(target->rect.size), hidden) > 0;
 }
 
@@ -140,7 +157,7 @@ static bool dump_targets(FILE *file, const JuiEngine *engine) {
         uint32_t slot = target->row != jui_row_none ? jui_component_slot_id(&engine->tables, target->row) : RECORDS_NONE;
         uint32_t width = sdk_width(target->rect.size);
         uint32_t height = sdk_height(target->rect.size);
-        done = fprintf(file, "target %u %u %u %u\n", slot, target->item, width, height) > 0;
+        done = fprintf(file, "target %u %u %u %u\n", slot, invariant_place(frame, target->node), width, height) > 0;
         done = done && dump_place(file, frame, target, slot);
     }
     return done;
@@ -164,11 +181,22 @@ static bool dump_caret(FILE *file, JuiEngine *engine) {
     return done && fprintf(file, "edit %u %u %u %u\n", state.selection_start, state.selection_end, state.compose_start, state.compose_end) > 0;
 }
 
+static uint32_t focused_place(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        if (frame->row[node] == engine->focus.row && frame->item[node] == engine->focus.item) {
+            return invariant_place(frame, node);
+        }
+    }
+    return engine->focus.item;
+}
+
 static bool dump_focus(FILE *file, const JuiEngine *engine) {
     uint32_t row = engine->focus.row;
     uint32_t slot = row != jui_row_none ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
-    bool done = fprintf(file, "focus %u %u\n", slot, row != jui_row_none ? engine->focus.item : RECORDS_NONE) > 0;
+    bool done = fprintf(file, "focus %u %u\n", slot, row != jui_row_none ? focused_place(engine) : RECORDS_NONE) > 0;
     uint32_t first = engine->frame.modal_first <= engine->frame.target_count ? engine->frame.modal_first : RECORDS_NONE;
+    done = done && fprintf(file, "cursor %u\n", jui_engine_cursor(engine)) > 0;
     return done && fprintf(file, "modal %u\n", first) > 0;
 }
 
@@ -178,6 +206,7 @@ bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes
                            applied->first_status) > 0;
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
     done = done && dump_caret(file, engine) && dump_focus(file, engine);
-    done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine);
-    return done && dump_targets(file, engine) && dump_draws(file, engine);
+    done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine) && dump_rows(file, engine);
+    done = done && dump_targets(file, engine) && dump_draws(file, engine) && runner_nodes(file, &engine->frame);
+    return done && runner_saved_dump(file);
 }

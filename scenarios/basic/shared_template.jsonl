@@ -1,0 +1,20 @@
+{"scenario": {"title": "Two Rows name the same template component (#999): a tap, Tab with Enter and hover act on the item they mean, and one item shows the focus", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"open": [{"name": "a1"}, {"name": "a2"}], "paid": [{"name": "b1"}, {"name": "b2"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["first", "second"]}, {"id": "first", "component": "Row", "children": {"path": "/open", "componentId": "pick"}}, {"id": "second", "component": "Row", "children": {"path": "/paid", "componentId": "pick"}}, {"id": "pick", "component": "Button", "child": "name", "action": {"event": {"name": "pick", "context": {"item": {"@path": "name"}}}}}, {"id": "name", "component": "Text", "text": {"@path": "name"}}]}}
+{"expect": {}}
+{"pointer": ["down", 20, 50]}
+{"pointer": ["up", 20, 50]}
+{"expect": {"actions": [{"name": "pick", "context": {"item": "b1"}}]}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "pick", "context": {"item": "b2"}}]}}
+{"key": ["Tab", "shift"]}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "pick", "context": {"item": "b1"}}]}}
+{"hover": [20, 16]}
+{"expect": {"golden": "hover"}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"actions": [{"name": "pick", "context": {"item": "a1"}}]}}

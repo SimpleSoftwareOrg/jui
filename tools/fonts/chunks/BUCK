@@ -97,6 +97,22 @@ c_embed(
 )
 
 c_embed(
+    name = "noto_mono_regular_latin",
+    src = "noto-sans-mono-regular-latin-4aa5aeb1dd9e.ttf",
+    symbol = "noto_mono_regular_latin",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "noto_mono_regular_cyrillic",
+    src = "noto-sans-mono-regular-cyrillic-400be9cf94b8.ttf",
+    symbol = "noto_mono_regular_cyrillic",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
     name = "icons_material",
     src = "icons-material-5878c324b715.ttf",
     symbol = "icons_material",

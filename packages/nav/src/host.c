@@ -37,5 +37,6 @@ void nav_host_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_place(sdk_child(node, host_page(node)), point, size);
     }
     sdk_escape_target(node);
+    nav_host_history(node);
     sdk_a11y(node, sdk_role_group, sdk_slot_count);
 }

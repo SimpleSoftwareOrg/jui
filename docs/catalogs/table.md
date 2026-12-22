@@ -10,14 +10,40 @@ model, where the agent, `sendDataModel` and replay see it; paging and edits reac
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action` | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)) |
+| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)) |
 | `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned`, `editable` | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action` |
-| `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in `columns` per row, label beside or above its value |
+| `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
-| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend` | none | a key figure: an integer with `precision` digits after the separator, so money is minor units and nothing is floating point |
+| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since`, `status` | none | a key figure: an integer with `precision` digits after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS`; `status: "failed"` draws the figure, prefix and suffix in the error style and marks it invalid (#615) |
+
+**Layout.** The DataGrid scrolls its rows (and its columns) itself, so it calls `sdk_scroller` for both axes in `constrain`: in a List
+or any other parent that leaves its height unbounded it is at most the viewport tall and shows the rows that fit, never its whole row
+window ([basic.md](basic.md#list)).
+
+**Assistive tech.** The DataGrid is a `grid` and each DataColumn header a `columnheader`. Every visible row is an a11y row entry
+(`sdk_a11y_row`, core #457) keyed by its data row: its row index counts the header (the first body row is 2) out of the view's rows
+plus one, it is `selected` when chosen and `active` (the active descendant) at the cursor, and its cells follow with their column
+index and the text the cell shows (a formatted figure; booleans are `checked` instead of named). A grid gives at most 60 entries a
+frame: every visible row, then as many cells per row as fit. In `multiple` mode one more entry is the header's select-all box: a
+`checkbox` named by `selectAllLabel`, `checked` when every row is selected and `mixed` when some are. The grid has no built-in text,
+so an agent that leaves `selectAllLabel` out gets an unnamed box, which the `accessible_name` invariant reports (#757).
+
+The DataPager is one `group` named "Pagination" whose value is the current page ("Page 3 of 3", with ", per page 25" while the size
+changer shows); the value changes with every turn. A Statistic's name is its title (an untitled one takes its DescriptionItem's
+label), its value the figure as drawn with prefix and suffix ("€1234.56"), and its description the trend ("up" or "down").
 
 Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileName)` exports the grid's rows as RFC 4180 CSV.
+
+**CSV export.** `exportCsv` finds the DataGrid whose id is `grid` in the caller's surface (`sdk_node_named`) and saves
+`fileName.csv` (`grid.csv` when `fileName` is missing) through the core's save stage (`sdk_save_begin`, `write`, `end`): a header
+line of the column titles (the field when a column has no title), then the rows in the grid's view order (sorted and filtered as
+shown), every column, raw field text (numbers unformatted). A field holding a comma, quote or line break is quoted with its quotes
+doubled; lines end in CRLF. Bytes go out in chunks of up to 240 (the scratch); when the 8 KiB stage is full the export keeps its
+place (row, column, chunk) in the grid's local text (`sdk_ref_local`, core state, so snapshots and replay cover it) and goes on in
+the grid's paint on the next frames (`sdk_wake_after`). A second export of a grid that is still exporting, a grid with no
+columns or an id that is not a DataGrid does nothing. The host turns the save into a download on the web; the Android and Linux
+hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/table_export.jsonl` checks the bytes (`saved`).
 
 ### Cell types
 
@@ -44,7 +70,10 @@ Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileNam
 ### Keyboard and accessibility
 
 Arrow keys move the cell focus, Home and End go to the row's ends, PageUp and PageDown by a view, Space selects a row, Shift+Space
-extends the selection, Ctrl+A selects all. Headers are buttons with their title as name and the sort as state; rows are list items.
+extends the selection, Ctrl+A selects all. Enter picks: in `single` mode it selects the cursor row (the selection becomes that row's
+`rowKey`), and in every mode it sends the grid's `action` (#610). A row whose key has not arrived yet cannot be
+selected; in `single` mode Enter then sends nothing. Headers are buttons with their title as name and the sort as state; rows are
+list items.
 
 ## Virtualisation (#49)
 
@@ -64,6 +93,9 @@ The package builds for the web and natively, registers with the core and runs in
   state word, so replay restores them. The body is one focus target: a press puts the cursor on the row under it; Up, Down, PageUp,
   PageDown, Home and End move it and scroll the view to keep it in sight; the wheel scrolls the rows (`sdk_event_scroll`). The cursor row
   draws the focus ring when the focus is from the keyboard.
+- **Rows that shrink (#610).** When the rows bound to the grid get fewer than the first row in view (a server filter answering
+  a grid scrolled far down), the grid shows them from the top and reports that range; the cursor reads as the last row while it
+  is past the end. The state word keeps its old value until the next move, which stores the clamped one.
 - **Typed cells (#49).** Each cell reads field `field` of its row through a row reference (`sdk_row_key`, `sdk_row_field`): `text`,
   `enum` and `date` as they are; `number` and `money` as grouped digits made by the package (`table_format_fixed`, money with two
   decimals from minor units) and drawn from the scratch text, end-aligned; `boolean` as a check box. `align` overrides the side. An
@@ -81,7 +113,8 @@ The package builds for the web and natively, registers with the core and runs in
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
 - **Pinned columns and sideways scrolling (#51).** Columns pinned to the start or the end stay at their edge; the unpinned columns
-  between them scroll a whole column at a time: Left and Right in the rows, or Shift with the wheel. The grid never scrolls past the
+  between them scroll a whole column at a time: Left and Right in the rows, Shift with the wheel, or a sideways drag (a touch pan,
+  `sdk_scroll_pan`: one column once the finger has moved half its width, so the columns follow the finger). The grid never scrolls past the
   last column, draws only the columns that fit whole (as Ant's `scroll.x` with `fixed` columns), and draws a divider on each pinned
   edge that has columns under it. A header scrolled out of view takes no focus. The scroll position lives in the grid's state word
   next to the first row and the cursor (first row 20 bits, cursor 6, columns 6), so replay keeps it; rows past 1,048,575 are not
@@ -91,11 +124,17 @@ The package builds for the web and natively, registers with the core and runs in
   ends; each turn writes `page` and sends `action`. Over 50 rows (Ant's `showSizeChanger` default) a size changer follows the pages:
   a tap or Down picks the next of 10, 20, 50 and 100 rows per page, Up the one before; it writes `pageSize`, moves `page` so the
   first row on screen stays on the page shown, and sends `action`.
+  Previous and next are always in view (#888): when the width is short it draws fewer page cells (from five cells down, the
+  pages around the current one), then moves the size changer to a second line. A cell is at least as wide as the last page's number.
 - **Memory (#49).** All of the package's memory is static (the window table, `owned_ram_bytes`): a grid over 100 rows and one over
   100,000 windowed rows use the same bytes; the data model keeps one window (`scenarios/packages/table_window.jsonl` checks
   `$count` 100,000 with four rows loaded).
 - **Descriptions and Statistic (#54).** The Statistic's figure is drawn by the core (`sdk_value_draw`: an int32 with `precision`
   decimals, no floating point) with its prefix, suffix and a trend triangle.
+- **A running clock (#612).** With `since` the Statistic shows the time from that Unix-ms start to the frame record's `wall`
+  (`sdk_elapsed_ms`, never a system clock) as `H:MM:SS`, and asks for a frame at the next whole second (`sdk_wake_after`), so
+  the client counts with no message from the agent. `value` stays required (send 0) and `precision` is not used. A start in
+  the future, or one that is not a number, shows `0:00:00`; the clock stops at `1193:02:47` (`UINT32_MAX` ms).
 - Tested natively (`packages/table/tests`): figure formatting with grouping and minor units, CSV field quoting, the stable sort, the
   number and text filters, sort and filter clause parsing, sort edits (replace, add, remove, overflow), fixed-point parsing and the
   sort keys.
@@ -113,11 +152,10 @@ Still missing, each waiting for an SDK or host addition (core and platform lanes
 | column resize | pointer moves while a press is held (a drag) reaching a package, and keys with modifiers on a header (Alt+Left/Right) | #51 |
 | Shift+Space range selection, Shift-click | a selection anchor over package-drawn rows, or `sdk_select` for rows of an array keyed by a field | #51 |
 | inline editing | an editor over a cell: `sdk_text_editor` on a rectangle of the grid with a row-field target, and a write of a row field | #52 |
-| CSV export | a host request to save bytes (web download, Android share sheet, Linux save dialog) and a way for a package function to hand the core bytes longer than the 256-byte scratch | #53 |
-| rows and cells for assistive tech | grid, row and cell roles, row and column index, the cursor row as the active descendant, for a package that draws its own rows (#368) | a11y |
+| CSV export on Android and Linux | the share sheet and the save dialog for the core's save stage (the web downloads it) | #53 |
+| a signed or affixed cell (`+12`, `−4`) | `prefix` and `suffix` on DataColumn for number cells | #615 (column titles carry the sign meanwhile) |
 
-Also needed: a horizontal wheel or trackpad (`delta_x` reaches no package: the core keeps only `delta_y`) and a touch drag for
-sideways scrolling, and frame timing in the scenario runner for #55 (the scenario
+Also needed: frame timing in the scenario runner for #55 (the scenario
 `scenarios/packages/table_window.jsonl` is the benchmark's input: 100,000 rows, End, PageUp, Home, the wheel).
 
 ## Scenarios
@@ -127,10 +165,17 @@ sideways scrolling, and frame timing in the scenario runner for #55 (the scenari
 | `scenarios/packages/table.jsonl` | header with a pinned column and the selection column, the pager on page 2 of 3, Descriptions with a Statistic (Ant, Material) |
 | `scenarios/packages/table_grid.jsonl` | typed cells (money, number, date, boolean), a header tap sorting by money and by date, a filter (Ant, Material) |
 | `scenarios/packages/table_window.jsonl` | 100,000 windowed rows: press, End, PageUp, Home, the wheel; the data model keeps one window |
+| `scenarios/packages/table_pick.jsonl` | Tab to the rows, Down, Enter: the row is selected and the action sent with the selection; rows that shrink under the view (Ant, Material) |
+| `scenarios/packages/table_pick_window.jsonl` | End in 1,000 windowed rows, then Enter and Space on a row whose data is not here yet: no change, no action; after the window has arrived Enter picks it (Ant) |
+| `scenarios/demo/issue_picker.jsonl` | the issue picker (#610): 500 windowed issues, the wheel to row 400, a server-side text filter from an AutoComplete, Tab to the rows, Down, Enter picking one (Ant) |
+| `scenarios/demo/issue_picker_material.jsonl` | the same in Material 3, dark: its rows are 40 px, so the wheel delta to row 400 differs from Ant's |
 | `scenarios/packages/table_pager.jsonl` | pager keys and actions, the numbered pages, light and dark |
 | `scenarios/packages/table_details.jsonl` | Descriptions and the Statistic's figure, light and dark |
+| `scenarios/demo/run_status.jsonl` | an Elapsed Statistic (`since`) counting on the frame wall clock beside three figures, one tick with no agent message (#612) |
+| `scenarios/packages/table_pager_narrow.jsonl` | the pager on a 390 px phone, with its size changer on a second line, and at 200 % text (#888) |
 | `scenarios/packages/table_scroll.jsonl` | pinned start and end columns with four unpinned ones scrolled by Left and Right, the pinned edge dividers, the pager's size changer (Ant, Material) |
 | `scenarios/packages/table_reach.jsonl` | keyboard reach (below) |
+| `scenarios/demo/result.jsonl` | the run result: 40 changed files sorted by path with a 120-character path clipped with an ellipsis, Statistics for files, lines added and removed and the checks (passed, then failed in the error style), Tab and arrow keys through the rows (Ant, Material) |
 
 ## Keyboard reach (#44)
 

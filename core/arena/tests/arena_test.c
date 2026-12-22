@@ -82,10 +82,40 @@ static void move_transfers_block(ctest_t *test) {
     CHECK(test, same(3, "0123456789012345678901234567890"));
 }
 
+static void fits_checks_new_blocks_and_overflow(ctest_t *test) {
+    fresh();
+    JuiArenaResize none = {jui_arena_none, 0};
+    CHECK(test, jui_arena_fits(&arena, 4, 8, none));
+    CHECK(test, !jui_arena_fits(&arena, 5, 8, none));
+    CHECK(test, jui_arena_fits(&arena, 1, 56, none));
+    CHECK(test, !jui_arena_fits(&arena, 1, 57, none));
+    CHECK(test, !jui_arena_fits(&arena, UINT32_MAX, 0, none));
+    CHECK(test, !jui_arena_fits(&arena, 1, UINT32_MAX, none));
+}
+
+static void fits_checks_resize_boundaries(ctest_t *test) {
+    fresh();
+    put(0, "12345678");
+    put(1, "abcdefgh");
+    CHECK_EQ_U64(test, jui_arena_used(&arena), 32);
+    JuiArenaResize grow_fit = {0, 28};
+    JuiArenaResize grow_full = {0, 29};
+    CHECK(test, jui_arena_fits(&arena, 1, 4, grow_fit));
+    CHECK(test, !jui_arena_fits(&arena, 1, 4, grow_full));
+    JuiArenaResize fresh_handle = {2, 24};
+    CHECK(test, jui_arena_fits(&arena, 0, 0, fresh_handle));
+    CHECK(test, !jui_arena_fits(&arena, 1, 0, fresh_handle));
+    JuiArenaResize shrink = {0, 0};
+    CHECK(test, jui_arena_fits(&arena, 3, 4, shrink));
+    CHECK(test, !jui_arena_fits(&arena, 4, 4, shrink));
+}
+
 CTEST_SUITE("arena",
             { "move_transfers_block", move_transfers_block },
             { "put_and_read_back", put_and_read_back },
             { "replace_frees_old_block_on_compaction", replace_frees_old_block_on_compaction },
             { "full_arena_refuses", full_arena_refuses },
             { "bad_handle_refuses", bad_handle_refuses },
-            { "empty_payload_is_live", empty_payload_is_live })
+            { "empty_payload_is_live", empty_payload_is_live },
+            { "fits_checks_new_blocks_and_overflow", fits_checks_new_blocks_and_overflow },
+            { "fits_checks_resize_boundaries", fits_checks_resize_boundaries })

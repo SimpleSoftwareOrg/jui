@@ -1,0 +1,40 @@
+{"scenario": {"title": "Chart hover hint (#867): resting the pointer on a line or bar chart shows the category under it with each series' name and exact value; a press pins on release, and the pinned marks stay while the pointer reads another category; when the pointer leaves, the card is back on the pinned one; a key shows its own category under a resting pointer, Escape dismisses the hint and the next move brings it back; a series without a value at the category has no row and no point; the last category's card is on its left", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [480, 420]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "revenue": [120000, 132000, 101000, 134000, 290000, 330000, 210000], "costs": [80000, 82000, 79000, 90000, 150000, 160000, 98000], "plan": [100000, 110000, 120000, 130000, 240000]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["line", "bars"]}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "LineChart", "labels": {"@path": "/days"}, "decimals": 2, "height": 200, "children": ["revenue", "costs", "plan"], "area": true}, {"id": "revenue", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/revenue"}, "label": "Revenue"}, {"id": "costs", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/costs"}, "label": "Costs"}, {"id": "plan", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/plan"}, "label": "Plan"}, {"id": "bars", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "BarChart", "labels": {"@path": "/days"}, "decimals": 2, "height": 200, "children": ["barRevenue", "barCosts"]}, {"id": "barRevenue", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/revenue"}, "label": "Revenue"}, {"id": "barCosts", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/costs"}, "label": "Costs", "color": "orange"}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 143, 100]}
+{"expect": {"golden": "line_hover"}}
+{"pointer": ["move", 204, 100]}
+{"expect": {"golden": "line_next"}}
+{"leave": true}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 143, 100]}
+{"pointer": ["down", 143, 100]}
+{"pointer": ["up", 143, 100]}
+{"pointer": ["move", 266, 100]}
+{"expect": {"golden": "line_pinned"}}
+{"leave": true}
+{"expect": {"golden": "line_left"}}
+{"pointer": ["move", 327, 100]}
+{"key": "ArrowRight"}
+{"expect": {"golden": "line_key"}}
+{"key": "Escape"}
+{"expect": {"golden": "line_escaped"}}
+{"pointer": ["move", 449, 100]}
+{"expect": {"golden": "line_last"}}
+{"pointer": ["move", 143, 310]}
+{"expect": {"golden": "bars_hover"}}
+{"pointer": ["move", 204, 310]}
+{"expect": {"golden": "bars_next"}}
+{"pointer": ["down", 204, 310]}
+{"pointer": ["up", 204, 310]}
+{"pointer": ["move", 327, 310]}
+{"expect": {"golden": "bars_pinned"}}
+{"leave": true}
+{"expect": {"golden": "bars_left"}}
+{"key": "ArrowLeft"}
+{"expect": {"golden": "bars_key"}}
+{"pointer": ["move", 449, 310]}
+{"expect": {"golden": "bars_last"}}

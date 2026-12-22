@@ -274,16 +274,16 @@ static void list_renders_a_window(ctest_t *test) {
     till(&engine, 200);
     uint32_t list = kit_node_of(&engine, slot_list);
     CHECK_EQ_U64(test, engine.frame.count[list], jui_list_window);
-    CHECK_EQ_U64(test, engine.frame.item[engine.frame.first[list]], 0);
+    CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[list]], 0);
     CHECK_EQ_U64(test, kit_scroll(&engine, 10, 100, 300), jui_apply_ok);
     jui_engine_frame(&engine);
     list = kit_node_of(&engine, slot_list);
-    CHECK_EQ_U64(test, engine.frame.item[engine.frame.first[list]], 10);
+    CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[list]], 10);
     CHECK(test, engine.frame.nodes < jui_list_window + 10);
     kit_scroll(&engine, 10, 100, -150);
     jui_engine_frame(&engine);
     list = kit_node_of(&engine, slot_list);
-    CHECK_EQ_U64(test, engine.frame.item[engine.frame.first[list]], 5);
+    CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[list]], 5);
 }
 
 static void same_records_same_digest(ctest_t *test) {
@@ -296,6 +296,21 @@ static void same_records_same_digest(ctest_t *test) {
     kit_data_text(&engine, "/items/1/name", "Q");
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.frame.digest, twin.frame.digest);
+}
+
+static void unaligned_record_is_refused(ctest_t *test) {
+    static _Alignas(records_align) uint8_t buffer[sizeof(RecordsCommit) + 1];
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, sizeof(RecordsCommit), 1);
+    CHECK(test, records_writer_start(&writer, records_kind_commit, 0) != NULL);
+    uint32_t length = records_writer_finish(&writer);
+    CHECK_EQ_U64(test, length, sizeof(RecordsCommit));
+    jui_engine_init(&engine);
+    JuiBytes aligned = {buffer, length};
+    CHECK_EQ_U64(test, jui_engine_apply(&engine, aligned), jui_apply_ok);
+    memmove(buffer + 1, buffer, length);
+    JuiBytes shifted = {buffer + 1, length};
+    CHECK_EQ_U64(test, jui_engine_apply(&engine, shifted), jui_apply_malformed);
 }
 
 static void bad_records_are_refused(ctest_t *test) {
@@ -343,6 +358,33 @@ static void surface_metadata_is_kept(ctest_t *test) {
     CHECK_EQ_U64(test, jui_surface_metadata(&engine.tables, kit_surface).length, 0);
 }
 
+static uint32_t model_kind(const char *path) {
+    JuiBytes bytes = {(const uint8_t *)path, (uint32_t)strlen(path)};
+    return jui_data_kind(&engine.data, jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), bytes));
+}
+
+static void data_delete_removes_a_value(ctest_t *test) {
+    till(&engine, 3);
+    CHECK_EQ_U64(test, kit_data_delete(&engine, "/items/1/name"), jui_apply_ok);
+    CHECK_EQ_U64(test, model_kind("/items/1/name"), jui_kind_absent);
+    CHECK_EQ_U64(test, model_kind("/items/2/name"), jui_kind_string);
+    CHECK_EQ_U64(test, kit_data_delete(&engine, "/not/there"), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_data_delete(&engine, "/items"), jui_apply_ok);
+    CHECK_EQ_U64(test, model_kind("/items"), jui_kind_absent);
+}
+
+static void data_delete_of_the_root_empties_the_model(ctest_t *test) {
+    till(&engine, 3);
+    till(&twin, 0);
+    CHECK_EQ_U64(test, kit_data_delete(&twin, "/items"), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_data_delete(&engine, ""), jui_apply_ok);
+    CHECK_EQ_U64(test, model_kind(""), jui_kind_object);
+    CHECK_EQ_U64(test, model_kind("/items"), jui_kind_absent);
+    jui_engine_frame(&twin);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.digest, twin.frame.digest);
+}
+
 CTEST_SUITE("engine",
             { "column_places_children", column_places_children },
             { "row_places_children", row_places_children },
@@ -357,6 +399,9 @@ CTEST_SUITE("engine",
             { "list_renders_a_window", list_renders_a_window },
             { "same_records_same_digest", same_records_same_digest },
             { "bad_records_are_refused", bad_records_are_refused },
+            { "unaligned_record_is_refused", unaligned_record_is_refused },
             { "unknown_type_draws_placeholder", unknown_type_draws_placeholder },
             { "enums_arrive_as_names", enums_arrive_as_names },
+            { "data_delete_removes_a_value", data_delete_removes_a_value },
+            { "data_delete_of_the_root_empties_the_model", data_delete_of_the_root_empties_the_model },
             { "surface_metadata_is_kept", surface_metadata_is_kept })

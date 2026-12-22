@@ -10,6 +10,15 @@ static bool walkable(const JuiEngine *engine, uint32_t node) {
     return node < engine->frame.nodes;
 }
 
+static bool mounted(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t walked = node; walked < frame->nodes; walked = frame->parent[walked]) {
+        if ((frame->unmounted[walked / jui_frame_hidden_bits] >> (walked % jui_frame_hidden_bits) & 1) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 uint32_t jui_walk_count(const JuiEngine *engine) {
     return engine->frame.nodes;
 }
@@ -28,6 +37,7 @@ bool jui_walk_node(const JuiEngine *engine, uint32_t node, JuiWalkNode *out) {
     out->count = frame->count[node];
     out->data = frame->context[node];
     out->item = frame->index[node];
+    out->mounted = mounted(frame, node);
     return true;
 }
 
@@ -91,15 +101,6 @@ bool jui_walk_binding(const JuiEngine *engine, uint32_t node, const JuiWalkPrope
     return single && jui_expr_next_path(program, &position, path);
 }
 
-static uint32_t open_slots(const JuiEngine *engine) {
-    uint32_t open = 0;
-    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
-        bool remote = engine->catalog_of[slot] == jui_catalog_basic || engine->catalog_of[slot] == jui_catalog_count;
-        open |= remote ? 1u << slot : 0;
-    }
-    return open;
-}
-
 static void choice_name(const JuiEngine *engine, uint32_t node, JuiBytes name, JuiValue *value) {
     const JuiBasicProperty *property = basic_property(jui_component_kind(&engine->tables, engine->frame.row[node]), name);
     uint32_t choice = property != 0 ? whole_choice(*value, property->value_count) : 0;
@@ -121,7 +122,8 @@ static bool routed(JuiEngine *engine, uint32_t node, JuiBytes program, JuiValue 
     const JuiFrame *frame = &engine->frame;
     uint32_t item = frame->index[node];
     JuiExprInput input = {program, &engine->data, frame->context[node], item == jui_row_none ? 0 : item};
-    JuiRoute route = {jui_component_surface(&engine->tables, frame->row[node]), RECORDS_NONE, 0, false, true, false, 0, open_slots(engine)};
+    JuiRoute route = {jui_component_surface(&engine->tables, frame->row[node]), RECORDS_NONE, 0, false, true, false, 0, jui_route_all_remote,
+                      &engine->routing.names, &engine->routing};
     return jui_eval_route(&engine->expr, input, &route, value).state == jui_routed_value;
 }
 

@@ -139,6 +139,7 @@ enum {
     records_live_polite = 1,
     records_live_assertive = 2,
     records_agent_activated = 1,
+    records_log_clear = 1,
     records_code_validation_failed = 1,
     records_code_unallowed_parent = 2,
     records_code_unallowed_child = 3,
@@ -193,7 +194,8 @@ enum {
     records_kind_surface_metadata = 22,
     records_kind_agent_call = 23,
     records_kind_route = 24,
-    records_kind_count = 25
+    records_kind_log_append = 25,
+    records_kind_count = 26
 };
 
 typedef struct {
@@ -216,6 +218,7 @@ typedef struct {
     uint64_t catalog_hash;
     RecordsSpan catalog_id;
     RecordsSpan size_hints;
+    RecordsSpan functions;
 } RecordsCatalog;
 
 typedef struct {
@@ -418,6 +421,17 @@ typedef struct {
     RecordsSpan route;
 } RecordsRoute;
 
+typedef struct {
+    RecordsHeader header;
+    uint32_t surface;
+    uint32_t component;
+    uint32_t count;
+    uint32_t flags;
+    uint32_t dropped;
+    uint32_t reserved;
+    RecordsSpan lines;
+} RecordsLogAppend;
+
 enum {
     records_pops_fixed = 0,
     records_pops_count = 1,
@@ -447,13 +461,6 @@ typedef struct {
 } RecordsLayout;
 
 typedef struct {
-    uint8_t pops_kind;
-    uint8_t pops;
-    uint8_t pushes;
-    uint8_t operand;
-} RecordsOpShape;
-
-typedef struct {
     uint8_t *buffer;
     uint32_t capacity;
     uint32_t used;
@@ -463,17 +470,8 @@ typedef struct {
     bool failed;
 } RecordsWriter;
 
-typedef struct {
-    RecordsOp ops[records_cap_program_ops];
-    uint8_t pool[records_program_pool_bytes];
-    uint32_t op_count;
-    uint32_t pool_used;
-    bool failed;
-} RecordsProgramWriter;
-
 extern const uint64_t records_layout_hash;
 extern const RecordsLayout records_layouts[records_kind_count];
-extern const RecordsOpShape records_op_shapes[records_op_count];
 extern const char *const records_code_names[records_code_count];
 
 uint32_t records_check(const uint8_t *bytes, uint32_t available);
@@ -481,19 +479,11 @@ bool records_hello_matches(const RecordsHello *hello);
 const uint8_t *records_span_bytes(const RecordsHeader *header, RecordsSpan span);
 bool records_child(const RecordsChildren *children, uint32_t position, uint32_t *component);
 
-bool records_program_check(const uint8_t *program, uint32_t length, bool constant_only);
-bool records_program_op(const uint8_t *program, uint32_t length, uint32_t position, RecordsOp *instruction);
-
 void records_writer_open(RecordsWriter *writer, uint8_t *buffer, uint32_t capacity, uint32_t first_sequence);
 void *records_writer_start(RecordsWriter *writer, uint32_t kind, uint32_t cause);
 RecordsSpan records_writer_tail(RecordsWriter *writer, const void *bytes, uint32_t length);
 uint32_t records_writer_finish(RecordsWriter *writer);
 
-void records_program_reset(RecordsProgramWriter *writer);
-void records_program_emit(RecordsProgramWriter *writer, uint32_t code, uint32_t count, uint32_t index);
-void records_program_text(RecordsProgramWriter *writer, uint32_t code, const uint8_t *text, uint32_t length);
-void records_program_number(RecordsProgramWriter *writer, double value);
-void records_program_resolve(RecordsProgramWriter *writer, uint32_t catalog, uint32_t function);
-uint32_t records_program_finish(const RecordsProgramWriter *writer, uint8_t *out, uint32_t capacity);
+#include "records/program.h"
 
 #endif

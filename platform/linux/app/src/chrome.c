@@ -21,25 +21,67 @@ int32_t app_title_pixels(const struct app_state *app) {
     return (int32_t)((int64_t)app_title_height * app->size.scale / app_scale_unit);
 }
 
+int32_t app_status_pixels(const struct app_state *app) {
+    return (int32_t)((int64_t)app_status_height * app->size.scale / app_scale_unit);
+}
+
+void app_status_access(struct app_state *app) {
+    struct app_status_place place = {app_title_pixels(app), app->size.buffer_width, app_status_pixels(app)};
+    (void)app_status_apply_access(&app->access, app->status.phase, place);
+}
+
+void app_status_sync(struct app_state *app) {
+    ClientReport report = client_report();
+    struct app_status_input input = {
+        app->launch.exit_on_disconnect,
+        report.transport.state,
+        report.transport.failures,
+        client_retry_seconds(app->now),
+    };
+    bool access_changed = false;
+    bool text_changed = app_status_step(&app->status, &input, &access_changed);
+    struct app_status_place place = {app_title_pixels(app), app->size.buffer_width, app_status_pixels(app)};
+    if (access_changed) {
+        (void)app_status_apply_access(&app->access, app->status.phase, place);
+    } else {
+        (void)app_status_follow_access(&app->access, app->status.phase, place);
+    }
+    if (!text_changed) {
+        return;
+    }
+    app->disconnected = app->status.phase != app_status_connected;
+    app->dirty = true;
+}
+
 static void one_face(struct app_chrome *chrome, struct text_font *font, uint32_t index) {
     font->count = 1;
     font->faces[0] = &chrome->faces[index];
     font->atlas_faces[0] = text_atlas_add_face(&chrome->atlas, &chrome->faces[index]);
 }
 
-bool app_chrome_open(struct app_state *app) {
+bool app_chrome_reset_atlas(struct app_state *app) {
     struct app_chrome *chrome = &app->chrome;
-    struct app_mapped regular = app->files[jui_font_noto_regular];
-    struct app_mapped strong = app->files[jui_font_noto_strong];
-    if (!text_atlas_reset(&chrome->atlas, chrome_texels, app_chrome_side) || regular.bytes == NULL || strong.bytes == NULL) {
-        return false;
-    }
-    if (!font_open(&chrome->faces[0], regular.bytes, regular.size) || !font_open(&chrome->faces[1], strong.bytes, strong.size)) {
+    if (!text_atlas_reset(&chrome->atlas, chrome_texels, app_chrome_side)) {
         return false;
     }
     one_face(chrome, &chrome->regular, 0);
     one_face(chrome, &chrome->strong, 1);
     return true;
+}
+
+bool app_chrome_open(struct app_state *app) {
+    struct app_chrome *chrome = &app->chrome;
+    struct app_mapped regular = app->files[jui_font_noto_regular];
+    struct app_mapped strong = app->files[jui_font_noto_strong];
+    if (regular.bytes == NULL || strong.bytes == NULL) {
+        return false;
+    }
+    if (!font_open(&chrome->faces[0], regular.bytes, regular.size) || !font_open(&chrome->faces[1], strong.bytes, strong.size)) {
+        return false;
+    }
+    chrome->bar_used_atlas = false;
+    chrome->bar_missing = 0;
+    return app_chrome_reset_atlas(app);
 }
 
 static void box(struct app_state *app, struct app_hit place, struct render_colour fill, struct render_colour border) {
@@ -92,6 +134,23 @@ void app_chrome_paint(struct app_state *app) {
     for (int32_t index = 0; index < 3; index++) {
         button(app, index);
     }
+}
+
+void app_chrome_paint_status(struct app_state *app) {
+    struct app_status_bar bar = {
+        &app->chrome.atlas,
+        &app->chrome.regular,
+        &app->chrome.list,
+        chrome_storage,
+        app_chrome_instances,
+        app->status.text,
+        app->size.width,
+        app_status_height,
+        app->size.buffer_width,
+        app_status_pixels(app),
+        (int32_t)app->size.scale,
+    };
+    app->chrome.bar_missing = app_status_draw_bar(&bar);
 }
 
 uint32_t app_hit_at(const struct app_state *app, int32_t across, int32_t down) {

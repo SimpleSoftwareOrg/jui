@@ -1,0 +1,6 @@
+{"scenario": {"title": "DataGrid cell truncation (#585): a long file path in a narrow column ends with an ellipsis inside its column, and the accessible name keeps the full path", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [360, 120]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "path": "/srv/factory/orders/2026/12/21/invoices/2026-12-21-0042.pdf", "item": "Invoice"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "children": ["path", "item"], "@accessibility": {"label": "Orders"}}, {"id": "path", "component": "DataColumn", "field": "path", "title": "Path", "width": 140}, {"id": "item", "component": "DataColumn", "field": "item", "title": "Item", "width": 120}]}}
+{"expect": {"golden": "start", "a11yRows": {"root": {"count": 3, "entries": [{"row": 0, "role": "row", "position": [2, 2, 0, 2]}, {"row": 0, "column": 1, "role": "cell", "name": "/srv/factory/orders/2026/12/21/invoices/2026-12-21-0042.pdf", "position": [0, 0, 1, 2]}, {"row": 0, "column": 2, "role": "cell", "name": "Invoice"}]}}}}

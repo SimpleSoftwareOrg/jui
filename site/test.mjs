@@ -4,6 +4,7 @@
 // header's entry count of entries, and end with the session's JSON (version, screen, matrix, device, viewport, scale, scroll). No request
 // may leave the page while saving. With RUNNER (the native scenario runner) the file converts to a scenario (from_replay.mjs, #278) whose
 // native frames have the session's digests from the first on (#379). --save FILE keeps the download (the fixture of tools/scenario/tests/sessions).
+// It prints the time from navigation to the first frame with content (the first accessibility update of the render side, #668).
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -91,6 +92,9 @@ async function main() {
     await session.send('Page.navigate', { url: `${base}/index.html?view=screen:till&theme=ant&density=comfortable&mode=light` });
     await until(session, 'window.siteReady', 30000, 'the site');
     await until(session, 'document.getElementById("where").textContent', 30000, 'the first frame');
+    const first = await until(session, 'window.firstFrame', 30000, 'the first frame with content');
+    console.log(`site: time to the first frame with content: ${first} ms after navigation (${await evaluate(session, 'document.getElementById("where").textContent')})`);
+    check('the loading state is gone once the first frame with content is drawn', await evaluate(session, 'document.getElementById("loading").hidden'));
     check('the Save session button is visible', Boolean(await evaluate(session, centre('#save', 0))));
     await sleep(500);
     const fits = await evaluate(session, `(() => { const box = document.getElementById('screen').getBoundingClientRect();

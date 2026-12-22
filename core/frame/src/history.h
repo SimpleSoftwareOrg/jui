@@ -6,6 +6,7 @@
 static const uint32_t history_none = UINT32_MAX;
 
 void history_record(const LocalBatch *batch);
+void history_pass_masked(const LocalBatch *batch);
 void history_hint(uint32_t kind, uint32_t caret);
 void history_caret(uint32_t caret);
 

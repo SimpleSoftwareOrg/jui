@@ -117,6 +117,7 @@ enum	live	off	0
 enum	live	polite	1
 enum	live	assertive	2
 enum	agent	activated	1
+enum	log	clear	1
 
 code	validation_failed	1
 code	unallowed_parent	2
@@ -163,6 +164,7 @@ field	catalog	u32	type_count
 field	catalog	u64	catalog_hash
 field	catalog	span	catalog_id
 field	catalog	span	size_hints
+field	catalog	span	functions
 
 kind	surface_create	4	protocol
 field	surface_create	index:surface	surface
@@ -320,3 +322,12 @@ field	agent_call	span	program
 kind	route	24	platform
 field	route	u64	time
 field	route	span	route
+
+kind	log_append	25	protocol
+field	log_append	index:surface	surface
+field	log_append	index:component	component
+field	log_append	u32	count
+field	log_append	u32	flags
+field	log_append	u32	dropped
+field	log_append	u32	reserved
+field	log_append	span	lines

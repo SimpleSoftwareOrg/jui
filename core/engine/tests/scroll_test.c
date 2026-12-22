@@ -131,6 +131,18 @@ static void inertia_glides_and_stops(ctest_t *test) {
     CHECK(test, offset_now() > glided);
 }
 
+static void a_leave_after_the_release_keeps_the_glide(ctest_t *test) {
+    items_screen();
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 150, start_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 120, start_time + move_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 100, start_time + 2 * move_time});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 100, start_time + 2 * move_time});
+    CHECK(test, in_motion());
+    kit_pointer_at(&engine, records_pointer_cancel, (KitPlace){0, 0, start_time + 3 * move_time});
+    CHECK(test, in_motion());
+    CHECK_EQ_U64(test, engine.focus.hover_row, jui_row_none);
+}
+
 static uint64_t clock_now;
 
 static void flick(uint32_t from, uint32_t until) {
@@ -236,6 +248,22 @@ static void pull_past_the_top_is_bounded_and_springs_back(ctest_t *test) {
     CHECK_EQ_U64(test, offset_now(), 0);
 }
 
+static void the_digest_sees_the_rubber_band(ctest_t *test) {
+    ios_screen(records_motion_full);
+    uint64_t rest = jui_frame_digest(&engine.frame);
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 20, clock_now});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + move_time});
+    jui_engine_frame(&engine);
+    CHECK(test, only_scroll()->over < 0);
+    uint64_t pulled = jui_frame_digest(&engine.frame);
+    CHECK(test, pulled != rest);
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + move_time});
+    clock_now += move_time;
+    run_for(250);
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+    CHECK_EQ_U64(test, jui_frame_digest(&engine.frame), rest);
+}
+
 static void a_fling_into_the_end_bounces(ctest_t *test) {
     ios_screen(records_motion_full);
     uint32_t limit = jui_scroll_limit(only_scroll());
@@ -333,6 +361,7 @@ CTEST_SUITE("scroll",
            { "part_of_a_row_shifts_the_content", part_of_a_row_shifts_the_content },
            { "drag_follows_the_pointer_after_the_slop", drag_follows_the_pointer_after_the_slop },
            { "inertia_glides_and_stops", inertia_glides_and_stops },
+           { "a_leave_after_the_release_keeps_the_glide", a_leave_after_the_release_keeps_the_glide },
            { "keys_page_and_jump", keys_page_and_jump },
            { "ios_fling_slows_down_and_stops", ios_fling_slows_down_and_stops },
            { "repeated_flicks_speed_up", repeated_flicks_speed_up },
@@ -340,6 +369,7 @@ CTEST_SUITE("scroll",
            { "a_fling_glides_like_ios", a_fling_glides_like_ios },
            { "pull_past_the_top_is_bounded_and_springs_back", pull_past_the_top_is_bounded_and_springs_back },
            { "a_fling_into_the_end_bounces", a_fling_into_the_end_bounces },
+           { "the_digest_sees_the_rubber_band", the_digest_sees_the_rubber_band },
            { "reduced_motion_never_overscrolls", reduced_motion_never_overscrolls },
            { "android_has_no_rubber_band", android_has_no_rubber_band },
            { "desktop_drag_follows_but_never_flings", desktop_drag_follows_but_never_flings },

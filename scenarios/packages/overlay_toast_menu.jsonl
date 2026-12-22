@@ -1,0 +1,10 @@
+{"scenario": {"title": "An open menu lies over a persistent toast (#889): on a 320 px phone at 150 % text a tap on Void sends Void's action and no retry; the toast is whole again once the menu has closed", "matrix": ["ant-light-touch", "material-light-touch"], "agent": "gallery_overlay", "device": "phone", "knownTwins": ["opening#1021"]}}
+{"viewport": [320, 560, 2]}
+{"preferences": {"textScale": 150}}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {}}
+{"tap": "menu"}
+{"expect": {"golden": "open"}}
+{"tap": "menu_void"}
+{"expect": {"golden": "closed", "actions": [{"name": "menu_void"}], "data": {"/overlay/toast": true}}}

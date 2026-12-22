@@ -6,7 +6,10 @@ enum	sdk_pack	shift	16
 enum	sdk_pack	mask	65535
 enum	sdk_scroll	back	65536
 enum	sdk_scroll	sideways	131072
+enum	sdk_scroll	pan	262144
 enum	sdk_node	none	65535
+enum	sdk_hover	none	65535
+enum	sdk_hover	text	2
 enum	sdk_slot	first	0
 enum	sdk_slot	weight	7
 enum	sdk_slot	count	16
@@ -17,7 +20,9 @@ enum	sdk_style	inverse	3
 enum	sdk_style	placeholder	4
 enum	sdk_style	link	5
 enum	sdk_style	error	6
-enum	sdk_style	count	7
+enum	sdk_style	borderless	7
+enum	sdk_style	code	8
+enum	sdk_style	count	9
 enum	sdk_box	surface	0
 enum	sdk_box	card	1
 enum	sdk_box	divider	2
@@ -27,11 +32,14 @@ enum	sdk_box	button_borderless	5
 enum	sdk_box	field	6
 enum	sdk_box	check_off	7
 enum	sdk_box	check_on	8
+enum	sdk_box	check_mark	13
+enum	sdk_box	check_mixed	14
 enum	sdk_box	focus_ring	9
 enum	sdk_box	caret	10
 enum	sdk_box	selection	11
 enum	sdk_box	placeholder	12
-enum	sdk_box	count	13
+enum	sdk_box	popup	15
+enum	sdk_box	count	16
 enum	sdk_variant	shift	8
 enum	sdk_variant	hover	1
 enum	sdk_variant	pressed	2
@@ -39,6 +47,7 @@ enum	sdk_variant	focused	4
 enum	sdk_variant	disabled	8
 enum	sdk_text	masked	256
 enum	sdk_text	one_line	512
+enum	sdk_text	width_shift	16
 enum	sdk_token	gap	0
 enum	sdk_token	padding	1
 enum	sdk_token	control_height	2
@@ -93,7 +102,9 @@ enum	sdk_token	scrollbar_size	50
 enum	sdk_token	scrollbar_hover_size	51
 enum	sdk_token	color_scrollbar_track	52
 enum	sdk_token	color_link	53
-enum	sdk_token	count	54
+enum	sdk_token	color_text_button	54
+enum	sdk_token	color_popup	55
+enum	sdk_token	count	56
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2
@@ -121,6 +132,17 @@ enum	sdk_role	slider	23
 enum	sdk_role	progressbar	24
 enum	sdk_role	tooltip	25
 enum	sdk_role	date_time	26
+enum	sdk_role	grid	27
+enum	sdk_role	row	28
+enum	sdk_role	cell	29
+enum	sdk_role	columnheader	30
+enum	sdk_role	combobox	31
+enum	sdk_role	listbox	32
+enum	sdk_role	option	33
+enum	sdk_role	tree	34
+enum	sdk_role	treeitem	35
+enum	sdk_role	radiogroup	36
+enum	sdk_role	log	37
 enum	sdk_a11y	disabled	1
 enum	sdk_a11y	checked	2
 enum	sdk_a11y	mixed	4
@@ -141,6 +163,11 @@ enum	sdk_a11y	live_polite	65536
 enum	sdk_a11y	live_assertive	131072
 enum	sdk_a11y	current	262144
 enum	sdk_a11y	multiline	524288
+enum	sdk_a11y	active	1048576
+enum	sdk_a11y	positioned	2097152
+enum	sdk_a11y	protected	4194304
+enum	sdk_a11y	drawn_order	8388608
+enum	sdk_a11y	shortened	16777216
 enum	sdk_option	label	0
 enum	sdk_option	value	1
 enum	sdk_option	message	2
@@ -155,6 +182,8 @@ enum	sdk_ref	argument	254
 enum	sdk_ref	row	251
 enum	sdk_ref	scratch	252
 enum	sdk_ref	local	250
+enum	sdk_ref	argument_path	249
+enum	sdk_ref	log	248
 enum	sdk_byte	end	256
 enum	sdk_overlay	modal	1
 enum	sdk_overlay	anchored	2
@@ -169,6 +198,7 @@ enum	sdk_event	scroll	6
 enum	sdk_event	context	7
 enum	sdk_event	dismiss	8
 enum	sdk_event	change	9
+enum	sdk_event	drag	10
 enum	sdk_event	route	11
 enum	sdk_event	count	12
 enum	sdk_key	enter	1
@@ -243,6 +273,8 @@ fn	uint32_t	sdk_state	SdkNode node
 fn	void	sdk_set_state	SdkNode node, uint32_t value
 fn	uint32_t	sdk_anchor	SdkNode node
 fn	void	sdk_set_anchor	SdkNode node, uint32_t value
+fn	uint64_t	sdk_identity	SdkNode node
+fn	uint32_t	sdk_content_revision	void
 fn	void	sdk_write_number	SdkNode node, uint32_t slot, int32_t value
 fn	void	sdk_write_flag	SdkNode node, uint32_t slot, uint32_t value
 fn	void	sdk_constrain	SdkNode child, SdkSize max
@@ -270,6 +302,8 @@ fn	void	sdk_a11y	SdkNode node, uint32_t role, uint32_t slot
 fn	void	sdk_a11y_state	SdkNode node, uint32_t flags, uint32_t value_slot
 fn	void	sdk_action	SdkNode node, uint32_t slot
 fn	void	sdk_scroll	SdkNode node, SdkPoint point, SdkSize size, uint32_t axis
+fn	void	sdk_scroller	SdkNode node, uint32_t axis
+fn	void	sdk_drag_area	SdkNode node, SdkPoint point, SdkSize size
 fn	void	sdk_hide	SdkNode child
 fn	uint32_t	sdk_text_hash	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_option	uint32_t slot, uint32_t index, uint32_t field
@@ -280,21 +314,33 @@ fn	int32_t	sdk_number_scaled	SdkNode node, uint32_t slot, uint32_t scale
 fn	void	sdk_write_scaled	SdkNode node, uint32_t slot, int32_t value, uint32_t scale
 fn	uint32_t	sdk_focus_visible	SdkNode node
 fn	uint32_t	sdk_hovered	SdkNode node
+fn	SdkPoint	sdk_hover_point	SdkNode node
+fn	void	sdk_hover_takes	SdkNode node, uint32_t press
 fn	uint32_t	sdk_pressed	SdkNode node
 fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_check_notes	SdkNode node
+fn	uint32_t	sdk_check_note	SdkNode node, uint32_t index
 fn	uint32_t	sdk_argument	uint32_t text
 fn	uint32_t	sdk_model	uint32_t text
+fn	uint32_t	sdk_argument_path	uint32_t text
 fn	void	sdk_write_text	SdkNode node, uint32_t target, uint32_t source
 fn	void	sdk_list_push	SdkNode node, uint32_t target, uint32_t source
 fn	uint32_t	sdk_list_pop	SdkNode node, uint32_t target, uint32_t into
 fn	void	sdk_image	SdkNode node, uint32_t slot, SdkPoint point, SdkSize size
 fn	void	sdk_overlay	SdkNode node, uint32_t layer
+fn	uint32_t	sdk_covered	SdkPoint point, SdkSize size
 fn	void	sdk_focus_scope	SdkNode node, uint32_t trap
 fn	SdkNode	sdk_parent	SdkNode node
 fn	SdkNode	sdk_node_named	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_now_ms	void
 fn	void	sdk_wake_after	SdkNode node, uint32_t delay
 fn	void	sdk_a11y_description	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_a11y_row	SdkNode node, uint32_t row, uint32_t column, uint32_t role
+fn	void	sdk_a11y_row_box	uint32_t entry, SdkPoint point, SdkSize size
+fn	void	sdk_a11y_row_text	uint32_t entry, uint32_t slot
+fn	void	sdk_a11y_row_position	uint32_t entry, uint32_t axis, uint32_t index, uint32_t count
+fn	void	sdk_a11y_row_state	uint32_t entry, uint32_t flags
+fn	void	sdk_a11y_row_level	uint32_t entry, uint32_t level
 enum	sdk_path	unit	4
 enum	sdk_path	none	65535
 enum	sdk_pen	width_mask	255
@@ -398,7 +444,17 @@ enum	sdk_variant	error	16
 fn	void	sdk_disable	SdkNode node
 fn	uint32_t	sdk_disabled	SdkNode node
 fn	void	sdk_a11y_name_from	SdkNode node, SdkNode source, uint32_t slot
+fn	void	sdk_a11y_hint	SdkNode node, uint32_t flags, SdkNode source, uint32_t slot
+fn	void	sdk_a11y_child_state	SdkNode child, uint32_t flags
 fn	uint32_t	sdk_save_begin	SdkNode node, uint32_t slot, uint32_t mime
 fn	uint32_t	sdk_save_write	SdkNode node, uint32_t slot
 fn	void	sdk_save_end	void
 fn	void	sdk_route_changed	SdkNode node, uint32_t slot, uint32_t how
+type	SdkTextSpan	struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; }
+fn	uint32_t	sdk_text_copy	SdkNode node, uint32_t slot, const SdkTextSpan *span
+fn	void	sdk_text_draw_width	SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width
+fn	uint32_t	sdk_today	void
+fn	uint32_t	sdk_elapsed_ms	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_log_count	SdkNode node
+fn	uint32_t	sdk_log_dropped	SdkNode node
+fn	uint32_t	sdk_log_line	SdkNode node, uint32_t index

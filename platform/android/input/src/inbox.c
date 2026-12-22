@@ -98,3 +98,13 @@ bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport
 uint32_t input_inbox_used(const struct input_inbox *inbox) {
     return inbox->writer.used;
 }
+
+bool input_write_route(struct input_inbox *inbox, uint64_t time, const uint8_t *text, uint32_t length) {
+    RecordsRoute *record = start(inbox, records_kind_route);
+    if (record == NULL) {
+        return false;
+    }
+    record->time = time;
+    record->route = records_writer_tail(&inbox->writer, text, length);
+    return finish(inbox);
+}

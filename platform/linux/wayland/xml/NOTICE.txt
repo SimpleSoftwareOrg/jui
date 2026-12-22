@@ -1,0 +1,14 @@
+The XML files in this directory are the Wayland protocol descriptions of the Wayland project, unmodified, byte for byte as published:
+wayland 1.24.0 and wayland-protocols 1.45. Each file carries its own copyright notice and permissive
+licence in its header (copied into LICENSES.txt); they are not under the licence of this repository.
+
+- cursor-shape-v1.xml: https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/staging/cursor-shape/cursor-shape-v1.xml
+- fractional-scale-v1.xml: https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/staging/fractional-scale/fractional-scale-v1.xml
+- text-input-unstable-v3.xml: https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/unstable/text-input/text-input-unstable-v3.xml
+- viewporter.xml: https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/stable/viewporter/viewporter.xml
+- wayland.xml: https://gitlab.freedesktop.org/wayland/wayland/-/raw/1.24.0/protocol/wayland.xml
+- xdg-shell.xml: https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/stable/xdg-shell/xdg-shell.xml
+
+wayland/tools/opcodes.py reads them to write and check wayland/src/opcodes.h. They are kept here so that no build needs that server.
+SHA256SUMS holds their sums; //platform/linux/wayland:protocol_xml fails when a file differs from its sum or has none.
+To take a newer version: replace the file, its sum and its line here, and regenerate opcodes.h.

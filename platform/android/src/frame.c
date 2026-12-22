@@ -93,12 +93,18 @@ static void hand_on(void) {
     }
 }
 
+static bool upload_tile(const struct text_atlas_upload *tile) {
+    bool uploaded = present_tile(tile);
+    if (!uploaded) {
+        android_note("atlas tile upload failed", tile->area.width, tile->area.height);
+    }
+    return uploaded;
+}
+
 static bool upload_tiles(void) {
     struct text_atlas_upload tile;
     while (driver_tile(&tile)) {
-        if (!present_tile(&tile)) {
-            android_note("atlas tile upload failed", tile.area.width, tile.area.height);
-        }
+        (void)upload_tile(&tile);
     }
     return driver_tiles_done();
 }
@@ -138,7 +144,7 @@ static void follow_edit(void) {
     JuiEditState state;
     uint32_t field = jui_row_none;
     (void)driver_edit_state(&state, &field);
-    struct input_edit edit = {android_thread_edits(), field,         state.flags,      state.selection_start, state.selection_end,
+    struct input_edit edit = {android_thread_edits(), android_thread_typed(), field,         state.flags,      state.selection_start, state.selection_end,
                               state.compose_start,   state.compose_end, state.text.bytes, state.text.length};
     uint32_t length = input_edit_pack(&edit, frame.edit, sizeof frame.edit);
     if (length > 0) {
@@ -146,7 +152,7 @@ static void follow_edit(void) {
     }
 }
 
-static void follow_clipboard(void) {
+static void follow_requests(void) {
     uint32_t requests = driver_requests();
     JuiBytes clip = driver_clip();
     if ((requests & jui_request_copy) != 0 && clip.length > 0) {
@@ -154,6 +160,14 @@ static void follow_clipboard(void) {
     }
     if ((requests & jui_request_paste) != 0) {
         android_ime_paste();
+    }
+    if ((requests & jui_request_route) != 0) {
+        JuiRouteChange change = driver_route_take();
+        android_route_changed(change.how, change.text.bytes, change.text.length);
+    }
+    if ((requests & jui_request_save) != 0) {
+        JuiSaveChunk chunk = driver_save_take();
+        android_save_chunk(&chunk);
     }
 }
 
@@ -191,13 +205,13 @@ const struct render_list *frame_build(bool *again) {
     driver_frame();
     bool refreshed = give_fallback();
     hand_on();
-    const struct render_list *first = driver_paint(!frame.gpu);
+    const struct render_list *first = frame.gpu ? driver_paint_whole(upload_tile) : driver_paint(true);
     const struct render_list *list = frame.gpu ? store_parts(first) : first;
     bool streaming = frame.gpu && upload_tiles();
     tell_access();
     follow_edit();
     follow_keyboard();
-    follow_clipboard();
+    follow_requests();
     tell_report(list);
     *again = streaming || refreshed || driver_access_pending();
     return list;

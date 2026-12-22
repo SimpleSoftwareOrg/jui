@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/frame/window.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -56,7 +57,7 @@ static bool find_text(const char *text) {
 
 static uint32_t first_item(void) {
     uint32_t list = kit_node_of(&engine, slot_root);
-    return engine.frame.item[engine.frame.first[list]];
+    return engine.frame.index[engine.frame.first[list]];
 }
 
 static void scroll_to(uint32_t row) {
@@ -125,11 +126,38 @@ static void nested_children_carry_their_item(ctest_t *test) {
     uint32_t list = kit_node_of(&engine, slot_root);
     for (uint32_t i = 0; i < 3; i++) {
         uint32_t row = engine.frame.first[list] + i;
-        CHECK_EQ_U64(test, engine.frame.item[engine.frame.first[row]], i);
+        CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[row]], i);
     }
 }
 
+static void scratch_screen(const SdkPackage *package) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_component(&engine, slot_root, "root", "Text");
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    sdk_scratch_clear();
+    (void)sdk_scratch_put('x');
+    engine.packages[0] = package;
+    engine.call_package = package;
+}
+
+static void engine_init_clears_package_window(ctest_t *test) {
+    static const SdkPackage package = {0};
+    uint8_t buffer[16];
+    SdkTextSpan span = {buffer, sizeof buffer, 0};
+    scratch_screen(&package);
+    uint32_t node = kit_node_of(&engine, slot_root);
+    jui_frame_package_window(&engine, &package, (uintptr_t)&span, (uintptr_t)&span + sizeof span);
+    CHECK_EQ_U64(test, sdk_text_copy(node, sdk_ref_scratch, &span), 0);
+    scratch_screen(&package);
+    node = kit_node_of(&engine, slot_root);
+    CHECK_EQ_U64(test, sdk_text_copy(node, sdk_ref_scratch, &span), 1);
+    jui_frame_package_windows_clear();
+}
+
 CTEST_SUITE("window",
+           { "engine_init_clears_package_window", engine_init_clears_package_window },
            { "nested_children_carry_their_item", nested_children_carry_their_item },
            { "declared_array_has_its_length", declared_array_has_its_length },
            { "holes_in_view_ask_for_the_range", holes_in_view_ask_for_the_range },

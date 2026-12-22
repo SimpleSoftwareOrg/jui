@@ -1,5 +1,6 @@
 #include "platform/linux/client/client.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -10,7 +11,7 @@ struct client_font_file {
     uint32_t size;
 };
 
-enum { client_outgoing_bytes = 16384 };
+enum { client_outgoing_bytes = 16384, client_micros_per_second = 1000000 };
 
 struct client_state {
     Transport transport;
@@ -19,6 +20,7 @@ struct client_state {
     uint32_t frames;
     uint32_t fonts;
     bool refusal_told;
+    bool advanced;
     _Alignas(records_align) uint8_t outgoing[client_outgoing_bytes];
 };
 
@@ -29,6 +31,7 @@ bool client_open(const ClientConfig *config) {
     client.frames = 0;
     client.fonts = 0;
     client.refusal_told = false;
+    client.advanced = false;
     if (!packages_protocol(&packages_of_app, &client.linked) || !driver_start(&packages_of_app, config->theme)) {
         return false;
     }
@@ -64,8 +67,12 @@ uint32_t client_descriptors(struct pollfd *descriptors, uint32_t capacity) {
     return transport_descriptors(&client.transport, descriptors, capacity);
 }
 
+static uint64_t earlier(uint64_t first, uint64_t second) {
+    return first < second ? first : second;
+}
+
 uint64_t client_wake_at(void) {
-    return transport_wake_at(&client.transport);
+    return earlier(transport_wake_at(&client.transport), driver_wake_at());
 }
 
 static void tell_refusal(void) {
@@ -77,20 +84,41 @@ static void tell_refusal(void) {
     fprintf(stderr, "jui: core refused a record (kind %u, status %u), the agent gets an error\n", report.refused_kind, report.refused_status);
 }
 
-bool client_step(uint64_t now) {
+bool client_step(uint64_t now, uint64_t wall) {
+    uint64_t wake = driver_wake_at();
+    driver_begin(now, wall);
     transport_step(&client.transport, now);
     uint32_t length = 0;
     const uint8_t *records = transport_records(&client.transport, &length);
     uint32_t used = driver_records(records, length);
     transport_records_drained(&client.transport, used);
+    client.advanced = client.advanced && used == 0;
     tell_refusal();
-    return used > 0;
+    bool due = wake != UINT64_MAX && now >= wake;
+    if (due) {
+        driver_frame();
+    }
+    return used > 0 || due;
+}
+
+static bool allowed_while_disconnected(const uint8_t *record) {
+    uint32_t kind = 0;
+    memcpy(&kind, record + offsetof(RecordsHeader, kind), sizeof kind);
+    return kind == records_kind_viewport || kind == records_kind_preferences;
+}
+
+static bool input_blocked(void) {
+    return client_disconnected() || transport_delete_held(&client.transport);
 }
 
 void client_input(const uint8_t *records, uint32_t length) {
+    bool down = input_blocked();
     uint32_t offset = 0;
+    client.advanced = false;
     for (uint32_t size = records_check(records, length); size > 0; size = records_check(records + offset, length - offset)) {
-        driver_input(records + offset, size);
+        if (!down || allowed_while_disconnected(records + offset)) {
+            driver_input(records + offset, size);
+        }
         offset += size;
     }
 }
@@ -106,7 +134,12 @@ static uint32_t fitting(JuiBytes bytes) {
 }
 
 static void hand_on(void) {
+    bool down = input_blocked();
     for (JuiBytes bytes = driver_outgoing(); bytes.length > 0; bytes = driver_outgoing()) {
+        if (down) {
+            driver_sent(bytes.length);
+            continue;
+        }
         uint32_t length = fitting(bytes);
         memcpy(client.outgoing, bytes.bytes, length);
         uint32_t taken = transport_send(&client.transport, client.outgoing, length);
@@ -117,12 +150,34 @@ static void hand_on(void) {
     }
 }
 
-const struct render_list *client_frame(uint64_t now, uint64_t wall, bool settle) {
+static void advance(uint64_t now, uint64_t wall) {
     driver_begin(now, wall);
     driver_frame();
     hand_on();
     client.frames++;
+}
+
+static void advance_once(uint64_t now, uint64_t wall) {
+    if (!client.advanced) {
+        advance(now, wall);
+    }
+    client.advanced = false;
+}
+
+bool client_still(uint64_t now, uint64_t wall) {
+    advance(now, wall);
+    client.advanced = !driver_still();
+    return !client.advanced;
+}
+
+const struct render_list *client_frame(uint64_t now, uint64_t wall, bool settle) {
+    advance_once(now, wall);
     return driver_paint(settle);
+}
+
+const struct render_list *client_frame_whole(uint64_t now, uint64_t wall, DriverUpload upload) {
+    advance_once(now, wall);
+    return driver_paint_whole(upload);
 }
 
 bool client_tile(struct text_atlas_upload *tile) {
@@ -139,6 +194,21 @@ const uint8_t *client_access(uint32_t *length) {
 
 bool client_access_pending(void) {
     return driver_access_pending();
+}
+
+bool client_disconnected(void) {
+    const TransportStatus *status = transport_status(&client.transport);
+    bool retrying = status->state == transport_state_waiting || status->state == transport_state_connecting;
+    return retrying && status->failures > 0;
+}
+
+uint32_t client_retry_seconds(uint64_t now) {
+    const TransportStatus *status = transport_status(&client.transport);
+    if (status->state != transport_state_waiting || status->retry_at <= now) {
+        return 0;
+    }
+    uint64_t remaining = (status->retry_at - now + client_micros_per_second - 1) / client_micros_per_second;
+    return remaining > UINT32_MAX ? UINT32_MAX : (uint32_t)remaining;
 }
 
 ClientReport client_report(void) {

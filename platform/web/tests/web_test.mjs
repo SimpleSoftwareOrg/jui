@@ -183,6 +183,86 @@ async function hostCallsScenario(jui, label) {
   check(`${label}: a route back pops the history entry and sends no route record`, popped !== null && after[stat.routes] === back[stat.routes], `${await page(jui, 'location.hash')} ${after[stat.routes]}`);
 }
 
+function rowUpdate() {
+  const [focused, active, positioned] = [384, 1 << 20, 1 << 21];
+  const nodes = [[901, 0, 27, focused, []], [902, 901, 28, positioned | active, [5, 100, 0, 3, 0]], [903, 902, 29, positioned, [5, 100, 2, 3, 0]], [904, 0, 35, positioned, [2, 9, 0, 0, 2]], [905, 0, 36, 0, []]];
+  const words = [nodes.length, ...nodes.flatMap(([id, parent, role, flags, position]) => [id, parent, id, role, flags, 0, 0, 10, 10, 0, 0, 0, ...position])];
+  return new Uint8Array(Int32Array.from(words).buffer);
+}
+
+async function rowsScenario(jui, label) {
+  const bytes = JSON.stringify([...rowUpdate()]);
+  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const a11y = createA11y(canvas, () => {}, document.createElement('textarea'));
+    a11y.apply(new Uint8Array(${bytes}));
+    const read = (id, names) => names.split(' ').map((name) => document.getElementById('jui-node-' + id).getAttribute(name));
+    const found = [read(901, 'role aria-rowcount aria-colcount aria-activedescendant'), read(902, 'role aria-rowindex aria-colindex'),
+      read(903, 'role aria-rowindex aria-colindex'), read(904, 'role aria-posinset aria-setsize aria-level'), read(905, 'role')];
+    a11y.destroy();
+    canvas.remove();
+    return JSON.stringify(found);
+  })`));
+  const wanted = [['grid', '100', '3', 'jui-node-902'], ['row', '5', null], ['gridcell', '5', '2'], ['treeitem', '2', '9', '2'], ['radiogroup']];
+  check(`${label}: row entries carry ARIA positions, counts on the grid, level and the active descendant; a radio group is a radiogroup`, JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
+}
+
+function roleUpdate(nodes) {
+  const words = [nodes.length, ...nodes.flatMap(([id, parent, role, flags]) => [id, parent, id, role, flags, 0, 0, 10, 10, 0, 0, 0])];
+  return [...new Uint8Array(Int32Array.from(words).buffer)];
+}
+
+async function roleChangeScenario(jui, label) {
+  const [busy, shortened] = [1 << 12, 1 << 24];
+  const updates = JSON.stringify([roleUpdate([[911, 0, 3, busy], [912, 911, 3, 0], [913, 0, 3, busy], [914, 0, 3, busy], [915, 0, 6, 0]]),
+    roleUpdate([[911, 0, 31, 0], [913, 0, 6, 0], [914, 0, 1, 0], [915, 0, 6, shortened]])]);
+  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const a11y = createA11y(canvas, () => {}, document.createElement('textarea'));
+    ${updates}.forEach((bytes) => a11y.apply(new Uint8Array(bytes)));
+    const node = (id) => document.getElementById('jui-node-' + id);
+    const found = [node(911).getAttribute('role'), node(912).parentElement === node(911), node(913).getAttribute('role'),
+      node(913).getAttribute('contenteditable'), node(914).tagName, node(914).getAttribute('role'), document.querySelectorAll('[data-id="911"]').length,
+      node(915).getAttribute('contenteditable')];
+    a11y.destroy();
+    canvas.remove();
+    return JSON.stringify(found);
+  })`));
+  const wanted = ['combobox', true, 'textbox', 'plaintext-only', 'SPAN', null, 1, null];
+  check(`${label}: a busy placeholder that turns into its real role takes that role, tag and editability, keeping its children; a textbox whose text was shortened is not editable`,
+    JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
+}
+
+function namedUpdate(nodes) {
+  const words = [nodes.length];
+  for (const [id, parent, role, flags, name] of nodes) {
+    const bytes = new Uint8Array(Math.ceil(name.length / 4) * 4);
+    bytes.set(new TextEncoder().encode(name));
+    words.push(id, parent, id, role, flags, 0, 0, 10, 10, name.length, 0, 0, ...new Int32Array(bytes.buffer));
+  }
+  return [...new Uint8Array(Int32Array.from(words).buffer)];
+}
+
+async function namesBesideChildrenScenario(jui, label) {
+  const [alert, status, button, icon, removed] = [11, 10, 2, 3, 1 << 14];
+  const first = [[931, 0, alert, 0, 'Card declined'], [932, 931, button, 0, 'Retry'], [933, 0, status, 0, 'Sent'], [934, 0, button, 0, 'Favourite'], [935, 934, icon, 0, 'Star']];
+  const second = [[931, 0, alert, 0, 'Card expired'], [933, 0, status, 0, 'Printed'], [934, 0, button, 0, 'Remove']];
+  const updates = JSON.stringify([first, second, [[932, 931, button, removed, ''], [935, 934, icon, removed, '']]].map(namedUpdate));
+  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const a11y = createA11y(canvas, () => {}, document.createElement('textarea'));
+    const read = (id) => { const { textContent, ariaLabel } = document.getElementById('jui-node-' + id); return [textContent, ariaLabel]; };
+    const found = ${updates}.map((bytes) => { a11y.apply(new Uint8Array(bytes)); return [931, 933, 934].map(read); });
+    a11y.destroy();
+    canvas.remove();
+    return JSON.stringify(found);
+  })`));
+  const wanted = [[['Card declinedRetry', null], ['Sent', null], ['', 'Favourite']], [['Card expiredRetry', null], ['Printed', null], ['', 'Remove']],
+    [['Card expired', null], ['Printed', null], ['Remove', null]]];
+  check(`${label}: a message that changes beside its buttons is written again, and a button with children carries its name once, as its label`,
+    JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
+}
+
 async function run(jui, base, query, label, withText) {
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm${query}`, label);
   const adapter = JSON.parse(await page(jui, 'jui.debug({command:"adapter"}).then(r=>JSON.stringify(r.adapter))'));
@@ -193,6 +273,9 @@ async function run(jui, base, query, label, withText) {
   if (withText) await preferencesScenario(jui, label);
   if (withText) await a11yScenario(jui, label);
   if (withText) await hostCallsScenario(jui, label);
+  if (withText) await rowsScenario(jui, label);
+  if (withText) await namesBesideChildrenScenario(jui, label);
+  if (withText) await roleChangeScenario(jui, label);
   await themeScenario(jui, label);
   await scenePixels(jui, `${label} dark`, false);
 }

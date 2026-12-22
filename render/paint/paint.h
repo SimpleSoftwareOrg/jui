@@ -14,6 +14,7 @@ struct paint_fonts {
     const struct text_font *regular;
     const struct text_font *strong;
     const struct text_font *icons;
+    const struct text_font *code;
 };
 
 struct paint_image {
@@ -41,9 +42,11 @@ struct paint_scroll {
     uint32_t axis;
     uint32_t variants;
     uint32_t shown;
+    JuiShift shift;
 };
 
 struct render_colour paint_colour(uint32_t token);
+const struct text_font *paint_font_of(const struct paint_fonts *fonts, uint32_t style);
 struct render_box_style paint_box_style(uint32_t box, int32_t scale);
 struct render_area paint_area(const JuiRect *rect, int32_t scale);
 uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame);

@@ -1,20 +1,21 @@
 // tools/scenario/summary.mjs [--base REV] LABEL=REPORT ...: a short markdown summary of the scenario checks of a CI job, for
-// $GITHUB_STEP_SUMMARY. Each REPORT is the saved output of one check (run.sh, variants.sh, explore/reach.mjs, tests/self_test.sh, or any
+// $GITHUB_STEP_SUMMARY. Each REPORT is the saved output of one check (run.sh, variants.sh, explore/reach.mjs, explore/hover.mjs, explore/twins.mjs, tests/self_test.sh, or any
 // tool that prints `FAIL ...` lines and ends in a summary line); a missing report shows as not run. With --base, the known entries that
-// scenario headers gain against that revision (`known`, `knownInVariants`, `knownLive`, `knownReach` and `variants` opt-outs) are listed,
-// so a reviewer sees every finding a PR excuses.
+// scenario headers gain against that revision (`known`, `knownInVariants`, `knownLive`, `knownReach`, `knownTwins`, `noTwins` and `variants` opt-outs) and the gaps
+// that catalogs/hover.tsv gains are listed, so a reviewer sees every finding a PR excuses.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const listed = ['known', 'knownInVariants', 'knownLive', 'knownReach'];
+const listed = ['known', 'knownInVariants', 'knownLive', 'knownReach', 'knownTwins'];
+const hoverTable = 'catalogs/hover.tsv';
 const failureCap = 20;
 
 function checkRow(label, path) {
   if (!existsSync(path)) return { row: `| ${label} | not run | | |`, failures: [] };
   const lines = readFileSync(path, 'utf8').split('\n').filter((line) => line.trim());
-  const failures = lines.filter((line) => /^(FAIL |  )|: control_reachable: |: fixed: remove |^self_test: (?!ok$)/.test(line));
+  const failures = lines.filter((line) => /^(FAIL |  )|^hover_expected: (?!\d+ rows)|: control_reachable: |: twins: |: fixed: remove |^self_test: (?!ok$)/.test(line));
   const last = lines.at(-1) ?? '';
   const passed = failures.length === 0 && !/^FAIL/.test(last);
   const opted = lines.filter((line) => line.includes('(opted out:')).length;
@@ -44,6 +45,8 @@ function entriesOf(text) {
     return [];
   }
   const entries = listed.flatMap((field) => (header[field] ?? []).map((entry) => `${field}: ${entry}`));
+  if (header.noTwins) entries.push(`noTwins: ${header.noTwins}`);
+  if (header.nativeOnly) entries.push(`nativeOnly: ${header.nativeOnly}`);
   return [...entries, ...Object.entries(header.variants ?? {}).map(([variant, reason]) => `variants: ${variant}: ${reason}`)];
 }
 
@@ -55,8 +58,14 @@ function baseText(root, base, path) {
   }
 }
 
+function hoverGaps(text) {
+  const rows = text.split('\n').slice(1).filter(Boolean).map((line) => line.split('\t'));
+  return rows.filter((fields) => fields[8] !== '-').map((fields) => `gap ${fields[8]}: ${fields[1]}.${fields[2]}`);
+}
+
 function newKnown(root, base) {
-  const added = [];
+  const before = new Set(hoverGaps(baseText(root, base, hoverTable)));
+  const added = hoverGaps(readFileSync(join(root, hoverTable), 'utf8')).filter((gap) => !before.has(gap)).map((gap) => `\`${hoverTable}\` ${gap}`);
   for (const path of scenarioFiles(root)) {
     const before = new Set(entriesOf(baseText(root, base, path)));
     for (const entry of entriesOf(readFileSync(join(root, path), 'utf8'))) if (!before.has(entry)) added.push(`\`${path}\` ${entry}`);

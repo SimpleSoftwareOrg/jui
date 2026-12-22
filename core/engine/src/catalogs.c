@@ -6,7 +6,8 @@
 
 enum {
     word_bits = 32,
-    hint_bytes = 4
+    hint_bytes = 4,
+    function_name_cap = 256
 };
 
 void catalogs_reset(JuiEngine *engine) {
@@ -17,6 +18,9 @@ void catalogs_reset(JuiEngine *engine) {
         engine->packages[slot] = 0;
     }
     engine->catalog_wanted = 0;
+    engine->routing.names.count = 0;
+    engine->routing.names.dropped = 0;
+    jui_eval_route_reset(&engine->routing);
     engine->size_hints.count = 0;
     engine->size_hints.dropped = 0;
 }
@@ -77,12 +81,32 @@ static uint32_t low_word(uint64_t value) {
     return word;
 }
 
+static bool names_ended(const RecordsCatalog *record) {
+    const uint8_t *bytes = records_span_bytes(&record->header, record->functions);
+    return record->functions.length == 0 || bytes[record->functions.length - 1] == 0;
+}
+
+static void keep_names(JuiEngine *engine, const RecordsCatalog *record) {
+    const uint8_t *bytes = records_span_bytes(&record->header, record->functions);
+    uint32_t start = 0;
+    jui_eval_names_drop(&engine->routing.names, record->catalog);
+    for (uint32_t end = 0; end < record->functions.length; end++) {
+        if (bytes[end] == 0) {
+            JuiBytes name = {bytes + start, end - start};
+            jui_eval_names_add(&engine->routing.names, record->catalog, name);
+            start = end + 1;
+        }
+    }
+}
+
 JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record) {
     JuiBytes name = {records_span_bytes(&record->header, record->catalog_id), record->catalog_id.length};
     uint32_t slot = record->catalog;
-    if (slot >= records_cap_catalog || name.length > jui_catalog_name_bytes || !keep_hints(engine, record)) {
+    bool sound = slot < records_cap_catalog && name.length <= jui_catalog_name_bytes && names_ended(record);
+    if (!sound || !keep_hints(engine, record)) {
         return jui_apply_malformed;
     }
+    keep_names(engine, record);
     bool basic = parts_catalog_named(name) == jui_catalog_basic;
     engine->catalog_of[slot] = basic ? jui_catalog_basic : jui_catalog_basic + 1 + slot;
     engine->catalog_hash[slot] = low_word(record->catalog_hash);
@@ -130,6 +154,28 @@ static bool shaped(const SdkPackage *package) {
     return true;
 }
 
+static bool binds(const JuiEngine *engine, uint32_t slot, const SdkPackage *package) {
+    bool own = engine->catalog_of[slot] == jui_catalog_basic + 1 + slot;
+    bool basic = engine->catalog_of[slot] == jui_catalog_basic && package->component_count == 0 && package->catalog_hash != 0;
+    return (own || basic) && engine->catalog_hash[slot] == package->catalog_hash;
+}
+
+static JuiBytes function_name(const SdkPackage *package, uint32_t text) {
+    const char *chars = package->texts[text];
+    JuiBytes name = {0, 0};
+    while (chars != 0 && name.length < function_name_cap && chars[name.length] != 0) {
+        name.length++;
+    }
+    memcpy(&name.bytes, &chars, sizeof chars);
+    return name;
+}
+
+static void keep_functions(JuiEngine *engine, uint32_t slot, const SdkPackage *package) {
+    for (uint32_t i = 0; slot < records_cap_catalog && i < package->function_count; i++) {
+        jui_eval_names_add(&engine->routing.names, slot, function_name(package, package->functions[i].name));
+    }
+}
+
 JuiPackageStatus jui_engine_register(JuiEngine *engine, const SdkPackage *package) {
     if (package == 0) {
         return jui_package_bounds;
@@ -142,9 +188,10 @@ JuiPackageStatus jui_engine_register(JuiEngine *engine, const SdkPackage *packag
     }
     bool bound = false;
     for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
-        bool match = engine->catalog_of[slot] == jui_catalog_basic + 1 + slot && engine->catalog_hash[slot] == package->catalog_hash;
+        bool match = binds(engine, slot, package);
         engine->packages[slot] = match ? package : engine->packages[slot];
         bound = bound || match;
+        keep_functions(engine, match ? slot : records_cap_catalog, package);
     }
     return bound ? jui_package_ok : jui_package_catalog;
 }

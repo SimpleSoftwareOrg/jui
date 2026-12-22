@@ -7,7 +7,7 @@ static const SdkComponent form_components[form_kind_count] = {
     [form_date_range_picker] = {0, form_range_measure, form_range_paint, form_range_event},
     [form_calendar] = {0, form_calendar_measure, form_calendar_paint, form_calendar_event},
     [form_money_input] = {0, form_money_measure, form_money_paint, form_money_event},
-    [form_form] = {0, form_layout_measure, form_layout_paint, 0},
+    [form_form] = {form_layout_constrain, form_layout_measure, form_layout_paint, 0},
     [form_form_item] = {0, form_item_measure, form_item_paint, 0},
 };
 
@@ -58,19 +58,27 @@ SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max) {
     return sdk_size(form_fill(max, form_field_width), form_field_line(node, label) + sdk_token(sdk_token_control_height));
 }
 
-SdkPoint form_field_draw(SdkNode node, uint32_t label, SdkPoint point, SdkSize size) {
-    return form_field_marked(node, label, (FormBox){point, size}, 0);
-}
-
-SdkPoint form_field_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra) {
+static SdkPoint framed(SdkNode node, uint32_t label, FormBox box, uint32_t extra) {
     SdkPoint point = box.point;
     SdkSize size = box.size;
     uint32_t top = sdk_top(point) + form_field_line(node, label);
-    uint32_t state = (sdk_hovered(node) != 0 ? sdk_variant_hover : 0) | (sdk_focused(node) != 0 ? sdk_variant_focused : 0) | extra;
+    SdkPoint where = sdk_hover_point(node);
+    bool over = sdk_hovered(node) != 0 && (where == sdk_hover_none || sdk_top(where) < top - sdk_top(point) + sdk_height(size));
+    uint32_t state = (over ? sdk_variant_hover : 0) | (sdk_focused(node) != 0 ? sdk_variant_focused : 0) | extra;
     sdk_text_draw(node, label, point, sdk_style_caption);
-    sdk_rect(sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)), sdk_box_field | state << sdk_variant_shift);
+    sdk_rect(sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), sdk_height(size)), sdk_box_field | state << sdk_variant_shift);
     uint32_t inner = form_centered(sdk_token(sdk_token_control_height), sdk_token(sdk_token_line_height_body));
     return sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), top + inner);
+}
+
+SdkPoint form_field_draw(SdkNode node, uint32_t label, SdkPoint point, SdkSize size) {
+    uint32_t line = form_field_line(node, label);
+    return framed(node, label, (FormBox){point, sdk_size(sdk_width(size), sdk_height(size) - line)}, 0);
+}
+
+SdkPoint form_field_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra) {
+    FormBox control = {box.point, sdk_size(sdk_width(box.size), sdk_token(sdk_token_control_height))};
+    return framed(node, label, control, extra);
 }
 
 SdkPoint form_field_box(SdkNode node, uint32_t label, SdkPoint point, SdkSize size) {

@@ -13,7 +13,7 @@ static uint32_t tap_sequence = UINT32_MAX / halves;
 static uint32_t node_of(const JuiEngine *engine, uint32_t slot, uint32_t item) {
     uint32_t row = jui_component_row(&engine->tables, slot);
     for (uint32_t node = 0; node < engine->frame.nodes; node++) {
-        if (engine->frame.row[node] == row && (item == RECORDS_NONE || engine->frame.item[node] == item)) {
+        if (engine->frame.row[node] == row && (item == RECORDS_NONE || invariant_place(&engine->frame, node) == item)) {
             return node;
         }
     }
@@ -37,6 +37,7 @@ static JuiApplyStatus pointer(uint32_t phase, SdkPoint point) {
     if (record == 0) {
         return jui_apply_full;
     }
+    record->time = session_engine()->clock;
     record->phase = phase;
     record->pos_x = device_of(sdk_left(point), scale);
     record->pos_y = device_of(sdk_top(point), scale);

@@ -1,9 +1,11 @@
 #define _GNU_SOURCE 1
 
 #include <sys/mman.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 
-#include "internal.h"
+#include "platform/linux/wayland/src/internal.h"
+#include "rt/conv.h"
 
 enum { pixel_bytes = 4, format_xrgb8888 = 1 };
 
@@ -33,8 +35,13 @@ static void drop_buffers(struct wayland_window *window) {
     }
 }
 
+static int memory_file(void) {
+    int32_t file = -1;
+    return conv_i64_to_i32(syscall(SYS_memfd_create, "jui-frame", MFD_CLOEXEC), &file) == CONV_OK ? file : -1;
+}
+
 static bool open_pool(struct wayland_window *window, size_t bytes) {
-    window->pool_file = memfd_create("jui-frame", MFD_CLOEXEC);
+    window->pool_file = memory_file();
     if (window->pool_file < 0 || ftruncate(window->pool_file, (off_t)bytes) != 0) {
         return false;
     }

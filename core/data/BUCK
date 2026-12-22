@@ -3,7 +3,6 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "data",
     srcs = [
-        "src/build.c",
         "src/data.c",
         "src/number.c",
         "src/node.c",
@@ -13,7 +12,7 @@ c_library(
         "src/write.c",
     ],
     headers = ["data.h"],
-    exported_deps = ["//core/arena:arena"],
+    exported_deps = ["//core/arena:arena", "//core/bytes:bytes"],
     visibility = ["PUBLIC"],
 )
 

@@ -9,7 +9,7 @@
 enum {
     frame_repeats = 5,
     frame_magic = 0x4655494au,
-    frame_version = 1,
+    frame_version = 2,
     frame_path_room = 4096,
     nanoseconds_per_microsecond = 1000,
     microseconds_per_second = 1000000
@@ -24,6 +24,7 @@ typedef struct {
     uint32_t texel_bytes;
     uint32_t batches;
     uint32_t frame_microseconds;
+    struct render_colour clear;
 } FrameHeader;
 
 typedef struct {
@@ -75,7 +76,8 @@ static bool write_batches(FILE *file, JuiDrawing *drawing, const JuiEngine *engi
 static bool write_frame(FILE *file, JuiDrawing *drawing, const JuiEngine *engine, struct raster_rows *rows) {
     struct render_atlas atlas = jui_draw_cpu_view();
     uint32_t span = frame_time(drawing, engine, rows);
-    FrameHeader header = {frame_magic, frame_version, rows->width, rows->count, atlas.width, text_atlas_texel_bytes, jui_draw_batches(drawing), span};
+    FrameHeader header = {frame_magic, frame_version, rows->width, rows->count, atlas.width, text_atlas_texel_bytes, jui_draw_batches(drawing), span,
+                          drawing->list.clear};
     size_t texels = (size_t)atlas.width * atlas.height * text_atlas_texel_bytes;
     size_t pixels = (size_t)rows->width * rows->count * raster_pixel_bytes;
     bool done = fwrite(&header, sizeof header, 1, file) == 1 && write_batches(file, drawing, engine, header.batches);

@@ -2,7 +2,9 @@
 
 #include <poll.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "ctest/ctest.h"
 #include "platform/linux/transport/tests/server.h"
@@ -41,6 +43,11 @@ static const char create_line[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"main\",\"components\":[{\"id\":\"root\",\"component\":\"Column\","
     "\"children\":[\"title\"]},{\"id\":\"title\",\"component\":\"Text\",\"text\":\"Caf\xc3\xa9\",\"action\":{\"event\":{\"name\":\"press\"}}}]}}\n";
 static const char data_line[] = "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"main\",\"path\":\"/n\",\"value\":5}}\n";
+
+static const char split_second_head[] =
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"main\",\"components\":[{\"id\":\"root\",\"component\":\"Column\","
+    "\"children\":[\"title\"]},{\"id\":\"title\",\"component\":\"Text\",\"text\":\"Split";
+static const char split_second_tail[] = " session\"}]}}\n";
 
 static const char create_records[] =
     "catalog 0 ''\ncreate 0 'main' ''\ncomponent 0 0 'root' 'Column'\nchildren 0 0 'children' 1\ncomponent 0 1 'title' 'Text'\n"
@@ -199,6 +206,16 @@ static bool opens(const char *stream, const char *action) {
     return result;
 }
 
+static bool opens_with_error(const char *stream, const char *action, uint32_t *error) {
+    memset(&config, 0, sizeof config);
+    config.stream_url = stream;
+    config.action_url = action;
+    bool result = transport_open(&transport, &config);
+    *error = status()->error;
+    transport_close(&transport);
+    return result;
+}
+
 static void urls_parse_or_refuse(ctest_t *test) {
     CHECK(test, opens("http://localhost/till.jsonl", NULL));
     CHECK(test, opens("http://127.0.0.1:8040", ""));
@@ -216,6 +233,24 @@ static void urls_parse_or_refuse(ctest_t *test) {
     CHECK(test, !opens("http://agent/x", "ws://agent/actions"));
     CHECK(test, !opens(NULL, NULL));
     CHECK_EQ_U64(test, status()->state, transport_state_ended);
+    char exact[128];
+    char longer[128];
+    memset(exact, 'a', sizeof exact);
+    memcpy(exact, "unix:/", 6);
+    exact[5 + transport_unix_path_max] = 0;
+    memcpy(longer, exact, sizeof exact);
+    longer[5 + transport_unix_path_max] = 'a';
+    longer[6 + transport_unix_path_max] = 0;
+    uint32_t error = transport_error_none;
+    CHECK(test, opens_with_error(exact, NULL, &error));
+    CHECK_EQ_U64(test, error, transport_error_none);
+    CHECK(test, !opens_with_error("unix:", NULL, &error));
+    CHECK_EQ_U64(test, error, transport_error_path);
+    CHECK(test, !opens_with_error("unix:relative/sock", NULL, &error));
+    CHECK_EQ_U64(test, error, transport_error_path);
+    CHECK(test, !opens_with_error(longer, NULL, &error));
+    CHECK_EQ_U64(test, error, transport_error_path);
+    CHECK_EQ_STR(test, transport_error_name(transport_error_path), "path");
 }
 
 static void http_content_length(ctest_t *test) {
@@ -385,7 +420,7 @@ static void disconnect_starts_a_new_session(ctest_t *test) {
     CHECK(test, pump_until(failed_once));
     CHECK_EQ_U64(test, status()->error, transport_error_closed);
     static char expected[4096];
-    snprintf(expected, sizeof expected, "hello\n%sdelete 0\ncommit 1\n", create_records);
+    snprintf(expected, sizeof expected, "hello\n%s", create_records);
     CHECK_EQ_STR(test, text, expected);
     next_connection();
     CHECK(test, pump_until(got_head));
@@ -554,6 +589,213 @@ static void refused_connection_waits(ctest_t *test) {
     CHECK(test, hello_text());
 }
 
+static bool make_unix_dir(char *dir, char *path, uint32_t path_size) {
+    if (mkdtemp(dir) == NULL) {
+        return false;
+    }
+    int written = snprintf(path, path_size, "%s/s", dir);
+    return written > 0 && (uint32_t)written <= transport_unix_path_max;
+}
+
+static bool start_unix(const char *path, bool listen_now, const char *ignored_action) {
+    now = 1000000;
+    text_used = 0;
+    text[0] = 0;
+    record_count = 0;
+    draining = true;
+    fresh = false;
+    want_accepts = 1;
+    bool listening = !listen_now || server_open_unix(&server, path);
+    snprintf(stream_url, sizeof stream_url, "unix:%s", path);
+    memset(&config, 0, sizeof config);
+    config.stream_url = stream_url;
+    config.action_url = ignored_action;
+    config.retry_first_microseconds = retry_first;
+    config.retry_cap_microseconds = retry_cap;
+    config.open_timeout_microseconds = open_timeout;
+    bool opened_now = transport_open(&transport, &config);
+    drain();
+    return listening && opened_now && strcmp(text, "hello\n") == 0;
+}
+
+static bool server_accepted(void) {
+    return server.accepted >= want_accepts;
+}
+
+static bool unix_action_arrived(void) {
+    return server.used >= strlen(action_json);
+}
+
+static bool commit_three_seen(void) {
+    return strstr(text, "commit 3\n") != NULL;
+}
+
+static bool commit_one_seen(void) {
+    return strstr(text, "commit 1\n") != NULL;
+}
+
+static void unix_round_trip(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, "http://127.0.0.1:9/ignored"));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK_EQ_U64(test, status()->sessions, 1);
+    CHECK_EQ_U64(test, status()->http_status, 0);
+    CHECK_EQ_U64(test, status()->failures, 0);
+    CHECK_EQ_U64(test, status()->error, transport_error_none);
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, server_say(&server, data_line));
+    CHECK(test, pump_until(commit_one_seen));
+    CHECK_EQ_STR(test, text, expect_session());
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    CHECK(test, pump_until(unix_action_arrived));
+    CHECK_EQ_MEM(test, server.request, server.used, action_json, strlen(action_json));
+    CHECK_EQ_U64(test, status()->actions_sent, 1);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void unix_disconnect_starts_a_new_session(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, server_send(&server, data_line, 20));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    CHECK_EQ_U64(test, status()->error, transport_error_closed);
+    CHECK_EQ_U64(test, status()->retry_at, now + retry_first);
+    static char expected[4096];
+    snprintf(expected, sizeof expected, "hello\n%s", create_records);
+    CHECK_EQ_STR(test, text, expected);
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, server_say(&server, data_line));
+    CHECK(test, pump_until(commit_three_seen));
+    snprintf(expected, sizeof expected, "hello\n%sdelete 0\ncommit 1\n%s", create_records,
+             "create 0 'main' ''\ncomponent 0 0 'root' 'Column'\nchildren 0 0 'children' 1\ncomponent 0 1 'title' 'Text'\n"
+             "property 0 1 'text' 'Caf\xc3\xa9'\nproperty 0 1 'action' program\ncommit 2\nwrite 0 '/n' 5\ncommit 3\n");
+    CHECK_EQ_STR(test, text, expected);
+    CHECK_EQ_U64(test, transport.protocol.errors, 0);
+    CHECK_EQ_U64(test, status()->sessions, 2);
+    CHECK_EQ_U64(test, status()->failures, 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void split_second_message_keeps_committed_records(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    snprintf(big, sizeof big, "%s%s", create_line, split_second_head);
+    CHECK(test, server_say(&server, big));
+    pump_once();
+    CHECK(test, server_say(&server, split_second_tail));
+    CHECK(test, pump_until(commit_three_seen));
+    static char expected[4096];
+    snprintf(expected, sizeof expected,
+             "hello\n%sdelete 0\ncommit 1\n"
+             "create 0 'main' ''\ncomponent 0 0 'root' 'Column'\nchildren 0 0 'children' 1\n"
+             "component 0 1 'title' 'Text'\nproperty 0 1 'text' 'Caf\xc3\xa9'\n"
+             "property 0 1 'action' program\ncommit 2\n"
+             "component 0 0 'root' 'Column'\nchildren 0 0 'children' 1\n"
+             "component 0 1 'title' 'Text'\nproperty 0 1 'text' 'Split session'\ncommit 3\n",
+             create_records);
+    CHECK_EQ_STR(test, text, expected);
+    CHECK_EQ_U64(test, transport.protocol.errors, 0);
+    CHECK_EQ_U64(test, transport.protocol.refused, 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void unix_refused_and_backs_off(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, false, NULL));
+    CHECK(test, pump_until(failed_once));
+    CHECK_EQ_U64(test, status()->error, transport_error_connect);
+    CHECK_EQ_U64(test, status()->state, transport_state_waiting);
+    CHECK_EQ_U64(test, status()->retry_at, now + retry_first);
+    CHECK_EQ_U64(test, transport_wake_at(&transport), now + retry_first);
+    now = status()->retry_at;
+    CHECK(test, pump_until(failed_twice));
+    CHECK_EQ_U64(test, status()->error, transport_error_connect);
+    CHECK_EQ_U64(test, status()->retry_at, now + 2 * retry_first);
+    transport_close(&transport);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void refused_first_connect_sends_hello_once(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, false, NULL));
+    CHECK(test, pump_until(failed_once));
+    CHECK_EQ_U64(test, status()->state, transport_state_waiting);
+    CHECK_EQ_U64(test, status()->error, transport_error_connect);
+    CHECK_EQ_STR(test, text, "hello\n");
+    CHECK(test, server_open_unix(&server, path));
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, !transport_delete_held(&transport));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    static char expected[4096];
+    snprintf(expected, sizeof expected, "hello\n%s", create_records);
+    CHECK_EQ_STR(test, text, expected);
+    CHECK_EQ_U64(test, transport.protocol.refused, 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void stalled_stream_waits_while_action_owns_protocol(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK_EQ_U64(test, transport.pending_delete.state, transport_delete_state_none);
+    CHECK(test, !transport.reset_pending);
+    uint32_t length = (uint32_t)strlen(data_line);
+    memcpy(transport.stream.input, data_line, length);
+    transport.stream.in_start = 0;
+    transport.stream.in_used = length;
+    transport.owner = transport.action.role;
+    transport_step(&transport, now);
+    CHECK(test, transport.stream.stalled);
+    CHECK(test, transport.stream.in_used > transport.stream.in_start);
+    CHECK(test, transport_wake_at(&transport) != 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
 CTEST_SUITE("transport",
             {"accept_matches_the_rfc", accept_matches_the_rfc},
             {"urls_parse_or_refuse", urls_parse_or_refuse},
@@ -568,4 +810,10 @@ CTEST_SUITE("transport",
             {"http_action_round_trip", http_action_round_trip},
             {"websocket_action_round_trip", websocket_action_round_trip},
             {"timeout_backs_off", timeout_backs_off},
-            {"refused_connection_waits", refused_connection_waits})
+            {"refused_connection_waits", refused_connection_waits},
+            {"unix_round_trip", unix_round_trip},
+            {"unix_disconnect_starts_a_new_session", unix_disconnect_starts_a_new_session},
+            {"split_second_message_keeps_committed_records", split_second_message_keeps_committed_records},
+            {"refused_first_connect_sends_hello_once", refused_first_connect_sends_hello_once},
+            {"stalled_stream_waits_while_action_owns_protocol", stalled_stream_waits_while_action_owns_protocol},
+            {"unix_refused_and_backs_off", unix_refused_and_backs_off})

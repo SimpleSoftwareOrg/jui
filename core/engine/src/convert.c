@@ -1,6 +1,7 @@
 #include "parts.h"
 
 #include "core/host/host.h"
+#include "text/layout/layout.h"
 
 #include <string.h>
 
@@ -30,15 +31,6 @@ enum {
     code_page_down = records_key_named_base + records_named_page_down,
     code_application = records_key_named_base + records_named_context_menu,
     code_f10 = records_key_named_base + records_named_f10,
-    continuation_mask = 0xc0,
-    continuation_mark = 0x80,
-    six_bits = 6,
-    low_six = 0x3f,
-    lead_two_bits = 0x1f,
-    lead_three_bits = 0x0f,
-    lead_four_bits = 0x07,
-    lead_three = 0xe0,
-    lead_four = 0xf0,
     key_pair = 2
 };
 
@@ -76,6 +68,8 @@ static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
                           scroll_of(engine, record->delta_y), record->time, record->buttons, record->modifiers};
     bool wheel = input.phase == jui_pointer_scroll;
+    bool shifted = wheel && record->delta_x == 0 && (record->modifiers & records_modifier_shift) != 0;
+    input.amount |= shifted ? sdk_scroll_sideways : 0;
     if (!wheel || record->delta_y != 0 || record->delta_x == 0) {
         input_pointer(engine, &input);
     }
@@ -204,25 +198,14 @@ static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
     return jui_apply_ok;
 }
 
-static uint32_t lead_bits(uint8_t byte) {
-    if (byte >= lead_four) {
-        return byte & lead_four_bits;
-    }
-    return byte >= lead_three ? byte & lead_three_bits : byte & lead_two_bits;
-}
-
 static JuiApplyStatus text(JuiEngine *engine, const RecordsText *record) {
     const uint8_t *bytes = records_span_bytes(&record->header, record->text);
     JuiTextInput input = {record->phase, {bytes, record->text.length}, record->cursor_start, record->cursor_end};
     jui_frame_editor_text(engine, &input);
-    uint32_t point = 0;
-    for (uint32_t i = 0; record->phase == records_text_commit && i < record->text.length; i++) {
-        bool continuation = (bytes[i] & continuation_mask) == continuation_mark;
-        point = continuation ? point << six_bits | (bytes[i] & low_six) : (bytes[i] < continuation_mark ? bytes[i] : lead_bits(bytes[i]));
-        bool last = i + 1 == record->text.length || (bytes[i + 1] & continuation_mask) != continuation_mark;
-        if (last) {
-            input_text(engine, point);
-        }
+    engine->focus.caret_reveal = true;
+    struct text_span span = {bytes, record->text.length};
+    for (uint32_t offset = 0; record->phase == records_text_commit && offset < span.length;) {
+        input_text(engine, text_decode(span, &offset));
     }
     return jui_apply_ok;
 }
@@ -231,7 +214,9 @@ static JuiApplyStatus viewport(JuiEngine *engine, const RecordsViewport *record)
     engine->viewport_record = *record;
     jui_host_phone(record->device == records_device_phone);
     engine->scale = record->scale > 0 ? record->scale : jui_scale_unit;
-    engine->viewport = sdk_size(device(record->width, engine->scale), device(record->height, engine->scale));
+    SdkSize viewport = sdk_size(device(record->width, engine->scale), device(record->height, engine->scale));
+    engine->focus.caret_reveal = engine->focus.caret_reveal || viewport != engine->viewport;
+    engine->viewport = viewport;
     return jui_apply_ok;
 }
 
@@ -244,6 +229,7 @@ static JuiApplyStatus preferences(JuiEngine *engine, const RecordsPreferences *r
 static JuiApplyStatus noticed(JuiEngine *engine, JuiApplyStatus status) {
     JuiFrame *frame = &engine->frame;
     if (frame->editor_changed) {
+        engine->focus.caret_reveal = true;
         uint32_t used = parts_event(engine, frame->editor_node, sdk_event_change, 0);
         (void)used;
         frame->editor_changed = false;
@@ -254,7 +240,6 @@ static JuiApplyStatus noticed(JuiEngine *engine, JuiApplyStatus status) {
 static JuiApplyStatus frame_arrived(JuiEngine *engine, const RecordsFrame *tick) {
     engine->wall = tick->wall;
     scroll_tick(engine, tick->time);
-    input_tick(engine);
     return jui_apply_ok;
 }
 

@@ -19,6 +19,7 @@ static const CatalogProperty protocol_catalog_pos_properties[] = {{0, catalog_ki
 static const CatalogLocation protocol_catalog_pos_locations[] = {{50, catalog_kind_child_list, 1}};
 static const uint16_t protocol_catalog_pos_size_hints[] = {0, 312, 0, 0, 0, 0, 0, 0};
 static const uint16_t protocol_catalog_pos_type_metadata[] = {629, 0, 0, 0};
+static const CatalogBound protocol_catalog_pos_bounds[] = {{2, 1, 0.0, 0.0}, {6, 1, 1.0, 0.0}, {20, 1, 0.0, 0.0}};
 static const char protocol_catalog_pos_strings[] =
     "value" "\000"
     "keys" "\000"
@@ -102,4 +103,4 @@ static const char protocol_catalog_pos_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_pos = {"io.github.simplesoftwareorg.jui.pos.v1", "1.0", protocol_catalog_pos_strings,
     protocol_catalog_pos_names, protocol_catalog_pos_types, protocol_catalog_pos_properties, NULL, 4, 0, 4, protocol_catalog_pos_locations,
-    0x5a7e1e49aafa373cu, NULL, protocol_catalog_pos_size_hints, NULL, protocol_catalog_pos_type_metadata};
+    0x5a7e1e49aafa373cu, NULL, protocol_catalog_pos_size_hints, NULL, protocol_catalog_pos_type_metadata, protocol_catalog_pos_bounds, 3};

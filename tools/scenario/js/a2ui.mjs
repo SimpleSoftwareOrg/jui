@@ -11,7 +11,7 @@ function memberOf(type, key) {
   return index >= 0 ? index : NONE;
 }
 
-function takesChildren(type, key, value) {
+export function takesChildren(type, key, value) {
   const kind = type?.locations ? locationKind(type, key) : childKeys.has(key) ? 'named' : 'any';
   const single = typeof value === 'string';
   const many = Array.isArray(value) || (value !== null && typeof value === 'object' && typeof value.componentId === 'string');
@@ -96,6 +96,7 @@ export class Compiler {
     else if (message.updateComponents) this.updateComponents(message.updateComponents);
     else if (message.updateDataModel) this.updateDataModel(message.updateDataModel);
     else if (message.deleteSurface) this.deleteSurface(message.deleteSurface);
+    else if (message.juiAppendLog) this.appendLog(message.juiAppendLog);
     else throw new Error(`unsupported message: ${Object.keys(message).join(',')}`);
     this.messages += 1;
     this.emit('commit', { message: this.messages, flags: 0 });
@@ -125,6 +126,15 @@ export class Compiler {
   deleteSurface(body) {
     this.emit('surface_delete', { surface: this.ids.surface(body.surfaceId) });
     this.ids.dropSurface(body.surfaceId);
+  }
+
+  appendLog(body) {
+    const encoder = new TextEncoder();
+    const lines = body.lines.flatMap((line) => [...encoder.encode(line), 0]);
+    this.emit('log_append', {
+      surface: this.ids.surface(body.surfaceId), component: this.ids.component(body.surfaceId, body.componentId), count: body.lines.length,
+      flags: body.clear ? this.table.enums.log_clear : 0, dropped: 0, lines: new Uint8Array(lines),
+    });
   }
 
   updateComponents(body) {

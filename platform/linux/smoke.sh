@@ -15,7 +15,8 @@
 # JUI_NATIVE_TIMING=OUT.json also scrolls the demo agent's 100,000 rows by the wheel on Vulkan (lavapipe) and writes the frame time (the
 # driver's frame and its draw, median and max over the run) as a record fragment, target native_frame (tools/budget/record.sh).
 # JUI_ATSPI_CHECK=1 also runs the gallery under a private session bus (dbus-run-session) and reads and clicks it over AT-SPI
-# (platform/linux/atspi/tests/live.py: python3 with gi and the Atspi typelib, PYTHON overrides; at-spi2-core for the bus).
+# (platform/linux/atspi/tests/live.py: python3 with gi and the Atspi typelib, PYTHON overrides; at-spi2-core for the bus), then sets a
+# text field over AT-SPI and checks the value the Save button's action sends (atspi/tests/live_value.py).
 # Needs weston (WESTON overrides), Xvfb (XVFB overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -74,6 +75,18 @@ atspi_check() { # the gallery under a private session bus with the AT-SPI bus, r
   [ "$after" -gt "$before" ] || { echo "smoke: the AT-SPI click did not reach the agent" >&2; exit 1; }
   echo "smoke: the AT-SPI click reached the agent"
 }
+atspi_value_check() { # the edit screen under a private session bus: set a text field over AT-SPI, click Save, check the action's value
+  local before after
+  before="$(grep -F -c '"name":"Bus value"' "$out/agent.log" || true)"
+  dbus-run-session -- bash -c '"$1" --agent "$2" --actions "$3" --replay-upload none --frames 1000000 2> "$4" & app=$!
+    "$5" -I "$6" "$7"; code=$?; sleep 1; kill "$app"; wait "$app" 2> /dev/null; exit "$code"' atspi "$out/jui-linux" \
+    "http://127.0.0.1:$port/gallery_edit.jsonl" "http://127.0.0.1:$port/gallery_edit/actions" "$out/atspi-value.log" \
+    "${PYTHON:-python3}" "$here/atspi/tests/live_value.py" "$out/agent.log" \
+    || { cat "$out/atspi-value.log" >&2; echo "smoke: the AT-SPI set value check failed" >&2; exit 1; }
+  after="$(grep -F -c '"name":"Bus value"' "$out/agent.log" || true)"
+  [ "$after" -gt "$before" ] || { echo "smoke: the AT-SPI set value did not reach the agent" >&2; exit 1; }
+  echo "smoke: the AT-SPI set value reached the agent"
+}
 JUI_VALIDATE=1 gallery vulkan
 JUI_RASTER=cpu gallery cpu
 [ -z "${JUI_NATIVE_TIMING:-}" ] || timing
@@ -98,4 +111,6 @@ share = sum(1 for value in differences if value > 2) / len(differences)
 print(f"smoke: {first[0].decode()} Vulkan against CPU, largest difference {largest}, {share:.5%} of channels more than 2 apart")
 sys.exit(0 if largest <= 8 and share < 0.001 else 1)
 PY
-[ -z "${JUI_ATSPI_CHECK:-}" ] || atspi_check
+"$here/skeleton.sh" "$out"
+[ -z "${JUI_ATSPI_CHECK:-}" ] || { atspi_check; atspi_value_check; }
+bash "$here/disconnect.sh"

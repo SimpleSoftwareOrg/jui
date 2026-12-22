@@ -67,9 +67,10 @@ static bool step(const JuiReplayEntry *entry, ReplayVerdict *verdict) {
     return true;
 }
 
-static bool restore(JuiBytes log, uint32_t *offset) {
-    if (!jui_snapshot_find(log, offset, &chosen.state)) {
-        return false;
+static ReplayStatus restore(JuiBytes log, uint32_t *offset) {
+    JuiSnapshotStatus found = jui_snapshot_find(log, offset, &chosen.state);
+    if (found != jui_snapshot_ok) {
+        return found == jui_snapshot_layout ? replay_other_layout : replay_no_snapshot;
     }
     apply_range(0, chosen.state.sequence);
     chosen.replayed_after = chosen.state.sequence;
@@ -80,7 +81,7 @@ static bool restore(JuiBytes log, uint32_t *offset) {
     }
     applied = applied && driver_snapshot(&entry);
     driver_bind(chosen.state.packages);
-    return applied;
+    return applied ? replay_same : replay_no_snapshot;
 }
 
 static uint32_t opening(JuiBytes log, const JuiReplayHeader *header, uint32_t *offset) {
@@ -95,7 +96,7 @@ static uint32_t opening(JuiBytes log, const JuiReplayHeader *header, uint32_t *o
         return replay_unreadable;
     }
     driver_bind(0);
-    return header->dropped > 0 && !restore(log, offset) ? (uint32_t)replay_no_snapshot : (uint32_t)replay_same;
+    return header->dropped > 0 ? (uint32_t)restore(log, offset) : (uint32_t)replay_same;
 }
 
 ReplayVerdict replay_check(JuiBytes log, JuiBytes session) {

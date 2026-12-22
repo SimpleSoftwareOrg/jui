@@ -1,0 +1,8 @@
+{"scenario": {"title": "Two sorted tables on a page that scrolls (#1024): when the page has scrolled past the first, the second still shows its rows in its own order", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [300, 100]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"g": [{"rows": [{"id": "0-3", "name": "grid 0 row 3"}, {"id": "0-2", "name": "grid 0 row 2"}, {"id": "0-1", "name": "grid 0 row 1"}, {"id": "0-0", "name": "grid 0 row 0"}]}, {"rows": [{"id": "1-0", "name": "grid 1 row 0"}, {"id": "1-1", "name": "grid 1 row 1"}, {"id": "1-2", "name": "grid 1 row 2"}, {"id": "1-3", "name": "grid 1 row 3"}]}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["ga", "gb"]}, {"id": "ga", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/g/0/rows"}, "children": ["na"], "sort": "name:asc", "@accessibility": {"label": "Table a"}}, {"id": "na", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name"}, {"id": "gb", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/g/1/rows"}, "children": ["nb"], "sort": "name:asc", "@accessibility": {"label": "Table b"}}, {"id": "nb", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name"}]}}
+{"expect": {}}
+{"scroll": [100, 99, 200]}
+{"expect": {"golden": "end"}}

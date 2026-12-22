@@ -2,10 +2,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { decodeRecord, evaluateConstant, loadTable } from './records.mjs';
 import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
-import { a11yMismatch } from './invariants.mjs';
+import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './invariants.mjs';
+
+const none = 4294967295;
+export const cursors = ['default', 'pointer', 'text', 'column_resize'];
+const rowActive = 2 ** flagNames.indexOf('active');
+const rowLevel = rowPositions.indexOf('level');
 
 export function parseResult(text) {
-  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], targets: [], places: [] };
+  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [], nodes: [], owners: [], shifts: [] };
   for (const line of text.split('\n')) {
     const [word, ...rest] = line.split(' ');
     if (word === 'digest') result.digest = rest[0];
@@ -16,9 +21,15 @@ export function parseResult(text) {
     else if (word === 'data') result.data[rest[0]] = { kind: rest[1], value: rest[2] };
     else if (word === 'draw') result.draws.push(rest.join(' '));
     else if (word === 'a11y') result.a11y.push(rest.map(Number));
+    else if (word === 'a11y_row') result.a11yRows.push({ numbers: rest.slice(0, 10).map(Number), name: rest[10] === '-' ? '' : Buffer.from(rest[10], 'hex').toString() });
     else if (word === 'target') result.targets.push(rest.map(Number));
     else if (word === 'place') result.places.push(rest.map(Number));
+    else if (word === 'node') result.nodes.push({ numbers: rest.slice(0, 7).map(Number), texts: rest.slice(7, 10).map((hex) => (hex === '-' ? '' : Buffer.from(hex, 'hex').toString())) });
+    else if (word === 'owners') result.owners = rest.map(Number);
+    else if (word === 'shifts') result.shifts = rest.map((pair) => pair.split(',').map(Number));
     else if (word === 'focus') result.focus = rest.map(Number);
+    else if (word === 'saved') result.saved = { ended: rest[0] === '1', name: Buffer.from(rest[1], 'hex').toString(), text: rest[2] === '-' ? '' : Buffer.from(rest[2], 'hex').toString() };
+    else if (word === 'cursor') result.cursor = cursors[Number(rest[0])];
     else if (word === 'modal') result.modal = Number(rest[0]);
     else if (word === 'caret') result.caret = rest[0] === 'none' ? null : rest.map(Number);
     else if (word === 'edit') result.edit = rest[0] === 'none' ? null : { selection: rest.slice(0, 2).map(Number), compose: rest.slice(2).map(Number) };
@@ -63,6 +74,16 @@ export function drawText(line) {
   return `${parts.slice(0, -1).join(' ')} ${JSON.stringify(text)}`;
 }
 
+function focusMismatch(names, focus, wanted) {
+  const [slot, item] = focus ?? [none, none];
+  const actual = slot === none ? null : { id: names.components[slot]?.componentId ?? `slot ${slot}`, item: item === none ? null : item };
+  const [id, index] = wanted === null ? [null, null] : Array.isArray(wanted) ? wanted : [wanted, null];
+  const shown = (value) => (value === null ? 'nothing' : value.item === null ? value.id : `${value.id}[${value.item}]`);
+  if (wanted === null) return actual === null ? null : `expected nothing, got ${shown(actual)}`;
+  const good = actual !== null && actual.id === id && (index === null || actual.item === index);
+  return good ? null : `expected ${shown({ id, item: index })}, got ${shown(actual)}`;
+}
+
 export class Checker {
   constructor(options) {
     Object.assign(this, options);
@@ -89,8 +110,20 @@ export class Checker {
       this.fail(check, `edit: expected ${JSON.stringify(expect.edit)}, got ${JSON.stringify(result.edit)}`);
     }
     for (const [componentId, wanted] of Object.entries(expect.a11y ?? {})) {
-      const mismatch = a11yMismatch(this.names, result.a11y, componentId, wanted);
+      const mismatch = a11yMismatch(this.names, result, componentId, wanted);
       if (mismatch) this.fail(check, `a11y ${componentId}: ${mismatch}`);
+    }
+    for (const [componentId, wanted] of Object.entries(expect.a11yRows ?? {})) {
+      const mismatch = rowsMismatch(this.names, result.a11yRows, componentId, wanted);
+      if (mismatch) this.fail(check, `a11yRows ${componentId}: ${mismatch}`);
+    }
+    if (expect.focus !== undefined) {
+      const mismatch = focusMismatch(this.names, result.focus, expect.focus);
+      if (mismatch) this.fail(check, `focus: ${mismatch}`);
+    }
+    if (expect.cursor !== undefined && expect.cursor !== result.cursor) this.fail(check, `cursor: expected ${expect.cursor}, got ${result.cursor}`);
+    if (expect.saved !== undefined && !matches(expect.saved, result.saved ?? null)) {
+      this.fail(check, `saved: expected ${JSON.stringify(expect.saved)}, got ${JSON.stringify(result.saved ?? null)}`);
     }
     if (expect.golden !== undefined) this.checkGolden(check, result);
   }
@@ -158,3 +191,28 @@ export class Checker {
   }
 }
 
+
+function rowMismatch(found, wanted) {
+  const row = wanted.row === 'header' ? none : wanted.row;
+  const entry = found.find(({ numbers }) => numbers[1] === row && numbers[2] === (wanted.column ?? 0));
+  if (!entry) return `no entry for row ${wanted.row} column ${wanted.column ?? 0}`;
+  const [, , , role, flags, ...rest] = entry.numbers;
+  const position = rest.slice(0, 4);
+  if (wanted.level !== undefined && rest[rowLevel] !== wanted.level) return `row ${wanted.row}: level ${rest[rowLevel]}, expected ${wanted.level}`;
+  if (wanted.role !== undefined && roles[role] !== wanted.role) return `row ${wanted.row}: role ${roles[role] ?? role}, expected ${wanted.role}`;
+  if (wanted.name !== undefined && entry.name !== wanted.name) return `row ${wanted.row}: name ${JSON.stringify(entry.name)}, expected ${JSON.stringify(wanted.name)}`;
+  if (wanted.position !== undefined && position.join() !== wanted.position.join()) return `row ${wanted.row}: position ${position}, expected ${wanted.position}`;
+  if (wanted.active !== undefined && Boolean(flags & rowActive) !== wanted.active) return `row ${wanted.row}: active is ${!wanted.active}`;
+  const flagged = flagsMismatch(flags, wanted.flags);
+  return flagged ? `row ${wanted.row}: ${flagged}` : null;
+}
+
+function rowsMismatch(names, rows, componentId, wanted) {
+  const found = rows.filter(({ numbers }) => names.components[numbers[0]]?.componentId === componentId);
+  if (wanted.count !== undefined && found.length !== wanted.count) return `${found.length} row entries, expected ${wanted.count}`;
+  for (const entry of wanted.entries ?? []) {
+    const mismatch = rowMismatch(found, entry);
+    if (mismatch) return mismatch;
+  }
+  return null;
+}

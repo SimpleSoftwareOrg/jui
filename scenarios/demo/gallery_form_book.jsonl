@@ -1,0 +1,22 @@
+{"scenario": {"title": "Gallery form (#698, #731): Book sits in its own FormItem and is centred in its box; once the note fits its 40 characters (#801), Book with a deposit says it was accepted (a polite status next to the form); with the required deposit at 0 it writes the item's error and the status", "matrix": ["ant-light-comfortable"], "agent": "gallery_form", "pointer": "touch"}}
+{"viewport": [390, 844]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {"data": {"/errors/deposit": "", "/bookingStatus": ""}, "a11y": {"booking_status": {"flags": {"livePolite": true}}}}}
+{"tap": "note"}
+{"key": ["a", "control"]}
+{"key": "Delete"}
+{"scroll": [195, 400, 300]}
+{"tap": "booking_send"}
+{"expect": {"actions": [{"name": "book", "sourceComponentId": "booking_send", "context": {"deposit": 5000}}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/errors/deposit": "", "/bookingStatus": "Booked with a deposit of 50.00 EUR"}}}
+{"scroll": [195, 400, 1200]}
+{"expect": {"golden": "booked"}}
+{"tap": "deposit"}
+{"key": ["a", "control"]}
+{"key": "Delete"}
+{"tap": "booking_send"}
+{"expect": {"actions": [{"name": "book", "context": {"deposit": 0}}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/errors/deposit": "Enter a deposit", "/bookingStatus": "Not booked: enter a deposit"}, "a11y": {"deposit": {"flags": {"invalid": true}}}}}

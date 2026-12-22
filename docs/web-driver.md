@@ -27,7 +27,9 @@ fewer bytes (the WebGPU path's JS is held to 16,384 B gz).
 without WebGPU, older browsers) it imports `gl.js`, which has the same functions over a WebGL2 context: one program of
 `platform/web/gl/quad.glsl` (naga's GLSL ES 3.00 of `render/shaders/quad.wgsl`, made by `platform/web/gl/build.sh`, checked current in
 CI), instanced quads from the same 88-byte instances, the same atlas texture, premultiplied blending. The GLSL is fetched next to the
-shader URL (`quad.glsl` beside `quad.wgsl`). `gl.js` is fetched only on that path, so it is not part of the WebGPU path's JS budget; it
+shader URL (`quad.glsl` beside `quad.wgsl`). The context keeps the default alpha, so until the first frame the canvas shows the page
+behind it, as an unpresented WebGPU canvas does, and not the opaque black of an `alpha: false` context (#668); every frame clears to an
+opaque colour, so a drawn frame looks the same. `gl.js` is fetched only on that path, so it is not part of the WebGPU path's JS budget; it
 has its own line, `webgl2`, ≤6,144 B gz. `config.webgl === false` turns the fallback off. Neither backend found is an `error` message.
 CI runs the real core's gallery and every live scenario a second time with WebGPU off (`JUI_WEBGL=1`): the digests equal native and the
 gallery's last frame is within 2 of the CPU golden, as on WebGPU.
@@ -42,8 +44,9 @@ keeps a partial record until the rest arrives and hands the core whole records o
 
 ## Instantiation order (J18)
 
-`render_host.startRender`: compile the core (streaming, in parallel with the adapter request) -> read the release manifest (`layout`, else
-`packages`; the page defaults both to `catalogs/manifest.json`) -> `createWindows` (`render_host.js`: one `WebAssembly.Memory` of the
+`render_host.startRender`: compile the core (streaming), and fetch the release manifest (`layout`, else `packages`; the page defaults both
+to `catalogs/manifest.json`) and the font manifest with the theme family's chunks, all in parallel with the adapter request; the shader
+as soon as the backend is known (#668: these used to wait for each other, one round trip after another) -> `createWindows` (`render_host.js`: one `WebAssembly.Memory` of the
 manifest's `memoryPages` and one function `Table` of its `tableSlots`) -> instantiate the core against them -> packages into their windows
 of the same memory on demand. The core the page loads is `//catalogs/core:wasm`, linked into the `core` window of that memory
 ([packages.md](packages.md)); `//platform/web:jui` (the gate's `c_wasm` with its own memory) is no longer served. A core with its own
@@ -58,7 +61,9 @@ The core module exports (all integers):
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
-| `jui_web_frame()` | one frame; bit 0: the display list was drawn, bit 1: call again next frame (animation) |
+| `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
+| `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation due now), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
+| `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after`, an armed long press or a held scrollbar), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
 It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
@@ -75,7 +80,8 @@ pointers into the core's memory valid until the core runs again):
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
 | `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
-| `cursor`, `log` | pointer shape (0 default, other pointer); debug text |
+| `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), sent only when it changes: the core derives it after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
+| `log` | debug text |
 
 `jui_web_edit_state()` is the address of eleven words, valid until the core runs again: the focused text editor's text (address and
 byte length, both 0 with no editor and length 0 when masked), selection start (the anchor) and end (the caret) and composing region
@@ -88,10 +94,13 @@ A core may also export `jui_web_digest(part)` (0 and 1: the two halves of the di
 
 The real core keeps no CPU copy of the atlas (text/atlas's GPU form): `atlas` once creates a zeroed 512 × 512 `rgba8unorm` texture, and each
 glyph the core generates goes up as an `atlas_tile` from a 16 KiB upload slab in the core's memory (`jui_core_upload_bytes`), valid until the
-next `jui_web_frame`. A frame uploads what fits in the slab (three or four tiles); while glyphs are missing `jui_web_frame` answers bit 1,
-"again". The gallery's first screen is 112 tiles in 32 calls, so a driver that wants the first screen sooner may call `jui_web_frame`
-several times in one animation frame, taking the commands after each call. `js/render_host.js` keeps one `rgba8unorm` texture for MSDF glyphs
-and images alike.
+next `jui_web_frame`. A call uploads what fits in the slab (three to nine tiles). A frame is never drawn with glyphs missing (#667): when
+the display list wants glyphs the atlas does not have yet, `jui_web_frame` sends no draw but a slab of tiles and answers bit 2, "call
+again now", until every glyph the frame shows is up, then draws it whole. The gallery's first screen is 109 tiles in about 20 calls of one
+animation frame (about 75 ms on a desktop CPU, the frame's draw on SwiftShader is several times that); before, each of some 20 frames drew
+the screen with holes, which on a software GPU took seconds. A glyph that cannot be placed (the atlas is full of the frame's own glyphs)
+stops the wait: the frame draws without it and later frames keep generating, answering bit 1. `js/render_host.js` keeps one `rgba8unorm`
+texture for MSDF glyphs and images alike.
 
 ### Fonts (J17)
 
@@ -112,6 +121,11 @@ picks one, else the theme's family). It starts right after `jui_web_start`, post
 No frame is drawn before the fonts are handed in (or have failed): a frame before them would lay text out without its faces, which the
 replay ring cannot show, so a saved session would not replay from its first frame (#379).
 
+**Known gap: the monospaced face (#883).** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and
+has no room for them. `sdk_style_code`, and with it a LogView, draws in the theme's regular face on the web. `tests/font_gap.mjs` names
+exactly these two chunks. For the live scenarios the native runner leaves them out too (`JUI_WEB_FONT_GAP`), so the digests can be
+compared. Any other chunk the page misses fails the live run, and so does the entry itself once the page loads the chunks.
+
 **Theme family and density.** `startJui` takes `theme` (`ant`, the default, or `material`) and `density` (`touch`, `comfortable`, the
 default, or `compact`). Right after `jui_web_start` the driver calls `jui_web_theme(theme, density)` (the `theme/theme_axes.h` ids; 1
 when the core took them, the colour scheme stays the one of the last `preferences` record), and hands in the family's fonts: Noto Sans
@@ -128,7 +142,7 @@ The driver writes the `frame` record (time, wall clock, counter) into the core's
 `platform/web/stub` is a small core that implements this ABI against the theme library; the tests run it. The real core replaces it by
 building `//catalogs/core:wasm` with the same exports. `tests/core` replays the native runner's log of `scenarios/demo/gallery.jsonl` and `scenarios/demo/rows.jsonl` (body-size digits,
 "Row 9") into the real core in Chrome on SwiftShader, up to the scenario's last golden: every frame digest equals the native one, and that
-frame on WebGPU is within 2 of the CPU golden. `tests/resize_test.mjs` grows the canvas right after the render worker is told to start and
+frame on WebGPU is within 2 of the CPU golden. `tests/idle_test.mjs` counts the drawn frames while the mouse moves. `tests/resize_test.mjs` grows the canvas right after the render worker is told to start and
 before it is ready (a phone's address bar hiding just after load): the worker keeps the canvas from `start` and sizes it at once, and the picture
 must equal the one grown after the worker is ready.
 
@@ -139,7 +153,8 @@ cause), fixed fields, text tail by span (offset from the record start), length a
 table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
 
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
-  `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed.
+  `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
+  goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
 - **focus**: the hidden textarea is the focused element only while the core's focused node edits text (the edit state); otherwise
   the canvas has the focus and takes the keys itself (a printable key on it is also committed from the keydown, so a key typed right
   after Tab into a field is not lost). iOS opens the on-screen keyboard whenever a textarea takes focus inside a gesture, so a tap on a
@@ -159,14 +174,32 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   (empty for a masked field), so an IME, a soft keyboard's autocorrect and the browser see the text around the caret. Typed text is
   what the input event put in place of the mirrored selection; an input that changed anything else (an autocorrect replacing a word)
   selects the whole text with a `selection` record and commits the textarea's new value. Composition is the part between the
-  text before and after the selection at `compositionstart`. The textarea goes back to the mirror after each input.
+  text before and after its region: the selection at `compositionstart`, or, when an IME reopens the composition on an existing
+  word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets the caret, else the
+  span the first composition input changed. A region over existing text goes to the core as a `compose_region` record first, so the
+  preedit and the commit replace the word instead of adding to it. The textarea goes back to the mirror after each input.
+- **idle moves** (#868): when all the records since the last frame are pointer moves with no button held (and the clock's `frame` records),
+  `jui_web_frame` builds the frame as always and compares `jui_draw_digest` with that of the last frame it drew. When they are equal it sends
+  no `draw`, no tile and no upload, and answers 0. Every other cause draws as before: any other record, an answered `again`, a theme, a font,
+  an image or a package that came, a refused record, a draw that did not go out, `jui_web_redraw`. `jui_draw_digest` (`core/draw/draw.h`)
+  is the frame digest and what the painter reads besides: viewport and scale, the theme's tokens, clips, scroll offsets and scrollbars. A new
+  input of the painter goes into it; the `same_picture` rule ([scenarios.md](scenarios.md)) catches one that is left out.
+  The digest is taken when the last part of a big frame has gone out, which is right only because `render_host.js` draws all parts in one
+  loop and no input reaches the core between them; if that loop ever yields, take the digest before the first part.
+- **wake-ups** (#655): a pending future wake-up (`sdk_wake_after`, a long press, a held scrollbar) does not answer "again" and does not draw
+  on the clock's frame records before it is due. `jui_web_frame` draws when the frame record's time reaches the engine's next wake-up
+  (`jui_engine_wake_at`), and `jui_web_wake_ms` tells the driver how long to wait before its next frame; animations due now still answer
+  "again" every animation frame.
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
-  (`ResizeObserver`).
+  (`ResizeObserver`). Setting the canvas's size clears it, so the render worker calls `jui_web_redraw` with it.
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
-  iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. `copy` and `cut` answer with
-  the selection last published by the core; `cut` then deletes the selection in the core (a Delete key record); `paste` becomes a text
-  commit at the caret, one undo step (the core merges a commit into the typing step when it lands where typing goes on). The core's
+  iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits,
+  `copy` and `cut` answer with the textarea's own selection, so a selection the core has not published yet still copies what is
+  selected; otherwise they answer with the selection last published by the core. `cut` then deletes the selection in the core (a
+  Delete key record) only when it copied non-empty text. During a composition the textarea still holds the letters just typed, also in
+  an obscured field, so both then answer with the selection last published by the core; `paste` becomes a text commit at the caret, one undo step (the core merges a
+  commit into the typing step when it lands where typing goes on). The core's
   own clipboard requests (`jui_request_copy`, `jui_request_paste`: a menu or an SDK key, not the chords) come as `host_clipboard`
   (op 13: requests, the copied bytes) and are answered with `navigator.clipboard` where the browser allows it (a gesture, a focused
   page); the Linux driver answers the same requests through the Wayland data device.
@@ -183,7 +216,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   overlay reaches the canvas and the core; a tap on an overlay over a field likewise does not focus the textarea
   (`scenarios/packages/form_select_over.jsonl`: a Select's open list over a focused AutoComplete).
 - `tests/clipboard_test.mjs` (Chrome, real core): type, select all, copy, paste at the caret, undo the paste in one step, cut, paste
-  back, and copy a selection made in the textarea. WebKit joins when #282 lands; the iPhone check is the owner's.
+  back, and copy a selection made in the textarea. `tests/clipboard_selection_test.mjs` holds the core's `selection` message back:
+  copy takes the textarea's current selection, not the old one, cut puts the selected text on the clipboard before deleting it, and an
+  obscured field gives nothing to the clipboard and a cut there deletes nothing. WebKit joins when #282 lands; the iPhone check is the
+  owner's.
 
 The accessibility DOM (parallel nodes, live region) comes with 0.3; the textarea is where it will start.
 
@@ -210,8 +246,12 @@ transfer with the same code and about 25 microseconds more per batch (spike #92)
 headless Chrome on the SwiftShader adapter, never the machine's GPU (the page refuses any other adapter; `LVP_ICD` pins Vulkan to a CPU
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
-commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs it in the `build wasm32` job.
+commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
+the live passes by mouse, by touch and on WebGL2 each in a job `web` of their own, the rest in `build wasm32`.
 Not covered, because it needs hardware or another browser: Safari 26, Firefox, a real IME on a phone, real GPUs.
+
+A failing live scenario's line names the scenario, the input mode (mouse, touch or WebGL2) and the check: the last one started when it
+failed, counted from 1, and the first failing one where that is another, or that it failed before the first check.
 
 ## Scenarios and the gallery
 
@@ -226,8 +266,8 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
   `Input.imeSetComposition`) to the canvas and the hidden textarea; a `tap` presses where the native runner pressed. At every `expect` the
   page must reach the native frame digest within 5 s, and the `action` messages the protocol wasm wrote since the last check must match
   the expected ones. Lines that no DOM event produces go in as platform records through `inject`: `ime` phases other than `preedit`
-  (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` (a pointer cancel), `preferences`, and the clipboard
-  chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
+  (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` in the touch pass or with a
+  button down (a pointer cancel; any other `leave` moves the mouse off the canvas), `preferences`, and the clipboard chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
   `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 26 of `scenarios/basic` (the text-editing and undo scenarios of
   #126 and #127 among them), the demo agent's gallery, rows and till, and one scenario per
@@ -295,7 +335,8 @@ advertised), and the actions reach the page as `{type: 'action', json}` because 
 The core pushes a semantic update to the host as the `host_a11y(bytes, length)` command (op 9); the worker posts it to the page and
 `createA11y` in `js/main.js` keeps a parallel DOM from it, in a fixed host element over the canvas (the canvas and the IME textarea, whichever
 has the focus, take the focused node's name as their label; the canvas is not `aria-hidden`, since it holds the focus while nothing edits). Update format, little endian, 32-bit words: `count`, then per node `id`, `parent`
-(0 = root), `order`, `role`, `flags`, `x`, `y`, `width`, `height` (device pixels), `name_length`, `value_length`, `description_length`, then name,
+(0 = root), `order`, `role`, `flags`, `x`, `y`, `width`, `height` (device pixels), `name_length`, `value_length`, `description_length`, then, only when `flags` has `sdk_a11y_positioned`
+(a row entry, `sdk_a11y_row`), `row_index`, `row_count`, `column_index`, `column_count` and `level` (1-based, 0 = not given; `level` is a tree item's depth), then name,
 value and description bytes padded to a word (the description is the component's `@accessibility` description; the mirror sets it as
 `aria-description`). A node is created or changed by an update that carries it and removed by one with the `removed` flag; unchanged nodes are not sent (#45).
 Each mirror element sits inside its parent's element, so its `left` and `top` are its rect less the parent's (CSS pixels); when a node
@@ -303,10 +344,21 @@ moves, its direct children are placed again. A node whose name comes from its co
 text only while it has no child elements, so an update of a button never wipes its label. The live scenarios check at every `expect`
 that every mirror element's box is its node's rect over the canvas (±1 CSS px).
 All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/main.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
-menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) and 26 `date_time`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
+menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) 26 `date_time`, 27 `grid`, 28 `row`, 29 `cell`, 30 `columnheader`, 31 `combobox`, 32 `listbox`, 33 `option`, 34 `tree`, 35 `treeitem`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, `current` (`sdk_a11y_current`, aria-current: the
 selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline: a TextField of the `longText` variant; Android
-`setMultiLine`).
+`setMultiLine`), `active` (`sdk_a11y_active`: the active descendant of its focused ancestor, aria-activedescendant), `positioned` (five
+position words follow, see above) and `protected` (`sdk_a11y_protected`: an obscured TextField; the value is empty; the mirror sets
+`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). `drawn_order` (`sdk_a11y_drawn_order`) is the core's own: the `order` words of the node's children already follow their drawn positions, so the hosts ignore it. `shortened` (`sdk_a11y_shortened`) is set by the core when a node's name, value, description or row text did not fit the frame's text store or one accessibility update, dropped or cut; the Linux host marks such a node as clipped and refuses `InsertText` and `DeleteText` on it, the web mirror does not make such a textbox editable (its text would be written back as the whole value), Android ignores it. A read-only TextField carries
+`read-only` (`aria-readonly`, the AT-SPI `read-only` state without `editable`, Android not editable). A row entry's parent is its row (a cell) or the node that drew it (a row).
+The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` and its grid
+`aria-rowcount` and `aria-colcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)
+`aria-posinset` and `aria-setsize`, and every one `aria-level` when given; the nearest focusable ancestor of an `active` entry points at it
+with `aria-activedescendant`, which is removed when that entry stops being active. Android maps the same words to `CollectionInfo`
+(rows and columns on the nearest grid, list, listbox or tree) and `CollectionItemInfo` (0-based row and column, column headers as headings),
+gives `expanded` nodes the expand or collapse action and sends a focus event for a new active entry. Linux serves them as AT-SPI object
+attributes (`rowindex`, `rowcount`, `colindex`, `colcount` on table parts, `posinset` and `setsize` on other row entries, `level`) and an
+`active` entry with the AT-SPI `active` state.
 
 A click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action,
 argument; the actions are `records_a11y_*`, [docs/records.md](records.md#accessibility-actions)), so the core handles it as it handles a pointer

@@ -6,6 +6,10 @@ enum {
     weight_limit = 1000
 };
 
+#ifdef JUI_FRAME_COST
+uint32_t jui_frame_coordinate_overflows;
+#endif
+
 typedef struct {
     uint32_t axis;
     uint32_t justify;
@@ -24,6 +28,22 @@ void sdk_constrain(SdkNode child, SdkSize max) {
     if (context_node(child)) {
         context_engine()->frame.max[child] = max;
     }
+}
+
+void sdk_scroller(SdkNode node, uint32_t axis) {
+    if (!context_node(node)) {
+        return;
+    }
+    JuiEngine *engine = context_engine();
+    SdkSize max = engine->frame.max[node];
+    uint32_t width = sdk_width(max);
+    uint32_t height = sdk_height(max);
+    if (axis == sdk_axis_vertical) {
+        height = context_min(height, sdk_height(engine->viewport));
+    } else {
+        width = context_min(width, sdk_width(engine->viewport));
+    }
+    engine->frame.max[node] = sdk_size(width, height);
 }
 
 SdkSize sdk_child_size(SdkNode child) {
@@ -75,6 +95,11 @@ static uint32_t cross_of(SdkSize size, uint32_t axis) {
 }
 
 static SdkSize oriented(uint32_t main, uint32_t cross, uint32_t axis) {
+#ifdef JUI_FRAME_COST
+    if (main > sdk_pack_mask || cross > sdk_pack_mask) {
+        jui_frame_coordinate_overflows++;
+    }
+#endif
     return axis == sdk_axis_vertical ? sdk_size(cross, main) : sdk_size(main, cross);
 }
 

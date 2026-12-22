@@ -26,7 +26,7 @@ static void place_suggestions(SdkNode node, SdkPoint point, uint32_t width) {
         sdk_place(option, sdk_point(sdk_left(point), top), sdk_size(width, height));
         top += height;
     }
-    sdk_overlay_box(node, point, sdk_size(width, top - sdk_top(point)), sdk_box_card);
+    sdk_overlay_box(node, point, sdk_size(width, top - sdk_top(point)), sdk_box_popup);
 }
 
 static void paint_caret(SdkNode node, SdkPoint text) {
@@ -41,17 +41,17 @@ void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint text = form_field_box(node, form_auto_complete_label, point, sdk_size(sdk_width(size), field));
     uint32_t length = sdk_text_length(node, form_auto_complete_value);
     uint32_t slot = length > 0 ? form_auto_complete_value : form_auto_complete_placeholder;
+    sdk_text_editor(node, form_auto_complete_value, 0);
     sdk_text_draw(node, slot, text, (length > 0 ? sdk_style_body : sdk_style_placeholder) | sdk_text_one_line);
     if (sdk_focused(node) != 0) {
         paint_caret(node, text);
     }
-    sdk_text_editor(node, form_auto_complete_value, 0);
     if (showing(node)) {
         place_suggestions(node, sdk_point(sdk_left(point), sdk_top(point) + field), sdk_width(size));
     } else {
         form_hide_from(node, 0);
     }
-    sdk_a11y(node, sdk_role_textbox, form_auto_complete_label);
+    sdk_a11y(node, sdk_role_combobox, form_auto_complete_label);
     sdk_a11y_state(node, sdk_a11y_has_expanded | (showing(node) ? sdk_a11y_expanded : 0), sdk_slot_count);
 }
 

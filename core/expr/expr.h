@@ -11,7 +11,6 @@ enum {
     jui_expr_stack_cap = records_cap_program_stack,
     jui_expr_member_cap = 256,
     jui_expr_scratch_bytes = 4096,
-    jui_expr_default_decimals = 3,
     jui_expr_walk_cap = 2048
 };
 
@@ -62,7 +61,6 @@ typedef struct {
     uint32_t called_function;
     JuiValue arguments;
     uint32_t position;
-    bool delegate;
 } JuiExpr;
 
 typedef struct {
@@ -85,7 +83,6 @@ typedef struct {
 
 static const uint32_t jui_expr_no_item = UINT32_MAX;
 
-JuiExprStatus jui_expr_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result);
 JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input);
 JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *result);
 JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value);

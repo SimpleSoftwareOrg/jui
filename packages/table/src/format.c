@@ -6,7 +6,9 @@ enum {
     precision_cap = 18
 };
 
-static const uint8_t decimal_digits[] = "0123456789";
+static uint8_t digit(uint64_t value) {
+    return '0' + value % decimal_base;
+}
 
 static uint32_t put(uint8_t *out, uint32_t used, uint8_t byte) {
     out[used] = byte;
@@ -26,7 +28,7 @@ static uint32_t reversed(uint64_t number, uint32_t precision, uint8_t *digits) {
         } else if (place > precision && (place - precision) % group_digits == 0) {
             count = put(digits, count, ',');
         }
-        count = put(digits, count, decimal_digits[number % decimal_base]);
+        count = put(digits, count, digit(number));
         number /= decimal_base;
         place++;
     } while (number > 0 || place <= precision);
@@ -47,33 +49,36 @@ uint32_t table_format_fixed(int64_t value, uint32_t precision, uint8_t *out, uin
     return used;
 }
 
-static bool special(uint8_t byte) {
+static uint32_t put_whole(uint8_t *out, uint32_t used, uint32_t value) {
+    uint32_t place = 1;
+    while (value / place >= decimal_base) {
+        place *= decimal_base;
+    }
+    uint32_t next = used;
+    while (place > 0) {
+        next = put(out, next, digit(value / place));
+        place /= decimal_base;
+    }
+    return next;
+}
+
+static uint32_t put_pair(uint8_t *out, uint32_t used, uint32_t value) {
+    uint32_t next = put(out, used, ':');
+    next = put(out, next, digit(value / decimal_base));
+    return put(out, next, digit(value));
+}
+
+uint32_t table_format_elapsed(uint32_t elapsed, uint8_t *out, uint32_t capacity) {
+    if (capacity < table_elapsed_bytes) {
+        return 0;
+    }
+    uint32_t seconds = elapsed / table_ms_per_second;
+    uint32_t minutes = seconds / table_seconds_per_minute;
+    uint32_t used = put_whole(out, 0, minutes / table_minutes_per_hour);
+    used = put_pair(out, used, minutes % table_minutes_per_hour);
+    return put_pair(out, used, seconds % table_seconds_per_minute);
+}
+
+bool table_csv_special(uint32_t byte) {
     return byte == ',' || byte == '"' || byte == '\n' || byte == '\r';
-}
-
-static uint32_t needed(const uint8_t *text, uint32_t length, bool *quoted) {
-    uint32_t total = length;
-    *quoted = false;
-    for (uint32_t i = 0; i < length; i++) {
-        *quoted = *quoted || special(text[i]);
-        total += text[i] == '"' ? 1 : 0;
-    }
-    return *quoted ? total + table_halves : total;
-}
-
-uint32_t table_csv_field(const uint8_t *text, uint32_t length, uint8_t *out, uint32_t capacity) {
-    bool quoted = false;
-    uint32_t total = needed(text, length, &quoted);
-    if (total > capacity) {
-        return total;
-    }
-    uint32_t used = quoted ? put(out, 0, '"') : 0;
-    for (uint32_t i = 0; i < length; i++) {
-        used = text[i] == '"' ? put(out, used, '"') : used;
-        used = put(out, used, text[i]);
-    }
-    if (quoted) {
-        (void)put(out, used, '"');
-    }
-    return total;
 }

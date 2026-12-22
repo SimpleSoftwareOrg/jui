@@ -12,7 +12,7 @@ static const struct render_surface surface = {side, side, side, side};
 
 static uint32_t paint_boxes(int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale, {NULL, 0}};
+    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_frame(&target, &frame);
 }
 
@@ -57,9 +57,39 @@ static void every_box_kind_draws_once(ctest_t *test) {
         JuiRect rect = {sdk_point(box * 20, box * 10), sdk_size(18, 8)};
         add_draw(jui_draw_rect, rect, box, 0);
     }
+    frame.draws[sdk_box_popup].style = sdk_box_card;
     CHECK_EQ_U64(test, paint_boxes(unit), 0);
-    CHECK_EQ_U64(test, list.count, sdk_box_count);
+    CHECK(test, list.count > sdk_box_count);
     CHECK_EQ_U64(test, list.refused, 0);
+}
+
+static uint32_t instances_of(uint32_t box) {
+    frame.draw_count = 0;
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(10, 10), sdk_size(16, 16)}, box, 0);
+    (void)paint_boxes(unit);
+    return list.count;
+}
+
+static void only_the_marked_boxes_draw_a_tick_or_a_bar(ctest_t *test) {
+    CHECK_EQ_U64(test, instances_of(sdk_box_check_off), 1);
+    CHECK_EQ_U64(test, instances_of(sdk_box_check_on), 1);
+    CHECK(test, instances_of(sdk_box_check_mark) > 1);
+    CHECK(test, instances_of(sdk_box_check_mixed) > 1);
+    CHECK(test, instances_of(sdk_box_check_mark) != instances_of(sdk_box_check_mixed));
+}
+
+static void popups_cast_the_theme_shadow(ctest_t *test) {
+    frame.draw_count = 0;
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(100, 100), sdk_size(100, 100)}, sdk_box_popup, 0);
+    JuiHostShadow layer;
+    uint32_t layers = 0;
+    for (uint32_t i = 0; jui_host_shadow(i, &layer); i++) {
+        layers += (layer.colour & 255) != 0 ? 1 : 0;
+    }
+    CHECK(test, layers > 0);
+    CHECK_EQ_U64(test, paint_boxes(unit), 0);
+    CHECK_EQ_U64(test, list.count, layers + 1);
+    CHECK_EQ_U64(test, (uint64_t)storage[layers].params[render_param_kind], render_kind_box);
 }
 
 static void clips_follow_the_draw(ctest_t *test) {
@@ -87,6 +117,20 @@ static void text_and_icons_need_fonts(ctest_t *test) {
     frame.draws[2].text_length = 9;
     CHECK_EQ_U64(test, paint_boxes(unit), 0);
     CHECK_EQ_U64(test, list.count, 0);
+}
+
+static void fonts_follow_the_style(ctest_t *test) {
+    static struct text_font regular;
+    static struct text_font strong;
+    static struct text_font code;
+    struct paint_fonts fonts = {&regular, &strong, NULL, &code};
+    CHECK(test, paint_font_of(&fonts, sdk_style_body) == &regular);
+    CHECK(test, paint_font_of(&fonts, sdk_style_caption) == &regular);
+    CHECK(test, paint_font_of(&fonts, sdk_style_strong) == &strong);
+    CHECK(test, paint_font_of(&fonts, sdk_style_code) == &code);
+    CHECK(test, paint_font_of(&fonts, sdk_style_count) == &regular);
+    fonts.code = NULL;
+    CHECK(test, paint_font_of(&fonts, sdk_style_code) == &regular);
 }
 
 static void nested_clips_meet(ctest_t *test) {
@@ -160,46 +204,48 @@ static bool placed(const struct render_instance *instance, const float *expected
 
 static struct render_instance *bar(struct paint_scroll scroll, int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL}, scale, {NULL, 0}};
+    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_scrollbar(&target, &scroll) ? &storage[0] : NULL;
 }
 
 static void scrollbar_thumb_follows_the_offset(ctest_t *test) {
     JuiRect view = {sdk_point(0, 0), sdk_size(100, 200)};
-    CHECK(test, bar((struct paint_scroll){view, 200, 0, sdk_axis_vertical, 0, opaque}, unit) == NULL);
-    struct render_instance *top = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, opaque}, unit);
+    CHECK(test, bar((struct paint_scroll){view, 200, 0, sdk_axis_vertical, 0, opaque, {0, 0}}, unit) == NULL);
+    struct render_instance *top = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, opaque, {0, 0}}, unit);
     CHECK(test, placed(top, (const float[]){92.0f, 2.0f, 6.0f, 49.0f}));
     CHECK_EQ_U64(test, top->fill[render_alpha], 0x66);
-    struct render_instance *end = bar((struct paint_scroll){view, 800, 600, sdk_axis_vertical, 0, opaque}, unit);
+    struct render_instance *end = bar((struct paint_scroll){view, 800, 600, sdk_axis_vertical, 0, opaque, {0, 0}}, unit);
     CHECK(test, placed(end, (const float[]){92.0f, 149.0f, 6.0f, 49.0f}));
-    struct render_instance *past = bar((struct paint_scroll){view, 800, 9000, sdk_axis_vertical, 0, opaque}, unit);
+    struct render_instance *past = bar((struct paint_scroll){view, 800, 9000, sdk_axis_vertical, 0, opaque, {0, 0}}, unit);
     CHECK(test, placed(past, (const float[]){92.0f, 149.0f, 6.0f, 49.0f}));
-    struct render_instance *long_list = bar((struct paint_scroll){view, 400000, 0, sdk_axis_vertical, 0, opaque}, unit);
+    struct render_instance *long_list = bar((struct paint_scroll){view, 400000, 0, sdk_axis_vertical, 0, opaque, {0, 0}}, unit);
     CHECK(test, placed(long_list, (const float[]){92.0f, 2.0f, 6.0f, 24.0f}));
+    struct render_instance *moved = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, opaque, {20, 30}}, unit);
+    CHECK(test, placed(moved, (const float[]){72.0f, -28.0f, 6.0f, 49.0f}));
 }
 
 static void scrollbar_widens_on_hover_and_scales(ctest_t *test) {
     JuiRect view = {sdk_point(10, 0), sdk_size(300, 50)};
     uint32_t hover = sdk_variant_hover;
-    struct render_instance *wide = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, hover, opaque}, unit);
+    struct render_instance *wide = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, hover, opaque, {0, 0}}, unit);
     CHECK(test, placed(wide, (const float[]){12.0f, 38.0f, 148.0f, 10.0f}));
     CHECK_EQ_U64(test, wide->fill[render_alpha], 0x99);
-    struct render_instance *pressed = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, sdk_variant_pressed, opaque}, unit);
+    struct render_instance *pressed = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, sdk_variant_pressed, opaque, {0, 0}}, unit);
     CHECK(test, pressed != NULL);
     CHECK_EQ_U64(test, pressed->fill[render_alpha], 0xCC);
-    struct render_instance *doubled = bar((struct paint_scroll){view, 600, 300, sdk_axis_horizontal, 0, opaque}, double_scale);
+    struct render_instance *doubled = bar((struct paint_scroll){view, 600, 300, sdk_axis_horizontal, 0, opaque, {0, 0}}, double_scale);
     CHECK(test, placed(doubled, (const float[]){320.0f, 84.0f, 296.0f, 12.0f}));
 }
 
 static void scrollbar_track_and_fade_come_from_the_theme(ctest_t *test) {
     JuiRect view = {sdk_point(0, 0), sdk_size(100, 200)};
-    struct render_instance *hidden = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, 0}, unit);
+    struct render_instance *hidden = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, 0, {0, 0}}, unit);
     CHECK(test, hidden == NULL);
-    struct render_instance *faint = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, half_shown}, unit);
+    struct render_instance *faint = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, half_shown, {0, 0}}, unit);
     CHECK(test, faint != NULL);
     CHECK_EQ_U64(test, faint->fill[render_alpha], 0x66 * half_shown / opaque);
     CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
-    struct render_instance *rail = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, sdk_variant_hover, opaque}, unit);
+    struct render_instance *rail = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, sdk_variant_hover, opaque, {0, 0}}, unit);
     CHECK(test, placed(rail, (const float[]){86.0f, 2.0f, 12.0f, 196.0f}));
     CHECK(test, rail != NULL && rail->fill[render_alpha] > 0 && rail->fill[render_alpha] < 0x40);
     CHECK(test, placed(rail + 1, (const float[]){86.0f, 2.0f, 12.0f, 49.0f}));
@@ -212,8 +258,11 @@ CTEST_SUITE("paint",
             {"variants_change_the_look", variants_change_the_look},
             {"scale_multiplies_geometry", scale_multiplies_geometry},
             {"every_box_kind_draws_once", every_box_kind_draws_once},
+            {"only_the_marked_boxes_draw_a_tick_or_a_bar", only_the_marked_boxes_draw_a_tick_or_a_bar},
+            {"popups_cast_the_theme_shadow", popups_cast_the_theme_shadow},
             {"clips_follow_the_draw", clips_follow_the_draw},
             {"text_and_icons_need_fonts", text_and_icons_need_fonts},
+            {"fonts_follow_the_style", fonts_follow_the_style},
             {"nested_clips_meet", nested_clips_meet},
             {"scrolled_content_moves_with_its_own_clips", scrolled_content_moves_with_its_own_clips},
             {"scrollbar_thumb_follows_the_offset", scrollbar_thumb_follows_the_offset},

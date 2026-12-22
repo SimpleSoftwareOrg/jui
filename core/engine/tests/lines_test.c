@@ -2,9 +2,14 @@
 #include "ctest/ctest.h"
 #include "kit.h"
 
+#include <string.h>
+
 enum {
     slot_root,
     slot_note,
+    slot_first,
+    slot_text,
+    key_tab = records_key_named_base + records_named_tab,
     key_up = records_key_named_base + records_named_arrow_up,
     key_down = records_key_named_base + records_named_arrow_down,
     first_line_end = 19,
@@ -106,9 +111,109 @@ static void a_composition_is_underlined_on_each_line(ctest_t *test) {
     CHECK_EQ_U64(test, underline_runs(), 1);
 }
 
+static void two_fields_screen(void) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 200, 300);
+    uint32_t children[] = {slot_first, slot_note};
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, 2);
+    kit_component(&engine, slot_first, "first", "TextField");
+    kit_bound(&engine, slot_first, "value", "/first");
+    kit_component(&engine, slot_note, "note", "TextField");
+    kit_bound(&engine, slot_note, "value", "/note");
+    kit_data_text(&engine, "/first", "");
+    kit_data_text(&engine, "/note", "aaaa bbbb cccc dddd eeee ffff gggg hhhh");
+    jui_engine_frame(&engine);
+    kit_click(&engine, 20, 16);
+    jui_engine_frame(&engine);
+}
+
+static const JuiDraw *caret_bar(uint32_t node) {
+    uint32_t thickness = sdk_token(sdk_token_caret_width);
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->kind == jui_draw_rect && draw->style == sdk_box_caret && draw->node == node && sdk_height(draw->size) > thickness) {
+            return draw;
+        }
+    }
+    return 0;
+}
+
+static void a_tab_into_a_long_one_line_field_keeps_its_caret_inside(ctest_t *test) {
+    two_fields_screen();
+    kit_key(&engine, key_tab, 0);
+    jui_engine_frame(&engine);
+    uint32_t note = kit_node_of(&engine, slot_note);
+    CHECK_EQ_U64(test, engine.focus.caret, text_end);
+    const JuiDraw *caret = caret_bar(note);
+    CHECK(test, caret != 0);
+    uint32_t right = sdk_left(engine.frame.point[note]) + sdk_width(engine.frame.size[note]);
+    CHECK(test, caret == 0 || sdk_left(caret->point) + sdk_width(caret->size) <= right);
+}
+
+static void text_screen(uint32_t width, uint32_t height, const char *content) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, width, height);
+    uint32_t children[] = {slot_text};
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, 1);
+    kit_component(&engine, slot_text, "text", "Text");
+    kit_text(&engine, slot_text, "text", content);
+    jui_engine_frame(&engine);
+}
+
+static const JuiDraw *text_draw(void) {
+    uint32_t node = kit_node_of(&engine, slot_text);
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->kind == jui_draw_text && draw->node == node) {
+            return draw;
+        }
+    }
+    return 0;
+}
+
+static bool text_drawn_is(const char *expected) {
+    const JuiDraw *draw = text_draw();
+    return draw != 0 && kit_text_is(jui_engine_draw_text(&engine, draw), expected) != 0;
+}
+
+static void text_that_fits_is_unchanged(ctest_t *test) {
+    text_screen(64, 40, "abc");
+    CHECK(test, text_drawn_is("abc"));
+}
+
+static void text_one_glyph_too_long_gets_ellipsis(ctest_t *test) {
+    text_screen(24, 40, "abcd");
+    CHECK(test, text_drawn_is("ab\xE2\x80\xA6"));
+    CHECK(test, sdk_width(text_draw()->size) <= 24);
+}
+
+static void text_narrower_than_ellipsis_draws_nothing(ctest_t *test) {
+    text_screen(7, 40, "abcd");
+    CHECK(test, text_draw() == 0);
+}
+
+static void limited_height_ends_last_line_with_ellipsis(ctest_t *test) {
+    text_screen(48, 22, "one two three four");
+    const JuiDraw *draw = text_draw();
+    JuiBytes text = draw != 0 ? jui_engine_draw_text(&engine, draw) : (JuiBytes){0, 0};
+    uint32_t height = draw != 0 ? sdk_height(draw->size) : 0;
+    bool ending = text.length >= 3 && memcmp(text.bytes + text.length - 3, "\xE2\x80\xA6", 3) == 0;
+    CHECK(test, draw != 0 && ending);
+    CHECK_EQ_U64(test, height, 22);
+}
+
 CTEST_SUITE("lines",
             { "up_and_down_move_a_line_in_long_text", up_and_down_move_a_line_in_long_text },
             { "points_and_hits_follow_the_wrap", points_and_hits_follow_the_wrap },
             { "wrapped_text_keeps_the_right_padding", wrapped_text_keeps_the_right_padding },
             { "up_is_not_the_editors_on_one_line", up_is_not_the_editors_on_one_line },
-            { "a_composition_is_underlined_on_each_line", a_composition_is_underlined_on_each_line })
+            { "a_composition_is_underlined_on_each_line", a_composition_is_underlined_on_each_line },
+            { "a_tab_into_a_long_one_line_field_keeps_its_caret_inside", a_tab_into_a_long_one_line_field_keeps_its_caret_inside },
+            { "text_that_fits_is_unchanged", text_that_fits_is_unchanged },
+            { "text_one_glyph_too_long_gets_ellipsis", text_one_glyph_too_long_gets_ellipsis },
+            { "text_narrower_than_ellipsis_draws_nothing", text_narrower_than_ellipsis_draws_nothing },
+            { "limited_height_ends_last_line_with_ellipsis", limited_height_ends_last_line_with_ellipsis })

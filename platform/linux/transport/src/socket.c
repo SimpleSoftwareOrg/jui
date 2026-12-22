@@ -8,6 +8,7 @@
 #include <string.h>
 #include <sys/random.h>
 #include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #include "platform/linux/transport/src/internal.h"
@@ -32,7 +33,31 @@ static bool connect_to(TransportLink *link, const struct addrinfo *address) {
     return true;
 }
 
+static uint32_t socket_open_unix(TransportLink *link, const TransportUrl *url) {
+    struct sockaddr_un address;
+    memset(&address, 0, sizeof address);
+    if (url->path_length == 0 || url->path_length >= sizeof address.sun_path) {
+        return transport_error_path;
+    }
+    address.sun_family = AF_UNIX;
+    memcpy(address.sun_path, url->path, url->path_length);
+    link->socket = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    if (link->socket < 0) {
+        return transport_error_connect;
+    }
+    const void *view = &address;
+    if (connect(link->socket, view, sizeof address) != 0 && errno != EINPROGRESS) {
+        socket_close(link);
+        return transport_error_connect;
+    }
+    link->phase = phase_connecting;
+    return transport_error_none;
+}
+
 uint32_t socket_open(TransportLink *link, const TransportUrl *url) {
+    if (url->scheme == transport_scheme_unix) {
+        return socket_open_unix(link, url);
+    }
     struct addrinfo hints;
     memset(&hints, 0, sizeof hints);
     hints.ai_family = AF_UNSPEC;
@@ -49,7 +74,7 @@ uint32_t socket_open(TransportLink *link, const TransportUrl *url) {
     return connected ? transport_error_none : transport_error_connect;
 }
 
-uint32_t socket_finish_connect(TransportLink *link) {
+uint32_t socket_finish_connect(TransportLink *link, uint32_t next_phase) {
     struct pollfd watched = {link->socket, POLLOUT, 0};
     if (poll(&watched, 1, 0) <= 0) {
         return transport_error_none;
@@ -59,7 +84,7 @@ uint32_t socket_finish_connect(TransportLink *link) {
     if (getsockopt(link->socket, SOL_SOCKET, SO_ERROR, &failure, &size) != 0 || failure != 0) {
         return transport_error_connect;
     }
-    link->phase = phase_head;
+    link->phase = next_phase;
     return transport_error_none;
 }
 

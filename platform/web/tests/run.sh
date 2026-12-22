@@ -2,19 +2,35 @@
 # platform/web/tests/run.sh: the web driver in headless Chrome on the SwiftShader adapter only (never the machine's GPU), against the stub core.
 # Needs google-chrome (CHROME) and Node 20.10 or later. LVP_ICD (default lavapipe's icd file, when it exists) pins Vulkan to a CPU driver, so
 # Chrome cannot reach a real GPU; the test also refuses any adapter that is not SwiftShader.
-# CLANG (default: the pinned LLVM of the build, toolchains//:llvm; any clang with the wasm32 target and ld.lld beside it) builds the packages spike's
+# CLANG (default: the pinned LLVM of the build, //tools/llvm:llvm; any clang with the wasm32 target and ld.lld beside it) builds the packages spike's
 # toy for the package loader tests (packages/).
 # scenario_live.mjs then plays A2UI scenarios through the driver as a user meets it; the ones left out stay native only
-# (docs/web-driver.md, Scenarios and the gallery, says why). Every package scenario plays live but those in native_only, which differ
-# live today (overlay keys and menus; table_window, whose jui.visibleRange the live session answers by loading rows, so later
-# moves ask for nothing), nor those with a burst step, which the live driver does not play. They run twice: by mouse, then by touch on a mobile viewport (LIVE_TOUCH=1).
+# (docs/web-driver.md, Scenarios and the gallery, says why). Every package scenario plays live but those whose
+# header has "nativeOnly" with the reason, and those with a burst step, which the live driver does not play. They run twice: by mouse, then by touch on a mobile viewport (LIVE_TOUCH=1).
 # The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
+# loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
+# idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
+# fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
+# starts at the release (frame times on the document's time base).
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
+# LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs build wasm32 and web); unset, every part runs:
+#   mouse   the live scenarios by mouse on WebGPU
+#   touch   the same by touch
+#   webgl   the gallery and the live scenarios on WebGL2
+#   base    everything else, the fling and frame-time tests among them: they stay alone on their runner
+# parts_test.sh holds the parts to the full list. JUI_WEB_LIST=1 builds nothing and prints the node commands the run would make.
 # JUI_WEB_STAGE_ONLY=FILE stops after staging and writes the ring_check and scenario runner paths to FILE (webkit.sh). Exit 0: every check holds.
 set -euo pipefail
+parts="base mouse touch webgl"
+only="${LIVE_PART:-}"
+[ -z "$only" ] || [[ " $parts " == *" $only "* ]] || { echo "run.sh: LIVE_PART=$only is none of: $parts" >&2; exit 2; }
+part() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+list="${JUI_WEB_LIST:-}"
+runner=""
+if [ -n "$list" ]; then node() { echo "node LIVE_TOUCH=${LIVE_TOUCH:-} JUI_WEBGL=${JUI_WEBGL:-} $*"; }; fi
 timing="${JUI_WEB_TIMING:-}"
 unset JUI_WEB_TIMING
 [ -z "$timing" ] || mkdir -p "$(dirname "$timing")"
@@ -25,10 +41,11 @@ buck2="${BUCK2:-gate/tools/buck2}"
 icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -f "$icd" ] || icd=""
 stage="$cache/stage"
+cd "$root"
+if [ -z "$list" ]; then
 rm -rf "$stage"
 mkdir -p "$stage/js" "$cache/tmp"
 export TMPDIR="$cache/tmp"
-cd "$root"
 listing="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web/stub:stub)"
 cp "$(awk '{ print $2 }' <<< "$listing")" "$stage/stub.wasm"
 probe="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //tools/fonts:probe_wasm)"
@@ -55,7 +72,7 @@ cp platform/web/tests/scenarios/*.json "$stage/"
 if [ "${JUI_WEB_MINIFY:-0}" = 1 ]; then tools/web/minify.sh platform/web/js "$stage/js"; tools/web/minify.sh platform/web/protocol "$stage/js"
 else cp platform/web/js/*.js platform/web/protocol/transport.js "$stage/js/"; fi
 if [ -z "${CLANG:-}" ]; then
-  tree="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --target-platforms prelude//platforms:default --show-full-output toolchains//:llvm | awk '{ print $2 }')"
+  tree="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //tools/llvm:llvm | awk '{ print $2 }')"
   CLANG="$tree/bin/clang-19"
 fi
 export CLANG
@@ -68,7 +85,10 @@ if [ -n "${JUI_WEB_STAGE_ONLY:-}" ]; then
   printf '%s\n' "$RING_CHECK" "$(awk '{ print $2 }' <<< "$runner")" > "$JUI_WEB_STAGE_ONLY"
   exit 0
 fi
+fi
+if part base; then
 node "$here/unit.mjs"
+node --experimental-websocket "$here/launch_test.mjs" "$stage" "$cache/chrome-profile-launch" "$icd"
 node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"
 node --experimental-websocket "$here/atlas/atlas_test.mjs" "$stage" "$cache/chrome-profile-atlas" "$icd"
 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
@@ -77,22 +97,35 @@ JUI_WEB_TIMING="$timing" node --experimental-websocket "$here/core/core_test.mjs
   "$root/scenarios/demo/rows.jsonl"
 [ -z "$timing" ] || [ -z "${GITHUB_STEP_SUMMARY:-}" ] || jq -r '"Web core frame time over \(.scenario) (\(.frames) frames): median \(.frame_us_median) us, max \(.frame_us_max) us"' "$timing" >> "$GITHUB_STEP_SUMMARY"
 node --experimental-websocket "$here/clipboard_test.mjs" "$stage" "$cache/chrome-profile-clipboard" "$icd"
+node --experimental-websocket "$here/clipboard_selection_test.mjs" "$stage" "$cache/chrome-profile-clipboard-selection" "$icd"
+node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading-gl" "$icd"
 node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-profile-resize" "$icd"
+node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
+node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
+node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
+fi
 live=()
-for name in button card checkbox choicepicker datetime icon image keyboard_reach layout list modal nested_focus preferences scrollbar slider tabs \
-  text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline theme_family touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
+for name in accessibility_attributes button agent_actions pointer_scale2 scroll_scale2 card checkbox choicepicker datetime hover_scroll icon image keyboard_reach layout list list_scrolled_a11y modal nested_focus preferences scrollbar slider tabs \
+  text textedit textedit_ime textedit_pointer textedit_undo textfield textfield_long textfield_multiline textfield_state theme_family touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done
-native_only=" overlay_context overlay_context_keys overlay_context_reach overlay_dialog overlay_menu overlay_menu_keys overlay_menu_tab overlay_reach table_window "
 for path in "$root"/scenarios/packages/*.jsonl; do
-  [[ "$native_only" == *" $(basename "$path" .jsonl) "* ]] || grep -q '"burst"' "$path" || live+=("$path")
+  head -1 "$path" | grep -q '"nativeOnly": "[^"]' || grep -q '"burst"' "$path" || live+=("$path")
 done
+if part mouse; then
 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
+fi
+if part touch; then
 LIVE_TOUCH=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
+fi
+if part webgl; then
 JUI_WEBGL=1 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/gallery.jsonl"
 JUI_WEBGL=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
 JUI_WEBGL=1 LIVE_TOUCH=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root"/scenarios/basic/{button,list,textfield,textedit,touch_keyboard}.jsonl
-if [ -n "${CLANG:-}" ]; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi
+fi
+if part base && { [ -n "${CLANG:-}" ] || [ -n "$list" ]; }; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi

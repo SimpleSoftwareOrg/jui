@@ -11,5 +11,8 @@ c_library(
 c_test(
     name = "a11y_test",
     srcs = ["tests/a11y_test.c"],
-    deps = [":a11y"],
+    deps = [
+        ":a11y",
+        "//core/host:text",
+    ],
 )

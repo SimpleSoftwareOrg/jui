@@ -50,18 +50,15 @@ static void merge_empty(struct text_atlas *atlas) {
     }
 }
 
-static bool evict_stale(struct text_atlas *atlas) {
-    bool evicted = false;
+static uint32_t stalest_shelf(const struct text_atlas *atlas) {
+    uint32_t found = atlas_no_shelf;
     for (uint32_t index = 0; index < atlas->shelf_count; index++) {
-        struct text_atlas_shelf *shelf = &atlas->shelves[index];
-        if (shelf->filled > 0 && shelf->used != atlas->frame) {
-            atlas_empty_shelf(atlas, index);
-            evicted = true;
+        const struct text_atlas_shelf *shelf = &atlas->shelves[index];
+        if (shelf->filled > 0 && shelf->used != atlas->frame && (found == atlas_no_shelf || shelf->used < atlas->shelves[found].used)) {
+            found = index;
         }
     }
-    merge_empty(atlas);
-    atlas_rebuild_index(atlas);
-    return evicted;
+    return found;
 }
 
 void atlas_empty_shelf(struct text_atlas *atlas, uint32_t index) {
@@ -95,17 +92,26 @@ static uint32_t find_shelf(struct text_atlas *atlas, int32_t width, int32_t heig
 }
 
 bool atlas_evict(struct text_atlas *atlas) {
-    return evict_stale(atlas);
+    uint32_t index = stalest_shelf(atlas);
+    if (index == atlas_no_shelf) {
+        return false;
+    }
+    atlas_empty_shelf(atlas, index);
+    merge_empty(atlas);
+    atlas_rebuild_index(atlas);
+    return true;
 }
 
 bool atlas_place(struct text_atlas *atlas, struct text_atlas_glyph *entry, int32_t width, int32_t height) {
     int32_t padded_width = width + atlas_gutter;
     int32_t padded_height = height + atlas_gutter;
-    uint32_t shelf = padded_width > atlas->side ? atlas_no_shelf : find_shelf(atlas, padded_width, padded_height);
-    if (shelf == atlas_no_shelf && padded_width <= atlas->side && evict_stale(atlas)) {
+    bool wide = padded_width <= atlas->side;
+    uint32_t shelf = wide ? find_shelf(atlas, padded_width, padded_height) : atlas_no_shelf;
+    while (shelf == atlas_no_shelf && wide && atlas_evict(atlas)) {
         shelf = find_shelf(atlas, padded_width, padded_height);
     }
     if (shelf == atlas_no_shelf) {
+        atlas->refusals++;
         return false;
     }
     struct text_atlas_shelf *chosen = &atlas->shelves[shelf];

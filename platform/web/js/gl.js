@@ -26,7 +26,7 @@ export async function requestDevice(options) {
 }
 
 export function configure(canvas, device, options) {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: options.readback === true });
+  const gl = canvas.getContext('webgl2', { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: options.readback === true });
   if (!gl) throw new Error('no WebGL2 context');
   const queue = { onSubmittedWorkDone: () => Promise.resolve() };
   return { gl, format: 'rgba8unorm', context: { canvas }, device: { queue }, viewport: gl.createBuffer(), instances: gl.createBuffer(),
@@ -135,7 +135,7 @@ export function encode(gpu) {
   gl.uniform1f(gpu.height, height);
   gl.clearColor(unit(0), unit(8), unit(16), unit(24));
   gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gpu.count);
+  if (gpu.count > 0) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gpu.count);
 }
 
 export function readPixels(gpu) {

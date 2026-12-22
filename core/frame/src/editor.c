@@ -88,6 +88,7 @@ void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags) {
     if (!context_node(node)) {
         return;
     }
+    context_engine()->frame.text_editors[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
     if (flags != 0) {
         mark_editor(&context_engine()->frame, node, flags);
     }
@@ -115,6 +116,11 @@ uint32_t edit_flags(void) {
     const JuiEngine *engine = context_engine();
     const JuiFrame *frame = &engine->frame;
     return marked_flags(frame, frame->editor_node) | (masked_node(frame, frame->editor_node) ? sdk_editor_masked : 0);
+}
+
+bool edit_masked(uint32_t node) {
+    const JuiFrame *frame = &context_engine()->frame;
+    return masked_node(frame, node) || (marked_flags(frame, node) & sdk_editor_masked) != 0;
 }
 
 bool edit_open(Edit *edit) {
@@ -176,7 +182,7 @@ static void write_text(const Edit *edit, JuiBytes before, JuiBytes path) {
     hint(edit, before);
     context_write(context_engine()->frame.editor_node, path, &value);
     context_engine()->frame.editor_changed = true;
-    history_caret(edit->caret);
+    history_caret(edit_masked(context_engine()->frame.editor_node) ? history_none : edit->caret);
 }
 
 static bool store_changed(const Edit *edit, JuiBytes before, uint32_t node) {

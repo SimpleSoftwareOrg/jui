@@ -16,6 +16,7 @@ bool core_open_atlas(void);
 struct text_atlas *core_atlas(void);
 bool core_atlas_reset(void);
 bool core_atlas_announce(void);
+bool core_glyphs_fill(uint32_t missing);
 bool core_glyphs_step(uint32_t missing);
 void core_fonts_clear(void);
 bool core_publish_edit(JuiEngine *engine);

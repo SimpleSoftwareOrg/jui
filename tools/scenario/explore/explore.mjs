@@ -8,7 +8,7 @@ import { loadCatalogs } from '../js/catalogs.mjs';
 import { screens } from '../../../demo/agent/agent.mjs';
 import { Clock, generate, generatorVersion, seeded, stateOf } from './generate.mjs';
 import { matrixIds, play, runOf } from './play.mjs';
-import { openingOf } from './reach.mjs';
+import { openingOf, schemeOf } from './reach.mjs';
 import { shrink } from './shrink.mjs';
 import { Stepper } from './stepper.mjs';
 
@@ -37,13 +37,15 @@ function argumentsOf(list) {
 
 function areaOpening(options, header, viewport, variant) {
   const file = join(dirname(fileURLToPath(import.meta.url)), `../../../scenarios/packages/${options.start}.jsonl`);
-  const scale = options.textScale;
-  const start = openingOf(file, 100);
+  const start = openingOf(file, options.textScale, options.matrix);
   const shown = start.lines.findLast((line) => line.viewport)?.viewport;
-  if (shown) variant.viewport = shown.slice(0, 2);
-  const lines = shown ? start.lines : [viewport, ...start.lines];
-  const preferences = scale === 100 ? [] : [{ preferences: { textScale: scale }, time: start.time }];
-  return { header: { ...start.header, ...header, pointer: options.pointer === 'touch' ? 'touch' : undefined }, lines: [...lines, ...preferences, { expect: {} }], variant };
+  const asked = options.given?.viewport || options.given?.scale;
+  const sized = shown && !options.given?.viewport ? [shown[0], shown[1], options.scale] : viewport.viewport;
+  const given = shown && !asked ? shown : sized;
+  variant.viewport = given.slice(0, 2);
+  variant.scale = given[2] ?? 1;
+  const lines = !shown ? [viewport, ...start.lines] : asked ? start.lines.map((line) => (line.viewport ? { ...line, viewport: given } : line)) : start.lines;
+  return { header: { ...start.header, ...header, pointer: options.pointer === 'touch' ? 'touch' : undefined }, lines: [...lines, { expect: {} }], variant };
 }
 
 function opening(options) {
@@ -55,7 +57,7 @@ function opening(options) {
       textScale: options.textScale, pointer: options.pointer },
   };
   const viewport = { viewport: options.scale === 1 ? [width, height] : [width, height, options.scale], time: 16000 };
-  const preferences = options.textScale === 100 ? [] : [{ preferences: { textScale: options.textScale }, time: 16000 }];
+  const preferences = options.textScale === 100 ? [] : [{ preferences: { ...schemeOf(options.matrix), textScale: options.textScale }, time: 16000 }];
   if (screens[options.start]) {
     return { header: { ...header, agent: options.start }, lines: [viewport, ...preferences, { frame: wall, time: 32000 }, { agent: 'start' }, { expect: {} }], variant };
   }
@@ -64,7 +66,7 @@ function opening(options) {
   const given = entries.find((entry) => entry.scenario)?.scenario ?? {};
   const lines = entries.filter((entry) => !entry.scenario);
   const shown = lines.findLast((line) => line.viewport)?.viewport;
-  if (shown) variant.viewport = shown.slice(0, 2);
+  if (shown) Object.assign(variant, { viewport: shown.slice(0, 2), scale: shown[2] ?? 1 });
   return { header: { ...given, ...header, ...(given.agent ? { agent: given.agent } : {}) }, lines: lines.at(-1)?.expect ? lines : [...lines, { expect: {} }], variant };
 }
 
@@ -122,6 +124,7 @@ class Explorer {
     const baseline = play(context, [{ scenario: this.header }, ...this.lines]);
     if (baseline.status !== 0) throw new Error(`the start does not run: ${baseline.stderr}`);
     this.background = new Set(baseline.findings.map(signature));
+    this.touch = this.header.pointer === 'touch' || this.header.device === 'phone';
   }
 
   spent() {
@@ -141,7 +144,7 @@ class Explorer {
   async episode() {
     let lines = [...this.lines];
     const clock = new Clock(Math.max(...lines.map((line) => line.time ?? 0)));
-    const variant = { ...this.variant };
+    const variant = { ...this.variant, touch: this.touch };
     let run = await this.resume(lines);
     for (let count = 0; count < this.options.episode && !this.spent(); count += 1) {
       const last = run.results.at(-1);
@@ -178,7 +181,7 @@ class Explorer {
       return quiet.get(key) && matches(play(this.context, [{ scenario: this.header }, ...head, ...tail]));
     };
     const fixed = this.lines.length - 1;
-    const shrunk = shrink(lines.slice(0, fixed), lines.slice(fixed), reproduces, this.options.shrinkRuns);
+    const shrunk = shrink(lines.slice(0, fixed), lines.slice(fixed), reproduces, this.options.shrinkRuns, this.touch);
     this.reported.add(signature(finding));
     const path = save(this.context, this.options, this.header, finding, shrunk.lines);
     this.found.push({ ...finding, path, lines: shrunk.lines.length, runs: shrunk.runs, step: this.steps });

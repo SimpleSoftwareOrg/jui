@@ -1,0 +1,34 @@
+{"scenario": {"title": "An agent line's own actions (#842): the live runner answers the pager's page actions with their context, as the native runner does", "matrix": ["ant-light-comfortable"], "agent": "gallery_table", "knownAtOpening": ["text_inside_card:grid#965", "target_reachable:col_price#965"]}}
+{"viewport": [1024, 768]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "ArrowRight"}
+{"expect": {"actions": [{"name": "page", "sourceComponentId": "pager"}]}}
+{"agent": "respond", "actions": [{"name": "page", "surfaceId": "gallery_table", "sourceComponentId": "pager", "context": {"page": 2}}]}
+{"expect": {}}
+{"key": "Enter"}
+{"expect": {}}
+{"key": "ArrowRight"}
+{"expect": {}}
+{"key": "ArrowLeft"}
+{"expect": {"actions": [{"name": "page", "sourceComponentId": "pager"}]}}
+{"agent": "respond", "actions": [{"name": "page", "surfaceId": "gallery_table", "sourceComponentId": "pager", "context": {"page": 1}}]}
+{"expect": {}}
+{"key": "Space"}
+{"expect": {}}
+{"key": "ArrowRight"}
+{"expect": {"actions": [{"name": "page", "sourceComponentId": "pager"}]}}
+{"agent": "respond", "actions": [{"name": "page", "surfaceId": "gallery_table", "sourceComponentId": "pager", "context": {"page": 2}}]}
+{"expect": {}}
+{"key": "ArrowRight"}
+{"expect": {}}

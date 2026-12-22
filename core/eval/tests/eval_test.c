@@ -161,6 +161,65 @@ static void numbers_and_currency_format(ctest_t *test) {
     CHECK(test, text_is(result, ""));
 }
 
+static int format_is(double number, int32_t decimals, int grouping, const char *expected) {
+    JuiValue result;
+    begin();
+    with_number("value", number);
+    if (decimals >= 0) {
+        with_number("decimals", decimals);
+    }
+    if (grouping >= 0) {
+        with_flag("grouping", grouping);
+    }
+    return call("formatNumber", 0, &result) == jui_expr_ok && text_is(result, expected);
+}
+
+static void numbers_round_group_and_trim(ctest_t *test) {
+    reset_model();
+    CHECK(test, format_is(1234.567, 2, 1, "1,234.57"));
+    CHECK(test, format_is(1234.567, 0, 0, "1235"));
+    CHECK(test, format_is(1234.5, -1, -1, "1,234.5"));
+    CHECK(test, format_is(-1234567.891, 1, 1, "-1,234,567.9"));
+    CHECK(test, format_is(1000, 2, 1, "1,000.00"));
+}
+
+static void small_numbers_format(ctest_t *test) {
+    reset_model();
+    CHECK(test, format_is(0.05, 2, 1, "0.05"));
+    CHECK(test, format_is(-0.4, 0, 1, "0"));
+    CHECK(test, format_is(2.5, 0, 1, "3"));
+    CHECK(test, format_is(-2.5, 0, 1, "-3"));
+    CHECK(test, format_is(0.123456789, -1, 1, "0.123"));
+    CHECK(test, format_is(0.1 + 0.2, -1, 1, "0.3"));
+}
+
+static void text_is_no_number(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    with_text("value", "not_a_number");
+    CHECK_EQ_U64(test, call("formatNumber", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, ""));
+}
+
+static void required_reads_bindings(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    with_path("value", "/travelers");
+    CHECK_EQ_U64(test, call("required", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 1));
+    begin();
+    with_path("value", "/missing");
+    CHECK_EQ_U64(test, call("required", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 0));
+    begin();
+    key("value");
+    records_program_emit(&writer, records_op_null, 0, 0);
+    CHECK_EQ_U64(test, call("required", 0, &result), jui_expr_ok);
+    CHECK(test, valid_is(result, 0));
+}
+
 static void dates_format(ctest_t *test) {
     JuiValue result;
     reset_model();
@@ -276,10 +335,36 @@ static void format_string_writes_json(ctest_t *test) {
     CHECK(test, text_is(result, "who: {\"name\":\"Ada\"}"));
 }
 
+static void format_string_joins_text_and_calls(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    key("value");
+    text_op(records_op_string, "Count: ");
+    text_op(records_op_string, "value");
+    records_program_number(&writer, 42);
+    text_op(records_op_string, "grouping");
+    records_program_emit(&writer, records_op_false, 0, 0);
+    records_program_emit(&writer, records_op_object, 2, 0);
+    text_op(records_op_call, "formatNumber");
+    text_op(records_op_string, " for ");
+    text_op(records_op_path, "/travelers");
+    records_program_number(&writer, 2.5);
+    records_program_emit(&writer, records_op_true, 0, 0);
+    records_program_emit(&writer, records_op_concat, 6, 0);
+    CHECK_EQ_U64(test, call("formatString", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "Count: 42 for 32.5true"));
+}
+
 CTEST_SUITE("eval",
             { "checks_return_validation_results", checks_return_validation_results },
             { "email_reports_a_code", email_reports_a_code },
             { "numbers_and_currency_format", numbers_and_currency_format },
+            { "numbers_round_group_and_trim", numbers_round_group_and_trim },
+            { "small_numbers_format", small_numbers_format },
+            { "text_is_no_number", text_is_no_number },
+            { "required_reads_bindings", required_reads_bindings },
+            { "format_string_joins_text_and_calls", format_string_joins_text_and_calls },
             { "dates_format", dates_format },
             { "pluralize_picks_a_category", pluralize_picks_a_category },
             { "logic_coerces_validation_results", logic_coerces_validation_results },

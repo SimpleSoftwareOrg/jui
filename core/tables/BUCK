@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/block.c",
         "src/fields.c",
+        "src/index.c",
         "src/rows.c",
         "src/surface.c",
     ],

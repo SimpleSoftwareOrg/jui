@@ -54,6 +54,8 @@ c_test(
         "//tools/fonts/chunks:noto_regular_latin",
         "//tools/fonts/chunks:noto_regular_cyrillic",
         "//tools/fonts/chunks:roboto_regular_latin",
+        "//tools/fonts/chunks:noto_mono_regular_latin",
+        "//tools/fonts/chunks:noto_mono_regular_cyrillic",
     ],
 )
 

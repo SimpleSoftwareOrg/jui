@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tools/budget/measure.sh TARGET OUT: the numbers of TARGET (a key of .targets in budgets.json), written to OUT as one JSON object.
 # Builds, for the target's platform, its artefact (the file that ships) and the libraries its owned RAM is counted from (ram_from), then
-# the pinned LLVM of the gate (toolchains//:llvm, in the execution platform's configuration, the tree the build itself used). Measures:
+# the pinned LLVM of the gate (//tools/llvm:llvm, the tree the build itself used). Measures:
 #   owned_ram_bytes      the sizes of the data and bss symbols (llvm-nm types D d B b S s G g V v) of ram_from: the library's static data,
 #                        its fixed pools included. On wasm32 every data symbol is D, read-only ones too: wasm has no read-only memory.
 #   cpu_fallback_owned_ram_bytes   only for a target with `cpu_fallback_ram_from`: the same sum over those libraries, the CPU-rasteriser
@@ -34,8 +34,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 "$buck2" build "${flags[@]}" --target-platforms "$platform" --show-full-output "$artefact" "${ram_from[@]}" "${package[@]}" "${cpu_from[@]}" > "$work/listing"
-"$buck2" build "${flags[@]}" --target-platforms prelude//platforms:default --show-full-output toolchains//:llvm > "$work/llvm"
-llvm="$(awk '$1 == "toolchains//:llvm" { print $2 }' "$work/llvm")/bin"
+"$buck2" build "${flags[@]}" --show-full-output //tools/llvm:llvm > "$work/llvm"
+llvm="$(awk '$1 == "jui//tools/llvm:llvm" { print $2 }' "$work/llvm")/bin"
 
 output_of() {
   local path

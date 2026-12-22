@@ -27,7 +27,9 @@ enum {
     catalog_kind_count = 20
 };
 
-enum { catalog_property_required = 1 };
+enum { catalog_property_required = 1, catalog_property_closed = 2, catalog_property_members = 4 };
+
+enum { catalog_bound_minimum = 1, catalog_bound_maximum = 2, catalog_bound_exclusive_minimum = 4, catalog_bound_exclusive_maximum = 8 };
 
 enum { catalog_slot_none = 255 };
 
@@ -74,6 +76,13 @@ typedef struct {
 } CatalogLocation;
 
 typedef struct {
+    uint16_t row;
+    uint16_t flags;
+    double minimum;
+    double maximum;
+} CatalogBound;
+
+typedef struct {
     const char *catalog_id;
     const char *version;
     const char *strings;
@@ -90,6 +99,8 @@ typedef struct {
     const uint16_t *size_hints;
     const uint16_t *defaults;
     const uint16_t *type_metadata;
+    const CatalogBound *bounds;
+    uint32_t bound_count;
 } ProtocolCatalog;
 
 extern const ProtocolCatalog protocol_catalog_basic;
@@ -102,6 +113,7 @@ extern const ProtocolCatalog protocol_catalog_display;
 extern const ProtocolCatalog protocol_catalog_pos;
 extern const ProtocolCatalog protocol_catalog_chart;
 extern const ProtocolCatalog protocol_catalog_edit;
+extern const ProtocolCatalog protocol_catalog_log;
 extern const ProtocolCatalog *const protocol_catalog_defaults[];
 extern const uint32_t protocol_catalog_default_count;
 

@@ -182,7 +182,68 @@ static void level_h_grows_later(ctest_t *test) {
     CHECK(test, display_qr_encode(payload, 85, display_qr_level_h, &symbol) && symbol.version == 9);
 }
 
+static void apply(RecordsWriter *writer) {
+    JuiBytes bytes = {buffer, records_writer_finish(writer) > 0 ? writer->used : 0};
+    (void)jui_engine_apply(&engine, bytes);
+}
+
+static void text_property(uint32_t component, uint32_t key, const char *text) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, 4);
+    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->surface = 0;
+    record->component = component;
+    record->key = key;
+    record->value = records_value_string;
+    record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    apply(&writer);
+}
+
+static void open_surface(void) {
+    RecordsWriter writer;
+    announce(display_package()->catalog_hash);
+    (void)jui_engine_register(&engine, display_package());
+    records_writer_open(&writer, buffer, buffer_bytes, 2);
+    RecordsSurfaceCreate *surface = records_writer_start(&writer, records_kind_surface_create, 0);
+    surface->surface = 0;
+    surface->catalog = display_slot;
+    surface->surface_id = records_writer_tail(&writer, "main", 4);
+    apply(&writer);
+}
+
+static void open_qrcode(const char *value) {
+    RecordsWriter writer;
+    open_surface();
+    records_writer_open(&writer, buffer, buffer_bytes, 3);
+    RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
+    component->surface = 0;
+    component->component = 0;
+    component->catalog = display_slot;
+    component->type = 4;
+    component->component_id = records_writer_tail(&writer, "root", 4);
+    apply(&writer);
+    text_property(0, 0, value);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+}
+
+static uint32_t measure_qrcode_evals(const char *sample) {
+    open_qrcode(sample);
+    uint32_t before = engine.frame.text_evals;
+    display_package()->components[4].paint(0, sdk_point(0, 0), sdk_size(160, 160));
+    return engine.frame.text_evals - before;
+}
+
+static void qrcode_text_evals_do_not_grow_with_length(ctest_t *test) {
+    static const char sample[] = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    uint32_t short_evals = measure_qrcode_evals("a");
+    uint32_t long_evals = measure_qrcode_evals(sample);
+    CHECK(test, engine.frame.nodes > 0);
+    CHECK_EQ_U64(test, long_evals, short_evals);
+}
+
 CTEST_SUITE("display",
+            { "qrcode_text_evals_do_not_grow_with_length", qrcode_text_evals_do_not_grow_with_length },
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },
             { "the_core_binds_display_to_its_catalog", the_core_binds_display_to_its_catalog },
             { "another_catalog_hash_is_refused", another_catalog_hash_is_refused },

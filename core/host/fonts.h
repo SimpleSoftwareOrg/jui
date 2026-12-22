@@ -17,7 +17,9 @@ enum {
     jui_font_noto_fallback_more = 15,
     jui_font_roboto_fallback_more = 17,
     jui_font_fallback_more_count = 2,
-    jui_font_file_count = 19
+    jui_font_mono = 19,
+    jui_font_mono_count = 2,
+    jui_font_file_count = 21
 };
 
 void jui_fonts_reset(struct text_atlas *atlas);

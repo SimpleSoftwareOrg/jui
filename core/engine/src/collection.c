@@ -106,7 +106,7 @@ static void scroll_to_item(JuiEngine *engine, uint32_t container, uint32_t item)
         return;
     }
     engine->focus.row = row;
-    engine->focus.item = parts_item_key(engine->frame.item[container], item);
+    engine->focus.item = parts_item_key(engine, container, item);
     const JuiScroll *scroll = jui_frame_scroll_of(&engine->frame, container);
     uint32_t offset = item * jui_component_extent(&engine->tables, row);
     uint32_t limit = scroll != 0 ? jui_scroll_limit(scroll) : offset;
@@ -174,11 +174,11 @@ bool collection_tab_stop(const JuiEngine *engine, uint32_t index) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = frame->targets[index].node;
     uint32_t container = jui_frame_selection_container(engine, node);
-    if (container == jui_row_none) {
-        return true;
-    }
     if (target_of_node(frame, node) != index) {
         return false;
+    }
+    if (container == jui_row_none) {
+        return true;
     }
     uint32_t focused = parts_focused_target(engine);
     bool inside = focused != jui_row_none && jui_frame_selection_container(engine, frame->targets[focused].node) == container;

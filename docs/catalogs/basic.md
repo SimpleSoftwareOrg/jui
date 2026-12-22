@@ -3,6 +3,20 @@
 The Basic catalog is A2UI v1.0's own (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`). JUI draws it with the
 components in `core/components/basic/`; this page lists only where JUI goes past the schema.
 
+## Text
+
+A `Text` wraps at its bounded width. When its width is bounded and its height is limited, it draws only the lines that fit
+and ends the last visible line with "…" (U+2026); a line that is too wide is cut the same way. Text that fits is drawn
+unchanged, and the accessible name keeps the full text. `scenarios/basic/text_truncation.jsonl`.
+
+## List
+
+A `List` scrolls its children along its `direction` and gives each one an unbounded height (a horizontal List: width), so every child
+is as tall as its content: a Card taller than the screen keeps its height and the next child follows it (#840). A child that scrolls
+itself in that axis (a List, a DataGrid, any component that calls `sdk_scroller`, [sdk.md](../sdk.md)) is the exception: it is
+never taller (wider) than the viewport, like a nested scroll container, so it keeps its own scrolling and a wheel, drag or Tab
+inside it moves it, not the outer List. `scenarios/basic/list_child_grow.jsonl`.
+
 ## TextField
 
 - Editing belongs to the core's text editor (#126). TextField calls `sdk_text_editor(node, value, flags)` in `paint`. The core handles:
@@ -12,7 +26,10 @@ components in `core/components/basic/`; this page lists only where JUI goes past
 - TextField itself keeps only two jobs:
   - placing the caret on a single press;
   - filtering typed characters. The `number` variant takes digits, `.` and `-`; DateTimeInput takes digits, `-`, `:` and `T`.
-- `obscured` sets `sdk_editor_masked`: the text is drawn as bullets and is never copied.
+- `obscured` sets `sdk_editor_masked`: the text is drawn as bullets and is never copied. Its edits are not in the undo history (#909): undo and
+  redo do nothing while it has the focus, and undo in another field takes back that field's edits only. If the same data path has edits in
+  the history, because the field was shown before or another field is bound to it, the next obscured edit forgets the whole history.
+  While the app shows the text (another `variant`), the field is an ordinary one, and its edits and the text before them are recorded.
 - JUI extensions, not in the A2UI schema:
   - `readOnly` (boolean) sets `sdk_editor_read_only`. The text can still be selected and copied, but never changed.
   - `maxLength` (number of code points, 1 to 65,535) sets the editor's limit, so typing and pasting stop there.
@@ -28,18 +45,22 @@ advertise them as `org_simplesoftware_jui_basic`.
 | TextField | `readOnly` | DynamicBoolean | the text can be selected and copied, never changed (`sdk_editor_read_only`) |
 | TextField | `maxLength` | DynamicNumber | the most code points the field takes, 1 to 65,535; typing and pasting stop there |
 | Button | `juiShortcut` | DynamicString | a keyboard shortcut of the Button (`"Mod+S"`, `"Ctrl+Shift+P"`, `"Delete"`, `"F2"`): pressing it activates the Button without moving the focus (`sdk_shortcut`, [sdk.md](../sdk.md)) |
+| Button | `juiBusy` | DynamicBoolean | while true the Button waits for the agent: it draws disabled with a progress mark before its label, takes no press, focus or shortcut, and is announced as busy and disabled ([busy Button](#busy-button-609)) |
 | List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
 | List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
 | TextField, CheckBox, ChoicePicker, Slider, DateTimeInput | `disabled` | DynamicBoolean | while true the input takes no focus, no tap and no change, draws the disabled look and is announced as disabled (ChoicePicker keeps it in slot 8, after `weight` at 7) |
 
 ## Video and AudioPlayer
 
-JUI 1.0 plays no media (#30); both components hold their place in the layout and say what they are:
+JUI 1.0 plays no media (#30); both components hold their place in the layout, draw no play mark, and say what they are:
 
 - `Video` is 16:9 at the width it gets (320 px when unbounded). It draws `posterUrl` through the image pool when it has one (the
-  placeholder box until the pixels arrive), else the placeholder box, with a play mark in the middle. It is announced as a group, named
-  by its `@accessibility` `label` when the agent sends one (#293), so it is never an unnamed image.
-- `AudioPlayer` is one control high: a field box with a play mark and `description`, which is also its accessible name.
+  placeholder box until the pixels arrive), else the placeholder box, with the visible caption "Video: not playable here" centred on it.
+  It is announced as a group named by that caption. When the agent sends an `@accessibility` `label` (#293), the name is the label, a
+  comma and the caption ("Opening night, Video: not playable here", #649), so it is never an unnamed image and never announces as playable.
+- `AudioPlayer` is one control high: a field box with the visible caption of its `description` followed by ": not playable here" (or
+  "AudioPlayer: not playable here" when it has no description), which is also its accessible name; an `@accessibility` `label` comes
+  before it, joined by a comma, as for `Video`.
 
 `scenarios/basic/media.jsonl` shows both in Ant light and Material dark.
 
@@ -58,6 +79,21 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.
   `scenarios/basic/modal_button.jsonl`.
 
+## Busy Button (#609)
+
+A Button that starts a long operation (Start, Stop) shows that it waits for the agent, so nobody presses it twice:
+
+- `@checks` already disables a Button from the data model: a check whose condition reads a path (`{"@call": "not", "args":
+  {"value": {"@path": "/run/active"}}}`) fails while the agent keeps that path true. A disabled Button does not say why.
+- `juiBusy` says why. Bind it to a path the agent writes (`"juiBusy": {"@path": "/run/stopping"}`). The press sends the action as
+  usual; the agent's `updateDataModel` sets the path to true once it has started, and the Button draws disabled with a progress
+  mark (the `refresh` icon) before its label and is announced as busy and disabled; a later update sets it back. The client
+  never sets it by itself, so between the press and that update the Button looks and acts as before.
+- The mark does not move: it needs no frames, respects reduced motion and keeps replay and the `settles` invariant.
+
+`scenarios/basic/button_busy.jsonl` shows a Start Button disabled by a check (no mark) and a Stop Button made busy by the agent,
+in Ant light and Material dark.
+
 ## Interaction states (#128)
 
 Every control draws hover, pressed and keyboard focus through the paint variants. The focus outline is described in docs/theme.md.
@@ -66,7 +102,7 @@ Every control draws hover, pressed and keyboard focus through the paint variants
 - **Checks on fields.** TextField and DateTimeInput read `@checks` from slot 8 (after `weight` at 7, core #453). While a check
   fails the field draws the error variant, shows the first failing check's message on one caption line under the box, and is
   announced as invalid; the message line is part of the measured height.
-- **Disabled Button.** A Button with a failing `checks` is disabled:
+- **Disabled Button.** A Button with a failing `checks` or a true `juiBusy` is disabled:
   - it draws the disabled variant;
   - it takes no press;
   - it is left out of the Tab order;

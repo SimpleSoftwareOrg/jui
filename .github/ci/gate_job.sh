@@ -27,14 +27,19 @@ check() {
 }
 check "House rules of the C files (tools/style)" 'tools/style/tests/style_test.sh > /dev/null; tools/style/check.sh'
 check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check_test.sh; tools/budget/tests/ledger_test.sh'
+check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/tests/reuse_test.sh'
+check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/apt_test.sh'
+check "A failed nightly job opens one issue (tools/ci/tests)" 'tools/ci/tests/nightly_issue_test.sh'
 check "The component SDK header matches its table (tools/sdk)" 'tools/sdk/tests/gen_test.sh'
 check "The Android app's font chunks match faces.tsv" 'platform/android/fonts_check.sh'
 check "Tests of the theme compiler (tools/tokens/tests)" 'tools/tokens/tests/tokens_test.sh'
 check "Minifier of the web JS (tools/web/tests)" 'tools/web/tests/minify_test.sh'
+check "The web test's parts play the full list, and CI starts each (platform/web/tests/parts_test.sh)" 'platform/web/tests/parts_test.sh'
 check "Budget numbers of the WebGL2 backend" 'platform/web/gl/budget.sh "$RUNNER_TEMP/budget/webgl2.json"'
 check "The generated record header is current (tools/records/tests)" 'tools/records/tests/gen_test.sh'
 check "The package catalogs' protocol tables are current" 'tools/catalog/tests/gen_test.sh'
 check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/tests/windows_test.sh'
+check "Triage and ledger of the nightly fuzz campaign (tools/fuzz/tests)" 'tools/fuzz/tests/triage_test.sh > /dev/null'
 check "The gate's structure check, no baseline (.github/ci/gate.sh)" '.github/ci/gate.sh'
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   { echo "### Gate job"; echo; echo "| Check | Result | Time |"; echo "|---|---|---|"; printf '%s\n' "${rows[@]}"; } >> "$GITHUB_STEP_SUMMARY"

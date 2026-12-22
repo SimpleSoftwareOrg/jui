@@ -15,6 +15,12 @@ c_test(
 )
 
 c_test(
+    name = "composition_test",
+    srcs = ["tests/composition_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
+    deps = [":protocol", "//records:records"],
+)
+
+c_test(
     name = "catalog_test",
     srcs = ["tests/catalog_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
     deps = [":protocol", "//records:records"],
@@ -57,6 +63,12 @@ c_test(
 )
 
 c_test(
+    name = "log_test",
+    srcs = ["tests/log_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
+    deps = [":protocol", "//records:records"],
+)
+
+c_test(
     name = "rpc_test",
     srcs = ["tests/rpc_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
     deps = [":protocol", "//records:records"],
@@ -65,6 +77,12 @@ c_test(
 c_test(
     name = "accessibility_test",
     srcs = ["tests/accessibility_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
+    deps = [":protocol", "//records:records"],
+)
+
+c_test(
+    name = "constraint_test",
+    srcs = ["tests/constraint_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
     deps = [":protocol", "//records:records"],
 )
 

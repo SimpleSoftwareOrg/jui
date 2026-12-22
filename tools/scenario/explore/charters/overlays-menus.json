@@ -1,0 +1,26 @@
+{
+ "id": "overlays-menus",
+ "title": "Menus, popovers and modals",
+ "persona": "A desktop user who mixes mouse and keyboard (1024x768): opens menus by click and by key, closes them by Escape, by a click outside and by choosing.",
+ "start": [
+  "gallery_overlay",
+  "overlay"
+ ],
+ "variant": {
+  "viewport": "1024x768",
+  "pointer": "mouse",
+  "matrix": "ant-light-comfortable"
+ },
+ "focus": "Open and close every overlay every way. Does focus go in and come back, does a click outside close it, is the scrim right, does anything behind it react, does a menu fit on screen?",
+ "checklist": [
+  "flow",
+  "reachability",
+  "transient_state",
+  "layout",
+  "consistency"
+ ],
+ "budget": {
+  "steps": 60
+ },
+ "notABug": []
+}

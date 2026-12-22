@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "core/components/basic/basic.h"
+#include "core/engine/engine.h"
 #include "core/host/fonts.h"
 #include "ctest/ctest.h"
 #include "platform/native/driver/driver.h"
@@ -57,6 +58,8 @@ static const PackagesList nav_list = {nav_entries, 2};
 static const DriverTheme material = {JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE};
 static Protocol protocol;
 static PackagesProtocol linked;
+enum { pointer_unit = 64 };
+
 static _Alignas(8) uint8_t scratch[1024];
 static uint8_t texels[(size_t)driver_atlas_side * driver_atlas_side * texel_bytes];
 
@@ -116,6 +119,36 @@ static void gpu_atlas_streams_tiles(ctest_t *test) {
     CHECK(test, frames > 0 && frames < frame_limit);
     CHECK_EQ_U64(test, outside, 0);
     CHECK(test, driver_report().tiles > 0);
+    CHECK(test, driver_text_atlas()->texels == NULL);
+}
+
+static uint32_t uploads;
+static uint32_t uploads_outside;
+
+static bool count_upload(const struct text_atlas_upload *tile) {
+    uploads++;
+    uploads_outside += tile_inside(tile) ? 0u : 1u;
+    return true;
+}
+
+static void whole_frame_has_its_glyphs(ctest_t *test, const char *jsonl) {
+    struct text_atlas_upload tile;
+    uploads = 0;
+    CHECK(test, show(jsonl));
+    driver_frame();
+    const struct render_list *list = driver_paint_whole(count_upload);
+    CHECK(test, list->count > 0);
+    CHECK(test, uploads > 0);
+    CHECK_EQ_U64(test, uploads_outside, 0);
+    CHECK_EQ_U64(test, driver_report().missing, 0);
+    CHECK(test, !driver_tile(&tile));
+    CHECK(test, !driver_tiles_done());
+}
+
+static void gpu_frame_draws_after_its_glyphs(ctest_t *test) {
+    CHECK(test, with_font(NULL));
+    whole_frame_has_its_glyphs(test, button_surface);
+    whole_frame_has_its_glyphs(test, long_surface);
     CHECK(test, driver_text_atlas()->texels == NULL);
 }
 
@@ -322,7 +355,52 @@ static void copy_and_paste_raise_requests(ctest_t *test) {
     CHECK_EQ_U64(test, driver_requests(), 0);
 }
 
-CTEST_SUITE("driver", {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"cpu_atlas_settles_in_one_frame", cpu_atlas_settles_in_one_frame},
+static void point_at(uint32_t left, uint32_t top) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsPointer *move = records_writer_start(&writer, records_kind_pointer, RECORDS_NONE);
+    move->phase = records_pointer_move;
+    move->pos_x = (int32_t)(left * pointer_unit);
+    move->pos_y = (int32_t)(top * pointer_unit);
+    driver_input(scratch, records_writer_finish(&writer));
+    driver_frame();
+}
+
+static void a_frame_is_still_only_when_its_picture_was_painted(ctest_t *test) {
+    CHECK(test, show(button_surface));
+    CHECK(test, with_font(texels));
+    driver_frame();
+    CHECK(test, !driver_still());
+    (void)driver_paint(true);
+    CHECK(test, driver_still());
+    CHECK_EQ_U64(test, driver_cursor(), jui_cursor_default);
+    point_at(20, 10);
+    CHECK_EQ_U64(test, driver_cursor(), jui_cursor_pointer);
+    CHECK(test, !driver_still());
+    (void)driver_paint(true);
+    point_at(24, 12);
+    CHECK(test, driver_still());
+    CHECK(test, with_font(texels));
+    CHECK(test, !driver_still());
+    (void)driver_paint(true);
+    CHECK(test, driver_still());
+    CHECK(test, driver_start(&app_list, material));
+    CHECK(test, !driver_still());
+}
+
+static void a_frame_with_missing_glyphs_is_not_still(ctest_t *test) {
+    CHECK(test, show(button_surface));
+    CHECK(test, with_font(NULL));
+    driver_frame();
+    (void)driver_paint(false);
+    CHECK(test, driver_report().missing > 0);
+    CHECK(test, !driver_still());
+}
+
+CTEST_SUITE("driver", {"a_frame_is_still_only_when_its_picture_was_painted", a_frame_is_still_only_when_its_picture_was_painted},
+            {"a_frame_with_missing_glyphs_is_not_still", a_frame_with_missing_glyphs_is_not_still},
+            {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"gpu_frame_draws_after_its_glyphs", gpu_frame_draws_after_its_glyphs},
+            {"cpu_atlas_settles_in_one_frame", cpu_atlas_settles_in_one_frame},
             {"long_frames_draw_in_parts", long_frames_draw_in_parts},
             {"refusals_leave_before_the_outbox", refusals_leave_before_the_outbox},
             {"linked_package_binds_and_draws", linked_package_binds_and_draws},

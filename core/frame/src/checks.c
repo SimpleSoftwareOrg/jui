@@ -1,0 +1,127 @@
+#include "context.h"
+
+#include <string.h>
+
+static const uint8_t key_severity[] = {'s', 'e', 'v', 'e', 'r', 'i', 't', 'y'};
+static const uint8_t key_message[] = {'m', 'e', 's', 's', 'a', 'g', 'e'};
+static const uint8_t word_warning[] = {'w', 'a', 'r', 'n', 'i', 'n', 'g'};
+static const uint8_t word_info[] = {'i', 'n', 'f', 'o'};
+
+static JuiBytes result_text(JuiValue result, const uint8_t *key, uint32_t length) {
+    JuiEngine *engine = context_engine();
+    JuiBytes name = {key, length};
+    JuiBytes text = {0, 0};
+    if (result.type != jui_type_object && result.type != jui_type_node) {
+        return text;
+    }
+    JuiValue value = jui_expr_key(&engine->expr, &engine->data, result, name);
+    if (value.type == jui_type_absent || jui_expr_text(&engine->expr, value, &text) != jui_expr_ok) {
+        text.length = 0;
+    }
+    return text;
+}
+
+static bool same_word(JuiBytes text, const uint8_t *word, uint32_t length) {
+    return text.length == length && memcmp(text.bytes, word, length) == 0;
+}
+
+static uint32_t severity_of(JuiValue result) {
+    JuiBytes word = result_text(result, key_severity, sizeof key_severity);
+    if (same_word(word, word_warning, sizeof word_warning)) {
+        return jui_severity_warning;
+    }
+    return same_word(word, word_info, sizeof word_info) ? jui_severity_info : jui_severity_error;
+}
+
+static JuiBytes message_of(SdkNode node, uint32_t slot, uint32_t index, JuiValue result) {
+    JuiBytes own = result_text(result, key_message, sizeof key_message);
+    JuiBytes rule = context_text(node, sdk_option(slot, index, sdk_option_message));
+    bool bound = result.type == jui_type_node && own.length > 0;
+    return bound || rule.length == 0 ? own : rule;
+}
+
+static bool noted(SdkNode node) {
+    const JuiMarks *marks = &context_engine()->frame.marks;
+    for (uint32_t i = 0; i < marks->check_count; i++) {
+        if (marks->checks[i].node == node) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void note(SdkNode node, uint32_t severity, JuiBytes message) {
+    JuiFrame *frame = &context_engine()->frame;
+    if (frame->marks.check_count >= jui_check_note_cap) {
+        frame->refused++;
+        return;
+    }
+    JuiCheckNote *entry = &frame->marks.checks[frame->marks.check_count];
+    entry->node = node;
+    entry->severity = severity;
+    entry->offset = context_keep_text(message);
+    entry->length = frame->text_used - entry->offset;
+    frame->marks.check_count++;
+}
+
+static bool passes(JuiValue result) {
+    return jui_eval_boolean(&context_engine()->expr, &context_engine()->data, result);
+}
+
+static void note_failures(SdkNode node, uint32_t slot) {
+    uint32_t count = sdk_option_count(node, slot);
+    for (uint32_t i = 0; i < count; i++) {
+        JuiValue result = context_eval(node, sdk_option(slot, i, sdk_option_condition));
+        if (!passes(result)) {
+            note(node, severity_of(result), message_of(node, slot, i, result));
+        }
+    }
+}
+
+uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
+    if (!context_node(node)) {
+        return 0;
+    }
+    if (!noted(node)) {
+        note_failures(node, slot);
+    }
+    uint32_t count = sdk_option_count(node, slot);
+    for (uint32_t i = 0; i < count; i++) {
+        JuiValue result = context_eval(node, sdk_option(slot, i, sdk_option_condition));
+        if (!passes(result) && severity_of(result) == jui_severity_error) {
+            return i + 1;
+        }
+    }
+    return 0;
+}
+
+static const JuiCheckNote *error_note(SdkNode node, uint32_t index) {
+    const JuiMarks *marks = &context_engine()->frame.marks;
+    uint32_t seen = 0;
+    for (uint32_t i = 0; context_node(node) && i < marks->check_count; i++) {
+        bool mine = marks->checks[i].node == node && marks->checks[i].severity == jui_severity_error;
+        if (mine && seen == index) {
+            return &marks->checks[i];
+        }
+        seen += mine ? 1 : 0;
+    }
+    return 0;
+}
+
+uint32_t sdk_check_notes(SdkNode node) {
+    uint32_t count = 0;
+    while (error_note(node, count) != 0) {
+        count++;
+    }
+    return count;
+}
+
+uint32_t sdk_check_note(SdkNode node, uint32_t index) {
+    const JuiCheckNote *note = error_note(node, index);
+    const JuiFrame *frame = &context_engine()->frame;
+    bool room = note != 0;
+    for (uint32_t i = 0; room && i < note->length; i++) {
+        room = sdk_scratch_put(frame->text[note->offset + i]) != 0;
+    }
+    return note != 0 ? 1 : 0;
+}

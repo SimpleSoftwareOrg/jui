@@ -3,7 +3,23 @@
 #include "core/host/host.h"
 #include "render/paint/src/internal.h"
 
-enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF };
+enum mark_geometry {
+    tick_start_across = 27,
+    tick_start_down = 52,
+    tick_corner_across = 44,
+    tick_corner_down = 70,
+    tick_end_across = 75,
+    tick_end_down = 32,
+    bar_start_across = 25,
+    bar_end_across = 75,
+    bar_down = 50,
+    mark_percent = 100,
+    mark_pen_divisor = 8,
+    tick_points = 3,
+    bar_points = 2
+};
+
+enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, sigma_share = 2 };
 
 struct render_colour paint_colour(uint32_t token) {
     if (token >= sdk_token_count) {
@@ -27,6 +43,16 @@ static uint8_t chosen(uint8_t base, uint8_t variant) {
     return variant == paint_keep ? base : variant;
 }
 
+static void settle(const struct paint_look *look, uint32_t variants, uint8_t *fill, uint8_t *border) {
+    if ((variants & sdk_variant_error) != 0 && *border != paint_none) {
+        *border = sdk_token_color_error;
+    }
+    if ((variants & sdk_variant_disabled) != 0) {
+        *fill = look->fill == paint_none ? paint_none : sdk_token_color_fill_hover;
+        *border = look->border == paint_none ? paint_none : sdk_token_color_border;
+    }
+}
+
 static void pick(const struct paint_look *look, uint32_t variants, uint8_t *fill, uint8_t *border) {
     *fill = look->fill;
     *border = look->border;
@@ -41,10 +67,7 @@ static void pick(const struct paint_look *look, uint32_t variants, uint8_t *fill
     if ((variants & sdk_variant_focused) != 0) {
         *border = chosen(*border, look->focus_border);
     }
-    if ((variants & sdk_variant_disabled) != 0) {
-        *fill = look->fill == paint_none ? paint_none : sdk_token_color_fill_hover;
-        *border = look->border == paint_none ? paint_none : sdk_token_color_border;
-    }
+    settle(look, variants, fill, border);
 }
 
 struct render_box_style paint_box_style(uint32_t box, int32_t scale) {
@@ -74,4 +97,57 @@ bool paint_outline(uint32_t box, int32_t scale, struct render_area *area, struct
     *area = (struct render_area){area->left - gap, area->top - gap, area->width + gap + gap, area->height + gap + gap};
     *style = (struct render_box_style){{radius, radius, radius, radius}, width, paint_rgba(0), paint_colour(sdk_token_color_focus)};
     return true;
+}
+
+static struct render_point mark_point(const struct render_area *area, int32_t across, int32_t down) {
+    struct render_point point = {area->left + area->width * across / mark_percent, area->top + area->height * down / mark_percent};
+    return point;
+}
+
+static struct render_colour mark_colour(uint32_t box) {
+    bool disabled = (((box >> sdk_variant_shift) & variant_mask) & sdk_variant_disabled) != 0;
+    return paint_colour(disabled ? sdk_token_color_text_placeholder : sdk_token_color_text_inverse);
+}
+
+void paint_check_mark(struct paint_target *target, uint32_t box, const struct render_area *area) {
+    uint32_t kind = box & variant_mask;
+    if (kind != sdk_box_check_mark && kind != sdk_box_check_mixed) {
+        return;
+    }
+    bool tick = kind == sdk_box_check_mark;
+    struct render_point points[tick_points] = {
+        tick ? mark_point(area, tick_start_across, tick_start_down) : mark_point(area, bar_start_across, bar_down),
+        tick ? mark_point(area, tick_corner_across, tick_corner_down) : mark_point(area, bar_end_across, bar_down),
+        mark_point(area, tick_end_across, tick_end_down)};
+    struct render_path path = {points, tick ? tick_points : bar_points, false, NULL, {1, 1}};
+    int32_t side = area->width < area->height ? area->width : area->height;
+    int32_t pen = side / mark_pen_divisor > render_subpixels ? side / mark_pen_divisor : render_subpixels;
+    struct render_stroke_style style = {pen, 0, 0, 0, render_cap_round, render_join_round, mark_colour(box)};
+    render_list_stroke(target->canvas.list, &path, &style);
+}
+
+static int32_t signed_scaled(int32_t pixels, int32_t scale) {
+    int32_t positive = pixels < 0 ? -pixels : pixels;
+    uint32_t magnitude = 0;
+    memcpy(&magnitude, &positive, sizeof magnitude);
+    int32_t size = paint_scaled(magnitude, scale);
+    return pixels < 0 ? -size : size;
+}
+
+static void lift_layer(struct render_list *list, const JuiHostShadow *layer, int32_t scale, const struct render_area *area) {
+    int32_t spread = signed_scaled(layer->spread, scale);
+    int32_t radius = paint_scaled(jui_host_token(sdk_token_radius), scale) + spread;
+    struct render_area cast = {area->left + signed_scaled(layer->across, scale) - spread, area->top + signed_scaled(layer->down, scale) - spread,
+                               area->width + spread * sigma_share, area->height + spread * sigma_share};
+    struct render_shadow_style style = {radius > 0 ? radius : 0, signed_scaled(layer->blur, scale) / sigma_share, paint_rgba(layer->colour)};
+    if (style.colour.alpha > 0 && cast.width > 0 && cast.height > 0) {
+        render_list_shadow(list, &cast, &style);
+    }
+}
+
+void paint_lift(struct render_list *list, uint32_t box, int32_t scale, const struct render_area *area) {
+    JuiHostShadow layer;
+    for (uint32_t i = 0; (box & variant_mask) == sdk_box_popup && jui_host_shadow(i, &layer); i++) {
+        lift_layer(list, &layer, scale, area);
+    }
 }

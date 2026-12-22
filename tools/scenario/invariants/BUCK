@@ -3,15 +3,27 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "invariants",
     srcs = [
+        "src/centred.c",
         "src/choice.c",
         "src/contrast.c",
+        "src/donut.c",
         "src/editor.c",
         "src/facts.c",
+        "src/focus.c",
         "src/gesture.c",
+        "src/inside.c",
+        "src/icons.c",
         "src/invariants.c",
+        "src/lifted.c",
         "src/names.c",
+        "src/overlap.c",
+        "src/overlay.c",
+        "src/picture.c",
+        "src/place.c",
         "src/reach.c",
         "src/reachable.c",
+        "src/refused.c",
+        "src/reached.c",
         "src/states.c",
         "src/targets.c",
         "src/thumb.c",
@@ -20,6 +32,7 @@ c_library(
     headers = ["invariants.h"],
     exported_deps = ["//core/engine:engine"],
     deps = [
+        "//core/components/basic:basic",
         "//core/frame:frame",
         "//core/host:host",
         "//core/host:text",
@@ -36,6 +49,12 @@ c_test(
         ":invariants",
         "//tools/looks:contrast",
     ],
+)
+
+c_test(
+    name = "reached_test",
+    srcs = ["tests/reached_test.c"],
+    deps = [":invariants"],
 )
 
 c_test(

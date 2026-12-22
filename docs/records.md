@@ -124,7 +124,7 @@ Earlier runs: 2026-12-18, `records_fuzz` 40.5 million runs in 150 s; 2026-12-19,
 After the fix, 2026-12-19, 55 minutes each with 2 workers: `records_fuzz` 575 million runs (174,000 per s), `protocol_fuzz` 22.6
 million (6,800 per s), `fold_fuzz` 18.3 million (5,500 per s); no finding.
 
-In CI, `build linux` runs `.github/ci/fuzz.sh`: each target's run as the gate defines it (`gate/docs/fuzz.md`), a replay of every
+In CI, the job `fuzz` runs `.github/ci/fuzz.sh`: each target's run as the gate defines it (`gate/docs/fuzz.md`), a replay of every
 corpus file, then 200,000 runs at `-seed=1` (the merge tier) under a hang guard of 600 s. A crash, or a run cut short by the guard,
 fails the job, and the reproducer is the artifact `fuzz-reproducers`. The three take about 30 s on one machine. `records_test`
 also mutates every byte of a sample stream of 13 kinds to 7 values (7,672 walks), and `program_test` does the same for a program,
@@ -159,7 +159,7 @@ always carry the names.
 |---|---|---|---|
 | `hello` (1) | any | `layout_hash`, `version`, `role` | opens a channel |
 | `commit` (2) | P | `message`, `flags` | end of one A2UI message: everything before it is one atomic step; render may draw after it |
-| `catalog` (3) | P | `catalog` slot, `type_count`, `catalog_hash`, spans `catalog_id`, `size_hints` | names a catalog slot before first use; render prefetches its package. `catalog_hash` is the hash of the catalog's tables, for every catalog the first 8 bytes of the SHA-256 of its schema file ([below](#catalog-tables)); 0 means unknown: a catalog the protocol knows only by its id, without tables, or tables generated without a schema file. `size_hints`, empty unless the catalog declares one, is `type_count` pairs of `uint16_t` width and height in dp, one per type index: the size of that type's loading placeholder until its package registers, from the component's `metadata.extensions.juiSizeHint` (`tools/packages/catalog.sh json`); 0 is no hint for that side |
+| `catalog` (3) | P | `catalog` slot, `type_count`, `catalog_hash`, spans `catalog_id`, `size_hints`, `functions` | names a catalog slot before first use; render prefetches its package. `catalog_hash` is the hash of the catalog's tables, for every catalog the first 8 bytes of the SHA-256 of its schema file ([below](#catalog-tables)); 0 means unknown: a catalog the protocol knows only by its id, without tables, or tables generated without a schema file. `size_hints`, empty unless the catalog declares one, is `type_count` pairs of `uint16_t` width and height in dp, one per type index: the size of that type's loading placeholder until its package registers, from the component's `metadata.extensions.juiSizeHint` (`tools/packages/catalog.sh json`); 0 is no hint for that side. `functions` names the catalog's functions that render runs itself, in a package ([sdk.md](sdk.md#package-entry), package functions): each name in UTF-8 followed by one 0 byte (`navigate\0back\0`), empty when there are none; a span whose last byte is not 0 makes the record malformed. A call to a listed function is local even before the package registers (no `agent_call`); a call to a function neither listed nor declared by the bound package goes to the agent |
 | `surface_create` (4) | P | `surface`, `catalog`, `flags` (`records_surface_send_data_model`), spans `surface_id`, `catalog_id` | a new surface with its default catalog |
 | `surface_delete` (5) | P | `surface` | drop the surface, its components and its data model |
 | `component` (6) | P | `surface`, `component`, `catalog`, `type`, `property_count`, `flags`, spans `component_id`, `type_name` | (re)defines a component: clears its old properties and children. `property_count` `property` records and its `children` records follow before the `commit` |
@@ -181,6 +181,7 @@ always carry the names.
 | `function_result` (21) | any | `code`, spans `call_id`, `value`, `message` | an answer: R, render's answer to a `function_call`; P, the answer to an `agent_call` (the agent's `agentFunctionResponse`, or the protocol's refusal), with the header's `cause` set to the `agent_call`'s sequence. `code` 0 and `value` the result as a constant program, or `code` a `records_code_*` (not 0) and `message` its text |
 | `surface_metadata` (22) | P | `surface`, span `metadata` | the `metadata` object of `createSurface` as a constant program; follows the `surface_create` before the `commit`. The core keeps the bytes in the row arena of its tables, under one arena handle per surface past the row handles (`jui_surface_metadata`), until `surface_delete` |
 | `agent_call` (23) | R | `surface`, `flags` (`records_agent_activated`), spans `call_id`, `program` | render asks the agent for a function: `program` is the evaluated `args` object as constants followed by one `call` op (its `count` the catalog slot, `RECORDS_NO_CATALOG` for the surface's default; its `index` the function slot or `RECORDS_NONE`); `call_id` is render's own id, unique among its pending calls. Answered by exactly one `function_result` (P) with the same `call_id` ([below](#agent-function-calls)) |
+| `log_append` (25) | P | `surface`, `component`, `count`, `flags` (`records_log_clear`), `dropped`, span `lines` | lines for the log of `component` ([log-view.md](log-view.md)): `count` lines, each UTF-8 followed by one 0 byte. With `records_log_clear` the log is emptied first. `dropped` is added to the log's dropped count (0 from the protocol). A span whose last byte is not 0, or that holds another number of lines than `count`, is malformed; a new log past `jui_log_cap` is refused |
 
 ### Accessibility actions
 
@@ -453,6 +454,18 @@ gets its missing members' defaults; an argument's own object default carries its
 A component definition's `metadata` (`{"extensions": {...}}`, A2UI v1.0 catalog_definition.json) is kept the same way, minified
 JSON offset plus one per type in `ProtocolCatalog.type_metadata` (NULL when no component has one); nothing in JUI reads it yet but
 the conformance runner, as an SDK's loaded catalog exposes it.
+A component property that is an object, or an array whose `items` are objects, links the members of that object schema (`$ref`
+and `allOf` resolved) as member rows after the type's own rows: `first`, `count` of the owning row, which carries
+`catalog_property_members`, and `catalog_property_closed` when the object schema has `additionalProperties` or
+`unevaluatedProperties` false. A member row has its name, kind, enumeration values and `catalog_property_required`, slot none.
+JUI checks one level: a member whose own object schema has a required member, is closed or has a bound stops `gen.py`.
+The `minimum`, `maximum`, `exclusiveMinimum` and `exclusiveMaximum` of a property or member row (`$ref` and `allOf` resolved, the
+tightest kept) go to the sparse `ProtocolCatalog.bounds`, `CatalogBound {row, flags, minimum, maximum}` (`flags` of
+`catalog_bound_*`), `bound_count` rows in row order; NULL and 0 when no row has one. The protocol refuses with `VALIDATION_FAILED`
+a literal number outside its row's bounds (path the property, or `/property/item/member`), an object or array item missing a
+required member (path `.../member`), a member a closed object does not declare, a member value of the wrong kind, and an array
+item that is not an object; bindings and calls in place of the object, or of an item, are not checked. A string's `pattern`
+is not kept.
 The enumeration values of a property are listed in schema order; in a catalog with a package layout that order numbers them
 (index plus one, [above](#values)).
 Slots are below 248, the first [reserved key](#accessibility-attributes). `tools/catalog/gen.py` writes
@@ -492,8 +505,9 @@ that edits a schema, with `python3 -I tools/catalog/gen.py catalogs/<name>/catal
 <(tools/packages/catalog.sh json catalogs/<name>/catalog.json)`; the generator stays the protocol lane's, and a new catalog's
 library (`protocol/catalogs/BUCK`) and declaration (`catalogs.h`) are added by the protocol lane. `gen_test.sh` prints that command
 when a table is stale, and checks each package's slots against `packages/<name>/src/catalog.h` (`tools/catalog/tests/slots.py`).
-Table bytes (strings, names, types, properties, functions, locations, defaults, metadata, as `gen.py` prints them): basic 3,046, nav 1,391, overlay
-1,349, table 917; on wasm32 the libraries own 3,244 (with the Basic extension listing), 1,420, 1,452 and 1,018 bytes (`catalog_<name>_wasm32` in `budgets.json`).
+Table bytes (strings, names, types, properties, functions, locations, defaults, metadata, bounds, as `gen.py` prints them): basic 3,108,
+nav 1,391, overlay 1,373, table 1,136; on wasm32 the libraries own 3,485 (with the Basic extension listing), 1,514, 1,500 and 1,285
+bytes (`catalog_<name>_wasm32` in `budgets.json`).
 
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
@@ -568,7 +582,9 @@ calls; render treats its own calls on that surface as cancelled. The specificati
 call until one of these happens.
 
 Render's side is `jui_eval_route` in `core/eval` (`core/eval/eval.h`). It evaluates a value under the specification's routing
-rules. A call to a function the surface's catalog implements locally runs locally. A system function (`@`) never routes, and an
+rules. A call to a function the surface's catalog implements locally runs locally: a core function, or a package function
+(`JuiRoute.names`: the `functions` of the slot's `catalog` record and the functions of the package bound to the slot; only an
+action runs a package function, so a binding that calls one fails with "Function not found"). A system function (`@`) never routes, and an
 unknown one is an `EXPRESSION_ERROR`. Inside a `formatString` template part, a function that is not local, or that fails,
 becomes an empty string, and the failure is noted once. Any other call becomes an `agent_call`. Its arguments are evaluated
 first: a pending or failed argument makes the whole call wait or fail without sending anything. Calls made from bindings and
@@ -670,6 +686,7 @@ is used wherever the extension shows:
 |---|---|---|---|
 | `org_simplesoftware_jui_limits` | the caps of [limits.md](limits.md), name to number | — | — |
 | `org_simplesoftware_jui_window` | `{}` | `updateDataModel` may carry `"juiWindow": {"offset": O, "length": N}` (below) | — |
+| `org_simplesoftware_jui_log` | `{}` | the message `juiAppendLog` (below) | — |
 | `org_simplesoftware_jui_digest` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_digest`: the action record's `digest` as 16 lowercase hex digits, only when it is not 0 |
 | `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"TextField": ["readOnly", "maxLength"], "Button": ["juiShortcut"], "List": ["juiSelection", "juiSelectionMode"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
 
@@ -680,6 +697,13 @@ The protocol accepts `juiWindow` in strict mode too. It refuses with `VALIDATION
 `value` not an array or O + its length over N (`/value`). In the protocol's own copy of the data model the array holds the
 window's items only: a later write at an index below O is refused with `DATA_ERROR` ("List index is before the window"), an
 index up to N − 1 is accepted (not only up to `listIndex`), and `protocol_data_model` writes the array as the window's items.
+
+**Logs** ([log-view.md](log-view.md)). `{"version": "1.0", "juiAppendLog": {"surfaceId", "componentId", "lines", "clear"}}`
+becomes, in one committed message, one `log_append` record; the protocol accepts it in strict mode too. It refuses with
+`VALIDATION_FAILED`: `componentId` missing or not a string (`/componentId`), `lines` missing or not an array of strings
+(`/lines`, or `/lines/N` for item N), a line holding a line break or U+0000 (`/lines/N`), `clear` not a boolean
+(`/clear`), and lines past one record ("Lines exceed the log record cap", `/lines`); a surface that is not active is an
+`INTEGRITY_ERROR`.
 
 ## Changing the format
 

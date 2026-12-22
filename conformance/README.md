@@ -17,7 +17,7 @@ are held to the baseline like the others. Two differences: the basic catalog (it
 `catalogs/basic/v1/catalog.json`) is the protocol's own table, `protocol_catalog_basic`, with JUI's Basic extensions; and a
 `get_renderer_capabilities` case compares each root member its `expect` lists (the a2ui cases list only `"1.0"`), `null` for a
 member that must be absent. `jui/basic_extensions.yaml`: the Basic extension properties (TextField `readOnly`, `maxLength`;
-Button `juiShortcut`; List `juiSelection`, `juiSelectionMode`) accepted in strict mode with the properties they fold to,
+Button `juiShortcut`, `juiBusy`; List `juiSelection`, `juiSelectionMode`) accepted in strict mode with the properties they fold to,
 wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the capabilities key `org_simplesoftware_jui_basic`.
 A JUI case may also list `catalogPaths` `catalogs/<name>/catalog.json` of this repository: that is the protocol's generated table of
 the package, `protocol_catalog_<name>`, with its package layout. `jui/package_catalogs.yaml`: a package enumeration value goes as
@@ -45,7 +45,7 @@ At a2ui `1dec625a` (`a2ui.version`): 702 pass, 0 fail (baseline), 9 not implemen
 |---|---|---|---|
 | validator_v1_0, message_processor_v1_0, data_model, data_model_pointers, data_deletion, error_responses, reserved_keys, composition_constraints | message parsing and validation, surface and data state | protocol | pass; 1 other: the list index bound ([below](#count)) |
 | add_catalog | `protocol_add_catalogs` | protocol | pass |
-| catalog `from_json` | the v1.0 catalog load rules of `tools/catalog/gen.py`, its tables, components checked by the protocol | protocol | pass (component metadata: the tables keep each component's `metadata` as JSON, `ProtocolCatalog.type_metadata`), but 1 not implemented: a leaf `$def`'s pattern, minimum and nested object schema (the tables keep a value's kind only) |
+| catalog `from_json` | the v1.0 catalog load rules of `tools/catalog/gen.py`, its tables, components checked by the protocol | protocol | pass (component metadata: the tables keep each component's `metadata` as JSON, `ProtocolCatalog.type_metadata`), but 1 not implemented: a leaf `$def`'s string `pattern` (the tables check `minimum`, `maximum` and one level of nested object schemas, `ProtocolCatalog.bounds` and member rows; a pattern waits for core's regex as its own library) |
 | catalog `to_json`, `round_trip`, `validation_schema`, `derive` | an SDK's catalog API: writing a catalog back out, generating a validation schema, pruning a catalog | none | other: JUI compiles catalogs into tables and never writes one out; `derive` is an agent SDK call |
 | common_types `validate_common_type` | each definition in its place in a message | protocol | pass; the 2 `Surface` cases other: the Surface container is never on the wire |
 | common_types `common_types_schema`, agent_to_renderer `agent_to_renderer_schema` | a schema generated from an SDK's own models | none | other: JUI generates no schema |

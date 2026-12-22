@@ -6,6 +6,9 @@
 
 enum {
     form_halves = 2,
+    form_decimal = 10,
+    form_more_width = 40,
+    form_tag_quarter = 4,
     form_field_width = 240,
     form_week_days = 7,
     form_month_rows = 6,
@@ -35,6 +38,9 @@ typedef struct {
     bool preview;
     bool week;
     uint32_t start;
+    uint32_t column;
+    uint32_t end;
+    uint32_t pointed;
 } FormDayMarks;
 
 uint32_t form_less(uint32_t first, uint32_t second);
@@ -59,7 +65,6 @@ void form_scratch_date(uint32_t serial);
 void form_draw_bytes(SdkNode node, const uint8_t *text, uint32_t length, SdkPoint point);
 void form_choose(SdkNode option);
 bool form_chosen(SdkNode option);
-FormDate form_today(void);
 
 void form_select_constrain(SdkNode node, SdkSize max);
 SdkSize form_select_measure(SdkNode node, SdkSize max);
@@ -76,9 +81,9 @@ uint32_t form_suggest_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize form_range_measure(SdkNode node, SdkSize max);
 void form_range_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_range_event(SdkNode node, uint32_t kind, uint32_t argument);
-uint32_t form_calendar_cell(void);
-SdkSize form_month_size(void);
-SdkSize form_week_size(void);
+uint32_t form_calendar_column(uint32_t width);
+SdkSize form_month_size(uint32_t width);
+SdkSize form_week_size(uint32_t width);
 uint32_t form_month_start(uint32_t serial);
 uint32_t form_serial_in(SdkNode node, uint32_t slot);
 void form_write_serial(SdkNode node, uint32_t slot, uint32_t serial, uint32_t length);
@@ -89,12 +94,14 @@ void form_month_a11y(SdkNode node, const FormDayMarks *marks);
 uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);
 uint32_t form_week_start(SdkNode node, uint32_t slot);
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where);
+void form_month_point(SdkNode node, FormDayMarks *marks, uint32_t hit);
 SdkSize form_calendar_measure(SdkNode node, SdkSize max);
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize form_money_measure(SdkNode node, SdkSize max);
 void form_money_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_money_event(SdkNode node, uint32_t kind, uint32_t argument);
+void form_layout_constrain(SdkNode node, SdkSize max);
 SdkSize form_layout_measure(SdkNode node, SdkSize max);
 void form_layout_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize form_item_measure(SdkNode node, SdkSize max);

@@ -1,5 +1,5 @@
 """Writes platform/linux/wayland/src/opcodes.h: the opcode of every request and event JUI's Wayland client uses, read from
-the pinned protocol XML (fetch.sh). Arguments: XML_DIR OUTPUT [--check]."""
+the protocol XML of platform/linux/wayland/xml. Arguments: XML_DIR OUTPUT [--check]."""
 
 import pathlib
 import sys

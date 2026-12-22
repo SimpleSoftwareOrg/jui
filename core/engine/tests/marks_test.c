@@ -23,6 +23,7 @@ static SdkSize fixed_measure(SdkNode node, SdkSize max) {
 static void group_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkNode child = sdk_child(node, 0);
     sdk_a11y_name_from(child, node, group_label);
+    sdk_a11y_hint(child, sdk_a11y_required, node, group_label);
     sdk_a11y(node, sdk_role_group, sdk_slot_count);
     sdk_place(child, point, size);
 }
@@ -122,7 +123,21 @@ static void a_container_names_its_field(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.refused, 0);
 }
 
+static void a_container_flags_and_describes_its_field(ctest_t *test) {
+    screen(0);
+    const JuiA11y *field = entry_of(slot_field);
+    CHECK(test, (field->flags & sdk_a11y_required) != 0);
+    CHECK(test, (entry_of(slot_open)->flags & sdk_a11y_required) == 0);
+    uint32_t described = 0;
+    for (uint32_t i = 0; i < engine.frame.description_count; i++) {
+        JuiBytes text = {engine.frame.text + engine.frame.descriptions[i].offset, engine.frame.descriptions[i].length};
+        described += engine.frame.descriptions[i].node == field->node && kit_text_is(text, "Deposit") ? 1 : 0;
+    }
+    CHECK_EQ_U64(test, described, 1);
+}
+
 CTEST_SUITE("marks",
            { "a_disabled_node_takes_no_focus_or_press", a_disabled_node_takes_no_focus_or_press },
            { "an_enabled_node_takes_presses", an_enabled_node_takes_presses },
-           { "a_container_names_its_field", a_container_names_its_field })
+           { "a_container_names_its_field", a_container_names_its_field },
+           { "a_container_flags_and_describes_its_field", a_container_flags_and_describes_its_field })

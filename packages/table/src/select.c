@@ -8,9 +8,24 @@ bool table_shift_held(void) {
     return (sdk_modifiers() & sdk_modifier_shift) != 0;
 }
 
+static const char default_key[] = "id";
+
+static uint32_t key_slot(SdkNode grid) {
+    if (sdk_text_length(grid, table_data_grid_row_key) > 0) {
+        return table_data_grid_row_key;
+    }
+    sdk_scratch_clear();
+    table_speak_bytes(default_key, sizeof default_key - 1);
+    return sdk_ref_scratch;
+}
+
 static uint32_t key_ref(SdkNode grid, uint32_t row) {
-    sdk_row_key(grid, table_data_grid_row_key);
+    sdk_row_key(grid, key_slot(grid));
     return sdk_row_field(grid, table_data_grid_rows, row);
+}
+
+bool table_row_known(SdkNode grid, uint32_t row) {
+    return sdk_text_length(grid, key_ref(grid, row)) > 0;
 }
 
 bool table_selected(SdkNode grid, uint32_t row) {
@@ -39,4 +54,37 @@ void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor) {
     for (uint32_t index = low; index <= high && index < table_row_count(grid); index++) {
         add_row(grid, index);
     }
+}
+
+uint32_t table_select_state(SdkNode grid) {
+    uint32_t total = table_row_count(grid);
+    uint32_t chosen = sdk_list_count(grid, table_data_grid_selection);
+    if (total == 0 || chosen == 0) {
+        return table_check_off;
+    }
+    if (total > table_sort_cap) {
+        return chosen >= total ? table_check_on : table_check_mixed;
+    }
+    uint32_t marked = 0;
+    for (uint32_t index = 0; index < total; index++) {
+        marked += table_selected(grid, table_data_row(grid, index)) ? 1 : 0;
+    }
+    if (marked == 0) {
+        return table_check_off;
+    }
+    return marked == total ? table_check_on : table_check_mixed;
+}
+
+void table_select_every(SdkNode grid, bool chosen) {
+    uint32_t total = table_row_count(grid);
+    if (total == 0) {
+        return;
+    }
+    uint32_t first = table_data_row(grid, 0);
+    if (chosen) {
+        table_select_range(grid, 0, total - 1);
+        return;
+    }
+    table_select(grid, first, false);
+    table_select(grid, first, true);
 }

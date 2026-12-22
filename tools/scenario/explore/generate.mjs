@@ -1,6 +1,7 @@
 import { roles } from '../js/invariants.mjs';
+import { withDeviceScale } from '../js/transforms.mjs';
 
-export const generatorVersion = 2;
+export const generatorVersion = 3;
 
 const frameMicroseconds = 16000;
 const longPressMicroseconds = 700000;
@@ -17,6 +18,7 @@ const keys = [['Tab'], ['Tab', 'shift'], ['ArrowDown'], ['ArrowUp'], ['ArrowLeft
 const wheel = [-400, -120, -40, 40, 120, 400];
 const viewports = [[320, 480], [360, 640], [390, 844], [480, 640], [768, 1024], [1024, 768]];
 const pointerKinds = { tap: 4, long_press: 1, double_tap: 1, drag: 1, fling: 1, wheel: 1, hover: 1, right_click: 0.5, shift_tap: 0.5 };
+const mouseOnly = new Set(['wheel', 'hover', 'right_click', 'shift_tap']);
 const globalKinds = { page: 2, key: 3, text: 1, ime: 0.5, viewport: 0.3, preferences: 0.3 };
 const typingBoost = 6;
 const pages = [-1500, -600, 600, 1500];
@@ -136,12 +138,24 @@ function imeLines(random, clock) {
   return [...lines, { ime: { phase: 'preedit', text: '', start: 0, end: 0 }, time: clock.next() }, { type: word, time: clock.time }];
 }
 
+function inDevicePixels(lines, scale) {
+  return scale === 1 ? lines : withDeviceScale(scale)(lines.map((value) => ({ line: 0, value }))).map((entry) => entry.value);
+}
+
+function pageAction(random, clock, variant) {
+  const centre = [Math.floor(variant.viewport[0] / 2), Math.floor(variant.viewport[1] / 2)];
+  const distance = pick(random, pages);
+  if (!variant.touch) return [{ scroll: [...centre, distance], time: clock.next() }];
+  const end = [centre[0], Math.min(Math.max(centre[1] - Math.sign(distance) * Math.floor(variant.viewport[1] / 3), 0), variant.viewport[1] - 1)];
+  return moves(clock, centre, end, flingMoves, flingMicroseconds);
+}
+
 function globalAction(random, clock, kind, variant) {
   if (kind === 'key') {
     const [name, ...modifiers] = pick(random, keys);
     return [{ key: modifiers.length ? [name, ...modifiers] : name, time: clock.next() }];
   }
-  if (kind === 'page') return [{ scroll: [Math.floor(variant.viewport[0] / 2), Math.floor(variant.viewport[1] / 2), pick(random, pages)], time: clock.next() }];
+  if (kind === 'page') return inDevicePixels(pageAction(random, clock, variant), variant.scale ?? 1);
   if (kind === 'text') return [{ type: sentence(random), time: clock.next() }];
   if (kind === 'ime') return imeLines(random, clock);
   if (kind === 'viewport') {
@@ -185,7 +199,7 @@ function novelty(coverage, options) {
 export function generate(random, clock, state, variant, coverage) {
   const focus = state.focus ?? { type: 'none', flags: 0, editable: false };
   const kinds = [
-    ...Object.entries(pointerKinds).map(([kind, base]) => ({ kind, base, options: targetsOf(state, variant, kind) })),
+    ...Object.entries(pointerKinds).filter(([kind]) => !(variant.touch && mouseOnly.has(kind))).map(([kind, base]) => ({ kind, base, options: targetsOf(state, variant, kind) })),
     ...Object.entries(globalKinds).map(([kind, base]) => ({
       kind, base: base * ((kind === 'text' || kind === 'ime') && focus.editable ? typingBoost : 1),
       options: [{ kind, place: null, key: `${focus.type}|${focus.flags}|${kind}` }],
@@ -195,7 +209,7 @@ export function generate(random, clock, state, variant, coverage) {
   const chosen = weighted(random, family.options.map((option) => ({ ...option, weight: 1 / (1 + (coverage.get(option.key) ?? 0)) })));
   coverage.set(chosen.key, (coverage.get(chosen.key) ?? 0) + 1);
   const lines = chosen.place
-    ? pointerAction(random, clock, chosen.kind, spot(random, chosen.place, variant.viewport), variant.viewport)
+    ? inDevicePixels(pointerAction(random, clock, chosen.kind, spot(random, chosen.place, variant.viewport), variant.viewport), variant.scale ?? 1)
     : globalAction(random, clock, chosen.kind, variant);
   return { kind: chosen.kind, key: chosen.key, lines };
 }

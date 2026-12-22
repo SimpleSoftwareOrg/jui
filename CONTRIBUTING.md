@@ -38,6 +38,16 @@ them. `buck2 test` needs the farm: the gate's test executor is remote only.
 - `prototypes/`: earlier work kept for reference ([prototypes/README.md](prototypes/README.md)); not built by Buck2.
 - `tools/`: the repository's own checks, POSIX shell, bash, awk and jq, each with tests under its `tests/`.
 
+## Check before you push
+
+`tools/check_local.sh [--push] [--with-queue] [BASE]` checks the tree CI will test: BASE (default `origin/main`; for a stacked branch the
+branch under it), the pull requests of the merge queue with `--with-queue`, then the committed `HEAD`, squash-merged in a linked worktree
+of its own (`<worktree>-check`, kept with its build output), so your branch and files are never touched. It runs the gate job, build and
+tests in release and san, the scenario checks of `build linux` and the sizes of every target of `budgets.json` that can be measured here,
+one line with a time per step; a step that fails or does not run makes it exit non-zero. `--push` pushes `HEAD` only after every step
+passed. Environment variables are listed at the top of the script. Not covered, CI only: the web, Vulkan, Android, fonts, conformance and
+fuzz jobs, and the wasm32 and Android builds beyond the artefacts that are measured.
+
 ## C house rules
 
 The gate's limits hold for every function: at most 20 lines and 20 statements, 4 parameters, nesting 3, cyclomatic complexity 10, files
@@ -63,13 +73,28 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build or
 
 | Job | What |
 |---|---|
-| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`); budget numbers of x86_64 |
-| `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
+| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
+| `build wasm32` | every `c_wasm` module; the web driver's tests but its live passes, the fling and frame-time tests among them (`platform/web/tests/run.sh`, `LIVE_PART=base`); budget numbers of wasm32 |
+| `web mouse`, `web touch`, `web webgl` | one live pass of the web driver each, on its own runner (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
+| `fuzz` | every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`) |
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |
 | `gate` | house rules, the tests of `tools/`, the gate's structure check |
 | `budget` | joins the numbers into one record and holds them to `budgets.json` (below) |
+| `reuse` | on `main` only: finds the green merge group run of the same commit (`tools/ci/reuse.sh`); found, only `ledger` runs after it |
 | `ledger` | on `main` only: adds the record to the branch `ledger` |
-| `ci green` | the one check to require: every job above succeeded |
+| `ci green` | the one check to require: every job above succeeded (on a reused `main` commit: none had to run) |
+
+`.github/workflows/nightly.yml` runs every night and by hand, outside `ci green`. Besides the scenario relations, WebKit and Android,
+its `fuzz` jobs give each `c_fuzz` target 14 minutes of fork-mode libFuzzer under ASan + UBSan, one process per processor
+(`tools/fuzz/campaign.sh`). The grown corpus and a ledger of nights stay in the Actions cache (`fuzz-<target>-*`); the job summary
+prints the fuzzing hours since the last finding (`tools/fuzz/ledger.sh`). A finding on `main` is minimised and filed as an issue
+titled `fuzz: <target>: <kind> in <function>`, with the reproducer as Base64 and the report, or commented on the open issue of that
+title (`tools/fuzz/triage.sh`). Add the reproducer to the target's `tests/corpus/` with the fix, so `fuzz` replays it.
+
+A last job of the nightly, when any job failed on `main`, opens an issue titled `nightly: <job> failed` with the run link and the
+failing step, or comments on the open issue of that title instead of opening a second one (`tools/ci/nightly_issue.sh`). It only files
+for `main`; a failed run on a branch or a manual run elsewhere stays in the run summary. A job cut off by its time limit counts as
+failed. A fuzz finding is filed twice: by `triage.sh` with its reproducer, and here as the failed fuzz job.
 
 ## Budgets
 

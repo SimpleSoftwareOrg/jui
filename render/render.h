@@ -199,6 +199,7 @@ struct render_list {
     uint32_t first;
     uint32_t total;
     struct render_surface surface;
+    struct render_colour clear;
     float clip[render_vector_size];
     int32_t shift_left;
     int32_t shift_top;

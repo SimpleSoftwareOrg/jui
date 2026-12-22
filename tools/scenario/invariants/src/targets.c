@@ -9,14 +9,14 @@ enum {
 static bool inside_scrolls(const JuiFrame *frame, uint32_t node, JuiRect shown) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        if (pass_encloses(frame, scroll->node, node) && !pass_holds(scroll->rect, shown)) {
+        if (pass_encloses(frame, scroll->node, node) && !pass_holds(pass_shown(frame, scroll->node, scroll->rect), shown)) {
             return false;
         }
     }
     return true;
 }
 
-static bool whole(const Pass *pass, const JuiTarget *target, JuiRect *shown) {
+bool pass_whole(const Pass *pass, const JuiTarget *target, JuiRect *shown) {
     const JuiFrame *frame = pass->frame;
     if (!pass_node(frame, target->node) || jui_frame_hidden(frame, target->node) || sdk_width(target->rect.size) == 0) {
         return false;
@@ -65,7 +65,7 @@ static bool spaced(const Pass *pass, uint32_t index, JuiRect small) {
     uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
     for (uint32_t i = floor; i < frame->target_count; i++) {
         JuiRect other;
-        if (i != index && whole(pass, &frame->targets[i], &other) && crowds(small, other)) {
+        if (i != index && pass_whole(pass, &frame->targets[i], &other) && crowds(small, other)) {
             return false;
         }
     }
@@ -78,13 +78,13 @@ void rule_targets(const Pass *pass) {
     uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
     for (uint32_t i = floor; i < frame->target_count; i++) {
         JuiRect shown;
-        if (!whole(pass, &frame->targets[i], &shown)) {
+        if (!pass_whole(pass, &frame->targets[i], &shown)) {
             continue;
         }
         uint32_t side = short_side(shown);
         bool small = phone ? side < floor_phone : side < floor_everywhere && !spaced(pass, i, shown);
         if (small) {
-            pass_found(pass, invariant_target_size, frame->targets[i].node, side);
+            pass_found(pass, "target_size", frame->targets[i].node, side);
         }
     }
 }

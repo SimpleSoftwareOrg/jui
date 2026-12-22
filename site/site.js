@@ -76,7 +76,13 @@ function onAction(json) {
   }
 }
 
+function firstFrame() {
+  window.firstFrame ??= Math.round(performance.now());
+  element('loading').hidden = true;
+}
+
 function onMessage(source, data) {
+  if (source === 'render' && ['a11y', 'error'].includes(data.type)) firstFrame();
   if (data.type === 'action' && data.json) onAction(data.json);
   else if (data.type === 'streamed' && state.feed) state.feed.streamed(data.tag);
   else if (data.type === 'protocol-error') logLine(`protocol: ${data.json}`, true);
@@ -307,7 +313,7 @@ async function firstMessages() {
 
 async function start() {
   showVersion();
-  await fillChoices();
+  const choices = fillChoices();
   applyMode();
   const { messages, plan } = await firstMessages();
   const controls = plan ? scenarioControls(plan) : null;
@@ -322,6 +328,7 @@ async function start() {
   element('save').onclick = saveSession;
   applyMode();
   if (controls) controls.first();
+  await choices;
 }
 
 window.siteReady = start().then(() => true, (error) => { logLine(String(error.stack || error), true); return false; });

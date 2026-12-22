@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.log.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Log Catalog",
+  "description": "A view of the lines an agent streams with the juiAppendLog message (build output, a job's log): one row per line in a monospaced face, following the newest line until the user scrolls up.",
+  "catalogId": "io.github.simplesoftwareorg.jui.log.v1",
+  "instructions": "Put a LogView where the output goes and send its lines with the juiAppendLog message (surfaceId, componentId: the LogView's id, lines) to a renderer that advertises org_simplesoftware_jui_log. Send whole lines without line breaks; set clear to true to start a new run in the same view. The renderer keeps only the newest lines it has room for and shows how many it dropped.",
+  "components": {
+    "LogView": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "LogView"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The accessible name, such as Build output."
+        },
+        "followTail": {
+          "type": "boolean",
+          "description": "Whether the view starts at the newest line and follows new lines until the user scrolls up.",
+          "default": true
+        },
+        "maxLines": {
+          "type": "integer",
+          "description": "Show at most this many of the newest lines; 0 shows all the renderer keeps.",
+          "minimum": 0,
+          "default": 0
+        },
+        "font": {
+          "type": "string",
+          "description": "code draws the lines in a monospaced face, body in the body face.",
+          "enum": [
+            "code",
+            "body"
+          ],
+          "default": "code"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/LogView"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
+    }
+  }
+}

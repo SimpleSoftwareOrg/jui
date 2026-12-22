@@ -1,4 +1,4 @@
-{"scenario": {"title": "Video and AudioPlayer: placeholder boxes in the flow (no playback in JUI 1.0), the text after them laid out below", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "Video and AudioPlayer: placeholder boxes with not-playable captions in the flow (no playback in JUI 1.0), the text after them laid out below", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [320, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "video", "audio", "after"]}, {"id": "title", "component": "Text", "text": "Media"}, {"id": "video", "component": "Video", "url": "https://example.com/intro.mp4", "posterUrl": "https://example.com/intro.jpg"}, {"id": "audio", "component": "AudioPlayer", "url": "https://example.com/jingle.ogg", "description": "Jingle"}, {"id": "after", "component": "Text", "text": "Below the players"}]}}

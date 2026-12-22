@@ -1,0 +1,205 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "kit.h"
+
+enum {
+    slot_root,
+    slot_first,
+    slot_second,
+    slot_third,
+    room_catalog = 1,
+    room_hash = 0x5eed0002,
+    label = 0,
+    value_slot = 1,
+    both = 0,
+    draws_only = 1,
+    announces_only = 2,
+    line_width = 3600,
+    page_width = 4000,
+    page_height = 2000,
+    alphabet = 26,
+    line_height = 20,
+    deposit_bytes = 7,
+    long_bytes = 200,
+    long_rows = 40,
+    field_kind = 3
+};
+
+static JuiEngine engine;
+
+static SdkSize line_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(line_width, line_height) : 0;
+}
+
+static void draw_line(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_text_draw(node, label, size > 0 ? point : 0, sdk_style_body | sdk_text_one_line);
+}
+
+static void announce_line(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_a11y(node, point > 0 || size > 0 ? sdk_role_text : sdk_role_group, label);
+}
+
+static void paint_both(SdkNode node, SdkPoint point, SdkSize size) {
+    draw_line(node, point, size);
+    announce_line(node, point, size);
+}
+
+static void paint_field(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_a11y(node, point > 0 || size > 0 ? sdk_role_textbox : sdk_role_group, label);
+    sdk_a11y_state(node, 0, value_slot);
+}
+
+static const SdkComponent components[] = {{0, line_measure, paint_both, 0}, {0, line_measure, draw_line, 0},
+                                          {0, line_measure, announce_line, 0}, {0, line_measure, paint_field, 0}};
+static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = room_hash, .component_count = 4, .components = components};
+
+static void start(const uint32_t *children, uint32_t count) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, page_width, page_height);
+    kit_catalog(&engine, room_catalog, "https://example.org/room.json", room_hash);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, count);
+    kit_data_text(&engine, "/label", "Deposit");
+    kit_data_text(&engine, "/other", "Balance");
+    jui_engine_register(&engine, &package);
+}
+
+static void line(uint32_t slot, uint32_t kind, const char *path) {
+    kit_typed(&engine, slot, room_catalog, kind);
+    kit_slot_bound(&engine, slot, label, path);
+}
+
+static void field(uint32_t slot, const char *path) {
+    kit_typed(&engine, slot, room_catalog, field_kind);
+    kit_slot_bound(&engine, slot, label, "/label");
+    kit_slot_bound(&engine, slot, value_slot, path);
+}
+
+static const JuiA11y *entry_of(uint32_t slot) {
+    const JuiFrame *frame = &engine.frame;
+    uint32_t node = kit_node_of(&engine, slot);
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        if (frame->a11y[i].node == node) {
+            return &frame->a11y[i];
+        }
+    }
+    return 0;
+}
+
+static void three(uint32_t second, const char *path) {
+    static const uint32_t children[] = {slot_first, slot_second, slot_third};
+    start(children, 3);
+    line(slot_first, both, "/label");
+    line(slot_second, second, path);
+    line(slot_third, both, "/other");
+    jui_engine_frame(&engine);
+}
+
+static bool names(uint32_t slot, const char *want) {
+    const JuiFrame *frame = &engine.frame;
+    uint32_t node = kit_node_of(&engine, slot);
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        if (frame->a11y[i].node == node) {
+            return frame->a11y[i].text_length == strlen(want) && memcmp(frame->text + frame->a11y[i].text_offset, want, strlen(want)) == 0;
+        }
+    }
+    return false;
+}
+
+static bool draws(uint32_t slot, const char *want) {
+    const JuiFrame *frame = &engine.frame;
+    uint32_t node = kit_node_of(&engine, slot);
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        if (frame->draws[i].kind == jui_draw_text && frame->draws[i].node == node) {
+            return frame->draws[i].text_length == strlen(want) && memcmp(frame->text + frame->draws[i].text_offset, want, strlen(want)) == 0;
+        }
+    }
+    return false;
+}
+
+static void a_drawn_and_announced_text_is_kept_once(ctest_t *test) {
+    three(both, "/label");
+    CHECK_EQ_U64(test, engine.frame.text_used, 3 * deposit_bytes);
+    CHECK(test, draws(slot_first, "Deposit") && names(slot_first, "Deposit"));
+    CHECK(test, draws(slot_second, "Deposit") && names(slot_second, "Deposit"));
+    CHECK(test, draws(slot_third, "Balance") && names(slot_third, "Balance"));
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+}
+
+static void another_text_is_kept_beside_it(ctest_t *test) {
+    three(announces_only, "/other");
+    CHECK_EQ_U64(test, engine.frame.text_used, 3 * deposit_bytes);
+    CHECK(test, names(slot_second, "Balance") && !draws(slot_second, "Balance"));
+    CHECK(test, draws(slot_first, "Deposit") && names(slot_first, "Deposit"));
+    three(draws_only, "/label");
+    CHECK_EQ_U64(test, engine.frame.text_used, 3 * deposit_bytes);
+    CHECK(test, draws(slot_second, "Deposit") && !names(slot_second, "Deposit"));
+    CHECK(test, draws(slot_third, "Balance") && names(slot_third, "Balance"));
+}
+
+static void a_page_of_long_lines_fits(ctest_t *test) {
+    static char text[long_bytes + 1];
+    static uint32_t children[long_rows];
+    for (uint32_t i = 0; i < long_rows; i++) {
+        children[i] = slot_first + i;
+    }
+    for (uint32_t i = 0; i < long_bytes; i++) {
+        text[i] = "abcdefghijklmnopqrstuvwxyz"[i % alphabet];
+    }
+    start(children, long_rows);
+    kit_data_text(&engine, "/label", text);
+    for (uint32_t i = 0; i < long_rows; i++) {
+        line(slot_first + i, both, "/label");
+    }
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.text_used, long_rows * long_bytes);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+    CHECK(test, draws(slot_first + long_rows - 1, text) && names(slot_first + long_rows - 1, text));
+}
+
+static void full_store_with_two_fields(void) {
+    static char text[long_bytes + 1];
+    static uint32_t children[long_rows + 2];
+    for (uint32_t i = 0; i < long_rows + 2; i++) {
+        children[i] = slot_first + i;
+    }
+    for (uint32_t i = 0; i < long_bytes; i++) {
+        text[i] = "abcdefghijklmnopqrstuvwxyz"[i % alphabet];
+    }
+    start(children, long_rows + 2);
+    kit_data_text(&engine, "/label", text);
+    kit_data_text(&engine, "/short", "ok");
+    for (uint32_t i = 0; i < long_rows; i++) {
+        line(slot_first + i, both, "/label");
+    }
+    field(slot_first + long_rows, "/label");
+    field(slot_first + long_rows + 1, "/short");
+    jui_engine_frame(&engine);
+}
+
+static void a_dropped_value_is_shortened(ctest_t *test) {
+    full_store_with_two_fields();
+    const JuiA11y *dropped = entry_of(slot_first + long_rows);
+    const JuiA11y *kept = entry_of(slot_first + long_rows + 1);
+    CHECK(test, dropped != 0 && dropped->value_length == 0 && (dropped->flags & sdk_a11y_shortened) != 0);
+    CHECK(test, kept != 0 && kept->value_length == 2 && (kept->flags & sdk_a11y_shortened) == 0);
+}
+
+static void a_value_that_fits_again_loses_the_mark(ctest_t *test) {
+    full_store_with_two_fields();
+    const JuiA11y *entry = entry_of(slot_first + long_rows);
+    CHECK(test, entry != 0 && (entry->flags & sdk_a11y_shortened) != 0);
+    kit_data_text(&engine, "/label", "ok");
+    jui_engine_frame(&engine);
+    entry = entry_of(slot_first + long_rows);
+    CHECK(test, entry != 0 && entry->value_length == 2 && (entry->flags & sdk_a11y_shortened) == 0);
+}
+
+CTEST_SUITE("text_room",
+            { "a_drawn_and_announced_text_is_kept_once", a_drawn_and_announced_text_is_kept_once },
+            { "another_text_is_kept_beside_it", another_text_is_kept_beside_it },
+            { "a_page_of_long_lines_fits", a_page_of_long_lines_fits },
+            { "a_dropped_value_is_shortened", a_dropped_value_is_shortened },
+            { "a_value_that_fits_again_loses_the_mark", a_value_that_fits_again_loses_the_mark })

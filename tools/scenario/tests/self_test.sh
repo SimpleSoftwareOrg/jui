@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
 # tools/scenario/tests/self_test.sh: a scenario that must fail does, and its report shows the first differing display-list record,
 # the expected, actual and diff images, and the expected and actual action; the invariant cases (tests/invariants) fail with the frame, the
-# line, the rule and the instance, a violation listed in "known" passes and a listed one that no longer occurs fails; a deliberately
+# line, the rule and the instance, a violation listed in "known" passes and a listed one that no longer occurs fails; an expect a11y line checks
+# a node's name, value and description (tests/expect), and a wrong one of each fails; a deliberately
 # cadence-dependent scenario (tests/variants) breaks the cadence relation of variants.sh, and an opt-out is listed; a field that the viewport
 # cuts at 200 % text breaks the text scale relation; a saved session (a scenario's replay ring plus its JSON header) converts to a scenario
 # with the same frame digests, and one wrong digest is reported as a replay gap at that frame; the explorer's shrinker cuts a planted
 # failure with noise around it to the lines that still fail, and the same seed gives the same steps; ring_check (#276) replays the saved session
 # with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has,
 # and text_contrast judges the ring's frames too;
-# the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode;
+# the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode; the LLM explorer's tool surface
+# (ux.mjs, #280) starts, steps, saves and verifies a finding on the till and refuses one that does not replay;
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
 # physics keep their reference curves per platform profile (tools/scenario/physics, #275); control_reachable (#472) reports the items of a
-# Menu opened by its data when the arrow keys are left out, passes with them, and reports a knownReach entry that excuses nothing.
+# Menu opened by its data when the arrow keys are left out, passes with them, and reports a knownReach entry that excuses nothing;
+# hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong; twins (#999) fails on pages whose
+# copies differ; a runner built before a catalog changed is refused, and a scenario that would run in no matrix entry fails.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -51,10 +55,30 @@ broken() { echo "self_test: $1" >&2; cat "$report" >&2; exit 1; }
 grep -q '^ok   tools/scenario/tests/invariants/known_listed.jsonl' "$report" || broken "a listed known violation fails"
 grep -q 'unnamed_button \[ant-light-comfortable\] frame 1 (after line 5): accessible_name: close: button without an accessible name; see .*/invariant-1.png' \
   "$report" || broken "an unlisted violation passes, or its report lacks the frame, line, rule, instance or image"
+grep -q 'unnamed_tablist \[ant-light-comfortable\] frame 1 (after line 5): accessible_name: tabs: tablist without an accessible name' \
+  "$report" || broken "a focus stop without a name passes accessible_name"
 [ -s "$work/invariants/invariants/unnamed_button/ant-light-comfortable/invariant-1.png" ] || broken "no image of the failing frame"
 grep -q 'known_stale: fixed: remove accessible_name:close#1 from known' "$report" || broken "a stale known entry passes"
+grep -q 'unnamed_select_all \[ant-light-comfortable\] frame 1 (after line 6): accessible_name: root: checkbox without an accessible name' \
+  "$report" || broken "a DataGrid's header box without selectAllLabel (an a11y row entry) passes accessible_name"
 grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focus_visible_after_move: four: focused node is off the viewport' \
   "$report" || broken "Tab onto a node off the viewport passes"
+grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \
+  || broken "one_line judges the caret against the viewport after a scroll or a reflow that no input to the field caused"
+texts="$root/tools/scenario/tests/expect/a11y_texts.jsonl"
+OUT="$work/expect" "$root/tools/scenario/run.sh" "$texts" > "$work/expect.report" || { report="$work/expect.report"; broken "expect a11y fails a node's right name, value or description"; }
+mkdir -p "$work/expect/case"
+node -e 'const fs = require("fs"); const [from, to] = process.argv.slice(1); const lines = fs.readFileSync(from, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  for (const key of ["name", "value", "description"]) {
+    const wrong = lines.map((line) => (line.expect ? { expect: { a11y: { field_filled: { [key]: "Wrong" } } } } : line));
+    fs.writeFileSync(`${to}/a11y_wrong_${key}.jsonl`, wrong.map((line) => JSON.stringify(line)).join("\n") + "\n");
+  }' "$texts" "$work/expect/case"
+code=0
+OUT="$work/expect/out" "$root/tools/scenario/run.sh" "$work/expect/case"/*.jsonl > "$work/expect_wrong.report" || code=$?
+report="$work/expect_wrong.report"
+[ "$code" = 1 ] || broken "the wrong a11y texts exited $code, not 1"
+grep -q 'a11y field_filled: name "Filled", expected "Wrong"' "$report" && grep -q 'a11y field_filled: value "Filled text", expected "Wrong"' "$report" \
+  && grep -q 'a11y field_filled: description "Printed on the receipt", expected "Wrong"' "$report" || broken "expect a11y passes a wrong name, value or description"
 code=0
 OUT="$work/variants" RELATIONS=cadence "$root/tools/scenario/variants.sh" "$root/tools/scenario/tests/variants/cadence_dependent.jsonl" \
   "$root/tools/scenario/tests/variants/opted_out.jsonl" > "$work/variants.report" || code=$?
@@ -71,6 +95,13 @@ report="$work/text_scale.report"
 grep -q 'text_scale_cut \[textScale 200\] frame 1 (after line 5): target_reachable: name: partly outside the viewport' "$report" \
   || broken "a field cut by the viewport at 200 % text keeps the text scale relation"
 ! grep -q 'textScale 100\]' "$report" || broken "the field fails at 100 % text, where it fits"
+code=0
+OUT="$work/variants" RELATIONS=opening "$root/tools/scenario/variants.sh" "$root"/tools/scenario/tests/variants/opening_*.jsonl > "$work/opening.report" || code=$?
+report="$work/opening.report"
+[ "$code" = 1 ] || broken "the screens that open badly exited $code, not 1"
+grep -q 'opening_side opening: second is cut at the side when the screen opens' "$report" || broken "a Button cut at the side keeps the opening relation"
+grep -q 'opening_full \[opening high\].*nothing_refused' "$report" || broken "a screen whose text the frame refuses keeps the opening relation"
+grep -q 'fixed: remove target_reachable:first#894 from knownAtOpening' "$report" || broken "an entry in knownAtOpening that excuses nothing is not reported"
 session="$work/session"
 mkdir -p "$session"
 OUT="$session/native" "$root/tools/scenario/run.sh" "$root/scenarios/demo/till.jsonl" > "$session/native.report" || broken "the till scenario fails"
@@ -124,6 +155,16 @@ code=0
 OUT="$ring/low_check" node "$root/tools/scenario/js/ring_check.mjs" "$low_ring" "$ring/low.jsonl" > "$ring/low.report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'text_contrast: label: caption text at [0-9.]*:1' "$ring/low.report" \
   || broken "ring_check does not run text_contrast on the browser's frames (exit $code)"
+node --input-type=module -e "
+import { readFileSync } from 'node:fs';
+import { flagNames, roles } from '$root/tools/scenario/js/invariants.mjs';
+const rows = readFileSync('$root/core/sdk/sdk.tsv', 'utf8').split('\\n').map((line) => line.split('\\t'));
+const camel = (name) => name.replace(/_([a-z])/g, (all, letter) => letter.toUpperCase());
+const sdkRoles = rows.filter((row) => row[1] === 'sdk_role').map((row) => [Number(row[3]), row[2]]);
+const sdkFlags = rows.filter((row) => row[1] === 'sdk_a11y').map((row) => [Math.log2(Number(row[3])), camel(row[2])]);
+const wrong = [...sdkRoles.filter(([at, name]) => roles[at] !== name), ...sdkFlags.filter(([at, name]) => flagNames[at] !== name)];
+if (wrong.length > 0 || roles.length !== sdkRoles.length || flagNames.length !== sdkFlags.length) { console.error(JSON.stringify(wrong)); process.exit(1); }
+" || broken "invariants.mjs roles or flagNames differ from core/sdk/sdk.tsv"
 fixture="$root/tools/scenario/tests/sessions/till_touch.bin"
 code=0
 OUT="$session/fixture" node "$root/tools/scenario/js/from_replay.mjs" "$fixture" > "$session/fixture.jsonl" 2> "$session/fixture.report" || code=$?
@@ -140,8 +181,22 @@ for run in one two; do
 done
 cmp -s "$explore/one.trace" "$explore/two.trace" || broken "the same seed and generator version give other steps"
 [ "$(wc -l < "$explore/one.trace")" = 25 ] || broken "the explorer did not take 25 steps"
+OUT="$explore/touch" node "$root/tools/scenario/explore/explore.mjs" --start till --seed 11 --steps 25 --pointer touch --scale 3 \
+  --trace "$explore/touch.trace" --out "$explore/touch.found" > /dev/null || broken "the explorer stops on a touch run of the till"
+node -e 'const fs = require("fs"); const [trace, found] = process.argv.slice(1);
+  const runs = fs.readFileSync(trace, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  if (fs.existsSync(found)) for (const name of fs.readdirSync(found).filter((each) => each.endsWith(".jsonl"))) {
+    runs.push(fs.readFileSync(`${found}/${name}`, "utf8").trim().split("\n").map((line) => JSON.parse(line)));
+  }
+  const mouse = (lines) => { let pressed = false; return lines.some((line) => { const phase = line.pointer?.[0]; pressed = phase === "down" || (phase !== "up" && pressed);
+    return line.hover || line.scroll || (phase === "move" && !pressed) || (line.pointer ?? []).some((word) => word === "right" || word === "shift"); }); };
+  const bad = runs.filter(mouse);
+  if (bad.length) { console.error(JSON.stringify(bad[0])); process.exit(1); }' "$explore/touch.trace" "$explore/touch.found" \
+  || broken "a touch run generated or kept a button-less pointer move, a wheel, a right click or a Shift+tap"
 node "$root/tools/scenario/tests/step_test.mjs" "$explore/step" "$root/scenarios/found/one_line-textfield-2.jsonl" \
   "$root/scenarios/demo/till.jsonl" > "$explore/step.report" 2>&1 || { cat "$explore/step.report" >&2; broken "the runner's stepping mode differs from batch mode"; }
+node "$root/tools/scenario/tests/ux_test.mjs" "$explore/ux" > "$explore/ux.report" 2>&1 \
+  || { cat "$explore/ux.report" >&2; broken "the LLM explorer's tool surface (ux.mjs) lost a fact, a replay check or a refusal"; }
 reach="$work/reach"
 mkdir -p "$reach"
 fixture="$root/tools/scenario/tests/reach/menu.jsonl"
@@ -154,7 +209,34 @@ code=0
 OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$reach/whole.report" || code=$?
 [ "$code" = 1 ] && grep -q 'fixed: remove control_reachable:go#472 from knownReach' "$reach/whole.report" \
   && ! grep -q 'm_edit' "$reach/whole.report" || broken "control_reachable misses the arrow keys or a stale knownReach entry (exit $code)"
+report="$work/hover.report"
+node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 \
+  || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
+node "$root/tools/scenario/tests/twins_test.mjs" "$work/twins" > "$report" 2>&1 \
+  || broken "the rule twins passes a page whose second copy acts otherwise, or fails it without its message"
+node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
+stale="$work/stale"
+mkdir -p "$stale/catalogs" "$stale/protocol/catalogs"
+ln -s "$root/records" "$root/theme" "$root/tools" "$stale/"
+ln -s "$root/protocol/catalogs/basic.c" "$stale/protocol/catalogs/basic.c"
+cp -r "$root"/catalogs/*/ "$stale/catalogs/"
+printf '\n' >> "$stale/catalogs/pos/catalog.json"
+report="$work/stale.report"
+runner="${RUNNER:-}"
+if [ -z "$runner" ]; then
+  runner="$("${BUCK2:-gate/tools/buck2}" build --config-file "$root/.github/ci/local.buckconfig" --show-full-output \
+    --target-platforms toolchains//:linux_release //tools/scenario:runner 2> /dev/null | awk '{print $2}')"
+fi
+code=0
+node "$root/tools/scenario/js/run.mjs" "$stale" "$runner" "$work/stale.out" "$root/scenarios/packages/pos.jsonl" > "$report" || code=$?
+[ "$code" = 1 ] && grep -q 'built from another version of the catalog io.github.simplesoftwareorg.jui.pos.v1' "$report" \
+  || broken "a runner built before a catalog changed is not refused (exit $code)"
+sed -e '1s/"matrix": \[[^]]*\]/"matrix": ["no-such-entry"]/' "$root/scenarios/packages/pos.jsonl" > "$work/case/unmatched.jsonl"
+report="$work/unmatched.report"
+code=0
+OUT="$work/out" "$root/tools/scenario/run.sh" "$work/case/unmatched.jsonl" > "$report" || code=$?
+[ "$code" = 1 ] && grep -q 'so nothing ran' "$report" || broken "a scenario that runs in no matrix entry passes (exit $code)"
 report="$work/physics.report"
 node "$root/tools/scenario/physics/physics.mjs" "$work/physics" > "$report" 2>&1 \
   || broken "the scroll physics left their reference curves or a known entry is stale (tools/scenario/physics, docs/scenarios.md)"
