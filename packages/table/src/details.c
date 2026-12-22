@@ -52,9 +52,20 @@ SdkSize table_details_measure(SdkNode node, SdkSize max) {
     return sdk_size(table_fill(max, details_width), height + row);
 }
 
+static uint32_t label_room(SdkNode node, SdkNode item, uint32_t width) {
+    if (stacked(node)) {
+        return 0;
+    }
+    uint32_t label = table_less(table_label_width, width / table_halves);
+    uint32_t value = sdk_child_count(item) > 0 ? sdk_width(sdk_child_size(sdk_child(item, 0))) : 0;
+    uint32_t own = sdk_width(sdk_text_size(item, table_description_item_label, sdk_style_caption, 0)) + sdk_token(sdk_token_gap);
+    uint32_t spare = width > value ? width - value : 0;
+    return table_more(table_less(label, spare), table_less(own, label));
+}
+
 static void paint_item(SdkNode node, SdkNode item, SdkPoint cell, SdkSize size) {
     uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t label = stacked(node) ? 0 : table_less(table_label_width, sdk_width(size) / table_halves);
+    uint32_t label = label_room(node, item, sdk_width(size));
     uint32_t below = stacked(node) ? sdk_token(sdk_token_line_height_caption) : 0;
     sdk_place(item, cell, size);
     sdk_text_draw(item, table_description_item_label, sdk_point(sdk_left(cell), sdk_top(cell) + gap), sdk_style_caption);
