@@ -106,6 +106,7 @@
       "budgets": {
         "noto_sans_regular_latin_cyrillic_br_bytes": 30720,
         "noto_sans_semibold_latin_cyrillic_br_bytes": 30720,
+        "noto_sans_mono_regular_latin_cyrillic_br_bytes": 36864,
         "roboto_regular_latin_cyrillic_br_bytes": 36864,
         "roboto_medium_latin_cyrillic_br_bytes": 36864,
         "icons_br_bytes": 4096
