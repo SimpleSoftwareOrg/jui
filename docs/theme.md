@@ -122,6 +122,8 @@ yet.
 
 - **Scripts.** The face is cut in Latin and Cyrillic only. A Greek letter falls back to the theme's regular face and
   is not monospaced.
+- **Web.** The web page does not load the monospaced chunks yet, so there `code` and the lines of a LogView draw in the
+  theme's regular face ([web-driver.md](web-driver.md), Fonts).
 - **Android.** The Android app does not fetch the monospaced chunks yet, so there `code` draws in Roboto Regular.
 
 ## WCAG adjustments (#384, #385, #386)

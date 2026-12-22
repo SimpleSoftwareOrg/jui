@@ -1,5 +1,7 @@
 #include "tools/scenario/fonts/fonts.h"
 
+#include <stdlib.h>
+
 #include "core/host/fonts.h"
 #include "render/render.h"
 #include "tools/fonts/chunks/icons_material.h"
@@ -38,6 +40,14 @@ void scenario_fonts_note(JuiReplay *replay, uint32_t theme) {
     jui_replay_set_font(replay, icon_slot, digests[jui_font_icons]);
 }
 
+static bool add_mono(void) {
+    if (getenv("JUI_WEB_FONT_GAP") != NULL) {
+        return true;
+    }
+    bool latin = add(jui_font_mono, noto_mono_regular_latin, noto_mono_regular_latin_len);
+    return add(jui_font_mono + 1, noto_mono_regular_cyrillic, noto_mono_regular_cyrillic_len) && latin;
+}
+
 bool scenario_fonts_load(void) {
     bool good = true;
     good = add(0, noto_regular_latin, noto_regular_latin_len) && good;
@@ -53,7 +63,5 @@ bool scenario_fonts_load(void) {
     good = add(10, roboto_medium_cyrillic, roboto_medium_cyrillic_len) && good;
     good = add(11, roboto_medium_greek, roboto_medium_greek_len) && good;
     good = add(12, icons_material, icons_material_len) && good;
-    good = add(jui_font_mono, noto_mono_regular_latin, noto_mono_regular_latin_len) && good;
-    good = add(jui_font_mono + 1, noto_mono_regular_cyrillic, noto_mono_regular_cyrillic_len) && good;
-    return good;
+    return add_mono() && good;
 }

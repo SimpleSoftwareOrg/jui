@@ -47,6 +47,7 @@ import { checkRing as replayRing, ringOptions } from '../../../tools/scenario/js
 import { readFindings } from '../../../tools/scenario/js/invariants.mjs';
 import { consoleEvents, consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
+import { stagedFontFailures, webFontGap } from './font_gap.mjs';
 
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 const ringCheck = process.env.RING_CHECK;
@@ -583,9 +584,12 @@ async function runOne(session, server, path) {
 }
 
 async function main() {
+  Object.assign(process.env, webFontGap.native);
+  const fontFailures = stagedFontFailures(root, stage);
+  for (const failure of fontFailures) console.log(`FAIL web fonts: ${failure}`);
   const server = await serve(stage);
   const { chrome, session } = await (webkit ? launchWebkit() : launch(profile, icd));
-  let failed = 0;
+  let failed = fontFailures.length;
   try {
     for (const path of paths) {
       let outcome;

@@ -474,12 +474,18 @@ static JuiRect seen_from(const JuiScroll *scroll, JuiRect rect, uint32_t offset)
     return rect;
 }
 
+static JuiRect caret_or_field(const JuiFrame *frame) {
+    uint32_t node = frame->editor_node < frame->nodes ? frame->editor_node : 0;
+    JuiRect field = {frame->point[node], frame->size[node]};
+    return sdk_height(frame->caret_rect.size) > 0 ? frame->caret_rect : field;
+}
+
 bool scroll_reveal_caret(JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
-    bool due = engine->focus.caret_reveal && sdk_height(frame->caret_rect.size) > 0 && jui_frame_editor_at(engine, frame->editor_node);
+    JuiRect rect = caret_or_field(frame);
+    bool due = engine->focus.caret_reveal && sdk_height(rect.size) > 0 && jui_frame_editor_at(engine, frame->editor_node);
     engine->focus.caret_reveal = false;
     const JuiScroll *scroll = due ? container_of(frame, frame->editor_node) : 0;
-    JuiRect rect = frame->caret_rect;
     bool moved = false;
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
         uint32_t row = frame->row[scroll->node];

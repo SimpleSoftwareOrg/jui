@@ -118,6 +118,11 @@ picks one, else the theme's family). It starts right after `jui_web_start`, post
 No frame is drawn before the fonts are handed in (or have failed): a frame before them would lay text out without its faces, which the
 replay ring cannot show, so a saved session would not replay from its first frame (#379).
 
+**Known gap: the monospaced face.** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and
+has no room for them. `sdk_style_code`, and with it a LogView, draws in the theme's regular face on the web. `tests/font_gap.mjs` names
+exactly these two chunks. For the live scenarios the native runner leaves them out too (`JUI_WEB_FONT_GAP`), so the digests can be
+compared. Any other chunk the page misses fails the live run, and so does the entry itself once the page loads the chunks.
+
 **Theme family and density.** `startJui` takes `theme` (`ant`, the default, or `material`) and `density` (`touch`, `comfortable`, the
 default, or `compact`). Right after `jui_web_start` the driver calls `jui_web_theme(theme, density)` (the `theme/theme_axes.h` ids; 1
 when the core took them, the colour scheme stays the one of the last `preferences` record), and hands in the family's fonts: Noto Sans
@@ -165,7 +170,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   (empty for a masked field), so an IME, a soft keyboard's autocorrect and the browser see the text around the caret. Typed text is
   what the input event put in place of the mirrored selection; an input that changed anything else (an autocorrect replacing a word)
   selects the whole text with a `selection` record and commits the textarea's new value. Composition is the part between the
-  text before and after the selection at `compositionstart`. The textarea goes back to the mirror after each input.
+  text before and after its region: the selection at `compositionstart`, or, when an IME reopens the composition on an existing
+  word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets the caret, else the
+  span the first composition input changed. A region over existing text goes to the core as a `compose_region` record first, so the
+  preedit and the commit replace the word instead of adding to it. The textarea goes back to the mirror after each input.
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
   (`ResizeObserver`).
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).

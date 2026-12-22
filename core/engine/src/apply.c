@@ -473,11 +473,19 @@ void jui_engine_frame(JuiEngine *engine) {
 #endif
 }
 
+static bool scroll_clamped(const JuiFrame *frame) {
+    bool clamped = false;
+    for (uint32_t i = 0; i < frame->scroll_count; i++) {
+        clamped = clamped || frame->shift[frame->scrolls[i].node] > frame->scrolls[i].offset;
+    }
+    return clamped;
+}
+
 static void frame_now(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->input_unsettled = false;
     rebuild(engine);
-    if (engine->overlay_evicted) {
+    if (engine->overlay_evicted || scroll_clamped(&engine->frame)) {
         engine->overlay_evicted = false;
         rebuild(engine);
     }
