@@ -191,12 +191,12 @@ for word in "$@"; do
   [ "$previous" != --target-platforms ] || platform="${word##*:}"
   previous="$word"
 done
-[ -s "$out/build.$platform.listing" ] || exec "$buck2" "$@"
-cat "$out/build.$platform.listing"
+[ -s "$CHECK_OUT/build.$platform.listing" ] || exec "$CHECK_BUCK2" "$@"
+cat "$CHECK_OUT/build.$platform.listing"
 STUB
   chmod +x "$out/listed_buck2"
   for target in $(jq -r '.targets | to_entries[] | select(.value.platform) | .key' budgets.json); do
-    BUCK2="$out/listed_buck2" tools/budget/measure.sh "$target" "$out/sizes/$target.json" || { echo "error: $target could not be measured"; bad=1; }
+    CHECK_OUT="$out" CHECK_BUCK2="$buck2" BUCK2="$out/listed_buck2" tools/budget/measure.sh "$target" "$out/sizes/$target.json" || { echo "error: $target could not be measured"; bad=1; }
   done
   return "$bad"
 }
