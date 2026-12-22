@@ -64,6 +64,9 @@ void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_link, nav_nav_item_label);
     sdk_a11y_state(node, nav_item_selected(node) ? sdk_a11y_current : 0, sdk_slot_count);
+    if (sdk_text_length(node, nav_nav_item_badge) > 0) {
+        sdk_a11y_description(node, nav_nav_item_badge);
+    }
 }
 
 static void close_modal_drawer(SdkNode node) {
