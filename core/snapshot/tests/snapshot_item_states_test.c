@@ -19,7 +19,8 @@ enum {
 };
 
 #define STATE_FIELD(member) (((JuiSnapshotState *)0)->member)
-#define STATE_MEMBER(member) {#member, offsetof(JuiSnapshotState, member), sizeof STATE_FIELD(member), _Alignof(__typeof__(STATE_FIELD(member)))}
+#define STATE_ALIGNMENT(member) _Alignof(__typeof__(STATE_FIELD(member)))
+#define STATE_MEMBER(member) listed_member(#member, offsetof(JuiSnapshotState, member), sizeof STATE_FIELD(member), STATE_ALIGNMENT(member))
 
 typedef struct {
     const char *name;
@@ -28,42 +29,27 @@ typedef struct {
     uint32_t alignment;
 } StateMember;
 
-static const StateMember state_members[] = {
-    STATE_MEMBER(layout_hash),
-    STATE_MEMBER(records),
-    STATE_MEMBER(sequence),
-    STATE_MEMBER(surface),
-    STATE_MEMBER(focus_slot),
-    STATE_MEMBER(focus_item),
-    STATE_MEMBER(caret),
-    STATE_MEMBER(anchor),
-    STATE_MEMBER(pressed_slot),
-    STATE_MEMBER(keyboard),
-    STATE_MEMBER(caret_reveal),
-    STATE_MEMBER(hover_slot),
-    STATE_MEMBER(hover_item),
-    STATE_MEMBER(hover_at),
-    STATE_MEMBER(input_cause),
-    STATE_MEMBER(outbox_sequence),
-    STATE_MEMBER(window_next),
-    STATE_MEMBER(rows),
-    STATE_MEMBER(local_bytes),
-    STATE_MEMBER(item_state_count),
-    STATE_MEMBER(item_state_dropped),
-    STATE_MEMBER(windows),
-    STATE_MEMBER(scope_count),
-    STATE_MEMBER(drag),
-    STATE_MEMBER(clock),
-    STATE_MEMBER(packages),
-    STATE_MEMBER(tab_pending),
-    STATE_MEMBER(focus_order),
-    STATE_MEMBER(press),
-    STATE_MEMBER(capture),
-    STATE_MEMBER(long_press),
-    STATE_MEMBER(history)
-};
+enum { state_member_count = 32 };
 
-enum { state_member_count = sizeof state_members / sizeof state_members[0] };
+static StateMember state_members[state_member_count];
+
+static StateMember listed_member(const char *name, size_t offset, size_t size, size_t alignment) {
+    return (StateMember){name, (uint32_t)offset, (uint32_t)size, (uint32_t)alignment};
+}
+
+static void list_state_members(void) {
+    const StateMember listed[] = {
+        STATE_MEMBER(layout_hash), STATE_MEMBER(records), STATE_MEMBER(sequence), STATE_MEMBER(surface),
+        STATE_MEMBER(focus_slot), STATE_MEMBER(focus_item), STATE_MEMBER(caret), STATE_MEMBER(anchor),
+        STATE_MEMBER(pressed_slot), STATE_MEMBER(keyboard), STATE_MEMBER(caret_reveal), STATE_MEMBER(hover_slot),
+        STATE_MEMBER(hover_item), STATE_MEMBER(hover_at), STATE_MEMBER(input_cause), STATE_MEMBER(outbox_sequence),
+        STATE_MEMBER(window_next), STATE_MEMBER(rows), STATE_MEMBER(local_bytes), STATE_MEMBER(item_state_count),
+        STATE_MEMBER(item_state_dropped), STATE_MEMBER(windows), STATE_MEMBER(scope_count), STATE_MEMBER(drag),
+        STATE_MEMBER(clock), STATE_MEMBER(packages), STATE_MEMBER(tab_pending), STATE_MEMBER(focus_order),
+        STATE_MEMBER(press), STATE_MEMBER(capture), STATE_MEMBER(long_press), STATE_MEMBER(history)};
+    _Static_assert(sizeof listed == sizeof state_members, "the count matches the list");
+    memcpy(state_members, listed, sizeof listed);
+}
 
 static const uint64_t hash_basis = 0xcbf29ce484222325ULL;
 static const uint64_t hash_prime = 0x100000001b3ULL;
@@ -255,6 +241,7 @@ static uint64_t mixed(uint64_t hash, const void *bytes, size_t length) {
 }
 
 static uint64_t computed_layout_hash(void) {
+    list_state_members();
     uint64_t hash = hash_basis;
     for (uint32_t i = 0; i < state_member_count; i++) {
         const StateMember *member = &state_members[i];
@@ -267,6 +254,7 @@ static uint64_t computed_layout_hash(void) {
 }
 
 static void every_member_is_listed(ctest_t *test) {
+    list_state_members();
     uint32_t end = 0;
     for (uint32_t i = 0; i < state_member_count; i++) {
         const StateMember *member = &state_members[i];
