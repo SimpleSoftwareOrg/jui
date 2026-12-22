@@ -223,7 +223,7 @@ static void put_rows(Sink *sink, const JuiEngine *engine) {
 }
 
 void snapshot_state(Sink *sink, const JuiEngine *engine) {
-    JuiSnapshotState state;
+    static JuiSnapshotState state;
     fill_state(engine, &state);
     state.records = sink->records;
     state.packages = jui_snapshot_bound(engine);
