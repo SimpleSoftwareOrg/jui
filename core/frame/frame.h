@@ -475,17 +475,6 @@ bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
-bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node);
-bool jui_frame_editor_key(JuiEngine *engine, uint32_t key);
-void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input);
-bool jui_frame_undo(JuiEngine *engine, uint32_t surface);
-bool jui_frame_redo(JuiEngine *engine, uint32_t surface);
-void jui_frame_history_forget(JuiEngine *engine, uint32_t surface);
-void jui_frame_item_states_forget(JuiEngine *engine, uint32_t surface);
-void jui_frame_local_texts_forget(JuiEngine *engine, uint32_t surface);
-uint32_t jui_frame_history_state(const JuiEngine *engine, uint32_t surface);
-void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick);
-bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state);
 JuiBytes jui_frame_selection(JuiEngine *engine);
 uint32_t jui_frame_selection_of(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node);
@@ -495,6 +484,7 @@ void jui_frame_hint(JuiEngine *engine, uint32_t node);
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node);
 void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
 
+#include "core/frame/editing.h"
 #include "core/frame/scroll.h"
 
 #endif
