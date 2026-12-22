@@ -37,6 +37,7 @@ uint32_t pass_variant(const JuiDraw *draw);
 bool pass_target(const JuiFrame *frame, uint32_t node);
 uint32_t pass_focused(const JuiEngine *engine);
 void pass_keep(PassKeys *keys, const JuiFrame *frame, uint32_t node);
+bool pass_whole(const Pass *pass, const JuiTarget *target, JuiRect *shown);
 bool pass_encloses(const JuiFrame *frame, uint32_t outer, uint32_t node);
 
 void rule_states(const Pass *pass);
@@ -52,6 +53,7 @@ void rule_inside(const Pass *pass);
 void rule_lifted(const Pass *pass);
 void rule_icons(const Pass *pass);
 void rule_targets(const Pass *pass);
+void rule_reached(const Pass *pass);
 void rule_thumb(const Pass *pass);
 void rule_overlay(const Pass *pass);
 void rule_reachable(const Pass *pass);

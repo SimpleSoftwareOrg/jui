@@ -1,0 +1,17 @@
+{"scenario": {"title": "A toast under the mouse or with the focus keeps its time (#889): it asks for no frame meanwhile (`settles`), and closes one duration after the mouse has left", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"toast": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "toast"]}, {"id": "note", "component": "Text", "text": "Orders"}, {"id": "toast", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Order 42 sent to the kitchen", "variant": "success", "open": {"@path": "/toast"}, "duration": 3000}]}}
+{"frame": 1766000000000, "time": 1000000}
+{"expect": {}}
+{"hover": [200, 205], "time": 1100000}
+{"expect": {}}
+{"frame": 1766000009000, "time": 10000000}
+{"expect": {"data": {"/toast": true}}}
+{"hover": [200, 20], "time": 10100000}
+{"expect": {"data": {"/toast": true}}}
+{"frame": 1766000011000, "time": 12000000}
+{"expect": {"data": {"/toast": true}}}
+{"frame": 1766000013000, "time": 13500000}
+{"expect": {"data": {"/toast": false}}}

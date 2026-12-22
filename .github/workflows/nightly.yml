@@ -221,3 +221,26 @@ jobs:
             ${{ runner.temp }}/fuzz-out/fuzz.log
           retention-days: 30
           if-no-files-found: ignore
+  issues:
+    name: nightly issues
+    needs: [variants, webkit, android, fuzz]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: One issue per failed job, or a comment on the open one (tools/ci/nightly_issue.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: tools/ci/nightly_issue.sh

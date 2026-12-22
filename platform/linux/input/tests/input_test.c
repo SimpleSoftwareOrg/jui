@@ -164,7 +164,33 @@ static void pastes_split_between_characters(ctest_t *test) {
     CHECK_EQ_U64(test, rest, 3);
 }
 
+static uint64_t time_of(uint32_t time_ms, uint64_t now) {
+    struct wayland_input move = {.kind = wayland_input_move, .timed = true, .time_ms = time_ms};
+    LinuxInputPlace place = {now, linux_input_scale_unit, 0};
+    const RecordsPointer *record = (const RecordsPointer *)(const void *)first(linux_input_event(&input, &move, &place));
+    return record != NULL ? record->time : 0;
+}
+
+static void pointer_times_are_the_events_own_on_our_clock(ctest_t *test) {
+    linux_input_open(&input);
+    CHECK_EQ_U64(test, time_of(5000, 90000000), 90000000);
+    CHECK_EQ_U64(test, time_of(5080, 90700000), 90080000);
+    CHECK_EQ_U64(test, time_of(5100, 90090000), 90090000);
+    CHECK_EQ_U64(test, time_of(5300, 90500000), 90290000);
+}
+
+static void pointer_times_survive_the_wrap_and_a_clock_that_jumps(ctest_t *test) {
+    linux_input_open(&input);
+    CHECK_EQ_U64(test, time_of(UINT32_MAX - 9, 20000000), 20000000);
+    CHECK_EQ_U64(test, time_of(20, 20500000), 20030000);
+    CHECK_EQ_U64(test, time_of(10, 20600000), 20030000);
+    CHECK_EQ_U64(test, time_of(900000, 21000000), 21000000);
+    CHECK_EQ_U64(test, time_of(100, 22000000), 22000000);
+}
+
 CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_follow_the_shared_table},
+            {"pointer_times_are_the_events_own_on_our_clock", pointer_times_are_the_events_own_on_our_clock},
+            {"pointer_times_survive_the_wrap_and_a_clock_that_jumps", pointer_times_survive_the_wrap_and_a_clock_that_jumps},
             {"printable_keys_are_unicode_scalars", printable_keys_are_unicode_scalars},
             {"pointer_lands_below_the_title_in_device_pixels", pointer_lands_below_the_title_in_device_pixels},
             {"other_buttons_are_ignored", other_buttons_are_ignored}, {"typed_letters_are_a_key_and_text", typed_letters_are_a_key_and_text},

@@ -41,6 +41,7 @@ bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side) {
     atlas->face_count = 0;
     atlas->frame = 0;
     atlas->evictions = 0;
+    atlas->refusals = 0;
     return true;
 }
 
@@ -64,13 +65,15 @@ static uint32_t free_slot(const struct text_atlas *atlas) {
 
 static uint32_t claim_slot(struct text_atlas *atlas, uint32_t face, uint32_t glyph) {
     uint32_t slot = free_slot(atlas);
-    if (slot == atlas_no_glyph && atlas_evict(atlas)) {
+    while (slot == atlas_no_glyph && atlas_evict(atlas)) {
         slot = free_slot(atlas);
     }
-    if (slot != atlas_no_glyph) {
-        atlas->glyphs[slot] = (struct text_atlas_glyph){.face = face, .glyph = glyph, .shelf = atlas_no_shelf, .state = text_atlas_waiting};
-        atlas_insert(atlas, slot);
+    if (slot == atlas_no_glyph) {
+        atlas->refusals++;
+        return atlas_no_glyph;
     }
+    atlas->glyphs[slot] = (struct text_atlas_glyph){.face = face, .glyph = glyph, .shelf = atlas_no_shelf, .state = text_atlas_waiting};
+    atlas_insert(atlas, slot);
     return slot;
 }
 

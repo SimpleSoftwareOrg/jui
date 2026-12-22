@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/panels.h"
 #include "core/frame/scroll.h"
 
 enum {
@@ -44,8 +45,10 @@ static SdkPoint moved(SdkPoint point, int64_t across, int64_t down) {
     return sdk_point(jui_unsigned_part(left), jui_unsigned_part(top));
 }
 
-static bool panel_rect(const JuiFrame *frame, const JuiOverlay *lifted, JuiRect *rect) {
-    if (lifted->layer != sdk_overlay_anchored || (lifted->boxed == 0 && (lifted->placed == 0 || lifted->children != 0))) {
+bool jui_frame_overlay_rect(const JuiFrame *frame, uint32_t overlay, JuiRect *rect) {
+    const JuiOverlay *lifted = &frame->overlays[overlay];
+    bool whole = lifted->layer == sdk_overlay_anchored && lifted->placed != 0 && lifted->children == 0;
+    if (lifted->boxed == 0 && !whole) {
         return false;
     }
     JuiRect own = {frame->point[lifted->node], frame->size[lifted->node]};
@@ -69,7 +72,7 @@ void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay) {
     JuiFrame *frame = &engine->frame;
     JuiOverlay *lifted = &frame->overlays[overlay];
     JuiRect box;
-    if (!panel_rect(frame, lifted, &box) || lifted->caller >= frame->nodes) {
+    if (lifted->layer != sdk_overlay_anchored || !jui_frame_overlay_rect(frame, overlay, &box) || lifted->caller >= frame->nodes) {
         return;
     }
     SdkPoint origin = frame->point[lifted->caller];
@@ -79,4 +82,21 @@ void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay) {
     int64_t left = fitted(wide, (Span){sdk_left(origin), sdk_width(size)}, sdk_width(engine->viewport));
     int64_t top = fitted(tall, (Span){sdk_top(origin), sdk_height(size)}, sdk_height(engine->viewport));
     move_roots(frame, lifted, left - wide.start, top - tall.start);
+}
+
+static bool across(uint32_t start, uint32_t length, uint32_t from, uint32_t span) {
+    return start < from + span && from < start + length;
+}
+
+uint32_t sdk_covered(SdkPoint point, SdkSize size) {
+    const JuiFrame *frame = &context_engine()->frame;
+    for (uint32_t i = 0; i < frame->overlay_count; i++) {
+        JuiRect rect;
+        bool above = frame->overlays[i].layer == sdk_overlay_anchored && jui_frame_overlay_rect(frame, i, &rect);
+        if (above && across(sdk_left(point), sdk_width(size), sdk_left(rect.point), sdk_width(rect.size)) &&
+            across(sdk_top(point), sdk_height(size), sdk_top(rect.point), sdk_height(rect.size))) {
+            return 1;
+        }
+    }
+    return 0;
 }

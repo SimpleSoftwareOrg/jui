@@ -29,6 +29,7 @@ check "House rules of the C files (tools/style)" 'tools/style/tests/style_test.s
 check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check_test.sh; tools/budget/tests/ledger_test.sh'
 check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/tests/reuse_test.sh'
 check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/apt_test.sh'
+check "A failed nightly job opens one issue (tools/ci/tests)" 'tools/ci/tests/nightly_issue_test.sh'
 check "The component SDK header matches its table (tools/sdk)" 'tools/sdk/tests/gen_test.sh'
 check "The Android app's font chunks match faces.tsv" 'platform/android/fonts_check.sh'
 check "Tests of the theme compiler (tools/tokens/tests)" 'tools/tokens/tests/tokens_test.sh'

@@ -187,16 +187,17 @@ static void toast_card(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, urgent(node) ? sdk_a11y_live_assertive : sdk_a11y_live_polite, sdk_slot_count);
 }
 
-static bool expired(SdkNode node) {
+static bool expired(SdkNode node, SdkPoint point, SdkSize card) {
     uint32_t now = sdk_now_ms() + 1;
-    if (sdk_state(node) == 0 || sdk_hovered(node) != 0 || sdk_focused(node) != 0) {
+    int32_t duration = sdk_number(node, overlay_toast_duration);
+    if (duration <= 0 || sdk_hovered(node) != 0 || sdk_focused(node) != 0 || sdk_covered(point, card) != 0) {
+        overlay_settle(node, 0);
+        return false;
+    }
+    if (sdk_state(node) == 0) {
         overlay_settle(node, now);
     }
     uint32_t elapsed = now - sdk_state(node);
-    int32_t duration = sdk_number(node, overlay_toast_duration);
-    if (duration <= 0) {
-        return false;
-    }
     if (elapsed >= (uint32_t)duration) {
         sdk_write_flag(node, overlay_toast_open, 0);
         return true;
@@ -211,13 +212,13 @@ void overlay_toast_paint(SdkNode node, SdkPoint point, SdkSize size) {
         overlay_settle(node, 0);
         return;
     }
-    if (expired(node)) {
-        return;
-    }
     uint32_t margin = sdk_token(sdk_token_padding);
     uint32_t bottom = sdk_top(point) + sdk_height(size);
     uint32_t top = bottom > sdk_height(card) + margin ? bottom - sdk_height(card) - margin : sdk_top(point);
-    toast_card(node, sdk_point(sdk_left(point) + overlay_centered(sdk_width(size), sdk_width(card)), top), card);
+    SdkPoint corner = sdk_point(sdk_left(point) + overlay_centered(sdk_width(size), sdk_width(card)), top);
+    if (!expired(node, corner, card)) {
+        toast_card(node, corner, card);
+    }
 }
 
 static bool close_released(SdkNode node, uint32_t kind, uint32_t argument) {

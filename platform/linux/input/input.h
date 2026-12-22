@@ -16,6 +16,15 @@ typedef struct {
 } LinuxInputPlace;
 
 typedef struct {
+    bool known;
+    uint32_t last_ms;
+    int64_t event;
+    int64_t offset;
+    uint64_t previous;
+} LinuxInputClock;
+
+typedef struct {
+    LinuxInputClock clock;
     RecordsWriter writer;
     uint32_t sequence;
     uint32_t buttons;

@@ -1,11 +1,14 @@
 // The live runner's WebKit pass (#282): Playwright's WebKit, the closest headless stand-in for iOS Safari on Linux, behind the small
 // part of the Chrome DevTools Protocol that scenario_live.mjs speaks. The browser runs in the official Playwright image
 // (platform/web/tests/webkit.sh starts it as a server); PLAYWRIGHT_CORE is the matching playwright-core's index.mjs and
-// JUI_WEBKIT the server's ws:// endpoint. A context is a mobile one with touch, new for each scenario (about:blank
-// starts one, so no mouse or touch state carries over); once the scenario's page is open, a resize keeps the emulated screen (Playwright would set it to the viewport).
+// JUI_WEBKIT the server's ws:// endpoint. A context is a mobile one with touch, new for each scenario (about:blank starts one, so
+// no mouse or touch state carries over); once the scenario's page is open, a resize keeps the emulated screen (Playwright would
+// set it to the viewport).
 // What Playwright cannot send to WebKit throws `unsupported`, and the runner lists the scenario as one WebKit cannot play:
 // a touch that moves before it lifts (Playwright's touchscreen only taps) and IME composition. Mobile WebKit has no mouse wheel, so the
 // runner injects a `scroll` line as the wheel record the driver would have sent.
+// Nothing off this machine is fetched: a scenario's placeholder image (example.org) is aborted before it leaves. Answered by the real
+// site it fails WebKit's CORS check, and that console error names only the page's own origin, so the runner cannot tell it apart (#569).
 const touchTypes = new Set(['touchStart', 'touchMove', 'touchEnd', 'touchCancel']);
 const modifierKeys = [[1, 'Alt'], [2, 'Control'], [4, 'Meta'], [8, 'Shift']];
 const mouseButtons = { left: 'left', right: 'right', none: 'left' };
@@ -21,6 +24,7 @@ class WebkitSession {
     if (this.context) await this.context.close();
     const screen = { width: screenWidth ?? width, height: screenHeight ?? height };
     this.context = await this.browser.newContext({ viewport: { width, height }, screen, deviceScaleFactor, isMobile: true, hasTouch: true });
+    await this.context.route((url) => /^https?:$/.test(url.protocol) && url.hostname !== '127.0.0.1', (route) => route.abort());
     this.page = await this.context.newPage();
     Object.assign(this, { contextKey: key, navigated: false });
     this.page.on('console', (message) => this.events.push({ method: 'Runtime.consoleAPICalled', params: { type: message.type(), args: [{ value: message.text() }] } }));

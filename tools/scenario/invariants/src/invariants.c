@@ -86,6 +86,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_lifted(&pass);
     rule_icons(&pass);
     rule_targets(&pass);
+    rule_reached(&pass);
     rule_thumb(&pass);
     rule_overlay(&pass);
     rule_reachable(&pass);

@@ -142,18 +142,22 @@ static void pointer(uint32_t phase, const AccessNode *node) {
     }
 }
 
-static void press_at(const AccessNode *node) {
+static void pointer_at(const AccessNode *node, uint32_t phase, uint64_t time) {
     RecordsWriter writer;
     records_writer_open(&writer, scratch, sizeof scratch, 0);
     RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, RECORDS_NONE);
     if (record != NULL) {
-        record->time = clock_now;
-        record->phase = records_pointer_down;
+        record->time = time;
+        record->phase = phase;
         record->pos_x = (node->left + node->width / 2) * 64;
         record->pos_y = (node->top + node->height / 2) * 64;
-        record->buttons = 1;
+        record->buttons = phase == records_pointer_down ? 1 : 0;
         client_input(scratch, records_writer_finish(&writer));
     }
+}
+
+static void press_at(const AccessNode *node) {
+    pointer_at(node, records_pointer_down, clock_now);
 }
 
 static void round_trip(void) {
@@ -332,6 +336,32 @@ static void long_press_fires_at_its_wake_without_input(ctest_t *test) {
     close(server.listener);
 }
 
+static void a_release_read_late_but_sent_soon_is_a_tap(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(context_body));
+    const AccessNode *target = wait_for("Table 7");
+    CHECK(test, target != NULL);
+    if (target == NULL) {
+        return;
+    }
+    static AccessNode pressed;
+    pressed = *target;
+    uint64_t down = clock_now;
+    press_at(&pressed);
+    clock_now = down + jui_long_press_us + 200000;
+    pointer_at(&pressed, records_pointer_up, down + 80000);
+    (void)client_step(clock_now, wall_now());
+    (void)client_frame(clock_now, wall_now(), true);
+    take_access();
+    CHECK(test, access_named(&tree, "Move table", false) == NULL);
+    for (int turn = 0; turn < 200 && client_report().transport.actions_sent == 0; turn++) {
+        round_trip();
+    }
+    CHECK_EQ_U64(test, client_report().transport.actions_sent, 1);
+    client_close();
+    close(server.listener);
+}
+
 static void an_overdue_long_press_wake_draws_one_frame(ctest_t *test) {
     CHECK(test, server_open());
     CHECK(test, open_session_for(context_body));
@@ -363,4 +393,5 @@ CTEST_SUITE("linux_client",
             {"action_after_an_idle_hour_has_the_press_time", action_after_an_idle_hour_has_the_press_time},
             {"toast_expires_on_its_wake_without_input_or_message", toast_expires_on_its_wake_without_input_or_message},
             {"long_press_fires_at_its_wake_without_input", long_press_fires_at_its_wake_without_input},
+            {"a_release_read_late_but_sent_soon_is_a_tap", a_release_read_late_but_sent_soon_is_a_tap},
             {"an_overdue_long_press_wake_draws_one_frame", an_overdue_long_press_wake_draws_one_frame})

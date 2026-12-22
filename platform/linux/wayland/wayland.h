@@ -56,6 +56,8 @@ struct wayland_input {
     char text[wayland_text_bytes];
     uint32_t length;
     int32_t caret;
+    bool timed;
+    uint32_t time_ms;
 };
 
 struct wayland_size {

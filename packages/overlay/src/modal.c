@@ -111,6 +111,7 @@ static void place_actions(SdkNode node, SdkPoint point, SdkSize size) {
 static void dialog_card(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
     sdk_rect(point, size, sdk_box_card);
+    sdk_overlay_box(node, point, size, sdk_box_card);
     SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding);
     sdk_text_draw(node, overlay_dialog_title, content, sdk_style_strong);
     if (sdk_child_count(node) > 0) {

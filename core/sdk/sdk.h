@@ -69,6 +69,7 @@ void sdk_list_push(SdkNode node, uint32_t target, uint32_t source);
 uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into);
 void sdk_image(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size);
 void sdk_overlay(SdkNode node, uint32_t layer);
+uint32_t sdk_covered(SdkPoint point, SdkSize size);
 void sdk_focus_scope(SdkNode node, uint32_t trap);
 SdkNode sdk_parent(SdkNode node);
 SdkNode sdk_node_named(SdkNode node, uint32_t slot);

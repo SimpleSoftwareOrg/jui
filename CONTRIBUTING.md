@@ -91,6 +91,11 @@ prints the fuzzing hours since the last finding (`tools/fuzz/ledger.sh`). A find
 titled `fuzz: <target>: <kind> in <function>`, with the reproducer as Base64 and the report, or commented on the open issue of that
 title (`tools/fuzz/triage.sh`). Add the reproducer to the target's `tests/corpus/` with the fix, so `fuzz` replays it.
 
+A last job of the nightly, when any job failed on `main`, opens an issue titled `nightly: <job> failed` with the run link and the
+failing step, or comments on the open issue of that title instead of opening a second one (`tools/ci/nightly_issue.sh`). It only files
+for `main`; a failed run on a branch or a manual run elsewhere stays in the run summary. A job cut off by its time limit counts as
+failed. A fuzz finding is filed twice: by `triage.sh` with its reproducer, and here as the failed fuzz job.
+
 ## Budgets
 
 `budgets.json` holds, per target, the platform, the artefact that ships, the libraries whose static data count as owned RAM, and the

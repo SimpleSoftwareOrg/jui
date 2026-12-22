@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include "core/frame/panels.h"
+
 enum {
     right_button = 2
 };
@@ -24,11 +26,17 @@ static uint32_t panel_at(const JuiFrame *frame, SdkPoint point, uint32_t index) 
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
         const JuiOverlay *lifted = &frame->overlays[i];
         bool above = index == jui_row_none || index < lifted->first_target;
-        if (lifted->boxed != 0 && above && lifted->first_target >= floor && parts_inside(lifted->box, point)) {
+        JuiRect rect;
+        if (above && lifted->first_target >= floor && jui_frame_overlay_rect(frame, i, &rect) && parts_inside(rect, point)) {
             return lifted->caller;
         }
     }
     return jui_row_none;
+}
+
+uint32_t jui_engine_target_at(const JuiEngine *engine, SdkPoint point) {
+    uint32_t index = target_at(&engine->frame, point);
+    return panel_at(&engine->frame, point, index) == jui_row_none ? index : jui_row_none;
 }
 
 uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item) {
