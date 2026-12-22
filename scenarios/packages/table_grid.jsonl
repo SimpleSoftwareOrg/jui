@@ -5,9 +5,9 @@
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/grid/sort"}, "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "children": ["name", "price", "qty", "sold", "paid"]}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product", "pinned": "start", "width": 120}, {"id": "price", "component": "DataColumn", "field": "price", "title": "Price", "type": "money", "width": 96}, {"id": "qty", "component": "DataColumn", "field": "qty", "title": "Sold", "type": "number", "width": 80}, {"id": "sold", "component": "DataColumn", "field": "sold", "title": "Last sale", "type": "date", "width": 120}, {"id": "paid", "component": "DataColumn", "field": "paid", "title": "Paid", "type": "boolean", "width": 64, "align": "center"}]}}
 {"expect": {"golden": "start"}}
 {"tap": "price"}
-{"expect": {"golden": "price-up", "data": {"/grid/sort": "price:asc"}}}
+{"expect": {"golden": "price-up", "data": {"/grid/sort": "price:asc"}, "a11y": {"price": {"role": "columnheader", "value": "ascending"}, "name": {"value": ""}}}}
 {"tap": "price"}
-{"expect": {"data": {"/grid/sort": "price:desc"}}}
+{"expect": {"data": {"/grid/sort": "price:desc"}, "a11y": {"price": {"value": "descending"}}}}
 {"tap": "sold"}
 {"expect": {"golden": "by-date", "data": {"/grid/sort": "sold:asc"}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "price:ge:2.80,name:contains:t"}}
