@@ -1,0 +1,33 @@
+#ifndef JUI_PACKAGES_CHART_SRC_PIE_H
+#define JUI_PACKAGES_CHART_SRC_PIE_H
+
+#include "packages/chart/src/parts.h"
+
+typedef struct {
+    SdkNode node;
+    uint32_t count;
+    uint32_t total;
+    SdkPoint middle;
+    uint32_t radius;
+    uint32_t inner;
+    SdkPoint legend;
+    uint32_t legend_width;
+    uint32_t line;
+    bool donut;
+} ChartPie;
+
+typedef struct {
+    uint32_t done;
+    uint32_t start;
+    uint32_t sweep;
+} ChartSlice;
+
+ChartPie chart_pie_of(SdkNode node, SdkPoint point, SdkSize size);
+void chart_next_slice(const ChartPie *pie, uint32_t index, ChartSlice *slice);
+ChartSlice chart_slice_of(const ChartPie *pie, uint32_t index);
+uint32_t chart_pie_at(const ChartPie *pie, SdkPoint point);
+SdkPoint chart_pie_spoke(const ChartPie *pie, uint32_t turn, uint32_t reach);
+void chart_pie_gaps(const ChartPie *pie, const ChartSlice *slice);
+void chart_pie_tip(const ChartPie *pie, uint32_t mark, SdkPoint point, SdkSize size);
+
+#endif

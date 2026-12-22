@@ -234,10 +234,10 @@ static const Golden goldens[] = {
     {"line_tooltip", line_tooltip, 0xc8ed40aab1f7975fu, 0xd2419046a4f84c20u},
     {"bars_grouped", bars_grouped, 0x167eab2853de4a5fu, 0x15e8ecaee63bf5beu},
     {"bars_stacked", bars_stacked, 0x0089a7ffd73bed4cu, 0xa6718f2b7055c993u},
-    {"pie", pie_plain, 0x1956f24f36fe9c6cu, 0x98396c0ef9a18fbfu},
-    {"donut", pie_donut, 0xb15deb7bfce0f80du, 0xb2f84dcc22da4f26u},
-    {"scatter", scatter, 0x24cfeae2fea10bccu, 0xfee51fe7b6ad222eu},
-    {"heat", heat, 0xe6738eb28d9d2491u, 0x5a25038f3f483bd8u},
+    {"pie", pie_plain, 0x37bc668b9f8baf7bu, 0xf494a5e2bcca9b08u},
+    {"donut", pie_donut, 0x7d5426911308d376u, 0x8bf56e019441839du},
+    {"scatter", scatter, 0x41d938b18b997989u, 0x930bb5e742ceb92fu},
+    {"heat", heat, 0x6ae3e5d68cf97b68u, 0x2ae8163513d88c81u},
     {"kpi", kpi, 0x7ab8b6850bb5a0e2u, 0xc986db799aa36870u},
 };
 
@@ -301,7 +301,80 @@ static void a_press_released_outside_pins_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, jui_frame_digest(&engine.frame), rest);
 }
 
+static uint32_t pixel_at(uint32_t left, uint32_t top) {
+    const uint8_t *bytes = frame + ((size_t)top * view_width + left) * raster_pixel_bytes;
+    return (uint32_t)bytes[0] << 24 | (uint32_t)bytes[1] << 16 | (uint32_t)bytes[2] << 8 | bytes[3];
+}
+
+static uint32_t marked_colour(void) {
+    uint32_t colour = 0;
+    for (uint32_t index = 1; index < engine.frame.draw_count; index++) {
+        bool gap = engine.frame.draws[index - 1].kind == jui_draw_stroke;
+        colour = gap && engine.frame.draws[index].kind == jui_draw_arc ? engine.frame.draws[index].style : colour;
+    }
+    return colour;
+}
+
+static bool slice_colour(uint32_t colour) {
+    for (uint32_t order = 0; order < 5; order++) {
+        if (colour == jui_host_token(sdk_token_color_chart_1 + order)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static uint32_t check_side(ctest_t *test, const double *border, double radius, double side) {
+    double across = border[0];
+    double down = border[1];
+    uint32_t left = (uint32_t)(100 + across * radius - down * side);
+    uint32_t top = (uint32_t)(100 + down * radius + across * side);
+    uint32_t drawn = pixel_at(left, top);
+    if (!slice_colour(drawn)) {
+        return 0;
+    }
+    (void)hovered_frame(left, top);
+    CHECK_EQ_U64(test, marked_colour(), drawn);
+    return 1;
+}
+
+static void check_borders(ctest_t *test, Builder build, uint32_t nearest) {
+    static const double borders[][2] = {
+        {0.000000, -1.000000},
+        {0.481754, 0.876307},
+        {-0.904827, 0.425779},
+        {-0.770513, -0.637424},
+        {-0.309017, -0.951057}};
+    uint32_t checked = 0;
+    build();
+    CHECK(test, picture("borders", "ant") != 0);
+    for (uint32_t index = 0; index < 5; index++) {
+        for (uint32_t radius = nearest; radius < 99; radius += 4) {
+            checked += check_side(test, borders[index], radius, 1.0);
+            checked += check_side(test, borders[index], radius, -1.0);
+        }
+    }
+    CHECK(test, checked > (99 - nearest) / 4 * 8);
+}
+
+static void the_slice_under_a_point_is_the_drawn_one(ctest_t *test) {
+    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    check_borders(test, pie_plain, 12);
+    check_borders(test, pie_donut, 64);
+}
+
+static void the_hole_and_the_corner_pick_nothing(ctest_t *test) {
+    pie_donut();
+    uint64_t rest = jui_frame_digest(&engine.frame);
+    CHECK_EQ_U64(test, hovered_frame(100, 60), rest);
+    CHECK_EQ_U64(test, hovered_frame(3, 3), rest);
+    CHECK(test, hovered_frame(120, 20) != rest);
+    CHECK_EQ_U64(test, hovered_frame(400, 5), rest);
+}
+
 CTEST_SUITE("chart",
             {"every_chart_matches_its_golden", every_chart_matches_its_golden},
             {"the_hint_changes_only_with_the_category", the_hint_changes_only_with_the_category},
-            {"a_press_released_outside_pins_nothing", a_press_released_outside_pins_nothing})
+            {"a_press_released_outside_pins_nothing", a_press_released_outside_pins_nothing},
+            {"the_slice_under_a_point_is_the_drawn_one", the_slice_under_a_point_is_the_drawn_one},
+            {"the_hole_and_the_corner_pick_nothing", the_hole_and_the_corner_pick_nothing})

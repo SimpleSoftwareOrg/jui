@@ -204,7 +204,7 @@ One row per part that behaves differently, tab-separated, next to its component'
 - `shows`: what a hint says. `cursor`: `default`, `pointer`, `text` or `column_resize`, checked at every point of the probe (#868); `-` is not checked,
   nor is the cursor of a row whose whole verdict waits for a gap, nor `default` where the point is also on another component's target.
 - `touch`, `keyboard`: how a hint is reached without a mouse (`tap`, `long_press`; `focus`, `arrows`, or `name`: only a screen reader gets
-  it). The check does the same gesture and the same keys (for `arrows` ArrowRight, then ArrowDown) and wants the same text, so a hint that
+  it). The check does the same gesture and the same keys (for `arrows` ArrowRight, then ArrowDown, then line by line as in a grid) and wants the same text, so a hint that
   only a mouse can reach fails. For the other verdicts the two columns are documentation.
 - `gap`: `-`, or `#N`, the open issue because of which the part does not do this yet. The row must then still fail its verdict: once
   the part behaves, the check fails with `fixed: remove gap #N`, and the pull request that fixed it puts `-` there. `touch:#N` excuses only

@@ -4,7 +4,8 @@
 enum {
     overlap_shift = 16,
     overlap_mask = 65535,
-    halves = 2
+    halves = 2,
+    look_mask = 255
 };
 
 static bool text_of(const JuiDraw *draw, uint32_t node) {
@@ -36,10 +37,16 @@ static uint32_t overlap_of(const JuiDraw *one, const JuiDraw *two) {
     return across > 0 && down > 0 ? (across & overlap_mask) << overlap_shift | (down & overlap_mask) : 0;
 }
 
+static bool covers(const JuiDraw *card, const JuiDraw *text) {
+    bool opaque = card->kind == jui_draw_rect && (card->style & look_mask) == sdk_box_card;
+    return opaque && shared(sdk_left(card->point), sdk_width(card->size), sdk_left(text->point), sdk_width(text->size)) > 0 &&
+           shared(sdk_top(card->point), sdk_height(card->size), sdk_top(text->point), sdk_height(text->size)) > 0;
+}
+
 static void check_run(const Pass *pass, uint32_t index) {
     const JuiFrame *frame = pass->frame;
     const JuiDraw *text = &frame->draws[index];
-    for (uint32_t i = index + 1; i < frame->draw_count && frame->draws[i].node == text->node; i++) {
+    for (uint32_t i = index + 1; i < frame->draw_count && frame->draws[i].node == text->node && !covers(&frame->draws[i], text); i++) {
         uint32_t overlap = text_of(&frame->draws[i], text->node) ? overlap_of(text, &frame->draws[i]) : 0;
         if (overlap != 0) {
             pass_found(pass, "text_overlap", text->node, overlap);
