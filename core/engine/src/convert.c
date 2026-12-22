@@ -240,7 +240,6 @@ static JuiApplyStatus noticed(JuiEngine *engine, JuiApplyStatus status) {
 static JuiApplyStatus frame_arrived(JuiEngine *engine, const RecordsFrame *tick) {
     engine->wall = tick->wall;
     scroll_tick(engine, tick->time);
-    input_tick(engine);
     return jui_apply_ok;
 }
 

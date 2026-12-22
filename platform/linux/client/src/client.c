@@ -94,7 +94,11 @@ bool client_step(uint64_t now, uint64_t wall) {
     transport_records_drained(&client.transport, used);
     client.advanced = client.advanced && used == 0;
     tell_refusal();
-    return used > 0 || (wake != UINT64_MAX && now >= wake);
+    bool due = wake != UINT64_MAX && now >= wake;
+    if (due) {
+        driver_frame();
+    }
+    return used > 0 || due;
 }
 
 static bool allowed_while_disconnected(const uint8_t *record) {

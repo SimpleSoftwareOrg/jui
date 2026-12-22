@@ -55,29 +55,11 @@ static int text_is(JuiValue value, const char *expected) {
 }
 
 static void setup(void) {
-    static uint8_t model[128];
-    uint32_t length = 0;
-    uint32_t count = 1;
-    uint32_t name_length = 4;
-    uint32_t value_length = 3;
+    JuiBytes path = {(const uint8_t *)"/user/name", strlen("/user/name")};
+    JuiScalar name = {jui_kind_string, false, {0, 0}, {(const uint8_t *)"Ann", strlen("Ann")}};
     jui_data_init(&data);
     jui_data_open(&data, 0);
-    model[length++] = 'o';
-    memcpy(model + length, &count, 4);
-    length += 4;
-    model[length++] = 'k';
-    memcpy(model + length, &name_length, 4);
-    length += 4;
-    memcpy(model + length, "name", 4);
-    length += 4;
-    model[length++] = 's';
-    memcpy(model + length, &value_length, 4);
-    length += 4;
-    memcpy(model + length, "Ann", 3);
-    length += 3;
-    JuiBytes path = {(const uint8_t *)"/user", 5};
-    JuiBytes value = {model, length};
-    jui_data_set(&data, 0, path, value);
+    jui_data_put(&data, 0, path, &name);
     records_program_reset(&writer);
 }
 

@@ -64,6 +64,7 @@ static void pointer(uint32_t phase, uint32_t left, uint32_t top) {
 static void tick(uint64_t elapsed) {
     clock_now += elapsed;
     kit_tick(&engine, clock_now);
+    jui_engine_frame(&engine);
 }
 
 static uint32_t distance(uint32_t first, uint32_t second) {

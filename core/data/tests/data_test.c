@@ -4,84 +4,35 @@
 #include "core/data/data.h"
 
 static JuiData data;
-static uint8_t encoded[8192];
-static uint32_t encoded_length;
 
 static JuiBytes text(const char *value) {
     JuiBytes bytes = {(const uint8_t *)value, (uint32_t)strlen(value)};
     return bytes;
 }
 
-static void emit(const void *bytes, uint32_t length) {
-    memcpy(encoded + encoded_length, bytes, length);
-    encoded_length += length;
+static JuiDataStatus put_string(const char *path, const char *value) {
+    JuiScalar scalar = {jui_kind_string, false, {0, 0}, text(value)};
+    return jui_data_put(&data, 0, text(path), &scalar);
 }
 
-static void emit_tag(char tag) {
-    emit(&tag, 1);
+static JuiDataStatus put_number(const char *path, int64_t mantissa) {
+    JuiScalar scalar = {jui_kind_number, false, {mantissa, 0}, {0, 0}};
+    return jui_data_put(&data, 0, text(path), &scalar);
 }
 
-static void emit_word(uint32_t word) {
-    emit(&word, 4);
-}
-
-static void emit_string(const char *value) {
-    emit_tag('s');
-    emit_word((uint32_t)strlen(value));
-    emit(value, (uint32_t)strlen(value));
-}
-
-static void emit_key(const char *value) {
-    emit_tag('k');
-    emit_word((uint32_t)strlen(value));
-    emit(value, (uint32_t)strlen(value));
-}
-
-static void emit_number(int64_t mantissa, uint8_t scale) {
-    emit_tag('n');
-    emit(&mantissa, 8);
-    emit(&scale, 1);
-}
-
-static JuiBytes take(void) {
-    JuiBytes bytes = {encoded, encoded_length};
-    encoded_length = 0;
-    return bytes;
-}
-
-static JuiBytes string_value(const char *value) {
-    emit_string(value);
-    return take();
-}
-
-static JuiBytes number_value(int64_t mantissa) {
-    emit_number(mantissa, 0);
-    return take();
+static JuiDataStatus put_null(const char *path) {
+    JuiScalar scalar = {jui_kind_null, false, {0, 0}, {0, 0}};
+    return jui_data_put(&data, 0, text(path), &scalar);
 }
 
 static void setup(void) {
     jui_data_init(&data);
-    encoded_length = 0;
     jui_data_open(&data, 0);
-    emit_tag('o');
-    emit_word(2);
-    emit_key("user");
-    emit_tag('o');
-    emit_word(2);
-    emit_key("name");
-    emit_string("Alice");
-    emit_key("settings");
-    emit_tag('o');
-    emit_word(1);
-    emit_key("theme");
-    emit_string("dark");
-    emit_key("items");
-    emit_tag('a');
-    emit_word(3);
-    emit_string("a");
-    emit_string("b");
-    emit_string("c");
-    jui_data_set(&data, 0, text("/"), take());
+    put_string("/user/name", "Alice");
+    put_string("/user/settings/theme", "dark");
+    put_string("/items/0", "a");
+    put_string("/items/1", "b");
+    put_string("/items/2", "c");
 }
 
 static uint32_t find(const char *path) {
@@ -120,57 +71,57 @@ static void missing_paths_are_absent(ctest_t *test) {
 
 static void set_replaces_and_adds(ctest_t *test) {
     setup();
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/user/name"), string_value("Bob")), jui_data_ok);
+    CHECK_EQ_U64(test, put_string("/user/name", "Bob"), jui_data_ok);
     CHECK(test, text_at("/user/name", "Bob"));
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/user/age"), number_value(42)), jui_data_ok);
+    CHECK_EQ_U64(test, put_number("/user/age", 42), jui_data_ok);
     CHECK_EQ_U64(test, jui_data_number(&data, find("/user/age")).mantissa, 42);
     CHECK_EQ_U64(test, jui_data_count(&data, find("/user")), 3);
 }
 
 static void same_value_is_unchanged(ctest_t *test) {
     setup();
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/user/name"), string_value("Alice")), jui_data_unchanged);
+    CHECK_EQ_U64(test, put_string("/user/name", "Alice"), jui_data_unchanged);
 }
 
 static void vivifies_lists_and_objects(ctest_t *test) {
     setup();
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/a/b/0/c"), number_value(123)), jui_data_ok);
+    CHECK_EQ_U64(test, put_number("/a/b/0/c", 123), jui_data_ok);
     CHECK_EQ_U64(test, jui_data_kind(&data, find("/a/b")), jui_kind_array);
     CHECK_EQ_U64(test, jui_data_kind(&data, find("/a/b/0")), jui_kind_object);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/nested/0/0"), string_value("inner")), jui_data_ok);
+    CHECK_EQ_U64(test, put_string("/nested/0/0", "inner"), jui_data_ok);
     CHECK_EQ_U64(test, jui_data_kind(&data, find("/nested/0")), jui_kind_array);
     CHECK(test, text_at("/nested/0/0", "inner"));
 }
 
 static void sparse_list_pads_with_absent(ctest_t *test) {
     setup();
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/data/lists/1/value"), number_value(42)), jui_data_ok);
+    CHECK_EQ_U64(test, put_number("/data/lists/1/value", 42), jui_data_ok);
     CHECK_EQ_U64(test, find("/data/lists/0"), jui_data_none);
     CHECK_EQ_U64(test, jui_data_count(&data, find("/data/lists")), 2);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/items/10000"), string_value("max")), jui_data_ok);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/items/10001"), string_value("x")), jui_data_invalid);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/items/01"), string_value("x")), jui_data_invalid);
+    CHECK_EQ_U64(test, put_string("/items/10000", "max"), jui_data_ok);
+    CHECK_EQ_U64(test, put_string("/items/10001", "x"), jui_data_invalid);
+    CHECK_EQ_U64(test, put_string("/items/01", "x"), jui_data_invalid);
 }
 
 static void delete_removes_key(ctest_t *test) {
     setup();
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/user/settings/theme"), take()), jui_data_ok);
+    CHECK_EQ_U64(test, jui_data_remove(&data, 0, text("/user/settings/theme")), jui_data_ok);
     CHECK_EQ_U64(test, find("/user/settings/theme"), jui_data_none);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/items/10"), take()), jui_data_unchanged);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/no/such/deep"), take()), jui_data_unchanged);
+    CHECK_EQ_U64(test, jui_data_remove(&data, 0, text("/items/10")), jui_data_unchanged);
+    CHECK_EQ_U64(test, jui_data_remove(&data, 0, text("/no/such/deep")), jui_data_unchanged);
     CHECK_EQ_U64(test, find("/no"), jui_data_none);
 }
 
 static void write_through_primitive_fails(ctest_t *test) {
     setup();
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/user/name/first"), string_value("x")), jui_data_invalid);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/items/name"), string_value("x")), jui_data_invalid);
+    CHECK_EQ_U64(test, put_string("/user/name/first", "x"), jui_data_invalid);
+    CHECK_EQ_U64(test, put_string("/items/name", "x"), jui_data_invalid);
     CHECK(test, text_at("/user/name", "Alice"));
 }
 
 static void escapes_and_slashes(ctest_t *test) {
     setup();
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/a~1b/c~0d/~01"), string_value("v")), jui_data_ok);
+    CHECK_EQ_U64(test, put_string("/a~1b/c~0d/~01", "v"), jui_data_ok);
     CHECK(test, text_at("/a~1b/c~0d/~01", "v"));
     CHECK_EQ_U64(test, jui_data_count(&data, find("/a~1b")), 1);
     CHECK(test, text_at("//user///name/", "Alice"));
@@ -178,10 +129,10 @@ static void escapes_and_slashes(ctest_t *test) {
 
 static void forbidden_segments_fail(ctest_t *test) {
     setup();
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/__proto__/x"), string_value("v")), jui_data_invalid);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/user/constructor"), string_value("v")), jui_data_invalid);
+    CHECK_EQ_U64(test, put_string("/__proto__/x", "v"), jui_data_invalid);
+    CHECK_EQ_U64(test, put_string("/user/constructor", "v"), jui_data_invalid);
     CHECK_EQ_U64(test, find("/user/prototype"), jui_data_none);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/toString"), string_value("v")), jui_data_ok);
+    CHECK_EQ_U64(test, put_string("/toString", "v"), jui_data_ok);
 }
 
 static void root_replacement_and_relative(ctest_t *test) {
@@ -189,48 +140,57 @@ static void root_replacement_and_relative(ctest_t *test) {
     uint32_t user = find("/user");
     CHECK(test, jui_data_find(&data, user, text("name")) == find("/user/name"));
     CHECK(test, jui_data_find(&data, user, text("/items/0")) == find("/items/0"));
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text(""), string_value("primitive")), jui_data_ok);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/x"), string_value("v")), jui_data_invalid);
+    CHECK_EQ_U64(test, put_string("", "primitive"), jui_data_ok);
+    CHECK_EQ_U64(test, put_string("/x", "v"), jui_data_invalid);
     CHECK_EQ_U64(test, jui_data_nodes_used(&data), 1);
 }
 
 static void null_slot_becomes_container(ctest_t *test) {
     setup();
-    emit_tag('z');
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/slot"), take()), jui_data_ok);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/slot/inner"), string_value("v")), jui_data_ok);
+    CHECK_EQ_U64(test, put_null("/slot"), jui_data_ok);
+    CHECK_EQ_U64(test, put_string("/slot/inner", "v"), jui_data_ok);
     CHECK(test, text_at("/slot/inner", "v"));
 }
 
 static void node_cap_refuses_and_keeps_model(ctest_t *test) {
     setup();
-    uint32_t before = jui_data_nodes_used(&data);
-    emit_tag('a');
-    emit_word(jui_data_node_cap);
-    for (uint32_t i = 0; i < jui_data_node_cap; i++) {
-        emit_tag('z');
+    char path[] = "/big/0000";
+    uint32_t spare = jui_data_node_cap - jui_data_nodes_used(&data) - 1;
+    for (uint32_t i = 0; i < spare; i++) {
+        for (uint32_t place = sizeof path - 2, rest = i; path[place] != '/'; place--, rest /= 10) {
+            path[place] = (char)('0' + rest % 10);
+        }
+        CHECK_EQ_U64(test, put_null(path), jui_data_ok);
     }
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/big"), take()), jui_data_full);
-    CHECK_EQ_U64(test, jui_data_nodes_used(&data), before);
+    CHECK_EQ_U64(test, jui_data_nodes_used(&data), jui_data_node_cap);
+    CHECK_EQ_U64(test, put_null("/more"), jui_data_full);
+    CHECK_EQ_U64(test, jui_data_nodes_used(&data), jui_data_node_cap);
     CHECK(test, text_at("/user/name", "Alice"));
 }
 
-static void bad_encoding_is_invalid(ctest_t *test) {
+static int pointer_is(const char *path, const char *expected, uint32_t capacity) {
+    static uint8_t out[64];
+    uint32_t length = capacity;
+    bool fits = jui_data_pointer(&data, find(path), out, &length);
+    return fits && length == strlen(expected) && memcmp(out, expected, length) == 0;
+}
+
+static void deep_paths_write(ctest_t *test) {
     setup();
-    emit_tag('q');
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/x"), take()), jui_data_invalid);
-    emit_tag('s');
-    emit_word(99);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/x"), take()), jui_data_invalid);
-    emit_number(5, 19);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/x"), take()), jui_data_invalid);
+    char path[] = "/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a";
+    CHECK_EQ_U64(test, (sizeof path - 1) / 2, jui_data_segment_cap + 2);
+    CHECK_EQ_U64(test, put_string(path, "deep"), jui_data_ok);
+    CHECK(test, text_at(path, "deep"));
+    CHECK(test, !pointer_is(path, path, 64));
+    CHECK_EQ_U64(test, jui_data_remove(&data, 0, text("/a")), jui_data_ok);
+    CHECK_EQ_U64(test, find(path), jui_data_none);
 }
 
 static void close_frees_everything(ctest_t *test) {
     setup();
     jui_data_close(&data, 0);
     CHECK_EQ_U64(test, jui_data_nodes_used(&data), 0);
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/x"), string_value("v")), jui_data_invalid);
+    CHECK_EQ_U64(test, put_string("/x", "v"), jui_data_invalid);
 }
 
 static void long_session_reuses_arena(ctest_t *test) {
@@ -239,7 +199,7 @@ static void long_session_reuses_arena(ctest_t *test) {
     for (uint32_t round = 0; round < 5000; round++) {
         memset(value, 'a' + (int)(round % 26), sizeof value - 1);
         value[sizeof value - 1] = 0;
-        jui_data_set(&data, 0, text("/user/name"), string_value(value));
+        put_string("/user/name", value);
     }
     CHECK_EQ_U64(test, jui_data_text(&data, find("/user/name")).length, 63);
     CHECK(test, text_at("/items/2", "c"));
@@ -270,19 +230,12 @@ static void doubles_convert(ctest_t *test) {
     CHECK(test, jui_number_from_double(0.1 + 0.2, &number) && number.mantissa == 3 && number.scale == 1);
 }
 
-static int pointer_is(const char *path, const char *expected, uint32_t capacity) {
-    static uint8_t out[64];
-    uint32_t length = capacity;
-    bool fits = jui_data_pointer(&data, find(path), out, &length);
-    return fits && length == strlen(expected) && memcmp(out, expected, length) == 0;
-}
-
 static void nodes_know_their_pointer(ctest_t *test) {
     setup();
     CHECK(test, pointer_is("/items/2", "/items/2", 64));
     CHECK(test, pointer_is("/user/settings/theme", "/user/settings/theme", 64));
     CHECK(test, pointer_is("/", "", 64));
-    CHECK_EQ_U64(test, jui_data_set(&data, 0, text("/a~1b/~0"), number_value(1)), jui_data_ok);
+    CHECK_EQ_U64(test, put_number("/a~1b/~0", 1), jui_data_ok);
     CHECK(test, pointer_is("/a~1b/~0", "/a~1b/~0", 64));
     CHECK(test, !pointer_is("/user/settings/theme", "/user/settings/theme", 8));
 }
@@ -305,6 +258,6 @@ CTEST_SUITE("data",
             { "root_replacement_and_relative", root_replacement_and_relative },
             { "null_slot_becomes_container", null_slot_becomes_container },
             { "node_cap_refuses_and_keeps_model", node_cap_refuses_and_keeps_model },
-            { "bad_encoding_is_invalid", bad_encoding_is_invalid },
+            { "deep_paths_write", deep_paths_write },
             { "close_frees_everything", close_frees_everything },
             { "long_session_reuses_arena", long_session_reuses_arena })

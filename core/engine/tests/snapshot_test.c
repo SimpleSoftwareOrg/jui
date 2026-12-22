@@ -319,10 +319,10 @@ static void a_held_press_survives_a_snapshot(ctest_t *test) {
     CHECK_EQ_U64(test, twin.long_press.down, engine.long_press.down);
     kit_tick(&engine, place.time + jui_long_press_us);
     kit_tick(&twin, place.time + jui_long_press_us);
-    CHECK(test, !engine.long_press.armed);
-    CHECK(test, !twin.long_press.armed);
     jui_engine_frame(&engine);
     jui_engine_frame(&twin);
+    CHECK(test, !engine.long_press.armed);
+    CHECK(test, !twin.long_press.armed);
     CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
 }
 
