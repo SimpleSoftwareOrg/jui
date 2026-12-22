@@ -135,6 +135,7 @@ window_module(
         "sdk_disabled",
         "sdk_a11y_name_from",
         "sdk_a11y_hint",
+        "sdk_a11y_child_state",
         "sdk_save_begin",
         "sdk_save_write",
         "sdk_save_end",

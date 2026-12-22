@@ -57,9 +57,39 @@ static void every_box_kind_draws_once(ctest_t *test) {
         JuiRect rect = {sdk_point(box * 20, box * 10), sdk_size(18, 8)};
         add_draw(jui_draw_rect, rect, box, 0);
     }
+    frame.draws[sdk_box_popup].style = sdk_box_card;
     CHECK_EQ_U64(test, paint_boxes(unit), 0);
-    CHECK_EQ_U64(test, list.count, sdk_box_count);
+    CHECK(test, list.count > sdk_box_count);
     CHECK_EQ_U64(test, list.refused, 0);
+}
+
+static uint32_t instances_of(uint32_t box) {
+    frame.draw_count = 0;
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(10, 10), sdk_size(16, 16)}, box, 0);
+    (void)paint_boxes(unit);
+    return list.count;
+}
+
+static void only_the_marked_boxes_draw_a_tick_or_a_bar(ctest_t *test) {
+    CHECK_EQ_U64(test, instances_of(sdk_box_check_off), 1);
+    CHECK_EQ_U64(test, instances_of(sdk_box_check_on), 1);
+    CHECK(test, instances_of(sdk_box_check_mark) > 1);
+    CHECK(test, instances_of(sdk_box_check_mixed) > 1);
+    CHECK(test, instances_of(sdk_box_check_mark) != instances_of(sdk_box_check_mixed));
+}
+
+static void popups_cast_the_theme_shadow(ctest_t *test) {
+    frame.draw_count = 0;
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(100, 100), sdk_size(100, 100)}, sdk_box_popup, 0);
+    JuiHostShadow layer;
+    uint32_t layers = 0;
+    for (uint32_t i = 0; jui_host_shadow(i, &layer); i++) {
+        layers += (layer.colour & 255) != 0 ? 1 : 0;
+    }
+    CHECK(test, layers > 0);
+    CHECK_EQ_U64(test, paint_boxes(unit), 0);
+    CHECK_EQ_U64(test, list.count, layers + 1);
+    CHECK_EQ_U64(test, (uint64_t)storage[layers].params[render_param_kind], render_kind_box);
 }
 
 static void clips_follow_the_draw(ctest_t *test) {
@@ -228,6 +258,8 @@ CTEST_SUITE("paint",
             {"variants_change_the_look", variants_change_the_look},
             {"scale_multiplies_geometry", scale_multiplies_geometry},
             {"every_box_kind_draws_once", every_box_kind_draws_once},
+            {"only_the_marked_boxes_draw_a_tick_or_a_bar", only_the_marked_boxes_draw_a_tick_or_a_bar},
+            {"popups_cast_the_theme_shadow", popups_cast_the_theme_shadow},
             {"clips_follow_the_draw", clips_follow_the_draw},
             {"text_and_icons_need_fonts", text_and_icons_need_fonts},
             {"fonts_follow_the_style", fonts_follow_the_style},

@@ -13,6 +13,7 @@ c_library(
         "src/editor.c",
         "src/history.c",
         "src/model.c",
+        "src/overlay_fit.c",
         "src/sdk_call.c",
         "src/sdk_draw.c",
         "src/sdk_layout.c",

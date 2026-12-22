@@ -119,6 +119,7 @@ void sdk_disable(SdkNode node);
 uint32_t sdk_disabled(SdkNode node);
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot);
 void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot);
+void sdk_a11y_child_state(SdkNode child, uint32_t flags);
 uint32_t sdk_save_begin(SdkNode node, uint32_t slot, uint32_t mime);
 uint32_t sdk_save_write(SdkNode node, uint32_t slot);
 void sdk_save_end(void);

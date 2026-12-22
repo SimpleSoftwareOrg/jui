@@ -66,7 +66,7 @@ static void place_list(SdkNode node, SdkPoint point, uint32_t width) {
         sdk_place(option, sdk_point(sdk_left(point), top), sdk_size(width, height));
         top += height;
     }
-    sdk_overlay_box(node, point, sdk_size(width, top - sdk_top(point)), sdk_box_card);
+    sdk_overlay_box(node, point, sdk_size(width, top - sdk_top(point)), sdk_box_popup);
 }
 
 typedef struct {

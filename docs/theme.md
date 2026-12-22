@@ -94,11 +94,11 @@ Gaps found in the pass that are not token gaps go to other lanes:
   - The selection should read `controlItemBgActive`.
   - Several slots need `sdk_token_*` entries: the disabled colours, `colorBgElevated`/`colorBgPopup`, `colorBorderSecondary`, `focusRingOffset`, the radius steps, the shadows and the component slots above.
 - **Paint (`render/paint`):**
-  - No box draws a shadow (`render_list_elevation` is never called).
+  - Only the popup box (anchored overlay panels: Menu, Popover, Select, AutoComplete) draws a shadow: the layers of `boxShadow`, read through `jui_host_shadow` (#792).
   - One radius serves every box.
   - Pressed uses the hover fill.
   - Disabled uses the hover fill and the placeholder colour.
-  - Card, menu and dialog share one look (container fill and a `colorSplit` border); dialogs and menus should use the elevated or popup fill with a shadow and no border.
+  - Card and dialog share one look (container fill and a `colorSplit` border); dialogs should use the elevated fill with a shadow and no border, as menus do since #792.
   - Fields draw the focus outline on pointer focus too.
   - The outline offset is `border_width`, not `focusRingOffset`.
 - **Components:**

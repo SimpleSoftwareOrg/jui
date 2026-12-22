@@ -30,11 +30,14 @@ enum	sdk_box	button_borderless	5
 enum	sdk_box	field	6
 enum	sdk_box	check_off	7
 enum	sdk_box	check_on	8
+enum	sdk_box	check_mark	13
+enum	sdk_box	check_mixed	14
 enum	sdk_box	focus_ring	9
 enum	sdk_box	caret	10
 enum	sdk_box	selection	11
 enum	sdk_box	placeholder	12
-enum	sdk_box	count	13
+enum	sdk_box	popup	15
+enum	sdk_box	count	16
 enum	sdk_variant	shift	8
 enum	sdk_variant	hover	1
 enum	sdk_variant	pressed	2
@@ -98,7 +101,8 @@ enum	sdk_token	scrollbar_hover_size	51
 enum	sdk_token	color_scrollbar_track	52
 enum	sdk_token	color_link	53
 enum	sdk_token	color_text_button	54
-enum	sdk_token	count	55
+enum	sdk_token	color_popup	55
+enum	sdk_token	count	56
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2
@@ -159,6 +163,7 @@ enum	sdk_a11y	multiline	524288
 enum	sdk_a11y	active	1048576
 enum	sdk_a11y	positioned	2097152
 enum	sdk_a11y	protected	4194304
+enum	sdk_a11y	drawn_order	8388608
 enum	sdk_option	label	0
 enum	sdk_option	value	1
 enum	sdk_option	message	2
@@ -431,6 +436,7 @@ fn	void	sdk_disable	SdkNode node
 fn	uint32_t	sdk_disabled	SdkNode node
 fn	void	sdk_a11y_name_from	SdkNode node, SdkNode source, uint32_t slot
 fn	void	sdk_a11y_hint	SdkNode node, uint32_t flags, SdkNode source, uint32_t slot
+fn	void	sdk_a11y_child_state	SdkNode child, uint32_t flags
 fn	uint32_t	sdk_save_begin	SdkNode node, uint32_t slot, uint32_t mime
 fn	uint32_t	sdk_save_write	SdkNode node, uint32_t slot
 fn	void	sdk_save_end	void
