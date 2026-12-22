@@ -10,6 +10,7 @@ c_library(
         "src/gesture.c",
         "src/inside.c",
         "src/invariants.c",
+        "src/lifted.c",
         "src/names.c",
         "src/overlap.c",
         "src/overlay.c",

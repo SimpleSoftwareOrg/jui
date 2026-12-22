@@ -25,7 +25,8 @@ enum {
     text_on_borderless = text_on_item | 1 << sdk_style_borderless,
     text_in_field = 1 << sdk_style_body | 1 << sdk_style_placeholder,
     text_on_primary = 1 << sdk_style_inverse,
-    plain_text = 100
+    plain_text = 100,
+    alpha_mask = 255
 };
 
 typedef struct {
@@ -75,6 +76,7 @@ static const Control controls[] = {
 static const Ground grounds[] = {
     {"surface", sdk_box_surface, text_on_page, false},
     {"card", sdk_box_card, text_on_page, false},
+    {"popup", sdk_box_popup, text_on_item, false},
     {"button", sdk_box_button, text_on_button, true},
     {"button_borderless", sdk_box_button_borderless, text_on_borderless, true},
     {"field", sdk_box_field, text_in_field, true},
@@ -218,6 +220,24 @@ static void text_button_stands_out(ctest_t *test, const char *where) {
     }
 }
 
+static bool casts_shadow(void) {
+    JuiHostShadow layer;
+    bool seen = false;
+    for (uint32_t i = 0; jui_host_shadow(i, &layer); i++) {
+        seen = seen || (layer.colour & alpha_mask) != 0;
+    }
+    return seen;
+}
+
+static void popup_lifts(ctest_t *test, const char *where) {
+    Look popup = look_of(sdk_box_popup, 0);
+    Look card = look_of(sdk_box_card, 0);
+    if (step_between(popup.fill, card.fill) < distinct_level && !casts_shadow()) {
+        int written = snprintf(name, sizeof name, "%s popup: no shadow, and its fill looks like a card's", where);
+        report(test, written > 0 ? name : "?");
+    }
+}
+
 static void focus_visible(ctest_t *test, const char *where) {
     LooksShade ring = looks_over(paint_colour(sdk_token_color_focus), background());
     uint32_t ratio = looks_ratio_tenths(ring, background());
@@ -273,6 +293,7 @@ static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast
         text_button_stands_out(test, where);
     }
     focus_visible(test, where);
+    popup_lifts(test, where);
     text_contrast(test, where);
 }
 

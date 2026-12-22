@@ -42,6 +42,7 @@ const details = {
   text_overlap: (detail) => `two text draws of one component overlap by ${Math.floor(detail / 65536)}×${detail % 65536} px`,
   text_inside_card: (detail) => `a text draw reaches ${detail} px outside the card its component draws`,
   overlay_inside: (detail) => `an anchored overlay panel or its focus ring reaches ${detail} px past the viewport`,
+  overlay_separated: (detail) => `an anchored overlay panel drawn in box look ${detail}, not the popup look (elevated fill and the theme's shadow)`,
   target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
 };
 

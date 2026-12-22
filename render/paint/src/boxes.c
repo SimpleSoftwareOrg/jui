@@ -19,7 +19,7 @@ enum mark_geometry {
     bar_points = 2
 };
 
-enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF };
+enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, sigma_share = 2 };
 
 struct render_colour paint_colour(uint32_t token) {
     if (token >= sdk_token_count) {
@@ -117,4 +117,30 @@ void paint_check_mark(struct paint_target *target, uint32_t box, const struct re
     int32_t pen = side / mark_pen_divisor > render_subpixels ? side / mark_pen_divisor : render_subpixels;
     struct render_stroke_style style = {pen, 0, 0, 0, render_cap_round, render_join_round, mark_colour(box)};
     render_list_stroke(target->canvas.list, &path, &style);
+}
+
+static int32_t signed_scaled(int32_t pixels, int32_t scale) {
+    int32_t positive = pixels < 0 ? -pixels : pixels;
+    uint32_t magnitude = 0;
+    memcpy(&magnitude, &positive, sizeof magnitude);
+    int32_t size = paint_scaled(magnitude, scale);
+    return pixels < 0 ? -size : size;
+}
+
+static void lift_layer(struct render_list *list, const JuiHostShadow *layer, int32_t scale, const struct render_area *area) {
+    int32_t spread = signed_scaled(layer->spread, scale);
+    int32_t radius = paint_scaled(jui_host_token(sdk_token_radius), scale) + spread;
+    struct render_area cast = {area->left + signed_scaled(layer->across, scale) - spread, area->top + signed_scaled(layer->down, scale) - spread,
+                               area->width + spread * sigma_share, area->height + spread * sigma_share};
+    struct render_shadow_style style = {radius > 0 ? radius : 0, signed_scaled(layer->blur, scale) / sigma_share, paint_rgba(layer->colour)};
+    if (style.colour.alpha > 0 && cast.width > 0 && cast.height > 0) {
+        render_list_shadow(list, &cast, &style);
+    }
+}
+
+void paint_lift(struct render_list *list, uint32_t box, int32_t scale, const struct render_area *area) {
+    JuiHostShadow layer;
+    for (uint32_t i = 0; (box & variant_mask) == sdk_box_popup && jui_host_shadow(i, &layer); i++) {
+        lift_layer(list, &layer, scale, area);
+    }
 }
