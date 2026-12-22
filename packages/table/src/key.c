@@ -95,16 +95,6 @@ static uint32_t hash_bound(uint32_t hash, SdkNode grid, TableBytes text, bool fi
     return hash;
 }
 
-static uint32_t table_view_inputs(SdkNode grid) {
-    TableBytes filter = table_control_bytes(grid, table_data_grid_filter);
-    uint32_t hash = hash_text(fnv_basis, filter);
-    uint32_t total = sdk_list_count(grid, table_data_grid_rows);
-    hash = hash_columns(hash, grid);
-    hash = hash_bits(hash, total);
-    TableBytes sort = table_control_bytes(grid, table_data_grid_sort);
-    return hash_text(hash, sort);
-}
-
 uint32_t table_view_key(SdkNode grid) {
     TableBytes filter = table_control_bytes(grid, table_data_grid_filter);
     uint32_t hash = hash_text(fnv_basis, filter);
@@ -152,10 +142,9 @@ void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
     }
 }
 
-static void view_touch(TableView *slot, uint32_t inputs, uint32_t revision) {
+static void view_touch(TableView *slot, uint32_t revision) {
     view_clock++;
     slot->recent = view_clock;
-    slot->inputs = inputs;
     slot->revision = revision;
 }
 
@@ -166,12 +155,11 @@ void table_build_view(SdkNode grid) {
     uint32_t revision = sdk_content_revision();
     bool same = slot->recent != 0 && slot->grid == grid;
     if (same && slot->revision == revision) {
-        view_touch(slot, slot->inputs, revision);
+        view_touch(slot, revision);
         return;
     }
-    uint32_t inputs = table_view_inputs(grid);
     uint32_t key = table_view_key(grid);
-    view_touch(slot, inputs, revision);
+    view_touch(slot, revision);
     if (!same || slot->key != key) {
         table_rebuild_view(slot, grid, key);
         view_builds++;
