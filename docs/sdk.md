@@ -162,7 +162,8 @@ A frame runs three passes over the layout tree, level by level, with no recursio
 
 1. `constrain(node, max)`, parents first: give each child its largest size with `sdk_constrain`. A null `constrain` passes `max`
    to every child. `sdk_pack_mask` (65,535) in an axis means unbounded there: a List leaves its main axis unbounded, a Card keeps it
-   so, and a component that measures to its content then takes its full size; a scroll container caps itself with `sdk_scroller`.
+   so, a Column, Row or Card that is the root of a surface has an unbounded height because the page scrolls, and a component that
+   measures to its content then takes its full size; a scroll container caps itself with `sdk_scroller`.
 2. `measure(node, max)`, children first: return the node's size, reading the children's with `sdk_child_size`.
 3. `paint(node, point, size)`, parents first: place the children with `sdk_place` and draw.
 

@@ -156,10 +156,7 @@ static void text_screen(uint32_t width, uint32_t height, const char *content) {
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, width, height);
-    uint32_t children[] = {slot_text};
-    kit_component(&engine, slot_root, "root", "Column");
-    kit_children(&engine, slot_root, children, 1);
-    kit_component(&engine, slot_text, "text", "Text");
+    kit_component(&engine, slot_text, "root", "Text");
     kit_text(&engine, slot_text, "text", content);
     jui_engine_frame(&engine);
 }
