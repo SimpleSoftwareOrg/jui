@@ -21,6 +21,7 @@ typedef struct {
     bool quiet;
 } LocalBatch;
 
+void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay);
 JuiEngine *context_engine(void);
 void context_batch_open(LocalBatch *batch, uint32_t node);
 void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value);
