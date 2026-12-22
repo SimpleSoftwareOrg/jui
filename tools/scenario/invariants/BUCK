@@ -45,7 +45,10 @@ c_library(
 c_test(
     name = "contrast_test",
     srcs = ["tests/contrast_test.c"],
-    deps = [":invariants"],
+    deps = [
+        ":invariants",
+        "//tools/looks:contrast",
+    ],
 )
 
 c_test(

@@ -30,7 +30,7 @@ static bool judge_band(Invariants *checks, JuiEngine *engine, const struct rende
     uint32_t planned = checks->looks.planned;
     uint32_t first = checks->looks.top;
     uint32_t left = surface->height - first;
-    uint32_t most = band_pixels / surface->width;
+    uint32_t most = runner_band_rows("JUI_CONTRAST_ROWS", surface->width);
     uint32_t wanted = checks->looks.bottom - first;
     uint32_t count = wanted < left ? wanted : left;
     struct raster_rows rows = {pixels, surface->width, first, count < most ? count : most};

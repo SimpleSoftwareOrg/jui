@@ -167,6 +167,21 @@ OUT="$work/tall_out" "$root/tools/scenario/run.sh" "$work/tall/tall.jsonl" "$wor
 ! grep -q 'tall .*the runner stopped' "$report" || broken "the runner stops at a tall frame"
 grep -q 'of 3843 x 1200 pixels: it must have pixels and be at most 3840 wide' "$report" || broken "a frame that is too wide does not say so"
 grep -q 'wide .*contrast_unchecked: label: 1 texts' "$report" || broken "the contrast check skips a frame that is too wide without a word"
+banded=()
+for name in basic/card basic/modal_scrolled basic/image_loaded packages/chart_donut_320 packages/chart_kinds packages/log; do
+  banded+=("$root/scenarios/$name.jsonl")
+done
+for rows in 1 7 64; do
+  JUI_BAND_ROWS="$rows" OUT="$work/band_$rows" "$root/tools/scenario/run.sh" "${banded[@]}" > "$work/band_$rows.report" || true
+  ! grep -q 'image differs\|no picture' "$work/band_$rows.report" || broken "a picture drawn in bands of $rows rows differs from its golden"
+done
+sed -e 's/"children": \["save"\]}/"children": ["above", "save"]}, {"id": "above", "component": "Text", "text": "Above"}/' "$ring/low.jsonl" > "$work/edge.jsonl"
+for rows in $(seq 24 72); do
+  code=0
+  JUI_CONTRAST_ROWS="$rows" OUT="$work/edge" "$root/tools/scenario/run.sh" "$work/edge.jsonl" > "$work/edge.report" || code=$?
+  [ "$code" = 1 ] && grep -q 'text_contrast: label: caption text at [0-9.]*:1' "$work/edge.report" && ! grep -q contrast_unchecked "$work/edge.report" \
+    || broken "with bands of $rows rows the contrast check misses the low-contrast text"
+done
 node --input-type=module -e "
 import { readFileSync } from 'node:fs';
 import { flagNames, roles } from '$root/tools/scenario/js/invariants.mjs';

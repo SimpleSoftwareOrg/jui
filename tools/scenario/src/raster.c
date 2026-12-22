@@ -44,7 +44,7 @@ static bool settled(const JuiEngine *engine) {
 }
 
 static bool write_image(FILE *file, const JuiEngine *engine, struct raster_rows *rows, uint32_t height) {
-    uint32_t most = band_pixels / rows->width;
+    uint32_t most = runner_band_rows("JUI_BAND_ROWS", rows->width);
     bool done = fprintf(file, "P6\n%u %u\n255\n", rows->width, height) > 0;
     for (uint32_t first = 0; first < height && done; first += most) {
         rows->first = first;
