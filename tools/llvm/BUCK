@@ -1,0 +1,5 @@
+# The gate's pinned LLVM (toolchains//:llvm) in the configuration the build's own actions use it in, the execution platform's. A script that
+# asks for toolchains//:llvm itself gets another configuration, and Buck2 downloads and unpacks the 2 GB tree a second time.
+load("@toolchains//:fetch.bzl", "tree_ref")
+
+tree_ref(name = "llvm", tree = "toolchains//:llvm", visibility = ["PUBLIC"])

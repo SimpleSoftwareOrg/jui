@@ -116,14 +116,13 @@ jobs:
       - name: Package windows, a package past its window fails the link (tools/packages/tests/link_test.sh)
         if: matrix.target == 'wasm32'
         run: |
-          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms prelude//platforms:default \
-            --show-full-output toolchains//:llvm > "$RUNNER_TEMP/llvm.listing"
-          tools/packages/tests/link_test.sh "$(awk '$1 == "toolchains//:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")"
+          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --show-full-output //tools/llvm:llvm > "$RUNNER_TEMP/llvm.listing"
+          tools/packages/tests/link_test.sh "$(awk '$1 == "jui//tools/llvm:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")"
       - name: Package window headroom and the free pool (tools/packages/headroom.sh)
         if: matrix.target == 'wasm32'
         run: |
           mapfile -t modules < <(awk '$1 ~ /^jui\/\/catalogs\/[a-z]+:wasm$/ { print $2 }' "$RUNNER_TEMP/out/wasm32.wasm32_release.listing")
-          tools/packages/headroom.sh "$(awk '$1 == "toolchains//:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")" catalogs/windows.tsv "${modules[@]}" \
+          tools/packages/headroom.sh "$(awk '$1 == "jui//tools/llvm:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")" catalogs/windows.tsv "${modules[@]}" \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Text tiles and samples in wasm equal native (tools/fonts/probe)
         if: matrix.target == 'wasm32'

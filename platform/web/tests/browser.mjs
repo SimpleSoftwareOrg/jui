@@ -86,7 +86,7 @@ function connect(url) {
 
 async function startChrome(profile, env, flags) {
   for (let attempt = 0; attempt < 2; attempt++) {
-    await rm(profile, { recursive: true, force: true });
+    await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     await mkdir(profile, { recursive: true });
     const chrome = spawn(process.env.CHROME || 'google-chrome', [...flags, `--user-data-dir=${profile}`, 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
     chrome.log = [];
