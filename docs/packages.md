@@ -111,6 +111,9 @@ archive of that library only, with the gate's string functions, through `tools/p
 
 - `--import-memory --import-table`, the whole shared memory as minimum and maximum, `--global-base` and `--table-base` of the window,
   the window's stack size. wasm-ld 19 puts the stack right after the data, so the module's top is its initial stack pointer;
+- `--extra-features=bulk-memory`: with an imported memory wasm-ld writes `.bss` into the module as zero bytes (900 KB for the core);
+  with this feature it writes a start function that zeroes `.bss` with `memory.fill` instead, at every instantiation, so a module may
+  also be instantiated again in a memory that was used before (`tools/packages/tests/zeroed.mjs`);
 - the package library depends on `//core/frame` natively (where the SDK is defined); the window module leaves the SDK undefined, so it
   becomes the module's imports. Every function import must be an SDK function (`env.sdk_*`);
 - `tools/packages/window.awk` then reads the module: imported memory of the right size, data and stack inside the window, functions
@@ -159,9 +162,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 
 - `//catalogs/core:wasm` links the core into its window (`window_module(window = "core", closure = True)`), importing the shared memory and
   table, and exports the `jui_web_*` functions and every SDK function (`tools/sdk/check.sh` fails when one is missing). The page
-  loads it (budget target `wasm32`) against the memory and table of the manifest's layout. The window module is
-  71,786 B gz against 66,173 for `c_wasm`: with an imported memory wasm-ld writes `.bss` as zero bytes (1.1 MB raw). Dropping that
-  segment after the link, with a start function that zero-fills the bss, would remove the difference.
+  loads it (budget target `wasm32`) against the memory and table of the manifest's layout.
 - The protocol's generated tables for the package catalogs (#39) send each catalog's SHA-256 hash in its `catalog` record, the
   same hash `catalog.sh` derives, so the core binds each package catalog to its package over the real path.
 
