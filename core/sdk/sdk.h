@@ -125,5 +125,6 @@ void sdk_route_changed(SdkNode node, uint32_t slot, uint32_t how);
 uint32_t sdk_text_copy(SdkNode node, uint32_t slot, const SdkTextSpan *span);
 void sdk_text_draw_width(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width);
 uint32_t sdk_today(void);
+uint32_t sdk_elapsed_ms(SdkNode node, uint32_t slot);
 
 #endif

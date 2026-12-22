@@ -138,9 +138,45 @@ static void a_tap_between_frames_shows_its_press_for_one_frame(ctest_t *test) {
     CHECK_EQ_U64(test, drawn_pressed(), 0);
 }
 
+static uint32_t elapsed_at(double start, uint64_t wall) {
+    kit_data_number(&engine, "/start", start);
+    kit_frame(&engine, wall);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    return sdk_elapsed_ms(kit_node_of(&engine, slot_item), jui_basic_text_text);
+}
+
+static void elapsed_time_counts_from_a_start_in_the_data(ctest_t *test) {
+    uint64_t wall = 1766000000000ULL;
+    screen();
+    kit_bound(&engine, slot_item, "text", "/start");
+    CHECK_EQ_U64(test, elapsed_at(1765999875000.0, wall), 125000);
+    CHECK_EQ_U64(test, elapsed_at(1765999875000.5, wall), 125000);
+    CHECK_EQ_U64(test, elapsed_at(1766000000000.0, wall), 0);
+    CHECK_EQ_U64(test, elapsed_at(1766000000001.0, wall), 0);
+    CHECK_EQ_U64(test, elapsed_at(1761705032706.0, wall), 4294967294u);
+    CHECK_EQ_U64(test, elapsed_at(1.0, wall), UINT32_MAX);
+    CHECK_EQ_U64(test, elapsed_at(0.0, wall), 0);
+    CHECK_EQ_U64(test, elapsed_at(-5000.0, wall), 0);
+    CHECK_EQ_U64(test, elapsed_at(1765999875000.0, 0), 0);
+}
+
+static void elapsed_time_needs_a_number_on_a_node(ctest_t *test) {
+    screen();
+    kit_frame(&engine, 1766000000000ULL);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    uint32_t item = kit_node_of(&engine, slot_item);
+    CHECK_EQ_U64(test, sdk_elapsed_ms(item, jui_basic_text_text), 0);
+    CHECK_EQ_U64(test, sdk_elapsed_ms(item, jui_basic_text_variant), 0);
+    CHECK_EQ_U64(test, sdk_elapsed_ms(sdk_node_none, jui_basic_text_text), 0);
+}
+
 CTEST_SUITE("sdk_input",
             { "items_flip_and_pick_in_an_owner_list", items_flip_and_pick_in_an_owner_list },
             { "modifiers_of_the_last_key_are_read", modifiers_of_the_last_key_are_read },
             { "escape_with_nothing_focused_goes_to_the_escape_target", escape_with_nothing_focused_goes_to_the_escape_target },
             { "a_package_reports_its_visible_range_once", a_package_reports_its_visible_range_once },
-            { "a_tap_between_frames_shows_its_press_for_one_frame", a_tap_between_frames_shows_its_press_for_one_frame })
+            { "a_tap_between_frames_shows_its_press_for_one_frame", a_tap_between_frames_shows_its_press_for_one_frame },
+            { "elapsed_time_counts_from_a_start_in_the_data", elapsed_time_counts_from_a_start_in_the_data },
+            { "elapsed_time_needs_a_number_on_a_node", elapsed_time_needs_a_number_on_a_node })

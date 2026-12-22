@@ -10,7 +10,8 @@ enum {
     table_sort_cap = 256,
     table_fixed_bytes = 32,
     table_clause_cap = 4,
-    table_text_cap = 256
+    table_text_cap = 256,
+    table_elapsed_bytes = 10
 };
 
 enum {
@@ -66,6 +67,7 @@ typedef struct {
 extern const SdkPackage table_descriptor;
 const SdkPackage *table_package(void);
 uint32_t table_format_fixed(int64_t value, uint32_t precision, uint8_t *out, uint32_t capacity);
+uint32_t table_format_elapsed(uint32_t elapsed, uint8_t *out, uint32_t capacity);
 bool table_csv_special(uint32_t byte);
 void table_sort(const int64_t *keys, uint16_t *order, uint32_t count, bool descending);
 void table_sort_order(int64_t *keys, uint8_t *order, uint32_t count, bool descending);
