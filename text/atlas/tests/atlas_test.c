@@ -256,7 +256,7 @@ static void shelves_fill_in_order(ctest_t *test) {
     CHECK_EQ_I64(test, atlas.shelves[2].top, 48);
 }
 
-static void eviction_drops_least_recently_used_glyph(ctest_t *test) {
+static void eviction_drops_least_recently_used_shelf(ctest_t *test) {
     static const struct glyph_spec specs[4] = {{1400, 400}, {1400, 400}, {1400, 100}, {1400, 400}};
     CHECK(test, init_atlas_with_font(small_side, texels, specs, 4));
     const struct text_atlas_glyph *first = text_atlas_lookup(&atlas, 0, 0);
@@ -268,7 +268,10 @@ static void eviction_drops_least_recently_used_glyph(ctest_t *test) {
     CHECK(test, text_atlas_lookup(&atlas, 0, 1) != NULL);
     text_atlas_next_frame(&atlas);
     CHECK(test, text_atlas_lookup(&atlas, 0, 2) != NULL);
-    CHECK_EQ_U64(test, atlas.shelves[0].used, 0);
+    text_atlas_next_frame(&atlas);
+    CHECK(test, text_atlas_lookup(&atlas, 0, 0) != NULL);
+    text_atlas_next_frame(&atlas);
+    CHECK_EQ_U64(test, atlas.shelves[0].used, 3);
     CHECK_EQ_U64(test, atlas.shelves[1].used, 1);
     CHECK_EQ_U64(test, atlas.shelves[2].used, 2);
     const struct text_atlas_glyph *fourth = text_atlas_lookup(&atlas, 0, 3);
@@ -276,11 +279,12 @@ static void eviction_drops_least_recently_used_glyph(ctest_t *test) {
     CHECK_EQ_U64(test, text_atlas_step(&atlas, 4), 1);
     CHECK_EQ_U64(test, atlas.evictions, 1);
     CHECK_EQ_U64(test, atlas.refusals, 0);
-    CHECK_EQ_U64(test, first->state, text_atlas_free);
-    CHECK_EQ_U64(test, second->state, text_atlas_ready);
+    CHECK_EQ_U64(test, first->state, text_atlas_ready);
+    CHECK_EQ_U64(test, second->state, text_atlas_free);
     CHECK_EQ_U64(test, third->state, text_atlas_ready);
     CHECK_EQ_U64(test, fourth->state, text_atlas_ready);
-    CHECK_EQ_U64(test, fourth->shelf, 0);
+    CHECK_EQ_U64(test, fourth->shelf, 1);
+    CHECK_EQ_U64(test, atlas.shelf_count, 3);
 }
 
 static void work_budget_is_never_exceeded(ctest_t *test) {
@@ -471,7 +475,7 @@ CTEST_SUITE("atlas",
             {"reset_rejects_invalid_sides", reset_rejects_invalid_sides},
             {"add_face_stops_at_capacity", add_face_stops_at_capacity},
             {"shelves_fill_in_order", shelves_fill_in_order},
-            {"eviction_drops_least_recently_used_glyph", eviction_drops_least_recently_used_glyph},
+            {"eviction_drops_least_recently_used_shelf", eviction_drops_least_recently_used_shelf},
             {"work_budget_is_never_exceeded", work_budget_is_never_exceeded},
             {"full_atlas_refuses_without_overwriting", full_atlas_refuses_without_overwriting},
             {"same_glyph_on_two_faces_gets_two_tiles", same_glyph_on_two_faces_gets_two_tiles},
