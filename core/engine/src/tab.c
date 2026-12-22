@@ -171,12 +171,13 @@ static bool tab_stop(const JuiEngine *engine, uint32_t index) {
     return scopes_allow(engine, engine->frame.targets[index].node) && collection_tab_stop(engine, index);
 }
 
-static bool list_span(const JuiEngine *engine, uint32_t node, Span *span) {
+static bool list_span(const JuiEngine *engine, uint32_t node, uint32_t held, Span *span) {
     const JuiFrame *frame = &engine->frame;
     span->low = UINT64_MAX;
     span->high = 0;
     for (uint32_t i = 0; i < frame->target_count; i++) {
-        if (jui_frame_within(frame, frame->targets[i].node, node) && tab_stop(engine, i)) {
+        bool apart = held == jui_row_none || !jui_frame_within(frame, frame->targets[i].node, held);
+        if (apart && jui_frame_within(frame, frame->targets[i].node, node) && tab_stop(engine, i)) {
             uint64_t key = order_key(frame, i);
             span->low = key < span->low ? key : span->low;
             span->high = key > span->high ? key : span->high;
@@ -198,12 +199,41 @@ static void consider(const Leap *leap, Gap gap, Gap *best) {
     }
 }
 
-static void list_gaps(const JuiEngine *engine, uint32_t node, const Leap *leap, Gap *best) {
+static uint32_t row_extent(const JuiEngine *engine, uint32_t node) {
+    return jui_component_extent(&engine->tables, engine->frame.row[node]);
+}
+
+static void held_gaps(const JuiEngine *engine, uint32_t held, const Leap *leap, Gap *best) {
     Span span;
-    if (!virtual_list(engine, node) || !list_span(engine, node, &span)) {
+    if (held == jui_row_none || !list_span(engine, held, jui_row_none, &span)) {
         return;
     }
-    uint32_t shift = engine->frame.shift[node];
+    uint32_t node = engine->frame.parent[held];
+    uint32_t index = engine->frame.index[held];
+    uint32_t extent = row_extent(engine, held);
+    Gap before = {{span.low, side_before}, node, leap->backward && index > 0 ? (index - 1) * extent : 0};
+    Gap after = {{span.high, side_after}, node, leap->backward ? UINT32_MAX : index * extent};
+    if (!leap->backward || index > 0) {
+        consider(leap, before, best);
+    }
+    if (leap->backward || index + 1 < parts_list_count(engine, node)) {
+        consider(leap, after, best);
+    }
+}
+
+static uint32_t window_shift(const JuiEngine *engine, uint32_t node, uint32_t held) {
+    bool ahead = held != jui_row_none && held == engine->frame.first[node];
+    return engine->frame.shift[node] + (ahead ? row_extent(engine, held) : 0);
+}
+
+static void list_gaps(const JuiEngine *engine, uint32_t node, const Leap *leap, Gap *best) {
+    Span span;
+    uint32_t held = parts_list_held(engine, node);
+    held_gaps(engine, held, leap, best);
+    uint32_t shift = window_shift(engine, node, held);
+    if (!list_span(engine, node, held, &span)) {
+        return;
+    }
     uint32_t more = parts_list_more(engine, node);
     if (shift > 0) {
         Gap leading = {{span.low, side_before}, node, leap->backward ? shift - 1 : 0};
@@ -218,7 +248,9 @@ static void list_gaps(const JuiEngine *engine, uint32_t node, const Leap *leap, 
 static bool held_at_gap(JuiEngine *engine, const Leap *leap) {
     Gap best = {{0, side_at}, jui_row_none, 0};
     for (uint32_t node = 0; node < engine->frame.nodes; node++) {
-        list_gaps(engine, node, leap, &best);
+        if (virtual_list(engine, node)) {
+            list_gaps(engine, node, leap, &best);
+        }
     }
     const JuiScroll *scroll = best.node != jui_row_none ? jui_frame_scroll_of(&engine->frame, best.node) : 0;
     uint32_t row = scroll != 0 ? engine->frame.row[best.node] : jui_row_none;

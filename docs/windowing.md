@@ -37,6 +37,11 @@ The List builds frame nodes only for the items from its scroll position on, at m
 exists or not (`core/engine/src/build.c`). Layout, paint, hit testing and accessibility see those nodes only, so the cost of a frame does
 not depend on the array's length.
 
+One more item is built when the focus is on an item outside that window (#694), as browsers keep a focused element in the
+accessibility tree: it takes the slot just before the window (the List's content offset moves up one item) or just after it, outside
+the List's clip, so it is not painted or hit but keeps its a11y node and its focus target. Tab from it scrolls the List so its next item
+is built and moves there; Shift+Tab does the same for the item before it. `scenarios/basic/list_focus_held.jsonl` checks both sides.
+
 ## The action: `jui.visibleRange`
 
 After each frame the core looks at every templated List bound to an array with a declared length. If an item in view has no data (a
