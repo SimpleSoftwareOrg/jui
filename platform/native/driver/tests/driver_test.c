@@ -388,18 +388,6 @@ static void a_row_scrolled_into_view_is_new_text(ctest_t *test) {
     CHECK(test, driver_text_new());
 }
 
-static void press(uint32_t code, uint32_t modifiers) {
-    RecordsWriter writer;
-    records_writer_open(&writer, scratch, sizeof scratch, 0);
-    RecordsKey *key = records_writer_start(&writer, records_kind_key, RECORDS_NONE);
-    key->phase = records_key_down;
-    key->code = code;
-    key->modifiers = modifiers;
-    driver_input(scratch, records_writer_finish(&writer));
-    driver_frame();
-    (void)driver_paint(false);
-}
-
 static void commit(const char *text) {
     RecordsWriter writer;
     records_writer_open(&writer, scratch, sizeof scratch, 0);
