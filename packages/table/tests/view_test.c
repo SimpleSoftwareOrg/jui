@@ -84,6 +84,17 @@ static void scene_property_text(uint32_t slot, uint32_t key, const char *text) {
     scene_apply(&writer);
 }
 
+static void scene_property_number(uint32_t slot, uint32_t key, double number) {
+    RecordsWriter writer;
+    RecordsProperty *record = scene_start(&writer, records_kind_property);
+    record->surface = 0;
+    record->component = slot;
+    record->key = key;
+    record->value = records_value_number;
+    record->number = number;
+    scene_apply(&writer);
+}
+
 static void scene_grid(uint32_t slot, const char *name, const char *sort) {
     uint8_t program[64];
     RecordsWriter writer;
@@ -147,6 +158,20 @@ static void scene_single_grid(void) {
     scene_rows();
     scene_grid(0, "root", "name:asc");
     scene_column(1, "column");
+    scene_children(0, children, 1);
+}
+
+static void scene_enum_grid(void) {
+    static const uint32_t children[] = {1};
+    scene_open();
+    scene_data("/rows", 0);
+    scene_data("/rows/0/status", "Pending review");
+    scene_data("/rows/1/status", "Pending payment");
+    scene_grid(0, "root", "status:asc");
+    scene_component(1, scene_catalog_slot, table_data_column, "column");
+    scene_property_text(1, table_data_column_field, "status");
+    scene_property_text(1, table_data_column_title, "Status");
+    scene_property_number(1, table_data_column_type, table_data_column_type_enum);
     scene_children(0, children, 1);
 }
 
@@ -253,6 +278,19 @@ static void changed_filter_and_cell_rebuild_once_each(ctest_t *test) {
     CHECK_EQ_U64(test, table_row_count(0), 1);
 }
 
+static void enum_sort_breaks_key_ties_with_full_text(ctest_t *test) {
+    scene_enum_grid();
+    CHECK_EQ_U64(test, scene_failures, 0);
+    paint_after_frame(0);
+    CHECK_EQ_U64(test, table_row_count(0), 2);
+    CHECK_EQ_U64(test, table_data_row(0, 0), 1);
+    CHECK_EQ_U64(test, table_data_row(0, 1), 0);
+    scene_property_text(0, table_data_grid_sort, "status:desc");
+    paint_after_frame(0);
+    CHECK_EQ_U64(test, table_data_row(0, 0), 0);
+    CHECK_EQ_U64(test, table_data_row(0, 1), 1);
+}
+
 static void emptied_rows_rebuild_an_unsorted_grid(ctest_t *test) {
     scene_single_grid();
     scene_property_text(0, table_data_grid_sort, "missing:asc");
@@ -271,4 +309,5 @@ CTEST_SUITE("table_view",
             { "two_grids_alternating_build_two_views", two_grids_alternating_build_two_views },
             { "changed_sort_rebuilds_once_per_frame", changed_sort_rebuilds_once_per_frame },
             { "changed_filter_and_cell_rebuild_once_each", changed_filter_and_cell_rebuild_once_each },
+            { "enum_sort_breaks_key_ties_with_full_text", enum_sort_breaks_key_ties_with_full_text },
             { "emptied_rows_rebuild_an_unsorted_grid", emptied_rows_rebuild_an_unsorted_grid })
