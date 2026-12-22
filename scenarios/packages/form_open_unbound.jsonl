@@ -1,0 +1,24 @@
+{"scenario": {"title": "Select and DateRangePicker with no `open` binding (#695): `open` is uncontrolled, the core keeps it locally, so a tap, Enter or Down opens them and Escape, a pick or a tap closes them, as Ant keeps `open` unless the app controls it", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 720]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drink": [], "from": "2026-12-24", "to": "2026-12-27"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["drink", "stay"]}, {"id": "drink", "component": "Select", "label": "Drink", "placeholder": "Choose", "value": {"@path": "/drink"}, "children": ["tea", "coffee"]}, {"id": "tea", "component": "SelectOption", "label": "Tea", "value": "tea"}, {"id": "coffee", "component": "SelectOption", "label": "Flat white", "value": "coffee"}, {"id": "stay", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "min": "2026-12-10", "max": "2027-01-20"}]}}
+{"expect": {"a11y": {"drink": {"flags": {"expanded": false}}, "stay": {"flags": {"expanded": false}}}}}
+{"tap": "drink"}
+{"expect": {"a11y": {"drink": {"flags": {"expanded": true}}}}}
+{"tap": "coffee"}
+{"expect": {"data": {"/drink/0": "coffee"}, "a11y": {"drink": {"flags": {"expanded": false}}}}}
+{"key": "ArrowDown"}
+{"expect": {"a11y": {"drink": {"flags": {"expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"a11y": {"drink": {"flags": {"expanded": false}}}}}
+{"tap": "stay"}
+{"expect": {"a11y": {"stay": {"flags": {"expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"a11y": {"stay": {"flags": {"expanded": false}}}}}
+{"key": "Enter"}
+{"expect": {"a11y": {"stay": {"flags": {"expanded": true}}}}}
+{"key": "Enter"}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"expect": {"data": {"/from": "2026-12-24", "/to": "2026-12-25"}, "a11y": {"stay": {"flags": {"expanded": false}}}}}

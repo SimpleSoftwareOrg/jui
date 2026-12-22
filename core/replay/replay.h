@@ -11,7 +11,7 @@ enum {
     jui_replay_ring_bytes = 65536,
     jui_replay_font_cap = 8,
     jui_replay_magic = 0x5249554a,
-    jui_replay_format = 0,
+    jui_replay_format = 1,
     jui_replay_entry_bytes = 8
 };
 

@@ -24,7 +24,9 @@ enum {
     invariant_settles = 14,
     invariant_focus_return = 15,
     invariant_text_contrast = 16,
-    invariant_rule_count = 17,
+    invariant_text_overlap = 17,
+    invariant_text_inside_card = 18,
+    invariant_rule_count = 19,
     invariant_instance_cap = 1024,
     invariant_state_count = 4,
     invariant_scope_cap = 8,
@@ -96,6 +98,9 @@ typedef struct {
     uint32_t presses;
     uint32_t tabs;
     uint32_t moves;
+    uint32_t edit_length;
+    uint32_t edit_caret;
+    bool editing;
     bool started;
     bool animating;
     bool gesture;

@@ -1,4 +1,6 @@
 #include "ctest/ctest.h"
+#include "tools/fonts/chunks/noto_mono_regular_cyrillic.h"
+#include "tools/fonts/chunks/noto_mono_regular_latin.h"
 #include "tools/fonts/chunks/noto_regular_cyrillic.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
 #include "tools/fonts/chunks/roboto_regular_latin.h"
@@ -55,9 +57,24 @@ static void reads_outlines(ctest_t *test) {
     CHECK_EQ_U64(test, outline.point_count, 0);
 }
 
+static void mono_chunks_have_one_advance(ctest_t *test) {
+    CHECK(test, open_embedded(noto_mono_regular_latin, noto_mono_regular_latin_len));
+    int32_t advance = font_advance(&face, font_glyph(&face, 'i'));
+    CHECK(test, advance > 0);
+    CHECK_EQ_U64(test, (uint64_t)font_advance(&face, font_glyph(&face, 'W')), (uint64_t)advance);
+    CHECK_EQ_U64(test, (uint64_t)font_advance(&face, font_glyph(&face, ' ')), (uint64_t)advance);
+    CHECK_EQ_U64(test, (uint64_t)font_kerning(&face, font_glyph(&face, 'W'), font_glyph(&face, 'W')), 0);
+    CHECK_EQ_U64(test, font_glyph(&face, 0x0416), 0);
+    CHECK(test, open_embedded(noto_mono_regular_cyrillic, noto_mono_regular_cyrillic_len));
+    CHECK(test, font_glyph(&face, 0x0416) != 0);
+    CHECK_EQ_U64(test, (uint64_t)font_advance(&face, font_glyph(&face, 0x0416)), (uint64_t)advance);
+    CHECK_EQ_U64(test, font_glyph(&face, 0x03A9), 0);
+}
+
 CTEST_SUITE("font",
             { "opens_a_chunk_and_reads_its_header", opens_a_chunk_and_reads_its_header },
             { "refuses_a_truncated_font", refuses_a_truncated_font },
             { "maps_codepoints_to_glyphs", maps_codepoints_to_glyphs },
             { "reads_advances_and_kerning", reads_advances_and_kerning },
-            { "reads_outlines", reads_outlines })
+            { "reads_outlines", reads_outlines },
+            { "mono_chunks_have_one_advance", mono_chunks_have_one_advance })

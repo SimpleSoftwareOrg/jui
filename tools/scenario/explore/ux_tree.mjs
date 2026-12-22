@@ -79,7 +79,7 @@ export function treeOf(result, names, types) {
   const [focusSlot, focusItem] = result?.focus ?? [NONE, NONE];
   const focused = nodes.find((node) => node.slot === focusSlot && node.item === focusItem) ?? null;
   const focusHandle = focusSlot === NONE ? null : focused?.handle ?? handleOf(names.components[focusSlot]?.componentId ?? null, focusItem, '?');
-  const rows = (result?.a11yRows ?? []).map(({ numbers, name }) => ({ slot: numbers[0], row: numbers[1], column: numbers[2], role: roles[numbers[3]] ?? numbers[3], flags: flagSet(numbers[4]), name }));
+  const rows = (result?.a11yRows ?? []).map(({ numbers, name }) => ({ slot: numbers[0], row: numbers[1], column: numbers[2], role: roles[numbers[3]] ?? numbers[3], flags: flagSet(numbers[4]), name, componentId: names.components[numbers[0]]?.componentId ?? null }));
   return { nodes, roots, focused, focusHandle, rows, byHandle: new Map(nodes.map((node) => [node.handle, node])), result };
 }
 
@@ -201,6 +201,20 @@ function changeLine(old, node) {
   return changes.length ? `~ #${node.handle} ${changes.join(', ')}${rectText(old.rect) === rectText(node.rect) ? '' : `, rect ${rectText(old.rect)} → ${rectText(node.rect)}`}` : null;
 }
 
+function rowChanges(before, after) {
+  const key = (entry) => `${entry.componentId}@${entry.row}${entry.column === 0 ? '' : `.${entry.column}`}`;
+  const old = new Map(before.rows.map((entry) => [key(entry), entry]));
+  const lines = [];
+  for (const entry of after.rows) {
+    const was = old.get(key(entry));
+    if (!was) continue;
+    const gained = [...entry.flags].filter((name) => shownFlags.includes(name) && !was.flags.has(name)).map((name) => `+${name}`);
+    const lost = [...was.flags].filter((name) => shownFlags.includes(name) && !entry.flags.has(name)).map((name) => `-${name}`);
+    if (gained.length || lost.length) lines.push(`~ #${key(entry)} ${[...gained, ...lost].join(' ')}`);
+  }
+  return lines;
+}
+
 export function diffTrees(before, after, viewport, limit = 40) {
   const lines = [];
   const moved = [];
@@ -225,6 +239,9 @@ export function diffTrees(before, after, viewport, limit = 40) {
     counts.removed += 1;
     lines.push(`- ${nodeLine(node, before, viewport)}`);
   }
+  const changedRows = rowChanges(before, after);
+  counts.changed += changedRows.length;
+  lines.push(...changedRows);
   const head = `tree: ${counts.added} added, ${counts.removed} removed, ${counts.changed} changed, ${moved.length} moved or resized`;
   const cut = lines.length > limit ? [...lines.slice(0, limit), `… ${lines.length - limit} more (ux tree DIR prints the whole tree)`] : lines;
   if (moved.length) cut.push(`moved: ${moved.slice(0, 12).join(' ')}${moved.length > 12 ? ` … ${moved.length - 12} more` : ''}`);
@@ -250,9 +267,10 @@ export function styleText(kind, style) {
   return [named, ...variants].join('+');
 }
 
-export function drawLine(draw) {
+export function drawLine(draw, shift = [0, 0]) {
   const parts = draw.split(' ');
-  const [kind, left, top, width, height, style, clip] = parts.slice(0, 7).map(Number);
+  const [kind, rawLeft, rawTop, width, height, style, clip] = parts.slice(0, 7).map(Number);
+  const [left, top] = [rawLeft - shift[0], rawTop - shift[1]];
   const hex = parts[7];
   const text = hex && hex !== '-' ? Buffer.from(hex, 'hex').toString('utf8') : '';
   return { kind, rect: [left, top, width, height], style, clip, text, line: `${drawKinds[kind] ?? kind} ${left},${top} ${width}x${height} ${styleText(kind, style)}${clip ? ` clip ${clip}` : ''}${text ? ` ${JSON.stringify(text)}` : ''}` };

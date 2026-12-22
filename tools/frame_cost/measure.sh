@@ -180,6 +180,7 @@ sources=(
   core/engine/src/scroll.c
   core/engine/src/select.c
   core/engine/src/shortcuts.c
+  core/engine/src/tab.c
   core/engine/src/window.c
   core/eval/src/checks.c
   core/eval/src/date.c

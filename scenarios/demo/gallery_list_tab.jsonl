@@ -1,0 +1,437 @@
+{"scenario": {"title": "Gallery List of 100 rows (48 realized at a time): Tab walks every row, wraps from the last row to the top of the page, Shift+Tab walks back through every row to the control before the list (#694)", "matrix": ["ant-light-comfortable"], "agent": "gallery"}}
+{"viewport": [1024, 768], "time": 16000}
+{"frame": 1766000000000, "time": 32000}
+{"agent": "start"}
+{"expect": {}}
+{"key": "Tab", "time": 48000}
+{"expect": {"focus": "button_default"}}
+{"key": "Tab", "time": 64000}
+{"expect": {}}
+{"key": "Tab", "time": 80000}
+{"expect": {}}
+{"key": "Tab", "time": 96000}
+{"expect": {}}
+{"key": "Tab", "time": 112000}
+{"expect": {}}
+{"key": "Tab", "time": 128000}
+{"expect": {}}
+{"key": "Tab", "time": 144000}
+{"expect": {}}
+{"key": "Tab", "time": 160000}
+{"expect": {}}
+{"key": "Tab", "time": 176000}
+{"expect": {}}
+{"key": "Tab", "time": 192000}
+{"expect": {}}
+{"key": "Tab", "time": 208000}
+{"expect": {}}
+{"key": "Tab", "time": 224000}
+{"expect": {}}
+{"key": "Tab", "time": 240000}
+{"expect": {}}
+{"key": "Tab", "time": 256000}
+{"expect": {}}
+{"key": "Tab", "time": 272000}
+{"expect": {"focus": ["list_item", 0]}}
+{"key": "Tab", "time": 288000}
+{"expect": {}}
+{"key": "Tab", "time": 304000}
+{"expect": {}}
+{"key": "Tab", "time": 320000}
+{"expect": {}}
+{"key": "Tab", "time": 336000}
+{"expect": {}}
+{"key": "Tab", "time": 352000}
+{"expect": {}}
+{"key": "Tab", "time": 368000}
+{"expect": {}}
+{"key": "Tab", "time": 384000}
+{"expect": {}}
+{"key": "Tab", "time": 400000}
+{"expect": {}}
+{"key": "Tab", "time": 416000}
+{"expect": {}}
+{"key": "Tab", "time": 432000}
+{"expect": {}}
+{"key": "Tab", "time": 448000}
+{"expect": {}}
+{"key": "Tab", "time": 464000}
+{"expect": {}}
+{"key": "Tab", "time": 480000}
+{"expect": {}}
+{"key": "Tab", "time": 496000}
+{"expect": {}}
+{"key": "Tab", "time": 512000}
+{"expect": {}}
+{"key": "Tab", "time": 528000}
+{"expect": {}}
+{"key": "Tab", "time": 544000}
+{"expect": {}}
+{"key": "Tab", "time": 560000}
+{"expect": {}}
+{"key": "Tab", "time": 576000}
+{"expect": {}}
+{"key": "Tab", "time": 592000}
+{"expect": {}}
+{"key": "Tab", "time": 608000}
+{"expect": {}}
+{"key": "Tab", "time": 624000}
+{"expect": {}}
+{"key": "Tab", "time": 640000}
+{"expect": {}}
+{"key": "Tab", "time": 656000}
+{"expect": {}}
+{"key": "Tab", "time": 672000}
+{"expect": {}}
+{"key": "Tab", "time": 688000}
+{"expect": {}}
+{"key": "Tab", "time": 704000}
+{"expect": {}}
+{"key": "Tab", "time": 720000}
+{"expect": {}}
+{"key": "Tab", "time": 736000}
+{"expect": {}}
+{"key": "Tab", "time": 752000}
+{"expect": {}}
+{"key": "Tab", "time": 768000}
+{"expect": {}}
+{"key": "Tab", "time": 784000}
+{"expect": {}}
+{"key": "Tab", "time": 800000}
+{"expect": {}}
+{"key": "Tab", "time": 816000}
+{"expect": {}}
+{"key": "Tab", "time": 832000}
+{"expect": {}}
+{"key": "Tab", "time": 848000}
+{"expect": {}}
+{"key": "Tab", "time": 864000}
+{"expect": {}}
+{"key": "Tab", "time": 880000}
+{"expect": {}}
+{"key": "Tab", "time": 896000}
+{"expect": {}}
+{"key": "Tab", "time": 912000}
+{"expect": {}}
+{"key": "Tab", "time": 928000}
+{"expect": {}}
+{"key": "Tab", "time": 944000}
+{"expect": {}}
+{"key": "Tab", "time": 960000}
+{"expect": {}}
+{"key": "Tab", "time": 976000}
+{"expect": {}}
+{"key": "Tab", "time": 992000}
+{"expect": {}}
+{"key": "Tab", "time": 1008000}
+{"expect": {}}
+{"key": "Tab", "time": 1024000}
+{"expect": {}}
+{"key": "Tab", "time": 1040000}
+{"expect": {"focus": ["list_item", 48]}}
+{"key": "Tab", "time": 1056000}
+{"expect": {}}
+{"key": "Tab", "time": 1072000}
+{"expect": {}}
+{"key": "Tab", "time": 1088000}
+{"expect": {}}
+{"key": "Tab", "time": 1104000}
+{"expect": {}}
+{"key": "Tab", "time": 1120000}
+{"expect": {}}
+{"key": "Tab", "time": 1136000}
+{"expect": {}}
+{"key": "Tab", "time": 1152000}
+{"expect": {}}
+{"key": "Tab", "time": 1168000}
+{"expect": {}}
+{"key": "Tab", "time": 1184000}
+{"expect": {}}
+{"key": "Tab", "time": 1200000}
+{"expect": {}}
+{"key": "Tab", "time": 1216000}
+{"expect": {}}
+{"key": "Tab", "time": 1232000}
+{"expect": {}}
+{"key": "Tab", "time": 1248000}
+{"expect": {}}
+{"key": "Tab", "time": 1264000}
+{"expect": {}}
+{"key": "Tab", "time": 1280000}
+{"expect": {}}
+{"key": "Tab", "time": 1296000}
+{"expect": {}}
+{"key": "Tab", "time": 1312000}
+{"expect": {}}
+{"key": "Tab", "time": 1328000}
+{"expect": {}}
+{"key": "Tab", "time": 1344000}
+{"expect": {}}
+{"key": "Tab", "time": 1360000}
+{"expect": {}}
+{"key": "Tab", "time": 1376000}
+{"expect": {}}
+{"key": "Tab", "time": 1392000}
+{"expect": {}}
+{"key": "Tab", "time": 1408000}
+{"expect": {}}
+{"key": "Tab", "time": 1424000}
+{"expect": {}}
+{"key": "Tab", "time": 1440000}
+{"expect": {}}
+{"key": "Tab", "time": 1456000}
+{"expect": {}}
+{"key": "Tab", "time": 1472000}
+{"expect": {}}
+{"key": "Tab", "time": 1488000}
+{"expect": {}}
+{"key": "Tab", "time": 1504000}
+{"expect": {}}
+{"key": "Tab", "time": 1520000}
+{"expect": {}}
+{"key": "Tab", "time": 1536000}
+{"expect": {}}
+{"key": "Tab", "time": 1552000}
+{"expect": {}}
+{"key": "Tab", "time": 1568000}
+{"expect": {}}
+{"key": "Tab", "time": 1584000}
+{"expect": {}}
+{"key": "Tab", "time": 1600000}
+{"expect": {}}
+{"key": "Tab", "time": 1616000}
+{"expect": {}}
+{"key": "Tab", "time": 1632000}
+{"expect": {}}
+{"key": "Tab", "time": 1648000}
+{"expect": {}}
+{"key": "Tab", "time": 1664000}
+{"expect": {}}
+{"key": "Tab", "time": 1680000}
+{"expect": {}}
+{"key": "Tab", "time": 1696000}
+{"expect": {}}
+{"key": "Tab", "time": 1712000}
+{"expect": {}}
+{"key": "Tab", "time": 1728000}
+{"expect": {}}
+{"key": "Tab", "time": 1744000}
+{"expect": {}}
+{"key": "Tab", "time": 1760000}
+{"expect": {}}
+{"key": "Tab", "time": 1776000}
+{"expect": {}}
+{"key": "Tab", "time": 1792000}
+{"expect": {}}
+{"key": "Tab", "time": 1808000}
+{"expect": {}}
+{"key": "Tab", "time": 1824000}
+{"expect": {}}
+{"key": "Tab", "time": 1840000}
+{"expect": {}}
+{"key": "Tab", "time": 1856000}
+{"expect": {"focus": ["list_item", 99]}}
+{"key": "Tab", "time": 1872000}
+{"expect": {"focus": "button_default"}}
+{"key": ["Tab", "shift"], "time": 1888000}
+{"expect": {"focus": ["list_item", 99]}}
+{"key": ["Tab", "shift"], "time": 1904000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 1920000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 1936000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 1952000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 1968000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 1984000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2000000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2016000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2032000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2048000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2064000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2080000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2096000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2112000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2128000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2144000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2160000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2176000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2192000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2208000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2224000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2240000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2256000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2272000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2288000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2304000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2320000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2336000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2352000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2368000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2384000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2400000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2416000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2432000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2448000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2464000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2480000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2496000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2512000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2528000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2544000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2560000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2576000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2592000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2608000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2624000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2640000}
+{"expect": {"focus": ["list_item", 52]}}
+{"key": ["Tab", "shift"], "time": 2656000}
+{"expect": {"focus": ["list_item", 51]}}
+{"key": ["Tab", "shift"], "time": 2672000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2688000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2704000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2720000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2736000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2752000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2768000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2784000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2800000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2816000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2832000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2848000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2864000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2880000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2896000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2912000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2928000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2944000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2960000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2976000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 2992000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3008000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3024000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3040000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3056000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3072000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3088000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3104000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3120000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3136000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3152000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3168000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3184000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3200000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3216000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3232000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3248000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3264000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3280000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3296000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3312000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3328000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3344000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3360000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3376000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3392000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3408000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3424000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3440000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3456000}
+{"expect": {}}
+{"key": ["Tab", "shift"], "time": 3472000}
+{"expect": {"focus": ["list_item", 0]}}
+{"key": ["Tab", "shift"], "time": 3488000}
+{"expect": {"focus": "weight_two"}}

@@ -276,6 +276,7 @@ typedef struct {
     bool selecting;
     bool select_all;
     bool caret_reveal;
+    uint32_t tab_pending;
 } JuiFocus;
 
 typedef enum {
@@ -324,6 +325,8 @@ typedef struct {
     uint32_t carried;
     bool carried_forward;
     bool springing;
+    bool held;
+    bool hovering;
     uint32_t spring_age;
     int64_t spring_place;
     int64_t spring_speed;
@@ -487,6 +490,7 @@ uint32_t jui_frame_selection_of(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node);
 uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node);
 void jui_frame_selection_item(JuiEngine *engine, uint32_t node);
+void jui_frame_hint(JuiEngine *engine, uint32_t node);
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node);
 void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
 

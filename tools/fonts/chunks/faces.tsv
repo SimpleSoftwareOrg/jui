@@ -11,3 +11,5 @@ roboto-regular-greek-e60000519c52.ttf	roboto	regular	greek	U+0370-03FF	157	15720
 roboto-medium-latin-81600d096143.ttf	roboto	medium	latin	U+0020-007E,U+00A0-017F,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+FFFD	377	30988	17367	81600d096143f434b8ae8bd22160eb7a545ce7c3b370c42beb57b6e47734ce51	OFL-Roboto.txt
 roboto-medium-cyrillic-1c1715d8a0f9.ttf	roboto	medium	cyrillic	U+0400-04FF,U+20B4,U+20BD,U+2116	306	31196	17328	1c1715d8a0f9c4f37fc0238d4024e044f77aa46e4c8592b9cadd59012fb2fd27	OFL-Roboto.txt
 roboto-medium-greek-07bb7f986068.ttf	roboto	medium	greek	U+0370-03FF	157	15756	10107	07bb7f986068b6dc48ff8a022db8740e580f484fed7ebc648d0c82ea91940865	OFL-Roboto.txt
+noto-sans-mono-regular-latin-4aa5aeb1dd9e.ttf	noto-sans-mono	regular	latin	U+0020-007E,U+00A0-017F,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+FFFD	374	23564	13258	4aa5aeb1dd9e37cb3c72ce2ca09db206e4692331035c2fe66d660129805b83fc	OFL-NotoSansMono.txt
+noto-sans-mono-regular-cyrillic-400be9cf94b8.ttf	noto-sans-mono	regular	cyrillic	U+0400-04FF,U+20B4,U+20BD,U+2116	301	24068	14001	400be9cf94b87f0f4f03faec7dea2b93d9d9609f055fa47bd751efe6c486792f	OFL-NotoSansMono.txt

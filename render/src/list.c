@@ -101,6 +101,7 @@ void render_list_reset(struct render_list *list, struct render_instance *storage
     list->first = 0;
     list->total = 0;
     list->surface = *surface;
+    list->clear = (struct render_colour){0, 0, 0, 0};
     list->depth = 0;
     render_list_shift(list, 0, 0);
     render_list_clip(list, NULL);

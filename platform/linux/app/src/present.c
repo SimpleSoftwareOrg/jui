@@ -14,6 +14,7 @@ static const char *const lavapipe_icds[] = {"/usr/share/vulkan/icd.d/lvp_icd.x86
 struct present_state {
     bool started;
     bool atlas_ready;
+    bool upload_failed;
     uint32_t width;
     uint32_t height;
     uint32_t parts_most;
@@ -71,14 +72,19 @@ static bool resize_vulkan(struct app_state *app) {
     return start_vulkan(app);
 }
 
+static bool upload_tile(const struct text_atlas_upload *tile) {
+    bool uploaded = vulkan_renderer_tile(tile->texels, tile->stride, &tile->area);
+    present.upload_failed = present.upload_failed || !uploaded;
+    return uploaded;
+}
+
 static bool upload_tiles(struct app_state *app) {
     struct text_atlas_upload tile;
-    bool uploaded = true;
     while (client_tile(&tile)) {
-        uploaded = vulkan_renderer_tile(tile.texels, tile.stride, &tile.area) && uploaded;
+        (void)upload_tile(&tile);
     }
     app->again = client_tiles_done() || app->again;
-    return uploaded;
+    return !present.upload_failed;
 }
 
 static void copy_rows(const struct app_state *app, uint8_t *pixels, const uint8_t *source, uint32_t rows) {
@@ -118,7 +124,8 @@ static bool content_vulkan(struct app_state *app, uint8_t *pixels) {
     if (resized && !resize_vulkan(app)) {
         return false;
     }
-    const struct render_list *last = store_parts(client_frame(app->now, app->wall, false));
+    present.upload_failed = false;
+    const struct render_list *last = store_parts(client_frame_whole(app->now, app->wall, upload_tile));
     if (last == NULL || !upload_tiles(app)) {
         return false;
     }

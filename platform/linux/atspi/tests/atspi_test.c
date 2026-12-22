@@ -94,6 +94,17 @@ static void roles_and_names_are_served(ctest_t *test) {
     CHECK(test, dbus_equal(dbus_in_text(&reader), "entry") && !reader.bad);
 }
 
+static void protected_fields_are_password_text(ctest_t *test) {
+    screen();
+    add(caption, top, sdk_role_textbox, sdk_a11y_protected);
+    begin_call("/org/a11y/atspi/accessible/15", "org.a11y.atspi.Accessible", "GetRole", NULL);
+    DbusIn reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 40 && !reader.bad);
+    begin_call("/org/a11y/atspi/accessible/15", "org.a11y.atspi.Accessible", "GetRoleName", NULL);
+    reader = serve();
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "password text") && !reader.bad);
+}
+
 static void buttons_take_their_label(ctest_t *test) {
     screen();
     add(send, top, sdk_role_button, sdk_a11y_focusable);
@@ -204,4 +215,5 @@ static void positions_become_attributes(ctest_t *test) {
 CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles_and_names_are_served", roles_and_names_are_served},
             {"children_follow_the_order", children_follow_the_order}, {"states_and_extents", states_and_extents},
             {"actions_become_requests", actions_become_requests}, {"unknown_objects_are_errors", unknown_objects_are_errors},
-            {"buttons_take_their_label", buttons_take_their_label}, {"positions_become_attributes", positions_become_attributes})
+            {"buttons_take_their_label", buttons_take_their_label}, {"positions_become_attributes", positions_become_attributes},
+            {"protected_fields_are_password_text", protected_fields_are_password_text})

@@ -133,7 +133,7 @@ static bool finish_connect(LaunchParser *parser) {
         return false;
     }
     options->action_url = NULL;
-    options->upload = NULL;
+    derive_upload_url(options);
     return true;
 }
 

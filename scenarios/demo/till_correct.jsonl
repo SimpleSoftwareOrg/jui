@@ -1,0 +1,33 @@
+{"scenario": {"title": "Till (#697): an order line has a remove button that takes one off (a line at zero goes); Clear keeps the order for Undo", "agent": "till", "pointer": "touch"}}
+{"viewport": [360, 640]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {"data": {"/status": "Ready"}}}
+{"tap": ["till", "product", 0]}
+{"expect": {"actions": [{"name": "add", "context": {"id": "beer"}}]}}
+{"agent": "respond"}
+{"expect": {}}
+{"tap": ["till", "product", 0]}
+{"expect": {"actions": [{"name": "add", "context": {"id": "beer"}}]}}
+{"agent": "respond"}
+{"expect": {}}
+{"tap": ["till", "product", 3]}
+{"expect": {"actions": [{"name": "add", "context": {"id": "water"}}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/cart": {"$count": 2}, "/cart/0/quantity": 2, "/total": 11}, "a11y": {"line_remove": {"role": "button"}}}}
+{"tap": ["till", "line_remove", 0]}
+{"expect": {"actions": [{"name": "remove", "sourceComponentId": "line_remove", "context": {"id": "beer"}}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/cart": {"$count": 2}, "/cart/0/quantity": 1, "/total": 6.5, "/status": "Removed one Beer 0.5 l"}}}
+{"tap": ["till", "line_remove", 1]}
+{"expect": {"actions": [{"name": "remove", "context": {"id": "water"}}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/cart": {"$count": 1}, "/total": 4.5}}}
+{"tap": "clear"}
+{"expect": {"actions": [{"name": "clear"}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/cart": {"$count": 0}, "/total": 0}}}
+{"tap": "undo"}
+{"expect": {"actions": [{"name": "undo"}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/cart": {"$count": 1}, "/total": 4.5, "/status": "Order restored"}}}

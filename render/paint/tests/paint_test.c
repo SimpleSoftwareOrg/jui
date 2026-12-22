@@ -166,40 +166,42 @@ static struct render_instance *bar(struct paint_scroll scroll, int32_t scale) {
 
 static void scrollbar_thumb_follows_the_offset(ctest_t *test) {
     JuiRect view = {sdk_point(0, 0), sdk_size(100, 200)};
-    CHECK(test, bar((struct paint_scroll){view, 200, 0, sdk_axis_vertical, 0, opaque}, unit) == NULL);
-    struct render_instance *top = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, opaque}, unit);
+    CHECK(test, bar((struct paint_scroll){view, 200, 0, sdk_axis_vertical, 0, opaque, {0, 0}}, unit) == NULL);
+    struct render_instance *top = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, opaque, {0, 0}}, unit);
     CHECK(test, placed(top, (const float[]){92.0f, 2.0f, 6.0f, 49.0f}));
     CHECK_EQ_U64(test, top->fill[render_alpha], 0x66);
-    struct render_instance *end = bar((struct paint_scroll){view, 800, 600, sdk_axis_vertical, 0, opaque}, unit);
+    struct render_instance *end = bar((struct paint_scroll){view, 800, 600, sdk_axis_vertical, 0, opaque, {0, 0}}, unit);
     CHECK(test, placed(end, (const float[]){92.0f, 149.0f, 6.0f, 49.0f}));
-    struct render_instance *past = bar((struct paint_scroll){view, 800, 9000, sdk_axis_vertical, 0, opaque}, unit);
+    struct render_instance *past = bar((struct paint_scroll){view, 800, 9000, sdk_axis_vertical, 0, opaque, {0, 0}}, unit);
     CHECK(test, placed(past, (const float[]){92.0f, 149.0f, 6.0f, 49.0f}));
-    struct render_instance *long_list = bar((struct paint_scroll){view, 400000, 0, sdk_axis_vertical, 0, opaque}, unit);
+    struct render_instance *long_list = bar((struct paint_scroll){view, 400000, 0, sdk_axis_vertical, 0, opaque, {0, 0}}, unit);
     CHECK(test, placed(long_list, (const float[]){92.0f, 2.0f, 6.0f, 24.0f}));
+    struct render_instance *moved = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, opaque, {20, 30}}, unit);
+    CHECK(test, placed(moved, (const float[]){72.0f, -28.0f, 6.0f, 49.0f}));
 }
 
 static void scrollbar_widens_on_hover_and_scales(ctest_t *test) {
     JuiRect view = {sdk_point(10, 0), sdk_size(300, 50)};
     uint32_t hover = sdk_variant_hover;
-    struct render_instance *wide = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, hover, opaque}, unit);
+    struct render_instance *wide = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, hover, opaque, {0, 0}}, unit);
     CHECK(test, placed(wide, (const float[]){12.0f, 38.0f, 148.0f, 10.0f}));
     CHECK_EQ_U64(test, wide->fill[render_alpha], 0x99);
-    struct render_instance *pressed = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, sdk_variant_pressed, opaque}, unit);
+    struct render_instance *pressed = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, sdk_variant_pressed, opaque, {0, 0}}, unit);
     CHECK(test, pressed != NULL);
     CHECK_EQ_U64(test, pressed->fill[render_alpha], 0xCC);
-    struct render_instance *doubled = bar((struct paint_scroll){view, 600, 300, sdk_axis_horizontal, 0, opaque}, double_scale);
+    struct render_instance *doubled = bar((struct paint_scroll){view, 600, 300, sdk_axis_horizontal, 0, opaque, {0, 0}}, double_scale);
     CHECK(test, placed(doubled, (const float[]){320.0f, 84.0f, 296.0f, 12.0f}));
 }
 
 static void scrollbar_track_and_fade_come_from_the_theme(ctest_t *test) {
     JuiRect view = {sdk_point(0, 0), sdk_size(100, 200)};
-    struct render_instance *hidden = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, 0}, unit);
+    struct render_instance *hidden = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, 0, {0, 0}}, unit);
     CHECK(test, hidden == NULL);
-    struct render_instance *faint = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, half_shown}, unit);
+    struct render_instance *faint = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, half_shown, {0, 0}}, unit);
     CHECK(test, faint != NULL);
     CHECK_EQ_U64(test, faint->fill[render_alpha], 0x66 * half_shown / opaque);
     CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
-    struct render_instance *rail = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, sdk_variant_hover, opaque}, unit);
+    struct render_instance *rail = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, sdk_variant_hover, opaque, {0, 0}}, unit);
     CHECK(test, placed(rail, (const float[]){86.0f, 2.0f, 12.0f, 196.0f}));
     CHECK(test, rail != NULL && rail->fill[render_alpha] > 0 && rail->fill[render_alpha] < 0x40);
     CHECK(test, placed(rail + 1, (const float[]){86.0f, 2.0f, 12.0f, 49.0f}));

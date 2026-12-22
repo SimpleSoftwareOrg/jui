@@ -323,15 +323,30 @@ class Live {
     const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - Date.now()) < dayMilliseconds));
     if (stale) this.failures.push(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
     await this.multilineFollows(value.a11y ?? {}, line);
-    await this.busyFollows(value.a11y ?? {}, line);
+    await this.attributesFollow(value.a11y ?? {}, line);
+    await this.textsFollow(value.a11y ?? {}, line);
   }
 
-  async busyFollows(nodes, line) {
-    const busy = Object.values(nodes).filter((node) => node.flags?.busy).length;
-    if (!busy) return;
-    const query = 'document.querySelectorAll(\'[aria-busy="true"]\').length';
-    const holds = await until(this.session, `${query} >= ${busy}`, digestWait, 'aria-busy').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: ${await evaluate(this.session, query)} elements aria-busy, expected at least ${busy}`);
+  async textsFollow(nodes, line) {
+    const wanted = Object.values(nodes).flatMap((node) => ['name', 'value', 'description'].filter((key) => node[key]).map((key) => [key, node[key]]));
+    if (!wanted.length) return;
+    const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent], '
+      + 'value: (box) => [box.getAttribute("aria-valuetext"), box.getAttribute("role") === "textbox" ? box.textContent : null], description: (box) => [box.getAttribute("aria-description")] }';
+    const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
+      return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ${read})`;
+    const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y texts').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`);
+  }
+
+  async attributesFollow(nodes, line) {
+    const marks = [['busy', 'aria-busy', 'true'], ['readOnly', 'aria-readonly', 'true'], ['protected', 'aria-roledescription', 'protected text']];
+    for (const [flag, attribute, text] of marks) {
+      const wanted = Object.values(nodes).filter((node) => node.flags?.[flag]).length;
+      if (!wanted) continue;
+      const query = `document.querySelectorAll('[${attribute}="${text}"]').length`;
+      const holds = await until(this.session, `${query} >= ${wanted}`, digestWait, attribute).catch(() => false);
+      if (!holds) this.failures.push(`line ${line}: ${await evaluate(this.session, query)} elements ${attribute}="${text}", expected at least ${wanted}`);
+    }
   }
 
   async multilineFollows(nodes, line) {

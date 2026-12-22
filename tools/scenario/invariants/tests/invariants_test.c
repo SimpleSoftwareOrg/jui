@@ -21,7 +21,8 @@ enum {
     raster_bytes = 4,
     ink_row = 60,
     ink_columns = 4,
-    channel_top = 255
+    channel_top = 255,
+    overlap_shift = 16
 };
 
 static const double top_level = 255.0;
@@ -284,6 +285,41 @@ static void text_under_contrast(ctest_t *test) {
     CHECK_EQ_U64(test, contrast_findings(), 0);
 }
 
+static void overlapping_texts_of_one_component(ctest_t *test) {
+    fresh(0);
+    text(first_node, sdk_style_body);
+    text(first_node, sdk_style_strong);
+    CHECK(test, broke(invariant_text_overlap));
+    CHECK_EQ_U64(test, checks.found[0].detail >> overlap_shift, side);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    text(first_node, sdk_style_strong);
+    engine.frame.draws[1].point = sdk_point(0, sdk_top(engine.frame.point[first_node]) + side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    text(second_node, sdk_style_body);
+    engine.frame.draws[1].point = engine.frame.point[first_node];
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void texts_inside_their_card(ctest_t *test) {
+    fresh(0);
+    rect(first_node, sdk_box_card);
+    text(first_node, sdk_style_body);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    rect(first_node, sdk_box_card);
+    text(first_node, sdk_style_body);
+    engine.frame.draws[1].point = sdk_point(icon_side, sdk_top(engine.frame.point[first_node]));
+    CHECK(test, broke(invariant_text_inside_card));
+    CHECK_EQ_U64(test, checks.found[0].detail, icon_side);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    engine.frame.draws[0].point = sdk_point(icon_side, 0);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -294,4 +330,6 @@ CTEST_SUITE("invariants",
             { "unnamed_controls", unnamed_controls },
             { "small_targets", small_targets },
             { "phone_targets", phone_targets },
-            { "text_under_contrast", text_under_contrast })
+            { "text_under_contrast", text_under_contrast },
+            { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
+            { "texts_inside_their_card", texts_inside_their_card })

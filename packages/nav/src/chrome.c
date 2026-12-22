@@ -64,6 +64,17 @@ void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_link, nav_nav_item_label);
     sdk_a11y_state(node, nav_item_selected(node) ? sdk_a11y_current : 0, sdk_slot_count);
+    if (sdk_text_length(node, nav_nav_item_badge) > 0) {
+        sdk_a11y_description(node, nav_nav_item_badge);
+    }
+}
+
+static void close_modal_drawer(SdkNode node) {
+    SdkNode drawer = sdk_parent(node);
+    bool modal = drawer != sdk_node_none && sdk_kind(drawer) == nav_drawer && sdk_number(drawer, nav_drawer_variant) == nav_drawer_variant_modal;
+    if (modal) {
+        sdk_write_flag(drawer, nav_drawer_open, 0);
+    }
 }
 
 uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -77,6 +88,7 @@ uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (activate) {
         nav_go(node);
         sdk_action(node, nav_nav_item_action);
+        close_modal_drawer(node);
     }
     return activate ? 1 : 0;
 }

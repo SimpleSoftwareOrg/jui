@@ -38,9 +38,10 @@ typedef struct {
     JuiDrag drag;
     uint64_t clock;
     uint32_t packages;
-    uint32_t reserved;
+    uint32_t tab_pending;
     JuiPressShown press;
     JuiCapture capture;
+    JuiLongPress long_press;
 } JuiSnapshotState;
 
 typedef struct {

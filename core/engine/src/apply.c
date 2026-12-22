@@ -13,6 +13,7 @@
 static const uint8_t root_identifier[] = "root";
 static const uint32_t location_basis = 2166136261u;
 static const uint32_t location_prime = 16777619u;
+static const uint32_t tab_rounds = 4;
 
 static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
     JuiBytes bytes = {records_span_bytes(header, span), span.length};
@@ -96,6 +97,17 @@ static uint32_t row_of(const JuiEngine *engine, uint32_t surface, uint32_t slot)
     return row != jui_row_none && jui_component_surface(&engine->tables, row) == surface ? row : jui_row_none;
 }
 
+static bool accessibility_key(JuiBytes key) {
+    return parts_accessibility_key(key) || parts_attribute_record(key);
+}
+
+static JuiBytes property_program(JuiEngine *engine, uint32_t row, const PropertyInput *input) {
+    if (parts_attribute_record(input->key)) {
+        return parts_attribute_program(engine, jui_component_field(&engine->tables, row, jui_field_accessibility), input);
+    }
+    return parts_property_program(engine, input);
+}
+
 static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record) {
     uint32_t row = row_of(engine, record->surface, record->component);
     if (row == jui_row_none) {
@@ -106,11 +118,11 @@ static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record)
                            record->value, record->number, span_of(&record->header, record->text)};
     uint32_t keyed = record->key < sdk_slot_count ? record->key : sdk_slot_count;
     uint32_t slot = basic ? parts_slot_named(input.kind, input.key) : keyed;
-    slot = parts_accessibility_key(input.key) ? jui_field_accessibility : slot;
+    slot = accessibility_key(input.key) ? jui_field_accessibility : slot;
     if (slot == sdk_slot_count) {
         return jui_apply_ok;
     }
-    JuiBytes program = parts_property_program(engine, &input);
+    JuiBytes program = property_program(engine, row, &input);
     if (program.length == 0) {
         return jui_apply_expression;
     }
@@ -412,6 +424,13 @@ static void rebuild(JuiEngine *engine) {
 #endif
 }
 
+static void resume_tab(JuiEngine *engine) {
+    for (uint32_t round = 0; round < tab_rounds && tab_resume(engine); round++) {
+        rebuild(engine);
+        scopes_settle(engine);
+    }
+}
+
 static void reveal_caret(JuiEngine *engine) {
     if (scroll_reveal_caret(engine)) {
         rebuild(engine);
@@ -442,6 +461,7 @@ static void frame_now(JuiEngine *engine) {
         rebuild(engine);
         scopes_settle(engine);
     }
+    resume_tab(engine);
     route_flush(engine);
     reveal_caret(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);

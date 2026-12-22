@@ -18,6 +18,7 @@ c_library(
         "src/resize.c",
         "src/rows.c",
         "src/select.c",
+        "src/speech.c",
         "src/values.c",
         "src/view.c",
     ],

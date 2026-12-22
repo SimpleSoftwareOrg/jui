@@ -313,8 +313,10 @@ All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of
 menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) 26 `date_time`, 27 `grid`, 28 `row`, 29 `cell`, 30 `columnheader`, 31 `combobox`, 32 `listbox`, 33 `option`, 34 `tree`, 35 `treeitem`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, `current` (`sdk_a11y_current`, aria-current: the
 selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline: a TextField of the `longText` variant; Android
-`setMultiLine`), `active` (`sdk_a11y_active`: the active descendant of its focused ancestor, aria-activedescendant) and `positioned` (five
-position words follow, see above). A row entry's parent is its row (a cell) or the node that drew it (a row).
+`setMultiLine`), `active` (`sdk_a11y_active`: the active descendant of its focused ancestor, aria-activedescendant), `positioned` (five
+position words follow, see above) and `protected` (`sdk_a11y_protected`: an obscured TextField; the value is empty; the mirror sets
+`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). A read-only TextField carries
+`read-only` (`aria-readonly`, the AT-SPI `read-only` state without `editable`, Android not editable). A row entry's parent is its row (a cell) or the node that drew it (a row).
 The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` and its grid
 `aria-rowcount` and `aria-colcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)
 `aria-posinset` and `aria-setsize`, and every one `aria-level` when given; the nearest focusable ancestor of an `active` entry points at it

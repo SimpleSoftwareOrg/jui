@@ -47,6 +47,10 @@
           "$ref": "common_types.json#/$defs/Action",
           "description": "Sent after the grid changes `sort`, `filter`, `selection` or a cell. With an action the agent sorts, filters and pages (server side: put the bound paths in its context); without one the grid sorts and filters the rows it holds."
         },
+        "selectAllLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The accessible name of the header box that selects or clears every row in `multiple` mode, such as `Select all rows`. Give it whenever `selectionMode` is `multiple`: the grid has no built-in text, so without it the box is unnamed."
+        },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "DataColumn components, in display order."

@@ -122,6 +122,19 @@ static bool wait_disconnected(void) {
     return client_disconnected();
 }
 
+static bool step_until_down(void) {
+    for (uint32_t i = 0; i < rounds && !client_disconnected(); i++) {
+        struct pollfd watched[client_poll_count];
+        uint32_t count = client_descriptors(watched, client_poll_count);
+        if (count > 0) {
+            (void)poll(watched, count, wait_ms);
+        }
+        clock_now += step_micros;
+        (void)client_step(clock_now);
+    }
+    return client_disconnected();
+}
+
 static bool build_large_message(void) {
     int used = snprintf(large_message, sizeof large_message,
                         "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s1\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Large session\"}");
@@ -406,6 +419,20 @@ static void tap_after_open_before_first_message_sends_no_action(ctest_t *test) {
     (void)unlink(socket_path);
 }
 
+static void reconnect_hears_no_action(ctest_t *test, uint64_t retry_at) {
+    CHECK(test, server_open_unix(&server, socket_path));
+    clock_now = retry_at;
+    CHECK(test, wait_accepted());
+    CHECK(test, server_say(&server, second_session));
+    CHECK(test, wait_named("Second session"));
+    CHECK(test, !server_has(&server, "\"action\""));
+    CHECK_EQ_U64(test, server.used, 0);
+    CHECK_EQ_U64(test, report_now()->transport.actions_sent, 0);
+    client_close();
+    server_close(&server);
+    (void)unlink(socket_path);
+}
+
 static void tap_while_down_sends_no_action(ctest_t *test) {
     CHECK(test, open_unix_client("tap"));
     CHECK(test, wait_accepted());
@@ -422,16 +449,29 @@ static void tap_while_down_sends_no_action(ctest_t *test) {
     CHECK(test, pointer_record(records_pointer_down, &pressed));
     CHECK(test, pointer_record(records_pointer_up, &pressed));
     pump_once();
-    CHECK(test, server_open_unix(&server, socket_path));
-    clock_now = retry_at;
+    reconnect_hears_no_action(test, retry_at);
+}
+
+static void tap_then_drop_before_frame_drops_the_action(ctest_t *test) {
+    CHECK(test, open_unix_client("drop"));
     CHECK(test, wait_accepted());
-    CHECK(test, server_say(&server, second_session));
-    CHECK(test, wait_named("Second session"));
-    CHECK(test, !server_has(&server, "\"action\""));
-    CHECK_EQ_U64(test, server.used, 0);
-    client_close();
+    CHECK(test, server_say(&server, button_session));
+    CHECK(test, wait_named("Press me"));
+    const AccessNode *button = access_named(&tree, "Press me", false);
+    CHECK(test, button != NULL);
+    if (button == NULL) {
+        return;
+    }
+    AccessNode pressed = *button;
+    uint32_t sent_before = report_now()->driver.sent;
+    CHECK(test, pointer_record(records_pointer_down, &pressed));
+    CHECK(test, pointer_record(records_pointer_up, &pressed));
     server_close(&server);
-    (void)unlink(socket_path);
+    CHECK(test, step_until_down());
+    (void)client_frame(clock_now, 1700000000000u + clock_now / 1000, true);
+    CHECK(test, report_now()->driver.sent > sent_before);
+    CHECK_EQ_U64(test, report_now()->transport.actions_sent, 0);
+    reconnect_hears_no_action(test, report_now()->transport.retry_at);
 }
 
 CTEST_SUITE("linux_client_reconnect",
@@ -442,4 +482,5 @@ CTEST_SUITE("linux_client_reconnect",
             {"large_message_then_drop_reconnects_and_keeps_last_message", large_message_then_drop_reconnects_and_keeps_last_message},
             {"reconnect_keeps_old_content_until_first_message", reconnect_keeps_old_content_until_first_message},
             {"tap_after_open_before_first_message_sends_no_action", tap_after_open_before_first_message_sends_no_action},
-            {"tap_while_down_sends_no_action", tap_while_down_sends_no_action})
+            {"tap_while_down_sends_no_action", tap_while_down_sends_no_action},
+            {"tap_then_drop_before_frame_drops_the_action", tap_then_drop_before_frame_drops_the_action})

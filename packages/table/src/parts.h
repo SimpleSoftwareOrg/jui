@@ -10,12 +10,22 @@ enum {
     table_check_column = 40,
     table_label_width = 120,
     table_triangle_corners = 3,
+    table_square_corners = 4,
     table_cell_cap = 64,
     table_field_cap = 64,
     table_skip_cap = 63,
+    table_content_window = 48,
+    table_content_lines = 15,
+    table_icon_check = 8,
     table_ms_per_second = 1000,
     table_seconds_per_minute = 60,
     table_minutes_per_hour = 60
+};
+
+enum {
+    table_check_off = 0,
+    table_check_on = 1,
+    table_check_mixed = 2
 };
 
 uint32_t table_less(uint32_t first, uint32_t second);
@@ -47,8 +57,13 @@ TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capaci
 TableBytes table_control_bytes(SdkNode grid, uint32_t slot);
 TableBytes table_cell_bytes(SdkNode grid, uint32_t field);
 uint32_t table_type(SdkNode column);
+uint32_t table_column_align(SdkNode column);
+uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner);
 uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
 void table_build_view(SdkNode grid);
+void table_set_content(SdkNode column, uint32_t width);
+uint32_t table_content_width(SdkNode column);
+uint32_t table_cell_width(SdkNode grid, SdkNode column);
 uint32_t table_view_key(SdkNode grid);
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key);
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total);
@@ -65,12 +80,20 @@ uint32_t table_first_row(SdkNode grid);
 uint32_t table_cursor_row(SdkNode grid);
 uint32_t table_states(SdkNode node);
 void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour);
+void table_check_box(SdkPoint box, uint32_t check);
+uint32_t table_select_state(SdkNode grid);
+void table_select_every(SdkNode grid, bool chosen);
 uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument);
 void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point);
 void table_cell_name(SdkNode grid, uint32_t row, SdkNode column, uint32_t entry);
+void table_speak_bytes(const char *text, uint32_t length);
+void table_speak_slot(SdkNode node, uint32_t slot);
+void table_speak_number(uint32_t value);
+void table_speak_figure(int32_t value, uint32_t precision);
 void table_a11y_plan(uint32_t shown);
 void table_row_a11y(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index);
 void table_cell_a11y(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point);
+void table_check_a11y(SdkNode grid, uint32_t row, SdkPoint point, uint32_t check);
 void table_report_view(SdkNode grid, uint32_t first, uint32_t count);
 void table_write_sort(SdkNode column, uint32_t state);
 void table_export_resume(SdkNode grid);

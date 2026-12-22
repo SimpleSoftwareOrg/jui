@@ -167,6 +167,7 @@ enum {
     sdk_a11y_multiline = 524288,
     sdk_a11y_active = 1048576,
     sdk_a11y_positioned = 2097152,
+    sdk_a11y_protected = 4194304,
     sdk_option_label = 0,
     sdk_option_value = 1,
     sdk_option_message = 2,

@@ -7,8 +7,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 out="${1:?give the output directory}"
 mkdir -p "$out"
 names=()
-while IFS=$'\t' read -r chunk _; do
-  [ "$chunk" = chunk ] || names+=("$chunk")
+while IFS=$'\t' read -r chunk family _; do
+  [ "$chunk" = chunk ] || [ "$family" = noto-sans-mono ] || names+=("$chunk")
 done < "$here/chunks/faces.tsv"
 names+=("$(cd "$here/chunks" && ls icons-material-*.ttf)")
 [ "${#names[@]}" = 13 ] || { echo "web_fonts: expected 13 chunks, found ${#names[@]}" >&2; exit 1; }

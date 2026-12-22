@@ -5,7 +5,8 @@
 //
 // RUNNER=... node reach.mjs [--themes ant,material] [--modes light] [--densities touch,comfortable,compact] [--scales 100,200]
 //   [--arrows on|off] [--jobs N] [--out DIR] [SCENARIO.jsonl ...]       (default: the gallery and every package scenario, one per distinct opening)
-// A finding names the component, what fails (keyboard, touch, shift_tab) and the entries where it fails. Known findings go in the
+// A finding names the component, what fails (keyboard, touch, shift_tab, or trap: a Tab or Shift+Tab walk never comes back to its first
+// stop, named by the first stop of the cycle it falls into) and the entries where it fails. Known findings go in the
 // scenario's header as "knownReach": ["control_reachable:componentId#issue"]; an entry that excuses nothing is stale when the run
 // covered the whole default matrix. Writes OUT/reach.json (counts per scenario) and exits 1 on an unexcused finding or a stale entry.
 import { createHash } from 'node:crypto';
@@ -33,6 +34,7 @@ const kinds = {
   keyboard: 'no Tab, Shift+Tab or arrow key reaches it',
   touch: 'it has no pointer target',
   shift_tab: 'Tab reaches it but Shift+Tab does not, or the other way round',
+  trap: 'a Tab or Shift+Tab walk falls into a cycle from here that never comes back to its first stop (keyboard trap, WCAG 2.1.2)',
 };
 const defaults = { themes: 'ant,material', modes: 'light', densities: 'touch,comfortable,compact', scales: '100,200', arrows: 'on' };
 
@@ -54,14 +56,18 @@ function isOpening(line) {
   return line.version !== undefined || line.agent === 'start' || Object.keys(line).every((key) => key === 'time' || openingWords.includes(key));
 }
 
-export function openingOf(file, scale) {
+export function schemeOf(matrix) {
+  return matrix?.includes('-dark-') ? { scheme: 'dark' } : {};
+}
+
+export function openingOf(file, scale, entryMatrix) {
   const entries = readScenario(file).map((entry) => entry.value);
   const header = entries.find((entry) => entry.scenario)?.scenario ?? {};
   const lines = entries.filter((entry) => !entry.scenario);
   const cut = lines.findIndex((line) => !isOpening(line));
   const kept = lines.slice(0, cut < 0 ? lines.length : cut).filter((line) => line.expect === undefined);
   const time = Math.max(stepMicroseconds, ...kept.map((line) => line.time ?? 0));
-  const given = kept.findLast((line) => line.preferences)?.preferences ?? {};
+  const given = { ...schemeOf(entryMatrix), ...kept.findLast((line) => line.preferences)?.preferences };
   const scaled = scale === 100 ? [] : [{ preferences: { ...given, textScale: scale }, time: time + stepMicroseconds }];
   const { known, knownInVariants, variants, matrix, title, ...headerKept } = header;
   return { header: { ...headerKept, pointer: undefined }, lines: [...kept, ...scaled], time: time + 2 * stepMicroseconds, knownReach: header.knownReach ?? [] };
@@ -151,7 +157,15 @@ async function tabCycles(context, enums, opening) {
   await back.close();
   for (const [key, control] of back.controls) if (!pass.controls.has(key)) pass.controls.set(key, control);
   const closed = ahead.closed && behind.closed;
-  return { forward: ahead.stops, backward: behind.stops, closed, controls: pass.controls, roles: pass.roles, names: pass.names };
+  const traps = [ahead, behind].filter((walk) => !walk.closed).map((walk) => cycleStart(walk.stops)).filter((stop) => stop !== null);
+  return { forward: ahead.stops, backward: behind.stops, closed, traps, controls: pass.controls, roles: pass.roles, names: pass.names };
+}
+
+function cycleStart(stops) {
+  const last = stops.at(-1);
+  if (last === undefined) return null;
+  const earlier = stops.lastIndexOf(last, stops.length - 2);
+  return earlier < 0 ? last : stops.slice(earlier + 1).reduce((low, stop) => (stops.indexOf(stop) < stops.indexOf(low) ? stop : low));
 }
 
 async function arrowsFrom(context, enums, opening, tabs, budget) {
@@ -187,7 +201,7 @@ function arrowStarts(cycles, enums, reached) {
 
 async function sweepEntry(context, enums, opening) {
   const cycles = await tabCycles(context, enums, opening);
-  const { forward, backward, closed, controls, names } = cycles;
+  const { forward, backward, closed, traps, controls, names } = cycles;
   const reached = new Set([...forward, ...backward]);
   const budget = Math.min(controls.size + 1, arrowCap);
   for (const tabs of context.arrows ? arrowStarts(cycles, enums, reached) : []) {
@@ -202,6 +216,10 @@ async function sweepEntry(context, enums, opening) {
     if (!reached.has(key)) findings.push({ id, kind: 'keyboard' });
     if (!control.touch) findings.push({ id, kind: 'touch' });
     if (closed && ahead.has(key) !== behind.has(key)) findings.push({ id, kind: 'shift_tab' });
+  }
+  for (const stop of traps) {
+    const slot = Number(stop.split(' ')[0]);
+    findings.push({ id: names?.components[slot]?.componentId ?? `slot ${slot}`, kind: 'trap' });
   }
   return { findings, controls: controls.size, stops: forward.length };
 }
@@ -231,7 +249,7 @@ async function sweepScenario(context, enums, file, entries) {
   let stops = 0;
   let known = [];
   for (const entry of entries) {
-    const opening = openingOf(file, entry.scale);
+    const opening = openingOf(file, entry.scale, entry.matrix);
     known = knownOf(opening.knownReach);
     const label = `${entry.matrix}@${entry.scale}`;
     const out = join(context.out, createHash('sha256').update(`${file} ${label}`).digest('hex').slice(0, 12));

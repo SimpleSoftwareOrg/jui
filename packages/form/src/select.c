@@ -82,6 +82,43 @@ static bool draw_chosen(SdkNode node, SdkPoint text) {
     return left != sdk_left(text);
 }
 
+static void append_label(SdkNode option) {
+    for (uint32_t i = 0;; i++) {
+        uint32_t byte = sdk_text_byte(option, form_select_option_label, i);
+        if (byte == sdk_byte_end || sdk_scratch_put(byte) == 0) {
+            return;
+        }
+    }
+}
+
+static bool speak_chosen(SdkNode node) {
+    bool any = false;
+    sdk_scratch_clear();
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode option = sdk_child(node, i);
+        if (form_chosen(option)) {
+            if (any) {
+                (void)sdk_scratch_put(',');
+                (void)sdk_scratch_put(' ');
+            }
+            append_label(option);
+            any = true;
+        }
+    }
+    return any;
+}
+
+static void expose(SdkNode node, bool open) {
+    uint32_t flags = sdk_a11y_has_expanded | (open ? sdk_a11y_expanded : 0);
+    sdk_a11y(node, sdk_role_combobox, form_select_label);
+    if (speak_chosen(node)) {
+        sdk_a11y_state(node, flags, sdk_ref_scratch);
+        return;
+    }
+    sdk_a11y_state(node, flags, sdk_slot_count);
+    sdk_a11y_description(node, form_select_placeholder);
+}
+
 static void paint_arrow(SdkPoint point, SdkSize size, uint32_t field) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
     uint32_t control = sdk_token(sdk_token_control_height);
@@ -103,8 +140,7 @@ void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
     } else {
         form_hide_from(node, 0);
     }
-    sdk_a11y(node, sdk_role_combobox, form_select_label);
-    sdk_a11y_state(node, sdk_a11y_has_expanded | (open ? sdk_a11y_expanded : 0), sdk_slot_count);
+    expose(node, open);
 }
 
 static uint32_t enter_list(SdkNode node, bool last) {

@@ -1,4 +1,4 @@
-{"scenario": {"title": "Self test: focus a field in a List, wheel it down until only its label shows, then type; the edit leaves the caret below the viewport, which fails one_line (#685)", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "TextField in a List: focus a field, wheel it down until only its label shows, then type; the edit scrolls the List so the caret is inside the viewport again (#714)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 120]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

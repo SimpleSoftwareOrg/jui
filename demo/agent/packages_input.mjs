@@ -46,7 +46,7 @@ function formSections() {
     ]),
     () => section('forms', 'Form, FormItem and MoneyInput', ['booking', 'booking_inline'], [
       form('booking', 'Form', { summary: true, labelWidth: 120, children: ['deposit_item', 'note_item', 'booking_send'] }),
-      item('deposit_item', 'Deposit', 'deposit', { required: true, help: 'In euro' }),
+      item('deposit_item', 'Deposit', 'deposit', { required: true, help: 'In euro, up to 1 000,00 €' }),
       form('deposit', 'MoneyInput', { value: bound('/deposit'), currency: 'EUR', locale: 'bg-BG', max: 100000 }),
       item('note_item', 'Note', 'note', { error: 'Too long' }),
       { id: 'note', component: 'TextField', label: '', value: bound('/note') },
@@ -126,7 +126,7 @@ function tablePage() {
     sections: [
       () => section('grids', 'DataGrid and DataColumn', ['grid'], [
         table('grid', 'DataGrid', {
-          rows: bound('/rows'), sort: bound('/grid/sort'), selection: bound('/grid/selection'), selectionMode: 'multiple',
+          rows: bound('/rows'), sort: bound('/grid/sort'), selection: bound('/grid/selection'), selectionMode: 'multiple', selectAllLabel: 'Select all rows',
           children: ['col_name', 'col_price', 'col_sold', 'col_count', 'col_hot', 'col_kind'],
         }),
         column('col_name', 'name', 'Product', { pinned: 'start' }), column('col_price', 'price', 'Price', { type: 'money', width: 96, editable: true }),

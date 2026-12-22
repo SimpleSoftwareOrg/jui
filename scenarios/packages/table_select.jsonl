@@ -1,8 +1,8 @@
-{"scenario": {"title": "DataGrid selection and Shift-sort with core #310: Space selects the cursor row by its rowKey, Space on a selected row clears it, Ctrl+A selects every row, a press on the check column toggles a row; Shift+Enter on a header adds a sort clause; the grid is a grid of rows and cells for assistive tech (core #457): each visible row an entry with its row index past the header, selected and the cursor row active, each cell its shown text", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "DataGrid selection and Shift-sort with core #310: Space selects the cursor row by its rowKey, Space on a selected row clears it, Ctrl+A selects every row, a press on the check column toggles a row; Shift+Enter on a header adds a sort clause; the grid is a grid of rows and cells for assistive tech (core #457): each visible row an entry with its row index past the header, selected and the cursor row active, each cell its shown text; the header box is a checkbox named by selectAllLabel, checked when every row is selected and mixed when some are (#757)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [560, 280]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso", "price": 250, "sold": "2026-12-03", "qty": 1200, "paid": true}, {"id": "r1", "name": "Americano", "price": 300, "sold": "2026-12-01", "qty": 85, "paid": false}, {"id": "r2", "name": "Cortado", "price": 280, "sold": "2026-12-02", "qty": 85, "paid": true}, {"id": "r3", "name": "Latte", "price": 300, "sold": "2026-11-30", "qty": 40, "paid": true}], "grid": {"sort": "", "filter": "", "selection": []}}}}
-{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/grid/sort"}, "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "children": ["name", "price", "qty", "sold", "paid"]}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product", "pinned": "start", "width": 120}, {"id": "price", "component": "DataColumn", "field": "price", "title": "Price", "type": "money", "width": 96}, {"id": "qty", "component": "DataColumn", "field": "qty", "title": "Sold", "type": "number", "width": 80}, {"id": "sold", "component": "DataColumn", "field": "sold", "title": "Last sale", "type": "date", "width": 120}, {"id": "paid", "component": "DataColumn", "field": "paid", "title": "Paid", "type": "boolean", "width": 64, "align": "center"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/grid/sort"}, "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "children": ["name", "price", "qty", "sold", "paid"]}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product", "pinned": "start", "width": 120}, {"id": "price", "component": "DataColumn", "field": "price", "title": "Price", "type": "money", "width": 96}, {"id": "qty", "component": "DataColumn", "field": "qty", "title": "Sold", "type": "number", "width": 80}, {"id": "sold", "component": "DataColumn", "field": "sold", "title": "Last sale", "type": "date", "width": 120}, {"id": "paid", "component": "DataColumn", "field": "paid", "title": "Paid", "type": "boolean", "width": 64, "align": "center"}]}}
 {"expect": {}}
 {"key": "Tab"}
 {"key": "Enter"}
@@ -15,7 +15,7 @@
 {"key": "Tab"}
 {"key": "Tab"}
 {"key": " "}
-{"expect": {"data": {"/grid/selection/0": "r1", "/grid/selection/1": "$absent"}, "a11y": {"root": {"role": "grid"}, "name": {"role": "columnheader"}}, "a11yRows": {"root": {"count": 24, "entries": [{"row": 1, "role": "row", "position": [2, 5, 0, 5], "active": true}, {"row": 1, "column": 1, "role": "cell", "name": "Americano", "position": [0, 0, 1, 5]}, {"row": 1, "column": 2, "role": "cell", "name": "3.00"}, {"row": 2, "role": "row", "position": [3, 5, 0, 5], "active": false}]}}}}
+{"expect": {"data": {"/grid/selection/0": "r1", "/grid/selection/1": "$absent"}, "a11y": {"root": {"role": "grid"}, "name": {"role": "columnheader"}}, "a11yRows": {"root": {"count": 25, "entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": false, "mixed": true}}, {"row": 1, "role": "row", "position": [2, 5, 0, 5], "active": true}, {"row": 1, "column": 1, "role": "cell", "name": "Americano", "position": [0, 0, 1, 5]}, {"row": 1, "column": 2, "role": "cell", "name": "3.00"}, {"row": 2, "role": "row", "position": [3, 5, 0, 5], "active": false}]}}}}
 {"key": "ArrowDown"}
 {"key": " "}
 {"expect": {"golden": "two-selected", "data": {"/grid/selection/0": "r1", "/grid/selection/1": "r2", "/grid/selection/2": "$absent"}}}
@@ -23,3 +23,13 @@
 {"expect": {"data": {"/grid/selection/0": "r1", "/grid/selection/1": "$absent"}}}
 {"key": ["a", "control"]}
 {"expect": {"data": {"/grid/selection/0": "r1", "/grid/selection/1": "r2", "/grid/selection/2": "r0", "/grid/selection/3": "r3", "/grid/selection/4": "$absent"}}}
+{"expect": {"golden": "all-selected", "a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": true, "mixed": false}}]}}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection/0": "$absent"}, "a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": false, "mixed": false}}]}}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 4}}}}
+{"key": "ArrowDown"}
+{"key": " "}
+{"expect": {"golden": "some-selected", "data": {"/grid/selection": {"$count": 3}}}}

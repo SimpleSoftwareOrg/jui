@@ -117,6 +117,20 @@ static bool urgent(SdkNode node) {
     return sdk_number(node, overlay_toast_variant) == overlay_toast_variant_error;
 }
 
+static bool closable(SdkNode node) {
+    return sdk_number(node, overlay_toast_duration) <= 0;
+}
+
+static uint32_t close_room(SdkNode node) {
+    return closable(node) ? sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap) : 0;
+}
+
+static bool on_close(SdkNode node, uint32_t where) {
+    uint32_t width = sdk_width(overlay_toast_measure(node, sdk_child_size(node)));
+    uint32_t reach = sdk_token(sdk_token_card_padding) + sdk_token(sdk_token_icon_size);
+    return closable(node) && sdk_left(where) + reach >= width;
+}
+
 void overlay_toast_constrain(SdkNode node, SdkSize max) {
     if (overlay_live(node, overlay_toast_open, max)) {
         sdk_overlay(node, sdk_overlay_toast);
@@ -129,7 +143,7 @@ SdkSize overlay_toast_measure(SdkNode node, SdkSize max) {
     }
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t width = overlay_bounded(max, overlay_toast_width);
-    uint32_t text = width > padding * overlay_halves ? width - padding * overlay_halves : 0;
+    uint32_t text = width > padding * overlay_halves + close_room(node) ? width - padding * overlay_halves - close_room(node) : 0;
     SdkSize message = sdk_text_size(node, overlay_toast_message, sdk_style_body, text);
     uint32_t height = overlay_more(sdk_height(message), sdk_token(sdk_token_icon_size)) + padding * overlay_halves;
     return sdk_size(width, height);
@@ -138,7 +152,7 @@ SdkSize overlay_toast_measure(SdkNode node, SdkSize max) {
 static void paint_toast_action(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
     SdkSize label = sdk_text_size(node, overlay_toast_action_label, sdk_style_link, 0);
-    uint32_t right = sdk_left(point) + sdk_width(size);
+    uint32_t right = sdk_left(point) + sdk_width(size) - close_room(node);
     uint32_t left = right > padding + sdk_width(label) ? right - padding - sdk_width(label) : sdk_left(point);
     sdk_text_draw(node, overlay_toast_action_label, sdk_point(left, sdk_top(point) + padding), sdk_style_link);
 }
@@ -152,8 +166,15 @@ static void toast_card(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint text = sdk_point(sdk_left(content) + icon + sdk_token(sdk_token_gap), sdk_top(content));
     sdk_text_draw(node, overlay_toast_message, text, sdk_style_body);
     paint_toast_action(node, point, size);
+    if (closable(node)) {
+        SdkPoint corner = sdk_point(sdk_left(point) + sdk_width(size) - padding - icon, sdk_top(content));
+        sdk_icon(corner, sdk_size(icon, icon), overlay_icon_close, sdk_style_body);
+    }
     sdk_focus(node, point, size);
     sdk_a11y(node, urgent(node) ? sdk_role_alert : sdk_role_status, overlay_toast_message);
+    if (sdk_text_length(node, overlay_toast_action_label) > 0) {
+        sdk_a11y_description(node, overlay_toast_action_label);
+    }
     sdk_a11y_state(node, urgent(node) ? sdk_a11y_live_assertive : sdk_a11y_live_polite, sdk_slot_count);
 }
 
@@ -190,14 +211,28 @@ void overlay_toast_paint(SdkNode node, SdkPoint point, SdkSize size) {
     toast_card(node, sdk_point(sdk_left(point) + overlay_centered(sdk_width(size), sdk_width(card)), top), card);
 }
 
+static bool close_released(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind != sdk_event_release) {
+        return false;
+    }
+    bool pressed_on_close = sdk_anchor(node) != 0;
+    sdk_set_anchor(node, 0);
+    return pressed_on_close && argument != 0;
+}
+
 uint32_t overlay_toast_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    bool chosen = overlay_activates(node, kind, argument) && sdk_text_length(node, overlay_toast_action_label) > 0;
+    if (kind == sdk_event_press) {
+        sdk_set_anchor(node, on_close(node, argument) ? 1 : 0);
+        return 1;
+    }
+    bool close = close_released(node, kind, argument);
+    bool chosen = !close && overlay_activates(node, kind, argument) && sdk_text_length(node, overlay_toast_action_label) > 0;
     if (chosen) {
         sdk_action(node, overlay_toast_action);
     }
-    if (chosen || kind == sdk_event_dismiss) {
+    if (chosen || close || kind == sdk_event_dismiss) {
         sdk_write_flag(node, overlay_toast_open, 0);
         return 1;
     }
-    return kind == sdk_event_press ? 1 : 0;
+    return 0;
 }

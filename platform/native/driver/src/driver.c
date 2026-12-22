@@ -270,6 +270,25 @@ bool driver_tile(struct text_atlas_upload *tile) {
     return false;
 }
 
+static bool upload_slab(DriverUpload upload) {
+    struct text_atlas_upload tile;
+    bool uploaded = true;
+    driver.tiles = 0;
+    while (driver_tile(&tile)) {
+        uploaded = upload(&tile) && uploaded;
+    }
+    return uploaded && driver.tiles > 0;
+}
+
+const struct render_list *driver_paint_whole(DriverUpload upload) {
+    const struct render_list *list = driver_paint(false);
+    for (uint32_t round = 0; round < jui_draw_glyph_rounds && driver.drawing.missing > 0 && upload_slab(upload); round++) {
+        list = driver_paint(false);
+    }
+    driver.tiles = 0;
+    return list;
+}
+
 bool driver_tiles_done(void) {
     bool made = driver.tiles > 0;
     text_atlas_next_frame(&driver.atlas);

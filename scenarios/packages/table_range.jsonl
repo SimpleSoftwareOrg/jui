@@ -2,7 +2,7 @@
 {"viewport": [360, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso"}, {"id": "r1", "name": "Americano"}, {"id": "r2", "name": "Cortado"}, {"id": "r3", "name": "Latte"}, {"id": "r4", "name": "Mocha"}], "grid": {"selection": []}}}}
-{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "children": ["name"]}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product", "width": 200}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "children": ["name"]}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product", "width": 200}]}}
 {"tap": "root"}
 {"key": " "}
 {"expect": {"data": {"/grid/selection": {"$count": 1}, "/grid/selection/0": "r2"}}}

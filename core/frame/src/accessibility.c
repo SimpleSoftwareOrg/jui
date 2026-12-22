@@ -100,24 +100,72 @@ void jui_frame_accessibility(JuiEngine *engine, uint32_t node) {
     describe(frame, node, member_text(engine, bytes_of(key_description, sizeof key_description)));
 }
 
+static JuiNameFrom *mark_for(JuiMarks *marks, uint32_t node) {
+    for (uint32_t i = marks->name_count; i > 0; i--) {
+        if (marks->names[i - 1].node == node) {
+            return &marks->names[i - 1];
+        }
+    }
+    if (marks->name_count >= jui_name_cap) {
+        return 0;
+    }
+    JuiNameFrom *added = &marks->names[marks->name_count];
+    JuiNameFrom none = {node, node, sdk_slot_count, 0, node, sdk_slot_count};
+    *added = none;
+    marks->name_count++;
+    return added;
+}
+
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot) {
     if (!context_node(node) || !context_node(source)) {
         return;
     }
-    JuiMarks *marks = &context_engine()->frame.marks;
-    if (marks->name_count >= jui_name_cap) {
+    JuiNameFrom *mark = mark_for(&context_engine()->frame.marks, node);
+    if (mark == 0) {
         context_engine()->frame.refused++;
         return;
     }
-    JuiNameFrom name = {node, source, slot};
-    marks->names[marks->name_count] = name;
-    marks->name_count++;
+    mark->source = source;
+    mark->slot = slot;
+}
+
+void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot) {
+    if (!context_node(node) || !context_node(source)) {
+        return;
+    }
+    JuiNameFrom *mark = mark_for(&context_engine()->frame.marks, node);
+    if (mark == 0) {
+        context_engine()->frame.refused++;
+        return;
+    }
+    mark->flags = flags;
+    mark->hint_source = source;
+    mark->hint_slot = slot;
+}
+
+static const JuiNameFrom *hint_of(const JuiMarks *marks, uint32_t node) {
+    for (uint32_t i = 0; i < marks->name_count; i++) {
+        if (marks->names[i].node == node) {
+            return &marks->names[i];
+        }
+    }
+    return 0;
+}
+
+void jui_frame_hint(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    const JuiNameFrom *mark = hint_of(&frame->marks, node);
+    JuiA11y *entry = mark != 0 ? entry_for(frame, node, false) : 0;
+    if (entry != 0) {
+        entry->flags |= mark->flags;
+        describe(frame, node, mark->hint_slot != sdk_slot_count ? context_text(mark->hint_source, mark->hint_slot) : (JuiBytes){0, 0});
+    }
 }
 
 JuiBytes context_name_from(uint32_t node) {
     const JuiMarks *marks = &context_engine()->frame.marks;
     for (uint32_t i = marks->name_count; i > 0; i--) {
-        if (marks->names[i - 1].node == node) {
+        if (marks->names[i - 1].node == node && marks->names[i - 1].slot != sdk_slot_count) {
             return context_text(marks->names[i - 1].source, marks->names[i - 1].slot);
         }
     }

@@ -328,6 +328,33 @@ static void reset_starts_serials_and_scopes_at_one(ctest_t *test) {
     CHECK(test, first_call_is("r1"));
 }
 
+static void a_damaged_book_is_not_valid(ctest_t *test) {
+    reset_all();
+    CHECK(test, jui_eval_route_valid(&routing));
+    routing.book.entries[1].state = UINT32_MAX;
+    CHECK(test, !jui_eval_route_valid(&routing));
+    reset_all();
+    routing.book.entries[0].program_length = jui_route_program_bytes + 1;
+    CHECK(test, !jui_eval_route_valid(&routing));
+    reset_all();
+    routing.book.error_used = 1;
+    routing.book.errors[0].message_length = jui_route_message_bytes + 1;
+    CHECK(test, !jui_eval_route_valid(&routing));
+    reset_all();
+    routing.book.serial_next = 0;
+    CHECK(test, !jui_eval_route_valid(&routing));
+}
+
+static void queued_errors_are_checked_for_size(ctest_t *test) {
+    reset_all();
+    routing.book.error_used = 1;
+    routing.book.errors[0].ident_length = jui_route_id_bytes;
+    routing.book.errors[0].message_length = jui_route_message_bytes;
+    CHECK(test, jui_eval_route_valid(&routing));
+    routing.book.errors[0].ident_length = jui_route_id_bytes + 1;
+    CHECK(test, !jui_eval_route_valid(&routing));
+}
+
 CTEST_SUITE("route",
             {"undeclared_calls_wait_for_the_agent", undeclared_calls_wait_for_the_agent},
             {"argument_order_is_canonical", argument_order_is_canonical},
@@ -339,4 +366,6 @@ CTEST_SUITE("route",
             {"renderer_calls_are_answered", renderer_calls_are_answered},
             {"open_url_needs_activation", open_url_needs_activation},
             {"each_routing_keeps_its_own_calls", each_routing_keeps_its_own_calls},
-            {"reset_starts_serials_and_scopes_at_one", reset_starts_serials_and_scopes_at_one})
+            {"reset_starts_serials_and_scopes_at_one", reset_starts_serials_and_scopes_at_one},
+            {"a_damaged_book_is_not_valid", a_damaged_book_is_not_valid},
+            {"queued_errors_are_checked_for_size", queued_errors_are_checked_for_size})
