@@ -165,7 +165,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   (empty for a masked field), so an IME, a soft keyboard's autocorrect and the browser see the text around the caret. Typed text is
   what the input event put in place of the mirrored selection; an input that changed anything else (an autocorrect replacing a word)
   selects the whole text with a `selection` record and commits the textarea's new value. Composition is the part between the
-  text before and after the selection at `compositionstart`. The textarea goes back to the mirror after each input.
+  text before and after its region: the selection at `compositionstart`, or, when an IME reopens the composition on an existing
+  word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets the caret, else the
+  span the first composition input changed. A region over existing text goes to the core as a `compose_region` record first, so the
+  preedit and the commit replace the word instead of adding to it. The textarea goes back to the mirror after each input.
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
   (`ResizeObserver`).
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
