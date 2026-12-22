@@ -65,6 +65,7 @@ struct text_atlas {
     uint32_t shelf_count;
     uint32_t frame;
     uint32_t evictions;
+    uint32_t refusals;
 };
 
 bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side);
