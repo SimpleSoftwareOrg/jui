@@ -256,6 +256,27 @@ static void a_queued_agent_error_survives_a_snapshot(ctest_t *test) {
     CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
 }
 
+static void a_held_press_survives_a_snapshot(ctest_t *test) {
+    agent_messages(&engine);
+    kit_viewport(&engine, 300, 200);
+    kit_frame(&engine, 1766000000000u);
+    jui_engine_frame(&engine);
+    KitPlace place = {20, 10, 1000};
+    kit_pointer_at(&engine, records_pointer_down, place);
+    CHECK(test, engine.long_press.armed);
+    CHECK(test, restore(snapshot_log()));
+    CHECK(test, twin.long_press.armed);
+    CHECK_EQ_U64(test, twin.long_press.row, engine.long_press.row);
+    CHECK_EQ_U64(test, twin.long_press.down, engine.long_press.down);
+    kit_tick(&engine, place.time + jui_long_press_us);
+    kit_tick(&twin, place.time + jui_long_press_us);
+    CHECK(test, !engine.long_press.armed);
+    CHECK(test, !twin.long_press.armed);
+    jui_engine_frame(&engine);
+    jui_engine_frame(&twin);
+    CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
+}
+
 CTEST_SUITE("snapshot",
             { "restored_state_draws_the_same", restored_state_draws_the_same },
             { "local_texts_are_restored", local_texts_are_restored },
@@ -263,4 +284,5 @@ CTEST_SUITE("snapshot",
             { "boundaries_make_snapshots_due", boundaries_make_snapshots_due },
             { "a_pending_agent_call_survives_a_snapshot", a_pending_agent_call_survives_a_snapshot },
             { "an_answered_agent_call_survives_a_snapshot", an_answered_agent_call_survives_a_snapshot },
-            { "a_queued_agent_error_survives_a_snapshot", a_queued_agent_error_survives_a_snapshot })
+            { "a_queued_agent_error_survives_a_snapshot", a_queued_agent_error_survives_a_snapshot },
+            { "a_held_press_survives_a_snapshot", a_held_press_survives_a_snapshot })

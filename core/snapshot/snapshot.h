@@ -41,6 +41,7 @@ typedef struct {
     uint32_t tab_pending;
     JuiPressShown press;
     JuiCapture capture;
+    JuiLongPress long_press;
 } JuiSnapshotState;
 
 typedef struct {
