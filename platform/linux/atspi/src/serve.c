@@ -340,17 +340,6 @@ static bool at_point(ServeContext *context, AccessibleObject object, DbusIn *rea
     return true;
 }
 
-static uint32_t fitted_text(const char *text, uint32_t length, uint32_t room) {
-    if (length <= room) {
-        return length;
-    }
-    uint32_t kept = room;
-    while (kept > 0 && ((uint8_t)text[kept] & utf8_follow) == utf8_continuation) {
-        kept--;
-    }
-    return kept;
-}
-
 static bool request_from_buffer(ServeContext *context, AccessibleObject object, uint32_t length) {
     if (!editable_field(object) || length >= sizeof context->request_text) {
         return false;
@@ -361,14 +350,13 @@ static bool request_from_buffer(ServeContext *context, AccessibleObject object, 
 }
 
 static bool request_contents(ServeContext *context, AccessibleObject object, DbusText contents) {
-    if (!editable_field(object)) {
+    if (!editable_field(object) || contents.length >= sizeof context->request_text) {
         return false;
     }
-    uint32_t kept = fitted_text(contents.text, contents.length, sizeof context->request_text - 1);
-    if (kept > 0) {
-        memcpy(context->request_text, contents.text, kept);
+    if (contents.length > 0) {
+        memcpy(context->request_text, contents.text, contents.length);
     }
-    return request_from_buffer(context, object, kept);
+    return request_from_buffer(context, object, contents.length);
 }
 
 static bool request(ServeContext *context, AccessibleObject object, uint32_t action, DbusOut *out) {
@@ -408,11 +396,7 @@ static bool insert_text(ServeContext *context, AccessibleObject object, DbusIn *
         uint32_t points = characters(base.text, base.length);
         uint32_t room = sizeof context->request_text - 1;
         uint32_t amount = insert_length(contents, length);
-        uint32_t available = base.length < room ? room - base.length : 0;
-        if (amount > available) {
-            amount = fitted_text(contents.text, amount, available);
-        }
-        accepted = base.length <= room && (uint32_t)position <= points;
+        accepted = !object.node->clipped && base.length <= room && amount <= room - base.length && (uint32_t)position <= points;
         if (accepted) {
             uint32_t place = byte_offset(base.text, (uint32_t)position);
             memcpy(context->request_text, base.text, place);
@@ -435,7 +419,7 @@ static bool delete_text(ServeContext *context, AccessibleObject object, DbusIn *
         DbusText base = readable_value(context, object);
         uint32_t points = characters(base.text, base.length);
         uint32_t last = finish < 0 || (uint32_t)finish > points ? points : (uint32_t)finish;
-        accepted = (uint32_t)start <= points && last >= (uint32_t)start && base.length < sizeof context->request_text;
+        accepted = !object.node->clipped && (uint32_t)start <= points && last >= (uint32_t)start && base.length < sizeof context->request_text;
         if (accepted) {
             uint32_t low = byte_offset(base.text, (uint32_t)start);
             uint32_t high = byte_offset(base.text, last);

@@ -83,19 +83,21 @@ def main():
     found, field = wait_for(FIELD, FIELD, Atspi.Role.ENTRY)
     interfaces = Atspi.Accessible.get_interfaces(field) if field is not None else []
     editable = field is not None and field.get_state_set().contains(Atspi.StateType.EDITABLE)
-    accepted = field is not None and field.set_text_contents(VALUE)
-    text = wait_text(field) if accepted else ""
-    found = snapshot()
     save = named(found, Atspi.Role.PUSH_BUTTON, "Save")
+    accepted = field is not None and field.set_text_contents(VALUE[:3])
+    accepted = accepted and Atspi.EditableText.insert_text(field, 3, VALUE[3:7], 4)
+    accepted = accepted and Atspi.EditableText.insert_text(field, 7, VALUE[7:], len(VALUE) - 7)
     clicked = save is not None and save.do_action(0)
     sent = clicked and wait_action(log)
+    text = wait_text(field) if accepted else ""
+    found = snapshot()
     print(f"atspi-value: {len(found)} objects, field interfaces {interfaces}")
     checks = [
         ("the text field offers EditableText and Text", "EditableText" in interfaces and "Text" in interfaces),
         ("the text field is editable", editable),
-        ("SetTextContents through the bus is accepted", bool(accepted)),
+        ("SetTextContents and two InsertText in a row are accepted", bool(accepted)),
         ("the field reads back the text set over the bus", text == VALUE),
-        ("the Save button's action carries the value", bool(sent)),
+        ("the Save button's action, asked right after them, carries the whole value", bool(sent)),
     ]
     for name, held in checks:
         print(f"{'ok  ' if held else 'FAIL'} atspi-value: {name}")

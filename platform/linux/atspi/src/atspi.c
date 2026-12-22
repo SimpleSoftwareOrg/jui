@@ -249,15 +249,16 @@ static void announce(const AccessTree *tree) {
     remember(tree);
 }
 
-AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place) {
+AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place, bool listening) {
     atspi.context.tree = tree;
     atspi.context.place = place;
     atspi.context.request = (AtspiRequest){0, 0, NULL, 0, 0};
+    memset(atspi.context.request_text, 0, sizeof atspi.context.request_text);
     if (!atspi.open) {
         return atspi.context.request;
     }
     DbusHeader header;
-    while (bus_receive(&atspi.bus, &header, false)) {
+    while (listening && atspi.context.request.action == 0 && bus_receive(&atspi.bus, &header, false)) {
         handle(&header);
     }
     if (tree->updates != atspi.updates) {

@@ -201,6 +201,10 @@ static int32_t wait_ms(bool scripted) {
         uint64_t left = wake > app.now ? (wake - app.now) / millis + 1 : 0;
         wait = wait < 0 || (uint64_t)wait > left ? (int32_t)(left < INT32_MAX ? left : INT32_MAX) : wait;
     }
+    if (app.hold.until != 0) {
+        uint64_t left = app.hold.until > app.now ? (app.hold.until - app.now) / millis + 1 : 0;
+        wait = wait < 0 || (uint64_t)wait > left ? (int32_t)left : wait;
+    }
     wait = app_status_wait(wait, app.disconnected);
     wait = frame_wanted() ? 0 : wait;
     return scripted && (wait < 0 || wait > script_wait_ms) ? script_wait_ms : wait;
@@ -223,19 +227,33 @@ static void take_input(void) {
     }
 }
 
-static void serve_accessibility(void) {
-    AtspiPlace place = {0, app_title_pixels(&app), app.size.scale, "JUI"};
-    AtspiRequest request = atspi_step(&app.access, place);
-    const AccessNode *node = request.action == records_a11y_activate || request.action == records_a11y_set_value
-                                 ? access_node(&app.access, request.identity)
-                                 : NULL;
-    if (node != NULL && request.action == records_a11y_activate) {
-        app_tap(&app, node);
-        app.dirty = true;
-    } else if (node != NULL && request.action == records_a11y_set_value) {
-        app_set_text(&app, node, request.text, request.text_length);
+static bool accessibility_free(void) {
+    enum app_hold_step next = app_hold_next(&app.hold, &app.access, !app.dirty && !app.again, app.now);
+    if (next == app_hold_type) {
+        app_set_text(&app, app.hold.text, app.hold.length);
+        app_hold_typed(&app.hold, app.now);
         app.dirty = true;
     }
+    return next == app_hold_free;
+}
+
+static void take_request(const AtspiRequest *request) {
+    if (app_hold_take(&app.hold, request, &app.access, app.now)) {
+        app_tap(&app, access_node(&app.access, request->identity));
+        app.dirty = true;
+    }
+}
+
+static void serve_accessibility(void) {
+    AtspiPlace place = {0, app_title_pixels(&app), app.size.scale, "JUI"};
+    while (accessibility_free()) {
+        AtspiRequest request = atspi_step(&app.access, place, true);
+        if (request.action == 0) {
+            return;
+        }
+        take_request(&request);
+    }
+    (void)atspi_step(&app.access, place, false);
 }
 
 static void wait_events(struct pollfd *watched, uint32_t count, int32_t delay_ms) {
@@ -263,7 +281,7 @@ static bool skip_upload(void) {
 static void step(bool scripted) {
     struct pollfd watched[poll_extra + client_poll_count] = {
         {wayland_fd(app.window), POLLIN, 0},
-        {atspi_descriptor(), POLLIN, 0},
+        {app.hold.until != 0 ? -1 : atspi_descriptor(), POLLIN, 0},
         {stop_pipe[0], POLLIN, 0},
     };
     uint32_t count = poll_extra + client_descriptors(watched + poll_extra, client_poll_count);
@@ -278,10 +296,10 @@ static void step(bool scripted) {
     app.dirty = client_step(app.now, app.wall) || app.dirty;
     app_status_sync(&app);
     take_input();
-    serve_accessibility();
     if (frame_wanted()) {
         next_frame();
     }
+    serve_accessibility();
     app_clipboard(&app);
     app.dirty = app_fallback_step(&app) || app.dirty;
     app.dirty = app_script_step(&app) || app.dirty;

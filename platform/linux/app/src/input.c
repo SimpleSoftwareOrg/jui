@@ -177,8 +177,7 @@ static void key_press(struct app_state *app, uint32_t keysym, uint32_t modifiers
     app_input(app, &release);
 }
 
-void app_set_text(struct app_state *app, const AccessNode *node, const char *text, uint32_t length) {
-    app_tap(app, node);
+void app_set_text(struct app_state *app, const char *text, uint32_t length) {
     key_press(app, key_letter_a, wayland_control);
     if (length == 0) {
         key_press(app, keysym_backspace, 0);

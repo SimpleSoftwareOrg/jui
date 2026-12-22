@@ -25,7 +25,7 @@ typedef struct {
 
 bool atspi_open(const char *session_address);
 int atspi_descriptor(void);
-AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place);
+AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place, bool listening);
 void atspi_close(void);
 
 #endif

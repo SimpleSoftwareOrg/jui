@@ -320,6 +320,40 @@ static void read_only_and_disabled_refuse_edits(ctest_t *test) {
     CHECK(test, (dbus_in_u32(&reader) & (1u << editable_state_bit)) == 0);
 }
 
+static DbusIn insert_at_start(const char *path, const char *text) {
+    begin_call(path, "org.a11y.atspi.EditableText", "InsertText", "isi");
+    dbus_u32(&call, 0);
+    dbus_text(&call, text);
+    dbus_u32(&call, UINT32_MAX);
+    return serve();
+}
+
+static void text_that_does_not_fit_is_refused(ctest_t *test) {
+    screen();
+    static char long_text[atspi_request_bytes + 1];
+    memset(long_text, 'a', atspi_request_bytes);
+    DbusIn reader = set_contents("/org/a11y/atspi/accessible/12", long_text);
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    reader = insert_at_start("/org/a11y/atspi/accessible/12", long_text);
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    long_text[atspi_request_bytes - 1] = 0;
+    reader = set_contents("/org/a11y/atspi/accessible/12", long_text);
+    CHECK(test, dbus_in_u32(&reader) == 1 && !reader.bad);
+    CHECK_EQ_U64(test, context.request.text_length, atspi_request_bytes - 1);
+}
+
+static void a_clipped_value_is_not_edited(ctest_t *test) {
+    screen();
+    tree.nodes[2].clipped = true;
+    DbusIn reader = insert_at_start("/org/a11y/atspi/accessible/12", "x");
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    begin_call("/org/a11y/atspi/accessible/12", "org.a11y.atspi.EditableText", "DeleteText", "ii");
+    dbus_u32(&call, 0);
+    dbus_u32(&call, 1);
+    reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+}
+
 static void password_fields_do_not_reveal_text(ctest_t *test) {
     screen();
     add_value(secret, top, sdk_role_textbox, sdk_a11y_protected, "Password", "hunter2");
@@ -350,4 +384,6 @@ CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles
             {"set_text_contents_sets_request", set_text_contents_sets_request},
             {"insert_and_delete_rewrite_value", insert_and_delete_rewrite_value},
             {"read_only_and_disabled_refuse_edits", read_only_and_disabled_refuse_edits},
+            {"text_that_does_not_fit_is_refused", text_that_does_not_fit_is_refused},
+            {"a_clipped_value_is_not_edited", a_clipped_value_is_not_edited},
             {"password_fields_do_not_reveal_text", password_fields_do_not_reveal_text})
