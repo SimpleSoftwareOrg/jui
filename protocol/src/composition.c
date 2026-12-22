@@ -41,30 +41,38 @@ static bool listed(const AllowedNames *names, const ProtocolText *name) {
     return catalog_listed(names->catalog, names->first, names->count, name);
 }
 
-static bool owner_refused(const Protocol *protocol, uint32_t owner, uint32_t slot, const AllowedNames *names) {
-    const ProtocolGraph *graph = &protocol->graph;
-    ProtocolText type = type_name(protocol, owner);
-    for (uint32_t i = 0; i < graph->count[owner]; i++) {
-        if (graph->targets[graph->first[owner] + i] == slot) {
-            return !listed(names, &type);
-        }
-    }
-    return false;
+static bool refuses(const Protocol *protocol, uint32_t slot, const ProtocolText *parent) {
+    AllowedNames names = allowed(protocol, slot, true);
+    return names.count > 0 && !listed(&names, parent);
 }
 
-static uint32_t check_parents(Protocol *protocol, uint32_t slot) {
+static uint32_t lowest_under(Protocol *protocol, uint32_t owner, uint32_t lowest) {
+    ProtocolGraph *graph = &protocol->graph;
+    ProtocolText type = type_name(protocol, owner);
+    for (uint32_t i = 0; i < graph->count[owner]; i++) {
+        uint32_t slot = graph->targets[graph->first[owner] + i];
+        graph->looked_at++;
+        lowest = slot < lowest && refuses(protocol, slot, &type) ? slot : lowest;
+    }
+    return lowest;
+}
+
+static uint32_t refused_slot(Protocol *protocol) {
     const ProtocolGraph *graph = &protocol->graph;
-    AllowedNames names = allowed(protocol, slot, true);
     ProtocolText surface = {(const uint8_t *)"Surface", text_size("Surface")};
-    if (names.count == 0) {
-        return 0;
+    uint32_t lowest = protocol->slots.high_water;
+    if (graph->root < lowest && refuses(protocol, graph->root, &surface)) {
+        lowest = graph->root;
     }
-    bool refused = slot == graph->root && !listed(&names, &surface);
-    for (uint32_t owner = 0; !refused && owner < protocol->slots.high_water; owner++) {
-        refused = graph->member[owner] != 0 && owner_refused(protocol, owner, slot, &names);
+    for (uint32_t owner = 0; owner < protocol->slots.high_water; owner++) {
+        lowest = graph->member[owner] != 0 ? lowest_under(protocol, owner, lowest) : lowest;
     }
+    return lowest;
+}
+
+static uint32_t fail_parent(Protocol *protocol, uint32_t slot) {
     ProtocolPlace place = graph_component_place(protocol, slot);
-    return refused ? protocol_fail_place(protocol, records_code_unallowed_parent, "Component cannot be placed under this parent", &place) : 0;
+    return protocol_fail_place(protocol, records_code_unallowed_parent, "Component cannot be placed under this parent", &place);
 }
 
 static uint32_t fail_child(Protocol *protocol, uint32_t slot, uint32_t edge) {
@@ -106,10 +114,11 @@ static bool declared(const Protocol *protocol) {
 uint32_t composition_check(Protocol *protocol) {
     uint32_t code = 0;
     bool active = declared(protocol);
+    protocol->graph.looked_at = 0;
+    uint32_t refused = active ? refused_slot(protocol) : 0;
     for (uint32_t slot = 0; code == 0 && active && slot < protocol->slots.high_water; slot++) {
         if (protocol->graph.member[slot] != 0) {
-            code = check_parents(protocol, slot);
-            code = code != 0 ? code : check_children(protocol, slot);
+            code = slot == refused ? fail_parent(protocol, slot) : check_children(protocol, slot);
         }
     }
     return code;

@@ -316,6 +316,7 @@ typedef struct {
     uint32_t used;
     uint32_t root;
     uint32_t height;
+    uint32_t looked_at;
 } ProtocolGraph;
 
 typedef struct {
