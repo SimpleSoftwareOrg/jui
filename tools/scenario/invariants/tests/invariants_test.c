@@ -102,7 +102,7 @@ static void paint_ground(LooksShade ground) {
 }
 
 static uint32_t contrast_findings(void) {
-    InvariantRaster raster = {pixels, raster_side, raster_side, raster_bytes, jui_scale_unit};
+    InvariantRaster raster = {pixels, raster_side, raster_side, raster_bytes, jui_scale_unit, 0, raster_side};
     invariants_frame(&checks, &engine);
     return invariants_contrast_plan(&checks, &engine) == 0 ? checks.found_count : invariants_contrast(&checks, &engine, &raster);
 }

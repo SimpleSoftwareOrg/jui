@@ -28,7 +28,8 @@ enum {
     step_header_bytes = 8,
     step_align = 8,
     steps_capacity = 1048576,
-    path_capacity = 512
+    path_capacity = 512,
+    band_pixels = 4194304
 };
 
 typedef struct {

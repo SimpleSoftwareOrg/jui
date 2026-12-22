@@ -8,7 +8,8 @@
 # with the same frame digests, and one wrong digest is reported as a replay gap at that frame; the explorer's shrinker cuts a planted
 # failure with noise around it to the lines that still fail, and the same seed gives the same steps; ring_check (#276) replays the saved session
 # with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has,
-# and text_contrast judges the ring's frames too;
+# and text_contrast judges the ring's frames too; a frame of 3840 x 7200 pixels is drawn in bands: its picture is whole and a low-contrast text
+# at its lower end is found, and a frame that is too wide fails with its size and the reason;
 # the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode; the LLM explorer's tool surface
 # (ux.mjs, #280) starts, steps, saves and verifies a finding on the till and refuses one that does not replay;
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
@@ -155,6 +156,17 @@ code=0
 OUT="$ring/low_check" node "$root/tools/scenario/js/ring_check.mjs" "$low_ring" "$ring/low.jsonl" > "$ring/low.report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'text_contrast: label: caption text at [0-9.]*:1' "$ring/low.report" \
   || broken "ring_check does not run text_contrast on the browser's frames (exit $code)"
+mkdir -p "$work/tall"
+sed -e 's/\[360, 400\]/[1280, 2400, 3]/' -e 's/"children": \["save"\]/"justify": "end", "children": ["save"]/' -e 's/{"expect": {}}/{"expect": {"name": "end"}}/' \
+  "$ring/low.jsonl" > "$work/tall/tall.jsonl"
+sed -e 's/\[1280, 2400, 3\]/[1281, 400, 3]/' "$work/tall/tall.jsonl" > "$work/tall/wide.jsonl"
+code=0
+report="$work/tall.report"
+OUT="$work/tall_out" "$root/tools/scenario/run.sh" "$work/tall/tall.jsonl" "$work/tall/wide.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'tall .*text_contrast: label: caption text at [0-9.]*:1' "$report" || broken "a low-contrast text far down a tall frame is not found"
+! grep -q 'tall .*the runner stopped' "$report" || broken "the runner stops at a tall frame"
+grep -q 'of 3843 x 1200 pixels: it must have pixels and be at most 3840 wide' "$report" || broken "a frame that is too wide does not say so"
+grep -q 'wide .*contrast_unchecked: label: 1 texts' "$report" || broken "the contrast check skips a frame that is too wide without a word"
 node --input-type=module -e "
 import { readFileSync } from 'node:fs';
 import { flagNames, roles } from '$root/tools/scenario/js/invariants.mjs';

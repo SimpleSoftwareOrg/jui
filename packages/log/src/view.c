@@ -74,7 +74,7 @@ static uint32_t jump_box(SdkNode node, SdkSize size) {
     SdkPoint point = sdk_hover_point(node);
     uint32_t hover = sdk_variant_hover;
     bool over = point != sdk_hover_none && sdk_top(point) + log_line_height() >= sdk_height(size);
-    return over ? sdk_box_button | hover << sdk_variant_shift : sdk_box_placeholder;
+    return over ? sdk_box_button | hover << sdk_variant_shift : sdk_box_button;
 }
 
 static void paint_jump(SdkNode node, SdkPoint point, SdkSize size) {

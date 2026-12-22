@@ -67,7 +67,7 @@ static bool box_of(const InvariantRaster *raster, JuiRect shown, Box *box) {
 }
 
 static uint32_t colour_at(const InvariantRaster *raster, uint32_t column, uint32_t row) {
-    const uint8_t *pixel = raster->pixels + ((size_t)row * raster->width + column) * raster->pixel_bytes;
+    const uint8_t *pixel = raster->pixels + ((size_t)(row - raster->first) * raster->width + column) * raster->pixel_bytes;
     return (uint32_t)pixel[0] << red_shift | (uint32_t)pixel[1] << green_shift | pixel[2];
 }
 
@@ -292,18 +292,45 @@ static void remember(InvariantLooks *looks, uint64_t key, uint32_t detail) {
     }
 }
 
+static bool in_band(const InvariantRaster *raster, JuiRect shown) {
+    uint32_t top = least_of(device_of(sdk_top(shown.point), raster->scale), raster->height);
+    uint32_t bottom = least_of(device_of(sdk_top(shown.point) + sdk_height(shown.size), raster->scale), raster->height);
+    return top >= raster->first && bottom <= raster->first + raster->rows;
+}
+
+static void judge_look(const Pass *pass, const InvariantRaster *raster, uint32_t index, uint64_t key) {
+    uint32_t detail = judge(pass, raster, index);
+    bool skipped = detail == UINT32_MAX;
+    remember(&pass->checks->looks, skipped ? placed_key(pass->frame, index, key) : key, skipped ? 0 : detail);
+    if (!skipped && detail != 0) {
+        pass_found(pass, "text_contrast", pass->frame->draws[index].node, detail - 1);
+    }
+}
+
 uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const InvariantRaster *raster) {
     Pass pass = {checks, engine, &engine->frame};
     InvariantLooks *looks = &checks->looks;
+    uint32_t left = 0;
+    looks->top = UINT32_MAX;
+    looks->bottom = 0;
     for (uint32_t i = 0; i < looks->planned; i++) {
         uint32_t index = looks->draws[i];
-        uint32_t detail = judge(&pass, raster, index);
-        bool skipped = detail == UINT32_MAX;
-        remember(looks, skipped ? placed_key(pass.frame, index, looks->keys[i]) : looks->keys[i], skipped ? 0 : detail);
-        if (detail != UINT32_MAX && detail != 0) {
-            pass_found(&pass, "text_contrast", pass.frame->draws[index].node, detail - 1);
+        JuiRect shown = shown_of(pass.frame, &pass.frame->draws[index]);
+        if (in_band(raster, shown)) {
+            judge_look(&pass, raster, index, looks->keys[i]);
+            continue;
         }
+        widen(looks, shown, raster->scale);
+        looks->draws[left] = index;
+        looks->keys[left++] = looks->keys[i];
     }
-    looks->planned = 0;
+    looks->planned = left;
+    return checks->found_count;
+}
+
+uint32_t invariants_contrast_missed(Invariants *checks, JuiEngine *engine) {
+    Pass pass = {checks, engine, &engine->frame};
+    pass_found(&pass, "contrast_unchecked", pass.frame->draws[checks->looks.draws[0]].node, checks->looks.planned);
+    checks->looks.planned = 0;
     return checks->found_count;
 }

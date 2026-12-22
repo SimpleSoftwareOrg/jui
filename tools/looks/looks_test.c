@@ -77,7 +77,7 @@ static const Ground grounds[] = {
     {"surface", sdk_box_surface, text_on_page, false},
     {"card", sdk_box_card, text_on_page, false},
     {"popup", sdk_box_popup, text_on_item, false},
-    {"button", sdk_box_button, text_on_button, true},
+    {"button", sdk_box_button, text_on_button | 1 << sdk_style_link, true},
     {"button_borderless", sdk_box_button_borderless, text_on_borderless, true},
     {"field", sdk_box_field, text_in_field, true},
     {"selection", sdk_box_selection, text_on_button, true},
