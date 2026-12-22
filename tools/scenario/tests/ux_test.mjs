@@ -54,6 +54,12 @@ const picture = existsSync(join(out, 'shot.png')) ? decodePng(readFileSync(join(
 expect(shot.code === 0 && picture?.width === 390 && picture?.height === 844, `shot does not write the raster of the viewport:\n${shot.text}`);
 const facts = ux('facts', one.directory, 'pay');
 expect(facts.code === 0 && facts.text.includes('rect') && facts.text.includes('button_primary') && facts.text.includes('"Pay"'), `facts of #pay miss its draws:\n${facts.text}`);
+const darkScaled = join(out, 'dark_scaled');
+ux('start', darkScaled, '--start', 'gallery_form', '--matrix', 'ant-dark-comfortable', '--text-scale', '150');
+const darkPreferences = linesOf('dark_scaled').trim().split('\n').map((line) => JSON.parse(line)).findLast((line) => line.preferences)?.preferences;
+expect(darkPreferences?.scheme === 'dark' && darkPreferences?.textScale === 150, `a text scale in a dark entry leaves the scheme out: ${JSON.stringify(darkPreferences)}`);
+const darkRoot = ux('facts', darkScaled, 'root');
+expect(darkRoot.text.includes('#141414') && !darkRoot.text.includes('#ffffff'), `a dark entry at text scale 150 does not draw the dark surface:\n${darkRoot.text}`);
 const overlay = join(out, 'overlay');
 ux('start', overlay, '--start', 'gallery_overlay');
 const held = ux('step', overlay, '{"tap": "context_target", "hold": 800}');
