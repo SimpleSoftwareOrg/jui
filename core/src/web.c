@@ -21,7 +21,10 @@ enum {
     green_shift = 16,
     blue_shift = 8,
     byte_mask = 255,
-    place_shift = 16
+    place_shift = 16,
+    wake_rounding_us = 999,
+    wake_us_per_ms = 1000,
+    wake_ms_cap = 0x7fffffff
 };
 
 _Static_assert((uint64_t)jui_core_instance_cap * jui_draw_batch_limit < 1u << place_shift, "a draw part's place packs into one word");
@@ -31,6 +34,7 @@ typedef struct {
     uint32_t refused;
     uint32_t moves;
     uint32_t ticks;
+    uint32_t due;
 } Batch;
 
 static _Alignas(8) uint8_t inbox[jui_core_inbox_bytes];
@@ -152,20 +156,31 @@ static bool free_move(JuiBytes record, uint32_t kind) {
     return pointer.phase == records_pointer_move && pointer.buttons == 0;
 }
 
+static bool frame_due(JuiBytes record, uint32_t kind) {
+    RecordsFrame frame;
+    if (kind != records_kind_frame || record.length < sizeof frame) {
+        return false;
+    }
+    memcpy(&frame, record.bytes, sizeof frame);
+    uint64_t wake = jui_engine_wake_at(&engine);
+    return wake != UINT64_MAX && wake <= frame.time;
+}
+
 static void accept_one(Batch *batch, JuiBytes record, uint32_t kind) {
+    batch->due |= frame_due(record, kind) ? 1 : 0;
     batch->moves += free_move(record, kind) ? 1 : 0;
     batch->ticks += kind == records_kind_frame ? 1 : 0;
     batch->refused |= apply_one(record);
     batch->count++;
 }
 
-static bool only_moves(const Batch *batch) {
-    return batch->refused == 0 && batch->moves > 0 && batch->count == batch->moves + batch->ticks;
+static bool only_moves_or_ticks(const Batch *batch) {
+    return batch->refused == 0 && batch->count == batch->moves + batch->ticks;
 }
 
 uint32_t jui_web_accept(uint32_t length) {
     uint32_t offset = 0;
-    Batch batch = {0, 0, 0, 0};
+    Batch batch = {0, 0, 0, 0, 0};
     uint32_t limit = length < sizeof inbox ? length : sizeof inbox;
     while (offset + records_header_bytes <= limit) {
         RecordsHeader header;
@@ -178,7 +193,7 @@ uint32_t jui_web_accept(uint32_t length) {
     }
     bool asked = request_catalogs();
     moved = moved || batch.moves > 0;
-    changed = changed || asked || (batch.count > 0 && !only_moves(&batch));
+    changed = changed || asked || batch.due != 0 || (batch.count > 0 && !only_moves_or_ticks(&batch));
     return batch.count | batch.refused << jui_core_refused_bit;
 }
 
@@ -234,11 +249,16 @@ static bool tell_cursor(void) {
     return true;
 }
 
+static bool wake_due(void) {
+    uint64_t wake = jui_engine_wake_at(&engine);
+    return wake != UINT64_MAX && wake <= engine.clock;
+}
+
 static uint32_t settle(bool waiting) {
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);
     bool pointed = tell_cursor();
-    changed = waiting || mirror.pending || !told || !pointed || jui_engine_animating(&engine);
+    changed = waiting || mirror.pending || !told || !pointed || wake_due();
     return changed ? jui_core_frame_again : 0;
 }
 
@@ -291,6 +311,15 @@ uint32_t jui_web_frame(void) {
         return fill();
     }
     return changed || moved ? new_frame() : 0;
+}
+
+uint32_t jui_web_wake_ms(void) {
+    uint64_t wake = jui_engine_wake_at(&engine);
+    if (wake == UINT64_MAX || wake <= engine.clock) {
+        return 0;
+    }
+    uint64_t left = (wake - engine.clock + wake_rounding_us) / wake_us_per_ms;
+    return core_low_word(left < wake_ms_cap ? left : wake_ms_cap);
 }
 
 uint32_t jui_web_outbox(void) {

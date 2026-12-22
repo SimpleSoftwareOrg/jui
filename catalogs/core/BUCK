@@ -13,6 +13,7 @@ window_module(
         "jui_web_inbox_capacity",
         "jui_web_accept",
         "jui_web_frame",
+        "jui_web_wake_ms",
         "jui_web_outbox",
         "jui_web_outbox_take",
         "jui_web_commands",

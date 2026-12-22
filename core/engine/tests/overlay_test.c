@@ -389,11 +389,14 @@ static void right_click_long_press_and_the_menu_key_send_context(ctest_t *test) 
     place.time = microseconds;
     kit_pointer_at(&engine, records_pointer_down, place);
     CHECK(test, jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), microseconds + jui_long_press_us);
     kit_tick(&engine, microseconds + jui_long_press_us / 2);
     CHECK_EQ_U64(test, contexts, 1);
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), microseconds + jui_long_press_us);
     kit_tick(&engine, microseconds + jui_long_press_us);
     CHECK_EQ_U64(test, contexts, 2);
     CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
     kit_key(&engine, key_f10, records_modifier_shift);
     CHECK_EQ_U64(test, contexts, 3);
 }
@@ -404,11 +407,14 @@ static void a_wake_asks_for_a_frame_at_its_time(ctest_t *test) {
     set_flag("/toast", 1);
     jui_engine_frame(&engine);
     CHECK(test, jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), microseconds + toast_ms * microseconds);
     kit_tick(&engine, microseconds + toast_ms * microseconds / 2);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, flag("/toast"), 1);
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), microseconds + toast_ms * microseconds);
     kit_tick(&engine, microseconds + toast_ms * microseconds);
     CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, flag("/toast"), 0);
 }

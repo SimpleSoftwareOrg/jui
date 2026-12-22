@@ -345,6 +345,7 @@ function frame(state) {
   }
   if (result & frameDrew) present(state, tick);
   if (result & frameAgain) wake(state);
+  else armWake(state);
   state.records.arm(() => wake(state));
   state.input.arm(() => wake(state));
 }
@@ -356,7 +357,24 @@ function present(state, tick) {
   state.gpu.device.queue.onSubmittedWorkDone().then(() => state.post({ type: 'frame', tick, submitted, done: now(), drawn: state.drawn }));
 }
 
+const wakeTimerCap = 0x7fffffff;
+
+function armWake(state) {
+  if (state.wakeTimer) clearTimeout(state.wakeTimer);
+  state.wakeTimer = 0;
+  const wait = state.exports.jui_web_wake_ms?.() ?? 0;
+  if (!wait) return;
+  state.wakeTimer = setTimeout(() => {
+    state.wakeTimer = 0;
+    wake(state);
+  }, Math.min(wait, wakeTimerCap));
+}
+
 export function wake(state) {
+  if (state.wakeTimer) {
+    clearTimeout(state.wakeTimer);
+    state.wakeTimer = 0;
+  }
   if (state.scheduled) return;
   state.scheduled = true;
   state.raf(() => frame(state));
@@ -439,7 +457,7 @@ async function openDriver(config) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false,
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, wakeTimer: 0,
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = WebAssembly.compileStreaming(fetch(config.core));

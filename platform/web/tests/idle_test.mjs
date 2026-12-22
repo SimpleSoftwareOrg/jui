@@ -2,6 +2,7 @@
 // drawn count as it was, the move that enters the next Button adds one, and the canvas takes the control's CSS cursor. A canvas resized while the
 // mouse moves is cleared by the browser, so it must be drawn again, also when the render worker hears of the new size only after the core drew for it and
 // together with the next move: the test holds the resize message back and sends it with one. The page's screenshot at the end must equal the one of the same size drawn at rest.
+// An Elapsed clock (#655) asks for a frame at the next whole second and draws about once per second, not once per animation frame, with no input.
 // Usage: node idle_test.mjs ROOT STAGE PROFILE ICD
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -20,6 +21,10 @@ const movePhase = 3;
 const pointerUnit = 64;
 const firstRow = 16;
 const secondRow = 56;
+const tableCatalog = 'io.github.simplesoftwareorg.jui.table.v1';
+const clockWindow = 5000;
+const clockLeast = 3;
+const clockMost = 7;
 let failures = 0;
 
 function check(name, ok, detail = '') {
@@ -31,6 +36,14 @@ const button = (id) => [{ id, component: 'Button', child: `${id}_label`, action:
 const content = [
   { version: '1.0', createSurface: { surfaceId: 'idle', catalogId } },
   { version: '1.0', updateComponents: { surfaceId: 'idle', components: [{ id: 'root', component: 'Column', children: ['first', 'second'] }, ...button('first'), ...button('second')] } },
+];
+const clockContent = (started) => [
+  { version: '1.0', createSurface: { surfaceId: 'clock', catalogId } },
+  { version: '1.0', updateDataModel: { surfaceId: 'clock', value: { run: { started } } } },
+  { version: '1.0', updateComponents: { surfaceId: 'clock', components: [
+    { id: 'root', component: 'Column', children: ['elapsed'] },
+    { id: 'elapsed', '@catalogId': tableCatalog, component: 'Statistic', title: 'Elapsed', value: 0, since: { '@path': '/run/started' } },
+  ] } },
 ];
 
 const drawnNow = (session) => evaluate(session, 'window.juiMessages.filter((message) => message.type === "frame").at(-1)?.drawn ?? 0');
@@ -94,6 +107,22 @@ async function resizeWhileMoving(session) {
   check('a canvas resized while the mouse moves is drawn again', moving === resting && moving !== small);
 }
 
+async function countClock(session, server) {
+  await writeFile(join(stage, 'clock.jsonl'), clockContent(Date.now() - 3000).map((message) => `${JSON.stringify(message)}\n`).join(''));
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=clock.jsonl` });
+  await until(session, 'window.juiReady ? "x" : null', 20000, 'the clock page');
+  await until(session, 'window.juiReady.then(() => true)', 30000, 'the clock');
+  await until(session, 'window.juiMessages.some((message) => message.type === "fonts") && window.juiMessages.some((message) => message.type === "streamed") || null', 60000, 'the clock fonts and stream');
+  await until(session, 'window.juiMessages.some((message) => message.type === "package" && message.loaded) ? "x" : null', 30000, 'the table package');
+  const before = await steady(session, drawnNow);
+  await sleep(clockWindow);
+  const after = await drawnNow(session);
+  const drawn = after - before;
+  check('the Elapsed clock draws about one core frame per second', drawn >= clockLeast && drawn <= clockMost, `drawn ${before} then ${after} over ${clockWindow} ms`);
+  const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter((message) => message.type === "error" || message.type === "rejected"))');
+  check('the clock page reports no error or rejected record', errors === '[]', errors);
+}
+
 async function main() {
   await writeFile(join(stage, 'idle.jsonl'), content.map((message) => `${JSON.stringify(message)}\n`).join(''));
   const server = await serve(stage);
@@ -112,6 +141,9 @@ async function main() {
     check('no error or rejected record', errors === '[]', errors);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     check('no console warning or error', lines.length === 0, lines.join(' | '));
+    await countClock(session, server);
+    const after = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
+    check('no console warning or error with the clock', after.length === 0, after.join(' | '));
   } finally {
     chrome.kill('SIGTERM');
     server.close();
