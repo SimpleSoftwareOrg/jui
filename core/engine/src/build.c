@@ -63,9 +63,13 @@ static uint32_t skipped_rows(const JuiEngine *engine, JuiBytes children, uint32_
     return skipped;
 }
 
+static bool is_list(const JuiEngine *engine, uint32_t row) {
+    return jui_component_catalog(&engine->tables, row) == jui_catalog_basic && jui_component_kind(&engine->tables, row) == jui_basic_list;
+}
+
 static uint32_t scrolled_past(JuiEngine *engine, uint32_t node, JuiBytes children) {
     uint32_t list = engine->frame.row[node];
-    if (jui_component_kind(&engine->tables, list) != jui_basic_list) {
+    if (!is_list(engine, list)) {
         return 0;
     }
     uint32_t passed = 0;
@@ -79,7 +83,7 @@ static uint32_t first_visible(JuiEngine *engine, uint32_t node, uint32_t item, u
     uint32_t extent = item != jui_row_none ? jui_component_extent(&engine->tables, item) : 0;
     uint32_t first = extent > 0 ? jui_component_state(&engine->tables, list) / extent : 0;
     first = count > 0 && first >= count ? count - 1 : first;
-    bool listed = jui_component_kind(&engine->tables, list) == jui_basic_list;
+    bool listed = is_list(engine, list);
     engine->frame.shift[node] = listed ? first * extent : 0;
     return first;
 }

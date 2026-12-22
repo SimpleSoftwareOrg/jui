@@ -43,7 +43,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | Group | Function | What |
 |---|---|---|
 | tree | `sdk_child_count(node)`, `sdk_child(node, index)` | the node's children in this frame (template instances included) |
-| | `sdk_kind(node)` | the component's index in its package's `components` |
+| | `sdk_kind(node)` | the component's index in the `components` of the calling package; `UINT32_MAX` for a node of another package, whose index would mean nothing here (#887) |
 | data | `sdk_number(node, slot)` | the slot's value as an integer: numbers rounded half away from zero, booleans 0 or 1, enumerations their index plus one (0: absent, the default) |
 | | `sdk_data_count(node)`, `sdk_data_value(node, index)` | the length and integer items of the list bound to the node (charts, Lists) |
 | | `sdk_list_count(node, slot)`, `sdk_list_value(node, slot, index)` | the length and integer items (rounded as `sdk_number` rounds) of the list in a slot: a literal list or a binding to a data-model array, so one component reads several series (charts) |
