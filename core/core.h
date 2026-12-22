@@ -46,6 +46,7 @@ uint32_t jui_web_inbox(void);
 uint32_t jui_web_inbox_capacity(void);
 uint32_t jui_web_accept(uint32_t length);
 uint32_t jui_web_frame(void);
+uint32_t jui_web_wake_ms(void);
 uint32_t jui_web_outbox(void);
 uint32_t jui_web_outbox_take(void);
 uint32_t jui_web_commands(void);

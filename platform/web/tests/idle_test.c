@@ -143,13 +143,31 @@ static void take(uint32_t *draws) {
     }
 }
 
-static void tick(void) {
+static void tick_at(uint64_t time) {
     open_batch();
     RecordsFrame *frame = start(records_kind_frame);
-    clock_now += 16000;
-    frame->time = clock_now;
+    frame->time = time;
     close_record();
     (void)send();
+}
+
+static void tick(void) {
+    clock_now += 16000;
+    tick_at(clock_now);
+}
+
+static bool frame_drawn_once(void) {
+    uint32_t ignored = 0;
+    uint32_t answer = jui_core_frame_batch;
+    uint32_t calls = 0;
+    bool drawn = false;
+    while ((answer & jui_core_frame_batch) != 0 && calls < call_limit) {
+        answer = jui_web_frame();
+        drawn = drawn || (answer & jui_core_frame_drawn) != 0;
+        take(&ignored);
+        calls++;
+    }
+    return drawn;
 }
 
 static uint32_t run(void) {
@@ -386,6 +404,26 @@ static void a_scrollbar_under_the_mouse_draws(ctest_t *test) {
     CHECK_EQ_U64(test, move_to(50, 251), 1);
 }
 
+static void a_timer_draws_only_when_it_is_due(ctest_t *test) {
+    screen();
+    clock_now = 1000000;
+    tick_at(clock_now);
+    CHECK_EQ_U64(test, jui_web_frame(), 0);
+    open_batch();
+    put_pointer(records_pointer_down, 50, first_y, 1);
+    CHECK_EQ_U64(test, send(), 1);
+    CHECK(test, frame_drawn_once());
+    uint32_t left = jui_web_wake_ms();
+    CHECK(test, left > 0 && left <= 516);
+    uint32_t drawn = 0;
+    for (uint32_t step = 0; step < 120; step++) {
+        tick();
+        drawn += frame_drawn_once() ? 1 : 0;
+    }
+    CHECK_EQ_U64(test, drawn, 1);
+    CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
+}
+
 CTEST_SUITE("web_idle",
             { "moves_inside_one_control_draw_nothing", moves_inside_one_control_draw_nothing },
             { "an_idle_move_answers_zero", an_idle_move_answers_zero },
@@ -401,4 +439,5 @@ CTEST_SUITE("web_idle",
             { "a_press_between_moves_is_never_skipped", a_press_between_moves_is_never_skipped },
             { "focus_and_typing_beside_moves_draw", focus_and_typing_beside_moves_draw },
             { "a_draw_that_failed_is_drawn_again", a_draw_that_failed_is_drawn_again },
-            { "a_scrollbar_under_the_mouse_draws", a_scrollbar_under_the_mouse_draws })
+            { "a_scrollbar_under_the_mouse_draws", a_scrollbar_under_the_mouse_draws },
+            { "a_timer_draws_only_when_it_is_due", a_timer_draws_only_when_it_is_due })

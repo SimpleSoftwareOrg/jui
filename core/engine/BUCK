@@ -26,6 +26,7 @@ c_library(
         "src/select.c",
         "src/shortcuts.c",
         "src/tab.c",
+        "src/wake.c",
         "src/window.c",
     ],
     headers = ["engine.h"],

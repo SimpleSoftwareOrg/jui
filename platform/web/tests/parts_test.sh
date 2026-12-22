@@ -32,7 +32,8 @@ for path in "$root"/scenarios/packages/*.jsonl; do
   [[ " $native_only " == *" $(basename "$path" .jsonl) "* ]] && continue
   grep -q '"burst"' "$path" && continue
   for pass in mouse touch webgl; do
-    tr ' ' '\n' < "$work/pass-$pass" | grep -qxF "$path" || fail "${path#"$root"/} is not in the $pass pass"
+    tr ' ' '\n' < "$work/pass-$pass" > "$work/pass-paths"
+    grep -qxF "$path" "$work/pass-paths" || fail "${path#"$root"/} is not in the $pass pass"
   done
 done
 
