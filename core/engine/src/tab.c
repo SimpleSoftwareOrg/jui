@@ -209,10 +209,10 @@ static void held_gaps(const JuiEngine *engine, uint32_t held, const Leap *leap, 
         return;
     }
     uint32_t node = engine->frame.parent[held];
-    uint32_t index = engine->frame.index[held];
-    uint32_t extent = row_extent(engine, held);
-    Gap before = {{span.low, side_before}, node, leap->backward && index > 0 ? (index - 1) * extent : 0};
-    Gap after = {{span.high, side_after}, node, leap->backward ? UINT32_MAX : index * extent};
+    uint32_t index = parts_list_position(engine, held);
+    uint32_t back = index > 0 ? parts_list_offset(engine, held, index - 1) : 0;
+    Gap before = {{span.low, side_before}, node, leap->backward ? back : 0};
+    Gap after = {{span.high, side_after}, node, leap->backward ? UINT32_MAX : parts_list_offset(engine, held, index)};
     if (!leap->backward || index > 0) {
         consider(leap, before, best);
     }
