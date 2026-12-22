@@ -14,7 +14,7 @@ enum {
     test_changes = 2,
     test_history_bytes = 24,
     test_caret = 5,
-    test_state_entry_bytes = 1021,
+    test_state_entry_bytes = 1053,
     entry_length_back = 4
 };
 
@@ -43,7 +43,7 @@ static void list_state_members(void) {
         STATE_MEMBER(focus_slot), STATE_MEMBER(focus_item), STATE_MEMBER(caret), STATE_MEMBER(anchor),
         STATE_MEMBER(pressed_slot), STATE_MEMBER(keyboard), STATE_MEMBER(caret_reveal), STATE_MEMBER(hover_slot),
         STATE_MEMBER(hover_item), STATE_MEMBER(hover_at), STATE_MEMBER(input_cause), STATE_MEMBER(outbox_sequence),
-        STATE_MEMBER(window_next), STATE_MEMBER(rows), STATE_MEMBER(local_bytes), STATE_MEMBER(item_state_count),
+        STATE_MEMBER(windows_asked), STATE_MEMBER(rows), STATE_MEMBER(local_bytes), STATE_MEMBER(item_state_count),
         STATE_MEMBER(item_state_dropped), STATE_MEMBER(windows), STATE_MEMBER(scope_count), STATE_MEMBER(drag),
         STATE_MEMBER(clock), STATE_MEMBER(packages), STATE_MEMBER(tab_pending), STATE_MEMBER(focus_order),
         STATE_MEMBER(press), STATE_MEMBER(capture), STATE_MEMBER(long_press), STATE_MEMBER(history)};

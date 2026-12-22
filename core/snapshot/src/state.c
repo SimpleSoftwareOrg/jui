@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0xc4a2aa92103ac109ULL;
+const uint64_t jui_snapshot_layout_hash = 0xa86249f7d80658efULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -39,9 +39,10 @@ static uint32_t kept_rows(const JuiEngine *engine) {
 }
 
 static void fill_windows(const JuiEngine *engine, JuiSnapshotState *state) {
-    state->window_next = engine->window_next;
+    state->windows_asked = engine->windows_asked;
     for (uint32_t i = 0; i < jui_window_cap; i++) {
         state->windows[i].slot = slot_of(engine, engine->windows[i].row);
+        state->windows[i].item = engine->windows[i].item;
         state->windows[i].first = engine->windows[i].first;
         state->windows[i].count = engine->windows[i].count;
     }
@@ -304,9 +305,10 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
 }
 
 static void restore_windows(JuiEngine *engine, const JuiSnapshotState *state) {
-    engine->window_next = state->window_next % jui_window_cap;
+    engine->windows_asked = state->windows_asked;
     for (uint32_t i = 0; i < jui_window_cap; i++) {
         engine->windows[i].row = row_of(engine, state->windows[i].slot);
+        engine->windows[i].item = state->windows[i].item;
         engine->windows[i].first = state->windows[i].first;
         engine->windows[i].count = state->windows[i].count;
     }

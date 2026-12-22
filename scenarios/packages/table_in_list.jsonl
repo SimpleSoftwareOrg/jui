@@ -1,0 +1,16 @@
+{"scenario": {"title": "A DataGrid in the items of a List (#1014): each asks for its own rows, once for each range, also when the two show different ranges; nothing is sent while only the mouse moves", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"groups": [{"id": "a"}, {"id": "b"}]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/groups/0/rows", "value": [{"id": "a0", "name": "a 0"}, {"id": "a1", "name": "a 1"}, {"id": "a2", "name": "a 2"}, {"id": "a3", "name": "a 3"}], "juiWindow": {"offset": 0, "length": 1000}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/groups/1/rows", "value": [{"id": "b0", "name": "b 0"}, {"id": "b1", "name": "b 1"}, {"id": "b2", "name": "b 2"}, {"id": "b3", "name": "b 3"}], "juiWindow": {"offset": 0, "length": 1000}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/groups", "componentId": "grid"}}, {"id": "grid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "rows"}, "children": ["name"], "@accessibility": {"label": "Rows"}}, {"id": "name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name"}]}}
+{"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/groups/0/rows", "first": 0, "length": 1000}}, {"name": "jui.visibleRange", "context": {"path": "/groups/1/rows", "first": 0, "length": 1000}}]}}
+{"scroll": [100, 150, 900]}
+{"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/groups/0/rows", "first": 28, "length": 1000}}]}}
+{"hover": [10, 20]}
+{"expect": {"actions": []}}
+{"hover": [11, 20]}
+{"expect": {"actions": []}}
+{"hover": [12, 20]}
+{"expect": {"actions": []}}
