@@ -65,6 +65,12 @@ grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focu
   "$report" || broken "Tab onto a node off the viewport passes"
 grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \
   || broken "one_line judges the caret against the viewport after a scroll or a reflow that no input to the field caused"
+grep -q 'settles_long_wake \[ant-light-comfortable\] frame 5 (after line 10): settles: (no component): still animating 6 s after the last input' "$report" \
+  || broken "a wake-up that changes the screen passes settles"
+OUT="$work/clock" "$root/tools/scenario/run.sh" "$root/scenarios/demo/run_status_stop.jsonl" > "$work/clock.report" \
+  || broken "a scenario with input and a running Elapsed clock fails settles"
+grep -q '^ok   scenarios/demo/run_status_stop.jsonl' "$work/clock.report" \
+  || broken "the clock and Stop scenario does not pass"
 texts="$root/tools/scenario/tests/expect/a11y_texts.jsonl"
 OUT="$work/expect" "$root/tools/scenario/run.sh" "$texts" > "$work/expect.report" || { report="$work/expect.report"; broken "expect a11y fails a node's right name, value or description"; }
 mkdir -p "$work/expect/case"
