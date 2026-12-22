@@ -23,7 +23,7 @@
         "linear_memory_bytes": 1048576,
         "gz_bytes": 153600,
         "js_gz_bytes": 17408,
-        "total_gz_bytes": 162816
+        "total_gz_bytes": 164864
       }
     },
     "webgl2": {
@@ -303,7 +303,7 @@
         "owned_ram_bytes": 1048576,
         "cpu_fallback_owned_ram_bytes": 1096000,
         "stripped_bytes": 589824,
-        "apk_bytes": 753664
+        "apk_bytes": 765952
       }
     },
     "arm64_android_protocol": {
