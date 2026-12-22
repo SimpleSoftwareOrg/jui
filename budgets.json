@@ -23,7 +23,7 @@
         "linear_memory_bytes": 1048576,
         "gz_bytes": 153600,
         "js_gz_bytes": 16384,
-        "total_gz_bytes": 154624
+        "total_gz_bytes": 155648
       }
     },
     "webgl2": {
