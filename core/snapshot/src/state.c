@@ -280,6 +280,12 @@ static void restore_drag(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->drag.moved_row = row_of(engine, state->drag.moved_row);
 }
 
+static void restore_hover(JuiEngine *engine, const JuiSnapshotState *state) {
+    engine->focus.hover_row = row_of(engine, state->hover_slot);
+    engine->focus.hover_item = state->hover_item;
+    engine->focus.hover_at = state->hover_at;
+}
+
 static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->surface = state->surface;
     engine->focus.row = row_of(engine, state->focus_slot);
@@ -291,13 +297,11 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.caret_reveal = state->caret_reveal != 0;
     engine->focus.tab_pending = state->tab_pending;
     engine->focus.order = state->focus_order;
-    engine->focus.hover_row = row_of(engine, state->hover_slot);
-    engine->focus.hover_item = state->hover_item;
-    engine->focus.hover_at = state->hover_at;
     engine->input_cause = state->input_cause;
     engine->protocol_sequence = state->sequence;
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, state->outbox_sequence);
     engine->action_count = 0;
+    restore_hover(engine, state);
     restore_drag(engine, state);
     engine->clock = state->clock;
 }

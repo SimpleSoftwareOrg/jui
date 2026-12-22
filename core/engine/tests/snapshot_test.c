@@ -69,7 +69,7 @@ typedef void (*Screen)(JuiEngine *target);
 
 static bool restore_with(JuiBytes log, Screen screen) {
     uint32_t offset = 0;
-    JuiSnapshotState state;
+    static JuiSnapshotState state;
     if (!jui_snapshot_find(log, &offset, &state)) {
         return false;
     }
@@ -136,7 +136,7 @@ static void lost_start_is_not_a_snapshot(ctest_t *test) {
     memcpy(cut, log.bytes, sizeof(JuiReplayHeader));
     memcpy(cut + sizeof(JuiReplayHeader), log.bytes + offset, log.length - offset);
     JuiBytes rest = {cut, log.length - offset + (uint32_t)sizeof(JuiReplayHeader)};
-    JuiSnapshotState state;
+    static JuiSnapshotState state;
     uint32_t found = 0;
     CHECK(test, !jui_snapshot_find(rest, &found, &state));
     CHECK(test, jui_snapshot_find(log, &found, &state));

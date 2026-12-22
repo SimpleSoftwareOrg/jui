@@ -474,7 +474,6 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay);
 uint32_t jui_frame_owner(const JuiFrame *frame, uint32_t node);
 bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
-void jui_frame_name_stops(JuiEngine *engine);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 JuiBytes jui_frame_selection(JuiEngine *engine);
@@ -483,11 +482,10 @@ uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node);
 uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node);
 void jui_frame_selection_item(JuiEngine *engine, uint32_t node);
 void jui_frame_hint(JuiEngine *engine, uint32_t node);
-void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name);
-void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node);
 void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
 
 #include "core/frame/editing.h"
+#include "core/frame/names.h"
 #include "core/frame/scroll.h"
 
 #endif

@@ -65,7 +65,9 @@ static void cells(SdkNode node, const ChartPlot *plot, uint32_t columns) {
 
 static void left_labels(SdkNode node, const ChartPlot *plot, uint32_t rows, uint32_t from) {
     uint32_t line = chart_caption_line();
-    for (uint32_t row = 0; row < rows; row++) {
+    uint32_t height = chart_more(plot->height, 1);
+    uint32_t stride = chart_more((line * rows + height - 1) / height, 1);
+    for (uint32_t row = 0; row < rows; row += stride) {
         uint32_t middle = plot->top + plot->height * (row * chart_halves + 1) / (rows * chart_halves);
         SdkPoint text = sdk_point(from, middle - chart_less(line / chart_halves, middle));
         sdk_item_draw(node, sdk_point(chart_heat_map_row_labels, row), text, sdk_style_caption);
