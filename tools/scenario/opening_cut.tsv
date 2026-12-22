@@ -40,4 +40,5 @@ packages/nav_side	d_orders	the Row of a rail and a Drawer scrolls sideways
 packages/nav_side	d_staff	the Row of a rail and a Drawer scrolls sideways
 packages/nav_states	d_staff	the Row of a rail and a Drawer scrolls sideways
 packages/nav_states_material	d_staff	the Row of a rail and a Drawer scrolls sideways
+packages/overlay_toast_menu	toast_open	its Row scrolls sideways (#328)
 packages/table_export	plain	its Row scrolls sideways (#328)

@@ -326,6 +326,7 @@ fn	void	sdk_list_push	SdkNode node, uint32_t target, uint32_t source
 fn	uint32_t	sdk_list_pop	SdkNode node, uint32_t target, uint32_t into
 fn	void	sdk_image	SdkNode node, uint32_t slot, SdkPoint point, SdkSize size
 fn	void	sdk_overlay	SdkNode node, uint32_t layer
+fn	uint32_t	sdk_covered	SdkPoint point, SdkSize size
 fn	void	sdk_focus_scope	SdkNode node, uint32_t trap
 fn	SdkNode	sdk_parent	SdkNode node
 fn	SdkNode	sdk_node_named	SdkNode node, uint32_t slot

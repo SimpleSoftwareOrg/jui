@@ -1,0 +1,14 @@
+{"scenario": {"title": "A toast beside an open end Sheet (#889): it takes the free side of a wide window when the Sheet's buttons reach the bottom, the Sheet's empty foot on a narrow one, and otherwise waits", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "knownInVariants": ["target_reachable:void#930"], "knownAtOpening": ["target_reachable:print#930"]}}
+{"viewport": [1000, 260]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sheet": true, "toast": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "sheet", "toast"]}, {"id": "note", "component": "Text", "text": "Orders"}, {"id": "sheet", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Sheet", "title": "Order 1042", "side": "end", "open": {"@path": "/sheet"}, "children": ["pay", "split", "print", "void"]}, {"id": "pay", "component": "Button", "child": "pay_t", "action": {"event": {"name": "pay"}}}, {"id": "pay_t", "component": "Text", "text": "Pay"}, {"id": "split", "component": "Button", "child": "split_t", "action": {"event": {"name": "split"}}}, {"id": "split_t", "component": "Text", "text": "Split the bill"}, {"id": "print", "component": "Button", "child": "print_t", "action": {"event": {"name": "print"}}}, {"id": "print_t", "component": "Text", "text": "Print the bill"}, {"id": "void", "component": "Button", "child": "void_t", "action": {"event": {"name": "void"}}}, {"id": "void_t", "component": "Text", "text": "Void the order"}, {"id": "toast", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Card declined", "variant": "error", "open": {"@path": "/toast"}, "duration": 0, "actionLabel": "Retry", "action": {"event": {"name": "retry"}}}]}}
+{"expect": {"golden": "beside"}}
+{"viewport": [390, 480]}
+{"expect": {"golden": "foot"}}
+{"viewport": [390, 260]}
+{"expect": {"golden": "waits"}}
+{"tap": "void"}
+{"expect": {"actions": [{"name": "void"}], "data": {"/toast": true, "/sheet": true}}}
+{"key": "Escape"}
+{"expect": {"golden": "closed", "data": {"/sheet": false, "/toast": true}}}

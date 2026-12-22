@@ -128,7 +128,7 @@ void timeline_note(InvariantTimeline *timeline, JuiBytes record) {
         timeline->now = time > timeline->now ? time : timeline->now;
     }
     if (is_input(header.kind)) {
-        timeline->last_input = time;
+        timeline->last_input = time > 0 ? time : timeline->now;
         timeline->addressed |= header.kind != records_kind_pointer;
     }
     if (header.kind == records_kind_pointer) {

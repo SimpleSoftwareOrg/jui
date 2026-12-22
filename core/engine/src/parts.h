@@ -121,6 +121,8 @@ void overlays_scrim(JuiEngine *engine, uint32_t overlay, bool top);
 void overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
 void overlays_dismiss_tab(JuiEngine *engine, uint32_t node);
 uint32_t overlays_top_caller(const JuiEngine *engine);
+uint32_t overlays_top_modal(const JuiEngine *engine);
+SdkSize overlays_toast_room(JuiEngine *engine, uint32_t node);
 void scopes_settle(JuiEngine *engine);
 bool scopes_allow(const JuiEngine *engine, uint32_t node);
 uint32_t scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
