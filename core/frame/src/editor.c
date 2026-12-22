@@ -88,6 +88,7 @@ void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags) {
     if (!context_node(node)) {
         return;
     }
+    context_engine()->frame.text_editors[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
     if (flags != 0) {
         mark_editor(&context_engine()->frame, node, flags);
     }

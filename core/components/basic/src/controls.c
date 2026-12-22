@@ -172,7 +172,7 @@ void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t box = sdk_token(sdk_token_check_size);
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), box);
-    uint32_t style = sdk_number(node, jui_basic_check_value) != 0 ? sdk_box_check_on : sdk_box_check_off;
+    uint32_t style = sdk_number(node, jui_basic_check_value) != 0 ? sdk_box_check_mark : sdk_box_check_off;
     basic_disable(node, jui_basic_check_disabled);
     style |= (basic_states(node) | basic_error(node, jui_basic_check_checks)) << sdk_variant_shift;
     sdk_rect(sdk_point(sdk_left(point), top), sdk_size(box, box), style);

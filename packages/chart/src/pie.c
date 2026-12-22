@@ -80,6 +80,7 @@ void chart_pie_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (donut) {
         centre_total(node, count, middle);
     }
+    chart_expose_pie(node, count, pie_total(node, count));
     uint32_t listed = chart_caption_line() * count;
     pie_legend(node, count, sdk_point(sdk_left(point) + diameter + pie_gap, sdk_top(middle) - chart_less(listed / chart_halves, sdk_top(middle))));
 }

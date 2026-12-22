@@ -320,7 +320,6 @@ export function createInput(canvas, send) {
       placeTextarea(textarea, canvas, dpr(), x, y, width, height);
       if (edit.text !== undefined && !state.composing) mirror(textarea, state, edit);
     },
-    cursor: (name) => { canvas.style.cursor = name; },
     route: (text) => add(() => batch.route(clock(), text)),
     destroy: () => textarea.remove(),
   };
@@ -759,15 +758,15 @@ function connect(canvas, config, listener) {
     if (queue.length) setTimeout(pump, 1);
   };
   const input = createInput(canvas, (bytes) => { queue.push(bytes); pump(); });
-  return { shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
+  return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
 }
 
 function hostMessage(session, data) {
-  const { input, listener } = session;
+  const { canvas, input, listener } = session;
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
-  else if (data.type === 'cursor') input.cursor(data.code === 0 ? 'default' : 'pointer');
+  else if (data.type === 'cursor') canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code];
   else if (data.type === 'a11y' && session.a11y) session.a11y.apply(data.bytes);
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }

@@ -5,6 +5,8 @@
 // RUNNER=... node hover.mjs [--sweep] [--table FILE] [--matrix ant-light-comfortable] [--jobs N] [--out DIR]
 // --sweep also hovers the centre of every a11y node and target of every demo agent screen: a component whose rows are all none, and a
 // disabled control, must not react anywhere.
+// The mouse cursor at each point (the dump's `cursor`) must be the row's, unless its column says - or the whole row has a gap. A row that
+// says default passes where the point is also on a target of another component (a Tree on its last TreeItem): the cursor is that one's.
 // A probe that finds no component fails, also in a row with a gap; a row with a gap that does what it should fails as fixed. Writes
 // OUT/hover.json and exits 1 on a finding.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -212,8 +214,11 @@ export async function place(opening, row, probe, frame) {
   return off ? { fault: `the point ${off.join(',')} is outside the viewport ${width} x ${height}` } : { slot, wanted, points };
 }
 
+const holds = ([, , left, top, width, height, hidden], [across, down]) => hidden === 0 && across >= left && down >= top && across - left < width && down - top < height;
+
 function judged(opening, placed, frames) {
-  const looks = frames.map(({ rest, now }) => ({ ...reaction(opening.sdk, drawsWhere(rest, placed.wanted), drawsWhere(now, placed.wanted)), look: drawsWhere(now, placed.wanted).join('\n') }));
+  const others = (now, point) => now.places.some((each) => each[0] !== placed.slot && holds(each, point));
+  const looks = frames.map(({ point, rest, now }) => ({ ...reaction(opening.sdk, drawsWhere(rest, placed.wanted), drawsWhere(now, placed.wanted)), look: drawsWhere(now, placed.wanted).join('\n'), cursor: now.cursor, shared: others(now, point) }));
   return { looks, asOne: looks.length > 1 && looks.some(({ what }) => what !== 'none') && new Set(looks.map(({ look }) => look)).size < looks.length };
 }
 
@@ -226,6 +231,12 @@ export function mismatch(row, { looks, asOne }) {
   const told = `expected ${shown}: ${row.reason}; saw ${[...new Set(looks.map(seenAs))].join(' and ')}`;
   if (wrong.length > 0) return `${want === 'none' ? 'unwanted hover' : wrong.some(({ what }) => what === 'none') ? 'missing hover' : 'wrong hover'}: ${told}`;
   return asOne ? `reacts as one: the points must react separately; ${told}` : null;
+}
+
+function cursorFault(row, { looks }) {
+  const own = looks.filter(({ shared }) => row.cursor !== '-' && !(shared && row.cursor === 'default'));
+  const wrong = own.map(({ cursor }) => cursor).filter((cursor) => cursor !== row.cursor);
+  return wrong.length > 0 ? `wrong cursor: expected ${row.cursor}; saw ${[...new Set(wrong)].join(' and ')}` : null;
 }
 
 const covers = (texts, wanted) => wanted.length > 0 && wanted.every((text) => texts.includes(text));
@@ -275,7 +286,7 @@ async function otherWays(context, row, probe, texts) {
 
 function verdictFindings(row, seen) {
   const wrong = mismatch(row, seen);
-  if (!row.whole) return wrong ? [wrong] : [];
+  if (!row.whole) return [wrong, cursorFault(row, seen)].filter(Boolean);
   return wrong ? [] : [`fixed: remove gap ${row.gap}: it does what the row says`];
 }
 

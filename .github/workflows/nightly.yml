@@ -1,7 +1,7 @@
 # The nightly metamorphic relations of docs/scenarios.md (Variants), on a GitHub-hosted runner: text scale (100/150/200 % with the
 # target_reachable invariant), device scale (dpr 1/2/3), theme (light, dark, high contrast) and input coalescing (split moves, typed
 # characters, IME commits), over every scenario on the ant-light entry; control_reachable (#472) on its whole matrix in light and dark.
-# Cadence and density run on every PR in ci.yml. Not part of
+# Cadence, density and textScale run on every PR in ci.yml. Not part of
 # `ci green`: a broken relation is a finding to ticket (an issue plus an opt-out), not a broken build. Runs every night and by hand.
 # The webkit job plays the live scenarios by touch in Playwright's WebKit in its official Docker image (platform/web/tests/webkit.sh, #282).
 # The android job boots an x86_64 emulator (software GPU) and checks the native host's software keyboard by adb taps (platform/android/tests/keyboard.sh, #283).

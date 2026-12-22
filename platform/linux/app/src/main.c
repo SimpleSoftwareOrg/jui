@@ -176,7 +176,22 @@ static void draw_frame(void) {
     swap_channels(pixels, (size_t)app.size.buffer_width * (size_t)app.size.buffer_height);
     wayland_present(app.window);
     app.dirty = false;
+    app.moved = false;
     app.frames++;
+}
+
+static void next_frame(void) {
+    if (app.dirty || app.again || !client_still(app.now, app.wall)) {
+        draw_frame();
+    } else {
+        app.moved = false;
+        follow_access();
+    }
+    app_cursor(&app);
+}
+
+static bool frame_wanted(void) {
+    return (app.dirty || app.again || app.moved) && wayland_ready(app.window);
 }
 
 static int32_t wait_ms(bool scripted) {
@@ -187,8 +202,7 @@ static int32_t wait_ms(bool scripted) {
         wait = wait < 0 || (uint64_t)wait > left ? (int32_t)(left < INT32_MAX ? left : INT32_MAX) : wait;
     }
     wait = app_status_wait(wait, app.disconnected);
-    bool wanted = (app.dirty || app.again) && wayland_ready(app.window);
-    wait = wanted ? 0 : wait;
+    wait = frame_wanted() ? 0 : wait;
     return scripted && (wait < 0 || wait > script_wait_ms) ? script_wait_ms : wait;
 }
 
@@ -256,12 +270,12 @@ static void step(bool scripted) {
     app.running = wayland_dispatch(app.window, 0) && app.running;
     app.now = clock_micros(CLOCK_MONOTONIC);
     app.wall = clock_micros(CLOCK_REALTIME) / millis;
-    app.dirty = client_step(app.now) || app.dirty;
+    app.dirty = client_step(app.now, app.wall) || app.dirty;
     app_status_sync(&app);
     take_input();
     serve_accessibility();
-    if ((app.dirty || app.again) && wayland_ready(app.window)) {
-        draw_frame();
+    if (frame_wanted()) {
+        next_frame();
     }
     app_clipboard(&app);
     app.dirty = app_fallback_step(&app) || app.dirty;

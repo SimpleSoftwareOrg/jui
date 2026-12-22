@@ -136,7 +136,7 @@ static void check_frame(const JuiReplayEntry *entry, uint32_t index, Tally *tall
                                   (unsigned long long)frame.digest) > 0;
     }
     invariants_frame(&checks, &engine);
-    if (runner_contrast(&checks, &engine) > 0) {
+    if (runner_contrast(&checks, &engine) + runner_still(&checks, &engine) > 0) {
         runner_found(&checks, &engine);
     }
     jui_engine_outbox_clear(&engine);

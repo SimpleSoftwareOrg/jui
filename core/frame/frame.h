@@ -251,6 +251,7 @@ typedef struct {
     bool editor_changed;
     JuiRect caret_rect;
     uint32_t masked[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t text_editors[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiSelectionMark selections[jui_selection_cap];
     uint32_t selection_count;
     JuiShortcut shortcuts[jui_shortcut_cap];
@@ -279,6 +280,7 @@ typedef struct {
     bool select_all;
     bool caret_reveal;
     uint32_t tab_pending;
+    uint64_t order;
 } JuiFocus;
 
 typedef enum {
@@ -341,6 +343,9 @@ typedef struct {
     uint32_t moved_row;
     uint64_t moved_at;
     uint64_t shown_at;
+    SdkPoint mouse;
+    bool mouse_known;
+    bool hover_again;
 } JuiDrag;
 
 typedef struct {
@@ -479,10 +484,9 @@ void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 JuiBytes jui_frame_selection(JuiEngine *engine);
 void jui_frame_hint(JuiEngine *engine, uint32_t node);
-void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name);
-void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node);
 
 #include "core/frame/editing.h"
+#include "core/frame/names.h"
 #include "core/frame/scroll.h"
 #include "core/frame/selection.h"
 

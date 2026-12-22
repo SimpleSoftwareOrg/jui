@@ -146,7 +146,7 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     JuiA11y *entry = &frame->a11y[frame->a11y_count];
     entry->node = node;
     entry->role = role;
-    entry->flags = jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0;
+    entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
     entry->text_offset = context_keep_text(name.length > 0 ? name : context_name_from(node));
     entry->text_length = frame->text_used - entry->text_offset;
     entry->value_offset = frame->text_used;
@@ -183,12 +183,17 @@ static uint64_t mix(uint64_t hash, uint32_t word) {
     return hash;
 }
 
+static bool shaped(uint32_t kind) {
+    return kind >= jui_draw_stroke && kind <= jui_draw_arc;
+}
+
 static uint64_t mix_draw(uint64_t hash, const JuiDraw *draw) {
     hash = mix(hash, draw->kind);
     hash = mix(hash, draw->point);
     hash = mix(hash, draw->size);
     hash = mix(hash, draw->style);
     hash = mix(hash, draw->text_length);
+    hash = shaped(draw->kind) ? mix(hash, draw->text_offset) : hash;
     return mix(hash, draw->clip);
 }
 
@@ -197,6 +202,11 @@ static uint64_t mix_points(uint64_t hash, const JuiFrame *frame) {
         hash = mix(hash, frame->points[i]);
     }
     return hash;
+}
+
+static uint64_t mix_scroll(uint64_t hash, const JuiScroll *scroll) {
+    hash = mix(mix(hash, scroll->rect.point), scroll->content);
+    return mix(mix(mix(hash, scroll->offset), scroll->remainder), (uint32_t)scroll->over);
 }
 
 uint64_t jui_frame_digest(const JuiFrame *frame) {
@@ -215,7 +225,7 @@ uint64_t jui_frame_digest(const JuiFrame *frame) {
         hash = mix(mix(mix(hash, frame->a11y[i].role), frame->a11y[i].flags), frame->a11y[i].text_length);
     }
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
-        hash = mix(mix(mix(mix(hash, frame->scrolls[i].rect.point), frame->scrolls[i].content), frame->scrolls[i].offset), frame->scrolls[i].remainder);
+        hash = mix_scroll(hash, &frame->scrolls[i]);
     }
     return hash;
 }

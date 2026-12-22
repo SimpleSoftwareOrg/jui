@@ -61,7 +61,8 @@ The core module exports (all integers):
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
-| `jui_web_frame()` | one frame; bit 0: the display list was drawn, bit 1: call again next frame (animation), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
+| `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
+| `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
 It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
@@ -78,7 +79,8 @@ pointers into the core's memory valid until the core runs again):
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
 | `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
-| `cursor`, `log` | pointer shape (0 default, other pointer); debug text |
+| `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), sent only when it changes: the core derives it after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
+| `log` | debug text |
 
 `jui_web_edit_state()` is the address of eleven words, valid until the core runs again: the focused text editor's text (address and
 byte length, both 0 with no editor and length 0 when masked), selection start (the anchor) and end (the caret) and composing region
@@ -139,7 +141,7 @@ The driver writes the `frame` record (time, wall clock, counter) into the core's
 `platform/web/stub` is a small core that implements this ABI against the theme library; the tests run it. The real core replaces it by
 building `//catalogs/core:wasm` with the same exports. `tests/core` replays the native runner's log of `scenarios/demo/gallery.jsonl` and `scenarios/demo/rows.jsonl` (body-size digits,
 "Row 9") into the real core in Chrome on SwiftShader, up to the scenario's last golden: every frame digest equals the native one, and that
-frame on WebGPU is within 2 of the CPU golden. `tests/resize_test.mjs` grows the canvas right after the render worker is told to start and
+frame on WebGPU is within 2 of the CPU golden. `tests/idle_test.mjs` counts the drawn frames while the mouse moves. `tests/resize_test.mjs` grows the canvas right after the render worker is told to start and
 before it is ready (a phone's address bar hiding just after load): the worker keeps the canvas from `start` and sizes it at once, and the picture
 must equal the one grown after the worker is ready.
 
@@ -175,8 +177,14 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets the caret, else the
   span the first composition input changed. A region over existing text goes to the core as a `compose_region` record first, so the
   preedit and the commit replace the word instead of adding to it. The textarea goes back to the mirror after each input.
+- **idle moves** (#868): when all the records since the last frame are pointer moves with no button held (and the clock's `frame` records),
+  `jui_web_frame` builds the frame as always and compares `jui_draw_digest` with that of the last frame it drew. When they are equal it sends
+  no `draw`, no tile and no upload, and answers 0. Every other cause draws as before: any other record, an answered `again`, a theme, a font,
+  an image or a package that came, a refused record, a draw that did not go out, `jui_web_redraw`. `jui_draw_digest` (`core/draw/draw.h`)
+  is the frame digest and what the painter reads besides: viewport and scale, the theme's tokens, clips, scroll offsets and scrollbars. A new
+  input of the painter goes into it; the `same_picture` rule ([scenarios.md](scenarios.md)) catches one that is left out.
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
-  (`ResizeObserver`).
+  (`ResizeObserver`). Setting the canvas's size clears it, so the render worker calls `jui_web_redraw` with it.
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. `copy` and `cut` answer with
@@ -325,7 +333,7 @@ read-only, required, invalid, busy, hidden, removed, polite and assertive live r
 selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline: a TextField of the `longText` variant; Android
 `setMultiLine`), `active` (`sdk_a11y_active`: the active descendant of its focused ancestor, aria-activedescendant), `positioned` (five
 position words follow, see above) and `protected` (`sdk_a11y_protected`: an obscured TextField; the value is empty; the mirror sets
-`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). A read-only TextField carries
+`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). `drawn_order` (`sdk_a11y_drawn_order`) is the core's own: the `order` words of the node's children already follow their drawn positions, so the hosts ignore it. A read-only TextField carries
 `read-only` (`aria-readonly`, the AT-SPI `read-only` state without `editable`, Android not editable). A row entry's parent is its row (a cell) or the node that drew it (a row).
 The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` and its grid
 `aria-rowcount` and `aria-colcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)

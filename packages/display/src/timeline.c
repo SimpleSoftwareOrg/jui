@@ -74,6 +74,7 @@ void display_timeline_paint(SdkNode node, SdkPoint point, SdkSize size) {
         top += place_item(node, i, sdk_point(sdk_left(point), top), sdk_width(size));
     }
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
+    sdk_a11y_state(node, sdk_number(node, display_timeline_reverse) != 0 ? sdk_a11y_drawn_order : 0, sdk_slot_count);
 }
 
 static uint32_t content_height(SdkNode node) {

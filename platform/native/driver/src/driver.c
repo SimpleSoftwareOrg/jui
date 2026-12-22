@@ -36,6 +36,8 @@ struct driver_state {
     bool editing;
     bool tapped;
     bool replaying;
+    bool shown_known;
+    uint64_t shown_digest;
     _Alignas(records_align) uint8_t error_bytes[driver_error_bytes];
     _Alignas(records_align) uint8_t key_bytes[driver_key_bytes];
     struct render_instance storage[driver_part_capacity];
@@ -58,6 +60,7 @@ bool driver_start(const PackagesList *list, DriverTheme theme) {
     driver.editing = false;
     driver.tapped = false;
     driver.replaying = false;
+    driver.shown_known = false;
     return jui_host_theme(theme.theme, theme.mode, theme.density);
 }
 
@@ -65,6 +68,7 @@ bool driver_atlas(uint8_t *texels, int32_t side) {
     bool reset = text_atlas_reset(&driver.atlas, texels, side);
     jui_draw_open(&driver.drawing, &driver.atlas);
     driver.tiles = 0;
+    driver.shown_known = false;
     return reset;
 }
 
@@ -230,11 +234,10 @@ void driver_sent(uint32_t used) {
 }
 
 const struct render_list *driver_paint(bool settle_glyphs) {
-    if (settle_glyphs) {
-        (void)jui_draw_settle(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity);
-    } else {
-        (void)jui_draw_frame(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity);
-    }
+    bool painted = settle_glyphs ? jui_draw_settle(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity)
+                                 : jui_draw_frame(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity);
+    driver.shown_known = painted && driver.drawing.missing == 0;
+    driver.shown_digest = jui_draw_digest(&driver.engine);
     uint32_t total = driver.drawing.total;
     driver.report.missing = driver.drawing.missing;
     driver.report.dropped = total > driver_frame_capacity ? total - driver_frame_capacity : 0;
@@ -327,6 +330,14 @@ uint32_t driver_keyboard(void) {
         return driver_keyboard_keep;
     }
     return editing ? driver_keyboard_show : driver_keyboard_hide;
+}
+
+bool driver_still(void) {
+    return driver.shown_known && !jui_engine_animating(&driver.engine) && jui_draw_digest(&driver.engine) == driver.shown_digest;
+}
+
+uint32_t driver_cursor(void) {
+    return jui_engine_cursor(&driver.engine);
 }
 
 uint64_t driver_digest(void) {

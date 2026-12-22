@@ -3,5 +3,5 @@
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso"}], "selection": []}}}
-{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "selection": {"@path": "/selection"}, "selectionMode": "multiple", "children": ["name"]}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "selection": {"@path": "/selection"}, "selectionMode": "multiple", "children": ["name"], "@accessibility": {"label": "Orders"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product"}]}}
 {"expect": {}}

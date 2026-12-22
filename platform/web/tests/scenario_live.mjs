@@ -10,11 +10,13 @@
 // `leave` (a pointer cancel) in the touch pass or with a button down, `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the
 // scenario's clipboard is the native one). Any other `leave` moves the mouse off the canvas, as a user does (#867).
 // LIVE_TOUCH=1 is the touch pass (#268): a mobile viewport with touch emulation, `tap` and `pointer` lines as CDP touch events (moves
-// with no button, wheels and presses with modifiers stay mouse events). In both passes the driver invariants hold after every input step
+// with no button, wheels and presses with modifiers stay mouse events); a header with `"pointer": "touch"` or `"device": "phone"` is a touch run in both passes. `pointer` and `scroll` lines are device pixels (docs/scenarios.md): positions are divided by the viewport's scale, and a `scroll` at a scale other than 1 goes in as the driver's wheel record (Chrome divides a CDP wheel delta by the scale). In both passes the driver invariants hold after every input step
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
+// An `expect` with a `cursor` also reads the canvas's CSS cursor.
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included), and its
-// role its node's role in the last update.
+// role its node's role in the last update; an `a11y` expectation with a `name` and a `box` needs a mirror element of that name on that box
+// (CSS pixels from the canvas's corner).
 // Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line (nor
 // an `expect` while a button is still down), the page's input stamps and frame times read the runner's clock (the scenario time since
 // the press, as the native runner counts it), so a late frame on a slow runner never turns a press the scenario holds into the core's
@@ -40,7 +42,7 @@ import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 import { compileScenario, readScenario } from '../../../tools/scenario/js/compile.mjs';
-import { parseResult } from '../../../tools/scenario/js/check.mjs';
+import { cursors, parseResult } from '../../../tools/scenario/js/check.mjs';
 import { loadTable } from '../../../tools/scenario/js/records.mjs';
 import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
 import { convertSession } from '../../../tools/scenario/js/from_replay.mjs';
@@ -73,6 +75,7 @@ const named = {
   Enter: 13, Backspace: 8, Tab: 9, Escape: 27, Space: 32, PageUp: 33, PageDown: 34, End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38,
   ArrowRight: 39, ArrowDown: 40, Insert: 45, Delete: 46, ContextMenu: 93,
 };
+const cssCursor = ['default', 'pointer', 'text', 'col-resize'];
 const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
 const pointerPhase = { cancel: 4, scroll: 5 };
 const mousePointer = 1;
@@ -145,7 +148,7 @@ function planOf(name, path) {
   for (const { line, value } of entries) {
     if (value.scenario) continue;
     if (value.version !== undefined) group.push(value);
-    else if (value.agent !== undefined) group.push(...(value.agent === 'start' ? agent.start() : lastActions.flatMap((action) => agent.act(action))));
+    else if (value.agent !== undefined) group.push(...(value.agent === 'start' ? agent.start() : (value.actions ?? lastActions).flatMap((action) => agent.act(action))));
     else {
       flush();
       if (value.expect) lastActions = value.expect.actions ?? [];
@@ -169,7 +172,7 @@ function subset(expected, actual) {
 
 class Live {
   constructor(session, native) {
-    Object.assign(this, { session, native, scale: 1, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
+    Object.assign(this, { session, native, scale: 1, touch, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
   }
 
   page(call) {
@@ -200,7 +203,7 @@ class Live {
   }
 
   mouse(type, x, y, modifiers = [], extra = {}) {
-    this.mixed = touch;
+    this.mixed = this.touch;
     const bits = modifiers.reduce((sum, name) => sum | cdpModifier[name], 0);
     return this.session.send('Input.dispatchMouseEvent', { type, x, y, modifiers: bits, button: 'left', buttons: this.buttons, clickCount: 1, pointerType: 'mouse', ...extra });
   }
@@ -212,18 +215,22 @@ class Live {
     return this.session.send('Input.dispatchTouchEvent', { type, touchPoints: lifted ? [] : [{ x, y, id: 1 }] });
   }
 
+  css(...values) {
+    return values.map((value) => value / this.scale);
+  }
+
   async pointer(fields) {
     const phase = fields[0];
     if (phase === 'down') await this.press();
-    await this.dispatch(fields);
+    await this.dispatch([phase, ...this.css(fields[1], fields[2]), ...fields.slice(3)]);
   }
 
   dispatch([phase, x, y, ...names]) {
     const right = names.includes('right');
     const modifiers = names.filter((name) => name !== 'right');
-    if (phase === 'cancel' && touch && this.buttons) { this.buttons = 0; return this.finger('touchCancel', ...(this.at ?? [x, y])); }
+    if (phase === 'cancel' && this.touch && this.buttons) { this.buttons = 0; return this.finger('touchCancel', ...(this.at ?? [x, y])); }
     if (phase === 'cancel') return this.cancel();
-    if (touch && !names.length && (phase !== 'move' || this.buttons)) {
+    if (this.touch && !names.length && (phase !== 'move' || this.buttons)) {
       this.buttons = phase === 'up' ? 0 : 1;
       return this.finger({ down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[phase], x, y);
     }
@@ -233,9 +240,9 @@ class Live {
     return this.mouse(type, x, y, modifiers, phase === 'move' && !this.buttons ? { button: 'none' } : right ? { button: 'right' } : {});
   }
 
-  wheel([x, y, deltaY]) {
-    const unit = (css) => Math.round(css * this.scale * pointerUnit);
-    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.scroll, mousePointer, unit(x), unit(y), 0, unit(deltaY), 0, 0] })})`);
+  wheel([x, y, deltaY, across = 0]) {
+    const unit = (device) => Math.round(device * pointerUnit);
+    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.scroll, mousePointer, unit(x), unit(y), unit(across), unit(deltaY), 0, 0] })})`);
   }
 
   cancel() {
@@ -243,19 +250,19 @@ class Live {
   }
 
   leave() {
-    return touch || this.buttons ? this.cancel() : this.mouse('mouseMoved', this.width + 1, 1, [], { button: 'none' });
+    return this.touch || this.buttons ? this.cancel() : this.mouse('mouseMoved', this.width + 1, 1, [], { button: 'none' });
   }
 
   async tap() {
     const [x, y] = this.native.taps[this.taps++] ?? [];
     if (x === undefined) throw new Error('tap: the native runner made no such press');
-    const [cssX, cssY] = [x / pointerUnit / this.scale, y / pointerUnit / this.scale];
+    const [cssX, cssY] = this.css(x / pointerUnit, y / pointerUnit);
     await this.press();
     this.buttons = 1;
-    await (touch ? this.finger('touchStart', cssX, cssY) : this.mouse('mousePressed', cssX, cssY));
+    await (this.touch ? this.finger('touchStart', cssX, cssY) : this.mouse('mousePressed', cssX, cssY));
     await sleep(stepMicroseconds / 1000);
     this.buttons = 0;
-    await (touch ? this.finger('touchEnd', cssX, cssY) : this.mouse('mouseReleased', cssX, cssY));
+    await (this.touch ? this.finger('touchEnd', cssX, cssY) : this.mouse('mouseReleased', cssX, cssY));
   }
 
   async key(value) {
@@ -292,8 +299,8 @@ class Live {
     this.scale = scale;
     this.width = width;
     const screen = this.phone ? { screenWidth: width, screenHeight: height } : { screenWidth: Math.max(width, desktopScreen[0]), screenHeight: Math.max(height, desktopScreen[1]) };
-    await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: touch, ...screen });
-    if (touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: this.touch, ...screen });
+    if (this.touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await sleep(200);
   }
 
@@ -334,6 +341,25 @@ class Live {
     await this.multilineFollows(value.a11y ?? {}, line);
     await this.attributesFollow(value.a11y ?? {}, line);
     await this.textsFollow(value.a11y ?? {}, line);
+    await this.boxesFollow(value.a11y ?? {}, line);
+    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
+  }
+
+  async boxesFollow(nodes, line) {
+    const wanted = Object.values(nodes).filter((node) => node.box && node.name).map(({ name, box }) => [name, box]);
+    if (!wanted.length) return;
+    const query = `(wanted => { const canvas = document.getElementById('screen').getBoundingClientRect();
+      const boxes = [...document.querySelectorAll('[data-jui-a11y] *')].map((box) => [box.getAttribute('aria-label') || box.textContent, box.getBoundingClientRect()]);
+      return wanted.filter(([name, [x, y, width, height]]) => !boxes.some(([text, box]) => text === name && Math.abs(box.left - canvas.left - x) <= 1
+        && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
+    const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
+  }
+
+  async cursorFollows(wanted, line) {
+    const query = 'document.getElementById("screen").style.cursor || "default"';
+    const holds = await until(this.session, `${query} === "${wanted}"`, digestWait, 'the cursor').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`);
   }
 
   async textsFollow(nodes, line) {
@@ -440,7 +466,7 @@ class Live {
     if (step.pointer) return this.pointer(step.pointer);
     if (step.hover) return this.mouse('mouseMoved', step.hover[0], step.hover[1], [], { button: 'none' });
     if (step.leave) return this.leave();
-    if (step.scroll && webkit) return this.wheel(step.scroll);
+    if (step.scroll && (webkit || this.scale !== 1)) return this.wheel(step.scroll);
     if (step.scroll) return this.mouse('mouseWheel', step.scroll[0], step.scroll[1], [], { button: 'none', deltaX: step.scroll[3] ?? 0, deltaY: step.scroll[2] });
     if (step.tap !== undefined) return this.tap();
     if (step.key !== undefined) return this.key(step.key);
@@ -543,7 +569,7 @@ function ringInvariants(live, name) {
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const { failures } = replayRing({
     table, ringCheck, session: join(folder, 'session.bin'), compiled: compileScenario(table, entries, createAgent), header,
-    out: join(folder, 'ring_check'), ids: themeIds(liveTheme(live.path)), options: touch && !live.mixed ? ringOptions.touch : 0,
+    out: join(folder, 'ring_check'), ids: themeIds(liveTheme(live.path)), options: live.touch && !live.mixed ? ringOptions.touch : 0,
     nativeFindings: readFindings(join(folder, 'native')),
   });
   live.failures.push(...failures.map((failure) => `native invariants over the browser ring (#276): ${failure}`));
@@ -556,7 +582,9 @@ async function runOne(session, server, path) {
   const steps = planOf(name, path);
   const live = new Live(session, native);
   if (timedSteps(steps)) Object.assign(live, { timed: true, heldFrom: 0 });
-  live.phone = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario?.device === 'phone';
+  const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  live.phone = header.device === 'phone';
+  if (live.phone || header.pointer === 'touch') live.touch = true;
   await session.send('Page.navigate', { url: 'about:blank' });
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/${name}/plan.json` });
@@ -586,7 +614,7 @@ async function runOne(session, server, path) {
   if (lines.length) live.failures.push(`console: ${lines.join(' | ')}`);
   const tolerated = webgl ? consoleEvents(session).filter((line) => sharedImageWarnings.test(line)).length : 0;
   session.events.length = 0;
-  return { name, checks: live.checks, edited: live.edited, failures: live.failures, tolerated };
+  return { name, touch: live.touch, checks: live.checks, edited: live.edited, failures: live.failures, tolerated };
 }
 
 async function main() {
@@ -609,7 +637,7 @@ async function main() {
         continue;
       }
       failed += outcome.failures.length ? 1 : 0;
-      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
+      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
     }

@@ -21,12 +21,14 @@ typedef struct {
     bool quiet;
 } LocalBatch;
 
+void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay);
 JuiEngine *context_engine(void);
 void context_batch_open(LocalBatch *batch, uint32_t node);
 void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value);
 void context_batch_apply(const LocalBatch *batch);
 bool context_node(uint32_t node);
 JuiBytes context_name_from(uint32_t node);
+uint32_t context_child_flags(uint32_t node);
 JuiValue context_slot_value(uint32_t node, uint32_t slot);
 bool context_slot_unbound(uint32_t node, uint32_t slot);
 uint32_t context_local_flags(uint32_t node);

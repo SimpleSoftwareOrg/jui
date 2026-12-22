@@ -219,6 +219,7 @@ sources=(
   core/frame/src/sdk_log.c
   core/frame/src/sdk_option.c
   core/frame/src/sdk_overlay.c
+  core/frame/src/overlay_fit.c
   core/frame/src/sdk_reading.c
   core/frame/src/sdk_rows.c
   core/frame/src/sdk_scroll.c

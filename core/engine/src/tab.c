@@ -209,10 +209,10 @@ static void held_gaps(const JuiEngine *engine, uint32_t held, const Leap *leap, 
         return;
     }
     uint32_t node = engine->frame.parent[held];
-    uint32_t index = engine->frame.index[held];
-    uint32_t extent = row_extent(engine, held);
-    Gap before = {{span.low, side_before}, node, leap->backward && index > 0 ? (index - 1) * extent : 0};
-    Gap after = {{span.high, side_after}, node, leap->backward ? UINT32_MAX : index * extent};
+    uint32_t index = parts_list_position(engine, held);
+    uint32_t back = index > 0 ? parts_list_offset(engine, held, index - 1) : 0;
+    Gap before = {{span.low, side_before}, node, leap->backward ? back : 0};
+    Gap after = {{span.high, side_after}, node, leap->backward ? UINT32_MAX : parts_list_offset(engine, held, index)};
     if (!leap->backward || index > 0) {
         consider(leap, before, best);
     }
@@ -313,4 +313,46 @@ uint32_t input_first_within(const JuiEngine *engine, uint32_t node) {
         best = inside && better(candidate, best, 0, false) ? candidate : best;
     }
     return best.index;
+}
+
+static bool focus_node_present(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        if (frame->row[node] == engine->focus.row && frame->item[node] == engine->focus.item && !jui_frame_hidden(frame, node)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static uint32_t neighbour(const JuiEngine *engine) {
+    TabSearch search = {jui_row_none, false};
+    uint32_t next = next_target(engine, engine->focus.order, false, search);
+    return next == jui_row_none ? next_target(engine, engine->focus.order, true, search) : next;
+}
+
+static void focus_clear(JuiEngine *engine) {
+    engine->focus.row = jui_row_none;
+    engine->focus.item = jui_row_none;
+    engine->focus.caret = 0;
+    engine->focus.anchor = 0;
+}
+
+bool tab_fixup(JuiEngine *engine) {
+    if (engine->focus.row == jui_row_none) {
+        return false;
+    }
+    rank_paint_order(engine);
+    uint32_t index = parts_focused_target(engine);
+    if (index != jui_row_none) {
+        engine->focus.order = order_key(&engine->frame, index);
+        return false;
+    }
+    uint32_t next = focus_node_present(engine) ? neighbour(engine) : jui_row_none;
+    if (next != jui_row_none) {
+        input_focus_target(engine, next);
+    } else {
+        focus_clear(engine);
+    }
+    return true;
 }

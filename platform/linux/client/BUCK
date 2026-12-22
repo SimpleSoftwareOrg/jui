@@ -20,6 +20,7 @@ c_test(
     srcs = ["tests/client_test.c"],
     deps = [
         ":client",
+        "//core/engine:engine",
         "//core/host:text",
         "//platform/linux/access:access",
         "//records:records",

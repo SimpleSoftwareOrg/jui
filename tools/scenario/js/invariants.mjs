@@ -8,7 +8,7 @@ export const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 't
   'dialog', 'tablist', 'tab', 'tabpanel', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar',
   'tooltip', 'date_time', 'grid', 'row', 'cell', 'columnheader', 'combobox', 'listbox', 'option', 'tree', 'treeitem', 'radiogroup', 'log'];
 export const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
-  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected'];
+  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder'];
 export const rowPositions = ['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'level'];
 const oneLine = ['', 'text takes more than one line or leaves the field', 'caret outside the field', 'caret outside the clip',
   'caret outside the viewport', 'IME caret differs from the drawn caret'];
@@ -39,8 +39,12 @@ const details = {
   settles: (detail) => `still animating ${detail} s after the last input`,
   focus_return: () => 'an overlay closed with focus inside it, and focus did not return to its opener',
   text_contrast: contrast,
+  focus_in_tree: () => 'the focused target has no a11y node that is not hidden',
   text_overlap: (detail) => `two text draws of one component overlap by ${Math.floor(detail / 65536)}×${detail % 65536} px`,
   text_inside_card: (detail) => `a text draw reaches ${detail} px outside the card its component draws`,
+  overlay_inside: (detail) => `an anchored overlay panel or its focus ring reaches ${detail} px past the viewport`,
+  overlay_separated: (detail) => `an anchored overlay panel drawn in box look ${detail}, not the popup look (elevated fill and the theme's shadow)`,
+  same_picture: () => 'two frames with one picture digest (jui_draw_digest) draw different pictures: a pointer move between them would draw nothing',
   target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
 };
 
@@ -122,12 +126,30 @@ function textMismatch(texts, wanted) {
   return key ? `${key} ${JSON.stringify(texts[a11yTexts.indexOf(key)] ?? '')}, expected ${JSON.stringify(wanted[key])}` : null;
 }
 
+function readingOrder(result, index) {
+  const parent = result.nodes[index]?.numbers[1];
+  const drawn = Boolean((result.a11y[parent]?.[3] ?? 0) & (2 ** flagNames.indexOf('drawnOrder')));
+  const place = (at) => [drawn ? result.nodes[at].numbers[3] : 0, drawn ? result.nodes[at].numbers[2] : 0, at];
+  const before = (one, two) => {
+    const first = one.findIndex((value, at) => value !== two[at]);
+    return first >= 0 && one[first] < two[first];
+  };
+  return result.nodes.filter((node, at) => at !== index && node.numbers[1] === parent && before(place(at), place(index))).length;
+}
+
 export function a11yMismatch(names, result, componentId, wanted) {
   const index = result.a11y.findIndex(([slot]) => names.components[slot]?.componentId === componentId);
   if (index < 0) return 'no a11y node';
   const [, , role, flags] = result.a11y[index];
   if (wanted.role !== undefined && roles[role] !== wanted.role) return `role ${roles[role] ?? role}, expected ${wanted.role}`;
-  return flagsMismatch(flags, wanted.flags) ?? textMismatch(result.nodes[index]?.texts ?? [], wanted);
+  const order = wanted.order === undefined ? null : readingOrder(result, index);
+  const orderMismatch = order !== null && order !== wanted.order ? `reading order ${order}, expected ${wanted.order}` : null;
+  return flagsMismatch(flags, wanted.flags) ?? orderMismatch ?? boxMismatch(result.nodes[index]?.numbers.slice(2, 6) ?? [], wanted.box)
+    ?? textMismatch(result.nodes[index]?.texts ?? [], wanted);
+}
+
+function boxMismatch(box, wanted) {
+  return wanted && wanted.some((value, at) => box[at] !== value) ? `box ${JSON.stringify(box)}, expected ${JSON.stringify(wanted)}` : null;
 }
 
 export function flagsMismatch(flags, wanted) {
