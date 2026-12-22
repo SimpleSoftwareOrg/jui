@@ -19,6 +19,7 @@ enum {
 
 static JuiEngine engine;
 static uint32_t probe_role;
+static bool probe_parts;
 static const uint32_t label_child = slot_label;
 
 static SdkSize probe_measure(SdkNode node, SdkSize max) {
@@ -29,6 +30,9 @@ static void probe_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_focus(node, point, size);
     sdk_a11y(node, probe_role, 0);
     sdk_drag_area(node, sdk_point(sdk_left(point) + probe_width - edge_width, sdk_top(point)), sdk_size(edge_width, probe_height));
+    if (probe_parts) {
+        sdk_hover_takes(node, sdk_left(sdk_hover_point(node)) < probe_width / 2 ? 1 : 0);
+    }
 }
 
 static uint32_t probe_event(SdkNode node, uint32_t event, uint32_t argument) {
@@ -91,6 +95,7 @@ static void the_cursor_follows_the_control(ctest_t *test) {
 static void probe(uint32_t role) {
     static const uint32_t children[] = {slot_probe};
     probe_role = role;
+    probe_parts = false;
     open_with(children, 1);
     kit_catalog(&engine, probe_catalog, "https://example.org/probe.json", probe_hash);
     kit_typed(&engine, slot_probe, probe_catalog, 0);
@@ -120,6 +125,17 @@ static void a_log_points_only_over_its_bar(ctest_t *test) {
     CHECK_EQ_U64(test, cursor_at(records_pointer_move, 20, 20), jui_cursor_default);
 }
 
+static void a_part_says_whether_a_press_there_acts(ctest_t *test) {
+    static const uint32_t roles[] = {sdk_role_group, sdk_role_button};
+    for (uint32_t i = 0; i < sizeof roles / sizeof roles[0]; i++) {
+        probe(roles[i]);
+        probe_parts = true;
+        CHECK_EQ_U64(test, cursor_at(records_pointer_move, 20, 20), jui_cursor_pointer);
+        CHECK_EQ_U64(test, cursor_at(records_pointer_move, probe_width - 20, 20), jui_cursor_default);
+        CHECK_EQ_U64(test, cursor_at(records_pointer_move, 300, 200), jui_cursor_default);
+    }
+}
+
 static void every_role_has_its_cursor(ctest_t *test) {
     static const uint32_t pointing[] = {sdk_role_button, sdk_role_link,     sdk_role_checkbox, sdk_role_radio,    sdk_role_switch, sdk_role_tab,
                                         sdk_role_menuitem, sdk_role_option, sdk_role_treeitem, sdk_role_combobox, sdk_role_slider};
@@ -140,4 +156,5 @@ CTEST_SUITE("cursor",
             { "the_cursor_follows_the_control", the_cursor_follows_the_control },
             { "a_header_edge_resizes_until_it_is_let_go", a_header_edge_resizes_until_it_is_let_go },
             { "a_log_points_only_over_its_bar", a_log_points_only_over_its_bar },
-            { "every_role_has_its_cursor", every_role_has_its_cursor })
+            { "every_role_has_its_cursor", every_role_has_its_cursor },
+            { "a_part_says_whether_a_press_there_acts", a_part_says_whether_a_press_there_acts })

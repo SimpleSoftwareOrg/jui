@@ -24,6 +24,12 @@ enum {
     jui_severity_info = 2
 };
 
+enum {
+    jui_pointed_by_role = 0,
+    jui_pointed_nothing = 1,
+    jui_pointed_press = 2
+};
+
 typedef struct {
     uint32_t node;
     uint32_t source;
@@ -53,6 +59,8 @@ typedef struct {
     uint32_t child_state_count;
     JuiCheckNote checks[jui_check_note_cap];
     uint32_t check_count;
+    uint32_t pointed_node;
+    uint32_t pointed_cursor;
 } JuiMarks;
 
 #endif

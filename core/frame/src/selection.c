@@ -315,8 +315,11 @@ void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
         return;
     }
     sdk_focus(node, frame->point[node], frame->size[node]);
+    sdk_hover_takes(node, 1);
     if (sdk_selected(container, frame->index[node]) != 0) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_selection);
+    } else if (sdk_hovered(node) != 0) {
+        sdk_rect(frame->point[node], frame->size[node], sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift);
     }
     if (sdk_focus_visible(node) != 0) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_focus_ring);
