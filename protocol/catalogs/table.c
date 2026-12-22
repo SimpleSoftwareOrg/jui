@@ -3,9 +3,9 @@
 #include "protocol/catalogs/catalogs.h"
 
 static const uint16_t protocol_catalog_table_names[] = {34, 39, 46, 128, 133, 140, 146, 151, 159, 175, 181, 188, 34, 175, 188, 263, 274, 34, 375,
-    378};
+    378, 34, 389, 396};
 static const CatalogType protocol_catalog_table_types[] = {{107, 1, 0, 10, 0, 0, 0, 0, 0, 1}, {214, 1, 10, 8, 0, 0, 0, 0, 1, 0},
-    {245, 1, 18, 5, 0, 0, 0, 0, 1, 0}, {299, 1, 23, 6, 0, 0, 0, 0, 1, 1}, {329, 1, 29, 4, 0, 0, 0, 0, 2, 1}, {389, 1, 33, 7, 0, 0, 0, 0, 3, 0}};
+    {245, 1, 18, 5, 0, 0, 0, 0, 1, 0}, {299, 1, 23, 6, 0, 0, 0, 0, 1, 1}, {329, 1, 29, 4, 0, 0, 0, 0, 2, 1}, {410, 1, 33, 8, 0, 0, 0, 0, 3, 0}};
 static const CatalogProperty protocol_catalog_table_properties[] = {{0, catalog_kind_dynamic_value, 1, 0, 0, 0},
     {5, catalog_kind_string, 0, 0, 0, 1}, {12, catalog_kind_dynamic_string, 0, 0, 0, 2}, {17, catalog_kind_dynamic_string, 0, 0, 0, 3},
     {24, catalog_kind_dynamic_string_list, 0, 0, 0, 4}, {55, catalog_kind_enum, 0, 0, 3, 5}, {69, catalog_kind_action, 0, 0, 0, 6},
@@ -19,13 +19,13 @@ static const CatalogProperty protocol_catalog_table_properties[] = {{0, catalog_
     {100, catalog_kind_number, 0, 0, 0, 7}, {312, catalog_kind_dynamic_string, 1, 0, 0, 0}, {318, catalog_kind_number, 0, 0, 0, 1},
     {323, catalog_kind_component_id, 1, 0, 0, 255}, {100, catalog_kind_number, 0, 0, 0, 7}, {122, catalog_kind_dynamic_string, 0, 0, 0, 0},
     {345, catalog_kind_dynamic_number, 1, 0, 0, 1}, {351, catalog_kind_number, 0, 0, 0, 2}, {361, catalog_kind_dynamic_string, 0, 0, 0, 3},
-    {368, catalog_kind_dynamic_string, 0, 0, 0, 4}, {383, catalog_kind_enum, 0, 17, 3, 5}, {100, catalog_kind_number, 0, 0, 0, 7},
-    {399, catalog_kind_string, 1, 0, 0, 0}, {404, catalog_kind_dynamic_string, 0, 0, 0, 1}};
-static const CatalogFunction protocol_catalog_table_functions[] = {{413, catalog_kind_void, 5, 40, 2}};
+    {368, catalog_kind_dynamic_string, 0, 0, 0, 4}, {383, catalog_kind_enum, 0, 17, 3, 5}, {403, catalog_kind_enum, 0, 20, 3, 6},
+    {100, catalog_kind_number, 0, 0, 0, 7}, {420, catalog_kind_string, 1, 0, 0, 0}, {425, catalog_kind_dynamic_string, 0, 0, 0, 1}};
+static const CatalogFunction protocol_catalog_table_functions[] = {{434, catalog_kind_void, 5, 41, 2}};
 static const CatalogLocation protocol_catalog_table_locations[] = {{91, catalog_kind_child_list, 8}, {91, catalog_kind_child_list, 4},
     {323, catalog_kind_component_id, 2}};
 static const uint16_t protocol_catalog_table_size_hints[] = {0, 352, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0};
-static const uint16_t protocol_catalog_table_type_metadata[] = {424, 0, 480, 0, 0, 0};
+static const uint16_t protocol_catalog_table_type_metadata[] = {445, 0, 501, 0, 0, 0};
 static const CatalogBound protocol_catalog_table_bounds[] = {{13, 1, 24.0, 0.0}, {24, 1, 1.0, 0.0}, {30, 1, 1.0, 0.0}, {35, 1, 0.0, 0.0}};
 static const char protocol_catalog_table_strings[] =
     "rows" "\000"
@@ -80,6 +80,9 @@ static const char protocol_catalog_table_strings[] =
     "up" "\000"
     "down" "\000"
     "trend" "\000"
+    "passed" "\000"
+    "failed" "\000"
+    "status" "\000"
     "Statistic" "\000"
     "grid" "\000"
     "fileName" "\000"
@@ -89,5 +92,5 @@ static const char protocol_catalog_table_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_table = {"io.github.simplesoftwareorg.jui.table.v1", "1.0", protocol_catalog_table_strings,
     protocol_catalog_table_names, protocol_catalog_table_types, protocol_catalog_table_properties, protocol_catalog_table_functions, 6, 1, 4,
-    protocol_catalog_table_locations, 0xf3ba2c4996450533u, NULL, protocol_catalog_table_size_hints, NULL, protocol_catalog_table_type_metadata,
+    protocol_catalog_table_locations, 0xeef3648014684406u, NULL, protocol_catalog_table_size_hints, NULL, protocol_catalog_table_type_metadata,
     protocol_catalog_table_bounds, 4};

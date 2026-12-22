@@ -290,6 +290,16 @@
           ],
           "default": "none"
         },
+        "status": {
+          "type": "string",
+          "description": "A check result: `failed` draws the prefix, figure and suffix in the error style and marks the figure invalid for assistive technology.",
+          "enum": [
+            "none",
+            "passed",
+            "failed"
+          ],
+          "default": "none"
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }
