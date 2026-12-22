@@ -195,6 +195,123 @@ static void paint_grid(uint32_t node) {
     table_package()->components[table_data_grid].paint(node, sdk_point(0, 0), sdk_size(400, 300));
 }
 
+static void paint_grid_width(uint32_t node, uint32_t width) {
+    table_package()->components[table_data_grid].paint(node, sdk_point(0, 0), sdk_size(width, 300));
+}
+
+static void header_scene(const char *title, double width, double type, double align) {
+    scene_single_grid();
+    scene_property_text(1, table_data_column_title, title);
+    scene_property_number(1, table_data_column_width, width);
+    if (type > 0) {
+        scene_property_number(1, table_data_column_type, type);
+    }
+    if (align > 0) {
+        scene_property_number(1, table_data_column_align, align);
+    }
+}
+
+static void hidden_column_scene(void) {
+    static const uint32_t children[] = {1, 2};
+    scene_open();
+    scene_rows();
+    scene_grid(0, "root", "name:asc");
+    scene_column(1, "first");
+    scene_column(2, "second");
+    scene_property_text(1, table_data_column_title, "First title");
+    scene_property_text(2, table_data_column_title, "Hidden title");
+    scene_property_number(1, table_data_column_width, 140);
+    scene_property_number(2, table_data_column_width, 140);
+    scene_children(0, children, 2);
+}
+
+static bool text_equals(JuiBytes text, const char *expected) {
+    uint32_t length = (uint32_t)strlen(expected);
+    return text.length == length && memcmp(text.bytes, expected, length) == 0;
+}
+
+static const JuiDraw *draw_matching(const char *expected) {
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->kind == jui_draw_text && text_equals(jui_engine_draw_text(&engine, draw), expected)) {
+            return draw;
+        }
+    }
+    return 0;
+}
+
+static const JuiDraw *draw_starting(const char *prefix) {
+    uint32_t length = (uint32_t)strlen(prefix);
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        JuiBytes text = jui_engine_draw_text(&engine, draw);
+        if (draw->kind == jui_draw_text && text.length >= length && memcmp(text.bytes, prefix, length) == 0) {
+            return draw;
+        }
+    }
+    return 0;
+}
+
+static bool has_ellipsis(JuiBytes text) {
+    static const uint8_t mark[3] = {0xE2, 0x80, 0xA6};
+    return text.length >= 3 && memcmp(text.bytes + text.length - 3, mark, 3) == 0;
+}
+
+static void two_word_number_title_stays_on_one_line(ctest_t *test) {
+    header_scene("Two words", 200, table_data_column_type_number, 0);
+    CHECK_EQ_U64(test, scene_failures, 0);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    paint_grid(0);
+    const JuiDraw *draw = draw_matching("Two words");
+    CHECK(test, draw != 0);
+    if (draw != 0) {
+        CHECK(test, sdk_left(draw->point) > 0);
+        CHECK_EQ_U64(test, sdk_height(draw->size), sdk_token(sdk_token_line_height_body));
+    }
+}
+
+static void narrow_number_title_clips_with_ellipsis(ctest_t *test) {
+    header_scene("Two long words", 100, table_data_column_type_number, 0);
+    CHECK_EQ_U64(test, scene_failures, 0);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    paint_grid(0);
+    const JuiDraw *draw = draw_starting("Two ");
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t half = sdk_token(sdk_token_icon_size) / (table_halves * table_halves);
+    uint32_t mark = padding + half * table_halves;
+    CHECK(test, draw != 0);
+    if (draw != 0) {
+        CHECK(test, has_ellipsis(jui_engine_draw_text(&engine, draw)));
+        CHECK(test, sdk_width(draw->size) <= 100 - mark - padding);
+        CHECK_EQ_U64(test, sdk_height(draw->size), sdk_token(sdk_token_line_height_body));
+    }
+}
+
+static void narrow_center_title_clips_with_ellipsis(ctest_t *test) {
+    header_scene("Two long words", 100, 0, table_data_column_align_center);
+    CHECK_EQ_U64(test, scene_failures, 0);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    paint_grid(0);
+    const JuiDraw *draw = draw_starting("Two ");
+    CHECK(test, draw != 0);
+    if (draw != 0) {
+        CHECK(test, has_ellipsis(jui_engine_draw_text(&engine, draw)));
+        CHECK_EQ_U64(test, sdk_height(draw->size), sdk_token(sdk_token_line_height_body));
+    }
+}
+
+static void hidden_column_title_still_draws(ctest_t *test) {
+    hidden_column_scene();
+    CHECK_EQ_U64(test, scene_failures, 0);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    paint_grid_width(0, 100);
+    CHECK(test, draw_matching("Hidden title") != 0);
+}
+
 static void paint_after_frame(uint32_t node) {
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
@@ -310,4 +427,8 @@ CTEST_SUITE("table_view",
             { "changed_sort_rebuilds_once_per_frame", changed_sort_rebuilds_once_per_frame },
             { "changed_filter_and_cell_rebuild_once_each", changed_filter_and_cell_rebuild_once_each },
             { "enum_sort_breaks_key_ties_with_full_text", enum_sort_breaks_key_ties_with_full_text },
-            { "emptied_rows_rebuild_an_unsorted_grid", emptied_rows_rebuild_an_unsorted_grid })
+            { "emptied_rows_rebuild_an_unsorted_grid", emptied_rows_rebuild_an_unsorted_grid },
+            { "two_word_number_title_stays_on_one_line", two_word_number_title_stays_on_one_line },
+            { "narrow_number_title_clips_with_ellipsis", narrow_number_title_clips_with_ellipsis },
+            { "narrow_center_title_clips_with_ellipsis", narrow_center_title_clips_with_ellipsis },
+            { "hidden_column_title_still_draws", hidden_column_title_still_draws })

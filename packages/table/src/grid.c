@@ -230,13 +230,14 @@ static void paint_sort(SdkNode node, SdkPoint point, SdkSize size) {
     table_triangle(middle, half, table_sort_mark(node) == table_sort_up, sdk_token(sdk_token_color_primary));
 }
 
-static uint32_t title_left(SdkNode node, SdkSize size) {
+static uint32_t title_left(SdkNode node, SdkSize size, uint32_t *style) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t half = mark_half();
     uint32_t mark = table_sort_mark(node) != table_sort_none ? padding + half * table_halves : 0;
     uint32_t room = sdk_width(size) > mark ? sdk_width(size) - mark : 0;
-    uint32_t title = sdk_width(sdk_text_size(node, table_data_column_title, sdk_style_strong, 0));
-    return table_aligned(table_column_align(node), room, title);
+    uint32_t span = room > padding ? room - padding : 0;
+    *style = sdk_style_strong | sdk_text_one_line | span << sdk_text_width_shift;
+    return table_aligned(table_column_align(node), room, sdk_width(sdk_text_size(node, table_data_column_title, sdk_style_strong, 0)));
 }
 
 static void expose_sort(SdkNode node) {
@@ -255,9 +256,14 @@ static void expose_sort(SdkNode node) {
 
 void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = sdk_token(sdk_token_line_height_body);
+    uint32_t style = 0;
     sdk_rect(point, size, sdk_box_button_borderless | table_states(node) << sdk_variant_shift);
-    SdkPoint text = sdk_point(sdk_left(point) + title_left(node, size), sdk_top(point) + table_centered(sdk_height(size), line));
-    sdk_text_draw(node, table_data_column_title, text, sdk_style_strong);
+    SdkPoint text = sdk_point(sdk_left(point) + title_left(node, size, &style), sdk_top(point) + table_centered(sdk_height(size), line));
+    if (sdk_left(point) >= table_hidden) {
+        sdk_text_draw(node, table_data_column_title, text, sdk_style_strong);
+    } else {
+        sdk_text_draw_width(node, table_data_column_title, text, style);
+    }
     if (table_sort_mark(node) != table_sort_none) {
         paint_sort(node, point, size);
     }
