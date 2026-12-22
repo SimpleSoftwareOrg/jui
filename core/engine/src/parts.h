@@ -41,6 +41,8 @@ void catalogs_reset(JuiEngine *engine);
 uint32_t parts_kind_named(JuiBytes name);
 uint32_t parts_slot_named(uint32_t kind, JuiBytes key);
 JuiBytes parts_property_program(JuiEngine *engine, const PropertyInput *input);
+bool parts_attribute_record(JuiBytes key);
+JuiBytes parts_attribute_program(JuiEngine *engine, JuiBytes existing, const PropertyInput *input);
 JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind);
 uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text);
 void build_frame(JuiEngine *engine);
