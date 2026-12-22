@@ -12,7 +12,8 @@
 // with no button, wheels and presses with modifiers stay mouse events). In both passes the driver invariants hold after every input step
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
-// At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included).
+// At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included), and its
+// role its node's role in the last update.
 // Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line (nor
 // an `expect` while a button is still down), the page's input stamps and frame times read the runner's clock (the scenario time since
 // the press, as the native runner counts it), so a late frame on a slow runner never turns a press the scenario holds into the core's
@@ -308,6 +309,7 @@ class Live {
     await this.keyboardFollows(line);
     const mirror = await this.page('a11y()');
     if (mirror.wrong.length) this.failures.push(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
+    if (mirror.roled.length) this.failures.push(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();
