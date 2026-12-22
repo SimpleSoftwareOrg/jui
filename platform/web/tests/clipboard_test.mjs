@@ -17,9 +17,10 @@ const wait = 5000;
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const messages = [
   { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
-  { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['name'] },
-    { id: 'name', component: 'TextField', label: 'Name', value: { '@path': '/name' } }] } },
-  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { name: '' } } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['name', 'note'] },
+    { id: 'name', component: 'TextField', label: 'Name', value: { '@path': '/name' } },
+    { id: 'note', component: 'TextField', label: 'Note', readOnly: true, value: { '@path': '/note' } }] } },
+  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { name: '', note: 'kept' } } },
 ];
 const codes = { Home: 36, a: 65, c: 67, v: 86, x: 88, z: 90, End: 35, Tab: 9 };
 const commands = { c: 'Copy', x: 'Cut', v: 'Paste' };
@@ -104,7 +105,7 @@ async function main() {
   try {
     await session.send('Browser.grantPermissions', { origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: selectionScript });
-    await session.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 120, deviceScaleFactor: 1, mobile: false });
+    await session.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 200, deviceScaleFactor: 1, mobile: false });
     await session.send('Page.navigate', { url: `${origin}/plain/scenario.html?plan=live/clipboard/plan.json` });
     await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
     const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
@@ -164,6 +165,15 @@ async function main() {
     await value(session, 'Tables 7b', 'a recomposed word around the caret is replaced whole', failures);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     if (lines.length) { console.log(`FAIL console: ${lines.join(' | ')}`); failures.push('console'); }
+    await key(session, 'Tab');
+    await until(session, 'document.activeElement.id === "screen" && document.querySelector("textarea").readOnly ? "x" : null', wait, 'the read-only field, without a keyboard');
+    await key(session, 'a', control);
+    await until(session, 'window.__selectionSeen.at(-1) === "kept" ? "x" : null', wait, 'the read-only selection');
+    await mark(session);
+    await key(session, 'c', control);
+    const copied = await waitClipboard(session, 'kept');
+    console.log(`${copied === 'kept' ? 'ok  ' : 'FAIL'} a read-only field copies its selection: ${JSON.stringify(copied)}`);
+    if (copied !== 'kept') failures.push('read-only copy');
   } finally {
     chrome.kill('SIGTERM');
     server.close();
