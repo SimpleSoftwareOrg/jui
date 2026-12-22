@@ -192,7 +192,49 @@ static void package_rows_and_cells_are_sent(ctest_t *test) {
     CHECK_EQ_U64(test, word_at(1 + 4), sdk_a11y_removed);
 }
 
+static void scroll_root(uint32_t remainder, int32_t over) {
+    JuiScroll *scroll = &engine.frame.scrolls[0];
+    memset(scroll, 0, sizeof *scroll);
+    scroll->node = 0;
+    scroll->rect = (JuiRect){sdk_point(0, 0), sdk_size(200, 100)};
+    scroll->axis = sdk_axis_vertical;
+    scroll->remainder = remainder;
+    scroll->over = over;
+    engine.frame.scroll_count = 1;
+}
+
+static int32_t signed_at(uint32_t index) {
+    int32_t word = 0;
+    memcpy(&word, mirror.bytes + index * sizeof word, sizeof word);
+    return word;
+}
+
+static void boxes_follow_the_scrolls_sub_row_shift(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    add_row(5, 0, sdk_role_row, "");
+    scroll_root(30, 0);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    uint32_t button = 1 + jui_a11y_node_words;
+    uint32_t row = 1 + jui_a11y_node_words * 3 + 1 + 2;
+    CHECK(test, signed_at(1 + 6) == 0);
+    CHECK(test, signed_at(button + 5) == 20);
+    CHECK(test, signed_at(button + 6) == -20);
+    CHECK(test, signed_at(button + 8) == 40);
+    CHECK(test, signed_at(row + 6) == 40);
+}
+
+static void boxes_follow_the_rubber_band(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    scroll_root(0, -12);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK(test, signed_at(1 + jui_a11y_node_words + 6) == 64);
+}
+
 CTEST_SUITE("a11y",
+            { "boxes_follow_the_scrolls_sub_row_shift", boxes_follow_the_scrolls_sub_row_shift },
+            { "boxes_follow_the_rubber_band", boxes_follow_the_rubber_band },
             { "package_rows_and_cells_are_sent", package_rows_and_cells_are_sent },
             { "a_description_follows_name_and_value", a_description_follows_name_and_value },
             { "same_row_in_other_contexts_gets_other_ids", same_row_in_other_contexts_gets_other_ids },

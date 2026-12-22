@@ -127,7 +127,12 @@ export function a11yMismatch(names, result, componentId, wanted) {
   if (index < 0) return 'no a11y node';
   const [, , role, flags] = result.a11y[index];
   if (wanted.role !== undefined && roles[role] !== wanted.role) return `role ${roles[role] ?? role}, expected ${wanted.role}`;
-  return flagsMismatch(flags, wanted.flags) ?? textMismatch(result.nodes[index]?.texts ?? [], wanted);
+  return flagsMismatch(flags, wanted.flags) ?? boxMismatch(result.nodes[index]?.numbers.slice(2, 6) ?? [], wanted.box)
+    ?? textMismatch(result.nodes[index]?.texts ?? [], wanted);
+}
+
+function boxMismatch(box, wanted) {
+  return wanted && wanted.some((value, at) => box[at] !== value) ? `box ${JSON.stringify(box)}, expected ${JSON.stringify(wanted)}` : null;
 }
 
 export function flagsMismatch(flags, wanted) {

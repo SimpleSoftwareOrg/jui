@@ -1,5 +1,7 @@
 #include "core/a11y/a11y.h"
 
+#include "core/frame/scroll.h"
+
 #include <string.h>
 
 enum {
@@ -75,6 +77,18 @@ static uint32_t device(uint32_t value, uint32_t scale) {
     return low_bits((uint64_t)value * scale / jui_scale_unit, id_mask);
 }
 
+static uint32_t device_at(uint32_t value, int32_t shift, uint32_t scale) {
+    int32_t moved = jui_signed_part(((int64_t)value - shift) * scale / jui_scale_unit);
+    return moved < 0 ? 0u - (uint32_t)-moved : (uint32_t)moved;
+}
+
+static void fill_box(uint32_t *words, JuiRect rect, JuiShift shift, uint32_t scale) {
+    words[field_x] = device_at(sdk_left(rect.point), shift.across, scale);
+    words[field_y] = device_at(sdk_top(rect.point), shift.down, scale);
+    words[field_width] = device(sdk_width(rect.size), scale);
+    words[field_height] = device(sdk_height(rect.size), scale);
+}
+
 void jui_a11y_reset(JuiA11yMirror *mirror) {
     mirror->known = 0;
     mirror->next_known = 0;
@@ -143,10 +157,7 @@ static void fill_node(const JuiA11yMirror *mirror, const JuiEngine *engine, uint
     out->words[field_parent] = parent != jui_a11y_none ? stable_id(frame, frame->a11y[parent].node) : 0;
     out->words[field_role] = entry->role;
     out->words[field_flags] = entry->flags;
-    out->words[field_x] = device(sdk_left(frame->point[node]), scale);
-    out->words[field_y] = device(sdk_top(frame->point[node]), scale);
-    out->words[field_width] = device(sdk_width(frame->size[node]), scale);
-    out->words[field_height] = device(sdk_height(frame->size[node]), scale);
+    fill_box(out->words, (JuiRect){frame->point[node], frame->size[node]}, jui_frame_content_shift(frame, node), scale);
     fill_text(frame, entry, out);
 }
 
@@ -273,10 +284,7 @@ static void fill_row(const JuiEngine *engine, const JuiA11yRow *entry, Node *out
     out->words[field_id] = row_id(frame, entry->node, entry->row, entry->column);
     out->words[field_role] = entry->role;
     out->words[field_flags] = entry->flags | sdk_a11y_positioned;
-    out->words[field_x] = device(sdk_left(entry->point), scale);
-    out->words[field_y] = device(sdk_top(entry->point), scale);
-    out->words[field_width] = device(sdk_width(entry->size), scale);
-    out->words[field_height] = device(sdk_height(entry->size), scale);
+    fill_box(out->words, (JuiRect){entry->point, entry->size}, jui_frame_content_shift(frame, entry->node), scale);
     out->name = (JuiBytes){frame->text + entry->text_offset, entry->text_length};
     out->words[field_name] = entry->text_length;
     memcpy(out->words + field_positions, entry->position, sizeof entry->position);
