@@ -26,7 +26,10 @@ inside it moves it, not the outer List. `scenarios/basic/list_child_grow.jsonl`.
 - TextField itself keeps only two jobs:
   - placing the caret on a single press;
   - filtering typed characters. The `number` variant takes digits, `.` and `-`; DateTimeInput takes digits, `-`, `:` and `T`.
-- `obscured` sets `sdk_editor_masked`: the text is drawn as bullets and is never copied.
+- `obscured` sets `sdk_editor_masked`: the text is drawn as bullets and is never copied. Its edits are not in the undo history (#909): undo and
+  redo do nothing while it has the focus, and undo in another field takes back that field's edits only. If the same data path has edits in
+  the history, because the field was shown before or another field is bound to it, the next obscured edit forgets the whole history.
+  While the app shows the text (another `variant`), the field is an ordinary one, and its edits and the text before them are recorded.
 - JUI extensions, not in the A2UI schema:
   - `readOnly` (boolean) sets `sdk_editor_read_only`. The text can still be selected and copied, but never changed.
   - `maxLength` (number of code points, 1 to 65,535) sets the editor's limit, so typing and pasting stop there.

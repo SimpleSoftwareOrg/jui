@@ -163,6 +163,49 @@ void history_record(const LocalBatch *batch) {
     line->caret = history_none;
 }
 
+static bool within(JuiBytes outer, JuiBytes inner) {
+    bool prefix = inner.length >= outer.length && memcmp(outer.bytes, inner.bytes, outer.length) == 0;
+    return prefix && (inner.length == outer.length || inner.bytes[outer.length] == '/');
+}
+
+static bool run_touches(const uint8_t *bytes, uint32_t length, JuiBytes path) {
+    uint32_t offset = 0;
+    while (offset < length) {
+        const RecordsHeader *header = (const void *)(bytes + offset);
+        JuiBytes other = path_of(bytes + offset);
+        if (within(path, other) || within(other, path)) {
+            return true;
+        }
+        offset += header->length;
+    }
+    return false;
+}
+
+static bool touches(const JuiHistory *line, const LocalBatch *batch) {
+    JuiBytes path = path_of(context_engine()->local);
+    bool found = false;
+    for (uint32_t i = 0; i < line->count && line->surface == batch->surface; i++) {
+        const JuiChange *change = &line->changes[i];
+        found = found || run_touches(line->bytes + change->start + change->before, change->after, path);
+    }
+    return found;
+}
+
+void history_pass_masked(const LocalBatch *batch) {
+    JuiHistory *line = history();
+    if (batch->writer.failed || batch->writer.used == 0) {
+        return;
+    }
+    if (touches(line, batch)) {
+        jui_frame_history_forget(context_engine(), line->surface);
+        memset(line->bytes, 0, sizeof line->bytes);
+    } else if (line->surface == batch->surface) {
+        truncate(line);
+    }
+    line->hint = jui_change_other;
+    line->caret = history_none;
+}
+
 void history_hint(uint32_t kind, uint32_t caret) {
     history()->hint = kind;
     history()->hint_caret = caret;

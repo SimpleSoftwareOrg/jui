@@ -65,6 +65,53 @@ static JuiBytes snapshot_log(void) {
     return log;
 }
 
+static bool log_holds(JuiBytes log, const char *word) {
+    uint32_t length = (uint32_t)strlen(word);
+    for (uint32_t i = 0; i + length <= log.length; i++) {
+        if (memcmp(log.bytes + i, word, length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void select_all_and_erase(void) {
+    kit_key(&engine, 'a', records_modifier_control);
+    kit_key(&engine, records_key_named_base + 1, 0);
+    jui_engine_frame(&engine);
+}
+
+static void secret_session(const char *variant) {
+    agent_messages(&engine);
+    kit_text(&engine, slot_note, "variant", variant);
+    kit_viewport(&engine, 300, 200);
+    kit_frame(&engine, 1766000000000u);
+    jui_engine_frame(&engine);
+    kit_click(&engine, 20, 10);
+    kit_type(&engine, "hunter");
+    jui_engine_frame(&engine);
+}
+
+static void an_erased_secret_is_not_in_a_snapshot(ctest_t *test) {
+    secret_session("shortText");
+    select_all_and_erase();
+    CHECK(test, log_holds(snapshot_log(), "hunter"));
+    secret_session("obscured");
+    CHECK(test, log_holds(snapshot_log(), "hunter"));
+    select_all_and_erase();
+    CHECK(test, !log_holds(snapshot_log(), "hunter"));
+    CHECK_EQ_U64(test, engine.history.count, 0);
+}
+
+static void hiding_a_field_forgets_what_was_typed_while_it_showed(ctest_t *test) {
+    secret_session("shortText");
+    kit_text(&engine, slot_note, "variant", "obscured");
+    jui_engine_frame(&engine);
+    select_all_and_erase();
+    CHECK(test, !log_holds(snapshot_log(), "hunter"));
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), 0);
+}
+
 typedef void (*Screen)(JuiEngine *target);
 
 static bool restore_with(JuiBytes log, Screen screen) {
@@ -349,4 +396,6 @@ CTEST_SUITE("snapshot",
             { "a_pending_agent_call_survives_a_snapshot", a_pending_agent_call_survives_a_snapshot },
             { "an_answered_agent_call_survives_a_snapshot", an_answered_agent_call_survives_a_snapshot },
             { "a_queued_agent_error_survives_a_snapshot", a_queued_agent_error_survives_a_snapshot },
+            { "an_erased_secret_is_not_in_a_snapshot", an_erased_secret_is_not_in_a_snapshot },
+            { "hiding_a_field_forgets_what_was_typed_while_it_showed", hiding_a_field_forgets_what_was_typed_while_it_showed },
             { "a_held_press_survives_a_snapshot", a_held_press_survives_a_snapshot })

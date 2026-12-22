@@ -355,6 +355,10 @@ static bool history_key(JuiEngine *engine, uint32_t key, uint32_t from) {
     if (key != sdk_key_undo && key != sdk_key_redo) {
         return false;
     }
+    JuiEditState state;
+    if (jui_frame_edit_state(engine, &state) && (state.flags & sdk_editor_masked) != 0) {
+        return false;
+    }
     bool focused = from != jui_row_none;
     uint32_t surface = focused ? jui_component_surface(&engine->tables, engine->frame.row[from]) : engine->history.surface;
     return key == sdk_key_undo ? jui_frame_undo(engine, surface) : jui_frame_redo(engine, surface);
