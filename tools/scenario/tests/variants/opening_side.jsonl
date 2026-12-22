@@ -1,0 +1,6 @@
+{"scenario": {"title": "Deliberately cut at the side: two Buttons fit side by side in 480 px, and at 320 px and 200 % text the second one runs past the right edge (the opening relation must name it)"}}
+{"viewport": [480, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "children": ["first", "second"]}, {"id": "first", "component": "Button", "child": "first_text", "action": {"event": {"name": "first"}}}, {"id": "first_text", "component": "Text", "text": "Keep it open"}, {"id": "second", "component": "Button", "child": "second_text", "action": {"event": {"name": "second"}}}, {"id": "second_text", "component": "Text", "text": "Close the tab"}]}}
+{"expect": {}}

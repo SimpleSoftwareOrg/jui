@@ -1,5 +1,6 @@
 const step = 16000;
 const movePieces = 4;
+const openingWords = ['version', 'viewport', 'frame', 'preferences', 'expect'];
 const inputKeys = ['viewport', 'frame', 'hover', 'leave', 'pointer', 'scroll', 'key', 'preferences', 'type', 'ime'];
 
 function isInput(value) {
@@ -114,4 +115,24 @@ export function typeThroughIme(entries) {
     out.push({ line, value: { ...value, time } });
   }
   return out;
+}
+
+export function isOpening(value) {
+  return value.version !== undefined || value.agent === 'start' || Object.keys(value).every((key) => key === 'time' || openingWords.includes(key));
+}
+
+export function openingAt(preferences, fit) {
+  return (entries) => {
+    const at = headerIndex(entries) + 1;
+    const lines = entries.slice(at);
+    const cut = lines.findIndex(({ value }) => !isOpening(value));
+    const kept = lines.slice(0, cut < 0 ? lines.length : cut).filter(({ value }) => value.expect === undefined);
+    const first = lines[0]?.line ?? 1;
+    const last = kept.at(-1)?.line ?? first;
+    const opened = kept.map(({ line, value }) => {
+      if (value.viewport) return { line, value: { ...value, viewport: fit(value.viewport) } };
+      return value.preferences ? { line, value: { ...value, preferences: { ...value.preferences, ...preferences } } } : { line, value };
+    });
+    return [...entries.slice(0, at), { line: first, value: { preferences: { ...preferences }, time: 0 } }, ...opened, { line: last, value: { expect: {} } }];
+  };
 }
