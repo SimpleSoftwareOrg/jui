@@ -110,6 +110,15 @@ SdkPoint sdk_hover_point(SdkNode node) {
     return sdk_hovered(node) != 0 ? context_engine()->focus.hover_at : sdk_hover_none;
 }
 
+void sdk_hover_takes(SdkNode node, uint32_t press) {
+    if (sdk_hovered(node) == 0) {
+        return;
+    }
+    JuiMarks *marks = &context_engine()->frame.marks;
+    marks->pointed_node = node;
+    marks->pointed_cursor = press != 0 ? jui_pointed_press : jui_pointed_nothing;
+}
+
 uint32_t sdk_pressed(SdkNode node) {
     const JuiEngine *engine = context_engine();
     uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;

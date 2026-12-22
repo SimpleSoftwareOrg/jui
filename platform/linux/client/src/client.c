@@ -67,8 +67,12 @@ uint32_t client_descriptors(struct pollfd *descriptors, uint32_t capacity) {
     return transport_descriptors(&client.transport, descriptors, capacity);
 }
 
+static uint64_t earlier(uint64_t first, uint64_t second) {
+    return first < second ? first : second;
+}
+
 uint64_t client_wake_at(void) {
-    return transport_wake_at(&client.transport);
+    return earlier(transport_wake_at(&client.transport), driver_wake_at());
 }
 
 static void tell_refusal(void) {
@@ -81,6 +85,7 @@ static void tell_refusal(void) {
 }
 
 bool client_step(uint64_t now, uint64_t wall) {
+    uint64_t wake = driver_wake_at();
     driver_begin(now, wall);
     transport_step(&client.transport, now);
     uint32_t length = 0;
@@ -89,7 +94,7 @@ bool client_step(uint64_t now, uint64_t wall) {
     transport_records_drained(&client.transport, used);
     client.advanced = client.advanced && used == 0;
     tell_refusal();
-    return used > 0;
+    return used > 0 || (wake != UINT64_MAX && now >= wake);
 }
 
 static bool allowed_while_disconnected(const uint8_t *record) {

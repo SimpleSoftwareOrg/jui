@@ -310,6 +310,7 @@ fn	void	sdk_write_scaled	SdkNode node, uint32_t slot, int32_t value, uint32_t sc
 fn	uint32_t	sdk_focus_visible	SdkNode node
 fn	uint32_t	sdk_hovered	SdkNode node
 fn	SdkPoint	sdk_hover_point	SdkNode node
+fn	void	sdk_hover_takes	SdkNode node, uint32_t press
 fn	uint32_t	sdk_pressed	SdkNode node
 fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_check_notes	SdkNode node

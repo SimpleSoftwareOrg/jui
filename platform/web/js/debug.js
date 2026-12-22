@@ -68,6 +68,7 @@ function setClock(state, { at, origin }) {
 // does, even when nothing else would wake the loop (a press held still until the core's long press).
 async function nextFrame(state) {
   const seen = state.frameCount;
+  state.exports.jui_web_redraw?.();
   wake(state);
   for (let tries = 0; tries < frameTries && state.frameCount === seen; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
   return state.frameCount > seen;
@@ -116,6 +117,8 @@ function busy(state) {
 // The live runner leaves a page only once its GPU work is done: no frame starts after this and the queue's submitted work has
 // finished, so the page's teardown drops no WebGPU instance while a callback of it is still pending (#528).
 async function quiet(state) {
+  if (state.wakeTimer) clearTimeout(state.wakeTimer);
+  state.wakeTimer = 0;
   state.raf = () => {};
   for (let tries = 0; tries < frameTries && state.scheduled; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
   await state.gpu.device?.queue.onSubmittedWorkDone();
