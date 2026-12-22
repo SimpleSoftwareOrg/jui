@@ -53,7 +53,7 @@ void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
     for (uint32_t series = 0; series < sdk_child_count(node); series++) {
         one_line(sdk_child(node, series), series, &plot, area);
     }
-    guide_mark(node, &plot, chart_set_aside(node, &plot));
+    guide_mark(node, &plot, chart_mark_aside(node, plot.count, chart_shown(node, &plot)));
     guide_mark(node, &plot, chart_shown(node, &plot));
     chart_tooltip(node, &plot);
     chart_expose_series(node, chart_line_chart_decimals);

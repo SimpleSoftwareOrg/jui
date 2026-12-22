@@ -1,0 +1,43 @@
+{"scenario": {"title": "A chart in a scrolling page takes only the keys it acts on (#872): PageDown, Space, Enter and, but for the heat map, Up and Down go to the page and leave the pinned mark; Escape closes the pin", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [300, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"shares": [4200, 2600, 3200], "names": ["Bar", "Kitchen", "Tickets"], "cells": [1, 2, 3, 4, 5, 6, 7, 8], "plan": [1, 1, 1], "spend": [12, 40, 70]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["pie", "heat", "line", "bars", "dots"]}, {"id": "pie", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "PieChart", "height": 140, "@accessibility": {"label": "Takings"}, "values": {"@path": "/shares"}, "labels": {"@path": "/names"}}, {"id": "heat", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "HeatMap", "height": 140, "@accessibility": {"label": "Guests"}, "values": {"@path": "/cells"}, "columns": 4}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "LineChart", "height": 140, "@accessibility": {"label": "Plan"}, "children": ["plan"]}, {"id": "bars", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "BarChart", "height": 140, "@accessibility": {"label": "Plan bars"}, "children": ["plan_bars"]}, {"id": "dots", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "ScatterChart", "height": 140, "@accessibility": {"label": "Spend"}, "children": ["guests"]}, {"id": "plan", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/plan"}, "label": "Plan"}, {"id": "plan_bars", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/plan"}, "label": "Plan"}, {"id": "guests", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/plan"}, "label": "Guests", "x": {"@path": "/spend"}}]}}
+{"expect": {"golden": "top"}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"expect": {"focus": "pie", "a11y": {"pie": {"role": "image", "value": "Kitchen: 2600, 26.0%"}}}}
+{"key": "ArrowDown"}
+{"expect": {"golden": "pie_down", "focus": "pie", "a11y": {"pie": {"role": "image", "value": "Kitchen: 2600, 26.0%"}}}}
+{"key": "ArrowUp"}
+{"expect": {"golden": "pie_up"}}
+{"key": "Enter"}
+{"expect": {"a11y": {"pie": {"role": "image", "value": "Kitchen: 2600, 26.0%"}}}}
+{"key": "PageDown"}
+{"expect": {"golden": "pie_page"}}
+{"key": "PageUp"}
+{"expect": {"golden": "pie_up", "focus": "pie", "a11y": {"pie": {"role": "image", "value": "Kitchen: 2600, 26.0%"}}}}
+{"key": "Escape"}
+{"expect": {"golden": "pie_closed", "a11y": {"pie": {"role": "image", "value": "42%, 26%, 32%"}}}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"key": "ArrowDown"}
+{"expect": {"golden": "heat_down", "focus": "heat", "a11y": {"heat": {"role": "image", "value": "2, 1: 5"}}}}
+{"key": "PageDown"}
+{"expect": {"golden": "heat_page", "a11y": {"heat": {"role": "image", "value": "2, 1: 5"}}}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"focus": "line"}}
+{"key": "PageUp"}
+{"expect": {"golden": "line_page", "focus": "line", "a11y": {"line": {"role": "image", "value": "1: 1"}}}}
+{"key": "Tab"}
+{"key": "End"}
+{"expect": {"focus": "bars"}}
+{"key": "ArrowUp"}
+{"expect": {"golden": "bars_up", "focus": "bars", "a11y": {"bars": {"role": "image", "value": "3: 1"}}}}
+{"key": "Tab"}
+{"key": "Home"}
+{"expect": {"focus": "dots"}}
+{"key": "Space"}
+{"expect": {"golden": "dots_space", "focus": "dots", "a11y": {"dots": {"role": "image", "value": "Guests: 12, 1"}}}}

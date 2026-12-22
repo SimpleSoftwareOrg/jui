@@ -3,7 +3,10 @@
 enum {
     digits_largest = 10,
     decimal_base = 10,
-    share_limit = 33554431
+    share_limit = 33554431,
+    label_limit = 96,
+    lead_mask = 192,
+    lead_inner = 128
 };
 
 static void put(uint32_t byte) {
@@ -47,6 +50,22 @@ void chart_scratch_value(int32_t value, uint32_t decimals) {
     if (unit > 1) {
         put('.');
         put_digits(magnitude % unit, decimals);
+    }
+}
+
+static void put_name(SdkNode node, uint32_t name) {
+    uint32_t byte = sdk_text_byte(node, name, 0);
+    for (uint32_t place = 1; byte != sdk_byte_end && (place <= label_limit || (byte & lead_mask) == lead_inner); place++) {
+        put(byte);
+        byte = sdk_text_byte(node, name, place);
+    }
+}
+
+static void put_label(SdkNode node, uint32_t slot, uint32_t index) {
+    if (chart_named(node, slot, index)) {
+        put_name(node, chart_label(slot, index));
+    } else {
+        put_digits(index + 1, 1);
     }
 }
 
@@ -108,15 +127,50 @@ void chart_expose_series(SdkNode node, uint32_t decimals_slot) {
     sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
-void chart_expose_heat(SdkNode node) {
+void chart_expose_scatter(SdkNode node, uint32_t chosen) {
+    if (chosen == 0) {
+        chart_expose_series(node, chart_scatter_chart_decimals);
+        return;
+    }
+    expose(node, sdk_role_image);
+    sdk_scratch_clear();
+    for (uint32_t order = 0; order < chart_tip_rows(node); order++) {
+        ChartTipRow row = chart_tip_row(node, chosen - 1, order);
+        if (row.figure) {
+            put_text(order > 1 ? ", " : ": ");
+            chart_scratch_value(row.value, row.format);
+        } else {
+            put_name(row.node, row.name);
+        }
+    }
+    sdk_a11y_state(node, 0, sdk_ref_scratch);
+}
+
+static void heat_value(SdkNode node, uint32_t chosen, uint32_t decimals) {
+    if (chosen == 0) {
+        int32_t low = 0;
+        int32_t high = 0;
+        list_range(node, chart_heat_map_values, &low, &high);
+        put_range(low, high, decimals);
+        return;
+    }
+    uint32_t columns = chart_heat_columns(node);
+    put_label(node, chart_heat_map_row_labels, (chosen - 1) / columns);
+    put_text(", ");
+    put_label(node, chart_heat_map_column_labels, (chosen - 1) % columns);
+    put_text(": ");
+    chart_scratch_value(sdk_list_value(node, chart_heat_map_values, chosen - 1), decimals);
+}
+
+void chart_expose_heat(SdkNode node, uint32_t chosen) {
     int32_t low = 0;
     int32_t high = 0;
-    expose(node, sdk_role_image);
-    list_range(node, chart_heat_map_values, &low, &high);
-    sdk_scratch_clear();
     uint32_t decimals = chart_format(node, chart_heat_map_decimals);
-    put_range(low, high, decimals);
+    expose(node, sdk_role_image);
+    sdk_scratch_clear();
+    heat_value(node, chosen, decimals);
     sdk_a11y_state(node, 0, sdk_ref_scratch);
+    list_range(node, chart_heat_map_values, &low, &high);
     sdk_scratch_clear();
     put_text("Colour key: ");
     chart_scratch_value(low, decimals);
@@ -137,14 +191,36 @@ static void put_share(int32_t value, int32_t total) {
     put('%');
 }
 
-void chart_expose_pie(SdkNode node, uint32_t count, int32_t total) {
+static void selected_slice(SdkNode node, uint32_t index, int32_t total) {
+    int32_t value = sdk_list_value(node, chart_pie_chart_values, index);
+    put_label(node, chart_pie_chart_labels, index);
+    put_text(": ");
+    chart_scratch_value(value, chart_format(node, chart_pie_chart_decimals));
+    put_text(", ");
+    chart_scratch_value(chart_share(value, total), 1);
+    put('%');
+}
+
+void chart_expose_pie(SdkNode node, uint32_t chosen) {
+    int32_t total = chart_pie_total(node);
+    uint32_t count = chart_less(sdk_list_count(node, chart_pie_chart_values), chart_mark_cap);
     expose(node, sdk_role_image);
     sdk_scratch_clear();
-    for (uint32_t index = 0; index < count && total > 0; index++) {
+    for (uint32_t index = 0; index < count && total > 0 && chosen == 0; index++) {
         put_text(index > 0 ? ", " : "");
         put_share(chart_bounded(sdk_list_value(node, chart_pie_chart_values, index)), total);
     }
+    if (chosen > 0) {
+        selected_slice(node, chosen - 1, total);
+    }
     sdk_a11y_state(node, 0, sdk_ref_scratch);
+}
+
+void chart_expose_total(SdkNode node, int32_t total) {
+    sdk_scratch_clear();
+    put_text("Total: ");
+    chart_scratch_value(total, chart_format(node, chart_pie_chart_decimals));
+    sdk_a11y_description(node, sdk_ref_scratch);
 }
 
 void chart_expose_kpi(SdkNode node, uint32_t decimals, int32_t value, int32_t delta) {

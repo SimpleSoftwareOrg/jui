@@ -184,6 +184,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   an image or a package that came, a refused record, a draw that did not go out, `jui_web_redraw`. `jui_draw_digest` (`core/draw/draw.h`)
   is the frame digest and what the painter reads besides: viewport and scale, the theme's tokens, clips, scroll offsets and scrollbars. A new
   input of the painter goes into it; the `same_picture` rule ([scenarios.md](scenarios.md)) catches one that is left out.
+  The digest is taken when the last part of a big frame has gone out, which is right only because `render_host.js` draws all parts in one
+  loop and no input reaches the core between them; if that loop ever yields, take the digest before the first part.
 - **wake-ups** (#655): a pending future wake-up (`sdk_wake_after`, a long press, a held scrollbar) does not answer "again" and does not draw
   on the clock's frame records before it is due. `jui_web_frame` draws when the frame record's time reaches the engine's next wake-up
   (`jui_engine_wake_at`), and `jui_web_wake_ms` tells the driver how long to wait before its next frame; animations due now still answer

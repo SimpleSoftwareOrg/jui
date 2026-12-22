@@ -28,6 +28,8 @@ const wallClock = 1766000000000;
 const screenSize = [1000, 4000];
 const sweepBatch = 32;
 const keyCap = 40;
+const gridRows = 12;
+const gridColumns = 24;
 const marks = ['hover_mark_first', 'hover_mark_second', 'hover_mark_last'];
 const inputWords = ['pointer', 'key', 'tap', 'hover', 'scroll', 'type', 'ime', 'leave', 'record', 'burst'];
 const rectKind = 1;
@@ -261,6 +263,12 @@ async function keyWay(opening, row, placed, texts, rest) {
   }
   for (const key of focused ? ['ArrowRight', 'ArrowDown'] : []) {
     for (let count = 0; count < keyCap; count += 1) if (shown(await press(key))) return true;
+  }
+  for (let count = 0; focused && count < keyCap; count += 1) await press('ArrowUp');
+  for (let line = 0; focused && line < gridRows; line += 1) {
+    await press('Home');
+    for (let count = 0; count < gridColumns; count += 1) if (shown(await press('ArrowRight'))) return true;
+    await press('ArrowDown');
   }
   return false;
 }
