@@ -67,11 +67,18 @@ static void paint_lines(SdkNode node, SdkPoint point, const LogLayout *layout) {
     }
 }
 
+static uint32_t jump_box(SdkNode node, SdkSize size) {
+    SdkPoint point = sdk_hover_point(node);
+    uint32_t hover = sdk_variant_hover;
+    bool over = point != sdk_hover_none && sdk_top(point) + log_line_height() >= sdk_height(size);
+    return over ? sdk_box_button | hover << sdk_variant_shift : sdk_box_placeholder;
+}
+
 static void paint_jump(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = log_line_height();
     uint32_t top = sdk_height(size) > line ? sdk_top(point) + sdk_height(size) - line : sdk_top(point);
     SdkPoint row = sdk_point(sdk_left(point), top);
-    sdk_rect(row, sdk_size(sdk_width(size), line), sdk_box_placeholder);
+    sdk_rect(row, sdk_size(sdk_width(size), line), jump_box(node, size));
     sdk_scratch_clear();
     put_text(jump_text);
     sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(row) + padding(), top), sdk_style_link | sdk_text_one_line);

@@ -302,6 +302,7 @@ static void focus_reset(JuiFocus *focus) {
     focus->pressed_row = jui_row_none;
     focus->hover_row = jui_row_none;
     focus->hover_item = jui_row_none;
+    focus->hover_at = sdk_hover_none;
 }
 
 static void host_records_reset(JuiEngine *engine) {

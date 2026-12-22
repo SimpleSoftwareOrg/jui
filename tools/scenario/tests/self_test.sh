@@ -13,7 +13,8 @@
 # (ux.mjs, #280) starts, steps, saves and verifies a finding on the till and refuses one that does not replay;
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
 # physics keep their reference curves per platform profile (tools/scenario/physics, #275); control_reachable (#472) reports the items of a
-# Menu opened by its data when the arrow keys are left out, passes with them, and reports a knownReach entry that excuses nothing.
+# Menu opened by its data when the arrow keys are left out, passes with them, and reports a knownReach entry that excuses nothing;
+# hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -198,6 +199,9 @@ code=0
 OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$reach/whole.report" || code=$?
 [ "$code" = 1 ] && grep -q 'fixed: remove control_reachable:go#472 from knownReach' "$reach/whole.report" \
   && ! grep -q 'm_edit' "$reach/whole.report" || broken "control_reachable misses the arrow keys or a stale knownReach entry (exit $code)"
+report="$work/hover.report"
+node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 \
+  || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
 report="$work/physics.report"
 node "$root/tools/scenario/physics/physics.mjs" "$work/physics" > "$report" 2>&1 \

@@ -15,7 +15,7 @@ model, where the agent, `sendDataModel` and replay see it; paging and edits reac
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action` |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in `columns` per row, label beside or above its value |
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
-| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend` | none | a key figure: an integer with `precision` digits after the separator, so money is minor units and nothing is floating point |
+| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since` | none | a key figure: an integer with `precision` digits after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS` |
 
 **Layout.** The DataGrid scrolls its rows (and its columns) itself, so it calls `sdk_scroller` for both axes in `constrain`: in a List
 or any other parent that leaves its height unbounded it is at most the viewport tall and shows the rows that fit, never its whole row
@@ -122,6 +122,10 @@ The package builds for the web and natively, registers with the core and runs in
   `$count` 100,000 with four rows loaded).
 - **Descriptions and Statistic (#54).** The Statistic's figure is drawn by the core (`sdk_value_draw`: an int32 with `precision`
   decimals, no floating point) with its prefix, suffix and a trend triangle.
+- **A running clock (#612).** With `since` the Statistic shows the time from that Unix-ms start to the frame record's `wall`
+  (`sdk_elapsed_ms`, never a system clock) as `H:MM:SS`, and asks for a frame at the next whole second (`sdk_wake_after`), so
+  the client counts with no message from the agent. `value` stays required (send 0) and `precision` is not used. A start in
+  the future, or one that is not a number, shows `0:00:00`; the clock stops at `1193:02:47` (`UINT32_MAX` ms).
 - Tested natively (`packages/table/tests`): figure formatting with grouping and minor units, CSV field quoting, the stable sort, the
   number and text filters, sort and filter clause parsing, sort edits (replace, add, remove, overflow), fixed-point parsing and the
   sort keys.
@@ -154,6 +158,7 @@ sideways scrolling, and frame timing in the scenario runner for #55 (the scenari
 | `scenarios/packages/table_window.jsonl` | 100,000 windowed rows: press, End, PageUp, Home, the wheel; the data model keeps one window |
 | `scenarios/packages/table_pager.jsonl` | pager keys and actions, the numbered pages, light and dark |
 | `scenarios/packages/table_details.jsonl` | Descriptions and the Statistic's figure, light and dark |
+| `scenarios/demo/run_status.jsonl` | an Elapsed Statistic (`since`) counting on the frame wall clock beside three figures, one tick with no agent message (#612) |
 | `scenarios/packages/table_scroll.jsonl` | pinned start and end columns with four unpinned ones scrolled by Left and Right, the pinned edge dividers, the pager's size changer (Ant, Material) |
 | `scenarios/packages/table_reach.jsonl` | keyboard reach (below) |
 

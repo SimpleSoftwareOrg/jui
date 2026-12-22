@@ -150,7 +150,8 @@ cause), fixed fields, text tail by span (offset from the record start), length a
 table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
 
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
-  `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed.
+  `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
+  goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
 - **focus**: the hidden textarea is the focused element only while the core's focused node edits text (the edit state); otherwise
   the canvas has the focus and takes the keys itself (a printable key on it is also committed from the keydown, so a key typed right
   after Tab into a field is not lost). iOS opens the on-screen keyboard whenever a textarea takes focus inside a gesture, so a tap on a
@@ -224,7 +225,8 @@ transfer with the same code and about 25 microseconds more per batch (spike #92)
 headless Chrome on the SwiftShader adapter, never the machine's GPU (the page refuses any other adapter; `LVP_ICD` pins Vulkan to a CPU
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
-commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs it in the `build wasm32` job.
+commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
+the live passes by mouse, by touch and on WebGL2 each in a job `web` of their own, the rest in `build wasm32`.
 Not covered, because it needs hardware or another browser: Safari 26, Firefox, a real IME on a phone, real GPUs.
 
 ## Scenarios and the gallery
@@ -240,8 +242,8 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
   `Input.imeSetComposition`) to the canvas and the hidden textarea; a `tap` presses where the native runner pressed. At every `expect` the
   page must reach the native frame digest within 5 s, and the `action` messages the protocol wasm wrote since the last check must match
   the expected ones. Lines that no DOM event produces go in as platform records through `inject`: `ime` phases other than `preedit`
-  (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` (a pointer cancel), `preferences`, and the clipboard
-  chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
+  (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` in the touch pass or with a
+  button down (a pointer cancel; any other `leave` moves the mouse off the canvas), `preferences`, and the clipboard chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
   `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 26 of `scenarios/basic` (the text-editing and undo scenarios of
   #126 and #127 among them), the demo agent's gallery, rows and till, and one scenario per

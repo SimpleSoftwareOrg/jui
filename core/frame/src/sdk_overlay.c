@@ -193,6 +193,27 @@ uint32_t sdk_today(void) {
     return days > UINT32_MAX ? UINT32_MAX : low_word(days);
 }
 
+static uint64_t elapsed_since(const JuiEngine *engine, const JuiValue *since) {
+    if (since->type != jui_type_number || since->number.scale > jui_data_scale_cap) {
+        return 0;
+    }
+    int64_t start = since->number.mantissa;
+    for (uint32_t i = 0; i < since->number.scale; i++) {
+        start /= jui_number_base;
+    }
+    return start > 0 && (uint64_t)start <= engine->wall ? engine->wall - (uint64_t)start : 0;
+}
+
+uint32_t sdk_elapsed_ms(SdkNode node, uint32_t slot) {
+    JuiEngine *engine = context_node(node) ? context_engine() : 0;
+    if (engine == 0) {
+        return 0;
+    }
+    JuiValue since = context_eval(node, slot);
+    uint64_t elapsed = elapsed_since(engine, &since);
+    return elapsed > UINT32_MAX ? UINT32_MAX : low_word(elapsed);
+}
+
 void sdk_wake_after(SdkNode node, uint32_t delay) {
     JuiEngine *engine = context_node(node) ? context_engine() : 0;
     if (engine == 0) {

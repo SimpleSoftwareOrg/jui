@@ -106,6 +106,10 @@ uint32_t sdk_hovered(SdkNode node) {
     return marked(node, context_engine()->focus.hover_row, context_engine()->focus.hover_item);
 }
 
+SdkPoint sdk_hover_point(SdkNode node) {
+    return sdk_hovered(node) != 0 ? context_engine()->focus.hover_at : sdk_hover_none;
+}
+
 uint32_t sdk_pressed(SdkNode node) {
     const JuiEngine *engine = context_engine();
     uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;

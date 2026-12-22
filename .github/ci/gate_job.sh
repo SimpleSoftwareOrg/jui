@@ -31,6 +31,7 @@ check "The component SDK header matches its table (tools/sdk)" 'tools/sdk/tests/
 check "The Android app's font chunks match faces.tsv" 'platform/android/fonts_check.sh'
 check "Tests of the theme compiler (tools/tokens/tests)" 'tools/tokens/tests/tokens_test.sh'
 check "Minifier of the web JS (tools/web/tests)" 'tools/web/tests/minify_test.sh'
+check "The web test's parts play the full list, and CI starts each (platform/web/tests/parts_test.sh)" 'platform/web/tests/parts_test.sh'
 check "Budget numbers of the WebGL2 backend" 'platform/web/gl/budget.sh "$RUNNER_TEMP/budget/webgl2.json"'
 check "The generated record header is current (tools/records/tests)" 'tools/records/tests/gen_test.sh'
 check "The package catalogs' protocol tables are current" 'tools/catalog/tests/gen_test.sh'

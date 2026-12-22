@@ -1,6 +1,7 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
 # on the runner itself (.github/ci/local.buckconfig): no farm, no build cache, no Actions cache, no secret. `ci green` is the one check to
-# require. One job per target builds and tests it and measures its budget numbers (linux also fuzzes every c_fuzz target); `gate` runs
+# require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in build wasm32 and, one
+# runner per live pass, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `gate` runs
 # the gate's structure check, the house rules and the tests of the repository's own tools; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
 # `conformance` runs the A2UI conformance suites against the protocol; `budget` holds the numbers to budgets.json; on main, `ledger`
@@ -64,7 +65,7 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: A2UI scenarios natively, then the cadence and density relations and control_reachable (tools/scenario, docs/scenarios.md)
+      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable and hover_expected (tools/scenario, docs/scenarios.md)
         if: matrix.target == 'linux'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -78,31 +79,18 @@ jobs:
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/reach" node tools/scenario/explore/reach.mjs --densities touch,compact --scales 100 2>&1 \
             | tee "$reports/reach.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1
           RUNNER="$runner" RING_CHECK="$ring_check" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh 2>&1 \
             | tee "$reports/self_test.txt" || code=1
           [ -z "$BASE" ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
             "cadence and density (variants.sh)=$reports/variants.txt" "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
-            "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: Every c_fuzz target as the gate runs it, corpus replay then 200,000 runs under ASan + UBSan, hang guard 600 s each (.github/ci/fuzz.sh)
-        if: matrix.target == 'linux'
-        run: |
-          start=$SECONDS
-          code=0
-          .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz" || code=$?
-          echo "::notice title=fuzz::$((SECONDS - start))s exit=$code"
-          exit "$code"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure() && matrix.target == 'linux'
-        with:
-          name: fuzz-reproducers
-          path: ${{ runner.temp }}/fuzz
-          retention-days: 14
-          if-no-files-found: ignore
-      - name: Web driver in headless Chrome on SwiftShader (platform/web/tests)
+      - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
         if: matrix.target == 'wasm32'
         env:
+          LIVE_PART: base
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
           JUI_WEB_TIMING: ${{ runner.temp }}/budget/web_frame.json
@@ -116,14 +104,13 @@ jobs:
       - name: Package windows, a package past its window fails the link (tools/packages/tests/link_test.sh)
         if: matrix.target == 'wasm32'
         run: |
-          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms prelude//platforms:default \
-            --show-full-output toolchains//:llvm > "$RUNNER_TEMP/llvm.listing"
-          tools/packages/tests/link_test.sh "$(awk '$1 == "toolchains//:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")"
+          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --show-full-output //tools/llvm:llvm > "$RUNNER_TEMP/llvm.listing"
+          tools/packages/tests/link_test.sh "$(awk '$1 == "jui//tools/llvm:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")"
       - name: Package window headroom and the free pool (tools/packages/headroom.sh)
         if: matrix.target == 'wasm32'
         run: |
           mapfile -t modules < <(awk '$1 ~ /^jui\/\/catalogs\/[a-z]+:wasm$/ { print $2 }' "$RUNNER_TEMP/out/wasm32.wasm32_release.listing")
-          tools/packages/headroom.sh "$(awk '$1 == "toolchains//:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")" catalogs/windows.tsv "${modules[@]}" \
+          tools/packages/headroom.sh "$(awk '$1 == "jui//tools/llvm:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")" catalogs/windows.tsv "${modules[@]}" \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Text tiles and samples in wasm equal native (tools/fonts/probe)
         if: matrix.target == 'wasm32'
@@ -157,6 +144,59 @@ jobs:
         with:
           name: failed-${{ matrix.target }}
           path: ${{ runner.temp }}/out
+          retention-days: 14
+          if-no-files-found: ignore
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [mouse, touch, webgl]
+    name: web ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
+        env:
+          LIVE_PART: ${{ matrix.part }}
+          JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
+          JUI_WEB_MINIFY: "1"
+        run: platform/web/tests/run.sh
+
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Every c_fuzz target as the gate runs it, corpus replay then 200,000 runs under ASan + UBSan, hang guard 600 s each (.github/ci/fuzz.sh)
+        run: |
+          start=$SECONDS
+          code=0
+          .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz" || code=$?
+          echo "::notice title=fuzz::$((SECONDS - start))s exit=$code"
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-reproducers
+          path: ${{ runner.temp }}/fuzz
           retention-days: 14
           if-no-files-found: ignore
 
@@ -423,7 +463,7 @@ jobs:
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [build, gate, fonts, budget, vulkan, conformance]
+    needs: [build, web, fuzz, gate, fonts, budget, vulkan, conformance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

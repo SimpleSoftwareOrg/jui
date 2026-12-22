@@ -7,6 +7,7 @@ enum	sdk_pack	mask	65535
 enum	sdk_scroll	back	65536
 enum	sdk_scroll	sideways	131072
 enum	sdk_node	none	65535
+enum	sdk_hover	none	65535
 enum	sdk_slot	first	0
 enum	sdk_slot	weight	7
 enum	sdk_slot	count	16
@@ -303,6 +304,7 @@ fn	int32_t	sdk_number_scaled	SdkNode node, uint32_t slot, uint32_t scale
 fn	void	sdk_write_scaled	SdkNode node, uint32_t slot, int32_t value, uint32_t scale
 fn	uint32_t	sdk_focus_visible	SdkNode node
 fn	uint32_t	sdk_hovered	SdkNode node
+fn	SdkPoint	sdk_hover_point	SdkNode node
 fn	uint32_t	sdk_pressed	SdkNode node
 fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_check_notes	SdkNode node
@@ -439,6 +441,7 @@ type	SdkTextSpan	struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; }
 fn	uint32_t	sdk_text_copy	SdkNode node, uint32_t slot, const SdkTextSpan *span
 fn	void	sdk_text_draw_width	SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width
 fn	uint32_t	sdk_today	void
+fn	uint32_t	sdk_elapsed_ms	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_log_count	SdkNode node
 fn	uint32_t	sdk_log_dropped	SdkNode node
 fn	uint32_t	sdk_log_line	SdkNode node, uint32_t index
