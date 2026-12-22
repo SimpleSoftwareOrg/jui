@@ -19,7 +19,7 @@ roboto=https://github.com/googlefonts/roboto-3-classic
 noto_licence=https://raw.githubusercontent.com/notofonts/latin-greek-cyrillic/NotoSans-v2.015/OFL.txt
 fetch() { # fetch NAME URL SHA256
   local path="$cache/src/$1"
-  echo "$3  $path" | sha256sum -c --quiet - > /dev/null 2>&1 || curl -fsSL -o "$path" "$2"
+  echo "$3  $path" | sha256sum -c --quiet - > /dev/null 2>&1 || curl -fsSL --retry 5 --retry-all-errors -o "$path" "$2"
   echo "$3  $path" | sha256sum -c --quiet - || { echo "cut: $1 does not match its pinned SHA-256" >&2; exit 1; }
 }
 fetch NotoSans-Regular.ttf "$noto/fonts/NotoSans/unhinted/ttf/NotoSans-Regular.ttf" f3961a9cde016d41a4879aecda1474d3a36d6bf54fa0e4643de029cc2248b0e8

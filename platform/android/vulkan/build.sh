@@ -67,7 +67,7 @@ compile() {
 
 layer() {
   local archive="$cache/vvl-android-$layer_version.tar.gz"
-  [ -f "$archive" ] || curl -sSfL -o "$archive" \
+  [ -f "$archive" ] || curl -sSfL --retry 5 --retry-all-errors -o "$archive" \
     "https://github.com/KhronosGroup/Vulkan-ValidationLayers/releases/download/vulkan-sdk-$layer_version/android-binaries-$layer_version.tar.gz"
   echo "$layer_sha256  $archive" | sha256sum -c --quiet - || { echo "build: validation layer archive does not match its SHA-256" >&2; exit 2; }
   tar -xzf "$archive" -C "$work" "android-binaries-$layer_version/arm64-v8a/libVkLayer_khronos_validation.so"
