@@ -25,8 +25,8 @@ disabled tile, cart lines stepping their quantities by key, the keypad typing an
 natively (`packages/pos/tests`, 6 tests): digit, double-zero and delete arithmetic against the limit, and the grid's rows and cells.
 
 SDK additions that would help (core lane): a package constant text (`sdk_literal(text)`, a reference like `sdk_model`) so the Keypad
-draws its digits without `keys`; a pressed key and hover per region of one node (the keypad tracks its pressed key itself and
-cannot show hover per key); a dimmed caption style for a disabled tile's price.
+draws its digits without `keys`; a pressed key per region of one node (the keypad tracks its pressed key itself; the hovered
+key it reads with `sdk_hover_point`, as the CartLine reads its stepper); a dimmed caption style for a disabled tile's price.
 
 ## Window and size
 
