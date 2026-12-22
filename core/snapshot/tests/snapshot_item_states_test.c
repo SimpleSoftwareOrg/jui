@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <string.h>
 
 #include "core/snapshot/snapshot.h"
@@ -12,8 +13,46 @@ enum {
     test_dropped = 2,
     test_changes = 2,
     test_history_bytes = 24,
-    test_caret = 5
+    test_caret = 5,
+    test_state_entry_bytes = 1021,
+    entry_length_back = 4
 };
+
+#define STATE_FIELD(member) (((JuiSnapshotState *)0)->member)
+#define STATE_ALIGNMENT(member) _Alignof(__typeof__(STATE_FIELD(member)))
+#define STATE_MEMBER(member) listed_member(#member, offsetof(JuiSnapshotState, member), sizeof STATE_FIELD(member), STATE_ALIGNMENT(member))
+
+typedef struct {
+    const char *name;
+    uint32_t offset;
+    uint32_t size;
+    uint32_t alignment;
+} StateMember;
+
+enum { state_member_count = 32 };
+
+static StateMember state_members[state_member_count];
+
+static StateMember listed_member(const char *name, size_t offset, size_t size, size_t alignment) {
+    return (StateMember){name, (uint32_t)offset, (uint32_t)size, (uint32_t)alignment};
+}
+
+static void list_state_members(void) {
+    const StateMember listed[] = {
+        STATE_MEMBER(layout_hash), STATE_MEMBER(records), STATE_MEMBER(sequence), STATE_MEMBER(surface),
+        STATE_MEMBER(focus_slot), STATE_MEMBER(focus_item), STATE_MEMBER(caret), STATE_MEMBER(anchor),
+        STATE_MEMBER(pressed_slot), STATE_MEMBER(keyboard), STATE_MEMBER(caret_reveal), STATE_MEMBER(hover_slot),
+        STATE_MEMBER(hover_item), STATE_MEMBER(hover_at), STATE_MEMBER(input_cause), STATE_MEMBER(outbox_sequence),
+        STATE_MEMBER(window_next), STATE_MEMBER(rows), STATE_MEMBER(local_bytes), STATE_MEMBER(item_state_count),
+        STATE_MEMBER(item_state_dropped), STATE_MEMBER(windows), STATE_MEMBER(scope_count), STATE_MEMBER(drag),
+        STATE_MEMBER(clock), STATE_MEMBER(packages), STATE_MEMBER(tab_pending), STATE_MEMBER(focus_order),
+        STATE_MEMBER(press), STATE_MEMBER(capture), STATE_MEMBER(long_press), STATE_MEMBER(history)};
+    _Static_assert(sizeof listed == sizeof state_members, "the count matches the list");
+    memcpy(state_members, listed, sizeof listed);
+}
+
+static const uint64_t hash_basis = 0xcbf29ce484222325ULL;
+static const uint64_t hash_prime = 0x100000001b3ULL;
 
 static JuiEngine engine;
 static JuiEngine twin;
@@ -73,20 +112,36 @@ static JuiBytes write_snapshot(void) {
     return log;
 }
 
-static bool restore_snapshot(JuiBytes log) {
+static JuiSnapshotStatus restore_snapshot_status(JuiBytes log) {
     uint32_t offset = 0;
     static JuiSnapshotState state;
-    if (!jui_snapshot_find(log, &offset, &state)) {
-        return false;
+    JuiSnapshotStatus status = jui_snapshot_find(log, &offset, &state);
+    if (status != jui_snapshot_ok) {
+        return status;
     }
     JuiReplayEntry entry;
-    bool applied = true;
     bool more = jui_replay_next(log, &offset, &entry);
-    while (more && applied) {
-        applied = jui_snapshot_apply(&twin, &entry);
+    while (more && status == jui_snapshot_ok) {
+        status = jui_snapshot_apply(&twin, &entry);
         more = entry.kind != jui_replay_state && jui_replay_next(log, &offset, &entry);
     }
-    return applied;
+    return status;
+}
+
+static bool restore_snapshot(JuiBytes log) {
+    return restore_snapshot_status(log) == jui_snapshot_ok;
+}
+
+static JuiReplayEntry state_entry(JuiBytes log) {
+    uint32_t offset = 0;
+    JuiReplayEntry entry = {0, {0, 0}};
+    while (jui_replay_next(log, &offset, &entry)) {
+        if (entry.kind == jui_replay_state) {
+            return entry;
+        }
+    }
+    entry.bytes.length = 0;
+    return entry;
 }
 
 static void populate_item_states(JuiEngine *target) {
@@ -162,7 +217,122 @@ static void history_is_restored(ctest_t *test) {
     CHECK(test, memcmp(twin.history.bytes, engine.history.bytes, test_history_bytes) == 0);
 }
 
+static void populate_all_sections(JuiEngine *target) {
+    populate_item_states(target);
+    populate_history(&target->history);
+    JuiLocalText *text = &target->local_texts.texts[0];
+    text->row = jui_component_row(&target->tables, slot_first);
+    text->item = 2;
+    text->length = 5;
+    memcpy(text->bytes, "draft", 5);
+    target->local_texts.count = 1;
+    target->routing.book.entries[0].serial = 1;
+    target->routing.book.entries[0].state = 1;
+    target->routing.book.error_used = 1;
+    jui_component_set_state(&target->tables, jui_component_row(&target->tables, slot_root), 7);
+}
+
+static uint64_t mixed(uint64_t hash, const void *bytes, size_t length) {
+    const uint8_t *byte = bytes;
+    for (size_t i = 0; i < length; i++) {
+        hash = (hash ^ byte[i]) * hash_prime;
+    }
+    return hash;
+}
+
+static uint64_t computed_layout_hash(void) {
+    list_state_members();
+    uint64_t hash = hash_basis;
+    for (uint32_t i = 0; i < state_member_count; i++) {
+        const StateMember *member = &state_members[i];
+        hash = mixed(hash, member->name, strlen(member->name) + 1);
+        hash = mixed(hash, &member->offset, sizeof member->offset);
+        hash = mixed(hash, &member->size, sizeof member->size);
+    }
+    const uint32_t element_sizes[] = {sizeof(JuiScope), sizeof(JuiSnapshotItemState), sizeof(JuiSnapshotRow), sizeof(JuiChange)};
+    return mixed(hash, element_sizes, sizeof element_sizes);
+}
+
+static void every_member_is_listed(ctest_t *test) {
+    list_state_members();
+    uint32_t end = 0;
+    for (uint32_t i = 0; i < state_member_count; i++) {
+        const StateMember *member = &state_members[i];
+        uint32_t next = (end + member->alignment - 1) / member->alignment * member->alignment;
+        CHECK_EQ_U64(test, member->offset, next);
+        end = member->offset + member->size;
+    }
+    CHECK_EQ_U64(test, end, sizeof(JuiSnapshotState));
+}
+
+static void layout_marker_matches_the_layout(ctest_t *test) {
+    CHECK_EQ_U64(test, jui_snapshot_layout_hash, computed_layout_hash());
+}
+
+static void state_entry_length_is_pinned(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    populate_all_sections(&engine);
+    JuiBytes log = write_snapshot();
+    JuiReplayEntry entry = state_entry(log);
+    CHECK_EQ_U64(test, entry.kind, jui_replay_state);
+    CHECK_EQ_U64(test, entry.bytes.length, test_state_entry_bytes);
+}
+
+static void wrong_layout_marker_is_refused(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    next_sequence = 1;
+    CHECK(test, add_surface(&twin));
+    JuiBytes log = write_snapshot();
+    JuiReplayEntry entry = state_entry(log);
+    CHECK_EQ_U64(test, entry.kind, jui_replay_state);
+    uint64_t wrong = jui_snapshot_layout_hash ^ 1;
+    uint32_t place = (uint32_t)(entry.bytes.bytes - log.bytes);
+    memcpy(log_bytes + place, &wrong, sizeof wrong);
+    CHECK_EQ_U64(test, restore_snapshot_status(log), jui_snapshot_layout);
+    entry = state_entry(log);
+    CHECK_EQ_U64(test, jui_snapshot_apply(&twin, &entry), jui_snapshot_layout);
+}
+
+static JuiBytes without_marker(JuiBytes log) {
+    JuiReplayEntry entry = state_entry(log);
+    uint32_t place = (uint32_t)(entry.bytes.bytes - log.bytes);
+    uint32_t marker = sizeof jui_snapshot_layout_hash;
+    uint32_t length = entry.bytes.length - marker;
+    memmove(log_bytes + place, log_bytes + place + marker, log.length - place - marker);
+    memcpy(log_bytes + place - entry_length_back, &length, sizeof length);
+    return (JuiBytes){log_bytes, log.length - marker};
+}
+
+static void state_without_a_marker_is_another_layout(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    next_sequence = 1;
+    CHECK(test, add_surface(&twin));
+    JuiBytes old = without_marker(write_snapshot());
+    JuiReplayEntry entry = state_entry(old);
+    CHECK_EQ_U64(test, entry.kind, jui_replay_state);
+    uint32_t records = 0;
+    memcpy(&records, entry.bytes.bytes, sizeof records);
+    CHECK(test, records > 0);
+    CHECK_EQ_U64(test, restore_snapshot_status(old), jui_snapshot_layout);
+    CHECK_EQ_U64(test, jui_snapshot_apply(&twin, &entry), jui_snapshot_layout);
+}
+
+static void log_without_a_snapshot_is_malformed(ctest_t *test) {
+    jui_replay_init(&replay, 1);
+    JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
+    CHECK_EQ_U64(test, restore_snapshot_status(log), jui_snapshot_malformed);
+}
+
 CTEST_SUITE("snapshot_item_states",
             { "item_states_are_restored_in_order", item_states_are_restored_in_order },
             { "empty_item_states_clear_target", empty_item_states_clear_target },
-            { "history_is_restored", history_is_restored })
+            { "history_is_restored", history_is_restored },
+            { "every_member_is_listed", every_member_is_listed },
+            { "layout_marker_matches_the_layout", layout_marker_matches_the_layout },
+            { "state_entry_length_is_pinned", state_entry_length_is_pinned },
+            { "wrong_layout_marker_is_refused", wrong_layout_marker_is_refused },
+            { "state_without_a_marker_is_another_layout", state_without_a_marker_is_another_layout },
+            { "log_without_a_snapshot_is_malformed", log_without_a_snapshot_is_malformed })
