@@ -164,6 +164,7 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     entry->node = node;
     entry->role = role;
     entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
+    entry->flags |= context_shortened(node) ? sdk_a11y_shortened : 0;
     a11y_name(frame, entry, name.length > 0 ? name : context_name_from(node));
     entry->value_offset = frame->text_used;
     entry->value_length = 0;
