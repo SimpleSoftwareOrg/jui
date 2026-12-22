@@ -4,7 +4,8 @@ enum {
     export_chunk = 240,
     export_parts = 3,
     export_base = 10,
-    export_wake = 1
+    export_wake = 1,
+    export_name_bytes = 128
 };
 
 typedef struct {
@@ -24,6 +25,8 @@ typedef struct {
 } TableSink;
 
 static const char extension[] = ".csv";
+static uint8_t export_buffer[export_name_bytes];
+static SdkTextSpan export_span;
 
 static void emit(TableSink *sink, uint32_t byte) {
     if (sink->seen >= sink->skip && sink->seen - sink->skip < export_chunk) {
@@ -42,37 +45,69 @@ static TableField field_at(SdkNode grid, TableSpot spot) {
     return title;
 }
 
-static bool quoting(TableField field) {
-    uint32_t index = 0;
-    uint32_t byte = sdk_text_byte(field.node, field.slot, index);
-    while (byte != sdk_byte_end && !table_csv_special(byte)) {
-        index++;
-        byte = sdk_text_byte(field.node, field.slot, index);
-    }
-    return byte != sdk_byte_end;
+static uint32_t copy_chunk(TableField field, uint32_t offset, uint32_t *length) {
+    export_span = (SdkTextSpan){export_buffer, export_name_bytes, offset};
+    uint32_t total = sdk_text_copy(field.node, field.slot, &export_span);
+    uint32_t left = offset < total ? total - offset : 0;
+    *length = total;
+    return left < export_name_bytes ? left : export_name_bytes;
 }
 
-static void body(TableSink *sink, TableField field, bool quoted) {
-    uint32_t index = 0;
-    uint32_t byte = sdk_text_byte(field.node, field.slot, index);
-    while (byte != sdk_byte_end) {
-        if (quoted && byte == '"') {
-            emit(sink, '"');
+static bool quoting(TableField field, uint32_t *length_out) {
+    uint32_t offset = 0;
+    uint32_t length = 0;
+    do {
+        uint32_t used = copy_chunk(field, offset, &length);
+        for (uint32_t i = 0; i < used; i++) {
+            if (table_csv_special(export_buffer[i])) {
+                *length_out = length;
+                return true;
+            }
         }
-        emit(sink, byte);
-        index++;
-        byte = sdk_text_byte(field.node, field.slot, index);
+        offset += used;
+    } while (offset < length);
+    *length_out = length;
+    return false;
+}
+
+static void emit_byte(TableSink *sink, uint32_t byte, bool quoted) {
+    if (quoted && byte == '"') {
+        emit(sink, '"');
+    }
+    emit(sink, byte);
+}
+
+static void emit_chunk(TableSink *sink, uint32_t used, bool quoted) {
+    for (uint32_t i = 0; i < used; i++) {
+        emit_byte(sink, export_buffer[i], quoted);
+    }
+}
+
+static void body(TableSink *sink, TableField field, bool quoted, uint32_t length) {
+    uint32_t offset = 0;
+    if (length <= export_name_bytes) {
+        emit_chunk(sink, length, quoted);
+        return;
+    }
+    while (offset == 0 || offset < length) {
+        uint32_t used = copy_chunk(field, offset, &length);
+        emit_chunk(sink, used, quoted);
+        if (used == 0) {
+            return;
+        }
+        offset += used;
     }
 }
 
 static uint32_t stream(TableField field, bool last, uint32_t skip) {
     TableSink sink = {skip, 0};
-    bool quoted = quoting(field);
+    uint32_t length = 0;
+    bool quoted = quoting(field, &length);
     sdk_scratch_clear();
     if (quoted) {
         emit(&sink, '"');
     }
-    body(&sink, field, quoted);
+    body(&sink, field, quoted, length);
     if (quoted) {
         emit(&sink, '"');
     }
@@ -97,41 +132,37 @@ static bool step(SdkNode grid, TableSpot *spot) {
     return true;
 }
 
-static void put_number(uint32_t value) {
-    uint32_t scale = 1;
-    while (value / scale >= export_base) {
-        scale *= export_base;
-    }
-    for (; scale > 0; scale /= export_base) {
-        (void)sdk_scratch_put('0' + value / scale % export_base);
-    }
-}
-
 static void keep(SdkNode grid, TableSpot spot, bool going) {
     sdk_scratch_clear();
     if (going) {
-        put_number(spot.row);
+        table_speak_number(spot.row);
         (void)sdk_scratch_put(' ');
-        put_number(spot.column);
+        table_speak_number(spot.column);
         (void)sdk_scratch_put(' ');
-        put_number(spot.chunk);
+        table_speak_number(spot.chunk);
     }
     sdk_write_text(grid, sdk_ref_local, sdk_ref_scratch);
 }
 
 static TableSpot kept(SdkNode grid) {
-    uint32_t parts[export_parts] = {0, 0, 0};
+    uint32_t row = 0;
+    uint32_t column = 0;
+    uint32_t chunk = 0;
     uint32_t part = 0;
-    uint32_t index = 0;
-    for (uint32_t byte = sdk_text_byte(grid, sdk_ref_local, index); byte != sdk_byte_end; byte = sdk_text_byte(grid, sdk_ref_local, index)) {
+    uint32_t length = 0;
+    uint32_t used = copy_chunk((TableField){grid, sdk_ref_local}, 0, &length);
+    for (uint32_t i = 0; i < used; i++) {
+        uint8_t byte = export_buffer[i];
         part += byte == ' ' ? 1 : 0;
-        if (byte != ' ' && part < export_parts) {
-            parts[part] = parts[part] * export_base + (byte - '0');
+        if (byte != ' ' && part == 0) {
+            row = row * export_base + (byte - '0');
+        } else if (byte != ' ' && part == 1) {
+            column = column * export_base + (byte - '0');
+        } else if (byte != ' ' && part == export_parts - 1) {
+            chunk = chunk * export_base + (byte - '0');
         }
-        index++;
     }
-    TableSpot spot = {parts[0], parts[1], parts[export_parts - 1]};
-    return spot;
+    return (TableSpot){row, column, chunk};
 }
 
 static void pump(SdkNode grid, TableSpot spot) {
@@ -154,11 +185,12 @@ void table_export_resume(SdkNode grid) {
 }
 
 static void put_name(SdkNode node, uint32_t slot) {
+    export_span = (SdkTextSpan){export_buffer, export_name_bytes, 0};
+    uint32_t length = sdk_text_copy(node, slot, &export_span);
+    uint32_t used = length < export_name_bytes ? length : export_name_bytes;
     sdk_scratch_clear();
-    uint32_t index = 0;
-    for (uint32_t byte = sdk_text_byte(node, slot, index); byte != sdk_byte_end; byte = sdk_text_byte(node, slot, index)) {
-        (void)sdk_scratch_put(byte);
-        index++;
+    for (uint32_t i = 0; i < used; i++) {
+        (void)sdk_scratch_put(export_buffer[i]);
     }
     for (uint32_t i = 0; extension[i] != 0; i++) {
         (void)sdk_scratch_put((uint8_t)extension[i]);

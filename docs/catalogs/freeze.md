@@ -51,7 +51,8 @@ An agent that wrote against `…<name>.v1` keeps working, byte for byte, in ever
 ## Before freezing: known schema work
 
 - More property slots per component (core #453, slots 8–15). Calendar `min`, `max` and `firstDayOfWeek` use them (DateRangePicker
-  has `firstDayOfWeek` too); any other property a catalog still lacks. After the freeze these need v2, so they should land first.
+  has `firstDayOfWeek` too), and so does DataGrid `selectAllLabel` (#757); any other property a catalog still lacks. After the
+  freeze these need v2, so they should land first.
 - Calendar `view: week` promises hour bands for reservations; the schema has no reservation data yet. Either add it or narrow the
   description to the week strip JUI draws today.
 - MoneyInput amounts are read as 32-bit integers (21,474,836.47 in a two-digit currency). The schema says integer minor units with no

@@ -1,5 +1,6 @@
 const step = 16000;
 const movePieces = 4;
+const openingWords = ['version', 'viewport', 'frame', 'preferences', 'expect'];
 const inputKeys = ['viewport', 'frame', 'hover', 'leave', 'pointer', 'scroll', 'key', 'preferences', 'type', 'ime'];
 
 function isInput(value) {
@@ -27,24 +28,27 @@ export function withPreferences(wanted) {
   };
 }
 
+function deviceScaled(value, ratio) {
+  const scaled = (part) => Math.round(part * ratio);
+  if (value.burst) return { ...value, burst: value.burst.map((inner) => deviceScaled(inner, ratio)) };
+  if (value.viewport) {
+    const [width, height, scale = 1] = value.viewport;
+    return { ...value, viewport: [width, height, scale * ratio] };
+  }
+  if (value.pointer) {
+    const [phase, x, y, ...rest] = value.pointer;
+    return { ...value, pointer: [phase, scaled(x), scaled(y), ...rest] };
+  }
+  if (value.hover) return { ...value, hover: value.hover.map(scaled) };
+  if (value.scroll) {
+    const [x, y, delta, across = 0] = value.scroll;
+    return { ...value, scroll: [scaled(x), scaled(y), scaled(delta), scaled(across)] };
+  }
+  return value;
+}
+
 export function withDeviceScale(ratio) {
-  const scaled = (value) => Math.round(value * ratio);
-  return (entries) => entries.map(({ line, value }) => {
-    if (value.viewport) {
-      const [width, height, scale = 1] = value.viewport;
-      return { line, value: { ...value, viewport: [width, height, scale * ratio] } };
-    }
-    if (value.pointer) {
-      const [phase, x, y, ...rest] = value.pointer;
-      return { line, value: { ...value, pointer: [phase, scaled(x), scaled(y), ...rest] } };
-    }
-    if (value.hover) return { line, value: { ...value, hover: value.hover.map(scaled) } };
-    if (value.scroll) {
-      const [x, y, delta] = value.scroll;
-      return { line, value: { ...value, scroll: [scaled(x), scaled(y), scaled(delta)] } };
-    }
-    return { line, value };
-  });
+  return (entries) => entries.map(({ line, value }) => ({ line, value: deviceScaled(value, ratio) }));
 }
 
 function splitMove(line, value, from, time, previous) {
@@ -111,4 +115,24 @@ export function typeThroughIme(entries) {
     out.push({ line, value: { ...value, time } });
   }
   return out;
+}
+
+export function isOpening(value) {
+  return value.version !== undefined || value.agent === 'start' || Object.keys(value).every((key) => key === 'time' || openingWords.includes(key));
+}
+
+export function openingAt(preferences, fit) {
+  return (entries) => {
+    const at = headerIndex(entries) + 1;
+    const lines = entries.slice(at);
+    const cut = lines.findIndex(({ value }) => !isOpening(value));
+    const kept = lines.slice(0, cut < 0 ? lines.length : cut).filter(({ value }) => value.expect === undefined);
+    const first = lines[0]?.line ?? 1;
+    const last = kept.at(-1)?.line ?? first;
+    const opened = kept.map(({ line, value }) => {
+      if (value.viewport) return { line, value: { ...value, viewport: fit(value.viewport) } };
+      return value.preferences ? { line, value: { ...value, preferences: { ...value.preferences, ...preferences } } } : { line, value };
+    });
+    return [...entries.slice(0, at), { line: first, value: { preferences: { ...preferences }, time: 0 } }, ...opened, { line: last, value: { expect: {} } }];
+  };
 }

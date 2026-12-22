@@ -27,8 +27,9 @@ ProtocolConfig protocol_config_default(void) {
     return config;
 }
 
-static void calls_open(Protocol *protocol) {
+static void session_open(Protocol *protocol) {
     memset(&protocol->calls, 0, sizeof protocol->calls);
+    memset(&protocol->batch, 0, sizeof protocol->batch);
     protocol->action_metadata.held = false;
 }
 
@@ -42,7 +43,7 @@ void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     memset(&protocol->message, 0, sizeof protocol->message);
     catalogs_open(protocol, config);
     surfaces_open(protocol);
-    calls_open(protocol);
+    session_open(protocol);
     slots_open(&protocol->slots);
     edges_open(protocol);
     nodes_open(protocol);
@@ -99,6 +100,8 @@ static uint32_t value_inner(Protocol *protocol, ProtocolFrame *frame, const Json
         return window_value(protocol, frame, event);
     case context_accessibility:
         return accessibility_value(protocol, frame, event);
+    case context_log:
+        return log_message_line(protocol, event);
     default:
         return skip_value(protocol, event->kind);
     }
@@ -162,6 +165,9 @@ static uint32_t close_frame(Protocol *protocol) {
     }
     if (frame->context == context_component) {
         return component_end(protocol);
+    }
+    if (frame->context == context_log) {
+        return log_message_close(protocol);
     }
     frame_pop(protocol);
     return 0;

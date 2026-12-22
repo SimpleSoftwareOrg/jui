@@ -236,17 +236,11 @@ export const openReader = (end) => (isRing(end) ? new RingReader(end) : new Port
 const namedBase = 0x110000;
 const named = 'Enter Backspace Delete Tab Escape ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown Insert CapsLock Shift Control Alt Meta ContextMenu F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12'.split(' ');
 
-export const unidentified = 0;
-
 export function keyCode(key) {
   const position = named.indexOf(key);
   if (position >= 0) return namedBase + position;
   const points = [...key];
-  return points.length === 1 ? points[0].codePointAt(0) : unidentified;
-}
-
-export function keyName(code) {
-  return code >= namedBase && code - namedBase < named.length ? named[code - namedBase] : String.fromCodePoint(code);
+  return points.length === 1 ? points[0].codePointAt(0) : 0;
 }
 
 const batchCapacity = 65536;
@@ -273,9 +267,9 @@ const clock = () => Math.round(performance.now() * 1000);
 const dpr = () => self.devicePixelRatio || 1;
 const units = (css) => Math.round(css * dpr() * pointerUnit);
 
-export function createInput(canvas, send) {
+function createInput(canvas, send) {
   const batch = new RecordBatch(batchCapacity);
-  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', start: 0, end: 0, base: 0, tail: 0 };
+  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', mirrored: false, start: 0, end: 0, base: 0, tail: 0, before: '', word: '', caret: [0, 0] };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -320,7 +314,6 @@ export function createInput(canvas, send) {
       placeTextarea(textarea, canvas, dpr(), x, y, width, height);
       if (edit.text !== undefined && !state.composing) mirror(textarea, state, edit);
     },
-    cursor: (name) => { canvas.style.cursor = name; },
     route: (text) => add(() => batch.route(clock(), text)),
     destroy: () => textarea.remove(),
   };
@@ -342,13 +335,15 @@ function createTextarea(canvas) {
   textarea.tabIndex = -1;
   Object.assign(textarea.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', padding: '0',
     color: 'transparent', background: 'transparent', caretColor: 'transparent', outline: 'none', fontSize: '16px', border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
+  textarea.className = 'jui-input';
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
   canvas.after(textarea);
   return textarea;
 }
 
 function placeTextarea(textarea, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
-  const field = matchMedia('(pointer: coarse)').matches && textarea.editing && textarea.field;
+  const field = matchMedia('(pointer:coarse)').matches && textarea.editing && textarea.field;
   Object.assign(textarea.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + y / scale}px`,
     width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${Math.max(1, height / scale)}px`, pointerEvents: field ? 'auto' : 'none',
     zIndex: field ? '1' : '-1' });
@@ -358,6 +353,7 @@ function mirror(textarea, state, edit) {
   const bytes = encoder.encode(edit.text);
   const unit = (offset) => decoder.decode(bytes.subarray(0, offset)).length;
   state.mirror = textarea.value = edit.text;
+  state.mirrored = true;
   state.start = unit(Math.min(edit.start, edit.end));
   state.end = unit(Math.max(edit.start, edit.end));
   textarea.setSelectionRange(state.start, state.end);
@@ -370,15 +366,16 @@ function listenPointer(canvas, input, target) {
     add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
       state.buttons, modifiersOf(event)));
   };
-  const buttonsOf = (event) => event.buttons;
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
-    state.buttons = buttonsOf(event);
+    state.buttons = event.buttons;
     send(pointerPhase.down, event, 0, 0);
   });
-  target.addEventListener('pointerup', (event) => { state.buttons = buttonsOf(event); send(pointerPhase.up, event, 0, 0); });
+  target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
   target.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
-  target.addEventListener('pointercancel', (event) => send(pointerPhase.cancel, event, 0, 0));
+  const cancel = (event) => send(pointerPhase.cancel, event, 0, 0);
+  target.addEventListener('pointercancel', cancel);
+  target.addEventListener('pointerleave', (event) => event.pointerType === 'touch' || cancel(event));
   target.addEventListener('wheel', (event) => {
     event.preventDefault();
     const unit = event.deltaMode === 1 ? wheelLineScale : 1;
@@ -409,6 +406,20 @@ function listenKeys(target, input) {
   });
 }
 
+function regionOf(text, word, start, end) {
+  for (let at = Math.max(0, end - word.length); word && at <= start; at++) if (text.startsWith(word, at)) return [at, at + word.length];
+  return [start, end];
+}
+
+const keeps = (before, value, from, to) => value.length >= from + before.length - to && value.startsWith(before.slice(0, from)) && value.endsWith(before.slice(to));
+
+function changedRegion(before, value, start, end) {
+  let [head, tail] = [0, 0];
+  while (head < start && before[head] === value[head]) head++;
+  while (tail < before.length - end && tail < value.length - head && before.at(-1 - tail) === value.at(-1 - tail)) tail++;
+  return [head, before.length - tail];
+}
+
 function listenText(textarea, input) {
   const { batch, add, state } = input;
   const commit = (event, text) => {
@@ -426,13 +437,20 @@ function listenText(textarea, input) {
     textarea.value = state.mirror;
     textarea.setSelectionRange(state.start, state.end);
   };
-  textarea.addEventListener('compositionstart', () => {
+  const settle = (event, value) => {
+    const { before, word, caret: [start, end] } = state;
+    let [from, to] = regionOf(before, word, start, end);
+    if (!keeps(before, value, from, to)) [from, to] = changedRegion(before, value, start, end);
+    [state.base, state.tail] = [from, before.length - to];
+    if (to > from) add(() => batch.text(microseconds(event), textPhase.compose_region, bytesBefore(before, from), bytesBefore(before, to), ''));
+  };
+  textarea.addEventListener('compositionstart', (event) => {
     state.composing = true;
-    state.base = textarea.selectionStart;
-    state.tail = textarea.value.length - textarea.selectionEnd;
+    Object.assign(state, { before: textarea.value, word: event.data || '', caret: [textarea.selectionStart, textarea.selectionEnd], base: null });
   });
   textarea.addEventListener('compositionend', (event) => {
     state.composing = false;
+    if (state.base === null) settle(event, textarea.value);
     add(() => batch.text(microseconds(event), textPhase.preedit, 0, 0, ''));
     commit(event, event.data);
     restore();
@@ -440,6 +458,7 @@ function listenText(textarea, input) {
   textarea.addEventListener('input', (event) => {
     const { value, selectionStart, selectionEnd } = textarea;
     if (state.composing || event.isComposing) {
+      if (state.base === null) settle(event, value);
       const composed = value.slice(state.base, value.length - state.tail);
       const at = (index) => bytesBefore(composed, index - state.base);
       add(() => batch.text(microseconds(event), textPhase.preedit, at(selectionStart), at(selectionEnd), composed));
@@ -457,15 +476,17 @@ function listenText(textarea, input) {
 }
 
 function listenClipboard(target, input) {
-  const { batch, add, state } = input;
+  const { batch, add, state, textarea } = input;
   const answer = (event) => {
-    event.clipboardData.setData('text/plain', state.selection);
+    const text = target === textarea && state.mirrored && !state.composing ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : state.selection;
+    event.clipboardData.setData('text/plain', text);
     event.preventDefault();
+    return text;
   };
   target.addEventListener('copy', answer);
   target.addEventListener('cut', (event) => {
-    answer(event);
-    if (target === input.textarea) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
+    const text = answer(event);
+    if (target === textarea && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
   });
   target.addEventListener('paste', (event) => {
     event.preventDefault();
@@ -474,7 +495,7 @@ function listenClipboard(target, input) {
   });
 }
 
-const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned'.split(' ');
+const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned protected'.split(' ');
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
 const action = { focus: 1, activate: 2, longPress: 9 };
 const textboxRole = 6;
@@ -486,7 +507,7 @@ export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]
 
 const nodeWords = 12;
 const positionWords = 5;
-const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem'.split(' ');
+export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'hidden', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
@@ -494,6 +515,7 @@ const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expand
 
 export function decodeUpdate(bytes) {
   const words = new Int32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + (bytes.length & ~3)));
+  const read = (start, length) => decoder.decode(bytes.subarray(start, start + length));
   const nodes = [];
   let at = 1;
   for (let index = 0; index < words[0] && at + nodeWords <= words.length; index++) {
@@ -501,9 +523,8 @@ export function decodeUpdate(bytes) {
     const [nameLength, valueLength, describedLength] = words.subarray(at + 9, at + nodeWords);
     const position = [...words.subarray(at + nodeWords, at + nodeWords + (flags & flag.positioned ? positionWords : 0))];
     const text = (at + nodeWords + position.length) * 4;
-    const valueEnd = text + nameLength + valueLength;
-    nodes.push({ id, parent, order, role, flags, rect, position, name: decoder.decode(bytes.subarray(text, text + nameLength)),
-      value: decoder.decode(bytes.subarray(text + nameLength, valueEnd)), description: decoder.decode(bytes.subarray(valueEnd, valueEnd + describedLength)) });
+    nodes.push({ id, parent, order, role, flags, rect, position, name: read(text, nameLength),
+      value: read(text + nameLength, valueLength), description: read(text + nameLength + valueLength, describedLength) });
     at += nodeWords + position.length + Math.ceil((nameLength + valueLength + describedLength) / 4);
   }
   return nodes;
@@ -515,16 +536,17 @@ function toggle(element, name, value) {
 
 function applyState(element, { flags, name, value, role, description }) {
   toggle(element, 'aria-description', description || null);
+  toggle(element, 'aria-roledescription', flags & flag.protected ? 'protected text' : null);
   attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit ? 'true' : null));
-  tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has || (attribute === 'aria-checked' && flags & flag.mixed) ? String(!!(flags & on)) : null));
+  tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has ? String(!!(flags & on)) : null));
   if (flags & flag.mixed) element.setAttribute('aria-checked', 'mixed');
-  toggle(element, 'aria-live', flags & (flag.livePolite | flag.liveAssertive) ? (flags & flag.liveAssertive ? 'assertive' : 'polite') : null);
+  toggle(element, 'aria-live', flags & flag.liveAssertive ? 'assertive' : flags & flag.livePolite ? 'polite' : null);
   toggle(element, 'tabindex', flags & flag.focusable ? '-1' : null);
   const labelled = !nameFromContent.has(role);
   const shown = role === textboxRole ? value : labelled ? '' : name;
   if (!element.children.length && element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
   toggle(element, 'aria-label', labelled && name ? name : null);
-  toggle(element, 'aria-valuetext', value && role !== 6 ? value : null);
+  toggle(element, 'aria-valuetext', value && role !== textboxRole ? value : null);
 }
 
 function applyPosition(element, { flags, role, position: [row, rows, column, columns, level] }) {
@@ -572,27 +594,36 @@ export function createA11y(canvas, send, textarea, setValue) {
     });
     element.addEventListener('input', () => setValue?.(id, element.textContent));
   };
-  const parentElement = (node) => (node.parent && entries.has(node.parent) ? entries.get(node.parent).element : host);
+  const parentElement = (node) => (node.parent && entries.get(node.parent)?.element) || host;
   const placeEntry = ({ element, node }) => place(element, node.rect, state.scale, entries.get(Number(element.parentElement.dataset.id))?.node.rect);
   const reorder = (parent) => {
     const children = [...parent.children].sort((first, second) => entries.get(Number(first.dataset.id)).node.order - entries.get(Number(second.dataset.id)).node.order);
     children.forEach((child, index) => { if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] || null); });
   };
   const remove = (id) => {
-    const entry = entries.get(id);
-    if (!entry) return;
-    entry.element.querySelectorAll('[data-id]').forEach((child) => entries.delete(Number(child.dataset.id)));
-    entry.element.remove();
+    const element = entries.get(id)?.element;
+    element?.querySelectorAll('[data-id]').forEach((child) => entries.delete(Number(child.dataset.id)));
+    element?.remove();
     entries.delete(id);
+  };
+  const build = ({ id, role }) => {
+    const element = createElement(role);
+    element.dataset.id = String(id);
+    connect(element, id);
+    return element;
+  };
+  const rebuild = (entry, node) => {
+    const element = build(node);
+    element.append(...entry.element.childNodes);
+    entry.element.replaceWith(element);
+    entry.element = element;
   };
   const upsert = (node) => {
     let entry = entries.get(node.id);
     if (!entry) {
-      entry = { element: createElement(node.role), node };
-      entry.element.dataset.id = String(node.id);
-      connect(entry.element, node.id);
+      entry = { element: build(node), node };
       entries.set(node.id, entry);
-    }
+    } else if (entry.node.role !== node.role) rebuild(entry, node);
     entry.node = node;
     const parent = parentElement(node);
     if (entry.element.parentElement !== parent) parent.append(entry.element);
@@ -621,8 +652,10 @@ export function createA11y(canvas, send, textarea, setValue) {
       nodes.forEach((node) => { if (node.flags & flag.removed) remove(node.id); else touched.add(upsert(node)); });
       touched.forEach(reorder);
       const focused = nodes.find((node) => node.flags & flag.focused);
-      if (focused) [textarea, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
-      if (focused) state.focused = focused.id;
+      if (focused) {
+        [textarea, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
+        state.focused = focused.id;
+      }
       const field = entries.get(state.focused);
       textarea.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
       if (!textarea.field) textarea.style.pointerEvents = 'none';
@@ -692,22 +725,16 @@ function worker() {
   return new Worker(new URL('render_host.js', import.meta.url), { type: 'module' });
 }
 
-function once(target, type) {
+function chooseRenderer(render) {
   return new Promise((resolve) => {
-    const handler = ({ data }) => { if (data.type === type) { target.removeEventListener('message', handler); resolve(data); } };
-    target.addEventListener('message', handler);
+    render.onmessage = ({ data }) => { if (data.type === 'probe') resolve(data.gpu === true); };
+    setTimeout(resolve, 10000, false);
+    render.postMessage({ type: 'probe' });
   });
 }
 
-async function chooseRenderer(render) {
-  render.postMessage({ type: 'probe' });
-  const result = await Promise.race([once(render, 'probe'), new Promise((resolve) => setTimeout(resolve, 10000, { gpu: false }))]);
-  return result.gpu === true;
-}
-
 function sizeOf(canvas) {
-  const scale = self.devicePixelRatio || 1;
-  return [Math.max(1, Math.round(canvas.clientWidth * scale)), Math.max(1, Math.round(canvas.clientHeight * scale))];
+  return [canvas.clientWidth, canvas.clientHeight].map((side) => Math.max(1, Math.round(side * dpr())));
 }
 
 function connect(canvas, config, listener) {
@@ -722,16 +749,16 @@ function connect(canvas, config, listener) {
     if (queue.length) setTimeout(pump, 1);
   };
   const input = createInput(canvas, (bytes) => { queue.push(bytes); pump(); });
-  return { shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
+  return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
 }
 
 function hostMessage(session, data) {
-  const { input, listener } = session;
+  const { canvas, input, listener } = session;
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
-  else if (data.type === 'cursor') input.cursor(data.code === 0 ? 'default' : 'pointer');
-  else if (data.type === 'a11y' && session.a11y) session.a11y.apply(data.bytes);
+  else if (data.type === 'cursor') canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code];
+  else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
   else if (data.type === 'route') history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
@@ -774,7 +801,7 @@ function watchSize(canvas, session, resize) {
     const [width, height] = sizeOf(canvas);
     resize(width, height);
     session.input.viewport(width, height);
-    if (session.a11y) session.a11y.scale(self.devicePixelRatio || 1);
+    session.a11y?.scale(dpr());
   });
   observer.observe(canvas);
   return observer;
@@ -782,7 +809,7 @@ function watchSize(canvas, session, resize) {
 
 export async function startJui(canvas, options = {}) {
   const { onMessage, ...rest } = options;
-  const config = { ...defaults, ...rest };
+  const config = { ...defaults, ...rest, origin: performance.timeOrigin };
   for (const key of ['core', 'protocol', 'stream', 'actions', 'replay', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
   const listener = onMessage || (() => {});
   const session = connect(canvas, config, listener);
@@ -811,26 +838,22 @@ export async function startJui(canvas, options = {}) {
   session.input.hello();
   session.input.viewport(width, height);
   session.a11y = createA11y(canvas, session.input.a11yAction, session.input.textarea, session.input.setValue);
-  session.a11y.scale(self.devicePixelRatio || 1);
-  const preferences = watchPreferences((prefs) => session.input.preferences(prefs));
+  session.a11y.scale(dpr());
+  const preferences = watchPreferences(session.input.preferences);
   const observer = watchSize(canvas, session, resize);
+  const ask = (message) => new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ id, ...message }); });
   const debug = async (message) => {
-    if (inWorker) {
-      return new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ type: 'debug', id, ...message }); });
-    }
+    if (inWorker) return ask({ type: 'debug', ...message });
     return (await import('./debug.js')).run(mainState, message);
   };
-  const inject = (write) => session.input.inject(write);
   const uploadReplay = async (keepalive = false, url = replayUrl(config)) => {
-    if (inWorker) {
-      return new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ type: 'replay', id, url, keepalive }); });
-    }
+    if (inWorker) return ask({ type: 'replay', url, keepalive });
     return (await import('./render_host.js')).uploadReplay(mainState, url, keepalive);
   };
   const leave = () => { uploadReplay(true); };
   addEventListener('pagehide', leave);
   const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
   addEventListener('popstate', back);
-  return { debug, inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
+  return { debug, inject: session.input.inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
     stop: () => { removeEventListener('pagehide', leave); removeEventListener('popstate', back); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }

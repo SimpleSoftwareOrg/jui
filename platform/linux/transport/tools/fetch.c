@@ -90,7 +90,7 @@ static int32_t run(void) {
 
 int main(int argc, char **argv) {
     if (argc < 2 || argc > 3) {
-        fprintf(stderr, "usage: a2ui_fetch URL [ACTIONS_URL]   (http://host:port/path or ws://host:port/path)\n");
+        fprintf(stderr, "usage: a2ui_fetch URL [ACTIONS_URL]   (http://host:port/path, ws://host:port/path or unix:/path)\n");
         return 2;
     }
     TransportConfig config;
@@ -98,7 +98,7 @@ int main(int argc, char **argv) {
     config.stream_url = argv[1];
     config.action_url = argc == 3 ? argv[2] : NULL;
     if (!transport_open(&transport, &config)) {
-        fprintf(stderr, "a2ui_fetch: bad URL\n");
+        fprintf(stderr, "a2ui_fetch: bad URL (%s)\n", transport_error_name(transport_status(&transport)->error));
         return 2;
     }
     int32_t status = run();

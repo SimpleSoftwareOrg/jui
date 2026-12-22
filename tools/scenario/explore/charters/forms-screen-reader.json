@@ -1,0 +1,26 @@
+{
+ "id": "forms-screen-reader",
+ "title": "Forms by their screen-reader names only",
+ "persona": "A screen-reader user who knows only the names, roles, values and states of the semantics tree (never the picture).",
+ "start": [
+  "gallery_form",
+  "gallery"
+ ],
+ "variant": {
+  "viewport": "390x844",
+  "pointer": "touch",
+  "matrix": "ant-light-comfortable"
+ },
+ "focus": "Fill every field, leave required ones empty, enter wrong values. Can you tell from the tree alone what each field is, what it holds, which are required or invalid, and what an error says?",
+ "checklist": [
+  "accessibility",
+  "copy",
+  "flow",
+  "state_consistency",
+  "consistency"
+ ],
+ "budget": {
+  "steps": 60
+ },
+ "notABug": []
+}

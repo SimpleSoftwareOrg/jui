@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { compileScenario } from '../js/compile.mjs';
 import { loadTable } from '../js/records.mjs';
+import { loadCatalogs } from '../js/catalogs.mjs';
 
 const root = join(import.meta.dirname, '../../..');
 const here = import.meta.dirname;
@@ -413,7 +414,7 @@ function main() {
   const runner = process.env.RUNNER;
   if (!runner) throw new Error('RUNNER: the scenario runner binary (tools/scenario/run.sh builds it)');
   const out = process.argv[2] ?? join(root, 'buck-out/physics');
-  const table = loadTable(join(root, 'records/records.tsv'));
+  const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
   const matrix = JSON.parse(readFileSync(join(root, 'theme/matrix.json'), 'utf8'));
   const ids = [matrix.themes.findIndex((each) => each.theme === 'ant'), matrix.axes.modes.indexOf('light'), matrix.axes.densities.indexOf('comfortable')];
   const reports = physics({ table, runner, ids, out });

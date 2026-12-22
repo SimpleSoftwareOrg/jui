@@ -19,6 +19,7 @@ typedef struct {
     uint32_t text_at;
     uint32_t name_length;
     uint32_t value_length;
+    bool clipped;
 } AccessNode;
 
 typedef struct {

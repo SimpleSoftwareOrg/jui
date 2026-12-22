@@ -1,0 +1,12 @@
+{"scenario": {"title": "DateRangePicker on a narrow phone with large text: the dates take a second line in the field and the panel starts below it; a tap on a day of the first week writes it (#921)", "matrix": ["ant-light-touch", "material-light-touch"], "pointer": "touch"}}
+{"preferences": {"textScale": 200}}
+{"viewport": [320, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"start": "2026-12-19", "end": "2026-12-22", "open": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["stay"]}, {"id": "stay", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/start"}, "end": {"@path": "/end"}, "open": {"@path": "/open"}}]}}
+{"expect": {"golden": "two_lines"}}
+{"pointer": ["down", 112, 320]}
+{"pointer": ["up", 112, 320]}
+{"expect": {"data": {"/start": "2026-12-02", "/end": "2026-12-02"}}}
+{"viewport": [390, 700]}
+{"expect": {"golden": "wider"}}

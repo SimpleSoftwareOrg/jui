@@ -296,7 +296,7 @@ function states() {
   T["stateOpacityDisabledContent"] = alpha(T["colorTextDisabled"]); T["stateOpacityDisabledContainer"] = alpha(T["colorBgContainerDisabled"])
   T["controlHitSize"] = T["controlHeight"] < 24 ? 24 : T["controlHeight"]
   T["scrollbarSize"] = 6; T["scrollbarHoverSize"] = 10
-  T["colorBgPopup"] = T["colorBgElevated"]
+  T["colorBgPopup"] = T["colorBgElevated"]; T["colorTextButton"] = T["colorText"]
   T["colorFillAlterSolid"] = mix(T["colorBgContainer"], setalpha(T["colorFillAlter"], 1), alpha(T["colorFillAlter"]) * 100)
 }
 

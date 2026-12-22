@@ -15,7 +15,8 @@ enum accessible_role {
     accessible_role_application = 75,
     accessible_role_frame = 23,
     accessible_role_entry = 79,
-    accessible_role_text = 61
+    accessible_role_text = 61,
+    accessible_role_password_text = 40
 };
 
 typedef struct {

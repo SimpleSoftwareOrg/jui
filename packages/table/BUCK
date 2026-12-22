@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "table",
     srcs = [
+        "src/a11y.c",
         "src/across.c",
         "src/cells.c",
         "src/clauses.c",
@@ -10,15 +11,18 @@ c_library(
         "src/export.c",
         "src/format.c",
         "src/grid.c",
+        "src/key.c",
         "src/order.c",
         "src/package.c",
         "src/pager.c",
+        "src/resize.c",
         "src/rows.c",
         "src/select.c",
+        "src/speech.c",
         "src/values.c",
         "src/view.c",
     ],
-    headers = ["table.h"],
+    headers = ["table.h", "src/catalog.h", "src/parts.h"],
     deps = ["//core/frame:frame"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
@@ -27,6 +31,39 @@ c_library(
 c_test(
     name = "table_test",
     srcs = ["tests/table_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "export_test",
+    srcs = ["tests/export_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "view_test",
+    srcs = ["tests/view_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "header_test",
+    srcs = ["tests/header_test.c"],
     deps = [
         ":table",
         "//core/engine:engine",

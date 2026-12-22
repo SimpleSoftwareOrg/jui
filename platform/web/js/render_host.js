@@ -184,7 +184,7 @@ export function encode(gpu, afterPass) {
   pass.setPipeline(gpu.pipeline);
   pass.setBindGroup(0, bindGroupOf(gpu));
   pass.setVertexBuffer(0, gpu.instances);
-  pass.draw(4, gpu.count);
+  if (gpu.count > 0) pass.draw(4, gpu.count);
   pass.end();
   if (afterPass) afterPass(encoder, texture);
   gpu.device.queue.submit([encoder.finish()]);
@@ -267,12 +267,10 @@ function requestCatalog(state, catalog) {
 
 const importsMemory = (module) => WebAssembly.Module.imports(module).some((entry) => entry.kind === 'memory');
 
-async function openWindows(state, config) {
+async function openWindows(state, config, manifest) {
   if (!importsMemory(await state.module)) return null;
-  const layout = config.layout || config.packages;
-  if (!layout) throw new Error('jui: no layout');
-  const manifest = await (await fetch(layout)).json();
-  state.windows = createWindows(manifest.layout);
+  if (!manifest) throw new Error('jui: no layout');
+  state.windows = createWindows((await manifest).layout);
   return config.packages ? manifest : null;
 }
 
@@ -332,21 +330,24 @@ function frame(state) {
   state.scheduled = false;
   if (state.fontsPending) return;
   const tick = now();
-  state.sources.forEach((source) => collect(state, source));
-  state.frames.frame(Math.round(performance.now() * 1000), Math.round(tick), ++state.frameCount);
+  state.frames.frame(Math.round(performance.now() * 1000) + state.shift, Math.round(tick), ++state.frameCount);
   const own = state.frames.take();
   if (state.inboxUsed + own.length > state.capacity) deliver(state);
   state.inbox.set(own, state.inboxUsed);
   state.inboxUsed += own.length;
+  state.sources.forEach((source) => collect(state, source));
   deliver(state);
-  sendActions(state);
   let result = framePart;
   while (result & framePart) {
     result = state.exports.jui_web_frame();
     runCommands(state);
   }
+  // After the frame: it too can write messages (a long press selects a row, whose routed calls leave the frame), and nothing else
+  // would send them before the next input.
+  sendActions(state);
   if (result & frameDrew) present(state, tick);
   if (result & frameAgain) wake(state);
+  else armWake(state);
   state.records.arm(() => wake(state));
   state.input.arm(() => wake(state));
 }
@@ -358,7 +359,24 @@ function present(state, tick) {
   state.gpu.device.queue.onSubmittedWorkDone().then(() => state.post({ type: 'frame', tick, submitted, done: now(), drawn: state.drawn }));
 }
 
+const wakeTimerCap = 0x7fffffff;
+
+function armWake(state) {
+  if (state.wakeTimer) clearTimeout(state.wakeTimer);
+  state.wakeTimer = 0;
+  const wait = state.exports.jui_web_wake_ms?.() ?? 0;
+  if (!wait) return;
+  state.wakeTimer = setTimeout(() => {
+    state.wakeTimer = 0;
+    wake(state);
+  }, Math.min(wait, wakeTimerCap));
+}
+
 export function wake(state) {
+  if (state.wakeTimer) {
+    clearTimeout(state.wakeTimer);
+    state.wakeTimer = 0;
+  }
   if (state.scheduled) return;
   state.scheduled = true;
   state.raf(() => frame(state));
@@ -387,16 +405,19 @@ function handOne(state, file, bytes) {
   return { file, status: exports.jui_web_font_commit(file) };
 }
 
-export async function handFonts(state, config) {
-  if (!config.fonts || !state.exports.jui_web_font_reserve) return [];
+async function loadFonts(config) {
   const base = new URL(config.fonts, self.location.href);
   const manifest = await (await fetch(base)).json();
   const files = manifest.families[config.fontFamily || themes[config.theme]?.[1] || manifest.default] || [];
-  const loads = files.map((file) => fetchBytes(new URL(manifest.files[file], base)).catch(() => null));
+  return files.map((file) => [file, fetchBytes(new URL(manifest.files[file], base)).catch(() => null)]);
+}
+
+export async function handFonts(state, config, loads = config.fonts && loadFonts(config)) {
+  if (!loads || !state.exports.jui_web_font_reserve) return [];
   const results = [];
-  for (let index = 0; index < files.length; index++) {
-    const bytes = await loads[index];
-    results.push(bytes ? handOne(state, files[index], bytes) : { file: files[index], status: 'fetch' });
+  for (const [file, load] of await loads) {
+    const bytes = await load;
+    results.push(bytes ? handOne(state, file, bytes) : { file, status: 'fetch' });
   }
   return results;
 }
@@ -438,15 +459,20 @@ async function openDriver(config) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false,
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, wakeTimer: 0,
+    shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = WebAssembly.compileStreaming(fetch(config.core));
+  const layout = config.layout || config.packages;
+  const fonts = config.fonts && loadFonts(config);
+  const windows = layout && fetch(layout).then((response) => response.json());
   const { driver, device, info } = await openDriver(config);
   state.driver = driver;
   state.gpu = driver.configure(message.canvas, device, config);
-  const manifest = await openWindows(state, config);
+  const shader = config.shader && fetch(new URL(driver.shader || config.shader, config.shader)).then((response) => response.text());
+  const manifest = await openWindows(state, config, windows);
   state.packagesBase = config.packages;
-  if (config.shader) driver.createPipeline(state.gpu, await (await fetch(new URL(driver.shader || config.shader, config.shader))).text());
+  if (shader) driver.createPipeline(state.gpu, await shader);
   await instantiateCore(state);
   startPackages(state, manifest);
   state.capacity = state.exports.jui_web_inbox_capacity();
@@ -459,7 +485,7 @@ export async function startRender(message, post, raf) {
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
   state.fontsPending = true;
-  handFonts(state, config).then((results) => {
+  handFonts(state, config, fonts).then((results) => {
     state.fontsPending = false;
     if (results.length) state.post({ type: 'fonts', results });
     wake(state);
@@ -604,6 +630,10 @@ if (!self.document) onmessage = ({ data }) => {
   if (data.type === 'resize' && canvas) {
     canvas.width = data.width;
     canvas.height = data.height;
+    if (worker) {
+      worker.exports.jui_web_redraw?.();
+      wake(worker);
+    }
   }
   if (data.type === 'debug') debugCommand(data);
   if (data.type === 'replay' && worker) uploadReplay(worker, data.url, data.keepalive).then((result) => postMessage({ ...result, id: data.id }));

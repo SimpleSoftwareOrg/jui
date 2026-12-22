@@ -110,6 +110,31 @@ static uint32_t commit_delete(Protocol *protocol) {
     return 0;
 }
 
+static const uint8_t component_path[] = "/componentId";
+static const uint8_t lines_path[] = "/lines";
+
+static void log_word(Protocol *protocol, size_t field, uint32_t value) {
+    memcpy(outbox_bytes(&protocol->outbox) + protocol->message.log_record + field, &value, sizeof value);
+}
+
+static uint32_t commit_log(Protocol *protocol) {
+    ProtocolMessage *message = &protocol->message;
+    uint32_t code = require_active(protocol);
+    if (code != 0) {
+        return code;
+    }
+    if (!message->log_named) {
+        return fail_path(protocol, records_code_validation_failed, "componentId is required", component_path);
+    }
+    if (!message->log_lines) {
+        return fail_path(protocol, records_code_validation_failed, "lines is required", lines_path);
+    }
+    slot_resolve_pending(protocol, message->surface);
+    log_word(protocol, offsetof(RecordsLogAppend, component), message->log_slot);
+    log_word(protocol, offsetof(RecordsLogAppend, flags), message->log_clear ? records_log_clear : 0);
+    return 0;
+}
+
 static uint32_t commit_kind(Protocol *protocol) {
     switch (protocol->message.kind) {
     case message_create_surface:
@@ -127,7 +152,7 @@ static uint32_t commit_kind(Protocol *protocol) {
     case message_none:
         return fail_path(protocol, records_code_validation_failed, "Message has no message kind", (const uint8_t *)"");
     default:
-        return 0;
+        return commit_log(protocol);
     }
 }
 
@@ -191,7 +216,7 @@ static void apply_kind(Protocol *protocol) {
         surface_activate(protocol, surface, root);
         message->data_root = 0;
     }
-    if (message->kind == message_create_surface || message->kind == message_update_components) {
+    if (message->kind == message_create_surface || message->kind == message_update_components || message->kind == message_append_log) {
         slot_apply_pending(protocol, surface);
         apply_components(protocol);
     }

@@ -15,6 +15,7 @@ void protocol_discard(Protocol *protocol) {
     message->active = false;
     message->depth = 0;
     protocol->start_pending = false;
+    protocol->batch.mode = batch_none;
     json_open(&protocol->tokenizer);
 }
 

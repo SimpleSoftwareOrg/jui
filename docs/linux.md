@@ -3,16 +3,16 @@
 *Ticket #23 · decisions J11, J14 · transport: [transport.md](transport.md)*
 
 `jui-linux` is a Wayland window that opens an A2UI session with an agent and draws the render core's frames. It is built by
-[`platform/linux/build.sh`](../platform/linux/build.sh) outside Buck2 (the toolchain has no xkbcommon and no Vulkan), from the same sources
+[`platform/linux/build.sh`](../platform/linux/build.sh) outside Buck2 (the gate has no Vulkan headers yet, #596), from the same sources
 the Buck2 libraries below build and test.
 
 | Part | Where | Does |
 |---|---|---|
-| window | `platform/linux/wayland` | its own Wayland wire client (no libwayland): xdg-shell, fractional scale, pointer, keyboard through xkbcommon (compose for dead keys), IME through text-input-v3, the clipboard through the data device |
+| window | `platform/linux/wayland` (Buck2, tested) | its own Wayland wire client (no libwayland): xdg-shell, fractional scale, pointer, keyboard through libxkbcommon.so.0, loaded at run time by `wayland/open/xkb_open.c` (compose for dead keys), IME through text-input-v3, the clipboard through the data device |
 | input | `platform/linux/input` (Buck2, tested) | Wayland input to platform records: positions in 1/64 device pixel below the title bar, keys as logical codes (the Unicode scalar of a printable key, or `records_key_named_base` plus the index in the named-key table of `platform/native/keys`), presses and releases, typed text and IME preedit as `text` records, the viewport without the title bar |
 | client | `platform/linux/client` (Buck2, tested against a loopback agent) | the session: `platform/linux/transport` and the protocol in, the render core (`platform/native/driver`) in the middle, action records out |
 | access | `platform/linux/access` (Buck2, tested) | the accessibility tree the core's semantic updates describe; the IME cursor follows the focused text box, and the test script finds nodes by name |
-| atspi | `platform/linux/atspi` (Buck2, tested; live in `smoke.sh` with `JUI_ATSPI_CHECK=1`) | screen readers (#71): its own D-Bus wire client (no libdbus, static buffers: a 16 KiB inbox, a 32 KiB message) asks the session bus for the accessibility bus, embeds the application in the AT-SPI registry and serves the access tree lazily, as GTK 4 does: `Accessible` (role, name, state, children in paint order, index, parent), `Component` (extents in logical window pixels, the object at a point), `Action` (`click` on a focusable node becomes a tap at its centre), `Text` (`GetText` on text boxes) and `Properties`; it sends `StateChanged:focused` when the focus moves, `ChildrenChanged` when nodes come and go and `PropertyChange:accessible-name` for focused and live nodes. Roles map to AT-SPI's (a button is `push button`, a text box `entry`, or `text` when multi-line); a button, link, tab or menu item without a name takes its first named child's; a grid row or cell, list option or tree item carries its position as object attributes (`rowindex`, `colindex`, `posinset`, `setsize`, `level`, with the counts) and the active descendant has the `active` state. `NO_AT_BRIDGE=1` turns it off |
+| atspi | `platform/linux/atspi` (Buck2, tested; live in `smoke.sh` with `JUI_ATSPI_CHECK=1`) | screen readers (#71): its own D-Bus wire client (no libdbus, static buffers: a 16 KiB inbox, a 32 KiB message) asks the session bus for the accessibility bus, embeds the application in the AT-SPI registry and serves the access tree lazily, as GTK 4 does: `Accessible` (role, name, state, children in paint order, index, parent), `Component` (extents in logical window pixels, the object at a point), `Action` (`click` on a focusable node becomes a tap at its centre), `Text` (`GetText` on text boxes), `EditableText` (`SetTextContents`, `InsertText` and `DeleteText` become committed input text, refusing read-only and disabled fields and never reading a password's value; one request at a time: text is typed only once the field has the focus and is given up after one second otherwise; text of 2 KiB or more, and edits of a value the tree holds shortened (clipped or dropped), are refused) and `Properties`; it sends `StateChanged:focused` when the focus moves, `ChildrenChanged` when nodes come and go and `PropertyChange:accessible-name` for focused and live nodes. Roles map to AT-SPI's (a button is `push button`, a text box `entry`, or `text` when multi-line); a button, link, tab or menu item without a name takes its first named child's; a grid row or cell, list option or tree item carries its position as object attributes (`rowindex`, `colindex`, `posinset`, `setsize`, `level`, with the counts) and the active descendant has the `active` state. `NO_AT_BRIDGE=1` turns it off |
 | app | `platform/linux/app` | decorations (title bar, minimise, maximise, close, resize edges) drawn by the CPU rasteriser with their own small atlas; the content through Vulkan on lavapipe or the CPU rasteriser |
 | native | `platform/native` | shared with Android: the driver around the core, the package list of the app (Basic) |
 
@@ -20,16 +20,39 @@ the Buck2 libraries below build and test.
 
 ```sh
 platform/linux/build.sh                                    # JUI_RENDER_CACHE names the output directory
+gate/tools/buck2 build --config-file .github/ci/local.buckconfig //platform/linux:jui-replay   # the replayer alone (build.sh copies it)
 node demo/agent/server.mjs --port 8040 &
 $JUI_RENDER_CACHE/linux/jui-linux                          # the gallery of the agent on 127.0.0.1:8040
 $JUI_RENDER_CACHE/linux/jui-linux --agent http://127.0.0.1:8040/till.jsonl --actions http://127.0.0.1:8040/till/actions --theme material
 ```
 
-Options: `--agent URL` (the A2UI stream), `--actions URL` (where actions are posted), `--fonts DIR` (the font chunks, default `fonts/`
-beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`, `--frames N`, `--shot FILE.ppm`, `--script FILE`,
-`--replay-upload URL|none` (where the replay ring goes, below; default the actions URL with `/actions` replaced by `/replay`).
+Options: `--agent URL` (the A2UI stream), `--actions URL` (where actions are posted), `--connect unix:PATH` (connect stream and actions
+over one Unix-domain socket; must start with `unix:` and cannot be combined with `--agent` or `--actions`, with no actions URL and no
+derived replay upload URL; an explicit `--replay-upload URL` is kept, and the replay ring goes there over HTTP), `--exit-on-disconnect` (exit on connection failure, disconnect or clean end instead of reconnecting),
+`--fonts DIR` (the font chunks, default `fonts/` beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`,
+`--frames N`, `--shot FILE.ppm`, `--script FILE`, `--replay-upload URL|none` (where the replay ring goes, below; default the actions
+URL with `/actions` replaced by `/replay`), `--timing FILE.json`.
 `JUI_RASTER=cpu` draws with the CPU rasteriser, `JUI_VALIDATE=1` turns on the Khronos validation layer. The Vulkan loader is pinned to
 lavapipe unless `VK_DRIVER_FILES` is set.
+
+The argument parsing and exit-code decision live in `//platform/linux/launch`, and `jui-linux`'s `main.c` calls them.
+
+| Code | Meaning | When it happens |
+|---|---|---|
+| 0 | ok | window closed by the user, `SIGTERM`, `SIGINT` (Ctrl-C) or `SIGHUP` (exits 0 within one second, except that a code already decided before the signal — `2`, `5`, `3`, `4`, or `1` — is kept, including when the 800 ms backstop timer ends the process; an option that had not finished at the signal, such as `--frames` not reached or `--script` not done, is not a decided code; skips any replay upload not yet started, printing `jui: replay upload skipped (SIGTERM)`, `(SIGINT)` or `(SIGHUP)` to stderr when one was configured; a `SIGINT` or `SIGHUP` that was already ignored when the app started, as under `nohup` or in a background job of a script, stays ignored), clean stream end (`http://` or `ws://` with `--exit-on-disconnect`), or a test run that passed |
+| 1 | check failed | a test option check failed (`--frames` not reached, `--script` failed or not done, missing title glyphs, validation messages, `--timing` not written, or replay upload failed) |
+| 2 | bad arguments | an option or argument was refused, or the stream URL was refused by the transport at start |
+| 3 | cannot connect | with `--exit-on-disconnect`, no session opened yet (`sessions == 0`) and at least one failure occurred (`failures >= 1`) |
+| 4 | disconnected | with `--exit-on-disconnect`, a session had opened (`sessions >= 1`) and the transport returned to `waiting` or `connecting` |
+| 5 | setup failed | Wayland or font setup failed (a Vulkan failure falls back to the CPU rasteriser, reported on stderr) |
+
+Precedence (first match wins): `2` (bad arguments or refused URL), then `5` (setup failed), then `3` or `4` (connection watch), then `1` (test check failed). `SIGTERM`, `SIGINT` and `SIGHUP` exit `0`, except that a code already decided before the signal is kept (ranked by that same precedence); an option that had not finished at the signal (`--frames` not reached, `--script` not done) is not a decided code. Otherwise `0`.
+
+Without `--exit-on-disconnect`, when the transport is `waiting` after a failure with a future retry time, the window draws a host-drawn `"Disconnected, retrying in N s"` bar directly below the title bar (`N` rounded up from `client_retry_seconds`, updated every second). While `connecting` after a failure (or once the retry time has passed), the bar says `"Disconnected, connecting..."`, never `"retrying in 0 s"`. The bar shares the single 128-texel chrome glyph atlas and instance list within a paint only while shown: the title bar is rasterised and drawn, the atlas is reset, and the bar is rasterised and drawn with zero missing glyphs. With no bar, the title bar paint is unchanged and cached title glyphs are not rasterised again. While disconnected the wait stays bounded (`app_status_wait`, 10 ms to 1 s) so a retry time already in the past cannot spin the loop at full CPU. `platform/linux/disconnect.sh` case (j) is the live check that the bar is drawn while down, the kept content stays below it, and the first frame after reconnect clears the bar.
+
+There is no second frame copy or held-instances buffer. The transport holds the old session's `surface_delete` batch in its own fixed storage from the drop until the new session's first byte is about to be fed, without writing it through the record outbox while down; `client_step` drains normally at all times, so the core keeps the last session's surfaces under the bar through redraws, resizes, exposes, and even a large last message that filled the outbox when the drop happened. While a delete is pending or held (the connection down, or the new transport open but before its first message byte), non-viewport/non-preferences input and outgoing actions are dropped so the kept content cannot act. At the new session's first byte, with the protocol idle and no message open, the transport checks the outbox for room, appends the held `surface_delete` batch as its own committed message without moving bytes a message is being parsed from, and then feeds the byte, on every URL scheme including `unix:`. Every new session thus starts clean (even when it reuses a previous surface id) and committed records remain intact across messages split over reads. The old content stays after the new transport opens and until that first byte arrives; a drop during the first message before it commits discards the partial input, while the delete already appended has taken effect, and the bar returns while waiting. On `SIGTERM` or exit, `client_close` resets the transport cleanly with any held batch dropped with it.
+
+The accessibility status node (role `status bar`, polite-live, placed at `app_title_pixels` from the top) carries only the state (`"Disconnected"` or `"Connecting"`), with no countdown. It is applied to `AccessTree` when the state changes (never on every frame or countdown tick), re-applied once if an accessibility reset clears it while disconnected, re-applied with new extents when the window resizes while disconnected, and removed when the connection opens.
 
 Fonts are the theme family's per-script chunks and the icon font, mapped read-only from the font directory and handed to the core
 (J17). The text atlas is 512 texels square: on Vulkan its texels live in the GPU image and glyph tiles go up as they are made; the CPU
@@ -59,6 +82,8 @@ key events are dropped, so a seat's stray pointer cannot race the script.
 The core asks for the clipboard with `jui_request_copy` (copy or cut: the text is in the engine's clip) and `jui_request_paste`. After each
 frame the window takes those requests (`driver_requests`, `driver_clip`). Copy offers the clip as `text/plain;charset=utf-8` and the
 usual X names through a `wl_data_source` set as the selection; the compositor's `send` is answered by writing the clip into its pipe.
+The process ignores `SIGPIPE` (#642; every socket write already uses `MSG_NOSIGNAL`), so a paste whose reader closes its end early ends
+that write and nothing else.
 Paste asks the current selection offer for UTF-8 text through a pipe, read without blocking from the event loop; the text goes to the
 core as committed IME text, in pieces of at most 768 bytes cut between characters. A paste while the window's own copy is still on its
 way to the compositor pastes the clip directly. At most 1 KiB each way (the core's editor holds 1 KiB).
@@ -71,7 +96,7 @@ order they were handed. The window uploads the ring (`jui_replay_export`, header
 session and on request: `SIGUSR1`, or the test script's `upload`. The demo agent takes it at `POST /<screen>/replay` and, with
 `--replays DIR`, keeps it as `DIR/<screen>-<n>.log` next to the session's messages so far, `DIR/<screen>-<n>.jsonl`.
 
-`jui-replay --replay LOG --session FILE.jsonl [--theme ...] [--dark] [--fonts DIR]` (built beside `jui-linux` by `build.sh`) replays
+`jui-replay --replay LOG --session FILE.jsonl [--theme ...] [--dark] [--fonts DIR]` (the Buck2 target `//platform/linux:jui-replay`; `build.sh` builds it and copies it beside `jui-linux`) replays
 without a window: `platform/native/replay` runs
 the messages through the protocol (the same sequences the session had), applies the ring's input records and the protocol records of each
 message it names, lays out a frame for each frame entry and compares the digest. A ring that dropped its oldest entries replays from its
@@ -101,16 +126,28 @@ to the agent, and `jui-replay` must reproduce every recorded digest of it.
 
 `platform/linux/budget.sh` (CI, job `vulkan`) measures jui-linux as the two sides of J19, as on Android: `budgets.json` target
 `jui_linux` is the render side (the window, the driver around the render core, the core, render and text), `jui_linux_protocol` the
-protocol side (`platform/linux/client` with the transport's buffers, the protocol and its catalogs, the app's package list), each against
-1 MiB. Owned RAM is the data and bss of the binary (system libraries are linked dynamically, so everything counted is JUI's); `build.sh`
-compiles every source to its own object under `obj/` and links with a link map, which names the library each symbol comes from. The
-Vulkan path keeps the text atlas in the GPU image (`client_atlas(NULL)`, the GPU atlas form); the CPU rasteriser's 512-texel atlas
-(`cpu_texels`, 1 MiB) is counted only in the render side's CPU-fallback line (2 MiB). The script prints every pool of 4 KiB or more.
+protocol side (`platform/linux/client` with the transport's buffers, the protocol and its catalogs, the app's package list), the protocol
+side against 1 MiB and the render side against 1 MiB and 16 KiB (the log view's 10 KiB pool, #605). Owned RAM is the data and bss of the
+binary (system libraries are linked dynamically, so everything counted is JUI's); `build.sh` compiles every source to its own object under
+`obj/` and links with a link map, which names the library each symbol comes from. The Vulkan path keeps the text atlas in the GPU image
+(`client_atlas(NULL)`, the GPU atlas form); the CPU rasteriser's 512-texel atlas (`cpu_texels`, 1 MiB) is counted only in the render side's
+CPU-fallback line (2 MiB and 16 KiB). The script prints every pool of 4 KiB or more.
 
 Measured 2026-12-19 after the driver went to parts of 256 instances (#241): render side 878,123 B (CPU fallback 1,926,699 B), protocol side
 782,992 B. The render side is the driver (571,696 B: the core's engine, drawing, accessibility mirror, glyph table, the 64 KiB replay ring,
 256 render instances; a frame of more instances is drawn in parts), the app (130,216 B: the accessibility tree with a 32 KiB shared text
 pool, input, decorations), the decorations' own 128-texel atlas (64 KiB) and the Wayland window (58,864 B). The title bar fits in that atlas: each run reports `title glyphs missing` and fails unless it is 0.
+
+## Stub server on a Unix socket
+
+```sh
+node tools/stub/server.mjs "$XDG_RUNTIME_DIR/jui-skeleton.sock"
+$JUI_RENDER_CACHE/linux/jui-linux --connect "unix:$XDG_RUNTIME_DIR/jui-skeleton.sock"
+```
+
+The socket's directory must be private to the user. The window shows `Count: 0` and an `Add` button; each click increments the counter by one.
+With `--exit-on-disconnect` the app exits 4 when the stub closes the connection; `--close-after N` makes the stub close the connection at the
+first `add` after N, which `platform/linux/skeleton.sh` uses in CI.
 
 ## Not covered here
 

@@ -6,7 +6,7 @@ import { compileScenario, readScenario } from './compile.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
 import { loadTable } from './records.mjs';
 import { loadCatalogs } from './catalogs.mjs';
-import { splitMoves, typeByCharacter, typeThroughIme, withDeviceScale, withPreferences } from './transforms.mjs';
+import { openingAt, splitMoves, typeByCharacter, typeThroughIme, withDeviceScale, withPreferences } from './transforms.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 
 const none = 4294967295;
@@ -15,8 +15,17 @@ const comfortable = 1;
 const compact = 2;
 const light = 0;
 const dark = 1;
-const at = (density, mode = light) => [0, mode, density];
+const at = (density, mode = light, theme = 0) => [theme, mode, density];
 const touchSide = 48;
+const reviewedFile = 'tools/scenario/opening_cut.tsv';
+const reviewed = readFileSync(new URL('../opening_cut.tsv', import.meta.url), 'utf8').split('\n').filter((line) => line && !line.startsWith('#'))
+  .map((line) => line.split('\t')).map(([scenario, component, why]) => ({ scenario, component, why }));
+for (const { scenario, component, why } of reviewed) {
+  if (!why) throw new Error(`${reviewedFile}: ${scenario} ${component} has no reason`);
+  if (!existsSync(new URL(`../../../scenarios/${scenario}.jsonl`, import.meta.url))) throw new Error(`${reviewedFile}: no scenario ${scenario}`);
+}
+const narrow = openingAt({ textScale: 200 }, ([width, height, scale = 1]) => [Math.min(width, 320), height, scale]);
+const high = openingAt({}, ([, , scale = 1]) => [720, 2100, scale]);
 
 export const relations = {
   cadence: {
@@ -39,6 +48,14 @@ export const relations = {
   textScale: {
     compare: () => [],
     variants: [100, 150, 200].map((scale) => ({ name: `${scale}`, ids: at(comfortable), variant: { reach: true }, transform: withPreferences({ textScale: scale }) })),
+  },
+  opening: {
+    compare: cutSideways,
+    variants: [
+      { name: 'narrow_ant', ids: at(touch), variant: { reach: true }, transform: narrow },
+      { name: 'narrow_material', ids: at(touch, light, 1), variant: { reach: true }, transform: narrow },
+      { name: 'high', ids: at(touch), variant: { reach: true }, transform: high },
+    ],
   },
   deviceScale: {
     compare: sameResults,
@@ -111,8 +128,9 @@ async function runVariant(context, scenario, relation, { name, ids, variant, tra
   const findings = readFindings(out);
   if (findings.some((finding) => finding.image)) savePictures(out);
   const label = `${basename(scenario.path, '.jsonl')} [${relation} ${name}]`;
-  const broken = invariantFailures({ compiled, known: scenario.known, out, label, findings });
-  return { name, status: run.status, stderr: run.stderr.trim(), results, broken, names: compiled.names };
+  const broken = invariantFailures({ compiled, known: relation === 'opening' ? scenario.opening : scenario.known, out, label, findings });
+  const width = entries.findLast((entry) => entry.value.viewport)?.value.viewport[0];
+  return { name, width, status: run.status, stderr: run.stderr.trim(), results, broken, names: compiled.names };
 }
 
 function firstDifference(one, two) {
@@ -242,6 +260,22 @@ function growingTargets(label, runs) {
   return failures;
 }
 
+function cutTargets({ results, names, width }) {
+  const shown = results[0]?.result?.places ?? [];
+  return shown.filter(([slot, , x, , wide, high]) => slot !== none && wide > 0 && high > 0 && x < width && x + wide > 0 && (x < 0 || x + wide > width))
+    .map(([slot]) => instance(names, `${slot} ${none}`));
+}
+
+function cutSideways(label, runs, path) {
+  const scenario = `${basename(dirname(path))}/${basename(path, '.jsonl')}`;
+  const cut = new Set(runs.flatMap(cutTargets));
+  const listed = new Set(reviewed.filter((entry) => entry.scenario === scenario).map((entry) => entry.component));
+  return [
+    ...[...cut].filter((id) => !listed.has(id)).map((id) => `${label}: ${id} is cut at the side when the screen opens: fix it, or list it in ${reviewedFile}`),
+    ...[...listed].filter((id) => !cut.has(id)).map((id) => `${label}: fixed: remove ${scenario} ${id} from ${reviewedFile}`),
+  ];
+}
+
 async function runRelation(context, scenario, relation, dropped) {
   const { compare, variants } = relations[relation];
   const kept = variants.filter((variant, place) => place === 0 || !dropped.has(`${relation}.${variant.name}`));
@@ -251,7 +285,7 @@ async function runRelation(context, scenario, relation, dropped) {
     if (run.status !== 0) failures.push(`${basename(scenario.path, '.jsonl')} [${relation} ${run.name}]: the runner stopped (exit ${run.status}) ${run.stderr}`);
     failures.push(...run.broken);
   }
-  return failures.concat(compare(`${basename(scenario.path, '.jsonl')} ${relation}`, runs));
+  return failures.concat(compare(`${basename(scenario.path, '.jsonl')} ${relation}`, runs, scenario.path));
 }
 
 function checkOptOut(key) {
@@ -269,15 +303,20 @@ export async function runRelations(context, path, picked) {
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const optedOut = header.variants ?? {};
   Object.keys(optedOut).forEach(checkOptOut);
-  const scenario = { path, entries, known: new KnownViolations(header, { variants: true }) };
+  const scenario = { path, entries, known: new KnownViolations(header, { variants: true }),
+    opening: new KnownViolations(header, { variants: true, opening: true }) };
   const dropped = new Set(Object.keys(optedOut));
   const failures = [];
   const skipped = Object.entries(optedOut).filter(([key]) => picked.includes(key.split('.')[0])).map(([key, reason]) => `${key}: ${reason}`);
   for (const relation of picked) {
-    if (!dropped.has(relation)) failures.push(...(await runRelation(context, scenario, relation, dropped)));
+    if (dropped.has(relation)) continue;
+    const found = await runRelation(context, scenario, relation, dropped);
+    if (!found.length) rmSync(dirname(outDirectory(context, path, relation, 'any')), { recursive: true, force: true });
+    failures.push(...found);
   }
+  if (picked.includes('opening') && !dropped.has('opening')) failures.push(...scenario.opening.stale('knownAtOpening'));
   const every = Object.keys(relations).every((relation) => picked.includes(relation));
-  if (every) failures.push(...scenario.known.staleInVariants());
+  if (every) failures.push(...scenario.known.stale('knownInVariants'));
   return { failures, skipped };
 }
 

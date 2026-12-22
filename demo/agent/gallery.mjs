@@ -166,7 +166,7 @@ function mediaSection() {
 function tabsSection() {
   const tabs = [['Menu', 'Espresso, Americano, Cortado'], ['Orders', 'No open orders'], ['Staff', 'Two on shift']];
   return section('tabs', 'Tabs', ['tabs_bar'], [
-    { id: 'tabs_bar', component: 'Tabs', tabs: tabs.map(([title], index) => ({ title, child: `tabs_panel_${index}` })) },
+    { id: 'tabs_bar', component: 'Tabs', tabs: tabs.map(([title], index) => ({ title, child: `tabs_panel_${index}` })), '@accessibility': { label: 'Pages' } },
     ...tabs.map(([, body], index) => text(`tabs_panel_${index}`, body)),
   ]);
 }

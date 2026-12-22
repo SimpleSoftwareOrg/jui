@@ -7,24 +7,7 @@
 #include "core/engine/engine.h"
 
 enum {
-    invariant_pressed_exclusive = 0,
-    invariant_focused_exclusive = 1,
-    invariant_single_select = 2,
-    invariant_one_line = 3,
-    invariant_paint_semantics = 4,
-    invariant_focus_visible = 5,
-    invariant_hover_exclusive = 6,
-    invariant_accessible_name = 7,
-    invariant_target_size = 8,
-    invariant_thumb_under_pointer = 9,
-    invariant_target_reachable = 10,
-    invariant_gesture_monotone = 11,
-    invariant_no_ghost_frame = 12,
-    invariant_input_reflected = 13,
-    invariant_settles = 14,
-    invariant_focus_return = 15,
-    invariant_text_contrast = 16,
-    invariant_rule_count = 17,
+    invariant_picture_cap = 64,
     invariant_instance_cap = 1024,
     invariant_state_count = 4,
     invariant_scope_cap = 8,
@@ -39,7 +22,7 @@ enum {
 };
 
 typedef struct {
-    uint32_t rule;
+    const char *rule;
     uint32_t slot;
     uint32_t item;
     uint32_t detail;
@@ -96,6 +79,9 @@ typedef struct {
     uint32_t presses;
     uint32_t tabs;
     uint32_t moves;
+    uint32_t edit_length;
+    uint32_t edit_caret;
+    bool editing;
     bool started;
     bool animating;
     bool gesture;
@@ -106,19 +92,26 @@ typedef struct {
 } InvariantTimeline;
 
 typedef struct {
+    uint64_t digests[invariant_picture_cap];
+    uint64_t drawn[invariant_picture_cap];
+    uint32_t taken;
+} InvariantPictures;
+
+typedef struct {
     uint32_t options;
     uint32_t frames;
     uint32_t cause;
     bool focus_moved;
+    bool edited;
     uint32_t focus_row;
     uint32_t focus_item;
     InvariantFound found[invariant_found_cap];
     uint32_t found_count;
     InvariantFound seen[invariant_seen_cap];
     uint32_t seen_count;
-    uint32_t broken;
     InvariantTimeline timeline;
     InvariantLooks looks;
+    InvariantPictures pictures;
 } Invariants;
 
 typedef struct {
@@ -134,6 +127,6 @@ void invariants_note(Invariants *checks, JuiBytes record);
 uint32_t invariants_frame(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast_plan(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const InvariantRaster *raster);
-const char *invariants_rule(uint32_t rule);
+uint32_t invariants_picture(Invariants *checks, JuiEngine *engine, uint64_t digest, uint64_t picture);
 
 #endif

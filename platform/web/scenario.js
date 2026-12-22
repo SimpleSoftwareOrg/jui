@@ -1,4 +1,4 @@
-import { decodeUpdate, startJui } from './js/main.js';
+import { decodeUpdate, roles, startJui } from './js/main.js';
 
 const params = new URLSearchParams(location.search);
 const settleMilliseconds = 60;
@@ -86,7 +86,7 @@ async function live() {
   const base = new URL(params.get('plan'), location.href);
   controlClock();
   const jui = await open(plan, base);
-  await hold(jui, null);
+  await hold(jui, plan.timed ? 0 : null);
   if (plan.late) await jui.debug({ command: 'packages', hold: true });
   let streams = 0;
   return {
@@ -102,6 +102,7 @@ async function live() {
     inject: (entry) => { replay(jui, entry); return true; },
     digest: async () => (await jui.debug({ command: 'digest' })).digest,
     busy: async () => (await jui.debug({ command: 'busy' })).busy,
+    quiet: async () => (await jui.debug({ command: 'quiet' })).quiet,
     upload: () => jui.uploadReplay(),
     actions: () => messages.filter((message) => message.type === 'action').map((message) => message.json),
     errors: () => messages.filter((message) => ['error', 'rejected', 'protocol-error'].includes(message.type)),
@@ -114,13 +115,16 @@ async function live() {
       const canvas = document.getElementById('screen').getBoundingClientRect();
       const scale = self.devicePixelRatio || 1;
       const wrong = [];
-      for (const [id, { rect: [x, y, width, height] }] of [...rects].filter(([id]) => present(id))) {
-        const box = document.getElementById(`jui-node-${id}`)?.getBoundingClientRect();
+      const roled = [];
+      for (const [id, { role, rect: [x, y, width, height] }] of [...rects].filter(([id]) => present(id))) {
+        const element = document.getElementById(`jui-node-${id}`);
+        if (element && element.getAttribute('role') !== (roles[role] || null)) roled.push({ id, got: element.getAttribute('role'), want: roles[role] || null });
+        const box = element?.getBoundingClientRect();
         const want = [canvas.left + x / scale, canvas.top + y / scale, Math.max(1, width / scale), Math.max(1, height / scale)];
         const got = box ? [box.left, box.top, box.width, box.height] : [];
         if (!box || got.some((value, index) => Math.abs(value - want[index]) > 1)) wrong.push({ id, got: got.map(Math.round), want: want.map(Math.round) });
       }
-      return { nodes: rects.size, wrong };
+      return { nodes: rects.size, wrong, roled };
     },
     adapter: () => messages.find((message) => message.source === 'render' && message.type === 'ready').adapter,
     focus: () => {

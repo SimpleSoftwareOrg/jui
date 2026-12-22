@@ -225,7 +225,7 @@ function states() {
   T["stateOpacityDisabledContent"] = 0.38; T["stateOpacityDisabledContainer"] = 0.12
   T["controlHitSize"] = T["controlHeight"] < 24 ? 24 : T["controlHeight"]
   T["scrollbarSize"] = 6; T["scrollbarHoverSize"] = 12
-  T["colorBgPopup"] = rolecolour("surfaceContainer"); T["colorFillAlterSolid"] = rolecolour("surfaceContainer")
+  T["colorBgPopup"] = rolecolour("surfaceContainer"); T["colorFillAlterSolid"] = rolecolour("surfaceContainer"); T["colorTextButton"] = T["colorPrimary"]
   T["controlInteractiveSize"] = S["checkbox.size"]
 }
 

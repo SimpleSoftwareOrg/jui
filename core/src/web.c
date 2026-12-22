@@ -2,6 +2,7 @@
 
 #include "core/core.h"
 #include "core/engine/engine.h"
+#include "core/frame/window.h"
 #include "core/snapshot/snapshot.h"
 #include "core/draw/draw.h"
 #include "core/host/host.h"
@@ -20,10 +21,21 @@ enum {
     green_shift = 16,
     blue_shift = 8,
     byte_mask = 255,
-    place_shift = 16
+    place_shift = 16,
+    wake_rounding_us = 999,
+    wake_us_per_ms = 1000,
+    wake_ms_cap = 0x7fffffff
 };
 
 _Static_assert((uint64_t)jui_core_instance_cap * jui_draw_batch_limit < 1u << place_shift, "a draw part's place packs into one word");
+
+typedef struct {
+    uint32_t count;
+    uint32_t refused;
+    uint32_t moves;
+    uint32_t ticks;
+    uint32_t due;
+} Batch;
 
 static _Alignas(8) uint8_t inbox[jui_core_inbox_bytes];
 static JuiEngine engine;
@@ -36,7 +48,16 @@ static float viewport[viewport_floats];
 static uint32_t outbox_taken;
 static bool changed = true;
 static uint32_t batch_next;
+static uint32_t fill_rounds;
 static bool batch_drawn;
+static bool moved;
+static bool shown_known;
+static uint64_t shown_digest;
+static uint32_t cursor_told;
+
+static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
+    return jui_frame_range_inside((JuiRange){window->start, window->end}, start, size);
+}
 
 const JuiReplay *jui_core_replay(void) {
     return &replay;
@@ -50,7 +71,12 @@ void core_redraw(void) {
     changed = true;
 }
 
+void jui_web_redraw(void) {
+    core_redraw();
+}
+
 bool core_open_atlas(void) {
+    fill_rounds = 0;
     bool reset = core_atlas_reset();
     jui_draw_open(&drawing, core_atlas());
     changed = true;
@@ -62,6 +88,9 @@ void jui_web_start(void) {
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     jui_a11y_reset(&mirror);
     unrecorded = 0;
+    moved = false;
+    shown_known = false;
+    cursor_told = jui_cursor_default;
     unrecorded += core_open_atlas() ? 0 : 1;
     core_fonts_clear();
     core_edit_reset();
@@ -118,10 +147,40 @@ static uint32_t apply_one(JuiBytes record) {
     return 1;
 }
 
+static bool free_move(JuiBytes record, uint32_t kind) {
+    RecordsPointer pointer;
+    if (kind != records_kind_pointer || record.length < sizeof pointer) {
+        return false;
+    }
+    memcpy(&pointer, record.bytes, sizeof pointer);
+    return pointer.phase == records_pointer_move && pointer.buttons == 0;
+}
+
+static bool frame_due(JuiBytes record, uint32_t kind) {
+    RecordsFrame frame;
+    if (kind != records_kind_frame || record.length < sizeof frame) {
+        return false;
+    }
+    memcpy(&frame, record.bytes, sizeof frame);
+    uint64_t wake = jui_engine_wake_at(&engine);
+    return wake != UINT64_MAX && wake <= frame.time;
+}
+
+static void accept_one(Batch *batch, JuiBytes record, uint32_t kind) {
+    batch->due |= frame_due(record, kind) ? 1 : 0;
+    batch->moves += free_move(record, kind) ? 1 : 0;
+    batch->ticks += kind == records_kind_frame ? 1 : 0;
+    batch->refused |= apply_one(record);
+    batch->count++;
+}
+
+static bool only_moves_or_ticks(const Batch *batch) {
+    return batch->refused == 0 && batch->count == batch->moves + batch->ticks;
+}
+
 uint32_t jui_web_accept(uint32_t length) {
     uint32_t offset = 0;
-    uint32_t count = 0;
-    uint32_t refused = 0;
+    Batch batch = {0, 0, 0, 0, 0};
     uint32_t limit = length < sizeof inbox ? length : sizeof inbox;
     while (offset + records_header_bytes <= limit) {
         RecordsHeader header;
@@ -129,14 +188,13 @@ uint32_t jui_web_accept(uint32_t length) {
         if (header.length < records_header_bytes || header.length > limit - offset) {
             break;
         }
-        JuiBytes record = {inbox + offset, header.length};
-        refused |= apply_one(record);
+        accept_one(&batch, (JuiBytes){inbox + offset, header.length}, header.kind);
         offset += header.length;
-        count++;
     }
     bool asked = request_catalogs();
-    changed = changed || count > 0 || asked;
-    return count | refused << jui_core_refused_bit;
+    moved = moved || batch.moves > 0;
+    changed = changed || asked || batch.due != 0 || (batch.count > 0 && !only_moves_or_ticks(&batch));
+    return batch.count | batch.refused << jui_core_refused_bit;
 }
 
 static uint32_t clear_colour(void) {
@@ -179,19 +237,37 @@ static bool send_part(void) {
 }
 
 static bool paint(void) {
-    bool painted = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap) && request_images();
-    bool sent = core_atlas_announce() && send_viewport(&drawing.list.surface) && send_part();
-    return painted && sent;
+    return jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap) && request_images();
+}
+
+static bool tell_cursor(void) {
+    uint32_t cursor = jui_engine_cursor(&engine);
+    if (cursor != cursor_told && !host_cursor(cursor)) {
+        return false;
+    }
+    cursor_told = cursor;
+    return true;
+}
+
+static bool wake_due(void) {
+    uint64_t wake = jui_engine_wake_at(&engine);
+    return wake != UINT64_MAX && wake <= engine.clock;
+}
+
+static uint32_t settle(bool waiting) {
+    uint32_t update = jui_a11y_update(&mirror, &engine);
+    bool told = update == 0 || host_a11y(mirror.bytes, update);
+    bool pointed = tell_cursor();
+    changed = waiting || mirror.pending || !told || !pointed || wake_due();
+    return changed ? jui_core_frame_again : 0;
 }
 
 static uint32_t finish(void) {
     batch_next = 0;
-    bool drawn = batch_drawn && core_publish_edit(&engine);
-    uint32_t update = jui_a11y_update(&mirror, &engine);
-    bool told = update == 0 || host_a11y(mirror.bytes, update);
-    changed = mirror.pending || !told || core_glyphs_step(drawing.missing) || jui_engine_animating(&engine);
-    uint32_t again = changed ? jui_core_frame_again : 0;
-    return (drawn ? jui_core_frame_drawn : 0) | again;
+    shown_known = batch_drawn && core_publish_edit(&engine);
+    shown_digest = jui_draw_digest(&engine);
+    uint32_t again = settle(core_glyphs_step(drawing.missing));
+    return (shown_known ? jui_core_frame_drawn : 0) | again;
 }
 
 static uint32_t next_part(void) {
@@ -199,18 +275,51 @@ static uint32_t next_part(void) {
     return batch_next < jui_draw_batches(&drawing) ? jui_core_frame_batch : finish();
 }
 
+static uint32_t present(bool painted) {
+    bool sent = core_atlas_announce() && send_viewport(&drawing.list.surface) && send_part();
+    batch_drawn = painted && sent;
+    return next_part();
+}
+
+static uint32_t fill(void) {
+    fill_rounds++;
+    if (fill_rounds < text_atlas_glyph_capacity && core_glyphs_fill(drawing.missing)) {
+        return jui_core_frame_batch;
+    }
+    fill_rounds = 0;
+    return present(paint());
+}
+
+static uint32_t new_frame(void) {
+    bool idle = !changed;
+    changed = false;
+    moved = false;
+    jui_snapshot_frame(&engine, &replay);
+    if (idle && shown_known && jui_draw_digest(&engine) == shown_digest) {
+        return settle(false);
+    }
+    bool painted = paint();
+    return painted && drawing.missing > 0 ? fill() : present(painted);
+}
+
 uint32_t jui_web_frame(void) {
     if (batch_next != 0) {
         batch_drawn = jui_draw_batch(&drawing, &engine, batch_next) && send_part() && batch_drawn;
         return next_part();
     }
-    if (!changed) {
+    if (fill_rounds != 0) {
+        return fill();
+    }
+    return changed || moved ? new_frame() : 0;
+}
+
+uint32_t jui_web_wake_ms(void) {
+    uint64_t wake = jui_engine_wake_at(&engine);
+    if (wake == UINT64_MAX || wake <= engine.clock) {
         return 0;
     }
-    changed = false;
-    jui_snapshot_frame(&engine, &replay);
-    batch_drawn = paint();
-    return next_part();
+    uint64_t left = (wake - engine.clock + wake_rounding_us) / wake_us_per_ms;
+    return core_low_word(left < wake_ms_cap ? left : wake_ms_cap);
 }
 
 uint32_t jui_web_outbox(void) {
@@ -231,10 +340,6 @@ uint32_t jui_web_commands_take(void) {
     uint32_t count = host_command_count();
     host_commands_clear();
     return count;
-}
-
-static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
-    return start >= window->start && start <= window->end && size <= window->end - start;
 }
 
 static bool spans(const JuiWindow *window, const void *first, uint32_t count, uint32_t size) {
@@ -285,6 +390,10 @@ uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
     uintptr_t value = descriptor;
     memcpy(&package, &value, sizeof package);
     uint32_t status = placed(window, package) ? jui_engine_register(&engine, package) : jui_package_bounds;
+    if (status == jui_package_ok) {
+        jui_frame_package_window(&engine, package, window->start, window->end);
+        changed = true;
+    }
     bool noted = status != jui_package_ok || jui_snapshot_note_packages(&engine, &replay);
     (void)noted;
     return status;

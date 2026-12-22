@@ -17,7 +17,7 @@ are held to the baseline like the others. Two differences: the basic catalog (it
 `catalogs/basic/v1/catalog.json`) is the protocol's own table, `protocol_catalog_basic`, with JUI's Basic extensions; and a
 `get_renderer_capabilities` case compares each root member its `expect` lists (the a2ui cases list only `"1.0"`), `null` for a
 member that must be absent. `jui/basic_extensions.yaml`: the Basic extension properties (TextField `readOnly`, `maxLength`;
-Button `juiShortcut`; List `juiSelection`, `juiSelectionMode`) accepted in strict mode with the properties they fold to,
+Button `juiShortcut`, `juiBusy`; List `juiSelection`, `juiSelectionMode`) accepted in strict mode with the properties they fold to,
 wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the capabilities key `org_simplesoftware_jui_basic`.
 A JUI case may also list `catalogPaths` `catalogs/<name>/catalog.json` of this repository: that is the protocol's generated table of
 the package, `protocol_catalog_<name>`, with its package layout. `jui/package_catalogs.yaml`: a package enumeration value goes as

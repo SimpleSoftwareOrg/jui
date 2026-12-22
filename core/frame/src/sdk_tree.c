@@ -23,6 +23,10 @@ int32_t sdk_number(SdkNode node, uint32_t slot) {
     return jui_expr_integer(context_eval(node, slot));
 }
 
+uint32_t sdk_content_revision(void) {
+    return context_engine()->content_revision;
+}
+
 static uint32_t bound_list(SdkNode node) {
     JuiEngine *engine = context_engine();
     JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);
@@ -93,6 +97,20 @@ static uint32_t keyed_state(SdkNode node, uint32_t item) {
     return index < jui_item_state_cap ? engine->item_states.items[index].value : 0;
 }
 
+static const uint32_t local_flag_bit = 1073741824u;
+
+uint32_t context_local_flags(uint32_t node) {
+    const JuiEngine *engine = context_engine();
+    return engine->item_states.count == 0 ? 0 : keyed_state(node, engine->frame.item[node] ^ local_flag_bit);
+}
+
+void context_set_local_flag(uint32_t node, uint32_t slot, bool value) {
+    JuiEngine *engine = context_engine();
+    uint32_t mask = (uint32_t)1 << slot;
+    uint32_t flags = context_local_flags(node);
+    set_item_state(engine, engine->frame.row[node], engine->frame.item[node] ^ local_flag_bit, value ? flags | mask : flags & ~mask);
+}
+
 uint32_t sdk_state(SdkNode node) {
     if (!context_node(node)) {
         return 0;
@@ -117,6 +135,19 @@ void sdk_set_state(SdkNode node, uint32_t value) {
 
 uint32_t sdk_anchor(SdkNode node) {
     return context_node(node) ? keyed_state(node, context_engine()->frame.item[node] ^ anchor_bit) : 0;
+}
+
+void jui_frame_item_states_forget(JuiEngine *engine, uint32_t surface) {
+    JuiItemStates *states = &engine->item_states;
+    uint32_t i = 0;
+    while (i < states->count) {
+        if (jui_component_surface(&engine->tables, states->items[i].row) == surface) {
+            states->count--;
+            states->items[i] = states->items[states->count];
+        } else {
+            i++;
+        }
+    }
 }
 
 void sdk_set_anchor(SdkNode node, uint32_t value) {
@@ -157,7 +188,9 @@ uint32_t sdk_disabled(SdkNode node) {
 
 void sdk_hide(SdkNode child) {
     if (context_node(child)) {
-        jui_frame_hide(&context_engine()->frame, child);
+        JuiFrame *frame = &context_engine()->frame;
+        jui_frame_hide(frame, child);
+        frame->unmounted[child / jui_frame_hidden_bits] |= (uint32_t)1 << (child % jui_frame_hidden_bits);
     }
 }
 

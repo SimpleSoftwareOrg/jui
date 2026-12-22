@@ -1,0 +1,12 @@
+{"scenario": {"title": "Wheel axes (#684): at 200 % text the gallery's Button row scrolls sideways only; Shift+wheel and a sideways wheel over it scroll the row, a vertical wheel over it scrolls the page and leaves the row (iOS profile, reduced motion: a scroll bar shows only on the container that moved)", "matrix": ["ant-light-comfortable"], "agent": "gallery"}}
+{"viewport": [390, 844], "time": 16000}
+{"frame": 1766000000000, "time": 32000}
+{"agent": "start"}
+{"preferences": {"textScale": 200, "scroll": "ios", "motion": "reduced"}, "time": 80000}
+{"expect": {"golden": "start"}}
+{"record": "pointer", "values": {"time": 96000, "phase": 5, "pos_x": 6208, "pos_y": 26752, "delta_y": 3840, "modifiers": 1}}
+{"expect": {"golden": "shifted"}}
+{"scroll": [97, 418, 0, -120], "time": 112000}
+{"expect": {"golden": "back"}}
+{"scroll": [97, 418, 120], "time": 128000}
+{"expect": {"golden": "page"}}

@@ -14,7 +14,7 @@ static bool focus_changed(const Pass *pass) {
 static bool inside_scrolls(const JuiFrame *frame, uint32_t node, JuiRect shown) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        if (pass_encloses(frame, scroll->node, node) && !pass_meets(scroll->rect, shown)) {
+        if (pass_encloses(frame, scroll->node, node) && !pass_meets(pass_shown(frame, scroll->node, scroll->rect), shown)) {
             return false;
         }
     }
@@ -40,6 +40,6 @@ void rule_reach(const Pass *pass) {
     uint32_t node = pass_focused(pass->engine);
     uint32_t detail = node != jui_row_none ? reach_detail(pass->engine, node) : 0;
     if (detail != 0) {
-        pass_found(pass, invariant_focus_visible, node, detail);
+        pass_found(pass, "focus_visible_after_move", node, detail);
     }
 }

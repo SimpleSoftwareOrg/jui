@@ -6,7 +6,9 @@ enum {
     precision_cap = 18
 };
 
-static const uint8_t decimal_digits[] = "0123456789";
+static uint8_t digit(uint64_t value) {
+    return '0' + value % decimal_base;
+}
 
 static uint32_t put(uint8_t *out, uint32_t used, uint8_t byte) {
     out[used] = byte;
@@ -26,7 +28,7 @@ static uint32_t reversed(uint64_t number, uint32_t precision, uint8_t *digits) {
         } else if (place > precision && (place - precision) % group_digits == 0) {
             count = put(digits, count, ',');
         }
-        count = put(digits, count, decimal_digits[number % decimal_base]);
+        count = put(digits, count, digit(number));
         number /= decimal_base;
         place++;
     } while (number > 0 || place <= precision);
@@ -45,6 +47,36 @@ uint32_t table_format_fixed(int64_t value, uint32_t precision, uint8_t *out, uin
         used = put(out, used, digits[count - 1 - i]);
     }
     return used;
+}
+
+static uint32_t put_whole(uint8_t *out, uint32_t used, uint32_t value) {
+    uint32_t place = 1;
+    while (value / place >= decimal_base) {
+        place *= decimal_base;
+    }
+    uint32_t next = used;
+    while (place > 0) {
+        next = put(out, next, digit(value / place));
+        place /= decimal_base;
+    }
+    return next;
+}
+
+static uint32_t put_pair(uint8_t *out, uint32_t used, uint32_t value) {
+    uint32_t next = put(out, used, ':');
+    next = put(out, next, digit(value / decimal_base));
+    return put(out, next, digit(value));
+}
+
+uint32_t table_format_elapsed(uint32_t elapsed, uint8_t *out, uint32_t capacity) {
+    if (capacity < table_elapsed_bytes) {
+        return 0;
+    }
+    uint32_t seconds = elapsed / table_ms_per_second;
+    uint32_t minutes = seconds / table_seconds_per_minute;
+    uint32_t used = put_whole(out, 0, minutes / table_minutes_per_hour);
+    used = put_pair(out, used, minutes % table_minutes_per_hour);
+    return put_pair(out, used, seconds % table_seconds_per_minute);
 }
 
 bool table_csv_special(uint32_t byte) {

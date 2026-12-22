@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "app.h"
+#include "platform/linux/app/src/app.h"
+#include "platform/linux/app/src/replay_main.h"
 #include "platform/native/replay/replay.h"
 #include "theme/theme_axes.h"
 
@@ -23,7 +24,8 @@ static bool read_whole(const char *path, uint8_t *out, uint32_t capacity, uint32
 }
 
 static const char *const verdicts[] = {"same", "unreadable", "another build", "diverged", "no whole snapshot", "session refused",
-                                      "not replayable: a system fallback font drew some text"};
+                                      "not replayable: a system fallback font drew some text",
+                                      "not replayable: the snapshot was written with another state layout"};
 
 static int replay(struct app_state *app) {
     JuiBytes log = {log_bytes, 0};
@@ -62,7 +64,7 @@ static bool option(const char *name, const char *value) {
     return true;
 }
 
-int main(int argc, char **argv) {
+int app_replay_main(int argc, char **argv) {
     app.options.theme = JUI_THEME_ID_ANT;
     app.options.mode = JUI_THEME_MODE_LIGHT;
     for (int index = 1; index < argc; index++) {

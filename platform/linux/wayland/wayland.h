@@ -41,7 +41,8 @@ enum wayland_cursor {
     wayland_cursor_south = 22,
     wayland_cursor_south_east = 23,
     wayland_cursor_south_west = 24,
-    wayland_cursor_west = 25
+    wayland_cursor_west = 25,
+    wayland_cursor_column = 30
 };
 
 struct wayland_input {

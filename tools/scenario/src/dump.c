@@ -186,6 +186,7 @@ static bool dump_focus(FILE *file, const JuiEngine *engine) {
     uint32_t slot = row != jui_row_none ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
     bool done = fprintf(file, "focus %u %u\n", slot, row != jui_row_none ? engine->focus.item : RECORDS_NONE) > 0;
     uint32_t first = engine->frame.modal_first <= engine->frame.target_count ? engine->frame.modal_first : RECORDS_NONE;
+    done = done && fprintf(file, "cursor %u\n", jui_engine_cursor(engine)) > 0;
     return done && fprintf(file, "modal %u\n", first) > 0;
 }
 
@@ -196,5 +197,6 @@ bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
     done = done && dump_caret(file, engine) && dump_focus(file, engine);
     done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine) && dump_rows(file, engine);
-    return done && dump_targets(file, engine) && dump_draws(file, engine) && runner_saved_dump(file);
+    done = done && dump_targets(file, engine) && dump_draws(file, engine) && runner_nodes(file, &engine->frame);
+    return done && runner_saved_dump(file);
 }

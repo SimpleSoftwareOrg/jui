@@ -2,12 +2,11 @@
 #define JUI_PLATFORM_LINUX_WAYLAND_INTERNAL_H
 
 #include <stddef.h>
-#include <xkbcommon/xkbcommon-compose.h>
-#include <xkbcommon/xkbcommon.h>
 
-#include "opcodes.h"
-#include "wayland.h"
-#include "wire.h"
+#include "platform/linux/wayland/src/opcodes.h"
+#include "platform/linux/wayland/src/wire.h"
+#include "platform/linux/wayland/src/xkb.h"
+#include "platform/linux/wayland/wayland.h"
 
 enum window_limits { object_capacity = 256, buffer_count = 2, display_id = 1, scale_unit = 120, fixed_unit = 256, subpixel_unit = 64 };
 

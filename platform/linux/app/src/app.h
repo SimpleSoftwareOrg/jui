@@ -5,8 +5,12 @@
 #include <stdint.h>
 
 #include "platform/linux/access/access.h"
+#include "platform/linux/app/src/font_files.h"
+#include "platform/linux/app/src/hold.h"
+#include "platform/linux/app/src/status.h"
 #include "platform/linux/client/client.h"
 #include "platform/linux/input/input.h"
+#include "platform/linux/launch/launch.h"
 #include "platform/native/save/save.h"
 #include "platform/linux/wayland/wayland.h"
 #include "render/render.h"
@@ -17,9 +21,7 @@ enum app_limits {
     app_border = 6,
     app_button_width = 46,
     app_hit_capacity = 8,
-    app_chrome_side = 128,
     app_chrome_instances = 64,
-    app_font_files = 13,
     app_chrome_faces = 2,
     app_line_bytes = 512,
     app_url_bytes = 1024,
@@ -52,6 +54,8 @@ struct app_chrome {
     uint32_t hit_count;
     uint32_t hovered;
     uint32_t missing;
+    uint32_t bar_missing;
+    bool bar_used_atlas;
 };
 
 struct app_pointer {
@@ -59,6 +63,8 @@ struct app_pointer {
     int32_t down;
     int64_t last_click_ms;
     bool in_content;
+    bool over_content;
+    uint32_t cursor;
 };
 
 struct app_options {
@@ -85,6 +91,7 @@ struct app_state {
     struct app_pointer pointer;
     LinuxInput input;
     AccessTree access;
+    AppHold hold;
     uint64_t now;
     uint64_t wall;
     uint32_t frames;
@@ -94,14 +101,21 @@ struct app_state {
     struct native_save save;
     char downloads[native_save_path_bytes];
     bool dirty;
+    bool moved;
     bool again;
     bool running;
     bool cpu;
-    char upload_url[app_url_bytes];
+    bool disconnected;
+    struct app_status_view status;
+    LaunchOptions launch;
+    LaunchWatch watch;
 };
 
 int32_t app_device(const struct app_state *app, int32_t logical);
 int32_t app_title_pixels(const struct app_state *app);
+int32_t app_status_pixels(const struct app_state *app);
+void app_status_sync(struct app_state *app);
+void app_status_access(struct app_state *app);
 bool app_fonts_load(struct app_state *app);
 struct app_mapped app_map_path(const char *path);
 bool app_fallback_step(struct app_state *app);
@@ -115,10 +129,14 @@ typedef struct {
 
 bool fallback_lookup(uint32_t codepoint, FallbackMatch *match);
 bool app_chrome_open(struct app_state *app);
+bool app_chrome_reset_atlas(struct app_state *app);
 void app_chrome_paint(struct app_state *app);
+void app_chrome_paint_status(struct app_state *app);
 uint32_t app_hit_at(const struct app_state *app, int32_t across, int32_t down);
 void app_input(struct app_state *app, const struct wayland_input *input);
+void app_cursor(struct app_state *app);
 void app_tap(struct app_state *app, const AccessNode *node);
+void app_set_text(struct app_state *app, const char *text, uint32_t length);
 void app_clipboard(struct app_state *app);
 void app_viewport(struct app_state *app);
 void app_pin_lavapipe(void);

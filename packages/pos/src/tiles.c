@@ -1,12 +1,16 @@
 #include "parts.h"
 
 enum {
-    default_columns = 3
+    default_columns = 3,
+    tile_ems = 4
 };
 
-static uint32_t grid_columns(SdkNode node) {
-    int32_t columns = sdk_number(node, pos_product_grid_columns);
-    return columns > 0 ? (uint32_t)columns : default_columns;
+static uint32_t grid_columns(SdkNode node, uint32_t width) {
+    int32_t asked = sdk_number(node, pos_product_grid_columns);
+    uint32_t columns = asked > 0 ? (uint32_t)asked : default_columns;
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t least = sdk_token(sdk_token_font_size_body) * tile_ems + gap;
+    return pos_less(columns, pos_more((width + gap) / pos_more(least, 1), 1));
 }
 
 static uint32_t tile_height(void) {
@@ -25,8 +29,11 @@ static bool disabled(SdkNode node) {
 
 static uint32_t centered_text(SdkNode node, uint32_t slot, SdkPoint point, uint32_t width) {
     uint32_t style = slot == pos_product_tile_price ? sdk_style_caption : (disabled(node) ? sdk_style_placeholder : sdk_style_body);
-    SdkSize measured = sdk_text_size(node, slot, style, width);
-    sdk_text_draw(node, slot, sdk_point(sdk_left(point) + pos_centered(width, sdk_width(measured)), sdk_top(point)), style);
+    uint32_t inset = sdk_token(sdk_token_gap) * pos_halves;
+    uint32_t inner = width > inset ? width - inset : 0;
+    SdkSize measured = sdk_text_size(node, slot, style, 0);
+    SdkPoint spot = sdk_point(sdk_left(point) + pos_centered(width, pos_less(sdk_width(measured), inner)), sdk_top(point));
+    sdk_text_draw_width(node, slot, spot, style | sdk_text_one_line | inner << sdk_text_width_shift);
     return sdk_height(measured);
 }
 
@@ -35,12 +42,20 @@ static void paint_badge(SdkNode node, SdkPoint point, uint32_t width) {
         return;
     }
     uint32_t inset = sdk_token(sdk_token_gap) / pos_halves;
-    SdkSize text = sdk_text_size(node, pos_product_tile_badge, sdk_style_caption, width);
+    SdkSize text = sdk_text_size(node, pos_product_tile_badge, sdk_style_inverse, width);
     uint32_t pill = pos_more(sdk_width(text) + inset * pos_halves, sdk_height(text));
     SdkPoint corner = sdk_point(sdk_left(point) + width - pos_less(width, pill + inset), sdk_top(point) + inset);
     sdk_rect(corner, sdk_size(pill, sdk_height(text)), sdk_box_button_primary);
     SdkPoint spot = sdk_point(sdk_left(corner) + pos_centered(pill, sdk_width(text)), sdk_top(corner));
     sdk_text_draw(node, pos_product_tile_badge, spot, sdk_style_inverse);
+}
+
+static void expose(SdkNode node) {
+    sdk_a11y(node, sdk_role_button, pos_product_tile_label);
+    sdk_a11y_state(node, disabled(node) ? sdk_a11y_disabled : 0, sdk_slot_count);
+    if (sdk_text_length(node, pos_product_tile_badge) > 0) {
+        sdk_a11y_description(node, pos_product_tile_badge);
+    }
 }
 
 void pos_tile_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -60,8 +75,7 @@ void pos_tile_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (!disabled(node)) {
         sdk_focus(node, point, size);
     }
-    sdk_a11y(node, sdk_role_button, pos_product_tile_label);
-    sdk_a11y_state(node, disabled(node) ? sdk_a11y_disabled : 0, sdk_slot_count);
+    expose(node);
 }
 
 uint32_t pos_tile_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -76,7 +90,8 @@ uint32_t pos_tile_event(SdkNode node, uint32_t kind, uint32_t argument) {
 }
 
 void pos_grid_constrain(SdkNode node, SdkSize max) {
-    uint32_t cell = pos_grid_cell(pos_fill(max, pos_tile_width), grid_columns(node), sdk_token(sdk_token_gap));
+    uint32_t width = pos_fill(max, pos_tile_width);
+    uint32_t cell = pos_grid_cell(width, grid_columns(node, width), sdk_token(sdk_token_gap));
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         sdk_constrain(sdk_child(node, i), sdk_size(cell, sdk_height(max)));
     }
@@ -91,13 +106,14 @@ static uint32_t row_height(SdkNode node) {
 }
 
 SdkSize pos_grid_measure(SdkNode node, SdkSize max) {
-    uint32_t rows = pos_grid_rows(sdk_child_count(node), grid_columns(node));
+    uint32_t width = pos_fill(max, pos_tile_width);
+    uint32_t rows = pos_grid_rows(sdk_child_count(node), grid_columns(node, width));
     uint32_t gaps = rows > 0 ? (rows - 1) * sdk_token(sdk_token_gap) : 0;
-    return sdk_size(pos_fill(max, pos_tile_width), rows * row_height(node) + gaps);
+    return sdk_size(width, rows * row_height(node) + gaps);
 }
 
 void pos_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t columns = grid_columns(node);
+    uint32_t columns = grid_columns(node, sdk_width(size));
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t cell = pos_grid_cell(sdk_width(size), columns, gap);
     uint32_t height = row_height(node);

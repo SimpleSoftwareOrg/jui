@@ -5,7 +5,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "internal.h"
+#include "platform/linux/wayland/src/internal.h"
 
 static const char *const text_types[] = {"text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "TEXT", "STRING"};
 static const size_t text_type_count = sizeof text_types / sizeof text_types[0];

@@ -8,8 +8,9 @@ SdkSize overlay_panel_size(SdkNode node, uint32_t first) {
     uint32_t width = overlay_menu_width;
     uint32_t height = panel_inset() * overlay_halves;
     for (uint32_t i = first; i < sdk_child_count(node); i++) {
-        SdkSize item = sdk_child_size(sdk_child(node, i));
-        width = overlay_more(width, sdk_width(item));
+        SdkNode child = sdk_child(node, i);
+        SdkSize item = sdk_child_size(child);
+        width = sdk_kind(child) == overlay_menu_item ? overlay_more(width, sdk_width(item)) : width;
         height += sdk_height(item);
     }
     return sdk_size(width, height);
@@ -23,7 +24,7 @@ void overlay_panel(SdkNode node, uint32_t first, SdkPoint point) {
         sdk_place(sdk_child(node, i), sdk_point(sdk_left(point), top), sdk_size(sdk_width(panel), sdk_height(item)));
         top += sdk_height(item);
     }
-    sdk_overlay_box(node, point, panel, sdk_box_card);
+    sdk_overlay_box(node, point, panel, sdk_box_popup);
 }
 
 SdkSize overlay_anchor_measure(SdkNode node, SdkSize max) {
@@ -55,10 +56,19 @@ static SdkPoint beside(SdkNode node, SdkPoint point, SdkSize anchor) {
     }
 }
 
+static void paint_pointed(SdkNode node, SdkPoint point, SdkSize anchor) {
+    SdkPoint where = sdk_hover_point(node);
+    if (where != sdk_hover_none && sdk_left(where) < sdk_width(anchor) && sdk_top(where) < sdk_height(anchor)) {
+        sdk_hover_takes(node, 1);
+        sdk_rect(point, anchor, sdk_box_button_borderless | (uint32_t)sdk_variant_hover << sdk_variant_shift);
+    }
+}
+
 static void anchor_place(SdkNode node, SdkPoint point, SdkSize anchor) {
     SdkSize own = sdk_child_size(sdk_child(node, 0));
     uint32_t inner = sdk_height(own) < sdk_height(anchor) ? sdk_height(own) : sdk_height(anchor);
     SdkPoint top = sdk_point(sdk_left(point), sdk_top(point) + overlay_centered(sdk_height(anchor), inner));
+    paint_pointed(node, point, anchor);
     sdk_place(sdk_child(node, 0), top, sdk_size(sdk_width(anchor), inner));
     sdk_focus(node, point, anchor);
     if (sdk_focus_visible(node) != 0) {

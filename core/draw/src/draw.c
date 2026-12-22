@@ -1,5 +1,16 @@
 #include "core/draw/draw.h"
 
+#include <stddef.h>
+
+#include "core/host/host.h"
+
+typedef struct {
+    uint32_t viewport;
+    uint32_t scale;
+    uint32_t tokens[sdk_token_count];
+    struct paint_scroll bars[jui_scroll_cap];
+} Look;
+
 void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas) {
     drawing->atlas = atlas;
     drawing->missing = 0;
@@ -27,12 +38,6 @@ static int32_t paint_scale(const JuiEngine *engine) {
     return scaled < paint_scale_limit ? (int32_t)scaled : paint_scale_limit;
 }
 
-static void background(JuiDrawing *drawing, const struct render_surface *surface, int32_t scale) {
-    struct render_area whole = {0, 0, (int32_t)(surface->width * render_subpixels), (int32_t)(surface->height * render_subpixels)};
-    struct render_box_style style = paint_box_style(sdk_box_surface, scale);
-    bool drawn = render_list_box(&drawing->list, &whole, &style);
-    drawing->missing += drawn ? 0 : 1;
-}
 
 static uint32_t bar_variants(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiDrag *drag = &engine->drag;
@@ -57,17 +62,47 @@ static bool under_modal(const JuiFrame *frame, uint32_t node) {
     return modal;
 }
 
+static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll) {
+    uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll);
+    struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
+                               shown, jui_frame_content_shift(&engine->frame, scroll->node)};
+    return bar;
+}
+
 static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
     for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
-        const JuiScroll *scroll = &engine->frame.scrolls[i];
-        if (under_modal(&engine->frame, scroll->node)) {
-            continue;
-        }
-        struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
-                                   jui_scroll_bar_shown(engine, scroll)};
+        struct paint_scroll bar = bar_of(engine, &engine->frame.scrolls[i]);
         bool drawn = paint_scrollbar(target, &bar);
         (void)drawn;
     }
+}
+
+static void read_look(Look *look, const JuiEngine *engine) {
+    look->viewport = engine->viewport;
+    look->scale = scale_of(engine);
+    for (uint32_t token = 0; token < sdk_token_count; token++) {
+        look->tokens[token] = jui_host_token(token);
+    }
+    for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
+        look->bars[i] = bar_of(engine, &engine->frame.scrolls[i]);
+    }
+}
+
+static uint64_t mix(uint64_t hash, const void *items, size_t bytes) {
+    return render_digest(hash, items, bytes);
+}
+
+uint64_t jui_draw_digest(const JuiEngine *engine) {
+    static Look look;
+    read_look(&look, engine);
+    const JuiFrame *frame = &engine->frame;
+    uint64_t hash = mix(frame->digest, &look, offsetof(Look, bars) + frame->scroll_count * sizeof look.bars[0]);
+    hash = mix(hash, frame->draws, frame->draw_count * sizeof frame->draws[0]);
+    hash = mix(hash, frame->clips, frame->clip_count * sizeof frame->clips[0]);
+    hash = mix(hash, frame->scrolls, frame->scroll_count * sizeof frame->scrolls[0]);
+    hash = mix(hash, frame->parent, frame->nodes * sizeof frame->parent[0]);
+    hash = mix(hash, frame->inner, frame->nodes * sizeof frame->inner[0]);
+    return mix(hash, frame->clip, frame->nodes * sizeof frame->clip[0]);
 }
 
 static bool paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint32_t first) {
@@ -76,7 +111,7 @@ static bool paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint32_t 
     render_list_window(&drawing->list, first);
     int32_t scale = paint_scale(engine);
     drawing->missing = 0;
-    background(drawing, &surface, scale);
+    drawing->list.clear = paint_box_style(sdk_box_surface, scale).fill;
     struct paint_images pictures = draw_images_resolve(drawing, engine, scale);
     struct paint_target target = {{&drawing->list, drawing->atlas}, jui_fonts_current(), scale, pictures};
     drawing->missing += paint_frame(&target, &engine->frame);

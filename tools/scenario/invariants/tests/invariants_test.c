@@ -21,7 +21,9 @@ enum {
     raster_bytes = 4,
     ink_row = 60,
     ink_columns = 4,
-    channel_top = 255
+    channel_top = 255,
+    overlap_shift = 16,
+    icon_floor = 12
 };
 
 static const double top_level = 255.0;
@@ -105,16 +107,16 @@ static uint32_t contrast_findings(void) {
     return invariants_contrast_plan(&checks, &engine) == 0 ? checks.found_count : invariants_contrast(&checks, &engine, &raster);
 }
 
-static bool broke(uint32_t rule) {
+static bool broke(const char *rule) {
     uint32_t found = invariants_frame(&checks, &engine);
-    return found > 0 && checks.found[0].rule == rule;
+    return found > 0 && strcmp(checks.found[0].rule, rule) == 0;
 }
 
 static void two_radios_checked_in_one_group(ctest_t *test) {
     fresh(0);
     entry(first_node, sdk_role_radio, sdk_a11y_checked);
     entry(second_node, sdk_role_radio, sdk_a11y_checked);
-    CHECK(test, broke(invariant_single_select));
+    CHECK(test, broke("single_select"));
     fresh(0);
     entry(first_node, sdk_role_radio, sdk_a11y_checked);
     entry(second_node, sdk_role_radio, 0);
@@ -128,13 +130,13 @@ static void two_tabs_selected_in_one_tablist(ctest_t *test) {
     entry(first_node, sdk_role_tablist, 0);
     entry(second_node, sdk_role_tab, sdk_a11y_selected);
     entry(third_node, sdk_role_tab, sdk_a11y_selected);
-    CHECK(test, broke(invariant_single_select));
+    CHECK(test, broke("single_select"));
 }
 
 static void selected_item_without_its_box(ctest_t *test) {
     fresh(0);
     entry(first_node, sdk_role_listitem, sdk_a11y_has_selected | sdk_a11y_selected);
-    CHECK(test, broke(invariant_paint_semantics));
+    CHECK(test, broke("paint_semantics"));
     CHECK_EQ_U64(test, checks.found[0].detail, 1);
     fresh(0);
     entry(first_node, sdk_role_listitem, sdk_a11y_has_selected | sdk_a11y_selected);
@@ -143,7 +145,7 @@ static void selected_item_without_its_box(ctest_t *test) {
     fresh(0);
     entry(first_node, sdk_role_listitem, sdk_a11y_has_selected);
     rect(first_node, sdk_box_selection);
-    CHECK(test, broke(invariant_paint_semantics));
+    CHECK(test, broke("paint_semantics"));
 }
 
 static void open_folder(uint32_t box_height) {
@@ -160,7 +162,7 @@ static void open_folder_selection_covers_its_own_row(ctest_t *test) {
     open_folder(side);
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
     open_folder(side / 2);
-    CHECK(test, broke(invariant_paint_semantics));
+    CHECK(test, broke("paint_semantics"));
 }
 
 static void pressed_and_hover_are_exclusive(ctest_t *test) {
@@ -170,13 +172,13 @@ static void pressed_and_hover_are_exclusive(ctest_t *test) {
     engine.frame.item[second_node] = 1;
     rect(first_node, sdk_box_button | sdk_variant_pressed << sdk_variant_shift);
     rect(second_node, sdk_box_button | sdk_variant_pressed << sdk_variant_shift);
-    CHECK(test, broke(invariant_pressed_exclusive));
+    CHECK(test, broke("pressed_exclusive"));
     fresh(0);
     rect(first_node, sdk_box_button | sdk_variant_hover << sdk_variant_shift);
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
     fresh(invariant_touch);
     rect(first_node, sdk_box_button | sdk_variant_hover << sdk_variant_shift);
-    CHECK(test, broke(invariant_hover_exclusive));
+    CHECK(test, broke("hover_exclusive"));
 }
 
 static void tab_key(void) {
@@ -203,14 +205,28 @@ static void focus_moved_off_the_viewport(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
     tab_key();
     engine.focus.row = focus_row;
-    CHECK(test, broke(invariant_focus_visible));
+    CHECK(test, broke("focus_visible_after_move"));
+}
+
+static void focus_without_its_node(ctest_t *test) {
+    fresh(0);
+    engine.frame.row[second_node] = focus_row;
+    engine.frame.targets[engine.frame.target_count++].node = second_node;
+    entry(second_node, sdk_role_button, 0);
+    engine.focus.row = focus_row;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.a11y[0].flags = sdk_a11y_hidden;
+    CHECK(test, broke("focus_in_tree"));
+    fresh(0);
+    engine.focus.row = focus_row;
+    CHECK(test, broke("focus_in_tree"));
 }
 
 static void unnamed_controls(ctest_t *test) {
     fresh(0);
     entry(first_node, sdk_role_button, 0);
     engine.frame.a11y[0].text_length = 0;
-    CHECK(test, broke(invariant_accessible_name));
+    CHECK(test, broke("accessible_name"));
     fresh(0);
     entry(first_node, sdk_role_button, 0);
     engine.frame.a11y[0].text_length = 0;
@@ -222,7 +238,7 @@ static void unnamed_controls(ctest_t *test) {
     engine.frame.a11y[0].text_length = 0;
     engine.frame.parent[second_node] = first_node;
     entry(second_node, sdk_role_text, 0);
-    CHECK(test, broke(invariant_accessible_name));
+    CHECK(test, broke("accessible_name"));
 }
 
 static void target(uint32_t node, uint32_t across, uint32_t width) {
@@ -237,17 +253,30 @@ static void small_targets(ctest_t *test) {
     target(first_node, 0, icon_side);
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
     target(first_node, icon_side, icon_side);
-    CHECK(test, broke(invariant_target_size));
+    CHECK(test, broke("target_size"));
     fresh(0);
     target(first_node, 0, button_side);
     target(first_node, button_side, button_side);
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void unnamed_focus_stops(ctest_t *test) {
+    fresh(0);
+    entry(first_node, sdk_role_tablist, 0);
+    engine.frame.a11y[0].text_length = 0;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    target(first_node, 0, button_side);
+    CHECK(test, broke("accessible_name"));
+    fresh(0);
+    entry(first_node, sdk_role_grid, 0);
+    target(first_node, 0, button_side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 static void phone_targets(ctest_t *test) {
     fresh(invariant_touch | invariant_phone);
     target(first_node, 0, button_side);
-    CHECK(test, broke(invariant_target_size));
+    CHECK(test, broke("target_size"));
     fresh(invariant_touch | invariant_phone);
     engine.frame.size[first_node] = sdk_size(button_side, button_side);
     target(first_node, 0, phone_side);
@@ -272,7 +301,7 @@ static void text_under_contrast(ctest_t *test) {
     text(first_node, sdk_style_body);
     paint_ground(faint);
     CHECK_EQ_U64(test, contrast_findings(), 1);
-    CHECK_EQ_U64(test, checks.found[0].rule, invariant_text_contrast);
+    CHECK(test, strcmp(checks.found[0].rule, "text_contrast") == 0);
     engine.frame.draws[0].node = second_node;
     engine.frame.draws[0].point = engine.frame.point[second_node];
     CHECK_EQ_U64(test, invariants_contrast_plan(&checks, &engine), 0);
@@ -284,6 +313,154 @@ static void text_under_contrast(ctest_t *test) {
     CHECK_EQ_U64(test, contrast_findings(), 0);
 }
 
+static void overlapping_texts_of_one_component(ctest_t *test) {
+    fresh(0);
+    text(first_node, sdk_style_body);
+    text(first_node, sdk_style_strong);
+    CHECK(test, broke("text_overlap"));
+    CHECK_EQ_U64(test, checks.found[0].detail >> overlap_shift, side);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    text(first_node, sdk_style_strong);
+    engine.frame.draws[1].point = sdk_point(0, sdk_top(engine.frame.point[first_node]) + side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    text(second_node, sdk_style_body);
+    engine.frame.draws[1].point = engine.frame.point[first_node];
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void a_card_over_a_text_hides_it(ctest_t *test) {
+    fresh(0);
+    text(first_node, sdk_style_body);
+    rect(first_node, sdk_box_card);
+    text(first_node, sdk_style_body);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    rect(first_node, sdk_box_button);
+    text(first_node, sdk_style_body);
+    CHECK(test, broke("text_overlap"));
+}
+
+static void ring_and_total(uint32_t hole) {
+    fresh(0);
+    rect(first_node, 0);
+    JuiDraw *arc = &engine.frame.draws[0];
+    uint32_t centre = side / 2 * sdk_path_unit;
+    arc->kind = jui_draw_arc;
+    arc->point = sdk_point(centre, centre + side * sdk_path_unit);
+    arc->size = sdk_size(side * sdk_path_unit, hole * sdk_path_unit);
+    text(first_node, sdk_style_body);
+}
+
+static void a_total_stays_inside_the_hole(ctest_t *test) {
+    ring_and_total(side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    ring_and_total(side / 2);
+    CHECK(test, broke("total_in_hole"));
+    ring_and_total(side / 2);
+    engine.frame.draws[1].point = sdk_point(0, side * 3);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void a_text_over_that_of_a_component_inside(ctest_t *test) {
+    fresh(0);
+    text(first_node, sdk_style_body);
+    text(second_node, sdk_style_body);
+    engine.frame.point[second_node] = engine.frame.point[first_node];
+    engine.frame.draws[1].point = engine.frame.point[first_node];
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.parent[second_node] = first_node;
+    CHECK(test, broke("text_overlap"));
+}
+
+static void texts_inside_their_card(ctest_t *test) {
+    fresh(0);
+    rect(first_node, sdk_box_card);
+    text(first_node, sdk_style_body);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    rect(first_node, sdk_box_card);
+    text(first_node, sdk_style_body);
+    engine.frame.draws[1].point = sdk_point(icon_side, sdk_top(engine.frame.point[first_node]));
+    CHECK(test, broke("text_inside_card"));
+    CHECK_EQ_U64(test, checks.found[0].detail, icon_side);
+    fresh(0);
+    text(first_node, sdk_style_body);
+    engine.frame.draws[0].point = sdk_point(icon_side, 0);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void anchored_panel(uint32_t look) {
+    JuiOverlay *overlay = &engine.frame.overlays[engine.frame.overlay_count++];
+    memset(overlay, 0, sizeof *overlay);
+    overlay->node = first_node;
+    overlay->caller = first_node;
+    overlay->layer = sdk_overlay_anchored;
+    overlay->boxed = 1;
+    overlay->box_style = look;
+}
+
+static void anchored_panels_lift(ctest_t *test) {
+    fresh(0);
+    anchored_panel(sdk_box_card);
+    CHECK(test, broke("overlay_separated"));
+    CHECK_EQ_U64(test, checks.found[0].detail, sdk_box_card);
+    fresh(0);
+    anchored_panel(sdk_box_popup);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void one_picture_digest_with_two_pictures(ctest_t *test) {
+    fresh(0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 1, 5), 0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 2, 6), 0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 1, 5), 0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 2, 5), 1);
+    CHECK(test, strcmp(checks.found[0].rule, "same_picture") == 0);
+}
+
+static void small_icons(ctest_t *test) {
+    fresh(0);
+    rect(first_node, 0);
+    engine.frame.draws[0].kind = jui_draw_icon;
+    engine.frame.draws[0].size = sdk_size(icon_floor - 1, icon_floor - 1);
+    CHECK(test, broke("icon_readable"));
+    CHECK_EQ_U64(test, checks.found[0].detail >> overlap_shift, icon_floor - 1);
+    fresh(0);
+    rect(first_node, 0);
+    engine.frame.draws[0].kind = jui_draw_icon;
+    engine.frame.draws[0].size = sdk_size(icon_floor, icon_floor);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void past_the_right_edge(uint32_t axis) {
+    fresh(invariant_reach);
+    JuiFrame *frame = &engine.frame;
+    frame->point[first_node] = sdk_point(view_side - side / 2, 0);
+    frame->targets[0] = (JuiTarget){.node = first_node, .rect = {frame->point[first_node], frame->size[first_node]}};
+    frame->target_count = 1;
+    frame->scrolls[0] = (JuiScroll){.node = root_node, .axis = axis};
+    frame->scroll_count = 1;
+}
+
+static void a_scroll_must_run_along_the_cut(ctest_t *test) {
+    past_the_right_edge(sdk_axis_vertical);
+    CHECK(test, broke("target_reachable"));
+    past_the_right_edge(sdk_axis_horizontal);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void a_full_frame_is_reported(ctest_t *test) {
+    fresh(0);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.refused = 3;
+    CHECK(test, broke("nothing_refused"));
+    CHECK_EQ_U64(test, checks.found[0].detail, 3);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -291,7 +468,19 @@ CTEST_SUITE("invariants",
             { "open_folder_selection_covers_its_own_row", open_folder_selection_covers_its_own_row },
             { "pressed_and_hover_are_exclusive", pressed_and_hover_are_exclusive },
             { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
+            { "focus_without_its_node", focus_without_its_node },
             { "unnamed_controls", unnamed_controls },
             { "small_targets", small_targets },
+            { "unnamed_focus_stops", unnamed_focus_stops },
             { "phone_targets", phone_targets },
-            { "text_under_contrast", text_under_contrast })
+            { "text_under_contrast", text_under_contrast },
+            { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
+            { "a_card_over_a_text_hides_it", a_card_over_a_text_hides_it },
+            { "a_total_stays_inside_the_hole", a_total_stays_inside_the_hole },
+            { "a_text_over_that_of_a_component_inside", a_text_over_that_of_a_component_inside },
+            { "texts_inside_their_card", texts_inside_their_card },
+            { "anchored_panels_lift", anchored_panels_lift },
+            { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures },
+            { "small_icons", small_icons },
+            { "a_scroll_must_run_along_the_cut", a_scroll_must_run_along_the_cut },
+            { "a_full_frame_is_reported", a_full_frame_is_reported })

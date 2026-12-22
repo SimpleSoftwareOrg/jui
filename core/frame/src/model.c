@@ -1,5 +1,29 @@
 #include "context.h"
 
+static uint32_t content_clock;
+
+void jui_frame_content_changed(JuiEngine *engine) {
+    content_clock++;
+    engine->content_revision = content_clock;
+}
+
+_Static_assert(records_kind_count <= 32, "every record kind has a bit");
+
+void jui_frame_record_applied(JuiEngine *engine, uint32_t kind) {
+    static const uint32_t unchanging = 1u << records_kind_hello | 1u << records_kind_commit | 1u << records_kind_action | 1u << records_kind_error |
+                                       1u << records_kind_pointer | 1u << records_kind_key | 1u << records_kind_text | 1u << records_kind_viewport |
+                                       1u << records_kind_frame | 1u << records_kind_a11y_action | 1u << records_kind_log_append;
+    if ((unchanging >> kind & 1u) == 0) {
+        jui_frame_content_changed(engine);
+    }
+}
+
+static void data_changed(JuiEngine *engine, JuiDataStatus status) {
+    if (status != jui_data_unchanged) {
+        jui_frame_content_changed(engine);
+    }
+}
+
 static JuiApplyStatus status_of(JuiDataStatus status) {
     switch (status) {
     case jui_data_ok:
@@ -57,16 +81,17 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
     scalar.text = span_of(&record->header, record->text);
     JuiDataStatus status = jui_data_put(&engine->data, record->surface, path, &scalar);
     mark(engine, record->surface, path, status);
+    data_changed(engine, status);
     return status_of(status);
 }
 
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record) {
     JuiBytes path = span_of(&record->header, record->path);
-    JuiBytes nothing = {0, 0};
     if (!jui_surface_live(&engine->tables, record->surface)) {
         return jui_apply_integrity;
     }
-    JuiDataStatus status = jui_data_set(&engine->data, record->surface, path, nothing);
+    JuiDataStatus status = jui_data_remove(&engine->data, record->surface, path);
     mark(engine, record->surface, path, status);
+    data_changed(engine, status);
     return status_of(status);
 }

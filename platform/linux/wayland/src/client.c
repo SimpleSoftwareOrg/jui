@@ -5,7 +5,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "internal.h"
+#include "platform/linux/wayland/src/internal.h"
 
 enum { milliseconds = 1000, nanoseconds_per_ms = 1000000, open_wait_ms = 5000, no_wait = -1, paste_wait_ms = 5 };
 

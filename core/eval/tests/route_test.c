@@ -11,14 +11,17 @@ static uint32_t program_length;
 static uint64_t outbox[1024];
 static uint64_t inbox[256];
 static RecordsWriter sender;
-static JuiRoute route = {0, 0, 0, false, true, false, NULL, jui_route_all_remote, NULL};
+static JuiRouting routing;
+static JuiRouting other;
+static JuiRoute route = {0, 0, 0, false, true, false, NULL, jui_route_all_remote, NULL, &routing};
 
 static void text_op(uint32_t code, const char *text) {
     records_program_text(&writer, code, (const uint8_t *)text, (uint32_t)strlen(text));
 }
 
 static void reset_all(void) {
-    jui_eval_route_reset();
+    jui_eval_route_reset(&routing);
+    route.routing = &routing;
     jui_data_init(&data);
     jui_data_open(&data, 0);
     route.scope = 0;
@@ -60,7 +63,7 @@ static JuiRouted run(JuiValue *result) {
 
 static uint32_t sent(void) {
     records_writer_open(&sender, (uint8_t *)outbox, sizeof outbox, 1);
-    return jui_eval_route_send(&sender, 0);
+    return jui_eval_route_send(route.routing, &sender, 0);
 }
 
 static const RecordsAgentCall *sent_call(uint32_t index) {
@@ -98,7 +101,7 @@ static void settle_text(const RecordsAgentCall *call, uint32_t code, const char 
     result->value = records_writer_tail(&writer_in, bytes, code == 0 ? length : 0);
     result->message = records_writer_tail(&writer_in, value, code == 0 ? 0 : (uint32_t)strlen(value));
     records_writer_finish(&writer_in);
-    jui_eval_route_settle((const RecordsFunctionResult *)inbox);
+    jui_eval_route_settle(route.routing, (const RecordsFunctionResult *)inbox);
 }
 
 static int text_is(JuiValue value, const char *expected) {
@@ -161,10 +164,10 @@ static void failures_are_reported_once_and_kept(ctest_t *test) {
     CHECK_EQ_U64(test, run(&result).state, jui_routed_waiting);
     CHECK_EQ_U64(test, sent(), 1);
     settle_text(sent_call(0), records_code_expression_error, "offline");
-    CHECK(test, jui_eval_route_error(&error));
+    CHECK(test, jui_eval_route_error(&routing, &error));
     CHECK_EQ_U64(test, error.code, records_code_expression_error);
     CHECK_EQ_MEM(test, error.message, error.message_length, "offline", 7);
-    CHECK(test, !jui_eval_route_error(&error));
+    CHECK(test, !jui_eval_route_error(&routing, &error));
     CHECK_EQ_U64(test, run(&result).state, jui_routed_quiet);
     CHECK_EQ_U64(test, sent(), 0);
     route.fresh = true;
@@ -179,13 +182,13 @@ static void cancelled_calls_wait_until_the_model_changes(ctest_t *test) {
     single("fetchRate", NULL, NULL);
     run(&result);
     CHECK_EQ_U64(test, sent(), 1);
-    jui_eval_route_cancel(0);
+    jui_eval_route_cancel(&routing, 0);
     CHECK_EQ_U64(test, run(&result).state, jui_routed_waiting);
     CHECK_EQ_U64(test, sent(), 0);
-    jui_eval_route_touch(0);
+    jui_eval_route_touch(&routing, 0);
     run(&result);
     CHECK_EQ_U64(test, sent(), 1);
-    jui_eval_route_forget(0);
+    jui_eval_route_forget(&routing, 0);
     CHECK_EQ_U64(test, sent(), 0);
 }
 
@@ -194,17 +197,17 @@ static void actions_never_share(ctest_t *test) {
     reset_all();
     single("submit", "id", "o-1");
     route.activated = true;
-    route.scope = jui_eval_route_scope();
+    route.scope = jui_eval_route_scope(&routing);
     run(&result);
-    CHECK(test, jui_eval_route_open(route.scope));
+    CHECK(test, jui_eval_route_open(&routing, route.scope));
     uint32_t first = route.scope;
-    route.scope = jui_eval_route_scope();
+    route.scope = jui_eval_route_scope(&routing);
     run(&result);
     CHECK_EQ_U64(test, sent(), 2);
     CHECK_EQ_U64(test, sent_call(0)->flags, records_agent_activated);
-    jui_eval_route_release(first);
-    CHECK(test, !jui_eval_route_open(first));
-    CHECK(test, jui_eval_route_open(route.scope));
+    jui_eval_route_release(&routing, first);
+    CHECK(test, !jui_eval_route_open(&routing, first));
+    CHECK(test, jui_eval_route_open(&routing, route.scope));
 }
 
 static void local_paths_feed_agent_arguments(ctest_t *test) {
@@ -283,6 +286,75 @@ static void open_url_needs_activation(ctest_t *test) {
     CHECK_EQ_U64(test, sent(), 0);
 }
 
+static int first_call_is(const char *ident) {
+    const RecordsAgentCall *call = sent_call(0);
+    JuiBytes found = {records_span_bytes(&call->header, call->call_id), call->call_id.length};
+    return found.length == strlen(ident) && memcmp(found.bytes, ident, found.length) == 0;
+}
+
+static void each_routing_keeps_its_own_calls(ctest_t *test) {
+    JuiValue result;
+    reset_all();
+    jui_eval_route_reset(&other);
+    single("fetchRate", "base", "EUR");
+    run(&result);
+    CHECK_EQ_U64(test, sent(), 1);
+    const RecordsAgentCall *call = keep(0);
+    route.routing = &other;
+    CHECK_EQ_U64(test, run(&result).state, jui_routed_waiting);
+    CHECK_EQ_U64(test, sent(), 1);
+    CHECK(test, first_call_is("r1"));
+    route.routing = &routing;
+    settle_text(call, 0, "1.08");
+    CHECK_EQ_U64(test, run(&result).state, jui_routed_value);
+    route.routing = &other;
+    CHECK_EQ_U64(test, run(&result).state, jui_routed_waiting);
+    route.routing = &routing;
+}
+
+static void reset_starts_serials_and_scopes_at_one(ctest_t *test) {
+    JuiValue result;
+    reset_all();
+    CHECK_EQ_U64(test, jui_eval_route_scope(&routing), 1);
+    CHECK_EQ_U64(test, jui_eval_route_scope(&routing), 2);
+    single("fetchRate", NULL, NULL);
+    run(&result);
+    CHECK_EQ_U64(test, sent(), 1);
+    CHECK(test, first_call_is("r1"));
+    jui_eval_route_reset(&routing);
+    CHECK_EQ_U64(test, jui_eval_route_scope(&routing), 1);
+    run(&result);
+    CHECK_EQ_U64(test, sent(), 1);
+    CHECK(test, first_call_is("r1"));
+}
+
+static void a_damaged_book_is_not_valid(ctest_t *test) {
+    reset_all();
+    CHECK(test, jui_eval_route_valid(&routing));
+    routing.book.entries[1].state = UINT32_MAX;
+    CHECK(test, !jui_eval_route_valid(&routing));
+    reset_all();
+    routing.book.entries[0].program_length = jui_route_program_bytes + 1;
+    CHECK(test, !jui_eval_route_valid(&routing));
+    reset_all();
+    routing.book.error_used = 1;
+    routing.book.errors[0].message_length = jui_route_message_bytes + 1;
+    CHECK(test, !jui_eval_route_valid(&routing));
+    reset_all();
+    routing.book.serial_next = 0;
+    CHECK(test, !jui_eval_route_valid(&routing));
+}
+
+static void queued_errors_are_checked_for_size(ctest_t *test) {
+    reset_all();
+    routing.book.error_used = 1;
+    routing.book.errors[0].ident_length = jui_route_id_bytes;
+    routing.book.errors[0].message_length = jui_route_message_bytes;
+    CHECK(test, jui_eval_route_valid(&routing));
+    routing.book.errors[0].ident_length = jui_route_id_bytes + 1;
+    CHECK(test, !jui_eval_route_valid(&routing));
+}
+
 CTEST_SUITE("route",
             {"undeclared_calls_wait_for_the_agent", undeclared_calls_wait_for_the_agent},
             {"argument_order_is_canonical", argument_order_is_canonical},
@@ -292,4 +364,8 @@ CTEST_SUITE("route",
             {"local_paths_feed_agent_arguments", local_paths_feed_agent_arguments},
             {"some_calls_never_route", some_calls_never_route},
             {"renderer_calls_are_answered", renderer_calls_are_answered},
-            {"open_url_needs_activation", open_url_needs_activation})
+            {"open_url_needs_activation", open_url_needs_activation},
+            {"each_routing_keeps_its_own_calls", each_routing_keeps_its_own_calls},
+            {"reset_starts_serials_and_scopes_at_one", reset_starts_serials_and_scopes_at_one},
+            {"a_damaged_book_is_not_valid", a_damaged_book_is_not_valid},
+            {"queued_errors_are_checked_for_size", queued_errors_are_checked_for_size})

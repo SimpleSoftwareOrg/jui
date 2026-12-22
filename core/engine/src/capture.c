@@ -1,5 +1,12 @@
 #include "parts.h"
 
+bool parts_inside(JuiRect rect, SdkPoint point) {
+    uint32_t left = sdk_left(point);
+    uint32_t top = sdk_top(point);
+    return left >= sdk_left(rect.point) && top >= sdk_top(rect.point) && left - sdk_left(rect.point) < sdk_width(rect.size) &&
+           top - sdk_top(rect.point) < sdk_height(rect.size);
+}
+
 static bool area_holds(const JuiFrame *frame, const JuiDragArea *area, SdkPoint point) {
     SdkPoint inner = point;
     bool seen = jui_frame_content_point(frame, area->node, point, &inner);
@@ -55,6 +62,11 @@ bool capture_move(JuiEngine *engine, SdkPoint point) {
         (void)handled;
     }
     return true;
+}
+
+bool capture_over(const JuiEngine *engine, uint32_t node) {
+    const JuiDragArea *area = area_at(&engine->frame, engine->drag.mouse);
+    return engine->capture.active || (area != 0 && area->node == node);
 }
 
 void capture_release(JuiEngine *engine) {

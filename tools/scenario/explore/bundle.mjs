@@ -4,7 +4,8 @@
 // (a golden capture of the scenario cut before that input), and writes OUT/findings.json with OUT/<name>.jsonl, <name>.before.png and
 // <name>.at.png beside it. Each entry names the rule (the class), the component, the signature the explorer deduplicates on, the issues
 // of its known entries, the explorer's charter (seed, generator, start, pointer) and the rule's text from docs/scenarios.md as the
-// rationale. BUILD names the commit (default git HEAD). Exit 1 when a scenario no longer shows any finding.
+// rationale. A finding of the LLM explorer (ux.mjs, #280: its header has `ux`) keeps its own rationale and proposed check, and the
+// frame of its last check. BUILD names the commit (default git HEAD). Exit 1 when a scenario no longer shows any finding.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -14,6 +15,7 @@ import { loadCatalogs } from '../js/catalogs.mjs';
 import { encodePng, readPpm } from '../js/png.mjs';
 import { matrixIds, play } from './play.mjs';
 import { signature } from './explore.mjs';
+import { recordOf } from './ux_finding.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const ruleLanes = { one_line: 'render', paint_semantics: 'render', contrast: 'render', clip: 'render' };
@@ -67,12 +69,27 @@ function fixedOne(work, { file, name, header, lines, cut, out, rules }) {
   };
 }
 
+function llmOne(work, { file, name, header, lines, cut, out }) {
+  const { ux } = header;
+  const atImage = frameOf(work, lines, 'at', join(out, `${name}.at.png`));
+  const beforeImage = frameOf(work, lines.slice(0, cut), 'before', join(out, `${name}.before.png`));
+  copyFileSync(file, join(out, `${name}.jsonl`));
+  const record = recordOf(file);
+  return {
+    name, status: 'open', source: 'llm', title: header.title ?? '', rule: ux.class, component: ux.node, type: record?.type ?? null, frame: ux.frame,
+    detail: null, signature: record?.signature ?? null, lane: 'core', issues: (header.known ?? []).map((entry) => Number(entry.split('#')[1])).filter(Boolean),
+    charter: ux, matrix: header.matrix?.[0] ?? 'ant-light-comfortable', rationale: ux.rationale ?? '', proposedCheck: `${ux.check?.kind ?? 'visual'}: ${ux.check?.text || 'visual review'}`,
+    lastInput: lines[cut] ?? null, scenario: `${name}.jsonl`, before: beforeImage ? `${name}.before.png` : null, at: atImage ? `${name}.at.png` : null,
+  };
+}
+
 function bundleOne(context, file, out, rules) {
   const lines = readFileSync(file, 'utf8').split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line));
   const header = lines[0].scenario;
   const name = basename(file, '.jsonl');
   const ids = matrixIds(root, header.matrix?.[0] ?? 'ant-light-comfortable');
   const work = { ...context, ids, out: join(context.work, name) };
+  if (header.ux) return llmOne(work, { file, name, header, lines, cut: lastInput(lines), out });
   const at = play(work, lines);
   const finding = at.findings.find((each) => each.image) ?? at.findings[0];
   const cut = lastInput(lines);

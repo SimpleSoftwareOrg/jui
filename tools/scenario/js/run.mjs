@@ -38,7 +38,9 @@ function runOne(context, path) {
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const failures = [];
   const known = new KnownViolations(header);
-  for (const entry of context.matrix.filter((item) => (header.matrix ? header.matrix.includes(item.name) : item.usual))) {
+  const entries = context.matrix.filter((item) => (header.matrix ? header.matrix.includes(item.name) : item.usual));
+  if (!entries.length) failures.push(`${name}: its matrix names no entry of theme/matrix.json, so nothing ran`);
+  for (const entry of entries) {
     const group = relative(join(context.root, 'scenarios'), dirname(path));
     const out = join(context.out, group.startsWith('..') ? basename(dirname(path)) : group, name, entry.name);
     rmSync(out, { recursive: true, force: true });

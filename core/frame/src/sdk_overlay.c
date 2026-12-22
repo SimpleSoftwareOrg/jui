@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/panels.h"
 
 static bool lifts(const JuiFrame *frame, const JuiOverlay *lifted, uint32_t node) {
     if (lifted->children == 0) {
@@ -114,6 +115,7 @@ void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
 }
 
 void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
+    jui_frame_overlay_fit(engine, overlay);
     JuiFrame *frame = &engine->frame;
     JuiOverlay *lifted = &frame->overlays[overlay];
     lifted->first_target = frame->target_count;
@@ -172,6 +174,48 @@ uint32_t sdk_now_ms(void) {
     return low;
 }
 
+enum {
+    ms_per_day = 86400000
+};
+
+static uint32_t low_word(uint64_t value) {
+    uint32_t low = 0;
+    for (uint32_t bit = 0; bit < sizeof low * jui_bits_per_byte; bit++) {
+        low |= (value >> bit & 1) != 0 ? 1u << bit : 0;
+    }
+    return low;
+}
+
+uint32_t sdk_today(void) {
+    JuiEngine *engine = context_engine();
+    if (engine == 0) {
+        return 0;
+    }
+    uint64_t days = engine->wall / ms_per_day;
+    return days > UINT32_MAX ? UINT32_MAX : low_word(days);
+}
+
+static uint64_t elapsed_since(const JuiEngine *engine, const JuiValue *since) {
+    if (since->type != jui_type_number || since->number.scale > jui_data_scale_cap) {
+        return 0;
+    }
+    int64_t start = since->number.mantissa;
+    for (uint32_t i = 0; i < since->number.scale; i++) {
+        start /= jui_number_base;
+    }
+    return start > 0 && (uint64_t)start <= engine->wall ? engine->wall - (uint64_t)start : 0;
+}
+
+uint32_t sdk_elapsed_ms(SdkNode node, uint32_t slot) {
+    JuiEngine *engine = context_node(node) ? context_engine() : 0;
+    if (engine == 0) {
+        return 0;
+    }
+    JuiValue since = context_eval(node, slot);
+    uint64_t elapsed = elapsed_since(engine, &since);
+    return elapsed > UINT32_MAX ? UINT32_MAX : low_word(elapsed);
+}
+
 void sdk_wake_after(SdkNode node, uint32_t delay) {
     JuiEngine *engine = context_node(node) ? context_engine() : 0;
     if (engine == 0) {
@@ -188,6 +232,7 @@ void sdk_a11y_description(SdkNode node, uint32_t slot) {
     }
     if (frame->description_count >= jui_description_cap) {
         frame->refused++;
+        context_mark_shortened(node);
         return;
     }
     JuiBytes text = context_text(node, slot);
@@ -195,6 +240,9 @@ void sdk_a11y_description(SdkNode node, uint32_t slot) {
     description->node = node;
     description->offset = context_keep_text(text);
     description->length = frame->text_used - description->offset;
+    if (description->length < text.length) {
+        context_mark_shortened(node);
+    }
     frame->description_count++;
 }
 

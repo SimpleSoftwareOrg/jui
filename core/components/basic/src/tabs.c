@@ -43,6 +43,16 @@ SdkSize basic_tabs_measure(SdkNode node, SdkSize max) {
     return sdk_size(width, sdk_token(sdk_token_control_height) + panel);
 }
 
+static uint32_t tab_at(SdkPoint where, uint32_t width, uint32_t count) {
+    uint32_t index = width > 0 ? sdk_left(where) / width : 0;
+    return index < count ? index : count - 1;
+}
+
+static uint32_t pending_or_selected(SdkNode node) {
+    uint32_t pending = sdk_state(node) >> pending_shift;
+    return pending > 0 ? pending - 1 : selected_tab(node);
+}
+
 static void paint_title(SdkNode node, uint32_t index, SdkPoint corner, uint32_t width) {
     uint32_t bar = sdk_token(sdk_token_control_height);
     bool current = index == selected_tab(node);
@@ -53,6 +63,32 @@ static void paint_title(SdkNode node, uint32_t index, SdkPoint corner, uint32_t 
     if (current) {
         uint32_t thick = bar / underline_parts > 1 ? bar / underline_parts : 1;
         sdk_rect(sdk_point(sdk_left(corner), sdk_top(corner) + bar - thick), sdk_size(width, thick), sdk_box_button_primary);
+    }
+}
+
+static void paint_edge(SdkPoint corner, uint32_t width, uint32_t states) {
+    sdk_rect(corner, sdk_size(width, sdk_token(sdk_token_control_height)), sdk_box_button_borderless | states << sdk_variant_shift);
+}
+
+static void paint_part(SdkNode node, SdkPoint point, uint32_t hovered, uint32_t width) {
+    uint32_t count = tab_count(node);
+    uint32_t index = sdk_pressed(node) != 0 ? pending_or_selected(node) : hovered;
+    uint32_t states = basic_states(node) & ~(uint32_t)(index == hovered ? 0 : sdk_variant_hover);
+    uint32_t total = sdk_width(sdk_child_size(node));
+    if ((states & sdk_variant_focused) != 0) {
+        paint_edge(point, total, sdk_variant_focused);
+    }
+    SdkPoint corner = sdk_point(sdk_left(point) + width * index, sdk_top(point));
+    paint_edge(corner, index + 1 < count ? width : total - width * index, states);
+}
+
+static void paint_bar(SdkNode node, SdkPoint point, uint32_t width, uint32_t count) {
+    SdkPoint where = sdk_hover_point(node);
+    sdk_hover_takes(node, 1);
+    if (where == sdk_hover_none || count == 0) {
+        paint_edge(point, sdk_width(sdk_child_size(node)), basic_states(node) & ~(uint32_t)sdk_variant_hover);
+    } else {
+        paint_part(node, point, tab_at(where, width, count), width);
     }
 }
 
@@ -70,15 +106,13 @@ void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size) {
         SdkNode panel = sdk_child(node, selected);
         sdk_place(panel, sdk_point(sdk_left(point), sdk_top(point) + bar), sdk_size(sdk_width(size), sdk_height(sdk_child_size(panel))));
     }
-    sdk_rect(point, sdk_size(sdk_width(size), bar), sdk_box_button_borderless | basic_states(node) << sdk_variant_shift);
+    paint_bar(node, point, width, count);
     sdk_focus(node, point, sdk_size(sdk_width(size), bar));
     sdk_a11y(node, sdk_role_tablist, sdk_slot_count);
 }
 
 static uint32_t pressed_tab(SdkNode node, SdkPoint where, uint32_t count) {
-    uint32_t width = sdk_width(sdk_child_size(node)) / count;
-    uint32_t index = width > 0 ? sdk_left(where) / width : 0;
-    uint32_t pending = (index < count ? index : count - 1) + 1;
+    uint32_t pending = tab_at(where, sdk_width(sdk_child_size(node)) / count, count) + 1;
     sdk_set_state(node, selected_tab(node) | pending << pending_shift);
     return 1;
 }
@@ -137,6 +171,9 @@ void basic_modal_paint(SdkNode node, SdkPoint point, SdkSize size) {
         return;
     }
     sdk_focus(node, point, size);
+    if (sdk_hovered(node) != 0 && sdk_kind(sdk_child(node, modal_trigger)) != jui_basic_button) {
+        sdk_rect(point, size, sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift);
+    }
     sdk_place(sdk_child(node, modal_trigger), point, size);
     sdk_a11y(node, sdk_role_button, sdk_slot_count);
     sdk_a11y_state(node, sdk_a11y_has_expanded | (modal_open(node) ? sdk_a11y_expanded : 0), sdk_slot_count);

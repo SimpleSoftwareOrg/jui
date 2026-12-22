@@ -14,6 +14,7 @@ enum {
     transport_out_bytes = protocol_json_outbox_bytes + transport_request_bytes,
     transport_host_bytes = 256,
     transport_path_bytes = 1024,
+    transport_unix_path_max = 107,
     transport_port_bytes = 8,
     transport_message_cap = 1048576,
     transport_key_bytes = 24,
@@ -25,7 +26,8 @@ enum {
 enum {
     transport_scheme_none = 0,
     transport_scheme_http = 1,
-    transport_scheme_ws = 2
+    transport_scheme_ws = 2,
+    transport_scheme_unix = 3
 };
 
 enum {
@@ -33,6 +35,16 @@ enum {
     transport_state_connecting = 1,
     transport_state_open = 2,
     transport_state_ended = 3
+};
+
+enum {
+    transport_delete_bytes = records_cap_surface * sizeof(RecordsSurfaceDelete) + sizeof(RecordsCommit)
+};
+
+enum {
+    transport_delete_state_none = 0,
+    transport_delete_state_closing = 1,
+    transport_delete_state_held = 2
 };
 
 enum {
@@ -48,7 +60,8 @@ enum {
     transport_error_handshake = 9,
     transport_error_frame = 10,
     transport_error_random = 11,
-    transport_error_count = 12
+    transport_error_path = 12,
+    transport_error_count = 13
 };
 
 typedef struct {
@@ -111,6 +124,12 @@ typedef struct {
 } TransportLink;
 
 typedef struct {
+    uint32_t state;
+    uint32_t length;
+    uint8_t bytes[transport_delete_bytes];
+} TransportDelete;
+
+typedef struct {
     TransportUrl stream_url;
     TransportUrl action_url;
     TransportLink stream;
@@ -123,6 +142,7 @@ typedef struct {
     uint32_t random_used;
     bool reset_pending;
     uint8_t random[transport_random_bytes];
+    TransportDelete pending_delete;
     Protocol protocol;
 } Transport;
 
@@ -135,6 +155,7 @@ const uint8_t *transport_records(const Transport *transport, uint32_t *length);
 void transport_records_drained(Transport *transport, uint32_t length);
 uint32_t transport_send(Transport *transport, const uint8_t *records, uint32_t length);
 const TransportStatus *transport_status(const Transport *transport);
+bool transport_delete_held(const Transport *transport);
 const char *transport_error_name(uint32_t error);
 void transport_websocket_accept(const uint8_t *key, uint8_t *accept);
 

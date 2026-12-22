@@ -9,6 +9,7 @@ static const char value_message[] = "Property value exceeds the program caps";
 
 const char protocol_limits_key[] = "org_simplesoftware_jui_limits";
 const char extension_window_key[] = "org_simplesoftware_jui_window";
+const char extension_log_key[] = "org_simplesoftware_jui_log";
 const char extension_digest_key[] = "org_simplesoftware_jui_digest";
 const char extension_basic_key[] = "org_simplesoftware_jui_basic";
 

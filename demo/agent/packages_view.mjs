@@ -27,19 +27,19 @@ function chartSections() {
     ]),
     () => section('bars', 'BarChart', ['bars_stacked'], [
       chart('bars_stacked', 'BarChart', { labels: bound('/days'), stacked: true, decimals: 2, height: 200, children: ['bar_revenue', 'bar_costs'] }),
-      series('bar_revenue', '/revenue', 'Revenue'), series('bar_costs', '/costs', 'Costs', { color: 'orange' }),
+      series('bar_revenue', '/revenue', 'Revenue'), series('bar_costs', '/costs', 'Costs'),
     ]),
-    () => section('pies', 'PieChart', ['pie_row'], [
+    () => section('pies', 'PieChart: takings by area (EUR)', ['pie_row'], [
       { id: 'pie_row', component: 'Row', children: ['pie', 'donut'] },
-      chart('pie', 'PieChart', { values: bound('/shares'), labels: bound('/names'), height: 160, weight: 1 }),
-      chart('donut', 'PieChart', { values: bound('/shares'), labels: bound('/names'), donut: true, height: 160, weight: 1 }),
+      chart('pie', 'PieChart', { '@accessibility': { label: 'Takings by area' }, values: bound('/shares'), labels: bound('/names'), decimals: 2, height: 160, weight: 1 }),
+      chart('donut', 'PieChart', { '@accessibility': { label: 'Takings by area, with the total' }, values: bound('/shares'), labels: bound('/names'), donut: true, decimals: 2, height: 160, weight: 1 }),
     ]),
-    () => section('scatters', 'ScatterChart', ['scatter'], [
+    () => section('scatters', 'ScatterChart: spend (EUR) against minutes stayed', ['scatter'], [
       chart('scatter', 'ScatterChart', { height: 200, children: ['scatter_guests'] }),
       chart('scatter_guests', 'Series', { values: bound('/stay'), x: bound('/spend'), label: 'Guests' }),
     ]),
     () => section('heats', 'HeatMap', ['heat'], [
-      chart('heat', 'HeatMap', { values: bound('/cells'), columns: 24, rowLabels: bound('/days'), columnLabels: bound('/hours'), height: 200 }),
+      chart('heat', 'HeatMap', { '@accessibility': { label: 'Busy hours by day' }, values: bound('/cells'), columns: 24, rowLabels: bound('/days'), columnLabels: bound('/hours'), height: 200 }),
     ]),
   ];
 }
@@ -54,7 +54,7 @@ function chartPage() {
       kpi: { revenue: 1234567 }, trend: [310, 290, 350, 420, 380, 460, 510, 480, 560, 610],
       shares: [4200, 2600, 1800, 900, 500], names: ['Bar', 'Kitchen', 'Tickets', 'Cloakroom', 'Other'],
       spend: [12, 25, 31, 44, 52, 61, 70, 18, 39, 88], stay: [40, 55, 62, 80, 95, 101, 130, 45, 70, 150],
-      cells: Array.from({ length: 7 * 24 }, (unused, index) => ((index % 24) * 4 + Math.floor(index / 24) * 9) % 120),
+      cells: Array.from({ length: 7 * 24 }, (unused, index) => Math.round((((index % 24) * 4 + Math.floor(index / 24) * 9) * 119) / 146)),
       hours: Array.from({ length: 24 }, (unused, hour) => String(hour)),
     },
     answer(action, { update }) {
@@ -131,7 +131,7 @@ function overlayPage() {
   const item = (id, label, icon, extra = {}) => overlay(id, 'MenuItem', { label, icon, action: event(id), ...extra });
   const anchored = () => section('anchored', 'Tooltip, Popover and Menu', ['tip', 'pop', 'menu'], [
     overlay('tip', 'Tooltip', { text: 'Prints the kitchen ticket', placement: 'end', child: 'tip_anchor' }),
-    ...button('tip_anchor', 'Print (hover for the tooltip)', event('print')),
+    ...button('tip_anchor', 'Print (hover or long press for the tooltip)', event('print')),
     overlay('pop', 'Popover', { open: bound('/overlay/pop'), children: ['pop_anchor', 'pop_card'] }),
     text('pop_anchor', 'Details (tap for the popover)'),
     { id: 'pop_card', component: 'Card', child: 'pop_body' }, text('pop_body', 'Table 7, two guests, since 21:40'),
@@ -153,8 +153,8 @@ function overlayPage() {
     ...button('toast_open', 'Toast', event('open', { open: '/overlay/toast' })),
     overlay('dialog', 'Dialog', { title: 'Close the tab?', open: bound('/overlay/dialog'), children: ['dialog_text', 'dialog_keep', 'dialog_close'] }),
     text('dialog_text', 'Table 7 still owes 12,40 and the kitchen has two open tickets.'),
-    ...button('dialog_keep', 'Keep open', event('dialog', { close: '/overlay/dialog' })),
-    ...button('dialog_close', 'Close anyway', event('dialog', { close: '/overlay/dialog', closed: true }), 'primary'),
+    ...button('dialog_keep', 'Keep open', event('dialog', { close: '/overlay/dialog' }), 'primary'),
+    ...button('dialog_close', 'Close anyway', event('dialog', { close: '/overlay/dialog', closed: true })),
     overlay('sheet', 'Sheet', { title: 'Split the bill', open: bound('/overlay/sheet'), children: ['sheet_text', 'sheet_go'] }),
     text('sheet_text', 'Pick the items for the second bill.'),
     ...button('sheet_go', 'Split', event('split', { close: '/overlay/sheet' }), 'primary'),

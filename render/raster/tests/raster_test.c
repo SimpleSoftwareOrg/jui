@@ -84,7 +84,8 @@ static bool add_boxes(struct render_list *list) {
 }
 
 static void windows_rastered_in_turn_equal_the_whole_list(ctest_t *test) {
-    struct render_list list = fresh_list();
+    static struct render_list list;
+    list = fresh_list();
     CHECK(test, add_boxes(&list));
     uint64_t whole = raster_frame_digest(&list, NULL);
     static const struct render_surface surface = {16, 8, 0, 0};
@@ -99,7 +100,19 @@ static void windows_rastered_in_turn_equal_the_whole_list(ctest_t *test) {
     CHECK_EQ_U64(test, render_digest(14695981039346656037u, pixels, sizeof pixels), whole);
 }
 
-CTEST_SUITE("render_raster",
+static void rows_start_from_the_clear_colour(ctest_t *test) {
+    struct render_list list = fresh_list();
+    struct raster_rows rows = {pixels, 16, 0, 8};
+    list.clear = (struct render_colour){10, 20, 30, 255};
+    raster_rows(&list, NULL, &rows);
+    const uint8_t *corner = pixel_at(15, 7);
+    CHECK(test, corner[0] == 10 && corner[1] == 20 && corner[2] == 30 && corner[3] == 255);
+    list.clear = half_blue;
+    raster_rows(&list, NULL, &rows);
+    CHECK(test, pixel_at(0, 0)[2] == 128 && pixel_at(0, 0)[3] == 128 && pixel_at(0, 0)[0] == 0);
+}
+
+CTEST_SUITE("render_raster", { "rows_start_from_the_clear_colour", rows_start_from_the_clear_colour },
             { "windows_rastered_in_turn_equal_the_whole_list", windows_rastered_in_turn_equal_the_whole_list },
             { "opaque_box_covers_whole_pixels", opaque_box_covers_whole_pixels },
             { "half_pixel_edge_gets_half_coverage", half_pixel_edge_gets_half_coverage },

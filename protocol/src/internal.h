@@ -15,7 +15,8 @@ enum {
     context_data = 6,
     context_skip = 9,
     context_window = 10,
-    context_accessibility = 11
+    context_accessibility = 11,
+    context_log = 12
 };
 
 enum {
@@ -43,7 +44,10 @@ enum {
     slot_call_function = 21,
     slot_messages = 22,
     slot_response_value = 23,
-    slot_response_error = 24
+    slot_response_error = 24,
+    slot_log_component = 25,
+    slot_lines = 26,
+    slot_log_clear = 27
 };
 
 enum { batch_none = 0, batch_open = 1, batch_closed = 2 };
@@ -56,7 +60,8 @@ enum {
     message_delete_surface = 4,
     message_call_renderer_function = 5,
     message_agent_function_response = 6,
-    message_kind_count = 7
+    message_append_log = 7,
+    message_kind_count = 8
 };
 
 enum {
@@ -296,6 +301,7 @@ bool flat_tree(Protocol *protocol, uint32_t root, uint32_t path_length);
 bool flat_update(Protocol *protocol, uint32_t root, uint32_t value);
 
 extern const char extension_window_key[];
+extern const char extension_log_key[];
 extern const char extension_digest_key[];
 extern const char extension_basic_key[];
 
@@ -401,6 +407,9 @@ uint32_t window_begin(Protocol *protocol, const JsonEvent *event);
 uint32_t window_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 uint32_t window_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
 uint32_t window_apply(Protocol *protocol);
+uint32_t log_message_value(Protocol *protocol, const ProtocolFrame *frame, const JsonEvent *event);
+uint32_t log_message_line(Protocol *protocol, const JsonEvent *event);
+uint32_t log_message_close(Protocol *protocol);
 
 uint32_t version_find(const ProtocolText *text);
 const char *protocol_version_name(const Protocol *protocol);

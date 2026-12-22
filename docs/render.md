@@ -17,6 +17,10 @@ move with `render_list_shift`; every instance takes the clip that is current whe
 | `render_list_elevation(list, area, radius, level, colour)` | two shadows | ambient (sigma `level`, half the alpha) and key (sigma and drop `level / 2`); the shadow integral is within 0.6/255 of the exact one up to sigma 48 |
 | `render_list_push_clip(list, area)`, `render_list_push_layer(list)`, `render_list_pop_clip(list)` | none | a clip stack of `render_clip_depth` (8) levels. `push_clip` narrows; `push_layer` starts an overlay at the whole surface; `render_list_clip` then works inside the top level. Too deep: refused |
 
+`render_list.clear` is the colour a frame starts from (`render_list_reset` sets transparent black). The core sets it to the theme's
+surface colour (`sdk_box_surface`) and draws no background box, so no path fills the whole surface twice (#717): the CPU raster fills
+its rows with it (premultiplied), Vulkan clears its target to it, and the web passes the same colour with every `draw`.
+
 `struct render_paint` is a solid colour (`render_paint_solid`) or a linear gradient from `from` at `start` to `toward` at `end`.
 
 The scenes `strokes`, `fills`, `arcs` and `overlay` (`render/scenes`) pin list and CPU frame digests; `platform/linux/vulkan/build.sh plain`

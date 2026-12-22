@@ -1,7 +1,8 @@
 #include "app.h"
+#include "core/engine/engine.h"
 #include "platform/native/driver/driver.h"
 
-enum { double_click_ms = 400, micros_per_ms = 1000 };
+enum { double_click_ms = 400, micros_per_ms = 1000, key_letter_a = 'a', keysym_backspace = 0xff08 };
 
 static uint32_t edges_at(const struct app_state *app, int32_t across, int32_t down) {
     uint32_t edges = wayland_edge_none;
@@ -17,6 +18,19 @@ static uint32_t cursor_for(uint32_t edges) {
                                         wayland_cursor_west, wayland_cursor_north_west, wayland_cursor_south_west, wayland_cursor_default,
                                         wayland_cursor_east, wayland_cursor_north_east, wayland_cursor_south_east};
     return shapes[edges];
+}
+
+static void show_cursor(struct app_state *app, uint32_t shape) {
+    app->pointer.cursor = shape;
+    wayland_cursor(app->window, shape);
+}
+
+void app_cursor(struct app_state *app) {
+    static const uint32_t shapes[jui_cursor_count] = {wayland_cursor_default, wayland_cursor_pointer, wayland_cursor_text, wayland_cursor_column};
+    uint32_t shape = shapes[driver_cursor()];
+    if (app->pointer.over_content && shape != app->pointer.cursor) {
+        show_cursor(app, shape);
+    }
 }
 
 static void press_chrome(struct app_state *app, uint32_t edges, uint32_t hit) {
@@ -51,7 +65,7 @@ static void to_content(struct app_state *app, const struct wayland_input *input)
 static void chrome_pointer(struct app_state *app, const struct wayland_input *input, uint32_t edges, uint32_t hit) {
     if (input->kind == wayland_input_move) {
         app->chrome.hovered = hit;
-        wayland_cursor(app->window, cursor_for(edges));
+        show_cursor(app, cursor_for(edges));
     } else if (input->kind == wayland_input_button && input->button == linux_input_left_button) {
         if (input->pressed) {
             press_chrome(app, edges, hit);
@@ -71,7 +85,8 @@ static void pointer(struct app_state *app, const struct wayland_input *input) {
     if (input->kind == wayland_input_button && input->button == linux_input_left_button) {
         app->pointer.in_content = input->pressed && content;
     }
-    if (content || held) {
+    app->pointer.over_content = content || held;
+    if (app->pointer.over_content) {
         app->chrome.hovered = hit_none;
         to_content(app, input);
         return;
@@ -107,20 +122,28 @@ void app_clipboard(struct app_state *app) {
     }
 }
 
+static bool idle_move(const struct app_state *app, const struct wayland_input *input) {
+    return input->kind == wayland_input_move && !app->pointer.in_content;
+}
+
 void app_input(struct app_state *app, const struct wayland_input *input) {
-    app->dirty = true;
+    uint32_t hovered = app->chrome.hovered;
+    app->moved = true;
     switch (input->kind) {
     case wayland_input_move:
     case wayland_input_button:
     case wayland_input_scroll: pointer(app, input); break;
     case wayland_input_leave:
         app->chrome.hovered = hit_none;
+        app->pointer.over_content = false;
+        app->pointer.cursor = wayland_cursor_default;
         to_content(app, input);
         break;
     case wayland_input_focus: break;
     case wayland_input_paste: paste(app); break;
     default: to_content(app, input); break;
     }
+    app->dirty = app->dirty || !idle_move(app, input) || app->chrome.hovered != hovered;
 }
 
 void app_viewport(struct app_state *app) {
@@ -144,4 +167,27 @@ void app_tap(struct app_state *app, const AccessNode *node) {
     app_input(app, &move);
     app_input(app, &press);
     app_input(app, &release);
+}
+
+static void key_press(struct app_state *app, uint32_t keysym, uint32_t modifiers) {
+    struct wayland_input press = {.kind = wayland_input_key, .pressed = true, .keysym = keysym, .modifiers = modifiers};
+    struct wayland_input release = press;
+    release.pressed = false;
+    app_input(app, &press);
+    app_input(app, &release);
+}
+
+void app_set_text(struct app_state *app, const char *text, uint32_t length) {
+    key_press(app, key_letter_a, wayland_control);
+    if (length == 0) {
+        key_press(app, keysym_backspace, 0);
+        return;
+    }
+    for (uint32_t taken = 0, offset = 0; offset < length; offset += taken) {
+        uint32_t used = linux_input_paste(&app->input, (const uint8_t *)text + offset, length - offset, app->now, &taken);
+        client_input(linux_input_records(&app->input), used);
+        if (taken == 0) {
+            return;
+        }
+    }
 }

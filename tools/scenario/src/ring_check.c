@@ -58,7 +58,7 @@ static uint32_t keep_protocol(JuiBytes batch, uint32_t kept) {
             return kept;
         }
         bool fits = header.length <= sizeof protocol - kept;
-        if (header.kind < records_kind_pointer && fits) {
+        if ((header.kind < records_kind_pointer || header.kind == records_kind_log_append) && fits) {
             memcpy(protocol + kept, batch.bytes + offset, header.length);
             kept += header.length;
         }
@@ -136,7 +136,7 @@ static void check_frame(const JuiReplayEntry *entry, uint32_t index, Tally *tall
                                   (unsigned long long)frame.digest) > 0;
     }
     invariants_frame(&checks, &engine);
-    if (runner_contrast(&checks, &engine) > 0) {
+    if (runner_contrast(&checks, &engine) + runner_still(&checks, &engine) > 0) {
         runner_found(&checks, &engine);
     }
     jui_engine_outbox_clear(&engine);

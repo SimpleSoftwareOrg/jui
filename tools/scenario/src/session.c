@@ -82,7 +82,7 @@ void session_frame(void) {
     runner_timing_framed();
     unsettled = false;
     invariants_frame(&checks, &engine);
-    if (runner_contrast(&checks, &engine) > 0) {
+    if (runner_contrast(&checks, &engine) + runner_still(&checks, &engine) > 0) {
         runner_found(&checks, &engine);
     }
 }
@@ -106,7 +106,7 @@ typedef struct {
 } Wanted;
 
 static bool wanted(const Wanted *range, const RecordsHeader *header) {
-    bool kind = !range->protocol || header->kind < records_kind_pointer;
+    bool kind = !range->protocol || header->kind < records_kind_pointer || header->kind == records_kind_log_append;
     return kind && header->sequence >= range->low && header->sequence <= range->high;
 }
 
@@ -210,9 +210,9 @@ static bool restore_snapshot(JuiBytes steps, JuiBytes log, uint32_t *offset, con
     JuiReplayEntry entry;
     bool applied = jui_replay_next(log, offset, &entry);
     while (applied && entry.kind == jui_replay_snapshot) {
-        applied = jui_snapshot_apply(&twin, &entry) && jui_replay_next(log, offset, &entry);
+        applied = jui_snapshot_apply(&twin, &entry) == jui_snapshot_ok && jui_replay_next(log, offset, &entry);
     }
-    applied = applied && jui_snapshot_apply(&twin, &entry);
+    applied = applied && jui_snapshot_apply(&twin, &entry) == jui_snapshot_ok;
     packages_bind(&twin, state->packages);
     return applied;
 }
@@ -222,7 +222,11 @@ static JuiSnapshotState found_state;
 static bool verify_snapshot(JuiBytes steps, JuiBytes log, bool needed) {
     uint32_t offset = 0;
     JuiSnapshotState *state = &found_state;
-    if (!jui_snapshot_find(log, &offset, state)) {
+    JuiSnapshotStatus found = jui_snapshot_find(log, &offset, state);
+    if (found == jui_snapshot_layout) {
+        return fprintf(stderr, "replay: the snapshot was written with another state layout\n") < 0;
+    }
+    if (found != jui_snapshot_ok) {
         return !needed || fprintf(stderr, "replay: the ring dropped entries and holds no whole snapshot\n") < 0;
     }
     if (!fresh_twin() || !restore_snapshot(steps, log, &offset, state)) {

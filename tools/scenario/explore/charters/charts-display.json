@@ -1,0 +1,26 @@
+{
+ "id": "charts-display",
+ "title": "Charts and display components",
+ "persona": "A screen-reader user and a sighted user together, on a desktop (1024x768).",
+ "start": [
+  "gallery_chart",
+  "gallery_display"
+ ],
+ "variant": {
+  "viewport": "1024x768",
+  "pointer": "mouse",
+  "matrix": "ant-light-comfortable"
+ },
+ "focus": "Read every chart, statistic and badge from the tree and from the picture. Do the tree and the picture say the same, does every value have a name and a unit, do legends match series?",
+ "checklist": [
+  "accessibility",
+  "copy",
+  "visual",
+  "consistency",
+  "layout"
+ ],
+ "budget": {
+  "steps": 60
+ },
+ "notABug": []
+}

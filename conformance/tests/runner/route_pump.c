@@ -120,11 +120,11 @@ static void routing_seen(const void *view, uint32_t kind) {
     const RecordsSurfaceDelete *gone = view;
     const RecordsDataWrite *write = view;
     if (kind == records_kind_surface_delete) {
-        jui_eval_route_forget(gone->surface);
+        jui_eval_route_forget(&route_state.routing, gone->surface);
     } else if (kind == records_kind_data_write || kind == records_kind_data_delete) {
-        jui_eval_route_touch(write->surface);
+        jui_eval_route_touch(&route_state.routing, write->surface);
     } else if (kind == records_kind_function_result) {
-        route_state.moved = jui_eval_route_settle(view) || route_state.moved;
+        route_state.moved = jui_eval_route_settle(&route_state.routing, view) || route_state.moved;
     }
 }
 
@@ -219,7 +219,7 @@ static void report_call(const JuiRouteError *error) {
 
 static void take_errors(void) {
     JuiRouteError error;
-    while (jui_eval_route_error(&error)) {
+    while (jui_eval_route_error(&route_state.routing, &error)) {
         report_call(&error);
     }
 }
@@ -227,7 +227,7 @@ static void take_errors(void) {
 static bool send_calls(void) {
     RecordsWriter writer;
     records_writer_open(&writer, (uint8_t *)outbound, sizeof outbound, route_state.sequence + 1);
-    uint32_t count = jui_eval_route_send(&writer, 0);
+    uint32_t count = jui_eval_route_send(&route_state.routing, &writer, 0);
     route_state.sequence = writer.sequence;
     uint32_t used = route_doubles_take((uint8_t *)outbound, writer.used);
     uint32_t done = 0;

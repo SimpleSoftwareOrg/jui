@@ -6,11 +6,11 @@
 static bool has_surface(uint32_t kind) {
     return kind == records_kind_surface_create || kind == records_kind_surface_delete || kind == records_kind_component ||
            kind == records_kind_property || kind == records_kind_children || kind == records_kind_data_write ||
-           kind == records_kind_data_delete || kind == records_kind_surface_metadata;
+           kind == records_kind_data_delete || kind == records_kind_surface_metadata || kind == records_kind_log_append;
 }
 
 static bool has_component(uint32_t kind) {
-    return kind == records_kind_component || kind == records_kind_property || kind == records_kind_children;
+    return kind == records_kind_component || kind == records_kind_property || kind == records_kind_children || kind == records_kind_log_append;
 }
 
 static void patch_word(uint8_t *record, size_t offset, uint32_t value) {

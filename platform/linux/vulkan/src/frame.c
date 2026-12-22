@@ -2,6 +2,8 @@
 
 #include "internal.h"
 
+static const float vulkan_byte_maximum = 255.0f;
+
 static void atlas_barrier(VkImageLayout before, VkImageLayout after, VkAccessFlags source, VkAccessFlags target) {
     VkImageMemoryBarrier barrier = {
         .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
@@ -82,8 +84,15 @@ bool vulkan_renderer_atlas(const struct render_atlas *atlas, const struct render
     return vulkan_renderer_tile(atlas->texels + (size_t)texels->top * stride + (size_t)texels->left * vulkan_texel_bytes, (int32_t)stride, texels);
 }
 
-static void record_pass(uint32_t count) {
-    VkClearValue clear = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}}};
+static float clear_unit(uint8_t channel, uint8_t alpha) {
+    return (float)channel / vulkan_byte_maximum * ((float)alpha / vulkan_byte_maximum);
+}
+
+static void record_pass(const struct render_list *list) {
+    struct render_colour colour = list->clear;
+    uint32_t count = list->first + list->count;
+    VkClearValue clear = {.color = {.float32 = {clear_unit(colour.red, colour.alpha), clear_unit(colour.green, colour.alpha),
+                                                clear_unit(colour.blue, colour.alpha), (float)colour.alpha / vulkan_byte_maximum}}};
     VkRenderPassBeginInfo begin = {
         .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
         .renderPass = vulkan.render_pass,
@@ -130,7 +139,7 @@ bool vulkan_renderer_draw(const struct render_list *list) {
         return false;
     }
     record_uploads();
-    record_pass(list->first + list->count);
+    record_pass(list);
     record_readback();
     return vulkan_check(vkEndCommandBuffer(vulkan.commands), "vkEndCommandBuffer") && submit_and_wait();
 }

@@ -1,0 +1,10 @@
+# Skeleton scenario (#602): a stub server over a Unix socket drives a button and a counter.
+wait Count: 0
+tap Add
+answered
+wait Count: 1
+tap Add
+answered
+wait Count: 2
+tap Add
+answered

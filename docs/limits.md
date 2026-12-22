@@ -9,14 +9,15 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 414,592 bytes on x86-64, 412,160 on wasm32)
+## Engine (`JuiEngine`, 424,856 bytes on x86-64, 422,424 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
 | Component rows | `core/tables/tables.h` `jui_row_cap` | 512 rows | 18,432 (nine 4-byte columns) | 144 (gallery) |
-| Row slots by component number | `records_cap_component` | 4,096 | 16,384 | |
+| Row slots by component number | `records_cap_component` | 4,096 (a 2-byte row number each; `jui_row_cap` must stay below 65,535) | 8,192 | |
 | Row property bytes | `jui_row_arena_capacity` | 32 KiB | 32,768 | 14,160 (gallery) |
 | One row's block while it is rebuilt | `jui_row_block_cap` | 16 KiB | 16,384 | |
+| Binding index (`JuiBindIndex` in `JuiTables`) | `core/tables/tables.h` `jui_bind_entry_cap` | 1,024 open-addressed entries (an insert probes at most 1,023 slots) | 6,224 (paid for by the 2-byte row slots, 8,192 smaller: `JuiTables` is 1,968 bytes smaller than before #594) | |
 | Data-model nodes | `core/data/data.h` `jui_data_node_cap` | 2,048 | 81,920 (six 4-byte columns, a 16-byte number) | 402 (`basic/list`, 100 items) |
 | Data-model handles | `jui_data_handle_cap` | 4,096 | 16,384 | |
 | Data-model strings and keys | `jui_data_arena_capacity` | 32 KiB | 32,768 | 5,616 (`basic/list`) |
@@ -31,7 +32,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 32,768 (16 columns) | 238 (gallery) |
 | Draws | `jui_draw_cap` | 512 | 16,384 | 225 (gallery) |
 | Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 1,024 | 4,096 | 336 (the chart package's 7 by 24 heat map golden: two points a cell). Sized for one dashboard: a line chart of three 120-point series with their areas (360), eight 30-point sparklines (240), a 7 by 24 heat map (336) and two 14-bar charts (56), 992 points; held at 4 KiB or less by the lead's RAM decision |
-| Frame text (labels, formatted values) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 1,515 (gallery) |
+| Frame text (labels, formatted values; a text a node draws and then announces is kept once) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 990 (gallery) |
 | Targets (hit test) | `jui_target_cap` | 256 | 5,120 | 60 (gallery) |
 | Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |
@@ -56,6 +57,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 104 | 1 |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
+| Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line | 10,264 | 50 lines (`packages/log`) |
 
 ## Web path (`//core:core`)
 
@@ -202,6 +204,7 @@ How the caps meet:
 
 | Size | Constant | What happens at the edge |
 |---|---|---|
+| 1,024 entries (an insert probes at most 1,023 slots, 6,224 bytes) | `jui_bind_entry_cap` | open-addressed linear-probing table with backward-shift deletion; an overflowing row is removed from the table, marked unindexed (`overflows` incremented), and `jui_tables_mark` falls back to scanning all rows (`fallbacks` incremented) until every unindexed row is deleted or re-indexed |
 | 256 bytes | `protocol_error_path_cap` | the path in an error line is cut there; the error itself is unchanged |
 | 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it |
 | 16,384 bytes | `protocol_json_outbox_bytes` | JSON going back to the agent waits until the host drains it (backpressure); a line that does not fit an empty outbox (an action or a `callAgentFunction` with a large renderer data model attached, [records.md](records.md#renderer-data-model-on-renderer-to-agent-messages)) is refused |

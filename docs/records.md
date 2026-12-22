@@ -124,7 +124,7 @@ Earlier runs: 2026-12-18, `records_fuzz` 40.5 million runs in 150 s; 2026-12-19,
 After the fix, 2026-12-19, 55 minutes each with 2 workers: `records_fuzz` 575 million runs (174,000 per s), `protocol_fuzz` 22.6
 million (6,800 per s), `fold_fuzz` 18.3 million (5,500 per s); no finding.
 
-In CI, `build linux` runs `.github/ci/fuzz.sh`: each target's run as the gate defines it (`gate/docs/fuzz.md`), a replay of every
+In CI, the job `fuzz` runs `.github/ci/fuzz.sh`: each target's run as the gate defines it (`gate/docs/fuzz.md`), a replay of every
 corpus file, then 200,000 runs at `-seed=1` (the merge tier) under a hang guard of 600 s. A crash, or a run cut short by the guard,
 fails the job, and the reproducer is the artifact `fuzz-reproducers`. The three take about 30 s on one machine. `records_test`
 also mutates every byte of a sample stream of 13 kinds to 7 values (7,672 walks), and `program_test` does the same for a program,
@@ -181,6 +181,7 @@ always carry the names.
 | `function_result` (21) | any | `code`, spans `call_id`, `value`, `message` | an answer: R, render's answer to a `function_call`; P, the answer to an `agent_call` (the agent's `agentFunctionResponse`, or the protocol's refusal), with the header's `cause` set to the `agent_call`'s sequence. `code` 0 and `value` the result as a constant program, or `code` a `records_code_*` (not 0) and `message` its text |
 | `surface_metadata` (22) | P | `surface`, span `metadata` | the `metadata` object of `createSurface` as a constant program; follows the `surface_create` before the `commit`. The core keeps the bytes in the row arena of its tables, under one arena handle per surface past the row handles (`jui_surface_metadata`), until `surface_delete` |
 | `agent_call` (23) | R | `surface`, `flags` (`records_agent_activated`), spans `call_id`, `program` | render asks the agent for a function: `program` is the evaluated `args` object as constants followed by one `call` op (its `count` the catalog slot, `RECORDS_NO_CATALOG` for the surface's default; its `index` the function slot or `RECORDS_NONE`); `call_id` is render's own id, unique among its pending calls. Answered by exactly one `function_result` (P) with the same `call_id` ([below](#agent-function-calls)) |
+| `log_append` (25) | P | `surface`, `component`, `count`, `flags` (`records_log_clear`), `dropped`, span `lines` | lines for the log of `component` ([log-view.md](log-view.md)): `count` lines, each UTF-8 followed by one 0 byte. With `records_log_clear` the log is emptied first. `dropped` is added to the log's dropped count (0 from the protocol). A span whose last byte is not 0, or that holds another number of lines than `count`, is malformed; a new log past `jui_log_cap` is refused |
 
 ### Accessibility actions
 
@@ -683,6 +684,7 @@ is used wherever the extension shows:
 |---|---|---|---|
 | `org_simplesoftware_jui_limits` | the caps of [limits.md](limits.md), name to number | — | — |
 | `org_simplesoftware_jui_window` | `{}` | `updateDataModel` may carry `"juiWindow": {"offset": O, "length": N}` (below) | — |
+| `org_simplesoftware_jui_log` | `{}` | the message `juiAppendLog` (below) | — |
 | `org_simplesoftware_jui_digest` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_digest`: the action record's `digest` as 16 lowercase hex digits, only when it is not 0 |
 | `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"TextField": ["readOnly", "maxLength"], "Button": ["juiShortcut"], "List": ["juiSelection", "juiSelectionMode"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
 
@@ -693,6 +695,13 @@ The protocol accepts `juiWindow` in strict mode too. It refuses with `VALIDATION
 `value` not an array or O + its length over N (`/value`). In the protocol's own copy of the data model the array holds the
 window's items only: a later write at an index below O is refused with `DATA_ERROR` ("List index is before the window"), an
 index up to N − 1 is accepted (not only up to `listIndex`), and `protocol_data_model` writes the array as the window's items.
+
+**Logs** ([log-view.md](log-view.md)). `{"version": "1.0", "juiAppendLog": {"surfaceId", "componentId", "lines", "clear"}}`
+becomes, in one committed message, one `log_append` record; the protocol accepts it in strict mode too. It refuses with
+`VALIDATION_FAILED`: `componentId` missing or not a string (`/componentId`), `lines` missing or not an array of strings
+(`/lines`, or `/lines/N` for item N), a line holding a line break or U+0000 (`/lines/N`), `clear` not a boolean
+(`/clear`), and lines past one record ("Lines exceed the log record cap", `/lines`); a surface that is not active is an
+`INTEGRITY_ERROR`.
 
 ## Changing the format
 

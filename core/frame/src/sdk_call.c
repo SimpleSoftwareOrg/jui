@@ -135,7 +135,9 @@ bool context_call(uint32_t node, uint32_t slot) {
     engine->call_package = engine->packages[engine->expr.called_catalog];
     engine->call_node = node;
     engine->call_slot = slot;
+    JuiEngine *outer = jui_frame_call_open(engine);
     uint32_t used = function->call(node);
+    jui_frame_call_close(outer);
     (void)used;
     engine->call_package = 0;
     return true;

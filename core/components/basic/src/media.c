@@ -8,10 +8,12 @@ enum {
     header_height = 200,
     video_width = 320,
     video_wide = 16,
-    video_high = 9,
-    play_scale = 2,
-    play_icon = 36
+    video_high = 9
 };
+
+static const uint8_t video_caption[] = "Video: not playable here";
+static const uint8_t audio_caption[] = "AudioPlayer: not playable here";
+static const uint8_t caption_suffix[] = ": not playable here";
 
 static uint32_t image_height(SdkNode node) {
     switch (sdk_number(node, jui_basic_image_variant)) {
@@ -46,10 +48,36 @@ SdkSize basic_video_measure(SdkNode node, SdkSize max) {
     return sdk_size(width, width * video_high / video_wide);
 }
 
-static void draw_play(SdkPoint point, SdkSize size, uint32_t mark) {
-    uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), mark);
-    uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), mark);
-    sdk_icon(sdk_point(left, top), sdk_size(mark, mark), play_icon, sdk_style_body);
+static void append_bytes(const uint8_t *bytes, uint32_t length) {
+    for (uint32_t i = 0; i < length; i++) {
+        if (sdk_scratch_put(bytes[i]) == 0) {
+            return;
+        }
+    }
+}
+
+static void append_slot(SdkNode node, uint32_t slot) {
+    for (uint32_t i = 0;; i++) {
+        uint32_t byte = sdk_text_byte(node, slot, i);
+        if (byte == sdk_byte_end || sdk_scratch_put(byte) == 0) {
+            return;
+        }
+    }
+}
+
+static void build_video_caption(void) {
+    sdk_scratch_clear();
+    append_bytes(video_caption, sizeof video_caption - 1);
+}
+
+static void build_audio_caption(SdkNode node) {
+    sdk_scratch_clear();
+    if (sdk_text_length(node, jui_basic_audio_description) == 0) {
+        append_bytes(audio_caption, sizeof audio_caption - 1);
+        return;
+    }
+    append_slot(node, jui_basic_audio_description);
+    append_bytes(caption_suffix, sizeof caption_suffix - 1);
 }
 
 void basic_video_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -58,25 +86,30 @@ void basic_video_paint(SdkNode node, SdkPoint point, SdkSize size) {
     } else {
         sdk_rect(point, size, sdk_box_placeholder);
     }
-    draw_play(point, size, sdk_token(sdk_token_icon_size) * play_scale);
-    sdk_a11y(node, sdk_role_group, sdk_slot_count);
+    build_video_caption();
+    SdkSize text = sdk_text_size(node, sdk_ref_scratch, sdk_style_caption, 0);
+    uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), sdk_width(text));
+    uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), sdk_height(text));
+    sdk_text_draw(node, sdk_ref_scratch, sdk_point(left, top), sdk_style_caption | sdk_text_one_line);
+    sdk_a11y(node, sdk_role_group, sdk_ref_scratch);
 }
 
 SdkSize basic_audio_measure(SdkNode node, SdkSize max) {
     uint32_t height = sdk_token(sdk_token_control_height);
-    uint32_t text = sdk_width(sdk_text_size(node, jui_basic_audio_description, sdk_style_body, sdk_pack_mask));
-    uint32_t natural = height + text + sdk_token(sdk_token_control_padding) * basic_halves;
+    build_audio_caption(node);
+    uint32_t text = sdk_width(sdk_text_size(node, sdk_ref_scratch, sdk_style_body, 0));
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t natural = text + padding * basic_halves;
     return sdk_size(sdk_width(max) < sdk_pack_mask ? sdk_width(max) : natural, height);
 }
 
 void basic_audio_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t height = sdk_height(size);
-    uint32_t mark = sdk_token(sdk_token_icon_size);
     uint32_t padding = sdk_token(sdk_token_control_padding);
     sdk_rect(point, size, sdk_box_field);
-    draw_play(sdk_point(sdk_left(point) + padding, sdk_top(point)), sdk_size(mark, height), mark);
+    build_audio_caption(node);
     uint32_t line = sdk_token(sdk_token_line_height_body);
-    SdkPoint text = sdk_point(sdk_left(point) + padding * basic_halves + mark, sdk_top(point) + basic_centered(height, line));
-    sdk_text_draw(node, jui_basic_audio_description, text, sdk_style_body);
-    sdk_a11y(node, sdk_role_group, jui_basic_audio_description);
+    SdkPoint text = sdk_point(sdk_left(point) + padding, sdk_top(point) + basic_centered(height, line));
+    sdk_text_draw(node, sdk_ref_scratch, text, sdk_style_body | sdk_text_one_line);
+    sdk_a11y(node, sdk_role_group, sdk_ref_scratch);
 }

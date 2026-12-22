@@ -1,0 +1,7 @@
+{"scenario": {"title": "Gallery charts (#731): the pies show takings in euro with two decimals, so the donut's hole reads 100.00, titled by what it adds up", "matrix": ["ant-light-comfortable"], "variants": {"textScale.200": "#892: at 200 % text on a phone two Kpi figures reach 5 px past their cards"}, "agent": "gallery_chart", "knownAtOpening": ["text_inside_card:kpi_revenue#892", "text_inside_card:kpi_share#892", "text_inside_card:kpi_guests#892", "text_overlap:donut#969"]}}
+{"viewport": [390, 844]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {}}
+{"scroll": [195, 400, 600]}
+{"expect": {"golden": "pies"}}

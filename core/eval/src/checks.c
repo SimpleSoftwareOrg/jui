@@ -1,5 +1,5 @@
 #include "internal.h"
-#include "regex.h"
+#include "core/regex/regex.h"
 
 enum {
     pair_width = 2
@@ -27,11 +27,11 @@ JuiExprStatus eval_regex_call(const EvalCall *call, JuiValue *result) {
     if (!eval_text(call, eval_argument(call, "pattern"), &pattern) || !eval_text(call, eval_argument(call, "value"), &value)) {
         return jui_expr_full;
     }
-    RegexVerdict verdict = regex_test(pattern, value);
-    if (verdict != regex_found && verdict != regex_missing) {
+    JuiRegexVerdict verdict = jui_regex_test(pattern, value);
+    if (verdict != jui_regex_found && verdict != jui_regex_missing) {
         return eval_fail(regex_reasons[verdict], pattern);
     }
-    return eval_validity(call, verdict == regex_found, result);
+    return eval_validity(call, verdict == jui_regex_found, result);
 }
 
 JuiExprStatus eval_length_call(const EvalCall *call, JuiValue *result) {

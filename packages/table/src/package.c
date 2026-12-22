@@ -1,7 +1,7 @@
 #include "parts.h"
 
 static const SdkComponent table_components[table_kind_count] = {
-    [table_data_grid] = {0, table_grid_measure, table_grid_paint, table_grid_event},
+    [table_data_grid] = {table_grid_constrain, table_grid_measure, table_grid_paint, table_grid_event},
     [table_data_column] = {0, table_column_measure, table_column_paint, table_column_event},
     [table_data_pager] = {0, table_pager_measure, table_pager_paint, table_pager_event},
     [table_descriptions] = {0, table_details_measure, table_details_paint, 0},
@@ -88,4 +88,10 @@ void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour
     if (first != sdk_path_none) {
         sdk_fill(first, table_triangle_corners, colour);
     }
+}
+
+void table_check_box(SdkPoint box, uint32_t check) {
+    uint32_t mark = sdk_token(sdk_token_check_size);
+    uint32_t style = check == table_check_on ? sdk_box_check_mark : check == table_check_mixed ? sdk_box_check_mixed : sdk_box_check_off;
+    sdk_rect(box, sdk_size(mark, mark), style);
 }

@@ -37,6 +37,7 @@ static JuiApplyStatus pointer(uint32_t phase, SdkPoint point) {
     if (record == 0) {
         return jui_apply_full;
     }
+    record->time = session_engine()->clock;
     record->phase = phase;
     record->pos_x = device_of(sdk_left(point), scale);
     record->pos_y = device_of(sdk_top(point), scale);

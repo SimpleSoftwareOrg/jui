@@ -1,0 +1,27 @@
+{
+ "id": "table-datagrid",
+ "title": "Tables on a phone",
+ "persona": "A manager on a 390 px phone checking sales: taps, swipes and wheel scrolls, no keyboard.",
+ "start": [
+  "gallery_table",
+  "table"
+ ],
+ "variant": {
+  "viewport": "390x844",
+  "scale": 2,
+  "pointer": "touch",
+  "matrix": "ant-light-comfortable"
+ },
+ "focus": "Sort, select rows, page, scroll across a grid wider than the screen. Do headers stay with their columns, does the selection match what is painted, can every column be reached, is the pager clear?",
+ "checklist": [
+  "layout",
+  "state_consistency",
+  "reachability",
+  "consistency",
+  "flow"
+ ],
+ "budget": {
+  "steps": 60
+ },
+ "notABug": []
+}

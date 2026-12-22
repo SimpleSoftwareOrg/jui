@@ -117,7 +117,7 @@ void timeline_note(InvariantTimeline *timeline, JuiBytes record) {
     RecordsHeader header;
     memcpy(&header, record.bytes, sizeof header);
     timeline->records++;
-    if (header.kind < records_kind_pointer) {
+    if (header.kind < records_kind_pointer || header.kind == records_kind_log_append) {
         timeline->messages++;
         timeline->round_trip_ending = timeline->round_trip;
         return;
@@ -128,7 +128,7 @@ void timeline_note(InvariantTimeline *timeline, JuiBytes record) {
         timeline->now = time > timeline->now ? time : timeline->now;
     }
     if (is_input(header.kind)) {
-        timeline->last_input = time;
+        timeline->last_input = time > 0 ? time : timeline->now;
         timeline->addressed |= header.kind != records_kind_pointer;
     }
     if (header.kind == records_kind_pointer) {
@@ -139,24 +139,42 @@ void timeline_note(InvariantTimeline *timeline, JuiBytes record) {
     }
 }
 
+typedef struct {
+    bool editing;
+    uint32_t length;
+    uint32_t caret;
+} EditTrace;
+
+static EditTrace edit_trace(JuiEngine *engine) {
+    JuiEditState state;
+    memset(&state, 0, sizeof state);
+    EditTrace trace = {jui_frame_edit_state(engine, &state), state.text.length, state.selection_end};
+    return trace;
+}
+
+static bool edit_moved(const InvariantTimeline *timeline, EditTrace trace) {
+    return trace.editing && timeline->editing && (trace.length != timeline->edit_length || trace.caret != timeline->edit_caret);
+}
+
 static void steady(const Pass *pass, uint64_t data, bool animating) {
     const InvariantTimeline *timeline = &pass->checks->timeline;
     uint64_t digest = pass->frame->digest;
     bool quiet = timeline->records == 0 && !timeline->animating && !animating;
     if (quiet && digest != timeline->digest) {
-        pass_found(pass, invariant_no_ghost_frame, pass_focused(pass->engine), 0);
+        pass_found(pass, "no_ghost_frame", pass_focused(pass->engine), 0);
     }
     uint32_t newest = newest_action(pass->engine, timeline->action_sequence);
     bool inputs_only = timeline->records > 0 && timeline->messages == 0;
     bool pressed_action = newest > timeline->action_sequence && timeline->presses > 0;
     uint32_t cause = pressed_action ? detail_action : (data != timeline->data ? detail_data : 0);
     bool dense = (pass->checks->options & invariant_sparse) == 0;
-    if (dense && inputs_only && cause != 0 && digest == timeline->digest) {
-        pass_found(pass, invariant_input_reflected, pass_focused(pass->engine), cause);
+    bool edited = cause == detail_data && edit_moved(timeline, edit_trace(pass->engine));
+    if (dense && inputs_only && cause != 0 && !edited && digest == timeline->digest) {
+        pass_found(pass, "input_reflected", pass_focused(pass->engine), cause);
     }
     bool late = timeline->last_input > 0 && timeline->now > timeline->last_input + settle_budget;
     if (animating && late) {
-        pass_found(pass, invariant_settles, jui_row_none, (uint32_t)((timeline->now - timeline->last_input) / microseconds_per_second));
+        pass_found(pass, "settles", jui_row_none, (uint32_t)((timeline->now - timeline->last_input) / microseconds_per_second));
     }
 }
 
@@ -176,6 +194,10 @@ void rule_timeline(const Pass *pass) {
     timeline->round_trip_ending = false;
     timeline->addressed = newest > timeline->action_sequence;
     timeline->action_sequence = newest;
+    EditTrace trace = edit_trace(pass->engine);
+    timeline->editing = trace.editing;
+    timeline->edit_length = trace.length;
+    timeline->edit_caret = trace.caret;
     timeline->digest = pass->frame->digest;
     timeline->data = data;
     timeline->animating = animating;

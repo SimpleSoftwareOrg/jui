@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { keyCode, keyName } from '../js/main.js';
+import { keyCode } from '../js/main.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/main.js';
 import { actionForKey, decodeUpdate, flag } from '../js/main.js';
+import { glNotices } from './browser.mjs';
+import { fontGapFailures } from './font_gap.mjs';
 
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);
@@ -36,7 +38,7 @@ assert.equal(keyCode('a'), 97);
 assert.equal(keyCode('é'), 233);
 assert.equal(keyCode('Enter'), 0x110000);
 assert.equal(keyCode('Dead'), 0);
-assert.equal(keyName(keyCode('ArrowLeft')), 'ArrowLeft');
+assert.equal(keyCode('ArrowLeft'), 0x110000 + 5);
 const nativeKeys = readFileSync(new URL('../../native/keys/keys.h', import.meta.url), 'utf8');
 const nativeNames = [...nativeKeys.matchAll(/^ {4}platform_key_(\w+),$/gm)].map((match) => match[1]);
 const camel = (name) => name.replace(/(^|_)(\w)/g, (_, gap, letter) => letter.toUpperCase());
@@ -120,3 +122,50 @@ assert.equal(actionForKey(12, 'Escape'), a11yKind.dismiss);
 assert.equal(actionForKey(7, 'PageDown'), a11yKind.scroll_forward);
 assert.equal(actionForKey(7, 'PageUp'), a11yKind.scroll_backward);
 console.log('ok   mirror keys to accessibility actions');
+
+const tolerated = [
+  'error: GL_INVALID_OPERATION: invalid mailbox name.',
+  'error: GL_INVALID_OPERATION: texture is not a shared image',
+  'error: GL_INVALID_OPERATION: glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined.',
+  'error: GL_INVALID_OPERATION: texture is not a shared image',
+];
+tolerated.forEach((line) => assert.ok(glNotices.test(line), line));
+assert.equal(glNotices.test('error: GL_INVALID_OPERATION: glDrawArrays: Attempt to access out of range vertices.'), false);
+assert.equal(glNotices.test('error: [Invalid Texture] WebGPU validation failed'), false);
+console.log('ok   WebGL2 console notices tolerate only Chrome\'s shared-image lines');
+
+const mono = { chunks: ['mono-latin'] };
+const chunk = (name) => `${name}-0123456789ab.ttf`;
+const shipped = ['sans-latin', 'sans-greek', 'mono-latin'].map(chunk);
+const served = (...names) => ({ families: { sans: names.map((name, index) => index) }, files: names.map(chunk) });
+assert.deepEqual(fontGapFailures(shipped, served('sans-latin', 'sans-greek'), mono), []);
+assert.deepEqual(fontGapFailures(shipped, served('sans-latin'), mono), ['the web page loads no sans-greek, and font_gap.mjs does not name it']);
+assert.deepEqual(fontGapFailures(shipped, { ...served('sans-latin', 'sans-greek'), families: { sans: [0] } }, mono), ['the web page loads no sans-greek, and font_gap.mjs does not name it']);
+assert.deepEqual(fontGapFailures(shipped, served('sans-latin', 'sans-greek', 'mono-latin'), mono), ['the web page loads mono-latin now: remove it from font_gap.mjs']);
+assert.deepEqual(fontGapFailures(shipped.slice(0, 2), served('sans-latin', 'sans-greek'), mono), ['font_gap.mjs names mono-latin, which is not shipped']);
+console.log('ok   only the named font gap is excused, and a stale one fails');
+
+// A message the core writes during a frame leaves in that frame, without further input.
+globalThis.self = { document: {} }; // the host is a worker's module too: it listens for messages only where there is no document
+const { wake } = await import('../js/render_host.js');
+let written = 0;
+const sent = [];
+const memory = new WebAssembly.Memory({ initial: 1 });
+new Uint8Array(memory.buffer, 64, 2).set([7, 9]);
+const nothing = () => {};
+wake({
+  memory,
+  scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), sources: [],
+  frames: { frame: nothing, take: () => new Uint8Array(0) },
+  exports: {
+    jui_web_frame: () => { written = 2; return 0; },
+    jui_web_commands_take: () => 0,
+    jui_web_outbox: () => 64,
+    jui_web_outbox_take: () => { const length = written; written = 0; return length; },
+  },
+  actions: { send: (bytes) => sent.push([...bytes]) },
+  raf: (callback) => callback(),
+  records: { arm: nothing },
+  input: { arm: nothing },
+});
+assert.deepEqual(sent, [[7, 9]]);

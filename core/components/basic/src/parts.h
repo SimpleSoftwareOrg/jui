@@ -9,7 +9,8 @@ enum {
     basic_halves = 2,
     basic_field_width = 240,
     basic_field_limit_cap = 65536,
-    basic_icon_unknown = 19
+    basic_icon_unknown = 19,
+    basic_icon_refresh = 38
 };
 
 uint32_t basic_centered(uint32_t outer, uint32_t inner);
@@ -23,6 +24,7 @@ SdkSize basic_row_measure(SdkNode node, SdkSize max);
 void basic_row_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize basic_column_measure(SdkNode node, SdkSize max);
 void basic_column_paint(SdkNode node, SdkPoint point, SdkSize size);
+void basic_list_constrain(SdkNode node, SdkSize max);
 SdkSize basic_list_measure(SdkNode node, SdkSize max);
 void basic_list_paint(SdkNode node, SdkPoint point, SdkSize size);
 void basic_card_constrain(SdkNode node, SdkSize max);

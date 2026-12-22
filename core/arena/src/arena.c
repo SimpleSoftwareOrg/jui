@@ -97,6 +97,35 @@ uint32_t jui_arena_used(const JuiArena *arena) {
     return arena->top;
 }
 
+static uint32_t live_bytes(const JuiArena *arena, uint32_t skip) {
+    uint32_t live = 0;
+    for (uint32_t handle = 0; handle < arena->storage.handle_count; handle++) {
+        if (handle != skip && arena->storage.offsets[handle] != jui_arena_none) {
+            live += block_bytes(read_word(arena->storage.bytes + arena->storage.offsets[handle] + word_bytes));
+        }
+    }
+    return live;
+}
+
+bool jui_arena_fits(const JuiArena *arena, uint32_t new_count, uint32_t new_length, JuiArenaResize resize) {
+    uint32_t capacity = arena->storage.capacity;
+    uint32_t used = live_bytes(arena, resize.handle);
+    if (used > capacity) {
+        return false;
+    }
+    uint32_t remaining = capacity - used;
+    if (resize.handle != jui_arena_none) {
+        if (resize.length > capacity || block_bytes(resize.length) > remaining) {
+            return false;
+        }
+        remaining -= block_bytes(resize.length);
+    }
+    if (new_count == 0) {
+        return true;
+    }
+    return new_length <= capacity && new_count <= remaining / block_bytes(new_length);
+}
+
 void jui_arena_move(JuiArena *arena, uint32_t source, uint32_t target) {
     uint32_t count = arena->storage.handle_count;
     if (source >= count || target >= count || source == target) {

@@ -1,0 +1,22 @@
+{"scenario": {"title": "Till on a 320 px phone with large text: the order lines keep their whole names beside an icon button named for its line (#896)", "matrix": ["material-light-compact", "ant-light-touch"], "agent": "till", "pointer": "touch"}}
+{"preferences": {"textScale": 200}}
+{"viewport": [320, 900]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {"data": {"/status": "Ready"}}}
+{"tap": ["till", "product", 0]}
+{"expect": {"actions": [{"name": "add", "context": {"id": "beer"}}]}}
+{"agent": "respond"}
+{"expect": {}}
+{"tap": ["till", "product", 0]}
+{"expect": {"actions": [{"name": "add", "context": {"id": "beer"}}]}}
+{"agent": "respond"}
+{"expect": {}}
+{"tap": ["till", "product", 1]}
+{"expect": {"actions": [{"name": "add", "context": {"id": "cocktail"}}]}}
+{"agent": "respond"}
+{"expect": {"golden": "cart", "a11y": {"line_remove": {"role": "button", "name": "Remove Beer 0.5 l"}}}}
+{"tap": ["till", "line_remove", 1]}
+{"expect": {"actions": [{"name": "remove", "sourceComponentId": "line_remove", "context": {"id": "cocktail"}}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/cart": {"$count": 1}, "/total": 9}}}

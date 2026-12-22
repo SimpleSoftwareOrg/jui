@@ -45,7 +45,7 @@ static const struct {
     {88, "link"},            {44, "radio button"}, {130, "switch"},      {51, "slider"},       {42, "progress bar"},
     {64, "tool tip"},        {12, "date editor"}, {55, "table"},         {90, "table row"},    {56, "table cell"},
     {57, "table column header"}, {11, "combo box"}, {98, "list box"},    {32, "list item"},    {65, "tree"},
-    {91, "tree item"},
+    {91, "tree item"},       {99, "grouping"},    {111, "log"},
 };
 
 static const struct {
@@ -91,6 +91,9 @@ uint32_t accessible_role(AccessibleObject object) {
         return object.kind == accessible_window ? accessible_role_frame : accessible_role_application;
     }
     uint32_t role = object.node->role < sizeof roles / sizeof roles[0] ? roles[object.node->role].role : roles[0].role;
+    if (role == accessible_role_entry && (object.node->flags & sdk_a11y_protected) != 0) {
+        return accessible_role_password_text;
+    }
     return role == accessible_role_entry && (object.node->flags & sdk_a11y_multiline) != 0 ? accessible_role_text : role;
 }
 
@@ -99,7 +102,11 @@ const char *accessible_role_name(AccessibleObject object) {
         return object.kind == accessible_window ? "frame" : "application";
     }
     uint32_t role = object.node->role < sizeof roles / sizeof roles[0] ? object.node->role : 0;
-    return accessible_role(object) == accessible_role_text ? "text" : roles[role].name;
+    uint32_t shown = accessible_role(object);
+    if (shown == accessible_role_password_text) {
+        return "password text";
+    }
+    return shown == accessible_role_text ? "text" : roles[role].name;
 }
 
 static void set_state(uint32_t *words, uint32_t state, bool wanted) {
@@ -115,7 +122,8 @@ void accessible_states(AccessibleObject object, uint32_t *words) {
     }
     bool enabled = (flags & sdk_a11y_disabled) == 0;
     bool shown = (flags & sdk_a11y_hidden) == 0;
-    bool editable = object.kind == accessible_node && object.node->role == sdk_role_textbox && (flags & sdk_a11y_read_only) == 0;
+    bool editable = object.kind == accessible_node && object.node->role == sdk_role_textbox &&
+                    (flags & (sdk_a11y_read_only | sdk_a11y_disabled)) == 0;
     set_state(words, state_enabled, enabled);
     set_state(words, state_sensitive, enabled);
     set_state(words, state_showing, shown);

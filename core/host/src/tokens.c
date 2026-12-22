@@ -29,7 +29,7 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_line_height_caption] = {source_metric, JUI_THEME_METRIC_FONT_HEIGHT_SM},
     [sdk_token_divider_thickness] = {source_metric, JUI_THEME_METRIC_LINE_WIDTH},
     [sdk_token_check_size] = {source_metric, JUI_THEME_METRIC_CONTROL_INTERACTIVE_SIZE},
-    [sdk_token_icon_size] = {source_metric, JUI_THEME_METRIC_SIZE},
+    [sdk_token_icon_size] = {source_metric, JUI_THEME_METRIC_ICON_SIZE},
     [sdk_token_card_padding] = {source_metric, JUI_THEME_METRIC_PADDING_LG},
     [sdk_token_focus_width] = {source_metric, JUI_THEME_METRIC_LINE_WIDTH_FOCUS},
     [sdk_token_caret_width] = {source_metric, JUI_THEME_METRIC_LINE_WIDTH},
@@ -71,6 +71,8 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_scrollbar_hover_size] = {source_metric, JUI_THEME_METRIC_SCROLLBAR_HOVER_SIZE},
     [sdk_token_color_scrollbar_track] = {source_colour, JUI_THEME_COLOUR_SCROLLBAR_TRACK},
     [sdk_token_color_link] = {source_colour, JUI_THEME_COLOUR_LINK},
+    [sdk_token_color_text_button] = {source_colour, JUI_THEME_COLOUR_TEXT_BUTTON},
+    [sdk_token_color_popup] = {source_colour, JUI_THEME_COLOUR_BG_POPUP},
 };
 
 enum {
@@ -144,6 +146,16 @@ uint32_t jui_host_token(uint32_t token) {
     uint32_t value = metric > line ? metric - line : 0;
     bool floored = phone && token == sdk_token_control_height && value < phone_hit_floor;
     return floored ? phone_hit_floor : value;
+}
+
+bool jui_host_shadow(uint32_t layer, JuiHostShadow *shadow) {
+    const jui_theme_shadow *found = jui_theme_shadow_of(mode_of(), JUI_THEME_SHADOW_BOX_SHADOW);
+    if (found == NULL || layer >= JUI_THEME_SHADOW_LAYER_COUNT) {
+        return false;
+    }
+    const jui_theme_shadow_layer *part = &found->layer[layer];
+    *shadow = (JuiHostShadow){part->offset_x, part->offset_y, part->blur, part->spread, part->colour};
+    return true;
 }
 
 void jui_host_phone(bool on_phone) {

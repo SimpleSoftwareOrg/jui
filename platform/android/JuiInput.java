@@ -11,6 +11,7 @@ import android.text.Selection;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsetsController;
 import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -65,7 +66,22 @@ public final class JuiInput extends View {
         JuiInput input = new JuiInput(activity);
         int whole = ViewGroup.LayoutParams.MATCH_PARENT;
         activity.addContentView(input, new ViewGroup.LayoutParams(whole, whole));
+        lightBars(activity.getWindow().getDecorView());
         return input;
+    }
+
+    private static void lightBars(View decor) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            decor.getWindowInsetsController().setSystemBarsAppearance(light, light);
+        } else {
+            lightBarsBefore30(decor);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void lightBarsBefore30(View decor) {
+        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     }
 
     static void send(int phase, byte[] text, int first, int second) {

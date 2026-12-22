@@ -99,7 +99,9 @@ static bool place_text(AccessTree *tree, AccessNode *node, const uint8_t *bytes)
     }
     node->name_length = kept_of(name, room - reserved);
     node->value_length = kept_of(value, room - reserved - node->name_length);
-    tree->clipped += node->name_length < name || node->value_length < value ? 1u : 0u;
+    bool flagged = (node->flags & sdk_a11y_shortened) != 0;
+    node->clipped = flagged || node->name_length < name || node->value_length < value;
+    tree->clipped += node->clipped ? 1u : 0u;
     node->text_at = tree->text_used;
     write_text(tree->text + node->text_at, node, bytes);
     tree->text_used += text_size(node);

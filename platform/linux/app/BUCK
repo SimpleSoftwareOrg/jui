@@ -1,0 +1,121 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "exit_code",
+    srcs = ["src/exit_code.c"],
+    headers = ["src/exit_code.h"],
+    exported_deps = ["//platform/linux/launch:launch"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "exit_code_test",
+    srcs = ["tests/exit_code_test.c"],
+    deps = [":exit_code"],
+)
+
+c_library(
+    name = "status",
+    srcs = ["src/status.c"],
+    headers = ["src/status.h"],
+    exported_deps = [
+        "//core/sdk:sdk",
+        "//platform/linux/access:access",
+        "//platform/linux/transport:transport",
+        "//render:render",
+        "//render/raster:raster",
+        "//text/atlas:atlas",
+        "//text/layout:layout",
+    ],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "status_test",
+    srcs = ["tests/status_test.c"],
+    deps = [
+        ":status",
+        "//render/raster:raster",
+        "//text/atlas:atlas",
+        "//text/font:font",
+        "//text/layout:layout",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_semibold_latin",
+    ],
+)
+
+c_library(
+    name = "font_files",
+    srcs = ["src/font_files.c"],
+    headers = ["src/font_files.h"],
+    deps = ["//core/host:text", "//theme:theme"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "font_files_test",
+    srcs = ["tests/font_files_test.c"],
+    deps = [":font_files", "//core/host:text", "//theme:theme"],
+)
+
+c_library(
+    name = "hold",
+    srcs = ["src/hold.c"],
+    headers = ["src/hold.h"],
+    deps = [
+        "//core/sdk:sdk",
+        "//records:records",
+    ],
+    exported_deps = [
+        "//platform/linux/access:access",
+        "//platform/linux/atspi:atspi",
+    ],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "hold_test",
+    srcs = ["tests/hold_test.c"],
+    deps = [
+        ":hold",
+        "//core/sdk:sdk",
+        "//records:records",
+    ],
+)
+
+c_library(
+    name = "fonts",
+    srcs = ["src/fonts.c"],
+    headers = ["src/app.h"],
+    deps = [
+        "//core/host:text",
+        "//theme:theme",
+    ],
+    exported_deps = [
+        ":font_files",
+        ":hold",
+        ":status",
+        "//platform/linux/access:access",
+        "//platform/linux/client:client",
+        "//platform/linux/input:input",
+        "//platform/linux/launch:launch",
+        "//platform/linux/wayland:api",
+        "//platform/native/save:save",
+        "//render:render",
+        "//text/layout:layout",
+    ],
+    visibility = ["//platform/linux/..."],
+)
+
+c_library(
+    name = "replay",
+    srcs = ["src/replay.c"],
+    headers = ["src/replay_main.h"],
+    deps = [
+        ":fonts",
+        "//platform/native/apps:desktop",
+        "//platform/native/replay:replay",
+        "//theme:theme",
+    ],
+    visibility = ["//platform/linux/..."],
+)

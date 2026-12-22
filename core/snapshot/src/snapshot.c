@@ -48,15 +48,34 @@ void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay) {
     (void)noted;
 }
 
+static bool other_layout(const JuiReplayEntry *entry) {
+    uint64_t layout = 0;
+    if (entry->kind != jui_replay_state || entry->bytes.length < sizeof layout) {
+        return false;
+    }
+    memcpy(&layout, entry->bytes.bytes, sizeof layout);
+    return layout != jui_snapshot_layout_hash;
+}
+
+static JuiSnapshotStatus why_none(JuiBytes log) {
+    uint32_t position = 0;
+    JuiReplayEntry entry;
+    bool foreign = false;
+    while (jui_replay_next(log, &position, &entry)) {
+        foreign = foreign || other_layout(&entry);
+    }
+    return foreign ? jui_snapshot_layout : jui_snapshot_malformed;
+}
+
 static bool complete(const JuiReplayEntry *entry, uint32_t run, JuiSnapshotState *state) {
-    if (entry->kind != jui_replay_state || entry->bytes.length < sizeof *state) {
+    if (entry->kind != jui_replay_state || other_layout(entry) || entry->bytes.length < sizeof *state) {
         return false;
     }
     memcpy(state, entry->bytes.bytes, sizeof *state);
     return state->records == run && run > 0;
 }
 
-bool jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state) {
+JuiSnapshotStatus jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state) {
     uint32_t position = 0;
     uint32_t run = 0;
     uint32_t run_start = 0;
@@ -74,12 +93,13 @@ bool jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state) 
         run = entry.kind == jui_replay_snapshot ? run + 1 : 0;
         before = position;
     }
-    return found;
+    return found ? jui_snapshot_ok : why_none(log);
 }
 
-bool jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry) {
+JuiSnapshotStatus jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry) {
     if (entry->kind == jui_replay_state) {
         return snapshot_restore(engine, entry->bytes);
     }
-    return entry->kind == jui_replay_snapshot && jui_engine_apply(engine, entry->bytes) == jui_apply_ok;
+    bool applied = entry->kind == jui_replay_snapshot && jui_engine_apply(engine, entry->bytes) == jui_apply_ok;
+    return applied ? jui_snapshot_ok : jui_snapshot_malformed;
 }

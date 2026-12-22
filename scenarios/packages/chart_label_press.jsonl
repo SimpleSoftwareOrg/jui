@@ -1,0 +1,55 @@
+{"scenario": {"title": "The labels under a low chart belong to its target (#947): on a drawn month a hover (line chart) and a press (bar chart) pick that month, also where the word is wider than its band; between two labels they pick the band above, as in the plot", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"plan": [3, 5, 4, 2, 1, 5, 3, 4, 2, 5, 4, 3], "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["line", "bars"]}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "LineChart", "height": 140, "children": ["s1"], "@accessibility": {"label": "Plan"}, "labels": {"@path": "/months"}}, {"id": "bars", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "BarChart", "height": 140, "children": ["s2"], "@accessibility": {"label": "Plan, bars"}, "labels": {"@path": "/months"}}, {"id": "s1", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/plan"}, "label": "Plan"}, {"id": "s2", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/plan"}, "label": "Plan"}]}}
+{"preferences": {"textScale": 200}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 30, 80]}
+{"expect": {"golden": "line_january"}}
+{"leave": true}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 90, 121]}
+{"expect": {"golden": "line_january"}}
+{"leave": true}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 140, 80]}
+{"expect": {"golden": "line_may"}}
+{"leave": true}
+{"expect": {"golden": "rest"}}
+{"pointer": ["move", 140, 121]}
+{"expect": {"golden": "line_may"}}
+{"leave": true}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 30, 220]}
+{"pointer": ["up", 30, 220]}
+{"leave": true}
+{"expect": {"golden": "bars_january"}}
+{"pointer": ["down", 30, 220]}
+{"pointer": ["up", 30, 220]}
+{"leave": true}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 90, 261]}
+{"pointer": ["up", 90, 261]}
+{"leave": true}
+{"expect": {"golden": "bars_january"}}
+{"pointer": ["down", 90, 261]}
+{"pointer": ["up", 90, 261]}
+{"leave": true}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 140, 220]}
+{"pointer": ["up", 140, 220]}
+{"leave": true}
+{"expect": {"golden": "bars_may"}}
+{"pointer": ["down", 140, 220]}
+{"pointer": ["up", 140, 220]}
+{"leave": true}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 140, 261]}
+{"pointer": ["up", 140, 261]}
+{"leave": true}
+{"expect": {"golden": "bars_may"}}
+{"pointer": ["down", 140, 261]}
+{"pointer": ["up", 140, 261]}
+{"leave": true}
+{"expect": {"golden": "rest"}}

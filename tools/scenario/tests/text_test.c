@@ -1,3 +1,6 @@
+#define _POSIX_C_SOURCE 200809L
+
+#include <stdlib.h>
 #include <string.h>
 
 #include "tools/scenario/fonts/fonts.h"
@@ -56,8 +59,39 @@ static void fonts_follow_the_theme(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
 }
 
+static void code_columns_line_up(ctest_t *test) {
+    jui_fonts_reset(NULL);
+    CHECK(test, scenario_fonts_load());
+    for (uint32_t theme = JUI_THEME_ID_ANT; theme < JUI_THEME_ID_COUNT; theme++) {
+        CHECK(test, jui_host_theme(theme, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+        SdkSize narrow = jui_host_text_size(text("iiii"), sdk_style_code, 0);
+        CHECK(test, sdk_width(narrow) > 0);
+        CHECK_EQ_U64(test, sdk_width(jui_host_text_size(text("WWWW"), sdk_style_code, 0)), sdk_width(narrow));
+        CHECK_EQ_U64(test, sdk_width(jui_host_text_size(text("\xd0\x96\xd0\x96\xd0\x96\xd0\x96"), sdk_style_code, 0)), sdk_width(narrow));
+        CHECK(test, sdk_width(jui_host_text_size(text("iiii"), sdk_style_body, 0)) < sdk_width(narrow));
+        CHECK_EQ_U64(test, sdk_height(narrow), jui_host_token(sdk_token_line_height_body));
+    }
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+}
+
+static void the_web_gap_leaves_out_the_mono_chunks_only(ctest_t *test) {
+    jui_fonts_reset(NULL);
+    CHECK_EQ_I64(test, setenv("JUI_WEB_FONT_GAP", "1", 1), 0);
+    CHECK(test, scenario_fonts_load());
+    for (uint32_t file = 0; file <= jui_font_icons; file++) {
+        CHECK(test, jui_fonts_present(file));
+    }
+    CHECK(test, !jui_fonts_present(jui_font_mono) && !jui_fonts_present(jui_font_mono + 1));
+    CHECK_EQ_I64(test, unsetenv("JUI_WEB_FONT_GAP"), 0);
+    jui_fonts_reset(NULL);
+    CHECK(test, scenario_fonts_load());
+    CHECK(test, jui_fonts_present(jui_font_mono) && jui_fonts_present(jui_font_mono + 1));
+}
+
 CTEST_SUITE("host_text",
             { "measures_with_the_theme_font", measures_with_the_theme_font },
             { "wraps_to_the_width", wraps_to_the_width },
             { "carets_and_hits_agree", carets_and_hits_agree },
-            { "fonts_follow_the_theme", fonts_follow_the_theme })
+            { "fonts_follow_the_theme", fonts_follow_the_theme },
+            { "code_columns_line_up", code_columns_line_up },
+            { "the_web_gap_leaves_out_the_mono_chunks_only", the_web_gap_leaves_out_the_mono_chunks_only })

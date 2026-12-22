@@ -14,7 +14,7 @@ cache="${JUI_TOOLS_CACHE:-$root/buck-out/jui-tools}/esbuild-$version"
 fetch() {
   local archive="$cache/package.tgz"
   mkdir -p "$cache"
-  curl -fsSL --retry 3 -o "$archive" "$url"
+  curl -fsSL --retry 5 --retry-all-errors -o "$archive" "$url"
   [ "$(openssl dgst -sha512 -binary "$archive" | base64 -w0)" = "$integrity" ] || { echo "minify: $url does not match the pinned SHA-512" >&2; rm -f "$archive"; exit 1; }
   tar -xzf "$archive" -C "$cache" package/bin/esbuild
 }

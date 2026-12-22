@@ -1,14 +1,20 @@
-#include "parts.h"
+#include "pie.h"
+
+enum {
+    total_looks = 4
+};
 
 static const uint32_t pie_gap = 12;
 static const uint32_t legend_gap = 6;
 static const uint32_t donut_share = 60;
+static const uint32_t figure_share = 75;
 static const uint32_t turn_bits = 12;
 static const uint32_t total_limit = 524287;
 static const uint32_t start_turn = 3072;
 
-static int32_t pie_total(SdkNode node, uint32_t count) {
+int32_t chart_pie_total(SdkNode node) {
     int32_t total = 0;
+    uint32_t count = chart_less(sdk_list_count(node, chart_pie_chart_values), chart_mark_cap);
     for (uint32_t index = 0; index < count; index++) {
         int32_t value = chart_bounded(sdk_list_value(node, chart_pie_chart_values, index));
         total = chart_bounded(total + (value > 0 ? value : 0));
@@ -24,14 +30,14 @@ static uint32_t legend_width(SdkNode node, uint32_t count) {
     return widest > 0 ? widest + chart_swatch * chart_halves + legend_gap + pie_gap : 0;
 }
 
-static void pie_legend(SdkNode node, uint32_t count, SdkPoint point) {
-    uint32_t line = chart_caption_line();
-    for (uint32_t index = 0; index < count; index++) {
-        uint32_t top = sdk_top(point) + line * index;
-        uint32_t middle = (top + line / chart_halves) * chart_quarter;
-        chart_disc((sdk_left(point) + chart_swatch) * chart_quarter, middle, chart_swatch, chart_colour(index));
-        SdkPoint text = sdk_point(sdk_left(point) + chart_swatch * chart_halves + legend_gap, top);
-        sdk_item_draw(node, sdk_point(chart_pie_chart_labels, index), text, sdk_style_caption);
+static void pie_legend(const ChartPie *pie) {
+    uint32_t left = sdk_left(pie->legend);
+    for (uint32_t index = 0; index < pie->count && pie->legend_width > 0; index++) {
+        uint32_t top = sdk_top(pie->legend) + pie->line * index;
+        uint32_t middle = (top + pie->line / chart_halves) * chart_quarter;
+        chart_disc((left + chart_swatch) * chart_quarter, middle, chart_swatch, chart_colour(index));
+        SdkPoint text = sdk_point(left + chart_swatch * chart_halves + legend_gap, top);
+        sdk_item_draw(pie->node, sdk_point(chart_pie_chart_labels, index), text, sdk_style_caption);
     }
 }
 
@@ -43,43 +49,121 @@ static uint32_t turn_of(uint32_t part, uint32_t whole) {
     return (part >> shift << turn_bits) / chart_more(whole >> shift, 1);
 }
 
-static void slices(SdkNode node, uint32_t count, SdkPoint centre, uint32_t radii) {
-    uint32_t total = (uint32_t)pie_total(node, count);
-    uint32_t done = 0;
-    for (uint32_t index = 0; index < count && total > 0; index++) {
-        int32_t value = chart_bounded(sdk_list_value(node, chart_pie_chart_values, index));
-        uint32_t part = value > 0 ? (uint32_t)value : 0;
-        uint32_t start = turn_of(done, total);
-        uint32_t sweep = turn_of(done + part, total) - start;
-        done += part;
-        if (sweep > 0) {
-            sdk_arc(centre, radii, sdk_point((start + start_turn) % sdk_turn_whole, sweep), chart_colour(index));
-        }
+void chart_next_slice(const ChartPie *pie, uint32_t index, ChartSlice *slice) {
+    int32_t value = chart_bounded(sdk_list_value(pie->node, chart_pie_chart_values, index));
+    slice->start = turn_of(slice->done, pie->total);
+    slice->done += value > 0 ? (uint32_t)value : 0;
+    slice->sweep = turn_of(slice->done, pie->total) - slice->start;
+}
+
+ChartSlice chart_slice_of(const ChartPie *pie, uint32_t index) {
+    ChartSlice slice = {0, 0, 0};
+    for (uint32_t before = 0; before <= index; before++) {
+        chart_next_slice(pie, before, &slice);
+    }
+    return slice;
+}
+
+static void draw_slice(const ChartPie *pie, const ChartSlice *slice, uint32_t index) {
+    SdkPoint centre = sdk_point(sdk_left(pie->middle) * chart_quarter, sdk_top(pie->middle) * chart_quarter);
+    if (slice->sweep > 0) {
+        uint32_t turns = sdk_point((slice->start + start_turn) % sdk_turn_whole, slice->sweep);
+        sdk_arc(centre, sdk_point(pie->radius * chart_quarter, pie->inner), turns, chart_colour(index));
     }
 }
 
-static void centre_total(SdkNode node, uint32_t count, SdkPoint middle) {
-    uint32_t format = chart_format(node, chart_pie_chart_decimals);
-    int32_t total = pie_total(node, count);
-    SdkSize text = sdk_value_size(total, format, sdk_style_strong);
-    uint32_t left = sdk_left(middle) - chart_less(sdk_width(text) / chart_halves, sdk_left(middle));
-    sdk_value_draw(total, format, sdk_point(left, sdk_top(middle) - chart_less(sdk_height(text) / chart_halves, sdk_top(middle))), sdk_style_strong);
+static void slices(const ChartPie *pie) {
+    ChartSlice slice = {0, 0, 0};
+    for (uint32_t index = 0; index < pie->count; index++) {
+        chart_next_slice(pie, index, &slice);
+        draw_slice(pie, &slice, index);
+    }
+}
+
+static uint32_t figure_height(uint32_t style) {
+    return sdk_token(style == sdk_style_caption ? sdk_token_font_size_caption : sdk_token_font_size_body) * figure_share / chart_percent;
+}
+
+static bool total_fits(ChartPie *pie, uint32_t hole) {
+    static const uint32_t styles[total_looks] = {sdk_style_strong, sdk_style_strong, sdk_style_body, sdk_style_caption};
+    uint32_t format = chart_format(pie->node, chart_pie_chart_decimals);
+    for (uint32_t look = 0; look < total_looks; look++) {
+        pie->total_style = styles[look];
+        pie->total_format = look == 0 ? format : format | sdk_format_compact;
+        uint64_t across = sdk_width(sdk_value_size((int32_t)pie->total, pie->total_format, pie->total_style));
+        uint64_t down = pie->below ? 0 : figure_height(pie->total_style);
+        if (across * across + down * down <= (uint64_t)hole * hole) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void place_pie(ChartPie *pie, SdkPoint point, SdkSize size, uint32_t under) {
+    uint32_t tall = sdk_height(size) - chart_less(under, sdk_height(size));
+    uint32_t room = sdk_width(size) - chart_less(pie->legend_width, sdk_width(size));
+    pie->radius = chart_less(room, tall) / chart_halves;
+    pie->inner = pie->donut ? pie->radius * chart_quarter * donut_share / chart_percent : 0;
+    pie->middle = sdk_point(sdk_left(point) + pie->radius, sdk_top(point) + tall / chart_halves);
+}
+
+ChartPie chart_pie_of(SdkNode node, SdkPoint point, SdkSize size) {
+    ChartPie pie = {.node = node, .count = chart_less(sdk_list_count(node, chart_pie_chart_values), chart_mark_cap)};
+    pie.total = (uint32_t)chart_pie_total(node);
+    pie.donut = sdk_number(node, chart_pie_chart_donut) != 0;
+    pie.legend_width = legend_width(node, pie.count);
+    pie.line = chart_caption_line();
+    place_pie(&pie, point, size, 0);
+    uint32_t diameter = chart_less(sdk_width(size) - chart_less(pie.legend_width, sdk_width(size)), sdk_height(size));
+    if (pie.donut && !total_fits(&pie, pie.inner * chart_halves / chart_quarter)) {
+        pie.below = true;
+        place_pie(&pie, point, size, sdk_height(sdk_value_size(0, 0, sdk_style_strong)));
+        (void)total_fits(&pie, diameter);
+    }
+    uint32_t centre = sdk_top(point) + sdk_height(size) / chart_halves;
+    uint32_t listed = pie.line * pie.count / chart_halves;
+    pie.legend = sdk_point(sdk_left(point) + diameter + pie_gap, centre - chart_less(listed, centre));
+    return pie;
+}
+
+static void draw_total(const ChartPie *pie, uint32_t left_edge) {
+    SdkSize text = sdk_value_size((int32_t)pie->total, pie->total_format, pie->total_style);
+    uint32_t centre = sdk_left(pie->middle);
+    uint32_t left = chart_more(centre - chart_less(sdk_width(text) / chart_halves, centre), left_edge);
+    uint32_t half = chart_less(sdk_height(text) / chart_halves, sdk_top(pie->middle));
+    uint32_t top = pie->below ? sdk_top(pie->middle) + pie->radius : sdk_top(pie->middle) - half;
+    sdk_value_draw((int32_t)pie->total, pie->total_format, sdk_point(left, top), pie->total_style);
+}
+
+static uint32_t hovered(const ChartPie *pie, SdkPoint point) {
+    SdkPoint hover = sdk_hover_point(pie->node);
+    return hover == sdk_hover_none ? 0 : chart_pie_at(pie, sdk_point(sdk_left(point) + sdk_left(hover), sdk_top(point) + sdk_top(hover)));
+}
+
+static void mark_slice(const ChartPie *pie, uint32_t mark) {
+    if (mark > 0) {
+        ChartSlice slice = chart_slice_of(pie, mark - 1);
+        chart_pie_gaps(pie, &slice);
+        draw_slice(pie, &slice, mark - 1);
+    }
 }
 
 void chart_pie_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t count = sdk_list_count(node, chart_pie_chart_values);
-    uint32_t legend = legend_width(node, count);
-    uint32_t room = sdk_width(size) - chart_less(legend, sdk_width(size));
-    uint32_t diameter = chart_less(room, sdk_height(size));
-    uint32_t radius = diameter / chart_halves;
-    SdkPoint middle = sdk_point(sdk_left(point) + radius, sdk_top(point) + sdk_height(size) / chart_halves);
-    uint32_t outer = radius * chart_quarter;
-    bool donut = sdk_number(node, chart_pie_chart_donut) != 0;
-    uint32_t inner = donut ? outer * donut_share / chart_percent : 0;
-    slices(node, count, sdk_point(sdk_left(middle) * chart_quarter, sdk_top(middle) * chart_quarter), sdk_point(outer, inner));
-    if (donut) {
-        centre_total(node, count, middle);
+    ChartPie pie = chart_pie_of(node, point, size);
+    uint32_t shown = chart_mark_shown(node, pie.count, hovered(&pie, point));
+    slices(&pie);
+    mark_slice(&pie, chart_mark_aside(node, pie.count, shown));
+    mark_slice(&pie, shown);
+    if (pie.donut) {
+        draw_total(&pie, sdk_left(point));
     }
-    uint32_t listed = chart_caption_line() * count;
-    pie_legend(node, count, sdk_point(sdk_left(point) + diameter + pie_gap, sdk_top(middle) - chart_less(listed / chart_halves, sdk_top(middle))));
+    chart_expose_pie(node, chart_selected(node, pie.count));
+    if (pie.donut && (pie.total_format & sdk_format_compact) != 0) {
+        chart_expose_total(node, (int32_t)pie.total);
+    }
+    pie_legend(&pie);
+    chart_target(node, point, size);
+    if (shown > 0) {
+        chart_pie_tip(&pie, shown - 1, point, size);
+    }
 }

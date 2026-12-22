@@ -1,0 +1,44 @@
+# Targets that are cut at the side when their screen opens at 320 px and 200 % text (relation `opening`, docs/scenarios.md), each looked at.
+# scenario	component	why it may open cut
+basic/agent_actions	col_price	#965: the grid is wider than its box and does not scroll sideways
+basic/button	skip	its Row scrolls sideways (#328)
+basic/history_snapshot	history_save	its Row scrolls sideways (#328)
+basic/input_obscured_overflow	button_primary	its Row scrolls sideways (#328)
+basic/input_obscured_overflow	button_borderless	its Row scrolls sideways (#328)
+basic/row_scroll	second	its Row scrolls sideways (#328)
+basic/scroll_caret	cell2	the List runs sideways and scrolls
+basic/scroll_nested_page	button_primary	its Row scrolls sideways (#328)
+basic/scroll_nested_page	button_borderless	its Row scrolls sideways (#328)
+basic/scroll_wheel_axis	button_primary	its Row scrolls sideways (#328)
+basic/scroll_wheel_axis	button_borderless	its Row scrolls sideways (#328)
+basic/shortcuts	everything	its Row scrolls sideways (#328)
+basic/targets_phone	button_primary	its Row scrolls sideways (#328)
+basic/targets_phone	button_borderless	its Row scrolls sideways (#328)
+basic/textfield_grow_caret	button_primary	its Row scrolls sideways (#328)
+basic/textfield_grow_caret	button_borderless	its Row scrolls sideways (#328)
+demo/gallery	button_primary	its Row scrolls sideways (#328)
+demo/gallery	button_borderless	its Row scrolls sideways (#328)
+demo/gallery_list_tab	button_primary	its Row scrolls sideways (#328)
+demo/gallery_list_tab	button_borderless	its Row scrolls sideways (#328)
+demo/owner_gallery_list	button_primary	its Row scrolls sideways (#328)
+demo/owner_gallery_list	button_borderless	its Row scrolls sideways (#328)
+found/focus_visible_after_move-button-1	button_primary	its Row scrolls sideways (#328)
+found/one_line-textfield-1	button_primary	its Row scrolls sideways (#328)
+found/one_line-textfield-2	button_primary	its Row scrolls sideways (#328)
+found/one_line-textfield-2	button_borderless	its Row scrolls sideways (#328)
+packages/edit	again	its Row scrolls sideways (#328)
+packages/edit_states	again	its Row scrolls sideways (#328)
+packages/edit_states_material	again	its Row scrolls sideways (#328)
+packages/nav	settings	#968: the NavBar does not shrink its items
+packages/nav_history	staff	#968: the NavBar does not shrink its items
+packages/nav_history	jump	its Row scrolls sideways (#328)
+packages/nav_host	staff	#968: the NavBar does not shrink its items
+packages/nav_host	jump	its Row scrolls sideways (#328)
+packages/nav_reach	d_staff	the Row of a rail and a Drawer scrolls sideways
+packages/nav_side	d_home	the Row of a rail and a Drawer scrolls sideways
+packages/nav_side	d_orders	the Row of a rail and a Drawer scrolls sideways
+packages/nav_side	d_staff	the Row of a rail and a Drawer scrolls sideways
+packages/nav_states	d_staff	the Row of a rail and a Drawer scrolls sideways
+packages/nav_states_material	d_staff	the Row of a rail and a Drawer scrolls sideways
+packages/overlay_toast_menu	toast_open	its Row scrolls sideways (#328)
+packages/table_export	plain	its Row scrolls sideways (#328)

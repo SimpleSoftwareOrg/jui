@@ -7,18 +7,23 @@
 // the core's focused node edits text (the driver's edit state): iOS opens the on-screen keyboard whenever a textarea takes focus in a
 // gesture, so a tap on a Button, a list item or any other control must leave it unfocused. A `tap` presses where the native runner pressed. Lines a browser cannot produce from DOM events go in as
 // platform records through the driver's inject: `ime` phases other than preedit (delete_surrounding, selection, compose_region),
-// `leave` (a pointer cancel), `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the scenario's clipboard is the native one).
+// `leave` (a pointer cancel) in the touch pass or with a button down, `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the
+// scenario's clipboard is the native one). Any other `leave` moves the mouse off the canvas, as a user does (#867).
 // LIVE_TOUCH=1 is the touch pass (#268): a mobile viewport with touch emulation, `tap` and `pointer` lines as CDP touch events (moves
-// with no button, wheels and presses with modifiers stay mouse events). In both passes the driver invariants hold after every input step
+// with no button, wheels and presses with modifiers stay mouse events); a header with `"pointer": "touch"` or `"device": "phone"` is a touch run in both passes. `pointer` and `scroll` lines are device pixels (docs/scenarios.md): positions are divided by the viewport's scale, and a `scroll` at a scale other than 1 goes in as the driver's wheel record (Chrome divides a CDP wheel delta by the scale). In both passes the driver invariants hold after every input step
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
-// At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included).
+// An `expect` with a `cursor` also reads the canvas's CSS cursor.
+// At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included), and its
+// role its node's role in the last update; an `a11y` expectation with a `name` and a `box` needs a mirror element of that name on that box
+// (CSS pixels from the canvas's corner).
 // Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line (nor
 // an `expect` while a button is still down), the page's input stamps and frame times read the runner's clock (the scenario time since
 // the press, as the native runner counts it), so a late frame on a slow runner never turns a press the scenario holds into the core's
 // 500 ms long press, one the scenario times (a `frame` line 600 ms on) becomes one at that step, and the presses of a double or triple
 // press stay as far apart as the scenario puts them however slowly the browser answers between them: a `frame` line makes the page
 // draw one frame then, as the native runner does, even when nothing else would wake the render loop.
+// A scenario with a timed `frame` line ({"frame": wall, "time": µs}) reads the runner's clock from the page's start to its end.
 // A scenario whose header says "packages": "late" holds the page's package loads until its {"packages": "load"} line, as the native runner does.
 // The page counts as settled (after a `messages` line, and before the keyboard checks of an input step) only once its digest stays the
 // same and no package load is in flight or still to be drawn (the debug `busy`: the frame a landing wakes has run): a component's
@@ -37,14 +42,15 @@ import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 import { compileScenario, readScenario } from '../../../tools/scenario/js/compile.mjs';
-import { parseResult } from '../../../tools/scenario/js/check.mjs';
+import { cursors, parseResult } from '../../../tools/scenario/js/check.mjs';
 import { loadTable } from '../../../tools/scenario/js/records.mjs';
 import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
 import { convertSession } from '../../../tools/scenario/js/from_replay.mjs';
 import { checkRing as replayRing, ringOptions } from '../../../tools/scenario/js/ring_check.mjs';
 import { readFindings } from '../../../tools/scenario/js/invariants.mjs';
-import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { consoleEvents, consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
+import { stagedFontFailures, webFontGap } from './font_gap.mjs';
 
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 const ringCheck = process.env.RING_CHECK;
@@ -57,9 +63,15 @@ const pointerUnit = 64;
 const tapSequence = 0x7fffffff;
 const stepMicroseconds = 16000;
 const offsite = /https?:\/\/(?!127\.0\.0\.1[:/])/;
+const sharedImageWarnings = /GL_INVALID_OPERATION: (invalid mailbox name\.|texture is not a shared image|glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined\.)$/;
 const ring = { magic: 0x5249554a, headerBytes: 224, fontsAt: 152, fontSlots: 8, droppedAt: 220, frame: 3 };
 const settleWait = 2000;
 const digestWait = 5000;
+const nothingDrawn = 'cbf29ce484222325';
+const firstFrameWait = 30000;
+// A page that draws nothing costs one wait per scenario, and a build that never draws stops after this many scenarios in a row.
+const nothingDrawnRuns = 3;
+class NothingDrawn extends Error {}
 const settleReads = 3;
 const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
 const cdpModifier = { alt: 1, control: 2, meta: 4, shift: 8 };
@@ -68,6 +80,7 @@ const named = {
   Enter: 13, Backspace: 8, Tab: 9, Escape: 27, Space: 32, PageUp: 33, PageDown: 34, End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38,
   ArrowRight: 39, ArrowDown: 40, Insert: 45, Delete: 46, ContextMenu: 93,
 };
+const cssCursor = ['default', 'pointer', 'text', 'col-resize'];
 const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
 const pointerPhase = { cancel: 4, scroll: 5 };
 const mousePointer = 1;
@@ -120,6 +133,9 @@ function nativeRun(name, path) {
   return { digests, taps: nativeTaps(log), log };
 }
 
+// A timer the core starts on the first frame (a Toast's duration) then counts scenario time, not the time a loaded machine takes.
+const timedSteps = (steps) => steps.some((step) => step.frame !== undefined && step.time !== undefined);
+
 function planOf(name, path) {
   const entries = readScenario(path);
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
@@ -137,7 +153,7 @@ function planOf(name, path) {
   for (const { line, value } of entries) {
     if (value.scenario) continue;
     if (value.version !== undefined) group.push(value);
-    else if (value.agent !== undefined) group.push(...(value.agent === 'start' ? agent.start() : lastActions.flatMap((action) => agent.act(action))));
+    else if (value.agent !== undefined) group.push(...(value.agent === 'start' ? agent.start() : (value.actions ?? lastActions).flatMap((action) => agent.act(action))));
     else {
       flush();
       if (value.expect) lastActions = value.expect.actions ?? [];
@@ -147,7 +163,8 @@ function planOf(name, path) {
   flush();
   const { theme, density } = liveTheme(path);
   const late = header.packages === 'late';
-  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, late, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : 'worker', replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+  const timed = timedSteps(steps);
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, late, timed, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : 'worker', replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
     layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   return steps;
 }
@@ -160,7 +177,7 @@ function subset(expected, actual) {
 
 class Live {
   constructor(session, native) {
-    Object.assign(this, { session, native, scale: 1, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
+    Object.assign(this, { session, native, scale: 1, touch, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
   }
 
   page(call) {
@@ -181,7 +198,7 @@ class Live {
   }
 
   async letGo() {
-    if (this.heldFrom === undefined) return;
+    if (this.heldFrom === undefined || this.timed) return;
     this.heldFrom = undefined;
     await this.page('hold(null)');
   }
@@ -191,7 +208,7 @@ class Live {
   }
 
   mouse(type, x, y, modifiers = [], extra = {}) {
-    this.mixed = touch;
+    this.mixed = this.touch;
     const bits = modifiers.reduce((sum, name) => sum | cdpModifier[name], 0);
     return this.session.send('Input.dispatchMouseEvent', { type, x, y, modifiers: bits, button: 'left', buttons: this.buttons, clickCount: 1, pointerType: 'mouse', ...extra });
   }
@@ -203,18 +220,22 @@ class Live {
     return this.session.send('Input.dispatchTouchEvent', { type, touchPoints: lifted ? [] : [{ x, y, id: 1 }] });
   }
 
+  css(...values) {
+    return values.map((value) => value / this.scale);
+  }
+
   async pointer(fields) {
     const phase = fields[0];
     if (phase === 'down') await this.press();
-    await this.dispatch(fields);
+    await this.dispatch([phase, ...this.css(fields[1], fields[2]), ...fields.slice(3)]);
   }
 
   dispatch([phase, x, y, ...names]) {
     const right = names.includes('right');
     const modifiers = names.filter((name) => name !== 'right');
-    if (phase === 'cancel' && touch && this.buttons) { this.buttons = 0; return this.finger('touchCancel', ...(this.at ?? [x, y])); }
+    if (phase === 'cancel' && this.touch && this.buttons) { this.buttons = 0; return this.finger('touchCancel', ...(this.at ?? [x, y])); }
     if (phase === 'cancel') return this.cancel();
-    if (touch && !names.length && (phase !== 'move' || this.buttons)) {
+    if (this.touch && !names.length && (phase !== 'move' || this.buttons)) {
       this.buttons = phase === 'up' ? 0 : 1;
       return this.finger({ down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[phase], x, y);
     }
@@ -224,25 +245,29 @@ class Live {
     return this.mouse(type, x, y, modifiers, phase === 'move' && !this.buttons ? { button: 'none' } : right ? { button: 'right' } : {});
   }
 
-  wheel([x, y, deltaY]) {
-    const unit = (css) => Math.round(css * this.scale * pointerUnit);
-    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.scroll, mousePointer, unit(x), unit(y), 0, unit(deltaY), 0, 0] })})`);
+  wheel([x, y, deltaY, across = 0]) {
+    const unit = (device) => Math.round(device * pointerUnit);
+    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.scroll, mousePointer, unit(x), unit(y), unit(across), unit(deltaY), 0, 0] })})`);
   }
 
   cancel() {
     return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.cancel, 0, 0, 0, 0, 0, 0, 0] })})`);
   }
 
+  leave() {
+    return this.touch || this.buttons ? this.cancel() : this.mouse('mouseMoved', this.width + 1, 1, [], { button: 'none' });
+  }
+
   async tap() {
     const [x, y] = this.native.taps[this.taps++] ?? [];
     if (x === undefined) throw new Error('tap: the native runner made no such press');
-    const [cssX, cssY] = [x / pointerUnit / this.scale, y / pointerUnit / this.scale];
+    const [cssX, cssY] = this.css(x / pointerUnit, y / pointerUnit);
     await this.press();
     this.buttons = 1;
-    await (touch ? this.finger('touchStart', cssX, cssY) : this.mouse('mousePressed', cssX, cssY));
+    await (this.touch ? this.finger('touchStart', cssX, cssY) : this.mouse('mousePressed', cssX, cssY));
     await sleep(stepMicroseconds / 1000);
     this.buttons = 0;
-    await (touch ? this.finger('touchEnd', cssX, cssY) : this.mouse('mouseReleased', cssX, cssY));
+    await (this.touch ? this.finger('touchEnd', cssX, cssY) : this.mouse('mouseReleased', cssX, cssY));
   }
 
   async key(value) {
@@ -277,9 +302,10 @@ class Live {
 
   async viewport([width, height, scale = 1]) {
     this.scale = scale;
+    this.width = width;
     const screen = this.phone ? { screenWidth: width, screenHeight: height } : { screenWidth: Math.max(width, desktopScreen[0]), screenHeight: Math.max(height, desktopScreen[1]) };
-    await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: touch, ...screen });
-    if (touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: this.touch, ...screen });
+    if (this.touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await sleep(200);
   }
 
@@ -292,6 +318,7 @@ class Live {
   async expect(value, line) {
     const index = this.checks++;
     const wanted = this.native.digests[index];
+    await this.firstFrame(line, wanted);
     const deadline = Date.now() + digestWait;
     let digest = await this.page('digest()');
     while (digest !== wanted && Date.now() < deadline) {
@@ -302,6 +329,7 @@ class Live {
     await this.keyboardFollows(line);
     const mirror = await this.page('a11y()');
     if (mirror.wrong.length) this.failures.push(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
+    if (mirror.roled.length) this.failures.push(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();
@@ -317,15 +345,49 @@ class Live {
     const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - Date.now()) < dayMilliseconds));
     if (stale) this.failures.push(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
     await this.multilineFollows(value.a11y ?? {}, line);
-    await this.busyFollows(value.a11y ?? {}, line);
+    await this.attributesFollow(value.a11y ?? {}, line);
+    await this.textsFollow(value.a11y ?? {}, line);
+    await this.boxesFollow(value.a11y ?? {}, line);
+    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
   }
 
-  async busyFollows(nodes, line) {
-    const busy = Object.values(nodes).filter((node) => node.flags?.busy).length;
-    if (!busy) return;
-    const query = 'document.querySelectorAll(\'[aria-busy="true"]\').length';
-    const holds = await until(this.session, `${query} >= ${busy}`, digestWait, 'aria-busy').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: ${await evaluate(this.session, query)} elements aria-busy, expected at least ${busy}`);
+  async boxesFollow(nodes, line) {
+    const wanted = Object.values(nodes).filter((node) => node.box && node.name).map(({ name, box }) => [name, box]);
+    if (!wanted.length) return;
+    const query = `(wanted => { const canvas = document.getElementById('screen').getBoundingClientRect();
+      const boxes = [...document.querySelectorAll('[data-jui-a11y] *')].map((box) => [box.getAttribute('aria-label') || box.textContent, box.getBoundingClientRect()]);
+      return wanted.filter(([name, [x, y, width, height]]) => !boxes.some(([text, box]) => text === name && Math.abs(box.left - canvas.left - x) <= 1
+        && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
+    const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
+  }
+
+  async cursorFollows(wanted, line) {
+    const query = 'document.getElementById("screen").style.cursor || "default"';
+    const holds = await until(this.session, `${query} === "${wanted}"`, digestWait, 'the cursor').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`);
+  }
+
+  async textsFollow(nodes, line) {
+    const wanted = Object.values(nodes).flatMap((node) => ['name', 'value', 'description'].filter((key) => node[key]).map((key) => [key, node[key]]));
+    if (!wanted.length) return;
+    const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent], '
+      + 'value: (box) => [box.getAttribute("aria-valuetext"), box.getAttribute("role") === "textbox" ? box.textContent : null], description: (box) => [box.getAttribute("aria-description")] }';
+    const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
+      return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ${read})`;
+    const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y texts').catch(() => false);
+    if (!holds) this.failures.push(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`);
+  }
+
+  async attributesFollow(nodes, line) {
+    const marks = [['busy', 'aria-busy', 'true'], ['readOnly', 'aria-readonly', 'true'], ['protected', 'aria-roledescription', 'protected text']];
+    for (const [flag, attribute, text] of marks) {
+      const wanted = Object.values(nodes).filter((node) => node.flags?.[flag]).length;
+      if (!wanted) continue;
+      const query = `document.querySelectorAll('[${attribute}="${text}"]').length`;
+      const holds = await until(this.session, `${query} >= ${wanted}`, digestWait, attribute).catch(() => false);
+      if (!holds) this.failures.push(`line ${line}: ${await evaluate(this.session, query)} elements ${attribute}="${text}", expected at least ${wanted}`);
+    }
   }
 
   async multilineFollows(nodes, line) {
@@ -339,6 +401,18 @@ class Live {
     if (!holds) this.failures.push(`line ${line}: [multi-line, one-line] textboxes ${JSON.stringify(await evaluate(this.session, query))}, expected at least [${many}, ${one}]`);
   }
 
+
+  // The digest of a page that has drawn no frame yet is that of an empty list: a comparison then would read as a wrong picture.
+  async firstFrame(line, wanted) {
+    if (wanted === nothingDrawn) return;
+    const deadline = Date.now() + firstFrameWait;
+    let digest = await this.page('digest()');
+    while (digest === nothingDrawn && Date.now() < deadline) {
+      await sleep(25);
+      digest = await this.page('digest()');
+    }
+    if (digest === nothingDrawn) throw new NothingDrawn(`${line ? `line ${line}: ` : ''}nothing drawn in ${firstFrameWait / 1000} s, so there is no picture to compare`);
+  }
 
   async settle() {
     const deadline = Date.now() + digestWait;
@@ -371,9 +445,10 @@ class Live {
     if (problems.length) this.failures.push(`line ${line}: ${problems.join('; ')}`);
   }
 
-  async messages(file) {
+  async messages(file, line) {
     const before = await this.page('digest()');
     await this.page(`messages(${JSON.stringify(file)})`);
+    if (before === nothingDrawn) await this.firstFrame(line, this.native.digests[this.checks]);
     const changedBy = Date.now() + settleWait;
     let digest = await this.page('digest()');
     while (digest === before && Date.now() < changedBy) {
@@ -402,15 +477,15 @@ class Live {
 
   async step(step) {
     if (!this.keepsHold(step)) await this.letGo();
-    if (step.messages) return this.messages(step.messages);
+    if (step.messages) return this.messages(step.messages, step.line);
     if (step.expect) return this.expect(step.expect, step.line);
     if (step.packages) return this.loadPackages(step.line);
     await this.pace(step);
     if (step.viewport) return this.viewport(step.viewport);
     if (step.pointer) return this.pointer(step.pointer);
     if (step.hover) return this.mouse('mouseMoved', step.hover[0], step.hover[1], [], { button: 'none' });
-    if (step.leave) return this.cancel();
-    if (step.scroll && webkit) return this.wheel(step.scroll);
+    if (step.leave) return this.leave();
+    if (step.scroll && (webkit || this.scale !== 1)) return this.wheel(step.scroll);
     if (step.scroll) return this.mouse('mouseWheel', step.scroll[0], step.scroll[1], [], { button: 'none', deltaX: step.scroll[3] ?? 0, deltaY: step.scroll[2] });
     if (step.tap !== undefined) return this.tap();
     if (step.key !== undefined) return this.key(step.key);
@@ -513,7 +588,7 @@ function ringInvariants(live, name) {
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const { failures } = replayRing({
     table, ringCheck, session: join(folder, 'session.bin'), compiled: compileScenario(table, entries, createAgent), header,
-    out: join(folder, 'ring_check'), ids: themeIds(liveTheme(live.path)), options: touch && !live.mixed ? ringOptions.touch : 0,
+    out: join(folder, 'ring_check'), ids: themeIds(liveTheme(live.path)), options: live.touch && !live.mixed ? ringOptions.touch : 0,
     nativeFindings: readFindings(join(folder, 'native')),
   });
   live.failures.push(...failures.map((failure) => `native invariants over the browser ring (#276): ${failure}`));
@@ -525,7 +600,10 @@ async function runOne(session, server, path) {
   const native = nativeRun(name, path);
   const steps = planOf(name, path);
   const live = new Live(session, native);
-  live.phone = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario?.device === 'phone';
+  if (timedSteps(steps)) Object.assign(live, { timed: true, heldFrom: 0 });
+  const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  live.phone = header.device === 'phone';
+  if (live.phone || header.pointer === 'touch') live.touch = true;
   await session.send('Page.navigate', { url: 'about:blank' });
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/${name}/plan.json` });
@@ -549,37 +627,56 @@ async function runOne(session, server, path) {
   await checkRing(live, server, name);
   const errors = await live.page('errors()');
   if (errors.length) live.failures.push(`the driver reported ${JSON.stringify(errors)}`);
+  await live.page('quiet()');
+  await session.send('Page.navigate', { url: 'about:blank' });
   const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
   if (lines.length) live.failures.push(`console: ${lines.join(' | ')}`);
+  const tolerated = webgl ? consoleEvents(session).filter((line) => sharedImageWarnings.test(line)).length : 0;
   session.events.length = 0;
-  return { name, checks: live.checks, edited: live.edited, failures: live.failures };
+  return { name, touch: live.touch, checks: live.checks, edited: live.edited, failures: live.failures, tolerated };
 }
 
 async function main() {
+  Object.assign(process.env, webFontGap.native);
+  const fontFailures = stagedFontFailures(root, stage);
+  for (const failure of fontFailures) console.log(`FAIL web fonts: ${failure}`);
   const server = await serve(stage);
   const { chrome, session } = await (webkit ? launchWebkit() : launch(profile, icd));
-  let failed = 0;
+  let failed = fontFailures.length;
+  let ran = 0;
+  let empty = 0;
   try {
     for (const path of paths) {
       let outcome;
       try {
         outcome = await runOne(session, server, path);
       } catch (error) {
-        outcome = { name: basename(path), checks: 0, failures: [String(error.stack || error)], skipped: error instanceof Unsupported && error.message };
+        const nothing = error instanceof NothingDrawn;
+        const failure = nothing ? error.message : String(error.stack || error);
+        outcome = { name: basename(path), checks: 0, edited: 0, failures: [failure], nothing, skipped: error instanceof Unsupported && error.message };
       }
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
         continue;
       }
+      ran += 1;
       failed += outcome.failures.length ? 1 : 0;
-      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
+      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
+      if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
+      empty = outcome.nothing ? empty + 1 : 0;
+      if (empty === nothingDrawnRuns) {
+        console.log(`FAIL live scenarios: nothing drawn in ${empty} scenarios, stopped`);
+        break;
+      }
     }
   } finally {
     chrome.kill('SIGTERM');
     server.close();
   }
-  process.exit(failed ? 1 : 0);
+  console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}`);
+  if (!ran) console.log('FAIL live scenarios: none ran');
+  process.exit(failed || !ran ? 1 : 0);
 }
 
 main().catch((error) => {

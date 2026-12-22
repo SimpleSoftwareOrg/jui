@@ -65,6 +65,7 @@ typedef struct {
     bool inactive;
     const ConformanceRoute *route;
     JuiExpr machine;
+    JuiRouting routing;
 } RouteState;
 
 extern RouteState route_state;

@@ -26,9 +26,12 @@ static uint32_t column_layout(SdkNode node) {
                       enum_slot(node, jui_basic_stack_align, sdk_align_stretch));
 }
 
+static uint32_t list_axis(SdkNode node) {
+    return enum_slot(node, jui_basic_list_direction, 0) == 0 ? sdk_axis_vertical : sdk_axis_horizontal;
+}
+
 static uint32_t list_layout(SdkNode node) {
-    uint32_t axis = enum_slot(node, jui_basic_list_direction, 0) == 0 ? sdk_axis_vertical : sdk_axis_horizontal;
-    return stack_word(axis, sdk_justify_start, enum_slot(node, jui_basic_list_align, sdk_align_stretch));
+    return stack_word(list_axis(node), sdk_justify_start, enum_slot(node, jui_basic_list_align, sdk_align_stretch));
 }
 
 SdkSize basic_row_measure(SdkNode node, SdkSize max) {
@@ -49,21 +52,34 @@ void basic_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y(node, sdk_role_group, sdk_slot_count);
 }
 
+void basic_list_constrain(SdkNode node, SdkSize max) {
+    uint32_t axis = list_axis(node);
+    SdkSize unbounded = axis == sdk_axis_vertical ? sdk_size(sdk_width(max), sdk_pack_mask) : sdk_size(sdk_pack_mask, sdk_height(max));
+    sdk_scroller(node, axis);
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        sdk_constrain(sdk_child(node, i), unbounded);
+    }
+}
+
 SdkSize basic_list_measure(SdkNode node, SdkSize max) {
     return sdk_stack_measure(node, max, list_layout(node));
 }
 
 void basic_list_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t axis = enum_slot(node, jui_basic_list_direction, 0) == 0 ? sdk_axis_vertical : sdk_axis_horizontal;
-    sdk_scroll(node, point, size, axis);
+    sdk_scroll(node, point, size, list_axis(node));
     sdk_stack_place(node, point, size, list_layout(node));
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
 }
 
+static uint32_t inset_extent(uint32_t extent, uint32_t padding) {
+    if (extent >= sdk_pack_mask) {
+        return extent;
+    }
+    return extent > padding + padding ? extent - padding - padding : 0;
+}
+
 static uint32_t inset(SdkSize max, uint32_t padding) {
-    uint32_t width = sdk_width(max) > padding + padding ? sdk_width(max) - padding - padding : 0;
-    uint32_t height = sdk_height(max) > padding + padding ? sdk_height(max) - padding - padding : 0;
-    return sdk_size(width, height);
+    return sdk_size(inset_extent(sdk_width(max), padding), inset_extent(sdk_height(max), padding));
 }
 
 void basic_card_constrain(SdkNode node, SdkSize max) {

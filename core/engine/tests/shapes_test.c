@@ -137,6 +137,31 @@ static void points_change_the_digest(ctest_t *test) {
     CHECK(test, jui_frame_digest(&engine.frame) != plain);
 }
 
+static uint64_t digest_with(uint32_t index, uint32_t offset) {
+    engine.frame.draws[index].text_offset = offset;
+    return jui_frame_digest(&engine.frame);
+}
+
+static void the_digest_sees_an_arcs_turns(ctest_t *test) {
+    screen(0, false);
+    uint64_t quarter_turn = jui_frame_digest(&engine.frame);
+    uint32_t arc = (uint32_t)(draw_of(jui_draw_arc, 0) - engine.frame.draws);
+    CHECK(test, digest_with(arc, sdk_point(0, sdk_turn_whole / 2)) != quarter_turn);
+    CHECK_EQ_U64(test, digest_with(arc, sdk_point(0, sdk_turn_whole / 4)), quarter_turn);
+}
+
+static void the_digest_sees_which_stroke_owns_which_points(ctest_t *test) {
+    screen(0, false);
+    JuiDraw stroke = *draw_of(jui_draw_stroke, 0);
+    stroke.text_length = 2;
+    engine.frame.draws[0] = stroke;
+    engine.frame.draws[1] = stroke;
+    digest_with(0, 0);
+    uint64_t before = digest_with(1, 1);
+    digest_with(0, 1);
+    CHECK(test, digest_with(1, 0) != before);
+}
+
 static void a_layer_lifts_the_rest_of_the_paint(ctest_t *test) {
     screen(0, true);
     const JuiDraw *card = draw_of(jui_draw_rect, 0);
@@ -171,4 +196,6 @@ CTEST_SUITE("engine_shapes",
             { "paths_past_the_pool_are_skipped", paths_past_the_pool_are_skipped },
             { "a_full_pool_refuses_points", a_full_pool_refuses_points },
             { "points_change_the_digest", points_change_the_digest },
+            { "the_digest_sees_an_arcs_turns", the_digest_sees_an_arcs_turns },
+            { "the_digest_sees_which_stroke_owns_which_points", the_digest_sees_which_stroke_owns_which_points },
             { "a_layer_lifts_the_rest_of_the_paint", a_layer_lifts_the_rest_of_the_paint })

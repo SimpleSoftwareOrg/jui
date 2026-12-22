@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_wasm")
+load("@gate//rules:c.bzl", "c_test", "c_wasm")
 
 c_wasm(
     name = "jui",
@@ -9,6 +9,7 @@ c_wasm(
         "jui_web_inbox_capacity",
         "jui_web_accept",
         "jui_web_frame",
+        "jui_web_wake_ms",
         "jui_web_outbox",
         "jui_web_outbox_take",
         "jui_web_commands",
@@ -25,4 +26,28 @@ c_wasm(
     ],
     stack_bytes = 32768,
     memory_pages = 16,
+)
+
+c_test(
+    name = "frame_test",
+    srcs = ["tests/frame_test.c"],
+    deps = [
+        "//core:core",
+        "//platform/web/host:host",
+        "//records:records",
+        "//tools/fonts/chunks:noto_regular_latin",
+    ],
+)
+
+c_test(
+    name = "idle_test",
+    srcs = ["tests/idle_test.c"],
+    deps = [
+        "//core:core",
+        "//core/engine:engine",
+        "//platform/web/host:host",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:noto_regular_latin",
+    ],
 )

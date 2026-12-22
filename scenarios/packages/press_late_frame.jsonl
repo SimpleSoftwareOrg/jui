@@ -1,0 +1,27 @@
+{"scenario": {"title": "Long press: the events' own times decide it; a frame that reaches a press late, with its release, a move past the slop or a cancel in its input, does not", "matrix": ["material-light-comfortable"], "variants": {"cadence.every": "by design: an extra frame between a late frame tick and the release that came with it is another story than the burst tells", "cadence.random": "by design: an extra frame between a late frame tick and the release that came with it is another story than the burst tells"}}}
+{"viewport": [400, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["other", "context"]}, {"id": "context", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "ContextMenu", "children": ["table", "c_move", "c_print", "c_close"]}, {"id": "table", "component": "Button", "child": "table_t", "action": {"event": {"name": "open"}}}, {"id": "table_t", "component": "Text", "text": "Table 7"}, {"id": "c_move", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Move table", "action": {"event": {"name": "move"}}, "icon": "arrowForward"}, {"id": "c_print", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print bill", "action": {"event": {"name": "printBill"}}, "icon": "download"}, {"id": "c_close", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Close table", "action": {"event": {"name": "close"}}, "icon": "close", "destructive": true}, {"id": "other", "component": "Button", "child": "other_t", "action": {"event": {"name": "other"}}}, {"id": "other_t", "component": "Text", "text": "Other"}]}}
+{"expect": {}}
+{"pointer": ["down", 40, 66], "time": 2000000}
+{"burst": [{"frame": 1766000000700, "time": 2700000}, {"pointer": ["up", 40, 66], "time": 2000000}]}
+{"expect": {"actions": [{"name": "open"}]}}
+{"pointer": ["down", 40, 66], "time": 4000000}
+{"burst": [{"frame": 1766000002700, "time": 4700000}, {"pointer": ["move", 60, 66], "time": 4016000}, {"pointer": ["up", 60, 66], "time": 4032000}]}
+{"expect": {"actions": [{"name": "open"}]}}
+{"pointer": ["down", 40, 66], "time": 6000000}
+{"burst": [{"frame": 1766000004700, "time": 6700000}, {"pointer": ["cancel", 40, 66], "time": 6716000}]}
+{"expect": {}}
+{"tap": "table"}
+{"expect": {"actions": [{"name": "open"}]}}
+{"burst": [{"pointer": ["down", 40, 66], "time": 8000000}, {"pointer": ["up", 40, 66], "time": 8600000}]}
+{"expect": {}}
+{"tap": "c_print"}
+{"expect": {"actions": [{"name": "printBill"}]}}
+{"pointer": ["down", 40, 66], "time": 10000000}
+{"frame": 1766000008600, "time": 10600000}
+{"expect": {}}
+{"pointer": ["cancel", 40, 66], "time": 10616000}
+{"tap": "c_print"}
+{"expect": {"actions": [{"name": "printBill"}]}}

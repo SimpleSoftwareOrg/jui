@@ -8,10 +8,42 @@ enum {
     slot_button,
     slot_save,
     slot_save_text,
-    slot_note
+    slot_note,
+    slot_long
+};
+
+enum { long_texts = 3, long_bytes = 1800, alphabet = 20 };
+
+enum {
+    media_root,
+    media_video,
+    media_audio,
+    media_named_video,
+    media_named_audio
 };
 
 static JuiEngine engine;
+
+static void put_media(void) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 1200);
+    kit_component(&engine, media_video, "video", "Video");
+    kit_text(&engine, media_video, "url", "https://example.org/clip.mp4");
+    kit_component(&engine, media_audio, "audio", "AudioPlayer");
+    kit_text(&engine, media_audio, "url", "https://example.org/song.ogg");
+    kit_text(&engine, media_audio, "description", "Theme song");
+    kit_component(&engine, media_named_video, "named_video", "Video");
+    kit_text(&engine, media_named_video, "url", "https://example.org/night.mp4");
+    kit_accessibility(&engine, media_named_video, "Opening night", "/none");
+    kit_component(&engine, media_named_audio, "named_audio", "AudioPlayer");
+    kit_text(&engine, media_named_audio, "url", "https://example.org/door.ogg");
+    kit_accessibility(&engine, media_named_audio, "Door music", "/none");
+    kit_component(&engine, media_root, "root", "Column");
+    const uint32_t children[] = {media_video, media_audio, media_named_video, media_named_audio};
+    kit_children(&engine, media_root, children, 4);
+    jui_engine_frame(&engine);
+}
 
 static void put_screen(void) {
     jui_engine_init(&engine);
@@ -94,8 +126,103 @@ static void a_button_is_named_by_its_content(ctest_t *test) {
     CHECK(test, kit_text_is(text_of(entry_of(slot_button)), "Close order"));
 }
 
+static uint32_t icons_of(uint32_t slot) {
+    uint32_t node = kit_node_of(&engine, slot);
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        found += engine.frame.draws[i].kind == jui_draw_icon && engine.frame.draws[i].node == node ? 1 : 0;
+    }
+    return found;
+}
+
+static uint32_t targets_of(uint32_t slot) {
+    uint32_t node = kit_node_of(&engine, slot);
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < engine.frame.target_count; i++) {
+        found += engine.frame.targets[i].node == node ? 1 : 0;
+    }
+    return found;
+}
+
+static uint32_t busy_flags(void) {
+    const JuiA11y *entry = entry_of(slot_button);
+    return entry != 0 ? entry->flags & (sdk_a11y_busy | sdk_a11y_disabled) : UINT32_MAX;
+}
+
+static void a_busy_button_is_marked_and_takes_no_press(ctest_t *test) {
+    put_screen();
+    CHECK_EQ_U64(test, busy_flags(), 0);
+    CHECK_EQ_U64(test, icons_of(slot_button), 0);
+    CHECK(test, targets_of(slot_button) > 0);
+    kit_data_flag(&engine, "/busy", 1);
+    kit_bound(&engine, slot_button, "juiBusy", "/busy");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, busy_flags(), sdk_a11y_busy | sdk_a11y_disabled);
+    CHECK_EQ_U64(test, icons_of(slot_button), 1);
+    CHECK_EQ_U64(test, targets_of(slot_button), 0);
+    kit_data_flag(&engine, "/busy", 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, busy_flags(), 0);
+    CHECK_EQ_U64(test, icons_of(slot_button), 0);
+    CHECK(test, targets_of(slot_button) > 0);
+}
+
+static void media_keeps_not_playable_after_a_label(ctest_t *test) {
+    put_media();
+    const JuiA11y *video = entry_of(media_named_video);
+    const JuiA11y *audio = entry_of(media_named_audio);
+    CHECK(test, video != 0 && audio != 0);
+    if (video == 0 || audio == 0) {
+        return;
+    }
+    CHECK(test, kit_text_is(text_of(video), "Opening night, Video: not playable here"));
+    CHECK(test, kit_text_is(text_of(audio), "Door music, AudioPlayer: not playable here"));
+}
+
+static void media_without_a_label_is_named_by_its_caption(ctest_t *test) {
+    put_media();
+    const JuiA11y *video = entry_of(media_video);
+    const JuiA11y *audio = entry_of(media_audio);
+    CHECK(test, video != 0 && audio != 0);
+    if (video == 0 || audio == 0) {
+        return;
+    }
+    CHECK(test, kit_text_is(text_of(video), "Video: not playable here"));
+    CHECK(test, kit_text_is(text_of(audio), "Theme song: not playable here"));
+}
+
+static void a_name_that_does_not_fit_is_marked_shortened(ctest_t *test) {
+    static char text[long_bytes + 1];
+    for (uint32_t i = 0; i < long_bytes; i++) {
+        text[i] = "abcdefghij klmnopqrs"[i % alphabet];
+    }
+    put_screen();
+    kit_data_text(&engine, "/long", text);
+    for (uint32_t i = 0; i < long_texts; i++) {
+        kit_component(&engine, slot_long + i, i == 0 ? "first" : i == 1 ? "second" : "third", "Text");
+        kit_bound(&engine, slot_long + i, "text", "/long");
+    }
+    const uint32_t lines[] = {slot_long, slot_long + 1, slot_long + 2};
+    kit_component(&engine, slot_save_text, "column", "Column");
+    kit_children(&engine, slot_save_text, lines, long_texts);
+    kit_component(&engine, slot_save, "save", "Button");
+    kit_child_at(&engine, slot_save, "child", slot_save_text);
+    kit_action(&engine, slot_save, "save", "");
+    const uint32_t children[] = {slot_save};
+    kit_children(&engine, slot_root, children, 1);
+    jui_engine_frame(&engine);
+    const JuiA11y *save = entry_of(slot_save);
+    CHECK(test, save != 0);
+    CHECK(test, save->text_length >= long_bytes && save->text_length < long_texts * long_bytes);
+    CHECK(test, (save->flags & sdk_a11y_shortened) != 0);
+}
+
 CTEST_SUITE("accessibility",
             { "a_label_replaces_the_name", a_label_replaces_the_name },
             { "a_label_names_a_silent_component", a_label_names_a_silent_component },
             { "a_description_is_bound", a_description_is_bound },
-            { "a_button_is_named_by_its_content", a_button_is_named_by_its_content })
+            { "a_busy_button_is_marked_and_takes_no_press", a_busy_button_is_marked_and_takes_no_press },
+            { "media_keeps_not_playable_after_a_label", media_keeps_not_playable_after_a_label },
+            { "media_without_a_label_is_named_by_its_caption", media_without_a_label_is_named_by_its_caption },
+            { "a_button_is_named_by_its_content", a_button_is_named_by_its_content },
+            { "a_name_that_does_not_fit_is_marked_shortened", a_name_that_does_not_fit_is_marked_shortened })

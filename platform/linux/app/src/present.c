@@ -9,13 +9,12 @@
 #include "platform/linux/vulkan/vulkan_renderer.h"
 #include "render/raster/raster.h"
 
-enum { chrome_rounds = 16, chrome_glyphs = 64 };
-
 static const char *const lavapipe_icds[] = {"/usr/share/vulkan/icd.d/lvp_icd.x86_64.json", "/usr/share/vulkan/icd.d/lvp_icd.json"};
 
 struct present_state {
     bool started;
     bool atlas_ready;
+    bool upload_failed;
     uint32_t width;
     uint32_t height;
     uint32_t parts_most;
@@ -73,14 +72,19 @@ static bool resize_vulkan(struct app_state *app) {
     return start_vulkan(app);
 }
 
+static bool upload_tile(const struct text_atlas_upload *tile) {
+    bool uploaded = vulkan_renderer_tile(tile->texels, tile->stride, &tile->area);
+    present.upload_failed = present.upload_failed || !uploaded;
+    return uploaded;
+}
+
 static bool upload_tiles(struct app_state *app) {
     struct text_atlas_upload tile;
-    bool uploaded = true;
     while (client_tile(&tile)) {
-        uploaded = vulkan_renderer_tile(tile.texels, tile.stride, &tile.area) && uploaded;
+        (void)upload_tile(&tile);
     }
     app->again = client_tiles_done() || app->again;
-    return uploaded;
+    return !present.upload_failed;
 }
 
 static void copy_rows(const struct app_state *app, uint8_t *pixels, const uint8_t *source, uint32_t rows) {
@@ -120,7 +124,8 @@ static bool content_vulkan(struct app_state *app, uint8_t *pixels) {
     if (resized && !resize_vulkan(app)) {
         return false;
     }
-    const struct render_list *last = store_parts(client_frame(app->now, app->wall, false));
+    present.upload_failed = false;
+    const struct render_list *last = store_parts(client_frame_whole(app->now, app->wall, upload_tile));
     if (last == NULL || !upload_tiles(app)) {
         return false;
     }
@@ -152,23 +157,59 @@ static void content_cpu(struct app_state *app, uint8_t *pixels) {
     }
 }
 
-static void chrome(struct app_state *app, uint8_t *pixels) {
+static bool reset_chrome_atlas(void *context) {
+    return app_chrome_reset_atlas((struct app_state *)context);
+}
+
+static uint32_t paint_title_chrome(void *context) {
+    struct app_state *app = (struct app_state *)context;
     app_chrome_paint(app);
-    for (uint32_t round = 0; round < chrome_rounds && app->chrome.missing > 0; round++) {
-        (void)text_atlas_step(&app->chrome.atlas, chrome_glyphs);
-        app_chrome_paint(app);
-    }
-    struct render_atlas view = text_atlas_view(&app->chrome.atlas);
-    struct raster_rows rows = {pixels, (uint32_t)app->size.buffer_width, 0, (uint32_t)app_title_pixels(app)};
-    raster_rows(&app->chrome.list, &view, &rows);
+    return app->chrome.missing;
+}
+
+static uint32_t paint_bar_chrome(void *context) {
+    struct app_state *app = (struct app_state *)context;
+    app_chrome_paint_status(app);
+    return app->chrome.bar_missing;
+}
+
+static void chrome(struct app_state *app, uint8_t *pixels) {
+    struct app_status_chrome state = {
+        &app->chrome.atlas,
+        &app->chrome.list,
+        app,
+        reset_chrome_atlas,
+        paint_title_chrome,
+        paint_bar_chrome,
+        pixels,
+        app->size.buffer_width,
+        app->size.buffer_height,
+        app_title_pixels(app),
+        app_status_pixels(app),
+        app->disconnected,
+        &app->chrome.bar_used_atlas,
+        0,
+        0,
+    };
+    app_status_draw_chrome(&state);
+    app->chrome.missing = state.title_missing;
+    app->chrome.bar_missing = state.bar_missing;
 }
 
 bool app_present(struct app_state *app, uint8_t *pixels) {
     app->again = false;
-    chrome(app, pixels);
-    if (app->cpu || !content_vulkan(app, pixels)) {
+    if (!app->disconnected) {
+        chrome(app, pixels);
+    }
+    if (!app->cpu && !content_vulkan(app, pixels)) {
+        fprintf(stderr, "jui: Vulkan setup failed, falling back to CPU rasteriser\n");
         app->cpu = true;
+    }
+    if (app->cpu) {
         content_cpu(app, pixels);
+    }
+    if (app->disconnected) {
+        chrome(app, pixels);
     }
     return true;
 }

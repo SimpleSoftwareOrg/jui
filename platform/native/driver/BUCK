@@ -36,6 +36,7 @@ c_test(
         "//core/components/basic:basic",
         "//packages/nav:nav",
         "//protocol/catalogs:nav",
+        "//core/engine:engine",
         "//core/host:text",
         "//platform/native/keys:keys",
         "//platform/native/packages:packages",

@@ -1,0 +1,15 @@
+{"scenario":{"title":"Snapshots keep the edit history: type into a field, then Save; the snapshot after the action restores Undo, so the runner's replay from that snapshot draws the same frames (#799)","matrix":["ant-light-comfortable"],"pointer":"touch","agent":"gallery_edit","device":"phone"}}
+{"viewport":[360,640,3],"time":16000}
+{"frame":1766000000000,"time":32000}
+{"agent":"start"}
+{"expect":{}}
+{"tap":"history_name"}
+{"expect":{}}
+{"type":"x","time":80000}
+{"expect":{"data":{"/name":"Table 7x"}}}
+{"key":"Tab","time":96000}
+{"key":"Tab","time":112000}
+{"key":"Enter","time":128000}
+{"expect":{"actions":[{"name":"save","sourceComponentId":"history_save","context":{"name":"Table 7x"}}]}}
+{"agent":"respond"}
+{"expect":{}}

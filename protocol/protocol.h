@@ -260,6 +260,9 @@ typedef struct {
     uint32_t data_path_length;
     uint32_t window_offset;
     uint32_t window_length;
+    uint32_t log_slot;
+    uint32_t log_record;
+    uint32_t log_count;
     bool active;
     bool failed;
     bool has_version;
@@ -277,6 +280,9 @@ typedef struct {
     bool ignored;
     bool late_catalog;
     bool late_place;
+    bool log_named;
+    bool log_lines;
+    bool log_clear;
     ProtocolName call_id;
     ProtocolName surface_id;
     ProtocolName key;
@@ -310,6 +316,7 @@ typedef struct {
     uint32_t used;
     uint32_t root;
     uint32_t height;
+    uint32_t looked_at;
 } ProtocolGraph;
 
 typedef struct {

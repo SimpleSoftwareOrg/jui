@@ -2,34 +2,43 @@
 
 #include <string.h>
 
-static JuiEngine *active_engine;
-
-JuiEngine *context_engine(void) {
-    return active_engine;
-}
-
-void jui_frame_enter(JuiEngine *engine) {
-    active_engine = engine;
-}
-
 bool context_node(uint32_t node) {
-    return active_engine != 0 && node < active_engine->frame.nodes;
+    return node < context_engine()->frame.nodes;
 }
 
 uint32_t context_min(uint32_t first, uint32_t second) {
     return first < second ? first : second;
 }
 
-JuiValue context_slot_value(uint32_t node, uint32_t slot) {
+bool context_slot_unbound(uint32_t node, uint32_t slot) {
+    const JuiEngine *engine = context_engine();
+    return context_node(node) && slot < sdk_slot_count && jui_component_field(&engine->tables, engine->frame.row[node], slot).length == 0;
+}
+
+static JuiValue unbound_value(uint32_t node, uint32_t slot) {
     JuiValue value;
     memset(&value, 0, sizeof value);
-    uint32_t item = active_engine->frame.index[node];
-    uint32_t row = active_engine->frame.row[node];
-    JuiExprInput input = {jui_component_field(&active_engine->tables, row, slot), &active_engine->data,
-                          active_engine->frame.context[node], item == jui_row_none ? 0 : item};
-    JuiRoute route = {jui_component_surface(&active_engine->tables, row), RECORDS_NONE, 0, false, true, false, 0, jui_route_all_remote,
-                      &active_engine->route_names};
-    if (input.program.length == 0 || jui_eval_route(&active_engine->expr, input, &route, &value).state != jui_routed_value) {
+    if (slot < sdk_slot_count && (context_local_flags(node) >> slot & 1) != 0) {
+        value.type = jui_type_bool;
+        value.flag = true;
+    }
+    return value;
+}
+
+JuiValue context_slot_value(uint32_t node, uint32_t slot) {
+    JuiEngine *engine = context_engine();
+    JuiValue value;
+    memset(&value, 0, sizeof value);
+    uint32_t item = engine->frame.index[node];
+    uint32_t row = engine->frame.row[node];
+    JuiExprInput input = {jui_component_field(&engine->tables, row, slot), &engine->data,
+                          engine->frame.context[node], item == jui_row_none ? 0 : item};
+    if (input.program.length == 0) {
+        return unbound_value(node, slot);
+    }
+    JuiRoute route = {jui_component_surface(&engine->tables, row), RECORDS_NONE, 0, false, true, false, 0, jui_route_all_remote,
+                      &engine->routing.names, &engine->routing};
+    if (jui_eval_route(&engine->expr, input, &route, &value).state != jui_routed_value) {
         memset(&value, 0, sizeof value);
     }
     return value;
@@ -52,12 +61,17 @@ static JuiBytes field_key(uint32_t field) {
 }
 
 static JuiValue option_eval(uint32_t node, uint32_t option) {
+    JuiEngine *engine = context_engine();
     uint32_t field = (option >> sdk_option_field_shift & sdk_option_field_mask) - 1;
     JuiValue list = context_slot_value(node, option & sdk_option_slot_mask);
-    JuiValue item = jui_expr_item(&active_engine->expr, &active_engine->data, list, option >> sdk_option_index_shift);
+    JuiValue item = jui_expr_item(&engine->expr, &engine->data, list, option >> sdk_option_index_shift);
     JuiBytes key = field_key(field);
     bool keyed = item.type == jui_type_object || item.type == jui_type_node;
-    return keyed ? jui_expr_key(&active_engine->expr, &active_engine->data, item, key) : item;
+    return keyed ? jui_expr_key(&engine->expr, &engine->data, item, key) : item;
+}
+
+static JuiValue own_text(uint32_t node, uint32_t slot) {
+    return (slot & sdk_option_slot_mask) == sdk_ref_local ? context_local_text(node) : context_log_text(node, slot);
 }
 
 JuiValue context_eval(uint32_t node, uint32_t slot) {
@@ -73,23 +87,27 @@ JuiValue context_eval(uint32_t node, uint32_t slot) {
     if (base == sdk_ref_row || base == sdk_ref_scratch) {
         return context_package_text(slot);
     }
-    if (base == sdk_ref_local) {
-        return context_local_text(node);
+    if (base == sdk_ref_local || base == sdk_ref_log) {
+        return own_text(node, slot);
     }
     return (slot >> sdk_option_field_shift & sdk_option_field_mask) != 0 ? option_eval(node, slot) : context_slot_value(node, slot);
 }
 
 JuiBytes context_text(uint32_t node, uint32_t slot) {
     JuiBytes text = {0, 0};
+    if (!context_node(node)) {
+        return text;
+    }
+    context_engine()->frame.text_evals++;
     JuiValue value = context_eval(node, slot);
-    if (jui_expr_text(&active_engine->expr, value, &text) != jui_expr_ok) {
+    if (jui_expr_text(&context_engine()->expr, value, &text) != jui_expr_ok) {
         text.length = 0;
     }
     return text;
 }
 
 uint32_t context_keep_text(JuiBytes text) {
-    JuiFrame *frame = &active_engine->frame;
+    JuiFrame *frame = &context_engine()->frame;
     uint32_t offset = frame->text_used;
     if (text.length > jui_frame_text_bytes - offset) {
         frame->refused++;
@@ -102,8 +120,27 @@ uint32_t context_keep_text(JuiBytes text) {
     return offset;
 }
 
+uint32_t context_share_text(JuiBytes text) {
+    const JuiFrame *frame = &context_engine()->frame;
+    if (text.length == 0 || text.length > frame->text_used) {
+        return context_keep_text(text);
+    }
+    uint32_t last = frame->text_used - text.length;
+    return memcmp(frame->text + last, text.bytes, text.length) == 0 ? last : context_keep_text(text);
+}
+
+void context_mark_shortened(uint32_t node) {
+    JuiFrame *frame = &context_engine()->frame;
+    for (uint32_t i = frame->a11y_count; i > 0; i--) {
+        if (frame->a11y[i - 1].node == node) {
+            frame->a11y[i - 1].flags |= sdk_a11y_shortened;
+            return;
+        }
+    }
+}
+
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
-    JuiFrame *frame = &active_engine->frame;
+    JuiFrame *frame = &context_engine()->frame;
     if (frame->draw_count >= jui_draw_cap) {
         frame->refused++;
         return;

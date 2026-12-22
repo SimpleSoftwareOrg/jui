@@ -28,6 +28,6 @@ void rule_thumb(const Pass *pass) {
     }
     uint32_t drift = thumb_drift(pass->engine, scroll, &thumb);
     if (drift != 0) {
-        pass_found(pass, invariant_thumb_under_pointer, scroll->node, drift);
+        pass_found(pass, "thumb_under_pointer", scroll->node, drift);
     }
 }

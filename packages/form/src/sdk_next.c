@@ -1,18 +1,13 @@
 #include "parts.h"
 
 enum {
-    stub_year = 2026,
-    stub_month = 1,
-    stub_day = 1
+    unix_epoch_year = 1970
 };
 
 uint32_t form_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity) {
-    uint32_t used = 0;
-    for (uint32_t byte = sdk_text_byte(node, slot, 0); used < capacity && byte != sdk_byte_end; byte = sdk_text_byte(node, slot, used)) {
-        out[used] = byte & UINT8_MAX;
-        used++;
-    }
-    return used;
+    SdkTextSpan span = {out, capacity, 0};
+    uint32_t length = sdk_text_copy(node, slot, &span);
+    return length < capacity ? length : capacity;
 }
 
 void form_scratch_of(const uint8_t *text, uint32_t length) {
@@ -32,5 +27,5 @@ void form_draw_bytes(SdkNode node, const uint8_t *text, uint32_t length, SdkPoin
 }
 
 FormDate form_today(void) {
-    return (FormDate){stub_year, stub_month, stub_day};
+    return form_date_of(form_serial((FormDate){unix_epoch_year, 1, 1}) + sdk_today());
 }

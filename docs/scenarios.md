@@ -13,21 +13,21 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `variants` (opt-outs, [variants](#variants)), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `variants` (opt-outs, [variants](#variants)), `nativeOnly` (a scenario in `scenarios/packages` that the live runs in a browser leave out, with the reason: [web-driver.md](web-driver.md)), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
 | `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150, "scroll": "ios"}}` | the user's display preferences (`preferences` record); `scroll` is `android`, `ios` or `desktop`; missing keys are light, normal, full, 100, android (the live run in Chrome sends these defaults before the first line, whatever its pointer) |
 | `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps) |
-| `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at CSS pixels, with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
-| `{"scroll": [x, y, delta, across]}` | a wheel at x, y: `delta` CSS pixels down (negative: up), `across` to the right (optional) |
+| `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at device pixels (CSS pixels times the viewport's `scale`, as the platform's `pointer` record carries them), with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
+| `{"scroll": [x, y, delta, across]}` | a wheel at x, y: `delta` down (negative: up), `across` to the right (optional), all in device pixels as for `pointer` |
 | `{"key": "Tab"}`, `{"key": ["a", "control"]}` | a key press with modifiers (`shift`, `control`, `alt`, `meta`); names below |
 | `{"type": "text"}` | committed text (typing, IME result, paste) |
 | `{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}` | a text record of another phase (`preedit`, `delete_surrounding`, `selection`, `compose_region`; [records.md](records.md)): `start` and `end` are its `cursor_start` and `cursor_end` |
 | `{"burst": [{"key": "Tab"}, {"key": "Home"}]}` | input lines (pointer, key, type, ime, ...) delivered together with no frame between them, as a host that batches the input of one frame does; the runner draws once before the first |
 | `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders. With `"bound": MASK` only the catalog slots of the mask bind (a session's package entry, #449) |
-| `{"tap": "componentId"}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as drawn now (a scroll's sub-row rest taken off); `item` picks one instance of a template |
+| `{"tap": "componentId"}`, `{"tap": ["componentId", item]}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as drawn now (a scroll's sub-row rest taken off); `item` picks one instance of a template |
 | `{"record": "pointer", "values": {...}}` | any platform record (`pointer` and after in [records.md](records.md)) with these field values, for input the lines above cannot say (a touch pointer id, held buttons, a key release, a numbered frame tick); a `text` value is a string |
 | `{"expect": {...}}` | a check: draws a frame, then compares (below) |
 
@@ -67,12 +67,14 @@ All keys are optional; `{"expect": {}}` still checks the defaults.
 | `digest` | the display-list digest, 16 hex digits (`jui_web_digest` in the browser) |
 | `caret` | `[x, y, width, height]`: the caret rectangle the host gives the IME (`jui_frame_edit_state`), where the caret is drawn, a scroll's sub-row rest taken off; `null` when no field is being edited |
 | `edit` | `{"selection": [anchor, caret], "compose": [start, end]}` (UTF-8 byte offsets, either key optional): the edit state an IME reads (`jui_frame_edit_state`); `compose` is `[0, 0]` when nothing is composing; `null` when no field is being edited |
-| `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}}}`: the component's first a11y node has that role and each named flag (`sdk_a11y_*` in camel case) set or clear; live, a `multiline` flag is also checked on the mirror (`aria-multiline`) |
-| `a11yRows` | `{"componentId": {"count": 9, "entries": [{"row": 0, "role": "row", "position": [1, 100000, 0, 3], "active": true}, {"row": 0, "column": 1, "role": "cell", "name": "Espresso"}]}}`: the row entries the component gave this frame through `sdk_a11y_row` (#368): their number and, per `row`/`column` (column 0 = the row), the role, name, `position` (row index, row count, column index, column count), `level` and whether it is the active descendant |
+| `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}, "name": "Filled", "value": "Filled text", "description": "..."}}`: the component's first a11y node has that role, each named flag (`sdk_a11y_*` in camel case) set or clear, and that own name, value and description, each an exact string (`""`: none; the name is the node's own, not one taken from its content), and `order`, its index among its a11y siblings in reading order (tree order, or drawn order, top then left, under a node with `sdk_a11y_drawn_order`, as `core/a11y` sends it), and `box` (`[left, top, width, height]`, after scrolling, as drawn); live, a `multiline` flag is also checked on the mirror (`aria-multiline`), and each non-empty name, value and description must be on some mirror element (name: `aria-label`, or the text of an element that is not a textbox; value: `aria-valuetext`, or a textbox's text; description: `aria-description`), and with a `name` and a `box` a mirror element of that name must cover that box (#838) |
+| `a11yRows` | `{"componentId": {"count": 9, "entries": [{"row": 0, "role": "row", "position": [1, 100000, 0, 3], "active": true}, {"row": 0, "column": 1, "role": "cell", "name": "Espresso"}]}}`: the row entries the component gave this frame through `sdk_a11y_row` (#368): their number and, per `row`/`column` (column 0 = the row; `"row": "header"` for a DataGrid's header box), the role, name, `position` (row index, row count, column index, column count), `level`, whether it is the active descendant, and `flags` as for `a11y` |
+| `focus` | `"componentId"`, `["componentId", item]` or `null`: the engine's focus (the check dump's `focus` line) is that component, that template item of it, or nothing. Native only |
+| `cursor` | `"default"`, `"pointer"`, `"text"` or `"column_resize"`: the mouse cursor the core asks the host for (`jui_engine_cursor`, the check dump's `cursor` line: 0 to 3 in this order), derived from the hovered target's role; `"default"` in a touch run. Native, and the canvas's CSS cursor in the live web test |
 | `saved` | `{"name": "orders.csv", "text": "...", "ended": true}`, each key optional: the last file the surface saved (`sdk_save_begin`, `write`, `end`; a DataGrid's `exportCsv`), the runner draining the stage after every frame as a host does; `null` when nothing was saved. Native only |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 
-A frame that hits a cap (`frame.refused`) always fails the check.
+A frame that hits a cap (`frame.refused`) always fails the check; between checks and in every variant the rule `nothing_refused` finds it.
 
 ### Invariants on every frame
 
@@ -82,20 +84,9 @@ The runner builds a frame before every pointer, key and text record (as a host d
 each frame against `tools/scenario/invariants` (a small library other harnesses can link, never shipped). Instances are keyed by
 (component, template item), since node ids are not stable across frames.
 
-| Rule | Assertion on every frame |
-|---|---|
-| `pressed_exclusive` | at most one instance (component, item) draws a rect with the pressed variant |
-| `focused_exclusive` | at most one instance draws the focused variant, and at most one a11y node is focused (focus derived as `core/a11y` does: the node is a target and its row and item are the focus) |
-| `single_select` | a single-selection list has at most one item with `sdk_a11y_selected`; at most one selected `tab` per `tablist`; at most one checked `radio` per parent |
-| `one_line` | every `textbox` without `sdk_a11y_multiline` (#270) draws its text on one line inside its field box (the node when it draws no `field` box): a text draw that meets the box is one line, inside the box from top to bottom, and inside it across or clipped at its sides; a label or supporting text clear of the box may wrap, and one that wraps into the box fails (#344); while it is edited, its caret lies inside the field, inside the field's clip, and (while the field is on screen) inside the viewport, and the IME caret of `jui_frame_edit_state` equals the drawn caret with the scroll's sub-row rest taken off |
-| `paint_semantics` | a `listitem` with `sdk_a11y_has_selected` is `selected` exactly when a `sdk_box_selection` rect of its own covers its own row: the item's box down to the first visible nested selectable `listitem` (an open tree folder's selection covers its row, not its children, as Ant and Material highlight it) |
-| `focus_visible_after_move` | after a focus-moving input (Tab, Shift+Tab, arrows, Home, End, PageUp, PageDown, an a11y `focus` action) that changed the focus, the focused node is not hidden and meets the viewport and every enclosing scroll container. Not checked after wheel or drag scrolls, which may leave focus off screen |
-| `hover_exclusive` | per component, at most one template item draws the hover variant; in a touch run (`"device": "phone"` or `"pointer": "touch"`) nothing draws hover |
-| `accessible_name` | every visible `button`, `checkbox`, `textbox`, `link`, `tab`, `menuitem`, `radio`, `switch`, `slider` and `image` has a name: its own text, a description (`@accessibility`), or for the name-from-content roles of the web mirror (`button`, `tab`, `menuitem`, `link`) the text of a descendant a11y node |
-| `target_size` | every target (`frame.targets[]`: the hit area, not the visual box) that is wholly on screen (not hidden, inside the viewport and every enclosing scroll container, above an open modal's floor) is at least 24 CSS px on its short side, or its 24 px circle (radius 12 around its centre) meets no other target and no other small target's circle (WCAG 2.2 SC 2.5.8, spacing exception; a target inside another does not count). In a phone run (`"device": "phone"`) the bound is 44 CSS px, with no exception. Targets partly scrolled out are skipped |
-| `thumb_under_pointer` | while a scrollbar thumb is dragged (#298), it sits where the pointer holds it: the grab offset kept, clamped at the ends, within a pixel plus one offset step (the detail is the drift in pixels) |
-| `text_contrast` | every text draw meets WCAG 1.4.3 against what lies under it: 4.5:1, or 3:1 for large text (24 px, or 19 px strong). The ink is the style's resolved colour; the background is the most common colour of the CPU raster in the text's box, or the second most common when the most common is the ink itself (see below) |
-| `target_reachable` | only with the runner option `invariant_reach` (the `textScale` variants): every target that is not hidden lies wholly inside the viewport, or inside a scroll container that can bring it into view |
+Each rule has one file in [`tools/scenario/invariants/rules`](../tools/scenario/invariants/rules), named after it: the comment at its head says what the
+rule asserts, and its export words the detail of a finding. The C source that finds a violation names the rule (`pass_found`). Rules have
+no numbers and no shared list; `tools/scenario/tests/rules_test.mjs` checks that every name in C has a file and every file is named in C.
 
 **Text contrast** (#274) is the frame-level companion of the looks lint (`//tools/looks:looks_test`). The runner rasterises with its
 own CPU drawing and glyph atlas, so the goldens never see these extra rasters, and only the rows of text it has not judged yet. A verdict
@@ -107,13 +98,7 @@ text (a disabled box or a11y node at or above it), text over an image or under a
 **Temporal rules** (#273) look across frames. They keep a history per instance (component, item), with gesture boundaries taken from the
 input records: pointer down to up or cancel is one gesture, and an action sent to the next agent message is one round trip.
 
-| Rule | Assertion over the frame stream |
-|---|---|
-| `gesture_monotone` | within one gesture or round trip, an instance's selected, pressed, checked and expanded state each turns on at most once and off at most once. A key, text or a11y input, or a new pointer down, starts the count again; pressed changes after pointer moves alone (sliding off a button and back) do not count |
-| `no_ghost_frame` | a frame with no record at all since the last one has the last one's digest, unless `jui_engine_animating` holds at either frame |
-| `input_reflected` | when only input records arrived since the last frame and they changed the data model (the values under the surface roots) or sent an action from a pointer press, the new frame's digest differs. Not checked at `cadence: checks`, where frames are sparse (the runner sets `invariant_sparse`) |
-| `settles` | 4 s (of record time) after the last input, `jui_engine_animating` is false: long-press timers, springs and glides end (an iOS momentum glide takes about 2.6 s) |
-| `focus_return` | when an overlay's focus scope closes with focus inside it, and no pointer press moved focus elsewhere, focus is on the scope's opener in the same frame (if the opener is still a target). A Tab or Shift+Tab that closes it may instead move focus on to another target, the next stop (catalog #364, core #363); losing focus still fails |
+They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`.
 
 The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The rules that no component
 breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.
@@ -132,7 +117,8 @@ rule in that scenario, `"known": ["accessible_name:amount#294"]` only for one co
 fails, and a listed one that occurs in none of the scenario's theme entries fails with `fixed: remove accessible_name#292 from known`, so
 the list cannot go stale. `"knownInVariants"` lists violations that only the variant runs show (they play every scenario on the
 ant-light entry and in other densities and scales); `variants.sh` reads both lists, and with every relation picked it fails an entry
-of `knownInVariants` that no variant used. `tools/scenario/tests/self_test.sh` runs the cases in `tools/scenario/tests/invariants`;
+of `knownInVariants` that no variant used. `"knownAtOpening"` lists those that only the `opening` relation shows; an entry that
+excuses nothing fails whenever that relation runs. `tools/scenario/tests/self_test.sh` runs the cases in `tools/scenario/tests/invariants`;
 `//tools/scenario/invariants:invariants_test` covers the rules no component can break on purpose (two radios checked, a selected item
 without its box, a 20 px icon Button beside another, a 32 px Button in a phone run).
 
@@ -148,7 +134,8 @@ ant-light entry and checks a relation between their results. Every variant also 
 |---|---|---|
 | `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model and display list at every `expect` as the base, except the pressed look: a tap with no frame between press and release shows its press in the next drawn frame (#371); the replay verifies |
 | `density` | `compact`, `comfortable`, `touch` | no target (component, item) gets smaller towards touch while it is below 48 CSS px |
-| `textScale` (nightly) | `100`, `150`, `200`: a `preferences` record with that text scale first, and the scale added to the scenario's own `preferences` lines that set none | every invariant holds, and the variants also check `target_reachable`: every target (not hidden) lies inside the viewport or inside a scroll container (WCAG 1.4.4: 200 % text without loss of content) |
+| `textScale` | `100`, `150`, `200`: a `preferences` record with that text scale first, and the scale added to the scenario's own `preferences` lines that set none | every invariant holds, and the variants also check `target_reachable`: every target (not hidden) lies inside the viewport or inside a scroll container (WCAG 1.4.4: 200 % text without loss of content) |
+| `opening` | `narrow_ant`, `narrow_material`: only the lines before the first input, at most 320 px wide, 200 % text (over the scenario's own) and touch density; `high`: the same lines in a window of 720 x 2,100 px, touch density | every invariant with `target_reachable` holds, and a target that is cut at the side is listed, with its reason, in `tools/scenario/opening_cut.tsv` |
 | `deviceScale` (nightly) | `dpr1`, `dpr2`, `dpr3`: the viewport's scale and every pointer position and wheel delta multiplied | the same actions, data model and display list (CSS px) at every `expect`, so the hit test at the same CSS point finds the same target |
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
 | `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time; `ime`: each typed string composed one character at a time, then committed | the same actions, data model and display list at every `expect` |
@@ -156,12 +143,16 @@ ant-light entry and checks a relation between their results. Every variant also 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
 out a relation or a variant, with a reason that the report lists:
 `"variants": {"cadence.every": "#303: replay from a snapshot moves focus in an open overlay"}`. A reason is an issue, or why the
-difference is by design (undo steps differ between one commit and typed characters). CI runs `cadence` and `density` on every PR,
-about 12 s; `.github/workflows/nightly.yml` runs the other four every night (about a minute) and on demand, with the failing frames as an
+difference is by design (undo steps differ between one commit and typed characters). The output of a relation that holds is deleted as
+soon as it is judged; that of a broken one stays.
+CI runs `cadence`, `density`, `textScale` and `opening` on every PR,
+about 45 s; `.github/workflows/nightly.yml` runs `textScale` and the other three every night (about a minute) and on demand, with the failing frames as an
 artifact. A nightly failure is a finding: an issue with a lane label, plus an opt-out that cites it.
 `tools/scenario/tests/variants/cadence_dependent.jsonl` (a Button that arrives with the click) must break the cadence relation.
 `tools/scenario/tests/variants/text_scale_cut.jsonl` (a TextField that fits at 100 % text and runs past the viewport at 200 %) must break
 the text scale relation.
+`tools/scenario/tests/variants/opening_side.jsonl`, `opening_full.jsonl` and `opening_stale.jsonl` must break the opening relation: a
+Button cut at the side, more text than a frame holds, and a known violation that is gone.
 The runner options behind them (`runner.h`): `option_checks_only` (256), `option_extra_frames` (512) and a 16-bit seed from bit 16, in
 the options step.
 
@@ -173,7 +164,8 @@ menuitem, link, radio, switch, slider, date_time, combobox, option or treeitem t
 
 - **keyboard**: Tab or Shift+Tab focuses it, or an arrow key does from a Tab stop of a composite (a stop whose role is tablist, menu, list,
   listbox, tree, grid or radiogroup, or a component with more than one control among its items). Each walk runs until focus comes back
-  to its first stop; when both walks close, a control that only one of them reaches is a `shift_tab` finding;
+  to its first stop; when both walks close, a control that only one of them reaches is a `shift_tab` finding; a walk that never comes back
+  to its first stop is a `trap` finding (WCAG 2.1.2), named by the first stop of the cycle it falls into (#694);
 - **touch**: it has a pointer target that is not hidden and has a size.
 
 Controls under an open modal (targets before the frame's `modal_first`, the `modal` line of a check) are inert and not asked about. The
@@ -183,6 +175,64 @@ opening) in ant and material, light, in the touch, comfortable and compact densi
 known one goes in the scenario header as `"knownReach": ["control_reachable:componentId#issue"]`, and an entry that excuses nothing fails
 the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
 `--arrows off`.
+
+## Hover
+
+[`catalogs/hover.tsv`](../catalogs/hover.tsv) says what every part of every component does under the mouse, and
+`tools/scenario/explore/hover.mjs` (`hover_expected`, #870) holds the components to it. It finds both faults: a control that does not
+react (**missing hover**) and a static part that does (**unwanted hover**). A component of the Basic catalog or of a
+`catalogs/*/catalog.json` without a row fails, and so does a row without its component.
+
+```sh
+RUNNER=... node tools/scenario/explore/hover.mjs                          # the table
+RUNNER=... node tools/scenario/explore/hover.mjs --sweep                  # and every control of every demo screen, as in CI
+RUNNER=... node tools/scenario/explore/hover.mjs --matrix material-dark-touch
+```
+
+### What a verdict means
+
+| Verdict | Under the pointer | Give it when |
+|---|---|---|
+| `feedback` | its look changes, no new text | a press acts on it, on exactly the region that the press would take |
+| `hint` | new text appears, what was there stays as it is | JUI knows something that the picture does not say |
+| `feedback+hint` | both | both, as an icon-only Button |
+| `none` | nothing it draws changes | neither: a reaction promises an action. Also every disabled control |
+| `hold` | nothing it draws changes, but a timer waits | a Toast |
+
+Only the draws of the component itself count (the `owners` line of the check dump); its children have rows of their own.
+
+### Adding a row
+
+One row per part that behaves differently, tab-separated, next to its component's other rows (`*` as catalog and component: a rule for all):
+
+- `shows`: what a hint says. `cursor`: `default`, `pointer`, `text` or `column_resize`, checked at every point of the probe (#868); `-` is not checked,
+  nor is the cursor of a row whose whole verdict waits for a gap, nor `default` where the point is also on another component's target.
+- `touch`, `keyboard`: how a hint is reached without a mouse (`tap`, `long_press`; `focus`, `arrows`, or `name`: only a screen reader gets
+  it). The check does the same gesture and the same keys (for `arrows` ArrowRight, then ArrowDown, then line by line as in a grid) and wants the same text, so a hint that
+  only a mouse can reach fails. For the other verdicts the two columns are documentation.
+- `gap`: `-`, or `#N`, the open issue because of which the part does not do this yet. The row must then still fail its verdict: once
+  the part behaves, the check fails with `fixed: remove gap #N`, and the pull request that fixed it puts `-` there. `touch:#N` excuses only
+  the touch way. The job summary lists the gaps a pull request adds.
+- `probe`: `SCREEN#component@x,y`, points in percent of the component's box. `SCREEN` is a demo agent screen (`gallery_pos`) or a file
+  under `scenarios/`, played up to its first input, or up to a golden with `basic/button_busy.jsonl:busy`. `component[2]` is an item of a
+  template. `x,y;x,y` are two regions that must react separately, or the finding is `reacts as one`. Several probes are separated by a space.
+  `component!` puts the component alone on the screen first: a component without an accessibility node needs it, since its draws cannot be
+  told from its parent's.
+- `reason`: one line, why. The finding prints it.
+
+A probe that finds nothing to hover fails as `not placed`, in a row with a gap too: the component is not on the screen, the opening is
+gone, or the runner is older than the catalog and draws placeholders. Only a part that draws nothing (a chart's `Series`) may have `-`.
+
+The sweep (`--sweep`) needs no rows: it hovers the centre of every a11y node and target of every demo screen. A component whose rows are
+all `none` and a disabled control must not react anywhere.
+
+A stroke or a filled shape that only moves its points looks unchanged to the check: the dump has its colour and width, not its points.
+
+### Arguing for another verdict
+
+Change the row and its `reason` in a pull request. Ask, in this order: does a press here do something (`feedback`)? Does the user want to
+know something that the picture does not say (`hint`)? If neither, it is `none`. "It looks livelier" is no reason, and "nothing happens today"
+is a `gap`, not a verdict. A verdict that breaks these rules on purpose says so in its reason, as the row of a DataGrid does.
 
 ## Looks lint
 
@@ -194,6 +244,9 @@ Material, light and dark, normal and high contrast:
   after compositing over the page. Pressed counts only for controls that are pressed (not the field, which takes focus). Selected is the
   selection box against a borderless item, and checked is checkbox on against off.
 - **Focus is visible.** The focus outline is at least 3:1 against the page background it sits on (WCAG 2.4.13).
+- **Text buttons look pressable** (#671). A resting borderless Button differs from body text on the page: a fill or border, or a label
+  colour (`borderless` style, theme slot `colorTextButton`) 8 of 255 apart from the text colour. Material only: Ant's `type=text` button
+  keeps a neutral label by design and shows its fill on hover.
 - **Text meets AA.** Each text style on each box it is drawn on, in each of that box's states: 4.5:1, or 3:1 for large text (24 px, or
   19 px strong). Disabled text is exempt. Placeholder text is judged as text: WCAG has no exemption for it, and in an empty field it is
   the only label shown.
@@ -235,11 +288,12 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 ```
 
 `RUNNER` names a runner binary (default: Buck2 builds `//tools/scenario:runner` for `linux_release`), `OUT` the output directory
-(default `buck-out/scenarios`). CI runs both scripts in the `build linux` job.
+(default `buck-out/scenarios`). A runner built before a catalog of the tree changed is refused (rebuild it), and a scenario whose
+`matrix` names no entry of `theme/matrix.json` fails. CI runs both scripts in the `build linux` job.
 
 In CI the scenario step saves each check's output and `tools/scenario/summary.mjs` writes one table to the job summary: every check, pass
 or fail, its count line and opt-out count, the first failures, and the known entries and opt-outs that scenario headers gain against the
-base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownReach`, `variants`), so a reviewer sees what a PR excuses.
+base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownReach`, `variants`) and the gaps `catalogs/hover.tsv` gains, so a reviewer sees what a PR excuses.
 
 ## How it runs
 
@@ -275,15 +329,21 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   surface as `data_write` records in tree order (sparse arrays with their declared length), and one state entry (last protocol
   sequence applied, current surface, focus, caret and selection, the scroll offset and measured extent of every component that has
   one, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
-  the agent's session keeps. A snapshot is whole when all its records are still in the ring (the state entry counts them).
+  the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
+  typed while those entries last; text erased before the snapshot is not in its undo history (#909). A snapshot is whole when all its records are still in the ring (the state entry counts them).
+  The state entry starts with `jui_snapshot_layout_hash`, a layout marker (#618). The snapshot test computes it from the name, offset
+  and size of every member of `JuiSnapshotState` and the sizes of a saved scope, item state, row and history change, so a change to
+  any of these fails the test until the marker is updated.
 
 Entries are 8-byte aligned: `{kind, length}` then the bytes. `jui_replay_export` writes header plus entries oldest first;
 `jui_replay_next` walks them. The web driver keeps one ring per core (`jui_core_replay`).
 
-**Restarting from a snapshot** (`jui_snapshot_find`, `jui_snapshot_apply`): a fresh core takes the protocol records up to the state's
+**Restarting from a snapshot** (`jui_snapshot_find`, `jui_snapshot_apply`, both returning `JuiSnapshotStatus`): a fresh core takes the protocol records up to the state's
 sequence from the agent's session, then the snapshot's records and state, then the ring's entries after it, skipping protocol records
-it already has. The runner checks both ways after every scenario: from the start when the ring dropped nothing, and from the newest
-whole snapshot always (and only that way when the ring has dropped its oldest entries). The gallery's snapshot is about 19 KiB.
+it already has. A state entry whose marker is not `jui_snapshot_layout_hash` is refused with `jui_snapshot_layout` before any other
+field is read; a log without a whole snapshot and a malformed entry give `jui_snapshot_malformed`. The runner
+checks both ways after every scenario: from the start when the ring dropped nothing, and from the newest whole snapshot always (and
+only that way when the ring has dropped its oldest entries). The gallery's snapshot is about 19 KiB.
 
 **Stand-ins until other tickets land**, each replaced without changing a scenario:
 
@@ -387,6 +447,11 @@ RUNNER=... node tools/scenario/explore/explore.mjs --start gallery --seed 7 --se
     IME preedits then a commit;
   - a page scroll, a viewport resize, a preferences change;
   - `{"agent": "respond", "actions": [...]}` whenever an action was sent.
+
+  A touch run (`--pointer touch`, or a scenario start whose header has `"pointer": "touch"` or `"device": "phone"`) picks no hover,
+  wheel, right click or Shift+tap, which a phone never sends, and its page scroll is a swipe at the viewport's centre (generator 3).
+  Pointer positions and wheel deltas are written in device pixels: the targets' CSS pixels times `--scale` (generator 3; generator 2
+  tapped at CSS pixels, a third of the way at scale 3).
 - **Coverage.**
   - Every (component type, a11y flags, action) triple counts. The kind of action is weighted by how new its triples are, then the target
     by its own count, so unseen triples come first.
@@ -397,11 +462,12 @@ RUNNER=... node tools/scenario/explore/explore.mjs --start gallery --seed 7 --se
   to what it picks) give the same steps. `--trace` writes them, one JSON array per step.
 - **A new finding** stops the episode and shrinks while the same rule fires on the same component type, and while the opening alone
   stays clean. The passes, in order:
-  1. drop chunks of lines, then single lines; pointer presses stay well formed;
-  2. shorten typed text;
-  3. turn drags into taps;
-  4. shrink the opening's viewport;
-  5. drop preferences.
+  1. drop chunks of lines, then single lines; pointer presses stay well formed (in a touch run no `move` is left outside a press);
+  2. drop whole presses (down to up);
+  3. shorten typed text;
+  4. turn drags into taps;
+  5. shrink the opening's viewport;
+  6. drop preferences.
 
   A runner that stops is a finding too (`runner_stopped`).
 - **The result** is `<rule>-<type>-<n>.jsonl` in `--out` (default `scenarios/found/`). Its header holds the seed, the generator version
@@ -409,7 +475,9 @@ RUNNER=... node tools/scenario/explore/explore.mjs --start gallery --seed 7 --se
   until the fix deletes that entry.
 
 `self_test.sh` checks the shrinker on a planted failure (an unnamed Button with keys, drags, typing and preferences around it: 24 lines
-down to 5) and that two runs with one seed take the same steps. The `explore` workflow (`.github/workflows/explore.yml`) runs the
+down to 5) and that two runs with one seed take the same steps; that a touch run's shrinker keeps a drag's moves inside its press
+where a mouse run's keeps the bare move; and that a touch run of the till at scale 3 generates and keeps no button-less move, wheel,
+right click or Shift+tap. The `explore` workflow (`.github/workflows/explore.yml`) runs the
 explorer by hand only (`workflow_dispatch`: seconds, seed, screens, pointer) and uploads the findings and reports as an artifact.
 
 **Stepping mode.** With `-` for the steps file (`runner - OUT THEME MODE DENSITY`), the runner reads steps on stdin. At each check step
@@ -453,6 +521,63 @@ of the site's scenario list) and its file. Accept, Reject and Duplicate open a p
 The page stores nothing. The Pages build bundles `scenarios/found/` (`RUNNER` for `site/build.sh`). The explore workflow writes the
 bundle of its own findings with the page into its artifact as `page/`; serve that folder to review it. `site/test.sh` checks the page
 on a 390 px screen.
+
+### LLM exploration (#280)
+
+`tools/scenario/explore/ux.mjs` is the tool surface an LLM agent (or a person) explores with, by shell commands over the stepping mode
+above. It keeps no process: a session is a directory with `meta.json` (header, start, variant, charter, the digest of every check so far,
+the signatures the opening already shows) and `session.jsonl` (the scenario so far), and each call replays it in one `advance` (well under
+a second on the till, about a second on the gallery). [`AGENT.md`](../tools/scenario/explore/AGENT.md) is the agent's guide; the owner's
+rule holds: **the agent finds, code checks**, and nothing an agent says fails CI.
+
+```
+RUNNER=... node tools/scenario/explore/ux.mjs start DIR --start SCREEN|AREA|SCENARIO.jsonl [--charter FILE] [--viewport 390x844] [--scale 2]
+  [--text-scale 150] [--pointer touch] [--device phone] [--matrix ENTRY]
+ux.mjs step DIR '{"tap": "product[2]"}' '{"key": "Tab"}' ...    ux.mjs tree DIR [--depth N] [--width N] [--all]
+ux.mjs shot DIR [--region x,y,w,h] [--out FILE]                 ux.mjs facts DIR HANDLE
+ux.mjs save DIR --title T --class C --rationale R [--kind rule|predicate|relation|expect|golden|visual --check TEXT] [--node HANDLE] [--out DIR]
+ux.mjs verify FILE...    ux.mjs signature FILE...    ux.mjs dedupe FILE|DIR...    ux.mjs charter FILE
+```
+
+- **The tree.** One a11y node per line, indented under its parent: role, accessible name (its own text, its description, or for
+  `button`, `tab`, `menuitem` and `link` the text of its descendants), value, a handle, the component type, the rect in CSS px, the
+  flags a user perceives, `*focus*`, and `hidden` or `offscreen`. The handle is the component id, `[item]` for a template instance and
+  `~2` for a second node of one instance. Unnamed groups and the text inside a content-named node are folded; runs of three or more
+  offscreen nodes become one line; `--all`, `--depth` and `--width` show more. A table's `sdk_a11y_row` entries print one line per row.
+  The runner's check dump carries what this needs: a `node` line per a11y entry (its parent entry, rect after scrolling, hidden,
+  name, value and description in hex) and an `owners` line (the a11y entry that owns each draw).
+- **A step** appends the lines with their `"time"` (16 ms apart unless given; `{"tap": HANDLE, "hold": ms}` becomes a pointer down
+  and up at the centre of the node's hit area, in device pixels: the CSS centre times the session's scale; with `hold` a frame line between them, past the long-press threshold) and an `expect`; when the step sent actions and the screen has a demo agent, `{"agent":
+  "respond", "actions": [...]}` and another `expect` follow. It prints the actions, the changes of the data model (the paths the
+  messages write or bind, up to 64), the focus change, the tree diff and the invariant violations of every frame of the step (with the
+  frame's PNG; a signature the opening already shows is marked background). A step that fails leaves the session as it was.
+- **A hover step** (`{"hover": "HANDLE"}`, `"at": [x, y]` in percent of the hit area) takes the pointer away, then rests it on the node,
+  and prints `hover: nothing`, `feedback on <component>` or `hint "words"`, the cursor, and the component's rows of `catalogs/hover.tsv`;
+  `{"leave": true}` takes the pointer away. Findings of the class `hover` propose a row with a `hover_row:` predicate.
+- **shot** writes the CPU raster of the frame now (device pixels, `--region` in CSS px); **facts** a node's flags, name source,
+  hit areas, its subtree's draws (kind, rect, box or text style with its state variants, text) and the most common colours of the
+  raster under the node and under each text.
+- **save** writes `<class>-<type>-<n>.jsonl` (the session, every `expect` filled with the actions it saw, the header's `ux` holding
+  the charter, the variant, the class, the rationale, the proposed check, the node and the check index of the frame), the finding record
+  `<name>.json` (with the signature, the digests and the build) and the frame as `<name>.png`, into `--out` or `UX_OUT`. It first replays
+  the session three times in batch mode and refuses, writing nothing, unless every replay has the same frame digests and the same image
+  of the last frame, and those are the digests the session was explored with; then it checks the written scenario the same way.
+  The scenario runs under `run.sh` like any other; turning it into a regression scenario with its check is a person's (or the lead's) step.
+- **verify** replays saved findings three times; a record whose digests differ on the build that saved it fails, on another build it
+  is noted. **dedupe** groups findings by signature: class, check kind (with the rule, predicate or relation name, or for `expect` the
+  key paths of the expect line to three levels, such as `expect:a11y.line_remove.role`), component type, catalog. **save** refuses a
+  `predicate` check that does not start with its `name:` and an `expect` check that is not an expect line; **signature** and **dedupe**
+  sign saved records again with the current rule.
+- **Charters** (`tools/scenario/explore/charters/*.json`) are data: `id`, `title`, `persona`, `start` (screens or areas), `variant`
+  (`viewport`, `scale`, `textScale`, `pointer`, `device`, `matrix`), `focus`, `checklist` (class ids), `budget` and `notABug`
+  (`{signature, what, reason}`, fed by triage). `classes.json` lists the issue classes of epic #265, with the code checks that already
+  cover each (`covered`), which `ux charter` and `ux start --charter` print so the agent does not report them again.
+- **Bundle.** `bundle.mjs` takes these findings too (a header with `ux`): the page shows the agent's rationale and proposed check, the
+  frame of its last check and the frame before its last input.
+
+`tools/scenario/tests/ux_test.mjs`, run by `self_test.sh`, plays a till session (start with a charter, a tap by handle, two Tabs), checks
+that two sessions print the same and keep the same lines and digests, writes a shot and facts, saves and verifies a finding, and requires
+the refusals: a session whose digests are not its replay's, and a finding whose frames moved on the same build.
 
 ## Scroll physics
 

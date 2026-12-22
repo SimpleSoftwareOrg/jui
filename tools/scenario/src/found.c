@@ -35,7 +35,7 @@ void runner_found_echo(FILE *stream) {
 }
 
 static bool found_line(FILE *stream, const Invariants *checks, const InvariantFound *found, bool image) {
-    return fprintf(stream, "found %s %u %u %u %u %u %u\n", invariants_rule(found->rule), found->slot, found->item, checks->frames,
+    return fprintf(stream, "found %s %u %u %u %u %u %u\n", found->rule, found->slot, found->item, checks->frames,
                    checks->cause, found->detail, image ? 1u : 0u) > 0;
 }
 

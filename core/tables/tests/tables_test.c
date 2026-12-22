@@ -214,14 +214,262 @@ static void rows_found_by_id(ctest_t *test) {
     CHECK(test, jui_tables_hash((JuiBytes){(const uint8_t *)"grid", 4}) != jui_tables_hash((JuiBytes){(const uint8_t *)"grie", 4}));
 }
 
+static void children_fit_checks_invalid_and_missing_block(ctest_t *test) {
+    static const uint32_t incoming[] = {2, 3};
+    static const uint32_t bad_slot[] = {records_cap_component};
+    static const uint8_t ragged[] = {1, 2, 3};
+    static uint8_t blob[jui_row_arena_capacity];
+    static uint8_t scratch[512];
+    JuiChildBuffer buffer = {scratch, sizeof scratch};
+    fresh();
+    uint32_t row = define(0, 1, 0);
+    jui_arena_drop(&tables.arena, row);
+    CHECK_EQ_U64(test, jui_children_fit(&tables, row, (JuiChildLocation){1, {ragged, 3}}, buffer), jui_tables_invalid);
+    CHECK_EQ_U64(test, jui_children_fit(&tables, row, (JuiChildLocation){1, slots_of(bad_slot, 1)}, buffer), jui_tables_missing);
+    JuiChildLocation location = {1, slots_of(incoming, 2)};
+    JuiBytes fit_meta = {blob, jui_row_arena_capacity - 8 - 36 - 24};
+    CHECK_EQ_U64(test, jui_surface_set_metadata(&tables, 0, fit_meta), jui_tables_ok);
+    CHECK_EQ_U64(test, jui_children_fit(&tables, row, location, buffer), jui_tables_ok);
+    JuiBytes over_meta = {blob, fit_meta.length + 4};
+    CHECK_EQ_U64(test, jui_surface_set_metadata(&tables, 0, over_meta), jui_tables_ok);
+    CHECK_EQ_U64(test, jui_children_fit(&tables, row, location, buffer), jui_tables_full);
+}
+
+static uint32_t next_random(uint32_t *seed) {
+    uint32_t state = *seed;
+    state ^= state << 13;
+    state ^= state >> 17;
+    state ^= state << 5;
+    *seed = state;
+    return state;
+}
+
+static bool ref_program_related(JuiBytes prog, JuiBytes path) {
+    uint32_t position = 0;
+    JuiBytes bound = {0, 0};
+    while (jui_expr_next_path(prog, &position, &bound)) {
+        bool absolute = bound.length > 0 && bound.bytes[0] == '/';
+        if (!absolute || jui_data_paths_related(bound, path)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool ref_row_related(uint32_t row, uint32_t surface, JuiBytes path) {
+    if (jui_component_slot_id(&tables, row) == jui_row_none || jui_component_surface(&tables, row) != surface) {
+        return false;
+    }
+    uint32_t slot = 0;
+    JuiBytes list = {0, 0};
+    if (jui_children_template(jui_component_field(&tables, row, jui_field_children), &slot, &list)) {
+        return true;
+    }
+    for (uint32_t field = 0; field < sdk_slot_count; field++) {
+        if (ref_program_related(jui_component_field(&tables, row, field), path)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static uint32_t ref_mark_check(ctest_t *test, uint32_t surface, JuiBytes path) {
+    static uint8_t wanted[jui_row_cap];
+    uint32_t expected = 0;
+    for (uint32_t row = 0; row < jui_row_cap; row++) {
+        wanted[row] = ref_row_related(row, surface, path) ? 1 : 0;
+        expected += wanted[row];
+    }
+    jui_tables_clean(&tables);
+    uint32_t actual = jui_tables_mark(&tables, surface, path);
+    CHECK_EQ_U64(test, actual, expected);
+    for (uint32_t row = 0; row < jui_row_cap; row++) {
+        CHECK_EQ_U64(test, jui_component_dirty(&tables, row) ? 1 : 0, wanted[row]);
+    }
+    return actual;
+}
+
+static void format_row_path(char *out, uint32_t slot) {
+    static const char prefix[] = "/status/row";
+    uint32_t len = (uint32_t)strlen(prefix);
+    memcpy(out, prefix, len);
+    out[len] = (char)('0' + (slot / 100));
+    out[len + 1] = (char)('0' + ((slot / 10) % 10));
+    out[len + 2] = (char)('0' + (slot % 10));
+    out[len + 3] = '\0';
+}
+
+static void index_visits_only_bound_rows_of_512(ctest_t *test) {
+    char path_buf[32];
+    fresh();
+    uint32_t bound_rows[3];
+    for (uint32_t slot = 0; slot < jui_row_cap; slot++) {
+        uint32_t row = define(0, slot, 0);
+        CHECK(test, row != jui_row_none);
+        if (slot < 3) {
+            bound_rows[slot] = row;
+            CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, path_program("/status/label")), jui_tables_ok);
+        } else {
+            format_row_path(path_buf, slot);
+            CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, path_program(path_buf)), jui_tables_ok);
+        }
+    }
+    jui_tables_clean(&tables);
+    uint32_t marked = jui_tables_mark(&tables, 0, text("/status/label"));
+    CHECK_EQ_U64(test, marked, 3);
+    CHECK_EQ_U64(test, tables.bind.overflows, 0);
+    CHECK_EQ_U64(test, tables.bind.fallbacks, 0);
+    CHECK(test, tables.bind.last_visited <= 3);
+    for (uint32_t i = 0; i < 3; i++) {
+        CHECK(test, jui_component_dirty(&tables, bound_rows[i]));
+    }
+}
+
+static void random_update_step(ctest_t *test, uint32_t pick, const char *const *paths, uint32_t path_count) {
+    uint32_t row = define(pick % 3, (pick >> 4) % 160, 0);
+    CHECK(test, row != jui_row_none);
+    uint32_t action = (pick >> 12) % 6;
+    uint32_t field = (pick >> 16) % 4;
+    if (action == 0) {
+        CHECK_EQ_U64(test, jui_component_set(&tables, row, field, string_program("lit")), jui_tables_ok);
+    } else if (action == 1) {
+        CHECK_EQ_U64(test, jui_component_set(&tables, row, jui_field_children, child_template(1, "/items")), jui_tables_ok);
+    } else {
+        CHECK_EQ_U64(test, jui_component_set(&tables, row, field, path_program(paths[(pick >> 20) % path_count])), jui_tables_ok);
+    }
+}
+
+static void index_matches_full_scan_on_random_tables(ctest_t *test) {
+    static const char *const paths[] = {
+        "/a", "/a/b", "/a/b/c", "/a/c", "/b", "/b/0", "/b/1", "/b/10",
+        "//a//b/", "/", "relative", "/x/y/z", "/x/y", "/user/name", "/user/names"
+    };
+    const uint32_t path_count = sizeof paths / sizeof paths[0];
+    uint32_t seed = 0x51a7c3d1u;
+    jui_tables_init(&tables);
+    for (uint32_t surface = 0; surface < 3; surface++) {
+        CHECK_EQ_U64(test, jui_surface_create(&tables, surface, jui_catalog_basic), jui_tables_ok);
+    }
+    for (uint32_t step = 0; step < 600; step++) {
+        random_update_step(test, next_random(&seed), paths, path_count);
+        if (step % 5 == 0) {
+            uint32_t qpick = next_random(&seed);
+            ref_mark_check(test, qpick % 3, text(paths[(qpick >> 4) % path_count]));
+        }
+    }
+    for (uint32_t i = 0; i < 60; i++) {
+        uint32_t qpick = next_random(&seed);
+        ref_mark_check(test, qpick % 3, text(paths[(qpick >> 4) % path_count]));
+    }
+}
+
+static void index_overflow_falls_back_to_full_scan(ctest_t *test) {
+    char path_buf[32];
+    fresh();
+    jui_surface_create(&tables, 1, jui_catalog_basic);
+    for (uint32_t slot = 0; slot < 300; slot++) {
+        uint32_t row = define(0, slot, 0);
+        CHECK(test, row != jui_row_none);
+        path_buf[0] = '/';
+        path_buf[1] = (char)('a' + (slot % 26));
+        path_buf[2] = '/';
+        path_buf[3] = (char)('a' + ((slot / 26) % 26));
+        path_buf[4] = '/';
+        path_buf[5] = 'c';
+        path_buf[6] = '/';
+        path_buf[7] = 'd';
+        path_buf[8] = '\0';
+        CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, path_program(path_buf)), jui_tables_ok);
+    }
+    CHECK(test, tables.bind.overflows > 0);
+    uint32_t before = tables.bind.fallbacks;
+    ref_mark_check(test, 0, text("/a"));
+    CHECK_EQ_U64(test, tables.bind.fallbacks, before + 1);
+    jui_surface_delete(&tables, 0);
+    CHECK_EQ_U64(test, tables.bind.unindexed, 0);
+    uint32_t row = define(1, 500, 0);
+    CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, path_program("/ok/val")), jui_tables_ok);
+    before = tables.bind.fallbacks;
+    CHECK_EQ_U64(test, jui_tables_mark(&tables, 1, text("/ok/val")), 1);
+    CHECK_EQ_U64(test, tables.bind.fallbacks, before);
+}
+
+static void index_updates_on_property_change_and_delete(ctest_t *test) {
+    fresh();
+    uint32_t row = define(0, 10, 0);
+    CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, path_program("/alpha/x")), jui_tables_ok);
+    jui_tables_clean(&tables);
+    CHECK_EQ_U64(test, jui_tables_mark(&tables, 0, text("/alpha")), 1);
+    CHECK_EQ_U64(test, jui_tables_mark(&tables, 0, text("/beta")), 0);
+    CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, path_program("/beta/y")), jui_tables_ok);
+    jui_tables_clean(&tables);
+    CHECK_EQ_U64(test, jui_tables_mark(&tables, 0, text("/alpha")), 0);
+    CHECK_EQ_U64(test, jui_tables_mark(&tables, 0, text("/beta/y/z")), 1);
+    CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, string_program("static")), jui_tables_ok);
+    jui_tables_clean(&tables);
+    CHECK_EQ_U64(test, jui_tables_mark(&tables, 0, text("/beta")), 0);
+    CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, path_program("/gamma")), jui_tables_ok);
+    jui_surface_delete(&tables, 0);
+    CHECK_EQ_U64(test, jui_tables_mark(&tables, 0, text("/gamma")), 0);
+}
+
+static void index_finds_every_row_of_a_full_table(ctest_t *test) {
+    char path_buf[32];
+    fresh();
+    for (uint32_t slot = 0; slot < jui_row_cap; slot++) {
+        uint32_t row = define(0, slot, 0);
+        CHECK(test, row != jui_row_none);
+        format_row_path(path_buf, slot);
+        CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, path_program(path_buf)), jui_tables_ok);
+    }
+    CHECK_EQ_U64(test, tables.bind.overflows, 0);
+    for (uint32_t slot = 0; slot < jui_row_cap; slot++) {
+        format_row_path(path_buf, slot);
+        CHECK_EQ_U64(test, jui_tables_mark(&tables, 0, text(path_buf)), 1);
+    }
+}
+
+static void template_row_is_indexed_without_overflow(ctest_t *test) {
+    fresh();
+    uint32_t row = define(0, 5, 0);
+    CHECK_EQ_U64(test, jui_component_set(&tables, row, jui_field_children, child_template(1, "/items")), jui_tables_ok);
+    CHECK_EQ_U64(test, tables.bind.overflows, 0);
+    CHECK_EQ_U64(test, tables.bind.unindexed, 0);
+    jui_tables_clean(&tables);
+    uint32_t before = tables.bind.fallbacks;
+    CHECK_EQ_U64(test, jui_tables_mark(&tables, 0, text("/items")), 1);
+    CHECK_EQ_U64(test, tables.bind.fallbacks, before);
+}
+
+static void row_map_holds_the_last_slot_and_row(ctest_t *test) {
+    fresh();
+    uint32_t last = jui_row_none;
+    for (uint32_t slot = 0; slot < jui_row_cap; slot++) {
+        last = define(0, records_cap_component - 1 - slot, 0);
+    }
+    CHECK_EQ_U64(test, last, jui_row_cap - 1);
+    CHECK_EQ_U64(test, jui_component_row(&tables, records_cap_component - jui_row_cap), jui_row_cap - 1);
+    CHECK_EQ_U64(test, jui_component_row(&tables, records_cap_component - 1), 0);
+    CHECK_EQ_U64(test, jui_component_row(&tables, 0), jui_row_none);
+    CHECK_EQ_U64(test, jui_component_row(&tables, records_cap_component), jui_row_none);
+}
+
 CTEST_SUITE("tables",
             { "every_slot_and_the_extra_fields", every_slot_and_the_extra_fields },
             { "rows_found_by_id", rows_found_by_id },
             { "surface_rules", surface_rules },
             { "fields_set_and_redefine", fields_set_and_redefine },
             { "cap_and_cap_plus_one", cap_and_cap_plus_one },
+            { "children_fit_checks_invalid_and_missing_block", children_fit_checks_invalid_and_missing_block },
             { "children_list_and_template", children_list_and_template },
             { "children_locations_keep_each_other", children_locations_keep_each_other },
             { "marks_follow_bindings", marks_follow_bindings },
             { "moving_a_slot_between_surfaces", moving_a_slot_between_surfaces },
-            { "surface_metadata_kept", surface_metadata_kept })
+            { "surface_metadata_kept", surface_metadata_kept },
+            { "index_visits_only_bound_rows_of_512", index_visits_only_bound_rows_of_512 },
+            { "index_matches_full_scan_on_random_tables", index_matches_full_scan_on_random_tables },
+            { "index_overflow_falls_back_to_full_scan", index_overflow_falls_back_to_full_scan },
+            { "index_updates_on_property_change_and_delete", index_updates_on_property_change_and_delete },
+            { "index_finds_every_row_of_a_full_table", index_finds_every_row_of_a_full_table },
+            { "template_row_is_indexed_without_overflow", template_row_is_indexed_without_overflow },
+            { "row_map_holds_the_last_slot_and_row", row_map_holds_the_last_slot_and_row })

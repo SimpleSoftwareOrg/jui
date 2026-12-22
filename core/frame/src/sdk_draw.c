@@ -35,7 +35,9 @@ void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     uint32_t kind = box & ((1u << sdk_variant_shift) - 1);
     uint32_t count = engine->frame.draw_count;
     bool dimmed = jui_frame_disabled(&engine->frame, engine->frame.current);
-    context_draw(jui_draw_rect, rect, box | (dimmed ? (uint32_t)sdk_variant_disabled << sdk_variant_shift : 0), none);
+    bool failed = kind == sdk_box_field && jui_frame_hinted_invalid(&engine->frame, engine->frame.current);
+    uint32_t variants = (dimmed ? (uint32_t)sdk_variant_disabled : 0) | (failed ? (uint32_t)sdk_variant_error : 0);
+    context_draw(jui_draw_rect, rect, box | variants << sdk_variant_shift, none);
     engine->frame.caret_rect = kind == sdk_box_caret ? rect : engine->frame.caret_rect;
     if (kind == sdk_box_selection && engine->frame.draw_count > count) {
         under_text(&engine->frame);
@@ -106,6 +108,19 @@ uint32_t sdk_hovered(SdkNode node) {
     return marked(node, context_engine()->focus.hover_row, context_engine()->focus.hover_item);
 }
 
+SdkPoint sdk_hover_point(SdkNode node) {
+    return sdk_hovered(node) != 0 ? context_engine()->focus.hover_at : sdk_hover_none;
+}
+
+void sdk_hover_takes(SdkNode node, uint32_t press) {
+    if (sdk_hovered(node) == 0) {
+        return;
+    }
+    JuiMarks *marks = &context_engine()->frame.marks;
+    marks->pointed_node = node;
+    marks->pointed_cursor = press != 0 ? jui_pointed_press : jui_pointed_nothing;
+}
+
 uint32_t sdk_pressed(SdkNode node) {
     const JuiEngine *engine = context_engine();
     uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;
@@ -129,6 +144,12 @@ uint32_t sdk_composing(SdkNode node) {
     return sdk_focused(node) != 0 && engine->focus.compose_end > engine->focus.compose_start ? 1 : 0;
 }
 
+static void a11y_name(JuiFrame *frame, JuiA11y *entry, JuiBytes wanted) {
+    entry->text_offset = context_share_text(wanted);
+    entry->text_length = frame->text_used - entry->text_offset;
+    entry->flags |= entry->text_length < wanted.length ? sdk_a11y_shortened : 0;
+}
+
 void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     if (!context_node(node)) {
         return;
@@ -142,9 +163,8 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     JuiA11y *entry = &frame->a11y[frame->a11y_count];
     entry->node = node;
     entry->role = role;
-    entry->flags = jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0;
-    entry->text_offset = context_keep_text(name.length > 0 ? name : context_name_from(node));
-    entry->text_length = frame->text_used - entry->text_offset;
+    entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
+    a11y_name(frame, entry, name.length > 0 ? name : context_name_from(node));
     entry->value_offset = frame->text_used;
     entry->value_length = 0;
     frame->a11y_count++;
@@ -167,8 +187,10 @@ void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
     entry->flags |= flags;
     if (value_slot != sdk_slot_count) {
         JuiFrame *frame = &context_engine()->frame;
-        entry->value_offset = context_keep_text(context_text(node, value_slot));
+        JuiBytes value = context_text(node, value_slot);
+        entry->value_offset = context_keep_text(value);
         entry->value_length = frame->text_used - entry->value_offset;
+        entry->flags |= entry->value_length < value.length ? sdk_a11y_shortened : 0;
     }
 }
 
@@ -179,12 +201,17 @@ static uint64_t mix(uint64_t hash, uint32_t word) {
     return hash;
 }
 
+static bool shaped(uint32_t kind) {
+    return kind >= jui_draw_stroke && kind <= jui_draw_arc;
+}
+
 static uint64_t mix_draw(uint64_t hash, const JuiDraw *draw) {
     hash = mix(hash, draw->kind);
     hash = mix(hash, draw->point);
     hash = mix(hash, draw->size);
     hash = mix(hash, draw->style);
     hash = mix(hash, draw->text_length);
+    hash = shaped(draw->kind) ? mix(hash, draw->text_offset) : hash;
     return mix(hash, draw->clip);
 }
 
@@ -193,6 +220,11 @@ static uint64_t mix_points(uint64_t hash, const JuiFrame *frame) {
         hash = mix(hash, frame->points[i]);
     }
     return hash;
+}
+
+static uint64_t mix_scroll(uint64_t hash, const JuiScroll *scroll) {
+    hash = mix(mix(hash, scroll->rect.point), scroll->content);
+    return mix(mix(mix(hash, scroll->offset), scroll->remainder), (uint32_t)scroll->over);
 }
 
 uint64_t jui_frame_digest(const JuiFrame *frame) {
@@ -211,7 +243,7 @@ uint64_t jui_frame_digest(const JuiFrame *frame) {
         hash = mix(mix(mix(hash, frame->a11y[i].role), frame->a11y[i].flags), frame->a11y[i].text_length);
     }
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
-        hash = mix(mix(mix(mix(hash, frame->scrolls[i].rect.point), frame->scrolls[i].content), frame->scrolls[i].offset), frame->scrolls[i].remainder);
+        hash = mix_scroll(hash, &frame->scrolls[i]);
     }
     return hash;
 }

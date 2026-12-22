@@ -14,6 +14,26 @@ typedef struct {
 } JuiSnapshotWindow;
 
 typedef struct {
+    uint32_t count;
+    uint32_t done;
+    uint32_t used;
+    uint32_t surface;
+    uint32_t caret;
+    uint32_t kind;
+    uint32_t hint;
+    uint32_t hint_caret;
+} JuiSnapshotHistory;
+
+typedef enum {
+    jui_snapshot_ok,
+    jui_snapshot_malformed,
+    jui_snapshot_layout
+} JuiSnapshotStatus;
+
+extern const uint64_t jui_snapshot_layout_hash;
+
+typedef struct {
+    uint64_t layout_hash;
     uint32_t records;
     uint32_t sequence;
     uint32_t surface;
@@ -26,19 +46,25 @@ typedef struct {
     uint32_t caret_reveal;
     uint32_t hover_slot;
     uint32_t hover_item;
+    SdkPoint hover_at;
     uint32_t input_cause;
     uint32_t outbox_sequence;
     uint32_t window_next;
     uint32_t rows;
     uint32_t local_bytes;
+    uint32_t item_state_count;
+    uint32_t item_state_dropped;
     JuiSnapshotWindow windows[jui_window_cap];
     uint32_t scope_count;
     JuiDrag drag;
     uint64_t clock;
     uint32_t packages;
-    uint32_t reserved;
+    uint32_t tab_pending;
+    uint64_t focus_order;
     JuiPressShown press;
     JuiCapture capture;
+    JuiLongPress long_press;
+    JuiSnapshotHistory history;
 } JuiSnapshotState;
 
 typedef struct {
@@ -47,11 +73,17 @@ typedef struct {
     uint32_t extent;
 } JuiSnapshotRow;
 
+typedef struct {
+    uint32_t slot;
+    uint32_t item;
+    uint32_t value;
+} JuiSnapshotItemState;
+
 bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay);
 bool jui_snapshot_write(const JuiEngine *engine, JuiReplay *replay);
 void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay);
-bool jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state);
-bool jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry);
+JuiSnapshotStatus jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state);
+JuiSnapshotStatus jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry);
 uint32_t jui_snapshot_bound(const JuiEngine *engine);
 bool jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay);
 
