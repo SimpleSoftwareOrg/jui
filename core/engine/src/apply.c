@@ -71,6 +71,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     }
     jui_frame_item_states_forget(engine, record->surface);
     jui_frame_local_texts_forget(engine, record->surface);
+    jui_log_forget(&engine->logs, record->surface);
     jui_surface_delete(&engine->tables, record->surface);
     jui_data_close(&engine->data, record->surface);
     jui_eval_route_forget(&engine->routing, record->surface);
@@ -209,6 +210,9 @@ static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t 
 }
 
 static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
+    if (kind == records_kind_log_append) {
+        return apply_log(engine, view);
+    }
     if (kind == records_kind_function_call || kind == records_kind_function_result) {
         return function_record(engine, view, kind);
     }
@@ -248,7 +252,7 @@ static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     if (user && engine->input_unsettled) {
         frame_now(engine);
     }
-    if (header->kind >= records_kind_pointer) {
+    if (header->kind >= records_kind_pointer && header->kind != records_kind_log_append) {
         engine->input_cause = header->sequence;
     } else {
         engine->protocol_sequence = header->sequence;
@@ -287,6 +291,7 @@ static void focus_reset(JuiFocus *focus) {
     focus->pressed_row = jui_row_none;
     focus->hover_row = jui_row_none;
     focus->hover_item = jui_row_none;
+    focus->hover_at = sdk_hover_none;
 }
 
 static void host_records_reset(JuiEngine *engine) {
@@ -303,9 +308,14 @@ static void clear_pointer(JuiEngine *engine) {
     memset(&engine->capture, 0, sizeof engine->capture);
 }
 
-void jui_engine_init(JuiEngine *engine) {
+static void stores_init(JuiEngine *engine) {
     jui_tables_init(&engine->tables);
     jui_data_init(&engine->data);
+    jui_log_init(&engine->logs);
+}
+
+void jui_engine_init(JuiEngine *engine) {
+    stores_init(engine);
     memset(&engine->frame, 0, sizeof engine->frame);
     focus_reset(&engine->focus);
     catalogs_reset(engine);
@@ -350,7 +360,8 @@ static bool focus_settled(JuiEngine *engine) {
     uint32_t row = engine->focus.row;
     uint32_t item = engine->focus.item;
     scopes_settle(engine);
-    return engine->focus.row != row || engine->focus.item != item;
+    bool fixed = tab_fixup(engine);
+    return fixed || engine->focus.row != row || engine->focus.item != item;
 }
 
 #ifdef JUI_FRAME_COST
@@ -457,18 +468,25 @@ static bool scroll_clamped(const JuiFrame *frame) {
     return clamped;
 }
 
-static void frame_now(JuiEngine *engine) {
-    jui_frame_enter(engine);
-    engine->input_unsettled = false;
+static void build_settled(JuiEngine *engine) {
     rebuild(engine);
     if (engine->overlay_evicted || scroll_clamped(&engine->frame)) {
         engine->overlay_evicted = false;
+        rebuild(engine);
+    }
+    if (input_hover_again(engine)) {
         rebuild(engine);
     }
     if (focus_settled(engine)) {
         rebuild(engine);
         scopes_settle(engine);
     }
+}
+
+static void frame_now(JuiEngine *engine) {
+    jui_frame_enter(engine);
+    engine->input_unsettled = false;
+    build_settled(engine);
     resume_tab(engine);
     route_flush(engine);
     reveal_caret(engine);

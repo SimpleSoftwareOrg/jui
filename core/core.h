@@ -41,6 +41,7 @@ const JuiReplay *jui_core_replay(void);
 
 void jui_web_start(void);
 uint32_t jui_web_theme(uint32_t theme, uint32_t density);
+void jui_web_redraw(void);
 uint32_t jui_web_inbox(void);
 uint32_t jui_web_inbox_capacity(void);
 uint32_t jui_web_accept(uint32_t length);

@@ -38,7 +38,7 @@ compile-time constants in `core/log/log.h`. #597 moves them into the build profi
 | `jui_log_text_bytes`: text per log | 8,192 | 262,144 |
 | `jui_log_line_cap`: lines per log | 256 | 8,192 |
 | `jui_log_line_bytes`: bytes per line | 256 | 1,024 |
-| owned RAM | 10,272 | 1,310,848 |
+| owned RAM | 10,264 | 1,310,816 |
 
 Why the default is small:
 
@@ -66,16 +66,17 @@ advertises the key.
 | `surfaceId` | string, required | a surface the agent created |
 | `componentId` | string, required | the LogView's id; the log is kept even before the component is defined |
 | `lines` | array of strings, required | whole lines, oldest first, with no line break in them; `[]` is allowed |
-| `clear` | boolean, default `false` | empty the log (and its dropped count) before these lines: a new run in the same view |
+| `clear` | boolean, default `false` | empty the log (and its dropped count) before these lines and forget where the user had scrolled: a new run in the same view |
 
 The server splits the output into lines; it holds a partial last line until its line break or the end of the run.
 
-**The record.** The protocol turns the message into one or more `log_append` records (kind 25, protocol to render)
-inside one commit, each at most `records_cap_record_bytes`:
+**The record.** The protocol turns the message into one `log_append` record (kind 25, protocol to render) before its
+`commit`. Lines past one record (`records_cap_record_bytes`, 64 KiB with the record's 48 bytes) are refused with
+`VALIDATION_FAILED` "Lines exceed the log record cap" at `/lines`, so the server sends a long batch as several messages:
 
 - `surface` and `component`: the slots;
 - `count`: lines in this record;
-- `flags`: `records_log_clear` on the first record only;
+- `flags`: `records_log_clear` when `clear` is true;
 - `dropped`: 0 from the protocol;
 - span `lines`: each line's UTF-8 bytes followed by one 0 byte.
 
@@ -151,20 +152,20 @@ hash of `display`.
 
 ## Replay and snapshots
 
-**Replay.** Appended lines are inputs: `log_append` records go into the replay ring like every protocol record, so
-replay applies them again and gives the same frames.
+**Replay.** `log_append` is a protocol record although its kind number is above the input kinds: it moves the core's
+protocol sequence, and the replay ring notes it with its message like every protocol record, so replay applies it again
+and gives the same frames.
 
-**Snapshots.** A snapshot writes each log as `log_append` records:
+**Snapshots.** A snapshot holds no log, as it holds no components. A restart takes the protocol records up to the
+snapshot's sequence from the agent's session ([scenarios.md](scenarios.md)), and the logs fold again from their
+`log_append` records. The desktop pools (1.3 MB) therefore never need room in the 64 KiB ring, and a long stream needs
+no extra snapshots.
 
-- `clear` on the first;
-- `dropped` set to the log's count;
-- the kept lines;
-
-so restoring from a snapshot is the same fold.
-
-**The ring.** It is 64 KiB. A long stream fills it between two snapshots, which today come only at surface and action
-boundaries. #608 adds a snapshot whenever the ring has taken half its size since the last one. Until then a scenario
-keeps its appends between snapshots under 32 KiB.
+**What a restarted client shows.** Until those records arrive, the `LogView` is empty: no rows, no "earlier lines
+dropped" row, and "Jump to end" only if its saved state says it was not following. When the session no longer holds
+the appends (a new session, or one that dropped them), the view stays empty until the server sends lines again. On
+reconnect the server should send the newest lines it wants shown in one `juiAppendLog` with `clear: true` (at most one
+record, 64 KiB); the dropped count then starts again from 0.
 
 ## Issues
 
@@ -174,7 +175,7 @@ keeps its appends between snapshots under 32 KiB.
 | #605 | `core/log`, the `log_append` record and its message, the SDK calls, the `log` catalog and package, `LogView`, its scenarios |
 | #606 | coalescing: many appends between two frames cost one frame |
 | #607 | selecting and copying lines |
-| #608 | the 10,000-line scenario and budget, the snapshot by ring use |
+| #608 | the 10,000-line scenario and budget |
 | #609 | the Stop button's busy state |
 
 This note is merged before any of them starts, except #604, which needs nothing from it.

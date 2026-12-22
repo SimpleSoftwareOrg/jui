@@ -207,6 +207,20 @@ static void focus_moved_off_the_viewport(ctest_t *test) {
     CHECK(test, broke(invariant_focus_visible));
 }
 
+static void focus_without_its_node(ctest_t *test) {
+    fresh(0);
+    engine.frame.row[second_node] = focus_row;
+    engine.frame.targets[engine.frame.target_count++].node = second_node;
+    entry(second_node, sdk_role_button, 0);
+    engine.focus.row = focus_row;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.a11y[0].flags = sdk_a11y_hidden;
+    CHECK(test, broke(invariant_focus_in_tree));
+    fresh(0);
+    engine.focus.row = focus_row;
+    CHECK(test, broke(invariant_focus_in_tree));
+}
+
 static void unnamed_controls(ctest_t *test) {
     fresh(0);
     entry(first_node, sdk_role_button, 0);
@@ -242,6 +256,19 @@ static void small_targets(ctest_t *test) {
     fresh(0);
     target(first_node, 0, button_side);
     target(first_node, button_side, button_side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void unnamed_focus_stops(ctest_t *test) {
+    fresh(0);
+    entry(first_node, sdk_role_tablist, 0);
+    engine.frame.a11y[0].text_length = 0;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    target(first_node, 0, button_side);
+    CHECK(test, broke(invariant_accessible_name));
+    fresh(0);
+    entry(first_node, sdk_role_grid, 0);
+    target(first_node, 0, button_side);
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
@@ -320,6 +347,35 @@ static void texts_inside_their_card(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void anchored_panel(uint32_t look) {
+    JuiOverlay *overlay = &engine.frame.overlays[engine.frame.overlay_count++];
+    memset(overlay, 0, sizeof *overlay);
+    overlay->node = first_node;
+    overlay->caller = first_node;
+    overlay->layer = sdk_overlay_anchored;
+    overlay->boxed = 1;
+    overlay->box_style = look;
+}
+
+static void anchored_panels_lift(ctest_t *test) {
+    fresh(0);
+    anchored_panel(sdk_box_card);
+    CHECK(test, broke(invariant_overlay_separated));
+    CHECK_EQ_U64(test, checks.found[0].detail, sdk_box_card);
+    fresh(0);
+    anchored_panel(sdk_box_popup);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void one_picture_digest_with_two_pictures(ctest_t *test) {
+    fresh(0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 1, 5), 0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 2, 6), 0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 1, 5), 0);
+    CHECK_EQ_U64(test, invariants_picture(&checks, &engine, 2, 5), 1);
+    CHECK_EQ_U64(test, checks.found[0].rule, invariant_same_picture);
+}
+
 CTEST_SUITE("invariants",
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
@@ -327,9 +383,13 @@ CTEST_SUITE("invariants",
             { "open_folder_selection_covers_its_own_row", open_folder_selection_covers_its_own_row },
             { "pressed_and_hover_are_exclusive", pressed_and_hover_are_exclusive },
             { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
+            { "focus_without_its_node", focus_without_its_node },
             { "unnamed_controls", unnamed_controls },
             { "small_targets", small_targets },
+            { "unnamed_focus_stops", unnamed_focus_stops },
             { "phone_targets", phone_targets },
             { "text_under_contrast", text_under_contrast },
             { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
-            { "texts_inside_their_card", texts_inside_their_card })
+            { "texts_inside_their_card", texts_inside_their_card },
+            { "anchored_panels_lift", anchored_panels_lift },
+            { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures })

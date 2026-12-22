@@ -38,16 +38,30 @@ static void one_bar(SdkNode node, uint32_t index, uint32_t series, const ChartPl
     chart_block(corner, far, chart_series_colour(sdk_child(node, series), series));
 }
 
+static void band_mark(const ChartPlot *plot, uint32_t chosen) {
+    if (chosen == 0) {
+        return;
+    }
+    uint32_t left = plot->left * chart_quarter;
+    uint32_t width = plot->width * chart_quarter;
+    SdkPoint corner = sdk_point(left + width * (chosen - 1) / plot->count, plot->top * chart_quarter);
+    SdkPoint far = sdk_point(left + width * chosen / plot->count, (plot->top + plot->height) * chart_quarter);
+    chart_block(corner, far, sdk_token(sdk_token_color_fill_hover));
+}
+
 void chart_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     ChartFrame frame = chart_frame_of(node, point, size);
     ChartPlot plot = chart_plot_of(&frame, chart_kind_scale(node));
     chart_legend(node, point, sdk_width(size));
     chart_value_axis(&plot);
     chart_category_axis(node, chart_bar_chart_labels, &plot);
+    band_mark(&plot, chart_set_aside(node, &plot));
+    band_mark(&plot, chart_shown(node, &plot));
     for (uint32_t index = 0; index < plot.count; index++) {
         for (uint32_t series = 0; series < sdk_child_count(node); series++) {
             one_bar(node, index, series, &plot);
         }
     }
     chart_tooltip(node, &plot);
+    chart_expose_series(node, chart_bar_chart_decimals);
 }

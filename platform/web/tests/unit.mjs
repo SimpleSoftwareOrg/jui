@@ -4,6 +4,7 @@ import { keyCode, keyName } from '../js/main.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/main.js';
 import { actionForKey, decodeUpdate, flag } from '../js/main.js';
 import { glNotices } from './browser.mjs';
+import { fontGapFailures } from './font_gap.mjs';
 
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);
@@ -132,3 +133,14 @@ tolerated.forEach((line) => assert.ok(glNotices.test(line), line));
 assert.equal(glNotices.test('error: GL_INVALID_OPERATION: glDrawArrays: Attempt to access out of range vertices.'), false);
 assert.equal(glNotices.test('error: [Invalid Texture] WebGPU validation failed'), false);
 console.log('ok   WebGL2 console notices tolerate only Chrome\'s shared-image lines');
+
+const mono = { chunks: ['mono-latin'] };
+const chunk = (name) => `${name}-0123456789ab.ttf`;
+const shipped = ['sans-latin', 'sans-greek', 'mono-latin'].map(chunk);
+const served = (...names) => ({ families: { sans: names.map((name, index) => index) }, files: names.map(chunk) });
+assert.deepEqual(fontGapFailures(shipped, served('sans-latin', 'sans-greek'), mono), []);
+assert.deepEqual(fontGapFailures(shipped, served('sans-latin'), mono), ['the web page loads no sans-greek, and font_gap.mjs does not name it']);
+assert.deepEqual(fontGapFailures(shipped, { ...served('sans-latin', 'sans-greek'), families: { sans: [0] } }, mono), ['the web page loads no sans-greek, and font_gap.mjs does not name it']);
+assert.deepEqual(fontGapFailures(shipped, served('sans-latin', 'sans-greek', 'mono-latin'), mono), ['the web page loads mono-latin now: remove it from font_gap.mjs']);
+assert.deepEqual(fontGapFailures(shipped.slice(0, 2), served('sans-latin', 'sans-greek'), mono), ['font_gap.mjs names mono-latin, which is not shipped']);
+console.log('ok   only the named font gap is excused, and a stale one fails');

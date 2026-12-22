@@ -24,12 +24,22 @@ static void one_line(SdkNode series, uint32_t order, const ChartPlot *plot, bool
     sdk_stroke(first, count, colour, line_pen());
 }
 
-static void selected_dots(SdkNode node, const ChartPlot *plot) {
-    uint32_t chosen = chart_selected(node, plot->count);
-    for (uint32_t series = 0; series < sdk_child_count(node) && chosen > 0; series++) {
-        SdkNode child = sdk_child(node, series);
-        uint32_t top = chart_value_top(plot, sdk_list_value(child, chart_series_values, chosen - 1));
-        chart_disc(chart_band_centre(plot, chosen - 1), top, chart_dot, chart_series_colour(child, series));
+static void one_dot(SdkNode series, uint32_t order, const ChartPlot *plot, uint32_t index) {
+    if (chart_has_value(series, index)) {
+        uint32_t top = chart_value_top(plot, sdk_list_value(series, chart_series_values, index));
+        chart_disc(chart_band_centre(plot, index), top, chart_dot, chart_series_colour(series, order));
+    }
+}
+
+static void guide_mark(SdkNode node, const ChartPlot *plot, uint32_t chosen) {
+    if (chosen == 0) {
+        return;
+    }
+    uint32_t left = chart_band_centre(plot, chosen - 1) / chart_quarter * chart_quarter;
+    SdkPoint far = sdk_point(left + chart_quarter, (plot->top + plot->height) * chart_quarter);
+    chart_block(sdk_point(left, plot->top * chart_quarter), far, chart_faded(sdk_token(sdk_token_color_text_placeholder), chart_guide_alpha));
+    for (uint32_t series = 0; series < sdk_child_count(node); series++) {
+        one_dot(sdk_child(node, series), series, plot, chosen - 1);
     }
 }
 
@@ -43,6 +53,8 @@ void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
     for (uint32_t series = 0; series < sdk_child_count(node); series++) {
         one_line(sdk_child(node, series), series, &plot, area);
     }
-    selected_dots(node, &plot);
+    guide_mark(node, &plot, chart_set_aside(node, &plot));
+    guide_mark(node, &plot, chart_shown(node, &plot));
     chart_tooltip(node, &plot);
+    chart_expose_series(node, chart_line_chart_decimals);
 }

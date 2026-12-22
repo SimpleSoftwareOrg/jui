@@ -1,0 +1,10 @@
+#ifndef JUI_CORE_FRAME_NAMES_H
+#define JUI_CORE_FRAME_NAMES_H
+
+#include "core/frame/frame.h"
+
+void jui_frame_name_stops(JuiEngine *engine);
+void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name);
+void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node);
+
+#endif

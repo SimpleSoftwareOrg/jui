@@ -320,7 +320,6 @@ export function createInput(canvas, send) {
       placeTextarea(textarea, canvas, dpr(), x, y, width, height);
       if (edit.text !== undefined && !state.composing) mirror(textarea, state, edit);
     },
-    cursor: (name) => { canvas.style.cursor = name; },
     route: (text) => add(() => batch.route(clock(), text)),
     destroy: () => textarea.remove(),
   };
@@ -380,7 +379,9 @@ function listenPointer(canvas, input, target) {
   });
   target.addEventListener('pointerup', (event) => { state.buttons = buttonsOf(event); send(pointerPhase.up, event, 0, 0); });
   target.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
-  target.addEventListener('pointercancel', (event) => send(pointerPhase.cancel, event, 0, 0));
+  const cancel = (event) => send(pointerPhase.cancel, event, 0, 0);
+  target.addEventListener('pointercancel', cancel);
+  target.addEventListener('pointerleave', (event) => event.pointerType === 'touch' || cancel(event));
   target.addEventListener('wheel', (event) => {
     event.preventDefault();
     const unit = event.deltaMode === 1 ? wheelLineScale : 1;
@@ -510,7 +511,7 @@ export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]
 
 const nodeWords = 12;
 const positionWords = 5;
-export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem'.split(' ');
+export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'hidden', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
@@ -757,15 +758,15 @@ function connect(canvas, config, listener) {
     if (queue.length) setTimeout(pump, 1);
   };
   const input = createInput(canvas, (bytes) => { queue.push(bytes); pump(); });
-  return { shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
+  return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
 }
 
 function hostMessage(session, data) {
-  const { input, listener } = session;
+  const { canvas, input, listener } = session;
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
-  else if (data.type === 'cursor') input.cursor(data.code === 0 ? 'default' : 'pointer');
+  else if (data.type === 'cursor') canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code];
   else if (data.type === 'a11y' && session.a11y) session.a11y.apply(data.bytes);
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }

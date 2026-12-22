@@ -8,6 +8,7 @@ enum { surface_index = 3, component_index = 41, refused_sequence = 9, small_byte
 static _Alignas(8) uint8_t refused_bytes[128];
 static _Alignas(8) uint8_t error_bytes[256];
 static const char children_text[] = "The renderer refused a children record";
+static const char log_text[] = "The renderer refused a log_append record";
 
 static uint32_t write_one(uint32_t kind) {
     RecordsWriter writer;
@@ -48,6 +49,16 @@ static void data_refusal_has_a_surface_and_no_component(ctest_t *test) {
     CHECK_EQ_U64(test, error.component, RECORDS_NONE);
 }
 
+static void log_refusal_names_surface_and_component(ctest_t *test) {
+    uint32_t written = 0;
+    RecordsError error = refusal_of(records_kind_log_append, &written);
+    CHECK(test, written > 0 && records_check(error_bytes, written) == written);
+    CHECK_EQ_U64(test, error.surface, surface_index);
+    CHECK_EQ_U64(test, error.component, component_index);
+    CHECK_EQ_U64(test, error.message.length, sizeof log_text - 1u);
+    CHECK(test, memcmp(error_bytes + error.message.offset, log_text, sizeof log_text - 1u) == 0);
+}
+
 static void platform_records_get_no_refusal(ctest_t *test) {
     uint32_t written = 0;
     (void)refusal_of(records_kind_pointer, &written);
@@ -66,4 +77,5 @@ static void full_writer_writes_nothing(ctest_t *test) {
 
 CTEST_SUITE("refusal", {"children_refusal_names_surface_component_and_kind", children_refusal_names_surface_component_and_kind},
             {"data_refusal_has_a_surface_and_no_component", data_refusal_has_a_surface_and_no_component},
+            {"log_refusal_names_surface_and_component", log_refusal_names_surface_and_component},
             {"platform_records_get_no_refusal", platform_records_get_no_refusal}, {"full_writer_writes_nothing", full_writer_writes_nothing})

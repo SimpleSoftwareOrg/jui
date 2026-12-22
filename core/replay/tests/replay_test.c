@@ -106,8 +106,23 @@ static void slices_join_to_the_export(ctest_t *test) {
     CHECK_EQ_U64(test, jui_replay_slice(&replay, log.length + 5, joined, 64), 0);
 }
 
+static void log_append_is_a_protocol_record(ctest_t *test) {
+    _Alignas(8) uint8_t bytes[sizeof(RecordsLogAppend)];
+    RecordsHeader header = {sizeof bytes, records_kind_log_append, 12, 0};
+    memset(bytes, 0, sizeof bytes);
+    memcpy(bytes, &header, sizeof header);
+    JuiBytes record = {bytes, sizeof bytes};
+    jui_replay_init(&replay, 1);
+    uint32_t used = jui_replay_size(&replay);
+    CHECK(test, jui_replay_note_record(&replay, record));
+    CHECK_EQ_U64(test, replay.pending.count, 1);
+    CHECK_EQ_U64(test, replay.pending.first, 12);
+    CHECK_EQ_U64(test, jui_replay_size(&replay), used);
+}
+
 CTEST_SUITE("replay",
             { "entries_come_back_in_order", entries_come_back_in_order },
             { "a_full_ring_drops_the_oldest", a_full_ring_drops_the_oldest },
             { "refuses_what_cannot_fit", refuses_what_cannot_fit },
-            { "slices_join_to_the_export", slices_join_to_the_export })
+            { "slices_join_to_the_export", slices_join_to_the_export },
+            { "log_append_is_a_protocol_record", log_append_is_a_protocol_record })

@@ -22,8 +22,8 @@
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
         "gz_bytes": 153600,
-        "js_gz_bytes": 16384,
-        "total_gz_bytes": 162816
+        "js_gz_bytes": 17408,
+        "total_gz_bytes": 164864
       }
     },
     "webgl2": {
@@ -115,7 +115,7 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/catalogs:chart", "//protocol/catalogs:edit", "//protocol/json:json", "//records:records"],
+      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/catalogs:chart", "//protocol/catalogs:edit", "//protocol/catalogs:log", "//protocol/json:json", "//records:records"],
       "ships_dir": "platform/web/protocol",
       "ships_minified": true,
       "budgets": {
@@ -229,6 +229,18 @@
         "window_used_bytes": 1024
       }
     },
+    "package_log": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/log:wasm",
+      "ram_from": ["//packages/log:log"],
+      "window": "log",
+      "budgets": {
+        "owned_ram_bytes": 1024,
+        "gz_bytes": 6144,
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
+      }
+    },
     "catalog_nav_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:nav",
@@ -293,6 +305,14 @@
         "owned_ram_bytes": 2048
       }
     },
+    "catalog_log_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:log",
+      "ram_from": ["//protocol/catalogs:log"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
@@ -303,7 +323,7 @@
         "owned_ram_bytes": 1048576,
         "cpu_fallback_owned_ram_bytes": 1096000,
         "stripped_bytes": 589824,
-        "apk_bytes": 753664
+        "apk_bytes": 765952
       }
     },
     "arm64_android_protocol": {

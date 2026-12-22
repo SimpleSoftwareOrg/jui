@@ -1,0 +1,24 @@
+# The `log` catalog
+
+*Ticket #605 · catalog id `io.github.simplesoftwareorg.jui.log.v1` · schema [`catalogs/log/catalog.json`](../../catalogs/log/catalog.json)
+· package [`packages/log`](../../packages/log)*
+
+A view of the lines an agent streams with the `juiAppendLog` message: build output, a job's log. The lines live in the core
+(`core/log`, [log-view.md](../log-view.md)); the view draws the ones in sight, one row per line, never wrapped.
+
+## Components
+
+| Component | Properties (slot order) | Children | Behaviour |
+|---|---|---|---|
+| `LogView` | `label`, `followTail` (default `true`), `maxLines` (default 0: all the core keeps), `font` (`code`, `body`; default `code`) | none | the log's lines in the `code` (monospaced) or `body` style. While following, the newest line stays in view. Up, Page Up, Home or the wheel stop following and hold the line in view while lines arrive, and a "Jump to end" row appears at the bottom; End, a tap on that row or scrolling to the end follow again. When lines were evicted or hidden by `maxLines`, the first row reads "N earlier lines dropped". One Tab stop with role `log`; each visible row is a list item with its place among the kept lines |
+
+## Scenario
+
+`scenarios/packages/log.jsonl` covers these steps:
+
+1. Five lines; a tab and an escape sequence show as spaces.
+2. Thirty lines: the view follows the newest.
+3. Page Up holds the place while five more arrive, with "Jump to end".
+4. End follows again.
+5. Fifty lines past `maxLines` 40: the first row reads "10 earlier lines dropped".
+6. A `clear` starts a new run.

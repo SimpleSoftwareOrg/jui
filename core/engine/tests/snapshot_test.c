@@ -10,7 +10,9 @@ enum {
     slot_list,
     slot_item,
     slot_note,
-    slot_weird
+    slot_weird,
+    marker_side = 80,
+    marker_hash = 0x3a7c
 };
 
 static JuiEngine engine;
@@ -67,7 +69,7 @@ typedef void (*Screen)(JuiEngine *target);
 
 static bool restore_with(JuiBytes log, Screen screen) {
     uint32_t offset = 0;
-    JuiSnapshotState state;
+    static JuiSnapshotState state;
     if (!jui_snapshot_find(log, &offset, &state)) {
         return false;
     }
@@ -134,7 +136,7 @@ static void lost_start_is_not_a_snapshot(ctest_t *test) {
     memcpy(cut, log.bytes, sizeof(JuiReplayHeader));
     memcpy(cut + sizeof(JuiReplayHeader), log.bytes + offset, log.length - offset);
     JuiBytes rest = {cut, log.length - offset + (uint32_t)sizeof(JuiReplayHeader)};
-    JuiSnapshotState state;
+    static JuiSnapshotState state;
     uint32_t found = 0;
     CHECK(test, !jui_snapshot_find(rest, &found, &state));
     CHECK(test, jui_snapshot_find(log, &found, &state));
@@ -277,7 +279,69 @@ static void a_held_press_survives_a_snapshot(ctest_t *test) {
     CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
 }
 
+static SdkSize marker_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(marker_side, marker_side) : 0;
+}
+
+static void marker_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_focus(node, point, size);
+    SdkPoint hovered = sdk_hover_point(node);
+    if (hovered != sdk_hover_none) {
+        sdk_rect(point, hovered, sdk_box_divider);
+    }
+}
+
+static const SdkComponent marker_components[] = {{0, marker_measure, marker_paint, 0}};
+static const SdkPackage marker_package = {
+    .abi_hash = sdk_abi_hash, .catalog_hash = marker_hash, .component_count = 1, .components = marker_components};
+
+static void marker_screen(JuiEngine *target) {
+    static const uint32_t children[] = {slot_item};
+    jui_engine_init(target);
+    kit_create(target);
+    kit_catalog(target, 1, "https://example.org/marker.json", marker_hash);
+    kit_component(target, slot_root, "root", "Column");
+    kit_children(target, slot_root, children, 1);
+    kit_typed(target, slot_item, 1, 0);
+    jui_engine_register(target, &marker_package);
+}
+
+static void a_hover_point_survives_a_snapshot(ctest_t *test) {
+    marker_screen(&engine);
+    kit_viewport(&engine, 300, 200);
+    kit_frame(&engine, 1766000000000u);
+    jui_engine_frame(&engine);
+    uint64_t rest = engine.frame.digest;
+    kit_pointer(&engine, records_pointer_move, 30, 20);
+    CHECK_EQ_U64(test, engine.focus.hover_at, sdk_point(30, 20));
+    CHECK(test, restore_with(snapshot_log(), marker_screen));
+    CHECK_EQ_U64(test, twin.focus.hover_at, engine.focus.hover_at);
+    jui_engine_frame(&engine);
+    jui_engine_frame(&twin);
+    CHECK(test, engine.frame.digest != rest);
+    CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
+}
+
+static void the_resting_pointer_survives_a_snapshot(ctest_t *test) {
+    agent_messages(&engine);
+    kit_viewport(&engine, 300, 200);
+    kit_frame(&engine, 1766000000000u);
+    jui_engine_frame(&engine);
+    kit_pointer(&engine, records_pointer_move, 20, 10);
+    kit_scroll(&engine, 20, 10, 30);
+    CHECK(test, restore(snapshot_log()));
+    CHECK(test, twin.drag.mouse_known && twin.drag.hover_again);
+    CHECK_EQ_U64(test, twin.drag.mouse, sdk_point(20, 10));
+    jui_engine_frame(&engine);
+    jui_engine_frame(&twin);
+    CHECK_EQ_U64(test, twin.focus.hover_row, engine.focus.hover_row);
+    CHECK_EQ_U64(test, twin.focus.hover_at, engine.focus.hover_at);
+    CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
+}
+
 CTEST_SUITE("snapshot",
+            { "the_resting_pointer_survives_a_snapshot", the_resting_pointer_survives_a_snapshot },
+            { "a_hover_point_survives_a_snapshot", a_hover_point_survives_a_snapshot },
             { "restored_state_draws_the_same", restored_state_draws_the_same },
             { "local_texts_are_restored", local_texts_are_restored },
             { "lost_start_is_not_a_snapshot", lost_start_is_not_a_snapshot },

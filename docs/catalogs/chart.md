@@ -22,7 +22,7 @@ clamped to ±(2^30 − 1); axis labels past 10,000 units switch to the compact f
 | `BarChart` | `labels`, `stacked`, `decimals`, `max`, `height` | Series | grouped bars per category, or stacked |
 | `PieChart` | `values`, `labels`, `donut`, `decimals`, `height` | — | slices from 12 o'clock clockwise, a legend on the right; a donut shows the total in the hole |
 | `ScatterChart` | `decimals`, `height` | Series with `x` | a dot per (`x`, value) pair on two value axes |
-| `HeatMap` | `values`, `columns`, `rowLabels`, `columnLabels`, `decimals`, `height` | — | a grid of cells, row by row, shaded from the palette's light to dark end |
+| `HeatMap` | `values`, `columns`, `rowLabels`, `columnLabels`, `decimals`, `height` | — | a grid of cells, row by row, shaded from the palette's light to dark end, with a colour key under it (the ramp between the lowest and the highest value, `decimals` applied); row labels that would run into each other are left out, as on a category axis |
 | `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label (wrapping inside the card and pushing the rest down), the figure (in the compact format, 12.3k, when the full one is wider than the card's inner width, #794), a rising or falling mark with the change (on its own line under the figure when it does not fit beside it), a sparkline of `trend` |
 
 Lists (`values`, `labels`, `x`, `trend`, …) are arrays or `{"@path": "/…"}` bindings to arrays in the data model. `height` defaults to 200 px;
@@ -31,9 +31,17 @@ Every component also takes `weight` (slot 7), as Basic's do.
 
 ## Interaction
 
-Line and bar charts are focus targets. A press over the plot, or Left, Right, Home and End, selects a category: a guide line, on line
-charts the series' points at it, and a tooltip card with the category and each series' value. The selection is component state, so replay
-shows it. The tooltip card is drawn with the chart, after its series and inside the plot, so it stacks with the surface or overlay that holds the chart: a modal's scrim covers it (`scenarios/packages/tooltip_modal.jsonl`). The layer above the page (`sdk_layer`) is drawn after every overlay, over a modal's scrim.
+Line and bar charts are focus targets. Resting the pointer on the plot shows the category whose band is under it (#867): on line charts a
+guide line and a point on each series, on bar charts a band behind the category's bars, and a card with the category, then per series its
+swatch, `label` and exact value (never the axis' compact form). A series without a value there has no row and no point. The card goes
+right of the mark, else left of it, else to the plot's left edge; rows that do not fit the plot's height end in `+N`, a name that does not
+fit ends in an ellipsis.
+
+A press released on the plot, or Left, Right, Home and End, pins a category; a second press on it, or Escape, closes it. While the pointer
+reads another category the pinned one keeps its marks, and the card is back on it when the pointer leaves. A key shows its own category
+under a resting pointer until the pointer moves again. A finger has no hover: a tap pins, a drag that scrolls the page pins nothing. The
+pinned category is component state, so replay shows it; the hovered one is derived from the pointer in `paint` (`sdk_hover_point`) and
+stored nowhere. The tooltip card is drawn with the chart, after its series and inside the plot, so it stacks with the surface or overlay that holds the chart: a modal's scrim covers it (`scenarios/packages/tooltip_modal.jsonl`). The layer above the page (`sdk_layer`) is drawn after every overlay, over a modal's scrim.
 
 ## Drawing
 
@@ -71,5 +79,5 @@ The package builds for the web and natively and registers with the core. Not yet
 | Gap | Needs |
 |---|---|
 | charts arriving by name (scenarios, agents) draw as placeholders | type and property names of a package catalog in the scenario compiler and the protocol (as for nav) |
-| accessibility | a chart role and a text summary through `sdk_a11y` |
+| accessibility | done (#727): each chart is an `image` named by its `@accessibility` `label`, else by its first Series' label, with a text summary as its value (the range of each series, or `N: v1, v2` for the selected category of a line or bar chart; a pie's shares; a heat map's range, its description the colour key: `Colour key: 5 lightest, 117 darkest`); a Kpi is a `text` node named by its label whose value is the figure and its change (`12345.67 +12.5%`). Per-series legend entries are not exposed as list items |
 | a large figure style for the KPI | a display text style in the SDK; the figure uses the strong body style |

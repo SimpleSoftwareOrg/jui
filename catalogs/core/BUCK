@@ -8,6 +8,7 @@ window_module(
     exports = [
         "jui_web_start",
         "jui_web_theme",
+        "jui_web_redraw",
         "jui_web_inbox",
         "jui_web_inbox_capacity",
         "jui_web_accept",
@@ -76,6 +77,7 @@ window_module(
         "sdk_write_scaled",
         "sdk_focus_visible",
         "sdk_hovered",
+        "sdk_hover_point",
         "sdk_pressed",
         "sdk_check_failed",
         "sdk_check_notes",
@@ -134,6 +136,7 @@ window_module(
         "sdk_disabled",
         "sdk_a11y_name_from",
         "sdk_a11y_hint",
+        "sdk_a11y_child_state",
         "sdk_save_begin",
         "sdk_save_write",
         "sdk_save_end",
@@ -148,6 +151,9 @@ window_module(
         "sdk_a11y_row_level",
         "sdk_text_copy",
         "sdk_text_draw_width",
+        "sdk_log_count",
+        "sdk_log_dropped",
+        "sdk_log_line",
     ],
     visibility = ["PUBLIC"],
 )

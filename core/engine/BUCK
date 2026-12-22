@@ -4,11 +4,13 @@ c_library(
     name = "engine",
     srcs = [
         "src/apply.c",
+        "src/apply_log.c",
         "src/bar.c",
         "src/build.c",
         "src/catalogs.c",
         "src/collection.c",
         "src/convert.c",
+        "src/cursor.c",
         "src/diagnose.c",
         "src/capture.c",
         "src/focused.c",
@@ -21,6 +23,7 @@ c_library(
         "src/route.c",
         "src/scopes.c",
         "src/scroll.c",
+        "src/scroll_keys.c",
         "src/select.c",
         "src/shortcuts.c",
         "src/tab.c",
@@ -245,6 +248,19 @@ c_test(
 )
 
 c_test(
+    name = "cursor_test",
+    srcs = [
+        "tests/cursor_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "sdk_input_test",
     srcs = [
         "tests/kit.c",
@@ -393,6 +409,19 @@ c_test(
     ],
     deps = [
         ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "log_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/log_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
         "//core/host:text",
     ],
 )

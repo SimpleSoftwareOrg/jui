@@ -54,6 +54,7 @@ int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale);
 void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale);
 uint32_t sdk_focus_visible(SdkNode node);
 uint32_t sdk_hovered(SdkNode node);
+SdkPoint sdk_hover_point(SdkNode node);
 uint32_t sdk_pressed(SdkNode node);
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot);
 uint32_t sdk_check_notes(SdkNode node);
@@ -118,6 +119,7 @@ void sdk_disable(SdkNode node);
 uint32_t sdk_disabled(SdkNode node);
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot);
 void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot);
+void sdk_a11y_child_state(SdkNode child, uint32_t flags);
 uint32_t sdk_save_begin(SdkNode node, uint32_t slot, uint32_t mime);
 uint32_t sdk_save_write(SdkNode node, uint32_t slot);
 void sdk_save_end(void);
@@ -126,5 +128,8 @@ uint32_t sdk_text_copy(SdkNode node, uint32_t slot, const SdkTextSpan *span);
 void sdk_text_draw_width(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width);
 uint32_t sdk_today(void);
 uint32_t sdk_elapsed_ms(SdkNode node, uint32_t slot);
+uint32_t sdk_log_count(SdkNode node);
+uint32_t sdk_log_dropped(SdkNode node);
+uint32_t sdk_log_line(SdkNode node, uint32_t index);
 
 #endif

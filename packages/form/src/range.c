@@ -14,14 +14,6 @@ static bool opened(SdkNode node) {
     return sdk_number(node, form_date_range_picker_open) != 0;
 }
 
-static uint32_t field_height(SdkNode node) {
-    return form_field_line(node, form_date_range_picker_label) + sdk_token(sdk_token_control_height);
-}
-
-static uint32_t grid_top(SdkNode node) {
-    return field_height(node) + sdk_token(sdk_token_gap);
-}
-
 static uint32_t cursor(SdkNode node) {
     uint32_t moved = sdk_state(node) & form_serial_mask;
     uint32_t start = form_serial_in(node, form_date_range_picker_start);
@@ -39,21 +31,13 @@ static FormDayMarks marks_of(SdkNode node) {
     uint32_t last = (sdk_state(node) & picking_end) != 0 ? cursor_day : form_serial_in(node, form_date_range_picker_end);
     last = last != 0 && first != 0 ? last : first;
     FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, sdk_slot_count, false, false,
-                          false, form_week_start(node, form_date_range_picker_first_day_of_week)};
+                          false, form_week_start(node, form_date_range_picker_first_day_of_week), 0};
     marks.least = form_serial_in(node, form_date_range_picker_min);
     marks.most = form_serial_in(node, form_date_range_picker_max);
     marks.ring = sdk_focus_visible(node) != 0;
     marks.preview = (sdk_state(node) & picking_end) != 0;
+    marks.column = form_calendar_column(sdk_width(sdk_child_size(node)));
     return marks;
-}
-
-SdkSize form_range_measure(SdkNode node, SdkSize max) {
-    SdkSize field = form_field_measure(node, form_date_range_picker_label, max);
-    if (!opened(node)) {
-        return field;
-    }
-    SdkSize grid = form_month_size();
-    return sdk_size(form_more(sdk_width(field), sdk_width(grid)), grid_top(node) + sdk_height(grid));
 }
 
 static uint32_t range_text(SdkNode node, uint8_t *text) {
@@ -68,21 +52,62 @@ static uint32_t range_text(SdkNode node, uint8_t *text) {
     return used + form_read_text(node, form_date_range_picker_end, text + used, form_date_bytes);
 }
 
-static void paint_grid(SdkNode node, SdkPoint point) {
+static bool two_lines(SdkNode node, uint32_t width) {
+    uint8_t text[range_bytes];
+    form_scratch_of(text, range_text(node, text));
+    uint32_t taken = sdk_token(sdk_token_control_padding) * form_halves + sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap);
+    return sdk_width(sdk_text_size(node, sdk_ref_scratch, sdk_style_body, sdk_pack_mask)) + taken > width;
+}
+
+static uint32_t field_height(SdkNode node, uint32_t width) {
+    uint32_t second = two_lines(node, width) ? sdk_token(sdk_token_line_height_body) : 0;
+    return form_field_line(node, form_date_range_picker_label) + sdk_token(sdk_token_control_height) + second;
+}
+
+static uint32_t grid_top(SdkNode node, uint32_t width) {
+    return field_height(node, width) + sdk_token(sdk_token_gap);
+}
+
+SdkSize form_range_measure(SdkNode node, SdkSize max) {
+    SdkSize field = form_field_measure(node, form_date_range_picker_label, max);
+    if (!opened(node)) {
+        return sdk_size(sdk_width(field), field_height(node, sdk_width(field)));
+    }
+    SdkSize grid = form_month_size(form_fill(max, sdk_pack_mask));
+    uint32_t across = form_more(sdk_width(field), sdk_width(grid));
+    return sdk_size(across, grid_top(node, across) + sdk_height(grid));
+}
+
+static void draw_range(SdkNode node, SdkPoint inside, uint32_t width) {
+    uint8_t text[range_bytes];
+    uint32_t length = range_text(node, text);
+    if (!two_lines(node, width)) {
+        form_draw_bytes(node, text, length, inside);
+        return;
+    }
+    uint32_t first = form_date_bytes + form_halves;
+    uint32_t second = first + 1;
+    form_draw_bytes(node, text, form_less(first, length), inside);
+    if (length > second) {
+        SdkPoint below = sdk_point(sdk_left(inside), sdk_top(inside) + sdk_token(sdk_token_line_height_body));
+        form_draw_bytes(node, text + second, length - second, below);
+    }
+}
+
+static void paint_grid(SdkNode node, SdkPoint point, uint32_t width) {
     FormDayMarks marks = marks_of(node);
-    SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + grid_top(node));
-    sdk_rect(corner, form_month_size(), sdk_box_card);
+    SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + grid_top(node, width));
+    sdk_rect(corner, form_month_size(width), sdk_box_card);
     form_month_paint(node, corner, &marks);
 }
 
 static void paint_field(SdkNode node, SdkPoint point, SdkSize size) {
-    uint8_t text[range_bytes];
-    SdkSize field = sdk_size(sdk_width(size), field_height(node));
+    SdkSize field = sdk_size(sdk_width(size), field_height(node, sdk_width(size)));
     SdkPoint inside = form_field_draw(node, form_date_range_picker_label, point, field);
     uint32_t icon = sdk_token(sdk_token_icon_size);
     uint32_t right = sdk_left(point) + sdk_width(size) - form_less(sdk_width(size), icon + sdk_token(sdk_token_control_padding));
     uint32_t style = opened(node) ? sdk_style_link : sdk_style_body;
-    form_draw_bytes(node, text, range_text(node, text), inside);
+    draw_range(node, inside, sdk_width(size));
     sdk_icon(sdk_point(right, sdk_top(inside) + form_centered(sdk_token(sdk_token_line_height_body), icon)), sdk_size(icon, icon), form_icon_calendar, style);
 }
 
@@ -101,7 +126,7 @@ static void announce(SdkNode node) {
 void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
     paint_field(node, point, size);
     if (opened(node)) {
-        paint_grid(node, point);
+        paint_grid(node, point, sdk_width(size));
     }
     sdk_focus(node, point, size);
     announce(node);
@@ -130,7 +155,7 @@ static void pick(SdkNode node, uint32_t serial) {
 }
 
 static uint32_t grid_hit(SdkNode node, SdkPoint where) {
-    uint32_t top = grid_top(node);
+    uint32_t top = grid_top(node, sdk_width(sdk_child_size(node)));
     if (!opened(node) || sdk_top(where) < top) {
         return form_hit_none;
     }
@@ -141,7 +166,7 @@ static uint32_t grid_hit(SdkNode node, SdkPoint where) {
 static uint32_t pressed(SdkNode node, SdkPoint where) {
     uint32_t keep = sdk_state(node) & kept;
     uint32_t hit = grid_hit(node, where);
-    if (sdk_top(where) < field_height(node)) {
+    if (sdk_top(where) < field_height(node, sdk_width(sdk_child_size(node)))) {
         sdk_set_state(node, keep | field_held);
     } else if (hit == form_hit_previous || hit == form_hit_next) {
         sdk_set_state(node, keep | (hit == form_hit_previous ? held_previous : held_next));

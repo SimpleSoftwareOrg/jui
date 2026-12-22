@@ -1,0 +1,45 @@
+#include "parts.h"
+
+static const uint8_t role_cursors[] = {
+    [sdk_role_textbox] = jui_cursor_text,       [sdk_role_date_time] = jui_cursor_text,        [sdk_role_button] = jui_cursor_pointer,
+    [sdk_role_link] = jui_cursor_pointer,       [sdk_role_checkbox] = jui_cursor_pointer,      [sdk_role_radio] = jui_cursor_pointer,
+    [sdk_role_switch] = jui_cursor_pointer,     [sdk_role_tab] = jui_cursor_pointer,           [sdk_role_menuitem] = jui_cursor_pointer,
+    [sdk_role_option] = jui_cursor_pointer,     [sdk_role_treeitem] = jui_cursor_pointer,      [sdk_role_combobox] = jui_cursor_pointer,
+    [sdk_role_slider] = jui_cursor_pointer,     [sdk_role_columnheader] = jui_cursor_pointer,
+};
+
+static uint32_t role_of(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        if (frame->a11y[i].node == node) {
+            return frame->a11y[i].role;
+        }
+    }
+    return sdk_role_none;
+}
+
+static bool edits_text(const JuiFrame *frame, uint32_t node) {
+    return (frame->text_editors[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
+}
+
+static uint32_t of_role(uint32_t role) {
+    return role < sizeof role_cursors ? role_cursors[role] : jui_cursor_default;
+}
+
+uint32_t jui_engine_cursor(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    const JuiCapture *held = &engine->capture;
+    uint32_t index = held->active ? parts_target_of(frame, held->row, held->item) : parts_target_of(frame, engine->focus.hover_row, engine->focus.hover_item);
+    if (index == jui_row_none) {
+        return jui_cursor_default;
+    }
+    uint32_t node = frame->targets[index].node;
+    if (edits_text(frame, node)) {
+        return jui_cursor_text;
+    }
+    uint32_t role = role_of(frame, node);
+    bool parted = role == sdk_role_columnheader || role == sdk_role_group || role == sdk_role_log;
+    if (parted && capture_over(engine, node)) {
+        return role == sdk_role_columnheader ? jui_cursor_column_resize : jui_cursor_pointer;
+    }
+    return of_role(role);
+}

@@ -61,7 +61,8 @@ The core module exports (all integers):
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
-| `jui_web_frame()` | one frame; bit 0: the display list was drawn, bit 1: call again next frame (animation), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
+| `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
+| `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
 It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
@@ -78,7 +79,8 @@ pointers into the core's memory valid until the core runs again):
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
 | `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
-| `cursor`, `log` | pointer shape (0 default, other pointer); debug text |
+| `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), sent only when it changes: the core derives it after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
+| `log` | debug text |
 
 `jui_web_edit_state()` is the address of eleven words, valid until the core runs again: the focused text editor's text (address and
 byte length, both 0 with no editor and length 0 when masked), selection start (the anchor) and end (the caret) and composing region
@@ -118,6 +120,11 @@ picks one, else the theme's family). It starts right after `jui_web_start`, post
 No frame is drawn before the fonts are handed in (or have failed): a frame before them would lay text out without its faces, which the
 replay ring cannot show, so a saved session would not replay from its first frame (#379).
 
+**Known gap: the monospaced face (#883).** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and
+has no room for them. `sdk_style_code`, and with it a LogView, draws in the theme's regular face on the web. `tests/font_gap.mjs` names
+exactly these two chunks. For the live scenarios the native runner leaves them out too (`JUI_WEB_FONT_GAP`), so the digests can be
+compared. Any other chunk the page misses fails the live run, and so does the entry itself once the page loads the chunks.
+
 **Theme family and density.** `startJui` takes `theme` (`ant`, the default, or `material`) and `density` (`touch`, `comfortable`, the
 default, or `compact`). Right after `jui_web_start` the driver calls `jui_web_theme(theme, density)` (the `theme/theme_axes.h` ids; 1
 when the core took them, the colour scheme stays the one of the last `preferences` record), and hands in the family's fonts: Noto Sans
@@ -134,7 +141,7 @@ The driver writes the `frame` record (time, wall clock, counter) into the core's
 `platform/web/stub` is a small core that implements this ABI against the theme library; the tests run it. The real core replaces it by
 building `//catalogs/core:wasm` with the same exports. `tests/core` replays the native runner's log of `scenarios/demo/gallery.jsonl` and `scenarios/demo/rows.jsonl` (body-size digits,
 "Row 9") into the real core in Chrome on SwiftShader, up to the scenario's last golden: every frame digest equals the native one, and that
-frame on WebGPU is within 2 of the CPU golden. `tests/resize_test.mjs` grows the canvas right after the render worker is told to start and
+frame on WebGPU is within 2 of the CPU golden. `tests/idle_test.mjs` counts the drawn frames while the mouse moves. `tests/resize_test.mjs` grows the canvas right after the render worker is told to start and
 before it is ready (a phone's address bar hiding just after load): the worker keeps the canvas from `start` and sizes it at once, and the picture
 must equal the one grown after the worker is ready.
 
@@ -145,7 +152,8 @@ cause), fixed fields, text tail by span (offset from the record start), length a
 table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
 
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
-  `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed.
+  `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
+  goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
 - **focus**: the hidden textarea is the focused element only while the core's focused node edits text (the edit state); otherwise
   the canvas has the focus and takes the keys itself (a printable key on it is also committed from the keydown, so a key typed right
   after Tab into a field is not lost). iOS opens the on-screen keyboard whenever a textarea takes focus inside a gesture, so a tap on a
@@ -169,8 +177,14 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets the caret, else the
   span the first composition input changed. A region over existing text goes to the core as a `compose_region` record first, so the
   preedit and the commit replace the word instead of adding to it. The textarea goes back to the mirror after each input.
+- **idle moves** (#868): when all the records since the last frame are pointer moves with no button held (and the clock's `frame` records),
+  `jui_web_frame` builds the frame as always and compares `jui_draw_digest` with that of the last frame it drew. When they are equal it sends
+  no `draw`, no tile and no upload, and answers 0. Every other cause draws as before: any other record, an answered `again`, a theme, a font,
+  an image or a package that came, a refused record, a draw that did not go out, `jui_web_redraw`. `jui_draw_digest` (`core/draw/draw.h`)
+  is the frame digest and what the painter reads besides: viewport and scale, the theme's tokens, clips, scroll offsets and scrollbars. A new
+  input of the painter goes into it; the `same_picture` rule ([scenarios.md](scenarios.md)) catches one that is left out.
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
-  (`ResizeObserver`).
+  (`ResizeObserver`). Setting the canvas's size clears it, so the render worker calls `jui_web_redraw` with it.
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. `copy` and `cut` answer with
@@ -236,8 +250,8 @@ Not covered, because it needs hardware or another browser: Safari 26, Firefox, a
   `Input.imeSetComposition`) to the canvas and the hidden textarea; a `tap` presses where the native runner pressed. At every `expect` the
   page must reach the native frame digest within 5 s, and the `action` messages the protocol wasm wrote since the last check must match
   the expected ones. Lines that no DOM event produces go in as platform records through `inject`: `ime` phases other than `preedit`
-  (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` (a pointer cancel), `preferences`, and the clipboard
-  chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
+  (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` in the touch pass or with a
+  button down (a pointer cancel; any other `leave` moves the mouse off the canvas), `preferences`, and the clipboard chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
   `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 26 of `scenarios/basic` (the text-editing and undo scenarios of
   #126 and #127 among them), the demo agent's gallery, rows and till, and one scenario per
@@ -319,7 +333,7 @@ read-only, required, invalid, busy, hidden, removed, polite and assertive live r
 selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline: a TextField of the `longText` variant; Android
 `setMultiLine`), `active` (`sdk_a11y_active`: the active descendant of its focused ancestor, aria-activedescendant), `positioned` (five
 position words follow, see above) and `protected` (`sdk_a11y_protected`: an obscured TextField; the value is empty; the mirror sets
-`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). A read-only TextField carries
+`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). `drawn_order` (`sdk_a11y_drawn_order`) is the core's own: the `order` words of the node's children already follow their drawn positions, so the hosts ignore it. A read-only TextField carries
 `read-only` (`aria-readonly`, the AT-SPI `read-only` state without `editable`, Android not editable). A row entry's parent is its row (a cell) or the node that drew it (a row).
 The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` and its grid
 `aria-rowcount` and `aria-colcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)

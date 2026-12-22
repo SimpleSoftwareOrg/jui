@@ -82,7 +82,7 @@ void session_frame(void) {
     runner_timing_framed();
     unsettled = false;
     invariants_frame(&checks, &engine);
-    if (runner_contrast(&checks, &engine) > 0) {
+    if (runner_contrast(&checks, &engine) + runner_still(&checks, &engine) > 0) {
         runner_found(&checks, &engine);
     }
 }
@@ -106,7 +106,7 @@ typedef struct {
 } Wanted;
 
 static bool wanted(const Wanted *range, const RecordsHeader *header) {
-    bool kind = !range->protocol || header->kind < records_kind_pointer;
+    bool kind = !range->protocol || header->kind < records_kind_pointer || header->kind == records_kind_log_append;
     return kind && header->sequence >= range->low && header->sequence <= range->high;
 }
 

@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "platform/linux/access/access.h"
+#include "platform/linux/app/src/font_files.h"
 #include "platform/linux/app/src/status.h"
 #include "platform/linux/client/client.h"
 #include "platform/linux/input/input.h"
@@ -20,7 +21,6 @@ enum app_limits {
     app_button_width = 46,
     app_hit_capacity = 8,
     app_chrome_instances = 64,
-    app_font_files = 13,
     app_chrome_faces = 2,
     app_line_bytes = 512,
     app_url_bytes = 1024,
@@ -62,6 +62,8 @@ struct app_pointer {
     int32_t down;
     int64_t last_click_ms;
     bool in_content;
+    bool over_content;
+    uint32_t cursor;
 };
 
 struct app_options {
@@ -97,6 +99,7 @@ struct app_state {
     struct native_save save;
     char downloads[native_save_path_bytes];
     bool dirty;
+    bool moved;
     bool again;
     bool running;
     bool cpu;
@@ -129,6 +132,7 @@ void app_chrome_paint(struct app_state *app);
 void app_chrome_paint_status(struct app_state *app);
 uint32_t app_hit_at(const struct app_state *app, int32_t across, int32_t down);
 void app_input(struct app_state *app, const struct wayland_input *input);
+void app_cursor(struct app_state *app);
 void app_tap(struct app_state *app, const AccessNode *node);
 void app_clipboard(struct app_state *app);
 void app_viewport(struct app_state *app);

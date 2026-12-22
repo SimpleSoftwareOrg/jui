@@ -132,7 +132,7 @@ static uint32_t payload_rest(Protocol *protocol, const ProtocolFrame *frame, con
     case slot_response_error:
         return object_program(protocol, event, "error must be an object");
     default:
-        return skip_value(protocol, event->kind);
+        return log_message_value(protocol, frame, event);
     }
 }
 

@@ -26,7 +26,12 @@ enum {
     invariant_text_contrast = 16,
     invariant_text_overlap = 17,
     invariant_text_inside_card = 18,
-    invariant_rule_count = 19,
+    invariant_overlay_inside = 19,
+    invariant_overlay_separated = 20,
+    invariant_focus_in_tree = 21,
+    invariant_same_picture = 22,
+    invariant_rule_count = 23,
+    invariant_picture_cap = 64,
     invariant_instance_cap = 1024,
     invariant_state_count = 4,
     invariant_scope_cap = 8,
@@ -111,6 +116,12 @@ typedef struct {
 } InvariantTimeline;
 
 typedef struct {
+    uint64_t digests[invariant_picture_cap];
+    uint64_t drawn[invariant_picture_cap];
+    uint32_t taken;
+} InvariantPictures;
+
+typedef struct {
     uint32_t options;
     uint32_t frames;
     uint32_t cause;
@@ -125,6 +136,7 @@ typedef struct {
     uint32_t broken;
     InvariantTimeline timeline;
     InvariantLooks looks;
+    InvariantPictures pictures;
 } Invariants;
 
 typedef struct {
@@ -140,6 +152,7 @@ void invariants_note(Invariants *checks, JuiBytes record);
 uint32_t invariants_frame(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast_plan(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const InvariantRaster *raster);
+uint32_t invariants_picture(Invariants *checks, JuiEngine *engine, uint64_t digest, uint64_t picture);
 const char *invariants_rule(uint32_t rule);
 
 #endif

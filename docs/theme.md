@@ -94,11 +94,11 @@ Gaps found in the pass that are not token gaps go to other lanes:
   - The selection should read `controlItemBgActive`.
   - Several slots need `sdk_token_*` entries: the disabled colours, `colorBgElevated`/`colorBgPopup`, `colorBorderSecondary`, `focusRingOffset`, the radius steps, the shadows and the component slots above.
 - **Paint (`render/paint`):**
-  - No box draws a shadow (`render_list_elevation` is never called).
+  - Only the popup box (anchored overlay panels: Menu, Popover, Select, AutoComplete) draws a shadow: the layers of `boxShadow`, read through `jui_host_shadow` (#792).
   - One radius serves every box.
   - Pressed uses the hover fill.
   - Disabled uses the hover fill and the placeholder colour.
-  - Card, menu and dialog share one look (container fill and a `colorSplit` border); dialogs and menus should use the elevated or popup fill with a shadow and no border.
+  - Card and dialog share one look (container fill and a `colorSplit` border); dialogs should use the elevated fill with a shadow and no border, as menus do since #792.
   - Fields draw the focus outline on pointer focus too.
   - The outline offset is `border_width`, not `focusRingOffset`.
 - **Components:**
@@ -112,6 +112,19 @@ Gaps found in the pass that are not token gaps go to other lanes:
 Still open as a token question: Material's `colorBgContainer` is surfaceContainerLowest. M3's outlined cards and fields sit on surface, and
 in dark mode the lowest container (`0f0d13`) is darker than the page (`141218`). Moving it to surface changes every Material golden, so
 it waits for the lead to time it.
+
+## Code text (#604)
+
+`sdk_style_code` draws in Noto Sans Mono Regular in both themes (SIL Open Font License 1.1,
+`tools/fonts/chunks/OFL-NotoSansMono.txt`). It uses the body size, line height and text colour (`font_size_body`,
+`line_height_body`, `color_text`), so it passes the same contrast checks as body text. It has no tokens of its own
+yet.
+
+- **Scripts.** The face is cut in Latin and Cyrillic only. A Greek letter falls back to the theme's regular face and
+  is not monospaced.
+- **Web.** The web page does not load the monospaced chunks yet, so there `code` and the lines of a LogView draw in the
+  theme's regular face ([web-driver.md](web-driver.md), Fonts).
+- **Android.** The Android app does not fetch the monospaced chunks yet, so there `code` draws in Roboto Regular.
 
 ## WCAG adjustments (#384, #385, #386)
 

@@ -34,7 +34,7 @@ jobs:
           - target: linux
             measure: x86_64
           - target: wasm32
-            measure: wasm32 protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32
+            measure: wasm32 protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32
           - target: android
             measure: arm64_android arm64_android_protocol
     name: build ${{ matrix.target }}
@@ -65,7 +65,7 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: A2UI scenarios natively, then the cadence and density relations and control_reachable (tools/scenario, docs/scenarios.md)
+      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable and hover_expected (tools/scenario, docs/scenarios.md)
         if: matrix.target == 'linux'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -76,15 +76,16 @@ jobs:
           mkdir -p "$reports"
           code=0
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/run.sh 2>&1 | tee "$reports/scenarios.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/reach" node tools/scenario/explore/reach.mjs --densities touch,compact --scales 100 2>&1 \
             | tee "$reports/reach.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1
           RUNNER="$runner" RING_CHECK="$ring_check" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh 2>&1 \
             | tee "$reports/self_test.txt" || code=1
           [ -z "$BASE" ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
             "cadence and density (variants.sh)=$reports/variants.txt" "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
-            "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
         if: matrix.target == 'wasm32'

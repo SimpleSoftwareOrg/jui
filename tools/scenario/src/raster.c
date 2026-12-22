@@ -33,7 +33,7 @@ static bool write_image(FILE *file, const struct raster_rows *rows) {
 
 bool runner_fonts(void) {
     if (!opened) {
-        opened = runner_contrast_open() && scenario_fonts_load() && jui_draw_cpu_open(&drawing) && scenario_fonts_load();
+        opened = runner_still_open() && scenario_fonts_load() && runner_contrast_open() && scenario_fonts_load() && jui_draw_cpu_open(&drawing) && scenario_fonts_load();
     }
     return opened;
 }

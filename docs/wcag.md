@@ -27,7 +27,7 @@ the looks lint and `ring_check` on browser rings.
 | 1.2.4 Captions (Live) | AA | content | manual (no live media in the ticket and reservation flows) |
 | 1.2.5 Audio Description (Prerecorded) | AA | content | manual |
 | 1.3.1 Info and Relationships | A | partial | `a11y` and `a11yRows` expectations (roles, row and column positions, levels); `paint_semantics` (what looks selected is selected); the role names of the web mirror, kept equal to `core/sdk/sdk.tsv` by the self test. New (checks): `heading_structure`, every text the theme draws in a heading style has role `heading` with a level |
-| 1.3.2 Meaningful Sequence | A | new | new (checks): `reading_order`, the a11y node order of each container agrees with its drawn order (top to bottom, then by writing direction) |
+| 1.3.2 Meaningful Sequence | A | partial | the `order` of `a11y` expectations; a container that draws its children out of data order reads them in drawn order (`sdk_a11y_drawn_order`, a reversed Timeline). New (checks): `reading_order`, the a11y node order of each container agrees with its drawn order (top to bottom, then by writing direction) |
 | 1.3.3 Sensory Characteristics | A | manual | instructions that rely on shape, place or sound are content |
 | 1.3.4 Orientation | AA | new | new (checks): an `orientation` variant runs each scenario in portrait and landscape (the viewport's sides swapped) and requires the same actions and data model, with every invariant held |
 | 1.3.5 Identify Input Purpose | AA | new, gap | Gap: the web mirror sets `autocomplete="off"` on every field (`platform/web/js/main.js`). Name, e-mail, phone and address fields of a reservation need `autocomplete` tokens. Needs an SDK input purpose (core), the mirror attribute (platform) and the catalog property (catalog). Then new (checks): an `a11y` expectation on the purpose |
@@ -53,7 +53,7 @@ the looks lint and `ring_check` on browser rings.
 | 2.3.1 Three Flashes or Below Threshold | A | new | new (checks): `no_flash`, from the frame digests and CPU rasters, no area over the WCAG flash size changes luminance more than three times in any second |
 | 2.4.1 Bypass Blocks | A | manual | on the web, landmarks (`navigation` role) and a skip to the main content are host matters; check per site |
 | 2.4.2 Page Titled | A | manual | the web host's document title; check per site |
-| 2.4.3 Focus Order | A | partial, new | partial: `control_reachable` (every control in the Tab cycle), `focus_visible_after_move`, `focus_return`. New (checks): `focus_order`, along the Tab cycle focus moves in reading order (the order `reading_order` checks), except inside a modal |
+| 2.4.3 Focus Order | A | partial, new | partial: `control_reachable` (every control in the Tab cycle), `focus_visible_after_move`, `focus_return`, `focus_in_tree` (the focused target always has an a11y node). New (checks): `focus_order`, along the Tab cycle focus moves in reading order (the order `reading_order` checks), except inside a modal |
 | 2.4.4 Link Purpose (In Context) | A | partial | `accessible_name` for `link`. Manual: that the name says where it goes |
 | 2.4.5 Multiple Ways | AA | manual | site structure, not a component matter |
 | 2.4.6 Headings and Labels | AA | manual | descriptive wording is content |
@@ -83,7 +83,7 @@ the looks lint and `ring_check` on browser rings.
 | SC | Level | Status | Check |
 |---|---|---|---|
 | 4.1.1 Parsing | A | n/a | the web mirror is generated, not parsed markup (the criterion is removed in WCAG 2.2) |
-| 4.1.2 Name, Role, Value | A | auto | `accessible_name`; `a11y` expectations (role, flags: checked, selected, expanded, disabled, multiline, ...); the self test keeps the mirror's role list equal to `sdk.tsv`; `ring_check` runs the invariants on browser rings. Manual: real screen readers (below) |
+| 4.1.2 Name, Role, Value | A | auto | `accessible_name` (every focus stop of any role); `a11y` expectations (role, flags: checked, selected, expanded, disabled, multiline, ...); the self test keeps the mirror's role list equal to `sdk.tsv`; `ring_check` runs the invariants on browser rings. Manual: real screen readers (below) |
 | 4.1.3 Status Messages | AA | partial, new | roles `status` and `alert` and the flags `live_polite` and `live_assertive` reach the mirror as `aria-live`. New (checks): `status_live`, a toast, snackbar or form result that appears without taking focus has a live role or flag |
 
 ## New checks, in the order to write them

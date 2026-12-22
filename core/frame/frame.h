@@ -16,6 +16,7 @@
 #include "core/frame/reads.h"
 #include "core/frame/rows.h"
 #include "core/frame/states.h"
+#include "core/log/log.h"
 #include "core/scroll/scroll.h"
 #include "core/sdk/sdk.h"
 #include "core/tables/tables.h"
@@ -250,6 +251,7 @@ typedef struct {
     bool editor_changed;
     JuiRect caret_rect;
     uint32_t masked[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t text_editors[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiSelectionMark selections[jui_selection_cap];
     uint32_t selection_count;
     JuiShortcut shortcuts[jui_shortcut_cap];
@@ -265,6 +267,7 @@ typedef struct {
     uint32_t pressed_row;
     uint32_t hover_row;
     uint32_t hover_item;
+    SdkPoint hover_at;
     bool keyboard;
     uint32_t slot;
     uint32_t compose_start;
@@ -277,6 +280,7 @@ typedef struct {
     bool select_all;
     bool caret_reveal;
     uint32_t tab_pending;
+    uint64_t order;
 } JuiFocus;
 
 typedef enum {
@@ -339,6 +343,9 @@ typedef struct {
     uint32_t moved_row;
     uint64_t moved_at;
     uint64_t shown_at;
+    SdkPoint mouse;
+    bool mouse_known;
+    bool hover_again;
 } JuiDrag;
 
 typedef struct {
@@ -450,6 +457,7 @@ typedef struct {
     JuiPressShown press_shown;
     JuiLocalTexts local_texts;
     JuiCapture capture;
+    JuiLogs logs;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
@@ -474,27 +482,12 @@ bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
-bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node);
-bool jui_frame_editor_key(JuiEngine *engine, uint32_t key);
-void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input);
-bool jui_frame_undo(JuiEngine *engine, uint32_t surface);
-bool jui_frame_redo(JuiEngine *engine, uint32_t surface);
-void jui_frame_history_forget(JuiEngine *engine, uint32_t surface);
-void jui_frame_item_states_forget(JuiEngine *engine, uint32_t surface);
-void jui_frame_local_texts_forget(JuiEngine *engine, uint32_t surface);
-uint32_t jui_frame_history_state(const JuiEngine *engine, uint32_t surface);
-void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick);
-bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state);
 JuiBytes jui_frame_selection(JuiEngine *engine);
-uint32_t jui_frame_selection_of(const JuiFrame *frame, uint32_t node);
-uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node);
-uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node);
-void jui_frame_selection_item(JuiEngine *engine, uint32_t node);
 void jui_frame_hint(JuiEngine *engine, uint32_t node);
-void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name);
-void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node);
-void jui_frame_selection_announce(JuiEngine *engine, uint32_t node);
 
+#include "core/frame/editing.h"
+#include "core/frame/names.h"
 #include "core/frame/scroll.h"
+#include "core/frame/selection.h"
 
 #endif
