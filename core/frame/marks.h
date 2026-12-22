@@ -27,7 +27,8 @@ enum {
 enum {
     jui_pointed_by_role = 0,
     jui_pointed_nothing = 1,
-    jui_pointed_press = 2
+    jui_pointed_press = 2,
+    jui_pointed_text = 3
 };
 
 typedef struct {

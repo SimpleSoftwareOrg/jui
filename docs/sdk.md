@@ -43,7 +43,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | Group | Function | What |
 |---|---|---|
 | tree | `sdk_child_count(node)`, `sdk_child(node, index)` | the node's children in this frame (template instances included) |
-| | `sdk_kind(node)` | the component's index in its package's `components` |
+| | `sdk_kind(node)` | the component's index in the `components` of the calling package; `UINT32_MAX` for a node of another package, whose index would mean nothing here (#887) |
 | data | `sdk_number(node, slot)` | the slot's value as an integer: numbers rounded half away from zero, booleans 0 or 1, enumerations their index plus one (0: absent, the default) |
 | | `sdk_data_count(node)`, `sdk_data_value(node, index)` | the length and integer items of the list bound to the node (charts, Lists) |
 | | `sdk_list_count(node, slot)`, `sdk_list_value(node, slot, index)` | the length and integer items (rounded as `sdk_number` rounds) of the list in a slot: a literal list or a binding to a data-model array, so one component reads several series (charts) |
@@ -71,6 +71,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_list_push(node, target, source)`, `sdk_list_pop(node, target, into)` | append the text of `source` to the string list at `target` (an absent list becomes one), and move its last item to `into` (1 when there was one). Each is one batch of local writes |
 | state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node; each instance of a List template has its own (up to `jui_item_state_cap`, 256, non-zero words at once; a pressed Button in a list is that one item, not every item; a word past the cap is dropped and counted in `frame.refused` of every later frame, so the scenario harness fails) |
 | | `sdk_anchor(node)`, `sdk_set_anchor(node, value)` | a second core-owned word per node (per List item too), kept beside the state word in the same table and cap: where a range starts, such as the row a Shift+Space or Shift-click selection extends from in a grid that draws its own rows; 0 means none, so store a row as row + 1 |
+| | `sdk_identity(node)` | which component this node is, and in which item of a List: exact, not a hash. A node is a number of one frame and passes to another component when the page scrolls, so a package that keeps something between frames keeps it by identity (#1024). It holds as long as the component does |
 | | `sdk_content_revision()` | a number that stands for this engine's content as read through the SDK: it changes with every init, data-model write and applied record that may change content (input, viewport and frame records do not), it never repeats in the process, across engines and starts, and it stays while only the frame is drawn, so a package can keep content-derived sorting or layout between frames and recompute it when this value changes |
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
@@ -110,7 +111,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_focus_visible(node)` | 1 when the node has the focus and the last input was a key (draw the focus ring only then) |
 | | `sdk_hovered(node)`, `sdk_pressed(node)` | 1 when the pointer is over the node's target, or the node's target took the press that is still down. A press released before any frame drew it stays pressed for one drawn frame (#371) |
 | | `sdk_hover_point(node)` | where the pointer is on the hovered node: relative to its `sdk_focus` rectangle, packed as the argument of `sdk_event_press`, so a component that is one target reads the part under the pointer in `paint` with the mapping of its press (a chart's category, #867). `sdk_hover_none` when the node is not hovered, and from any key until the next pointer move: the last input wins, and Escape dismisses a hint under a resting pointer. Derived, never an event: draw from it, store nothing |
-| | `sdk_hover_takes(node, press)` | for a node that is one target with several parts: call it in `paint` with 1 when a press at `sdk_hover_point(node)` would act, so the mouse cursor is the pointer, and with 0 when it would not (a gap, a label, a disabled part), so the cursor stays the default. It does nothing unless the node is hovered. Without the call the cursor follows the node's role. Draw the hover look of that part from the same mapping as the press (`sdk_variant_hover` on its box, or a `sdk_box_button_borderless` box behind it) |
+| | `sdk_hover_takes(node, press)` | for a node that is one target with several parts: call it in `paint` with 1 when a press at `sdk_hover_point(node)` would act, so the mouse cursor is the pointer, with `sdk_hover_text` over a part that takes text (the text cursor; give it the hover state of a field), and with 0 when it would not (a gap, a label, a disabled part), so the cursor stays the default. It does nothing unless the node is hovered. Without the call the cursor follows the node's role. Draw the hover look of that part from the same mapping as the press (`sdk_variant_hover` on its box, or a `sdk_box_button_borderless` box behind it) |
 | overlay | `sdk_overlay(node, layer)` | in `constrain`: lift the node's subtree to an overlay layer (`sdk_overlay_modal`, `anchored`, `toast`). It is constrained by the viewport, left out of the stack helpers' flow, painted, hit-tested and announced after the page and the overlays below it, and not clipped by the page. The layers lie in the order page, `modal`, `toast`, `anchored` (#889). A parent may place it with `sdk_place` (an anchored panel next to its anchor); if none does, it gets the whole viewport. The top modal overlay draws a `jui_draw_scrim` under itself and nothing beneath it takes a press. A ninth overlay (or `sdk_overlay` past the cap) in one frame is not refused: it stays hidden for that frame and the core tells the oldest non-modal overlay to close (`sdk_event_dismiss` 1), so it shows on the next frame |
 | | `sdk_covered(point, size)` | in `paint` on the toast layer: 1 while an open anchored panel lies over part of this rectangle, else 0. A Toast stops its time while it is covered |
 | | `sdk_overlay_children(node, first, layer)` | in `constrain`: lift the node's children `first`… as one overlay (a Menu's items without its anchor): one stack entry and one slot of the cap, ordered, hit-tested, dismissed (`sdk_event_dismiss` to `node`) as one. The node stays in the page and places them with `sdk_place`; unplaced ones get the whole viewport |
@@ -161,7 +162,8 @@ A frame runs three passes over the layout tree, level by level, with no recursio
 
 1. `constrain(node, max)`, parents first: give each child its largest size with `sdk_constrain`. A null `constrain` passes `max`
    to every child. `sdk_pack_mask` (65,535) in an axis means unbounded there: a List leaves its main axis unbounded, a Card keeps it
-   so, and a component that measures to its content then takes its full size; a scroll container caps itself with `sdk_scroller`.
+   so, a Column, Row or Card that is the root of a surface has an unbounded height because the page scrolls, and a component that
+   measures to its content then takes its full size; a scroll container caps itself with `sdk_scroller`.
 2. `measure(node, max)`, children first: return the node's size, reading the children's with `sdk_child_size`.
 3. `paint(node, point, size)`, parents first: place the children with `sdk_place` and draw.
 
@@ -286,8 +288,8 @@ records and replay sees only the keys that caused them.
   another surface starts a new history.
 
 Press, key and context events that a node does not use (its `event` returns 0) go to its parent, and so on up: a press on a plain
-anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the top overlay's
-caller. The platform's back button arrives as Escape. Overlays stack by layer (modal, anchored, toast) and then in the order they
+anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the caller of the
+top overlay that is no toast (#890). The platform's back button arrives as Escape. Overlays stack by layer (modal, toast, anchored) and then in the order they
 opened, at most `jui_overlay_cap` (8); the engine keeps them across frames by the caller's row and item.
 Hover follows pointer moves over `sdk_focus` targets; a pointer cancel (the pointer left the surface) clears hover and cancels a press. When a
 wheel or a glide moves the content under a resting mouse, the engine tests the kept position again in the new layout (#868), so the row that

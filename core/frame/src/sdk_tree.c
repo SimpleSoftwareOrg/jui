@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+enum { row_shift = 32 };
+
 _Static_assert(jui_mark_words * jui_mark_bits == jui_frame_node_cap, "one disabled mark per frame node");
 
 uint32_t sdk_child_count(SdkNode node) {
@@ -16,11 +18,19 @@ SdkNode sdk_child(SdkNode node, uint32_t index) {
 }
 
 uint32_t sdk_kind(SdkNode node) {
-    return context_node(node) ? jui_component_kind(&context_engine()->tables, context_engine()->frame.row[node]) : 0;
+    const JuiEngine *engine = context_engine();
+    uint32_t row = context_node(node) ? engine->frame.row[node] : jui_row_none;
+    bool own = jui_component_catalog(&engine->tables, row) == engine->call_catalog;
+    return own ? jui_component_kind(&engine->tables, row) : jui_row_none;
 }
 
 int32_t sdk_number(SdkNode node, uint32_t slot) {
     return jui_expr_integer(context_eval(node, slot));
+}
+
+uint64_t sdk_identity(SdkNode node) {
+    const JuiFrame *frame = &context_engine()->frame;
+    return context_node(node) ? (uint64_t)frame->row[node] << row_shift | frame->item[node] : UINT64_MAX;
 }
 
 uint32_t sdk_content_revision(void) {

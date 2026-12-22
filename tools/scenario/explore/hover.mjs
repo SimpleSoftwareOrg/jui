@@ -17,6 +17,7 @@ import { loadCatalogs } from '../js/catalogs.mjs';
 import { readScenario } from '../js/compile.mjs';
 import { loadTable } from '../js/records.mjs';
 import { componentsOf, nameOf, quiet, readTable, saysHint, tableFindings } from './hover_table.mjs';
+import { dead, deadPresses } from './hover_press.mjs';
 import { matrixIds } from './play.mjs';
 import { Stepper } from './stepper.mjs';
 
@@ -352,8 +353,15 @@ function sweepFrame(opening, still, { rest, now, point }) {
   return found;
 }
 
+// The engine hit-tests the parts of a component inside one target, so the parts are found by what is drawn there.
+function drawnInTargets(frame) {
+  const targets = frame.places.filter((entry) => entry[6] === 0);
+  const drawn = frame.draws.map((draw) => draw.split(' ', 5).slice(1).map(Number)).filter((box) => targets.some((each) => holds(each, inside(box, [50, 50]))));
+  return drawn.map((box) => [...box, 0]);
+}
+
 function centresOf(frame) {
-  const boxes = [...frame.nodes.map((node) => node.numbers.slice(2)), ...frame.places.map((entry) => entry.slice(2))];
+  const boxes = [...frame.nodes.map((node) => node.numbers.slice(2)), ...frame.places.map((entry) => entry.slice(2)), ...drawnInTargets(frame)];
   const shown = boxes.filter(([, , width, height, hidden]) => hidden === 0 && width > 0 && height > 0).map((box) => inside(box, [50, 50]));
   const seen = shown.filter(([across, down]) => across >= 0 && down >= 0 && across < screenSize[0] && down < screenSize[1]);
   return [...new Map(seen.map((point) => [point.join(), point])).values()];
@@ -365,13 +373,17 @@ export async function sweepScreen(context, screen, rows) {
   const opening = new Opening(context, screen);
   const points = centresOf(await opening.rest());
   const found = new Map();
+  const silent = [];
   for (let from = 0; from < points.length; from += sweepBatch) {
     for (const frames of await opening.hovers(points.slice(from, from + sweepBatch))) {
       for (const [slot, text] of sweepFrame(opening, still, frames)) if (!found.has(slot)) found.set(slot, text);
+      if (dead(opening, frames)) silent.push(frames.point);
     }
   }
   await opening.close();
-  return { points: points.length, findings: [...found.values()].map((text) => `${screen}: ${text}`) };
+  const excused = new Set(rows.filter((row) => row.whole && row.verdict === 'feedback' && row.touch === 'press').map((row) => row.component));
+  const unshown = await deadPresses(() => new Opening(context, screen), { screen, excused }, silent);
+  return { points: points.length, findings: [...[...found.values()].map((text) => `${screen}: ${text}`), ...unshown] };
 }
 
 async function pool(items, jobs, work) {

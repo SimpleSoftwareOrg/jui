@@ -1,0 +1,13 @@
+{"scenario": {"title": "A Form higher than the window scrolls to its end (#970): the page gives its children unlimited height, as a List does, so the last field can be reached and typed into", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [320, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["form"]}, {"id": "form", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "layout": "vertical", "children": ["name_item", "phone_item", "guests_item", "note_item"]}, {"id": "name_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Name", "child": "name"}, {"id": "name", "component": "TextField", "label": "", "value": {"@path": "/name"}}, {"id": "phone_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Phone", "child": "phone"}, {"id": "phone", "component": "TextField", "label": "", "value": {"@path": "/phone"}}, {"id": "guests_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Guests", "child": "guests"}, {"id": "guests", "component": "TextField", "label": "", "value": {"@path": "/guests"}}, {"id": "note_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Note", "child": "note"}, {"id": "note", "component": "TextField", "label": "", "value": {"@path": "/note"}}]}}
+{"expect": {}}
+{"scroll": [150, 100, 2000]}
+{"expect": {"golden": "end"}}
+{"pointer": ["down", 100, 170]}
+{"pointer": ["up", 100, 170]}
+{"expect": {}}
+{"type": "Window"}
+{"expect": {"data": {"/note": "Window"}}}

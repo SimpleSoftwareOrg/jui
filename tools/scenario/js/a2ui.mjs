@@ -11,7 +11,7 @@ function memberOf(type, key) {
   return index >= 0 ? index : NONE;
 }
 
-function takesChildren(type, key, value) {
+export function takesChildren(type, key, value) {
   const kind = type?.locations ? locationKind(type, key) : childKeys.has(key) ? 'named' : 'any';
   const single = typeof value === 'string';
   const many = Array.isArray(value) || (value !== null && typeof value === 'object' && typeof value.componentId === 'string');

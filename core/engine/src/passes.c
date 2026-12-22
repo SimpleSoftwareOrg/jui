@@ -26,17 +26,9 @@ static bool root_scrolls(const JuiEngine *engine) {
 }
 
 static void root_size(JuiEngine *engine) {
-    JuiFrame *frame = &engine->frame;
-    frame->size[0] = engine->viewport;
-    if (!root_scrolls(engine)) {
-        return;
-    }
-    frame->current = 0;
-    SdkSize tall = sdk_size(sdk_width(engine->viewport), sdk_pack_mask);
-    uint32_t natural = sdk_height(parts_measure(engine, 0, tall));
-    if (natural > sdk_height(engine->viewport)) {
-        frame->size[0] = sdk_size(sdk_width(engine->viewport), natural);
-    }
+    uint32_t height = sdk_height(engine->viewport);
+    uint32_t natural = root_scrolls(engine) ? sdk_height(engine->frame.size[0]) : 0;
+    engine->frame.size[0] = sdk_size(sdk_width(engine->viewport), natural > height ? natural : height);
 }
 
 static void root_scroll(JuiEngine *engine, uint32_t node) {
@@ -209,7 +201,8 @@ void passes_run(JuiEngine *engine) {
     if (frame->nodes == 0) {
         return;
     }
-    frame->max[0] = engine->viewport;
+    bool page = root_scrolls(engine);
+    frame->max[0] = page ? sdk_size(sdk_width(engine->viewport), sdk_pack_mask) : engine->viewport;
     constrain_pass(engine);
     measure_pass(engine);
     frame->point[0] = 0;

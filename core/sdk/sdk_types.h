@@ -20,6 +20,7 @@ enum {
     sdk_scroll_pan = 262144,
     sdk_node_none = 65535,
     sdk_hover_none = 65535,
+    sdk_hover_text = 2,
     sdk_slot_first = 0,
     sdk_slot_weight = 7,
     sdk_slot_count = 16,

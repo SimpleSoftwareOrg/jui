@@ -9,6 +9,21 @@ A `Text` wraps at its bounded width. When its width is bounded and its height is
 and ends the last visible line with "…" (U+2026); a line that is too wide is cut the same way. Text that fits is drawn
 unchanged, and the accessible name keeps the full text. `scenarios/basic/text_truncation.jsonl`.
 
+## The page
+
+A `Column`, `Row` or `Card` that is the root of a surface is the page. It fills the window and scrolls when its content is higher, so it
+gives its children an unbounded height: a Form, a Calendar or a nested Column higher than the window keeps its height and the page scrolls
+to its end (#970, #967).
+
+- A long Text in the page grows with its lines, so all of it can be read. Only a Text that is the root itself is bounded by the window and
+  ends in "…".
+- A List, a DataGrid or a LogView in the page scrolls itself and is never taller than the window; it lays out only the rows in view. With a
+  `weight` it takes the height that is left, so a button bar after it stays at the foot. `scenarios/basic/page_fill_*.jsonl`.
+- Where such a List stands in a page that scrolls too, a wheel or a drag over it moves the List first, and the page once the List is at its
+  end. `scenarios/basic/page_nested_list.jsonl`.
+
+Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scenarios/packages/form_calendar_low_window.jsonl`.
+
 ## List
 
 A `List` scrolls its children along its `direction` and gives each one an unbounded height (a horizontal List: width), so every child

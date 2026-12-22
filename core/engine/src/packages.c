@@ -33,10 +33,15 @@ static const SdkComponent *part_of(const JuiEngine *engine, uint32_t node) {
     return kind < jui_basic_kind_count ? &jui_basic_components[kind] : loaded_part(engine, node);
 }
 
+static JuiEngine *call_part(JuiEngine *engine, uint32_t node) {
+    engine->call_catalog = jui_component_catalog(&engine->tables, engine->frame.row[node]);
+    return jui_frame_call_open(engine);
+}
+
 void parts_constrain(JuiEngine *engine, uint32_t node, SdkSize max) {
     const SdkComponent *part = part_of(engine, node);
     if (part != 0 && part->constrain != 0) {
-        JuiEngine *outer = jui_frame_call_open(engine);
+        JuiEngine *outer = call_part(engine, node);
         part->constrain(node, max);
         jui_frame_call_close(outer);
     }
@@ -58,7 +63,7 @@ SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max) {
     if (part == 0 || part->measure == 0) {
         return placeholder(engine, node, max);
     }
-    JuiEngine *outer = jui_frame_call_open(engine);
+    JuiEngine *outer = call_part(engine, node);
     SdkSize measured = part->measure(node, max);
     jui_frame_call_close(outer);
     return measured;
@@ -78,7 +83,7 @@ bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size)
     if (part == 0 || part->paint == 0) {
         return false;
     }
-    JuiEngine *outer = jui_frame_call_open(engine);
+    JuiEngine *outer = call_part(engine, node);
     part->paint(node, point, size);
     jui_frame_call_close(outer);
     return true;
@@ -95,7 +100,7 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
     if (part == 0 || part->event == 0) {
         return 0;
     }
-    JuiEngine *outer = jui_frame_call_open(engine);
+    JuiEngine *outer = call_part(engine, node);
     uint32_t used = part->event(node, kind, argument);
     jui_frame_call_close(outer);
     return used;

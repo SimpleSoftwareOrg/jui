@@ -1,0 +1,10 @@
+{"scenario": {"title": "DataGrid: a selected row answers the mouse too (#871), and the checkbox of any row shows the pointer cursor", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [400, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "a": "Espresso"}, {"id": "r1", "a": "Americano"}], "selected": ["r0"]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selectionMode": "multiple", "selection": {"@path": "/selected"}, "@accessibility": {"label": "Table rows"}, "selectAllLabel": "Select all rows", "children": ["a"]}, {"id": "a", "component": "DataColumn", "field": "a", "title": "Product"}]}}
+{"expect": {"cursor": "default", "golden": "rest"}}
+{"hover": [200, 48]}
+{"expect": {"cursor": "default", "golden": "selected_row"}}
+{"hover": [16, 48]}
+{"expect": {"cursor": "pointer", "golden": "selected_check"}}

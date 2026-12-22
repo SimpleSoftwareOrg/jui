@@ -175,9 +175,32 @@ function subset(expected, actual) {
   return Object.entries(expected).every(([key, value]) => subset(value, actual[key]));
 }
 
+function modeLabel(isTouch) {
+  return `${isTouch ? 'touch' : 'mouse'}${webgl ? ', WebGL2' : ''}`;
+}
+
+// Checks are counted from 1 as they start; 0 is before the first one.
+function placeLabel(check, firstFailed) {
+  if (!check) return 'before the first check';
+  if (firstFailed === check) return `check ${check}`;
+  return `check ${check}, first failing ${firstFailed ? `check ${firstFailed}` : 'before the first check'}`;
+}
+
+const summaryOf = ({ name, touch: isTouch, checks, edited, firstFailed, failures }) =>
+  ({ name, touch: isTouch, checks, edited, firstFailed, failures });
+
+function failureLine(name, isTouch, check, firstFailed, message) {
+  return `scenario ${name}, mode ${modeLabel(isTouch)}, ${placeLabel(check, firstFailed)}: ${message}`;
+}
+
 class Live {
-  constructor(session, native) {
-    Object.assign(this, { session, native, scale: 1, touch, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
+  constructor(session, native, name) {
+    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
+  }
+
+  fail(message) {
+    this.firstFailed ??= this.checks;
+    this.failures.push(failureLine(this.name, this.touch, this.checks, this.firstFailed, message));
   }
 
   page(call) {
@@ -204,7 +227,7 @@ class Live {
   }
 
   async frame(line) {
-    if (!(await this.page('frame()'))) this.failures.push(`line ${line}: the page drew no frame for the frame tick`);
+    if (!(await this.page('frame()'))) this.fail(`line ${line}: the page drew no frame for the frame tick`);
   }
 
   mouse(type, x, y, modifiers = [], extra = {}) {
@@ -325,11 +348,11 @@ class Live {
       await sleep(25);
       digest = await this.page('digest()');
     }
-    if (digest !== wanted) this.failures.push(`line ${line}: digest ${digest}, native ${wanted}`);
+    if (digest !== wanted) this.fail(`line ${line}: digest ${digest}, native ${wanted}`);
     await this.keyboardFollows(line);
     const mirror = await this.page('a11y()');
-    if (mirror.wrong.length) this.failures.push(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
-    if (mirror.roled.length) this.failures.push(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
+    if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
+    if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();
@@ -340,10 +363,10 @@ class Live {
     const fresh = sent.slice(this.seen);
     this.seen = sent.length;
     if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
-      this.failures.push(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
+      this.fail(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
     }
     const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - Date.now()) < dayMilliseconds));
-    if (stale) this.failures.push(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
+    if (stale) this.fail(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
     await this.multilineFollows(value.a11y ?? {}, line);
     await this.attributesFollow(value.a11y ?? {}, line);
     await this.textsFollow(value.a11y ?? {}, line);
@@ -359,24 +382,25 @@ class Live {
       return wanted.filter(([name, [x, y, width, height]]) => !boxes.some(([text, box]) => text === name && Math.abs(box.left - canvas.left - x) <= 1
         && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
+    if (!holds) this.fail(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
   }
 
   async cursorFollows(wanted, line) {
     const query = 'document.getElementById("screen").style.cursor || "default"';
     const holds = await until(this.session, `${query} === "${wanted}"`, digestWait, 'the cursor').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`);
+    if (!holds) this.fail(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`);
   }
 
   async textsFollow(nodes, line) {
     const wanted = Object.values(nodes).flatMap((node) => ['name', 'value', 'description'].filter((key) => node[key]).map((key) => [key, node[key]]));
     if (!wanted.length) return;
-    const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent], '
+    const own = "(box) => [...box.childNodes].filter((child) => child.nodeType === 3).map((child) => child.data).join('')";
+    const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent, own(box)], '
       + 'value: (box) => [box.getAttribute("aria-valuetext"), box.getAttribute("role") === "textbox" ? box.textContent : null], description: (box) => [box.getAttribute("aria-description")] }';
     const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
-      return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ${read})`;
+      return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ((own) => (${read}))(${own}))`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y texts').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`);
+    if (!holds) this.fail(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`);
   }
 
   async attributesFollow(nodes, line) {
@@ -386,7 +410,7 @@ class Live {
       if (!wanted) continue;
       const query = `document.querySelectorAll('[${attribute}="${text}"]').length`;
       const holds = await until(this.session, `${query} >= ${wanted}`, digestWait, attribute).catch(() => false);
-      if (!holds) this.failures.push(`line ${line}: ${await evaluate(this.session, query)} elements ${attribute}="${text}", expected at least ${wanted}`);
+      if (!holds) this.fail(`line ${line}: ${await evaluate(this.session, query)} elements ${attribute}="${text}", expected at least ${wanted}`);
     }
   }
 
@@ -398,7 +422,7 @@ class Live {
     const count = (multiline) => `[...document.querySelectorAll('[role="textbox"]')].filter((box) => (box.getAttribute('aria-multiline') === 'true') === ${multiline}).length`;
     const query = `[${count(true)}, ${count(false)}]`;
     const holds = await until(this.session, `(([m, o]) => m >= ${many} && o >= ${one})(${query})`, digestWait, 'aria-multiline').catch(() => false);
-    if (!holds) this.failures.push(`line ${line}: [multi-line, one-line] textboxes ${JSON.stringify(await evaluate(this.session, query))}, expected at least [${many}, ${one}]`);
+    if (!holds) this.fail(`line ${line}: [multi-line, one-line] textboxes ${JSON.stringify(await evaluate(this.session, query))}, expected at least [${many}, ${one}]`);
   }
 
 
@@ -442,7 +466,7 @@ class Live {
       String(focus.scroll) !== String(this.scroll) && `the page scrolled to ${focus.scroll}`,
       ...(focus.editing ? editProblems(focus) : []),
     ].filter(Boolean);
-    if (problems.length) this.failures.push(`line ${line}: ${problems.join('; ')}`);
+    if (problems.length) this.fail(`line ${line}: ${problems.join('; ')}`);
   }
 
   async messages(file, line) {
@@ -468,7 +492,7 @@ class Live {
   }
 
   async loadPackages(line) {
-    if (!(await this.page('packages()'))) this.failures.push(`line ${line}: no catalog waited for the late load`);
+    if (!(await this.page('packages()'))) this.fail(`line ${line}: no catalog waited for the late load`);
   }
 
   keepsHold(step) {
@@ -545,7 +569,7 @@ async function checkRing(live, server, name) {
   const answer = await live.page('upload()');
   const body = server.posts.get(`/plain/live/${name}/replay-sink`);
   if (!answer.uploaded || !body || body.length !== answer.bytes) {
-    live.failures.push(`replay upload: ${JSON.stringify(answer)}, ${body ? body.length : 'no'} bytes arrived`);
+    live.fail(`replay upload: ${JSON.stringify(answer)}, ${body ? body.length : 'no'} bytes arrived`);
     return;
   }
   const [web, native] = [ringOf(body), ringOf(live.native.log)];
@@ -556,7 +580,7 @@ async function checkRing(live, server, name) {
     fonts(web) !== fonts(native) && 'font digests differ from native', web.frames.at(-1) !== last && `last frame ${web.frames.at(-1)} is not ${last}`,
     web.dropped === 0 && live.native.digests.some((digest) => !web.frames.includes(digest)) && 'a checked frame is not in the ring',
   ].filter(Boolean);
-  if (problems.length) live.failures.push(`replay ring: ${problems.join(', ')}`);
+  if (problems.length) live.fail(`replay ring: ${problems.join(', ')}`);
   else if (web.dropped === 0 && !sessionGap(live)) sessionToScenario(live, body, name);
 }
 
@@ -574,13 +598,13 @@ function sessionToScenario(live, body, name) {
   const bytes = new Uint8Array(Buffer.concat([body, Buffer.from(JSON.stringify({ version: 'live', screen: name, matrix, device: 'desktop' }))]));
   writeFileSync(join(folder, 'session.bin'), bytes);
   const { gaps, frames } = convertSession(table, bytes, { messages, matrix, ids: themeIds(liveTheme(live.path)), runner, out: join(folder, 'from_replay') });
-  if (gaps.length) live.failures.push(`session to scenario (#278): replay gap at ${gaps[0]}; ${gaps.length} of ${frames} frames differ`);
+  if (gaps.length) live.fail(`session to scenario (#278): replay gap at ${gaps[0]}; ${gaps.length} of ${frames} frames differ`);
   ringInvariants(live, name);
 }
 
 function ringInvariants(live, name) {
   if (!ringCheck) {
-    live.failures.push('RING_CHECK: the ring_check binary is not set');
+    live.fail('RING_CHECK: the ring_check binary is not set');
     return;
   }
   const folder = join(stage, 'live', name);
@@ -591,15 +615,18 @@ function ringInvariants(live, name) {
     out: join(folder, 'ring_check'), ids: themeIds(liveTheme(live.path)), options: live.touch && !live.mixed ? ringOptions.touch : 0,
     nativeFindings: readFindings(join(folder, 'native')),
   });
-  live.failures.push(...failures.map((failure) => `native invariants over the browser ring (#276): ${failure}`));
+  for (const failure of failures) live.fail(`native invariants over the browser ring (#276): ${failure}`);
 }
+
+let running = null;
 
 async function runOne(session, server, path) {
   const name = basename(path, '.jsonl');
   mkdirSync(join(stage, 'live', name), { recursive: true });
   const native = nativeRun(name, path);
   const steps = planOf(name, path);
-  const live = new Live(session, native);
+  const live = new Live(session, native, name);
+  running = live;
   if (timedSteps(steps)) Object.assign(live, { timed: true, heldFrom: 0 });
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   live.phone = header.device === 'phone';
@@ -612,7 +639,7 @@ async function runOne(session, server, path) {
   if (opened) throw new Error(opened);
   const adapter = await live.page('adapter()');
   const backend = webkit ? adapter.vendor === 'webgl2' : webgl === (adapter.vendor === 'webgl2') && /swiftshader/i.test(adapter.architecture);
-  if (!backend) live.failures.push(`backend ${JSON.stringify(adapter)}`);
+  if (!backend) live.fail(`backend ${JSON.stringify(adapter)}`);
   await evaluate(session, 'document.getElementById("screen").focus()');
   if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
   await live.preferences({});
@@ -626,20 +653,20 @@ async function runOne(session, server, path) {
   Object.assign(live, { steps, path });
   await checkRing(live, server, name);
   const errors = await live.page('errors()');
-  if (errors.length) live.failures.push(`the driver reported ${JSON.stringify(errors)}`);
+  if (errors.length) live.fail(`the driver reported ${JSON.stringify(errors)}`);
   await live.page('quiet()');
   await session.send('Page.navigate', { url: 'about:blank' });
   const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
-  if (lines.length) live.failures.push(`console: ${lines.join(' | ')}`);
+  if (lines.length) live.fail(`console: ${lines.join(' | ')}`);
   const tolerated = webgl ? consoleEvents(session).filter((line) => sharedImageWarnings.test(line)).length : 0;
   session.events.length = 0;
-  return { name, touch: live.touch, checks: live.checks, edited: live.edited, failures: live.failures, tolerated };
+  return { ...summaryOf(live), tolerated };
 }
 
 async function main() {
   Object.assign(process.env, webFontGap.native);
   const fontFailures = stagedFontFailures(root, stage);
-  for (const failure of fontFailures) console.log(`FAIL web fonts: ${failure}`);
+  for (const failure of fontFailures) console.log(`FAIL ${failureLine('web fonts', touch, 0, 0, failure)}`);
   const server = await serve(stage);
   const { chrome, session } = await (webkit ? launchWebkit() : launch(profile, icd));
   let failed = fontFailures.length;
@@ -653,7 +680,10 @@ async function main() {
       } catch (error) {
         const nothing = error instanceof NothingDrawn;
         const failure = nothing ? error.message : String(error.stack || error);
-        outcome = { name: basename(path), checks: 0, edited: 0, failures: [failure], nothing, skipped: error instanceof Unsupported && error.message };
+        const name = basename(path, '.jsonl');
+        const live = running?.name === name ? running : new Live(null, null, name);
+        live.fail(failure);
+        outcome = { ...summaryOf(live), nothing, skipped: error instanceof Unsupported && error.message };
       }
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
@@ -661,7 +691,9 @@ async function main() {
       }
       ran += 1;
       failed += outcome.failures.length ? 1 : 0;
-      console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
+      const summary = `${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`;
+      const failedAt = outcome.firstFailed ? `first failing check ${outcome.firstFailed}` : 'failed before the first check';
+      console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of outcome.failures) console.log(`  ${failure}`);
       empty = outcome.nothing ? empty + 1 : 0;

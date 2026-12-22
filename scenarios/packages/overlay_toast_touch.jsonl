@@ -1,0 +1,31 @@
+{"scenario": {"title": "The two buttons of a persistent Toast under a finger (#890): each area is at least 44 px wide and as high as the card, the two do not overlap, and a press on the rest of the card does nothing. The card reaches from x 28 to 372", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"viewport": [400, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"toast": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "toast"]}, {"id": "note", "component": "Text", "text": "Orders"}, {"id": "toast", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Card declined", "variant": "error", "open": {"@path": "/toast"}, "duration": 0, "actionLabel": "OK", "action": {"event": {"name": "retry"}}}]}}
+{"pointer": ["down", 100, 354]}
+{"pointer": ["up", 100, 354]}
+{"expect": {"actions": [], "data": {"/toast": true}}}
+{"pointer": ["down", 270, 354]}
+{"pointer": ["up", 270, 354]}
+{"expect": {"actions": [], "data": {"/toast": true}}}
+{"pointer": ["down", 329, 322]}
+{"pointer": ["up", 329, 322]}
+{"expect": {"actions": [], "data": {"/toast": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/toast", "value": true}}
+{"expect": {"data": {"/toast": true}}}
+{"pointer": ["down", 371, 386]}
+{"pointer": ["up", 371, 386]}
+{"expect": {"actions": [], "data": {"/toast": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/toast", "value": true}}
+{"expect": {"data": {"/toast": true}}}
+{"pointer": ["down", 281, 322]}
+{"pointer": ["up", 281, 322]}
+{"expect": {"actions": [{"name": "retry"}], "data": {"/toast": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/toast", "value": true}}
+{"expect": {"data": {"/toast": true}}}
+{"pointer": ["down", 323, 386]}
+{"pointer": ["up", 323, 386]}
+{"expect": {"actions": [{"name": "retry"}], "data": {"/toast": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/toast", "value": true}}
+{"expect": {"data": {"/toast": true}}}

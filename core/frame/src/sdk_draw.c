@@ -118,7 +118,8 @@ void sdk_hover_takes(SdkNode node, uint32_t press) {
     }
     JuiMarks *marks = &context_engine()->frame.marks;
     marks->pointed_node = node;
-    marks->pointed_cursor = press != 0 ? jui_pointed_press : jui_pointed_nothing;
+    uint32_t pressed = press != 0 ? jui_pointed_press : jui_pointed_nothing;
+    marks->pointed_cursor = press == sdk_hover_text ? jui_pointed_text : pressed;
 }
 
 uint32_t sdk_pressed(SdkNode node) {
