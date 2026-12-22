@@ -6,7 +6,7 @@
 # wl_shm buffers. The gate has no Vulkan headers yet (#596), so this builds outside Buck2 with clang (CC; text/msdf uses clang
 # builtins) against libvulkan.so.1, from the sources of the libraries the Buck2 targets //platform/linux/client, //platform/linux/input,
 # //platform/linux/access and //platform/linux/wayland build and test; libxkbcommon.so.0 is loaded at run time (wayland/open/xkb_open.c).
-# The protocol XML that wayland/src/opcodes.h is generated from comes from Buck2 downloads pinned by SHA-256 (wayland:protocol_xml),
+# The protocol XML that wayland/src/opcodes.h is generated from is in wayland/xml, checked against its SHA-256 sums (wayland:protocol_xml),
 # and vulkan/src/quad_spirv.h is checked against render/shaders/quad.spv.
 # Needs the gate submodule (gate/rt). Every source compiles to its own object under JUI_RENDER_CACHE/linux/obj (JOBS at a
 # time, default 8) and jui-linux links with a link map beside it (OUTPUT.map, read by budget.sh). jui-replay (#26: replays an uploaded
@@ -19,7 +19,7 @@ cache="${JUI_RENDER_CACHE:?set JUI_RENDER_CACHE to a cache directory}"
 out="$cache/linux"
 mkdir -p "$out/gen"
 
-protocols() { # wayland/src/opcodes.h against the protocol XML //platform/linux/wayland:protocol_xml downloads (pinned by SHA-256)
+protocols() { # wayland/src/opcodes.h against the protocol XML of wayland/xml, as //platform/linux/wayland:protocol_xml checked it (SHA-256)
   python3 -I "$here/wayland/tools/opcodes.py" "$(built //platform/linux/wayland:protocol_xml)" "$here/wayland/src/opcodes.h" --check
 }
 
