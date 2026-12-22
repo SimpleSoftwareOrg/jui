@@ -13,3 +13,6 @@ Repository-specific additions:
 5. **GPU.** Vulkan runs on lavapipe only unless the owner says otherwise (`prototypes/vksc/env.sh` pins it).
 6. **This repository is public.** No token, key, password, real address, hostname, machine path, account identifier or personal data
    in the repo, its tests, fixtures, logs or reports.
+7. **Kept values.** If your change keeps something for later use (a cache, a counter, a flag, a waiting request) or acts on something another event can move
+   (the focus, a position, text still being typed): name in your result what can change in between, and add a test that changes exactly that in between.
+   Where you can, read the source again at the moment of use instead.
