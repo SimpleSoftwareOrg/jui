@@ -45,6 +45,7 @@ const details = {
   overlay_inside: (detail) => `an anchored overlay panel or its focus ring reaches ${detail} px past the viewport`,
   overlay_separated: (detail) => `an anchored overlay panel drawn in box look ${detail}, not the popup look (elevated fill and the theme's shadow)`,
   same_picture: () => 'two frames with one picture digest (jui_draw_digest) draw different pictures: a pointer move between them would draw nothing',
+  icon_readable: (detail) => `an icon drawn ${Math.floor(detail / 65536)}×${detail % 65536} px, under 12 px`,
   target_reachable: (detail) => `${detail === 1 ? 'partly' : 'wholly'} outside the viewport, and no scroll container holds it`,
 };
 
