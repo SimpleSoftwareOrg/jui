@@ -61,10 +61,19 @@ void pass_found(const Pass *pass, const char *rule, uint32_t node, uint32_t deta
     pass_found_at(pass, rule, (PassInstance){row, pass_node(pass->frame, node) ? pass->frame->item[node] : jui_row_none}, detail);
 }
 
+static uint32_t place_of(const JuiFrame *frame, PassInstance instance) {
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        if (frame->row[node] == instance.row && frame->item[node] == instance.item) {
+            return invariant_place(frame, node);
+        }
+    }
+    return instance.item;
+}
+
 void pass_found_at(const Pass *pass, const char *rule, PassInstance instance, uint32_t detail) {
     Invariants *checks = pass->checks;
     uint32_t slot = instance.row != jui_row_none ? jui_component_slot_id(&pass->engine->tables, instance.row) : jui_row_none;
-    InvariantFound found = {rule, slot, instance.item, detail};
+    InvariantFound found = {rule, slot, place_of(pass->frame, instance), detail};
     if (checks->found_count < invariant_found_cap && !seen_before(checks, &found)) {
         checks->found[checks->found_count++] = found;
     }

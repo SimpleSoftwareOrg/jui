@@ -181,9 +181,9 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 | `route` | 0: the way back (a platform `route` record) reached the node that last called `sdk_route_changed`; the route is in the scratch (`sdk_ref_scratch`). Not passed on |
 
 **Focus (#44).** Tab and Shift+Tab visit the focus targets in reading order (top to bottom, then left to right) and wrap; a target
-keeps the focus across frames by its component row and its item key. The item key of a template instance is its index for a top-level
-list and a mix of the outer key and its index inside an item of another list, so the same inner position in two outer items is two
-targets (`frame.item`); `@index` and the list window use the plain index (`frame.index`). Tab into a text editor selects its whole
+keeps the focus across frames by its component row and its item key. The item key of a template instance mixes the list it stands in
+(its component id and, for a list inside an item, that item's key) with its index, so the same position in two lists that name one
+template is two targets (`frame.item`, #999); `@index` and the list window use the plain index (`frame.index`). Tab into a text editor selects its whole
 text, as browsers do; a press places the caret.
 
 **Key codes.** A key record's `code` is the logical key ([records.md](records.md)): a character's Unicode scalar (letters in either
