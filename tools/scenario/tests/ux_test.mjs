@@ -1,7 +1,7 @@
 // tools/scenario/tests/ux_test.mjs OUT (RUNNER=...): the LLM explorer's tool surface (ux.mjs, #280) end to end on the till screen. A session
 // starts, steps by a tap on a tree handle and by keys, and two sessions with the same lines print the same output and keep the same
 // digests; shot writes a PNG of the viewport's size, facts names the draws of a node; save writes a finding that verify replays three
-// times; a session whose digests are not those of its replay is refused, and so is a saved finding whose frames moved on the same build.
+// times; a hover step says what the mouse changes and prints the component's rows of catalogs/hover.tsv; a session whose digests are not those of its replay is refused, and so is a saved finding whose frames moved on the same build.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -90,6 +90,22 @@ const grid = join(out, 'grid');
 ux('start', grid, '--start', 'scenarios/packages/table_select.jsonl');
 const picked = ux('step', grid, '{"tap": ["root"]}');
 expect(picked.text.includes('~ #root@3 +active'), `a step that moves a grid row's flags prints no row line:\n${picked.text}`);
+const hovered = join(out, 'hovered');
+ux('start', hovered, '--start', 'till');
+ux('step', hovered, '{"tap": "product[0]"}', '{"leave": true}');
+const tile = ux('step', hovered, '{"hover": "product[0]"}');
+expect(tile.code === 0 && /hover: feedback on product; cursor pointer\n {2}hover_row: \w+ (ProductTile|Button) /.test(tile.text), `a hover on a product names no feedback and no row:\n${tile.text}`);
+const left = ux('step', hovered, '{"leave": true}');
+const kept = JSON.parse(readFileSync(join(hovered, 'meta.json'), 'utf8')).digests;
+expect(left.code === 0 && kept.at(-1) === kept.at(-4), `the pointer leaving does not bring back the frame from before: ${kept.join(' ')}`);
+const words = ux('step', hovered, '{"hover": "line_name[0]", "at": [10, 50]}');
+expect(words.code === 0 && words.text.includes('hover: nothing; cursor default'), `a hover on a Text does not print nothing:\n${words.text}`);
+const chartered = ux('charter', 'tools/scenario/explore/charters/hover-expectations.json');
+expect(chartered.code === 0 && chartered.text.includes('charter hover-expectations:') && chartered.text.includes('  hover: Hover expectation;'), `the hover charter does not print its class:\n${chartered.text}`);
+const proposed = ux('save', hovered, '--title', 'x', '--class', 'hover', '--rationale', 'x', '--kind', 'predicate', '--check', 'hover_row: basic Text text none - - -: x',
+  '--out', join(out, 'proposed'));
+const record2 = proposed.code === 0 ? ux('dedupe', join(out, 'proposed')).text : '';
+expect(record2.startsWith('hover|predicate:hover_row|'), `a hover_row predicate is not saved with its own signature:\n${proposed.text}${record2}`);
 const found = join(out, 'found');
 const saved = ux('save', one.directory, '--title', 'Till: one order line cannot be removed', '--class', 'flow', '--rationale', 'only Clear undoes a wrong tap',
   '--check', '{"expect": {"a11y": {"line_name": {"role": "button"}}}}', '--kind', 'expect', '--node', 'line_name[0]', '--out', found);

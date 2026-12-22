@@ -34,7 +34,7 @@ const rectKind = 1;
 const textKind = 2;
 const shapeKinds = [4, 5, 6, 7];
 
-function sdkValues(root) {
+export function sdkValues(root) {
   const values = new Map();
   for (const line of readFileSync(join(root, 'core/sdk/sdk.tsv'), 'utf8').split('\n')) {
     const [word, family, name, value] = line.split('\t');
@@ -141,7 +141,7 @@ function drawsWhere(frame, wanted) {
   return drawsOf(frame).filter((draw, index) => wanted(frame.a11y[frame.owners[index]]?.[0] ?? none));
 }
 
-function drawsBySlot(frame) {
+export function drawsBySlot(frame) {
   const owned = new Map();
   drawsOf(frame).forEach((draw, index) => {
     const slot = frame.a11y[frame.owners[index]]?.[0] ?? none;
@@ -186,7 +186,7 @@ function boxOf(frame, slot, item) {
   return place ? place.slice(2, 6) : null;
 }
 
-const inside = ([left, top, width, height], [across, down]) => [Math.floor(left + ((width - 1) * across) / 100), Math.floor(top + ((height - 1) * down) / 100)];
+export const inside = ([left, top, width, height], [across, down]) => [Math.floor(left + ((width - 1) * across) / 100), Math.floor(top + ((height - 1) * down) / 100)];
 
 function typeFault(opening, row, probe) {
   const component = opening.tree.get(probe.id);

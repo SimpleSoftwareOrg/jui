@@ -541,6 +541,9 @@ ux.mjs verify FILE...    ux.mjs signature FILE...    ux.mjs dedupe FILE|DIR...  
   "respond", "actions": [...]}` and another `expect` follow. It prints the actions, the changes of the data model (the paths the
   messages write or bind, up to 64), the focus change, the tree diff and the invariant violations of every frame of the step (with the
   frame's PNG; a signature the opening already shows is marked background). A step that fails leaves the session as it was.
+- **A hover step** (`{"hover": "HANDLE"}`, `"at": [x, y]` in percent of the hit area) takes the pointer away, then rests it on the node,
+  and prints `hover: nothing`, `feedback on <component>` or `hint "words"`, the cursor, and the component's rows of `catalogs/hover.tsv`;
+  `{"leave": true}` takes the pointer away. Findings of the class `hover` propose a row with a `hover_row:` predicate.
 - **shot** writes the CPU raster of the frame now (device pixels, `--region` in CSS px); **facts** a node's flags, name source,
   hit areas, its subtree's draws (kind, rect, box or text style with its state variants, text) and the most common colours of the
   raster under the node and under each text.
