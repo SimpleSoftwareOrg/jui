@@ -330,12 +330,12 @@ function frame(state) {
   state.scheduled = false;
   if (state.fontsPending) return;
   const tick = now();
-  state.sources.forEach((source) => collect(state, source));
   state.frames.frame(Math.round(performance.now() * 1000) + state.shift, Math.round(tick), ++state.frameCount);
   const own = state.frames.take();
   if (state.inboxUsed + own.length > state.capacity) deliver(state);
   state.inbox.set(own, state.inboxUsed);
   state.inboxUsed += own.length;
+  state.sources.forEach((source) => collect(state, source));
   deliver(state);
   sendActions(state);
   let result = framePart;

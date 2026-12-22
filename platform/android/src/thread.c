@@ -309,11 +309,11 @@ static bool viewport_due(void) {
 
 static void draw(void) {
     struct render_atlas atlas = text_atlas_view(driver_text_atlas());
+    frame_begin();
     if (viewport_due()) {
         write_viewport();
     }
     consume_inbox();
-    frame_begin();
     worker.drawn = frame_build(&worker.again);
     if (!present_frame(worker.drawn, &atlas, &worker.origin)) {
         android_note("frame failed", worker.frames, worker.drawn->count);
