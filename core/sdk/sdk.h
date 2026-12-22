@@ -55,6 +55,8 @@ uint32_t sdk_focus_visible(SdkNode node);
 uint32_t sdk_hovered(SdkNode node);
 uint32_t sdk_pressed(SdkNode node);
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot);
+uint32_t sdk_check_notes(SdkNode node);
+uint32_t sdk_check_note(SdkNode node, uint32_t index);
 uint32_t sdk_argument(uint32_t text);
 uint32_t sdk_model(uint32_t text);
 uint32_t sdk_argument_path(uint32_t text);

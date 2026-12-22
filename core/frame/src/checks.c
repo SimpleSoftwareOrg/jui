@@ -94,3 +94,34 @@ uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
     }
     return 0;
 }
+
+static const JuiCheckNote *error_note(SdkNode node, uint32_t index) {
+    const JuiMarks *marks = &context_engine()->frame.marks;
+    uint32_t seen = 0;
+    for (uint32_t i = 0; context_node(node) && i < marks->check_count; i++) {
+        bool mine = marks->checks[i].node == node && marks->checks[i].severity == jui_severity_error;
+        if (mine && seen == index) {
+            return &marks->checks[i];
+        }
+        seen += mine ? 1 : 0;
+    }
+    return 0;
+}
+
+uint32_t sdk_check_notes(SdkNode node) {
+    uint32_t count = 0;
+    while (error_note(node, count) != 0) {
+        count++;
+    }
+    return count;
+}
+
+uint32_t sdk_check_note(SdkNode node, uint32_t index) {
+    const JuiCheckNote *note = error_note(node, index);
+    const JuiFrame *frame = &context_engine()->frame;
+    bool room = note != 0;
+    for (uint32_t i = 0; room && i < note->length; i++) {
+        room = sdk_scratch_put(frame->text[note->offset + i]) != 0;
+    }
+    return note != 0 ? 1 : 0;
+}

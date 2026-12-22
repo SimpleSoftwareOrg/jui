@@ -301,6 +301,8 @@ fn	uint32_t	sdk_focus_visible	SdkNode node
 fn	uint32_t	sdk_hovered	SdkNode node
 fn	uint32_t	sdk_pressed	SdkNode node
 fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_check_notes	SdkNode node
+fn	uint32_t	sdk_check_note	SdkNode node, uint32_t index
 fn	uint32_t	sdk_argument	uint32_t text
 fn	uint32_t	sdk_model	uint32_t text
 fn	uint32_t	sdk_argument_path	uint32_t text
