@@ -34,6 +34,7 @@ struct worker_state {
     uint32_t epoch;
     uint32_t frames;
     uint32_t edits;
+    uint32_t typed;
     bool again;
 };
 
@@ -136,6 +137,10 @@ void android_inbox_close_edit(bool wrote) {
 
 uint32_t android_thread_edits(void) {
     return worker.edits;
+}
+
+uint32_t android_thread_typed(void) {
+    return worker.typed;
 }
 
 void android_thread_wake(void) {
@@ -296,6 +301,7 @@ static void consume_inbox(void) {
     }
     input_inbox_reset(&shared.inbox, shared.inbox.sequence);
     worker.edits = shared.edits;
+    worker.typed = shared.inbox.typed;
     shared.input_pending = false;
     unlock();
 }

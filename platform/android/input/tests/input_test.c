@@ -38,6 +38,22 @@ static bool first_record(uint32_t kind, void *out, size_t size) {
     return false;
 }
 
+static bool text_record(uint32_t wanted, uint8_t *out, size_t size) {
+    uint32_t used = input_inbox_used(&inbox);
+    uint32_t seen = 0;
+    for (uint32_t offset = 0; offset < used;) {
+        uint32_t length = records_check(inbox.bytes + offset, used - offset);
+        RecordsHeader header;
+        memcpy(&header, inbox.bytes + offset, sizeof header);
+        if (length == 0 || (header.kind == records_kind_text && seen++ == wanted)) {
+            memcpy(out, inbox.bytes + offset, length < size ? length : size);
+            return length != 0;
+        }
+        offset += length;
+    }
+    return false;
+}
+
 static void named_keys_follow_the_shared_table(ctest_t *test) {
     CHECK_EQ_U64(test, input_key_code(keycode_enter, 0), records_key_named_base);
     CHECK_EQ_U64(test, input_key_code(keycode_del, 0), records_key_named_base + platform_key_backspace);
@@ -169,8 +185,11 @@ static void printable_presses_also_type_their_character(ctest_t *test) {
     struct input_key five = {8, true, keycode_digit_seven, 0, 0};
     CHECK(test, input_write_press(&inbox, &five));
     uint8_t bytes[sizeof(RecordsText) + 8];
-    CHECK(test, first_record(records_kind_text, bytes, sizeof bytes));
+    CHECK(test, text_record(0, bytes, sizeof bytes));
     RecordsText record;
+    memcpy(&record, bytes, sizeof record);
+    CHECK(test, record.phase == records_text_compose_region && record.cursor_start == 0 && record.cursor_end == 0);
+    CHECK(test, text_record(1, bytes, sizeof bytes));
     memcpy(&record, bytes, sizeof record);
     CHECK(test, record.phase == records_text_commit && record.text.length == 1 && bytes[record.text.offset] == '7');
     input_inbox_reset(&inbox, 0);
@@ -185,6 +204,28 @@ static void printable_presses_also_type_their_character(ctest_t *test) {
     CHECK(test, !first_record(records_kind_text, &record, sizeof record));
 }
 
+static void a_scanners_burst_fits_one_inbox_and_counts_as_typing(ctest_t *test) {
+    enum { digits = 13, keycode_digit_zero = 7 };
+    input_inbox_reset(&inbox, 0);
+    inbox.typed = 0;
+    for (uint32_t i = 0; i <= digits; i++) {
+        uint32_t code = i < digits ? keycode_digit_zero + i % 10 : keycode_enter;
+        struct input_key pressed = {8, true, code, 0, 0};
+        struct input_key released = {8, false, code, 0, 0};
+        CHECK(test, input_write_press(&inbox, &pressed) && input_write_press(&inbox, &released));
+    }
+    CHECK_EQ_U64(test, inbox.typed, digits + 1u);
+    CHECK_EQ_U64(test, inbox.dropped, 0);
+    uint8_t bytes[sizeof(RecordsText) + 8];
+    for (uint32_t i = 0; i < digits; i++) {
+        CHECK(test, text_record(i * 2 + 1, bytes, sizeof bytes));
+        RecordsText record;
+        memcpy(&record, bytes, sizeof record);
+        CHECK(test, record.phase == records_text_commit && bytes[record.text.offset] == '0' + i % 10);
+    }
+    CHECK(test, !text_record(digits * 2, bytes, sizeof bytes));
+}
+
 static void ime_text_phases_stay_text_records(ctest_t *test) {
     input_inbox_reset(&inbox, 0);
     static const uint8_t word[] = "\xd0\xb4\xd0\xb0";
@@ -195,15 +236,15 @@ static void ime_text_phases_stay_text_records(ctest_t *test) {
     CHECK(test, record.phase == records_text_commit && record.text.length == sizeof word - 1u);
 }
 
-static void edit_state_packs_eight_words_then_the_text(ctest_t *test) {
+static void edit_state_packs_nine_words_then_the_text(ctest_t *test) {
     static const uint8_t word[] = "\xd0\xbf\xd1\x80\xd0\xb8";
-    struct input_edit edit = {9, 4, 0, 2, 6, 0, 6, word, sizeof word - 1u};
+    struct input_edit edit = {9, 3, 4, 0, 2, 6, 0, 6, word, sizeof word - 1u};
     uint8_t bytes[input_edit_header_bytes + 8];
     uint32_t length = input_edit_pack(&edit, bytes, sizeof bytes);
     CHECK_EQ_U64(test, length, input_edit_header_bytes + sizeof word - 1u);
     uint32_t words[input_edit_header_bytes / sizeof(uint32_t)];
     memcpy(words, bytes, sizeof words);
-    CHECK(test, words[0] == 9 && words[1] == 4 && words[3] == 2 && words[4] == 6 && words[6] == 6 && words[7] == sizeof word - 1u);
+    CHECK(test, words[0] == 9 && words[1] == 3 && words[2] == 4 && words[4] == 2 && words[5] == 6 && words[7] == 6 && words[8] == sizeof word - 1u);
     CHECK(test, memcmp(bytes + input_edit_header_bytes, word, sizeof word - 1u) == 0);
     CHECK_EQ_U64(test, input_edit_pack(&edit, bytes, input_edit_header_bytes + 2), 0);
     CHECK_EQ_U64(test, input_edit_pack(&edit, bytes, 4), 0);
@@ -220,5 +261,6 @@ CTEST_SUITE("input", {"named_keys_follow_the_shared_table", named_keys_follow_th
             {"text_phases_outside_the_stub_are_refused", text_phases_outside_the_stub_are_refused},
             {"full_inbox_drops_and_recovers", full_inbox_drops_and_recovers}, {"ime_keys_become_key_records", ime_keys_become_key_records},
             {"ime_text_phases_stay_text_records", ime_text_phases_stay_text_records},
+            {"a_scanners_burst_fits_one_inbox_and_counts_as_typing", a_scanners_burst_fits_one_inbox_and_counts_as_typing},
             {"printable_presses_also_type_their_character", printable_presses_also_type_their_character},
-            {"edit_state_packs_eight_words_then_the_text", edit_state_packs_eight_words_then_the_text})
+            {"edit_state_packs_nine_words_then_the_text", edit_state_packs_nine_words_then_the_text})

@@ -62,7 +62,7 @@ enum input_text_phase {
 
 enum input_ime_phase { input_ime_key_down = 6, input_ime_key_up = 7 };
 
-enum input_edit_limits { input_edit_header_bytes = 32 };
+enum input_edit_limits { input_edit_header_bytes = 36 };
 
 struct input_text {
     uint64_t time;
@@ -75,6 +75,7 @@ struct input_text {
 
 struct input_edit {
     uint32_t edits;
+    uint32_t typed;
     uint32_t field;
     uint32_t flags;
     uint32_t selection_start;
@@ -98,6 +99,7 @@ struct input_inbox {
     RecordsWriter writer;
     uint32_t sequence;
     uint32_t dropped;
+    uint32_t typed;
 };
 
 struct input_routes {

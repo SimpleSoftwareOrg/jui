@@ -144,7 +144,7 @@ static void follow_edit(void) {
     JuiEditState state;
     uint32_t field = jui_row_none;
     (void)driver_edit_state(&state, &field);
-    struct input_edit edit = {android_thread_edits(), field,         state.flags,      state.selection_start, state.selection_end,
+    struct input_edit edit = {android_thread_edits(), android_thread_typed(), field,         state.flags,      state.selection_start, state.selection_end,
                               state.compose_start,   state.compose_end, state.text.bytes, state.text.length};
     uint32_t length = input_edit_pack(&edit, frame.edit, sizeof frame.edit);
     if (length > 0) {
