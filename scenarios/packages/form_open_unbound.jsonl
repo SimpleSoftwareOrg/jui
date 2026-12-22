@@ -1,4 +1,4 @@
-{"scenario": {"title": "Select and DateRangePicker with no `open` binding (#695): `open` is uncontrolled, the core keeps it locally, so a tap, Enter or Down opens them and Escape, a pick or a tap closes them, as Ant keeps `open` unless the app controls it", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Select and DateRangePicker with no `open` binding (#695): `open` is uncontrolled, the core keeps it locally, so a tap, Enter or Down opens them and Escape, a pick or a tap closes them, as Ant keeps `open` unless the app controls it", "matrix": ["ant-light-comfortable"], "knownTwins": ["stay#1013"]}}
 {"viewport": [360, 720]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drink": [], "from": "2026-12-24", "to": "2026-12-27"}}}

@@ -1,4 +1,4 @@
-{"scenario": {"title": "Log view sizes: a tall window draws only as many rows as the frame has text room for, and paging still shows every one of 112 lines; a narrow window ends a cut row with an ellipsis; an empty log has no Jump to end", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Log view sizes: a tall window draws only as many rows as the frame has text room for, and paging still shows every one of 112 lines; a narrow window ends a cut row with an ellipsis; an empty log has no Jump to end", "matrix": ["ant-light-comfortable"], "noTwins": "two copies of the lines are more than the log store of the core holds"}}
 {"viewport": [720, 2100]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "out"]}, {"id": "title", "component": "Text", "text": "Patch"}, {"id": "out", "@catalogId": "io.github.simplesoftwareorg.jui.log.v1", "component": "LogView", "label": "Patch", "followTail": false, "weight": 1}]}}
