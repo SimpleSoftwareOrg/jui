@@ -322,6 +322,13 @@ static uint32_t escape_from(const JuiEngine *engine) {
     return caller != jui_row_none ? caller : engine->frame.escape_node;
 }
 
+static uint32_t paging_key(const JuiEngine *engine, uint32_t key, uint32_t from) {
+    if (key != sdk_key_space || jui_frame_editor_at(engine, from)) {
+        return key;
+    }
+    return (engine->input_modifiers & records_modifier_shift) != 0 ? sdk_key_page_up : sdk_key_page_down;
+}
+
 void input_key(JuiEngine *engine, uint32_t key) {
     jui_frame_enter(engine);
     engine->focus.keyboard = true;
@@ -338,7 +345,7 @@ void input_key(JuiEngine *engine, uint32_t key) {
     from = from == jui_row_none && key == sdk_key_escape ? escape_from(engine) : from;
     uint32_t handled = parts_bubble(engine, from, sdk_event_key, key);
     if (handled == 0 && !history_key(engine, key, from)) {
-        bool scrolled = scroll_key(engine, key);
+        bool scrolled = scroll_key(engine, paging_key(engine, key, from));
         (void)scrolled;
     }
 }
