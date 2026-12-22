@@ -157,17 +157,18 @@ static uint32_t cell_at(const Heat *heat, SdkPoint point) {
     return index < chart_less(heat->count, chart_mark_cap) ? index + 1 : 0;
 }
 
-static void heat_tip(SdkNode node, const Heat *heat, uint32_t mark) {
-    const ChartPlot *plot = &heat->plot;
+static void heat_tip(const ChartFrame *frame, const Heat *heat, uint32_t mark) {
     Cell cell = cell_of(heat, mark);
     uint32_t left = sdk_left(cell.corner) / chart_quarter;
     uint32_t half = (sdk_left(cell.far) / chart_quarter - left) / chart_halves;
     uint32_t middle = (sdk_top(cell.corner) + sdk_top(cell.far)) / (chart_halves * chart_quarter);
-    ChartTipPlace place = {plot->left, plot->top, plot->width, plot->height, left + half, half, middle};
-    chart_tip(node, mark, &place);
+    SdkPoint point = frame->point;
+    ChartTipPlace place = {sdk_left(point), sdk_top(point), sdk_width(frame->size), sdk_height(frame->size), left + half, half, middle};
+    chart_tip(frame->node, mark, &place);
 }
 
-static void heat_marks(SdkNode node, const Heat *heat) {
+static void heat_marks(const ChartFrame *frame, const Heat *heat) {
+    SdkNode node = frame->node;
     const ChartPlot *plot = &heat->plot;
     uint32_t count = chart_less(heat->count, chart_mark_cap);
     SdkPoint hover = sdk_hover_point(node);
@@ -176,7 +177,7 @@ static void heat_marks(SdkNode node, const Heat *heat) {
     mark_cell(node, heat, chart_mark_aside(node, count, shown));
     mark_cell(node, heat, shown);
     if (shown > 0) {
-        heat_tip(node, heat, shown - 1);
+        heat_tip(frame, heat, shown - 1);
     }
     chart_expose_heat(node, chart_selected(node, count));
 }
@@ -187,7 +188,8 @@ void chart_heat_paint(SdkNode node, SdkPoint point, SdkSize size) {
     left_labels(node, &heat.plot, heat.rows, sdk_left(point));
     chart_category_axis(node, chart_heat_map_column_labels, &heat.plot);
     key_paint(node, point, size);
-    heat_marks(node, &heat);
+    ChartFrame frame = chart_frame_of(node, point, size);
+    heat_marks(&frame, &heat);
 }
 
 ChartTipRow chart_heat_row(SdkNode node, uint32_t mark) {

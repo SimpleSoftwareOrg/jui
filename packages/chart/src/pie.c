@@ -154,6 +154,9 @@ void chart_pie_paint(SdkNode node, SdkPoint point, SdkSize size) {
         draw_total(&pie, sdk_left(point));
     }
     chart_expose_pie(node, chart_selected(node, pie.count));
+    if (pie.donut && (pie.total_format & sdk_format_compact) != 0) {
+        chart_expose_total(node, (int32_t)pie.total);
+    }
     pie_legend(&pie);
     chart_target(node, point, size);
     if (shown > 0) {

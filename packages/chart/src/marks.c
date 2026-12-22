@@ -34,8 +34,12 @@ uint32_t chart_mark_event(SdkNode node, uint32_t kind, uint32_t argument, ChartP
         sdk_set_state(node, released(pick.chosen, sdk_state(node) >> pending_shift, argument != 0));
         return 1;
     }
+    bool closes = argument == sdk_key_escape && pick.chosen > 0;
+    if (pick.wanted == 0 && !closes) {
+        return 0;
+    }
     sdk_set_state(node, pick.wanted);
-    return argument == sdk_key_tab || argument == sdk_key_back_tab ? 0 : 1;
+    return 1;
 }
 
 void chart_target(SdkNode node, SdkPoint point, SdkSize size) {

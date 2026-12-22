@@ -140,11 +140,12 @@ static void ring(const Cloud *cloud, uint32_t mark) {
     }
 }
 
-static void scatter_tip(const Cloud *cloud, uint32_t mark) {
-    const ChartPlot *plot = &cloud->plot;
+static void scatter_tip(const Cloud *cloud, uint32_t mark, SdkPoint point, SdkSize size) {
     Dot dot = dot_of(cloud->node, mark);
     SdkPoint place = dot_place(cloud, &dot);
-    ChartTipPlace tip = {plot->left, plot->top, plot->width, plot->height, sdk_left(place) / chart_quarter, ring_outer, sdk_top(place) / chart_quarter};
+    uint32_t left = sdk_left(place) / chart_quarter;
+    uint32_t top = sdk_top(place) / chart_quarter;
+    ChartTipPlace tip = {sdk_left(point), sdk_top(point), sdk_width(size), sdk_height(size), left, ring_outer, top};
     chart_tip(cloud->node, mark, &tip);
 }
 
@@ -161,7 +162,7 @@ void chart_scatter_paint(SdkNode node, SdkPoint point, SdkSize size) {
     ring(&cloud, shown);
     chart_target(node, sdk_point(plot->left, plot->top), sdk_size(plot->width, plot->height));
     if (shown > 0) {
-        scatter_tip(&cloud, shown - 1);
+        scatter_tip(&cloud, shown - 1, point, size);
     }
     chart_expose_scatter(node, chart_selected(node, cloud.count));
 }

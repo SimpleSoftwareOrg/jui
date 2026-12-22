@@ -216,6 +216,13 @@ void chart_expose_pie(SdkNode node, uint32_t chosen) {
     sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
+void chart_expose_total(SdkNode node, int32_t total) {
+    sdk_scratch_clear();
+    put_text("Total: ");
+    chart_scratch_value(total, chart_format(node, chart_pie_chart_decimals));
+    sdk_a11y_description(node, sdk_ref_scratch);
+}
+
 void chart_expose_kpi(SdkNode node, uint32_t decimals, int32_t value, int32_t delta) {
     sdk_a11y(node, sdk_role_text, chart_kpi_label);
     sdk_scratch_clear();
