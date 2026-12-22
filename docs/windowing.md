@@ -41,6 +41,7 @@ One more item is built when the focus is on an item outside that window (#694), 
 accessibility tree: it takes the slot just before the window (the List's content offset moves up one item) or just after it, outside
 the List's clip, so it is not painted or hit but keeps its a11y node and its focus target. Tab from it scrolls the List so its next item
 is built and moves there; Shift+Tab does the same for the item before it. `scenarios/basic/list_focus_held.jsonl` checks both sides.
+A List with listed children (no template) skips the children wholly above its scroll position; the one holding the focus stays built the same way (#811), its slot before the first built child, and Tab and Shift+Tab leave it the same way (`scenarios/basic/list_listed_focus_held.jsonl`).
 
 ## The action: `jui.visibleRange`
 

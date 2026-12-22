@@ -52,4 +52,5 @@ void chart_scatter_paint(SdkNode node, SdkPoint point, SdkSize size) {
     for (uint32_t series = 0; series < sdk_child_count(node); series++) {
         points_of(sdk_child(node, series), series, &plot, &horizontal);
     }
+    chart_expose_series(node, chart_scatter_chart_decimals);
 }
