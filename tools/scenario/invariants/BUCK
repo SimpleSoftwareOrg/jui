@@ -20,6 +20,7 @@ c_library(
         "src/picture.c",
         "src/reach.c",
         "src/reachable.c",
+        "src/refused.c",
         "src/states.c",
         "src/targets.c",
         "src/thumb.c",

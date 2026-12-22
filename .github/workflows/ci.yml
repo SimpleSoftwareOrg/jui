@@ -106,7 +106,7 @@ jobs:
           mkdir -p "$reports"
           code=0
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/run.sh 2>&1 | tee "$reports/scenarios.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/reach" node tools/scenario/explore/reach.mjs --densities touch,compact --scales 100 2>&1 \
             | tee "$reports/reach.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1

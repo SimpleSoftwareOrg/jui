@@ -1,4 +1,4 @@
-{"scenario": {"title": "NavHost and NavBar on the nav functions: a NavItem navigates by itself (pushing the route it leaves), a Button calls `back` and `navigate`, the host shows the page of /nav/route and the bar marks its item current"}}
+{"scenario": {"title": "NavHost and NavBar on the nav functions: a NavItem navigates by itself (pushing the route it leaves), a Button calls `back` and `navigate`, the host shows the page of /nav/route and the bar marks its item current", "knownAtOpening": ["target_reachable:staff#968"]}}
 {"viewport": [360, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "home"}}}}

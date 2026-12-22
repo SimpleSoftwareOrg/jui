@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { readScenario } from '../js/compile.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { loadTable } from '../js/records.mjs';
+import { isOpening } from '../js/transforms.mjs';
 import { matrixIds } from './play.mjs';
 import { Stepper } from './stepper.mjs';
 
@@ -28,7 +29,6 @@ const arrowCap = 40;
 const interactiveNames = ['button', 'checkbox', 'textbox', 'tab', 'menuitem', 'link', 'radio', 'switch', 'slider', 'date_time', 'combobox',
   'columnheader', 'option', 'treeitem'];
 const compositeNames = ['tablist', 'menu', 'list', 'listbox', 'tree', 'grid', 'radiogroup'];
-const openingWords = ['version', 'viewport', 'frame', 'preferences', 'expect'];
 const arrows = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'];
 const kinds = {
   keyboard: 'no Tab, Shift+Tab or arrow key reaches it',
@@ -52,10 +52,6 @@ function sdkEnums(root) {
   };
 }
 
-function isOpening(line) {
-  return line.version !== undefined || line.agent === 'start' || Object.keys(line).every((key) => key === 'time' || openingWords.includes(key));
-}
-
 export function schemeOf(matrix) {
   return matrix?.includes('-dark-') ? { scheme: 'dark' } : {};
 }
@@ -69,7 +65,7 @@ export function openingOf(file, scale, entryMatrix) {
   const time = Math.max(stepMicroseconds, ...kept.map((line) => line.time ?? 0));
   const given = { ...schemeOf(entryMatrix), ...kept.findLast((line) => line.preferences)?.preferences };
   const scaled = scale === 100 ? [] : [{ preferences: { ...given, textScale: scale }, time: time + stepMicroseconds }];
-  const { known, knownInVariants, variants, matrix, title, ...headerKept } = header;
+  const { known, knownInVariants, knownAtOpening, variants, matrix, title, ...headerKept } = header;
   return { header: { ...headerKept, pointer: undefined }, lines: [...kept, ...scaled], time: time + 2 * stepMicroseconds, knownReach: header.knownReach ?? [] };
 }
 

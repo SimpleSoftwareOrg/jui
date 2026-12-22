@@ -1,4 +1,4 @@
-{"scenario": {"title": "Kpi tiles in a 342 px row of three at 130 % text (#794): a label that wraps pushes the figure down, and a figure wider than the tile falls back to the compact format, so every text stays inside its card (text_overlap, text_inside_card)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Kpi tiles in a 342 px row of three at 130 % text (#794): a label that wraps pushes the figure down, and a figure wider than the tile falls back to the compact format, so every text stays inside its card (text_overlap, text_inside_card)", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "knownAtOpening": ["text_inside_card:revenue#892", "text_inside_card:guests#892"]}}
 {"viewport": [342, 260]}
 {"preferences": {"textScale": 130}}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

@@ -94,6 +94,13 @@ report="$work/text_scale.report"
 grep -q 'text_scale_cut \[textScale 200\] frame 1 (after line 5): target_reachable: name: partly outside the viewport' "$report" \
   || broken "a field cut by the viewport at 200 % text keeps the text scale relation"
 ! grep -q 'textScale 100\]' "$report" || broken "the field fails at 100 % text, where it fits"
+code=0
+OUT="$work/variants" RELATIONS=opening "$root/tools/scenario/variants.sh" "$root"/tools/scenario/tests/variants/opening_*.jsonl > "$work/opening.report" || code=$?
+report="$work/opening.report"
+[ "$code" = 1 ] || broken "the screens that open badly exited $code, not 1"
+grep -q 'opening_side opening: second is cut at the side when the screen opens' "$report" || broken "a Button cut at the side keeps the opening relation"
+grep -q 'opening_full \[opening high\].*nothing_refused' "$report" || broken "a screen whose text the frame refuses keeps the opening relation"
+grep -q 'fixed: remove target_reachable:first#894 from knownAtOpening' "$report" || broken "an entry in knownAtOpening that excuses nothing is not reported"
 session="$work/session"
 mkdir -p "$session"
 OUT="$session/native" "$root/tools/scenario/run.sh" "$root/scenarios/demo/till.jsonl" > "$session/native.report" || broken "the till scenario fails"
