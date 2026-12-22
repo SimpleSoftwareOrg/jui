@@ -16,7 +16,10 @@ SdkNode sdk_child(SdkNode node, uint32_t index) {
 }
 
 uint32_t sdk_kind(SdkNode node) {
-    return context_node(node) ? jui_component_kind(&context_engine()->tables, context_engine()->frame.row[node]) : 0;
+    const JuiEngine *engine = context_engine();
+    uint32_t row = context_node(node) ? engine->frame.row[node] : jui_row_none;
+    bool own = jui_component_catalog(&engine->tables, row) == engine->call_catalog;
+    return own ? jui_component_kind(&engine->tables, row) : jui_row_none;
 }
 
 int32_t sdk_number(SdkNode node, uint32_t slot) {

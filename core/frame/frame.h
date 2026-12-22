@@ -439,6 +439,7 @@ typedef struct {
     JuiVelocity drag_samples;
     uint64_t clock;
     const SdkPackage *call_package;
+    uint32_t call_catalog;
     uint32_t call_node;
     uint32_t call_slot;
     JuiOpenOverlay open[jui_overlay_cap];
