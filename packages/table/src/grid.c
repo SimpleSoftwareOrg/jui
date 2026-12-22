@@ -245,8 +245,11 @@ static void expose_sort(SdkNode node) {
         return;
     }
     sdk_scratch_clear();
-    bool upward = mark == table_sort_up;
-    table_speak_bytes(upward ? word_ascending : word_descending, (uint32_t)(upward ? sizeof word_ascending : sizeof word_descending) - 1);
+    if (mark == table_sort_up) {
+        table_speak_bytes(word_ascending, sizeof word_ascending - 1);
+    } else {
+        table_speak_bytes(word_descending, sizeof word_descending - 1);
+    }
     sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
