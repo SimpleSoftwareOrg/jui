@@ -424,7 +424,6 @@ static void frame_cost_check_overflow(const JuiFrame *frame) {
 #endif
 
 static void rebuild(JuiEngine *engine) {
-    engine->builds++;
 #ifdef JUI_FRAME_COST
     cost_state.rebuilds++;
     uint64_t started = frame_cost_now();

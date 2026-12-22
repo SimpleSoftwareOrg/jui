@@ -216,6 +216,7 @@ static void paint_overlays(JuiEngine *engine) {
 }
 
 void passes_run(JuiEngine *engine) {
+    engine->builds++;
     JuiFrame *frame = &engine->frame;
     if (frame->nodes == 0) {
         return;
