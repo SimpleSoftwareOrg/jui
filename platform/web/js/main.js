@@ -488,7 +488,7 @@ export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]
 
 const nodeWords = 12;
 const positionWords = 5;
-const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem'.split(' ');
+export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem'.split(' ');
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'hidden', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
@@ -588,14 +588,24 @@ export function createA11y(canvas, send, textarea, setValue) {
     entry.element.remove();
     entries.delete(id);
   };
+  const build = ({ id, role }) => {
+    const element = createElement(role);
+    element.dataset.id = String(id);
+    connect(element, id);
+    return element;
+  };
+  const rebuild = (entry, node) => {
+    const element = build(node);
+    element.append(...entry.element.childNodes);
+    entry.element.replaceWith(element);
+    entry.element = element;
+  };
   const upsert = (node) => {
     let entry = entries.get(node.id);
     if (!entry) {
-      entry = { element: createElement(node.role), node };
-      entry.element.dataset.id = String(node.id);
-      connect(entry.element, node.id);
+      entry = { element: build(node), node };
       entries.set(node.id, entry);
-    }
+    } else if (entry.node.role !== node.role) rebuild(entry, node);
     entry.node = node;
     const parent = parentElement(node);
     if (entry.element.parentElement !== parent) parent.append(entry.element);
