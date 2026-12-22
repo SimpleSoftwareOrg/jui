@@ -130,19 +130,6 @@ static uint32_t drawn_pressed(void) {
     return sdk_pressed(kit_node_of(&engine, slot_item));
 }
 
-static void a_tap_between_frames_shows_its_press_for_one_frame(ctest_t *test) {
-    button_screen();
-    kit_click(&engine, 10, 10);
-    CHECK(test, engine.focus.pressed_row == jui_row_none);
-    CHECK_EQ_U64(test, drawn_pressed(), 1);
-    CHECK(test, jui_engine_animating(&engine));
-    CHECK_EQ_U64(test, drawn_pressed(), 0);
-    kit_pointer(&engine, records_pointer_down, 10, 10);
-    CHECK_EQ_U64(test, drawn_pressed(), 1);
-    kit_pointer(&engine, records_pointer_up, 10, 10);
-    CHECK_EQ_U64(test, drawn_pressed(), 0);
-}
-
 static uint32_t pressed_at;
 
 static SdkSize probe_measure(SdkNode node, SdkSize max) {
@@ -208,6 +195,19 @@ static void a_leave_or_a_key_ends_the_hover_point(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_hovered(kit_node_of(&engine, slot_item)), 1);
     kit_pointer(&engine, records_pointer_move, 60, 20);
     CHECK_EQ_U64(test, hover_of(slot_item), sdk_point(60 - probe_inset, 20));
+}
+
+static void a_tap_between_frames_shows_its_press_for_one_frame(ctest_t *test) {
+    button_screen();
+    kit_click(&engine, 10, 10);
+    CHECK(test, engine.focus.pressed_row == jui_row_none);
+    CHECK_EQ_U64(test, drawn_pressed(), 1);
+    CHECK(test, jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, drawn_pressed(), 0);
+    kit_pointer(&engine, records_pointer_down, 10, 10);
+    CHECK_EQ_U64(test, drawn_pressed(), 1);
+    kit_pointer(&engine, records_pointer_up, 10, 10);
+    CHECK_EQ_U64(test, drawn_pressed(), 0);
 }
 
 CTEST_SUITE("sdk_input",
