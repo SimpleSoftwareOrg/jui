@@ -22,7 +22,8 @@ static bool past_hole(const JuiDraw *arc, const JuiDraw *text) {
     int64_t across = gap_of(sdk_left(text->point), sdk_width(text->size), sdk_left(arc->point));
     int64_t down = gap_of(sdk_top(text->point), sdk_height(text->size), sdk_top(arc->point));
     int64_t wide = (across < 0 ? -across : across) + (int64_t)sdk_width(text->size) * sdk_path_unit / halves;
-    int64_t tall = (down < 0 ? -down : down) + (int64_t)sdk_height(text->size) * sdk_path_unit / halves;
+    int64_t drawn = sdk_height(text->size) - pass_leading(text) * halves;
+    int64_t tall = (down < 0 ? -down : down) + drawn * sdk_path_unit / halves;
     int64_t slack = sdk_path_unit;
     return square(across) + square(down) < hole && square(wide - slack) + square(tall - slack) > hole;
 }

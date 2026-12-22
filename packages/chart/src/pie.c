@@ -7,6 +7,7 @@ enum {
 static const uint32_t pie_gap = 12;
 static const uint32_t legend_gap = 6;
 static const uint32_t donut_share = 60;
+static const uint32_t figure_share = 75;
 static const uint32_t turn_bits = 12;
 static const uint32_t total_limit = 524287;
 static const uint32_t start_turn = 3072;
@@ -79,15 +80,18 @@ static void slices(const ChartPie *pie) {
     }
 }
 
+static uint32_t figure_height(uint32_t style) {
+    return sdk_token(style == sdk_style_caption ? sdk_token_font_size_caption : sdk_token_font_size_body) * figure_share / chart_percent;
+}
+
 static bool total_fits(ChartPie *pie, uint32_t hole) {
     static const uint32_t styles[total_looks] = {sdk_style_strong, sdk_style_strong, sdk_style_body, sdk_style_caption};
     uint32_t format = chart_format(pie->node, chart_pie_chart_decimals);
     for (uint32_t look = 0; look < total_looks; look++) {
         pie->total_style = styles[look];
         pie->total_format = look == 0 ? format : format | sdk_format_compact;
-        SdkSize text = sdk_value_size((int32_t)pie->total, pie->total_format, pie->total_style);
-        uint64_t across = sdk_width(text);
-        uint64_t down = pie->below ? 0 : sdk_height(text);
+        uint64_t across = sdk_width(sdk_value_size((int32_t)pie->total, pie->total_format, pie->total_style));
+        uint64_t down = pie->below ? 0 : figure_height(pie->total_style);
         if (across * across + down * down <= (uint64_t)hole * hole) {
             return true;
         }

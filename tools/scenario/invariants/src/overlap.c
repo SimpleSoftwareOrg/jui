@@ -19,7 +19,7 @@ static uint32_t shared(uint32_t start, uint32_t length, uint32_t other_start, ui
     return end > first ? end - first : 0;
 }
 
-static uint32_t leading_of(const JuiDraw *draw) {
+uint32_t pass_leading(const JuiDraw *draw) {
     bool caption = (draw->style & sdk_pack_mask) == sdk_style_caption;
     uint32_t line = jui_host_token(caption ? sdk_token_line_height_caption : sdk_token_line_height_body);
     uint32_t font = jui_host_token(caption ? sdk_token_font_size_caption : sdk_token_font_size_body);
@@ -29,8 +29,8 @@ static uint32_t leading_of(const JuiDraw *draw) {
 
 static uint32_t overlap_of(const JuiDraw *one, const JuiDraw *two) {
     uint32_t across = shared(sdk_left(one->point), sdk_width(one->size), sdk_left(two->point), sdk_width(two->size));
-    uint32_t first = leading_of(one);
-    uint32_t second = leading_of(two);
+    uint32_t first = pass_leading(one);
+    uint32_t second = pass_leading(two);
     uint32_t top = sdk_top(one->point) + first;
     uint32_t other_top = sdk_top(two->point) + second;
     uint32_t down = shared(top, sdk_height(one->size) - first * halves, other_top, sdk_height(two->size) - second * halves);
