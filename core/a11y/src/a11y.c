@@ -97,6 +97,12 @@ static uint32_t parent_entry(const JuiA11yMirror *mirror, const JuiFrame *frame,
     return jui_a11y_none;
 }
 
+static void map_parents(JuiA11yMirror *mirror, const JuiFrame *frame) {
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        mirror->parent_of[i] = parent_entry(mirror, frame, frame->a11y[i].node);
+    }
+}
+
 static void map_entries(JuiA11yMirror *mirror, const JuiFrame *frame) {
     for (uint32_t i = 0; i < frame->nodes && i < jui_frame_node_cap; i++) {
         mirror->entry_of[i] = jui_a11y_none;
@@ -110,6 +116,7 @@ static void map_entries(JuiA11yMirror *mirror, const JuiFrame *frame) {
     for (uint32_t i = 0; i <= jui_a11y_cap; i++) {
         mirror->order_next[i] = 0;
     }
+    map_parents(mirror, frame);
 }
 
 static JuiBytes description_of(const JuiFrame *frame, uint32_t node) {
@@ -227,14 +234,40 @@ static void send(JuiA11yMirror *mirror, const Node *node, uint32_t hint) {
     remember(mirror, node->words[field_id], sent ? hash : 0);
 }
 
+static bool drawn_before(const JuiFrame *frame, uint32_t first, uint32_t second) {
+    SdkPoint one = frame->point[frame->a11y[first].node];
+    SdkPoint two = frame->point[frame->a11y[second].node];
+    if (sdk_top(one) != sdk_top(two)) {
+        return sdk_top(one) < sdk_top(two);
+    }
+    if (sdk_left(one) != sdk_left(two)) {
+        return sdk_left(one) < sdk_left(two);
+    }
+    return first < second;
+}
+
+static uint32_t drawn_rank(const JuiA11yMirror *mirror, const JuiFrame *frame, uint32_t index) {
+    uint32_t rank = 0;
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        bool sibling = i != index && mirror->parent_of[i] == mirror->parent_of[index];
+        rank += sibling && drawn_before(frame, i, index) ? 1 : 0;
+    }
+    return rank;
+}
+
+static uint32_t sibling_order(JuiA11yMirror *mirror, const JuiFrame *frame, uint32_t index) {
+    uint32_t parent = mirror->parent_of[index];
+    uint32_t sibling = parent != jui_a11y_none ? parent : jui_a11y_cap;
+    uint32_t next = mirror->order_next[sibling];
+    mirror->order_next[sibling] += 1;
+    bool drawn = parent != jui_a11y_none && (frame->a11y[parent].flags & sdk_a11y_drawn_order) != 0;
+    return drawn ? drawn_rank(mirror, frame, index) : next;
+}
+
 static void visit(JuiA11yMirror *mirror, const JuiEngine *engine, uint32_t index) {
     Node *node = &scratch;
-    uint32_t parent = parent_entry(mirror, &engine->frame, engine->frame.a11y[index].node);
-    mirror->parent_of[index] = parent;
     fill_node(mirror, engine, index, node);
-    uint32_t sibling = parent != jui_a11y_none ? parent : jui_a11y_cap;
-    node->words[field_order] = mirror->order_next[sibling];
-    mirror->order_next[sibling] += 1;
+    node->words[field_order] = sibling_order(mirror, &engine->frame, index);
     node->words[field_flags] |= state_flags(engine, engine->frame.a11y[index].node);
     send(mirror, node, index);
 }
