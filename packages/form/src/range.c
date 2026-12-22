@@ -39,11 +39,12 @@ static FormDayMarks marks_of(SdkNode node) {
     uint32_t last = (sdk_state(node) & picking_end) != 0 ? cursor_day : form_serial_in(node, form_date_range_picker_end);
     last = last != 0 && first != 0 ? last : first;
     FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, sdk_slot_count, false, false,
-                          false, form_week_start(node, form_date_range_picker_first_day_of_week)};
+                          false, form_week_start(node, form_date_range_picker_first_day_of_week), 0};
     marks.least = form_serial_in(node, form_date_range_picker_min);
     marks.most = form_serial_in(node, form_date_range_picker_max);
     marks.ring = sdk_focus_visible(node) != 0;
     marks.preview = (sdk_state(node) & picking_end) != 0;
+    marks.column = form_calendar_column(sdk_width(sdk_child_size(node)));
     return marks;
 }
 
@@ -52,7 +53,7 @@ SdkSize form_range_measure(SdkNode node, SdkSize max) {
     if (!opened(node)) {
         return field;
     }
-    SdkSize grid = form_month_size();
+    SdkSize grid = form_month_size(form_fill(max, sdk_pack_mask));
     return sdk_size(form_more(sdk_width(field), sdk_width(grid)), grid_top(node) + sdk_height(grid));
 }
 
@@ -68,10 +69,10 @@ static uint32_t range_text(SdkNode node, uint8_t *text) {
     return used + form_read_text(node, form_date_range_picker_end, text + used, form_date_bytes);
 }
 
-static void paint_grid(SdkNode node, SdkPoint point) {
+static void paint_grid(SdkNode node, SdkPoint point, uint32_t width) {
     FormDayMarks marks = marks_of(node);
     SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + grid_top(node));
-    sdk_rect(corner, form_month_size(), sdk_box_card);
+    sdk_rect(corner, form_month_size(width), sdk_box_card);
     form_month_paint(node, corner, &marks);
 }
 
@@ -101,7 +102,7 @@ static void announce(SdkNode node) {
 void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
     paint_field(node, point, size);
     if (opened(node)) {
-        paint_grid(node, point);
+        paint_grid(node, point, sdk_width(size));
     }
     sdk_focus(node, point, size);
     announce(node);

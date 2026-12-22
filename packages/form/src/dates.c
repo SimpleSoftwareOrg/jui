@@ -15,17 +15,20 @@ enum {
 static const uint8_t month_names[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
 static const uint8_t weekday_names[] = "MoTuWeThFrSaSu";
 
-uint32_t form_calendar_cell(void) {
-    uint32_t control = sdk_token(sdk_token_control_height);
-    return control > calendar_least ? control : calendar_least;
+static uint32_t row_height(void) {
+    return form_more(sdk_token(sdk_token_control_height), calendar_least);
 }
 
-SdkSize form_month_size(void) {
-    return sdk_size(form_calendar_cell() * form_week_days, form_calendar_cell() * (form_month_rows + title_rows));
+uint32_t form_calendar_column(uint32_t width) {
+    return form_more(form_less(row_height(), width / form_week_days), 1);
 }
 
-SdkSize form_week_size(void) {
-    return sdk_size(form_calendar_cell() * form_week_days, form_calendar_cell() * (1 + title_rows));
+SdkSize form_month_size(uint32_t width) {
+    return sdk_size(form_calendar_column(width) * form_week_days, row_height() * (form_month_rows + title_rows));
+}
+
+SdkSize form_week_size(uint32_t width) {
+    return sdk_size(form_calendar_column(width) * form_week_days, row_height() * (1 + title_rows));
 }
 
 static uint32_t cursor_row(const FormDayMarks *marks, uint32_t first) {
@@ -82,28 +85,29 @@ static void centered_scratch(SdkNode node, SdkPoint cell, SdkSize box, uint32_t 
     sdk_text_draw(node, sdk_ref_scratch, sdk_point(left, sdk_top(cell) + form_centered(sdk_height(box), sdk_height(text))), style);
 }
 
-static void paint_arrow(SdkPoint cell, uint32_t icon_id) {
-    uint32_t side = form_calendar_cell();
+static void paint_arrow(SdkPoint cell, SdkSize box, uint32_t icon_id) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
-    SdkPoint corner = sdk_point(sdk_left(cell) + form_centered(side, icon), sdk_top(cell) + form_centered(side, icon));
+    SdkPoint corner = sdk_point(sdk_left(cell) + form_centered(sdk_width(box), icon), sdk_top(cell) + form_centered(sdk_height(box), icon));
     sdk_icon(corner, sdk_size(icon, icon), icon_id, sdk_style_caption);
 }
 
 static void paint_heading(SdkNode node, const FormDayMarks *marks, SdkPoint point) {
-    uint32_t side = form_calendar_cell();
+    uint32_t side = row_height();
+    uint32_t column = marks->column;
     title_text(marks->shown);
-    centered_scratch(node, point, sdk_size(side * form_week_days, side), sdk_style_strong);
-    paint_arrow(point, icon_previous);
-    paint_arrow(sdk_point(sdk_left(point) + side * (form_week_days - 1), sdk_top(point)), icon_next);
+    centered_scratch(node, point, sdk_size(column * form_week_days, side), sdk_style_strong);
+    paint_arrow(point, sdk_size(column, side), icon_previous);
+    paint_arrow(sdk_point(sdk_left(point) + column * (form_week_days - 1), sdk_top(point)), sdk_size(column, side), icon_next);
     for (uint32_t day = 0; day < form_week_days; day++) {
         sdk_scratch_clear();
         put_bytes(weekday_names + (day + marks->start) % form_week_days * weekday_letters, weekday_letters);
-        centered_scratch(node, sdk_point(sdk_left(point) + day * side, sdk_top(point) + side), sdk_size(side, side), sdk_style_caption);
+        centered_scratch(node, sdk_point(sdk_left(point) + day * column, sdk_top(point) + side), sdk_size(column, side), sdk_style_caption);
     }
 }
 
 uint32_t form_month_inset(SdkNode node) {
-    return form_centered(sdk_width(sdk_child_size(node)), sdk_width(form_month_size()));
+    uint32_t width = sdk_width(sdk_child_size(node));
+    return form_centered(width, form_calendar_column(width) * form_week_days);
 }
 
 static uint32_t band_box(const FormDayMarks *marks) {
@@ -134,28 +138,29 @@ static bool marked(SdkNode node, const FormDayMarks *marks, uint32_t serial) {
     return sdk_list_contains(node, marks->marked, sdk_ref_scratch) != 0;
 }
 
-static void paint_mark(SdkPoint cell, uint32_t box) {
-    uint32_t side = form_calendar_cell();
-    SdkPoint dot = sdk_point(sdk_left(cell) + form_centered(side, mark_side), sdk_top(cell) + side - mark_side * form_halves);
+static void paint_mark(SdkPoint cell, SdkSize size, uint32_t box) {
+    uint32_t left = sdk_left(cell) + form_centered(sdk_width(size), mark_side);
+    SdkPoint dot = sdk_point(left, sdk_top(cell) + sdk_height(size) - mark_side * form_halves);
     sdk_rect(dot, sdk_size(mark_side, mark_side), box == sdk_box_button_primary ? sdk_box_surface : sdk_box_button_primary);
 }
 
 static void paint_day(SdkNode node, uint32_t serial, SdkPoint cell, const FormDayMarks *marks) {
-    uint32_t side = form_calendar_cell();
+    SdkSize size = sdk_size(marks->column, row_height());
     uint32_t box = day_box(serial, marks);
     if (box != sdk_box_count) {
-        sdk_rect(cell, sdk_size(side, side), box);
+        sdk_rect(cell, size, box);
     }
     if (marks->ring && serial == marks->cursor) {
-        sdk_rect(cell, sdk_size(side, side), sdk_box_focus_ring);
+        sdk_rect(cell, size, sdk_box_focus_ring);
     }
     if (marked(node, marks, serial)) {
-        paint_mark(cell, box);
+        paint_mark(cell, size, box);
     }
     uint32_t day = serial - marks->shown + 1;
     uint32_t style = day_style(box, form_allowed(marks, serial));
     SdkSize digits = sdk_value_size((int32_t)day, 0, style);
-    SdkPoint text = sdk_point(sdk_left(cell) + form_centered(side, sdk_width(digits)), sdk_top(cell) + form_centered(side, sdk_height(digits)));
+    SdkPoint text = sdk_point(sdk_left(cell) + form_centered(sdk_width(size), sdk_width(digits)),
+                              sdk_top(cell) + form_centered(sdk_height(size), sdk_height(digits)));
     sdk_value_draw((int32_t)day, 0, text, style);
 }
 
@@ -169,14 +174,14 @@ static uint32_t leading(const FormDayMarks *marks, FormDate month) {
 }
 
 void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks) {
-    uint32_t side = form_calendar_cell();
+    uint32_t side = row_height();
     FormDate month = form_date_of(marks->shown);
     uint32_t first = leading(marks, month);
     paint_heading(node, marks, point);
     for (uint32_t day = 0; day < form_days_in_month(month.year, month.month); day++) {
         uint32_t slot = first + day;
         uint32_t row = marks->week ? 0 : slot / form_week_days;
-        SdkPoint cell = sdk_point(sdk_left(point) + slot % form_week_days * side, sdk_top(point) + (row + title_rows) * side);
+        SdkPoint cell = sdk_point(sdk_left(point) + slot % form_week_days * marks->column, sdk_top(point) + (row + title_rows) * side);
         if (!marks->week || slot / form_week_days == cursor_row(marks, first)) {
             paint_day(node, marks->shown + day, cell, marks);
         }
@@ -223,8 +228,8 @@ static uint32_t heading_hit(uint32_t column) {
 }
 
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where) {
-    uint32_t row = sdk_top(where) / form_calendar_cell();
-    uint32_t column = form_less(sdk_left(where) / form_calendar_cell(), form_week_days - 1);
+    uint32_t row = sdk_top(where) / row_height();
+    uint32_t column = form_less(sdk_left(where) / marks->column, form_week_days - 1);
     if (row == 0) {
         return heading_hit(column);
     }

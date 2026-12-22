@@ -38,18 +38,19 @@ static FormDayMarks marks_of(SdkNode node) {
     last = (sdk_state(node) & picking_end) != 0 ? cursor_day : last;
     last = last != 0 && first != 0 ? last : first;
     FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, form_calendar_marked, false, false,
-                          false, form_week_start(node, form_calendar_first_day_of_week)};
+                          false, form_week_start(node, form_calendar_first_day_of_week), 0};
     marks.least = form_serial_in(node, form_calendar_min);
     marks.most = form_serial_in(node, form_calendar_max);
     marks.ring = sdk_focus_visible(node) != 0;
     marks.preview = (sdk_state(node) & picking_end) != 0;
     marks.week = weekly(node);
+    marks.column = form_calendar_column(sdk_width(sdk_child_size(node)));
     return marks;
 }
 
 SdkSize form_calendar_measure(SdkNode node, SdkSize max) {
-    (void)max;
-    return weekly(node) ? form_week_size() : form_month_size();
+    uint32_t width = form_fill(max, sdk_pack_mask);
+    return weekly(node) ? form_week_size(width) : form_month_size(width);
 }
 
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
