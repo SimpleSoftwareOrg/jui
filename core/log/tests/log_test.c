@@ -11,8 +11,15 @@ enum {
     long_extra = 44,
     wide_bytes = 250,
     wide_extra = 8,
-    alphabet = 26
+    alphabet = 26,
+    number_digits = 6,
+    batch_lines = 500,
+    thousand = 1000,
+    million = 1000000,
+    decimal = 10
 };
+
+_Static_assert((jui_log_line_cap + 1) * number_digits <= jui_log_text_bytes, "numbered lines are held by the line cap");
 
 typedef struct {
     uint32_t component;
@@ -24,6 +31,7 @@ typedef struct {
 static JuiLogs logs;
 static _Alignas(8) uint8_t buffer[buffer_bytes];
 static uint8_t line[jui_log_line_bytes + long_extra + 1];
+static uint8_t batch[batch_lines * (number_digits + 1)];
 
 static JuiLogStatus append(const Head *head, const void *bytes, uint32_t length) {
     RecordsWriter writer;
@@ -212,6 +220,72 @@ static void an_empty_line_keeps_a_row(ctest_t *test) {
     CHECK(test, line_is(0, "") && line_is(1, "b"));
 }
 
+static void counters_follow_appends_and_evictions(ctest_t *test) {
+    Head clear = {log_component, 1, records_log_clear, 0};
+    jui_log_init(&logs);
+    for (uint32_t i = 0; i < jui_log_line_cap + 3; i++) {
+        (void)plain("a", sizeof "a", 1);
+    }
+    JuiLogCounts counts = jui_log_counts(the_log());
+    CHECK_EQ_U64(test, counts.kept, jui_log_line_cap);
+    CHECK_EQ_U64(test, counts.appended, jui_log_line_cap + 3);
+    CHECK_EQ_U64(test, counts.evicted, 3);
+    CHECK_EQ_U64(test, counts.used_bytes, jui_log_line_cap);
+    CHECK_EQ_U64(test, append(&clear, "xy", sizeof "xy"), jui_log_ok);
+    counts = jui_log_counts(the_log());
+    CHECK_EQ_U64(test, counts.kept, 1);
+    CHECK_EQ_U64(test, counts.appended, 1);
+    CHECK_EQ_U64(test, counts.evicted, 0);
+    CHECK_EQ_U64(test, counts.used_bytes, 2);
+    counts = jui_log_counts(0);
+    CHECK_EQ_U64(test, counts.kept + counts.appended + counts.evicted + counts.used_bytes, 0);
+}
+
+static void put_number(uint8_t *out, uint32_t value) {
+    for (uint32_t i = number_digits; i > 0; i--) {
+        out[i - 1] = (uint8_t)('0' + value % decimal);
+        value /= decimal;
+    }
+}
+
+static void append_numbers(uint32_t first, uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        put_number(batch + i * (number_digits + 1), first + i);
+        batch[i * (number_digits + 1) + number_digits] = 0;
+    }
+    (void)plain(batch, count * (number_digits + 1), count);
+}
+
+static bool number_is(uint32_t index, uint32_t value) {
+    uint8_t want[number_digits];
+    JuiBytes got = jui_log_line(the_log(), index);
+    put_number(want, value);
+    return got.length == number_digits && memcmp(got.bytes, want, number_digits) == 0;
+}
+
+static void a_million_lines_stay_in_the_rings(ctest_t *test) {
+    uint32_t small = thousand < jui_log_line_cap ? thousand : jui_log_line_cap;
+    jui_log_init(&logs);
+    for (uint32_t first = 0; first < thousand; first += batch_lines) {
+        append_numbers(first, batch_lines);
+    }
+    JuiLogCounts early = jui_log_counts(the_log());
+    CHECK_EQ_U64(test, early.kept, small);
+    CHECK_EQ_U64(test, early.used_bytes, small * number_digits);
+    CHECK_EQ_U64(test, early.evicted, thousand - small);
+    for (uint32_t first = thousand; first < million; first += batch_lines) {
+        append_numbers(first, batch_lines);
+    }
+    JuiLogCounts late = jui_log_counts(the_log());
+    CHECK_EQ_U64(test, late.kept, jui_log_line_cap);
+    CHECK_EQ_U64(test, late.used_bytes, jui_log_line_cap * number_digits);
+    CHECK(test, late.used_bytes <= jui_log_text_bytes);
+    CHECK_EQ_U64(test, late.appended, million);
+    CHECK_EQ_U64(test, late.evicted, million - jui_log_line_cap);
+    CHECK(test, number_is(0, million - jui_log_line_cap) && number_is(jui_log_line_cap - 1, million - 1));
+    CHECK(test, jui_log_line_cap > thousand || late.used_bytes == early.used_bytes);
+}
+
 CTEST_SUITE("log", {"lines_come_back_in_order", lines_come_back_in_order}, {"a_wrong_count_is_malformed", a_wrong_count_is_malformed},
             {"an_empty_append_is_ok", an_empty_append_is_ok}, {"control_bytes_become_spaces", control_bytes_become_spaces},
             {"a_long_line_is_cut_with_an_ellipsis", a_long_line_is_cut_with_an_ellipsis},
@@ -220,4 +294,6 @@ CTEST_SUITE("log", {"lines_come_back_in_order", lines_come_back_in_order}, {"a_w
             {"the_text_ring_wraps_and_evicts_the_oldest", the_text_ring_wraps_and_evicts_the_oldest},
             {"a_wrap_evicts_the_lines_after_the_head", a_wrap_evicts_the_lines_after_the_head}, {"clear_starts_over", clear_starts_over},
             {"dropped_saturates", dropped_saturates}, {"a_log_past_the_cap_is_full", a_log_past_the_cap_is_full},
-            {"forget_frees_the_surface_logs", forget_frees_the_surface_logs}, {"an_empty_line_keeps_a_row", an_empty_line_keeps_a_row})
+            {"forget_frees_the_surface_logs", forget_frees_the_surface_logs}, {"an_empty_line_keeps_a_row", an_empty_line_keeps_a_row},
+            {"counters_follow_appends_and_evictions", counters_follow_appends_and_evictions},
+            {"a_million_lines_stay_in_the_rings", a_million_lines_stay_in_the_rings})

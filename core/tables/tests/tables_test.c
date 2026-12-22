@@ -454,6 +454,19 @@ static void row_map_holds_the_last_slot_and_row(ctest_t *test) {
     CHECK_EQ_U64(test, jui_component_row(&tables, records_cap_component), jui_row_none);
 }
 
+static void touch_marks_a_row_dirty(ctest_t *test) {
+    fresh();
+    uint32_t row = define(0, 5, 0);
+    jui_tables_clean(&tables);
+    CHECK(test, !jui_component_dirty(&tables, row));
+    jui_component_touch(&tables, row);
+    CHECK(test, jui_component_dirty(&tables, row));
+    jui_tables_clean(&tables);
+    CHECK(test, !jui_component_dirty(&tables, row));
+    jui_component_touch(&tables, jui_row_none);
+    CHECK(test, !jui_component_dirty(&tables, row));
+}
+
 CTEST_SUITE("tables",
             { "every_slot_and_the_extra_fields", every_slot_and_the_extra_fields },
             { "rows_found_by_id", rows_found_by_id },
@@ -472,4 +485,5 @@ CTEST_SUITE("tables",
             { "index_updates_on_property_change_and_delete", index_updates_on_property_change_and_delete },
             { "index_finds_every_row_of_a_full_table", index_finds_every_row_of_a_full_table },
             { "template_row_is_indexed_without_overflow", template_row_is_indexed_without_overflow },
-            { "row_map_holds_the_last_slot_and_row", row_map_holds_the_last_slot_and_row })
+            { "row_map_holds_the_last_slot_and_row", row_map_holds_the_last_slot_and_row },
+            { "touch_marks_a_row_dirty", touch_marks_a_row_dirty })

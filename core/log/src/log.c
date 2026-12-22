@@ -23,6 +23,8 @@ static void ring_reset(JuiLog *ring, uint32_t surface, uint32_t component) {
     ring->count = 0;
     ring->dropped = 0;
     ring->head = 0;
+    ring->appended = 0;
+    ring->evicted = 0;
 }
 
 void jui_log_init(JuiLogs *logs) {
@@ -77,6 +79,7 @@ static void evict(JuiLog *ring) {
     ring->first = (ring->first + 1) % jui_log_line_cap;
     ring->count--;
     ring->dropped += ring->dropped < UINT32_MAX ? 1 : 0;
+    ring->evicted += ring->evicted < UINT32_MAX ? 1 : 0;
 }
 
 static uint32_t oldest_start(const JuiLog *ring) {
@@ -129,6 +132,7 @@ static void store(JuiLog *ring, const uint8_t *bytes, uint32_t length) {
     entry->length = total;
     ring->count++;
     ring->head = place + room;
+    ring->appended += ring->appended < UINT32_MAX ? 1 : 0;
 }
 
 static void store_all(JuiLog *ring, JuiBytes span) {
@@ -171,4 +175,19 @@ JuiBytes jui_log_line(const JuiLog *ring, uint32_t index) {
     line.bytes = ring->text + entry->start;
     line.length = entry->length;
     return line;
+}
+
+JuiLogCounts jui_log_counts(const JuiLog *ring) {
+    JuiLogCounts counts = {0, 0, 0, 0};
+    if (ring == 0) {
+        return counts;
+    }
+    counts.kept = ring->count;
+    counts.appended = ring->appended;
+    counts.evicted = ring->evicted;
+    for (uint32_t i = 0; i < ring->count; i++) {
+        uint32_t length = ring->lines[(ring->first + i) % jui_log_line_cap].length;
+        counts.used_bytes += length > 0 ? length : 1;
+    }
+    return counts;
 }
