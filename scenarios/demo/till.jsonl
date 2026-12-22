@@ -2,7 +2,7 @@
 {"viewport": [360, 640]}
 {"frame": 1766000000000}
 {"agent": "start"}
-{"expect": {"golden": "empty", "data": {"/total": 0, "/status": "Ready", "/products": {"$count": 6}}}}
+{"expect": {"golden": "empty", "a11y": {"pay": {"role": "button", "flags": {"disabled": true}}}, "data": {"/total": 0, "/status": "Ready", "/products": {"$count": 6}}}}
 {"tap": ["till", "product", 0]}
 {"expect": {"actions": [{"name": "add", "surfaceId": "till", "sourceComponentId": "product", "context": {"id": "beer"}}]}}
 {"agent": "respond"}
@@ -12,10 +12,10 @@
 {"tap": ["till", "product", 5]}
 {"expect": {"actions": [{"name": "add", "context": {"id": "entry"}}]}}
 {"agent": "respond"}
-{"expect": {"golden": "cart", "data": {"/total": 19, "/cart": {"$count": 2}, "/cart/0/quantity": 2, "/cart/0/amount": 9, "/status": "Added Entry ticket"}}}
+{"expect": {"golden": "cart", "a11y": {"pay": {"flags": {"disabled": false}}}, "data": {"/total": 19, "/cart": {"$count": 2}, "/cart/0/quantity": 2, "/cart/0/amount": 9, "/status": "Added Entry ticket"}}}
 {"tap": "pay"}
 {"expect": {"actions": [{"name": "pay", "sourceComponentId": "pay", "context": {"total": 19}}]}}
 {"agent": "respond"}
-{"expect": {"golden": "paid", "data": {"/total": 0, "/cart": {"$count": 0}, "/status": "Paid 19.00"}}}
+{"expect": {"golden": "paid", "a11y": {"pay": {"flags": {"disabled": true}}}, "data": {"/total": 0, "/cart": {"$count": 0}, "/status": "Paid 19.00"}}}
 {"viewport": [640, 400]}
 {"expect": {"golden": "wide"}}
