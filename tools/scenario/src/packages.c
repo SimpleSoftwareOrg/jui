@@ -1,5 +1,7 @@
 #include "packages.h"
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "packages/chart/chart.h"
@@ -11,6 +13,7 @@
 #include "packages/overlay/overlay.h"
 #include "packages/pos/pos.h"
 #include "packages/table/table.h"
+#include "protocol/catalogs/catalogs.h"
 
 typedef struct {
     const char *name;
@@ -38,12 +41,35 @@ static const SdkPackage *native_package(JuiBytes name) {
     return 0;
 }
 
+static void refuse(const uint8_t *name, uint32_t length) {
+    int written = fprintf(stderr, "runner: built from another version of the catalog %.*s than this tree has; rebuild the runner\n",
+                          (int)length, (const char *)name);
+    (void)written;
+    exit(EXIT_FAILURE);
+}
+
+static void check_basic(const JuiEngine *engine) {
+    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
+        bool basic = engine->catalog_name_length[slot] > 0 && engine->catalog_of[slot] == jui_catalog_basic;
+        if (basic && engine->catalog_hash[slot] != (uint32_t)protocol_catalog_basic.hash) {
+            refuse(engine->catalog_name[slot], engine->catalog_name_length[slot]);
+        }
+    }
+}
+
 uint32_t packages_load(JuiEngine *engine) {
+    check_basic(engine);
     JuiBytes name = {0, 0};
     uint32_t loaded = 0;
     for (uint32_t slot = jui_engine_wanted_catalog(engine, &name); slot != RECORDS_NONE; slot = jui_engine_wanted_catalog(engine, &name)) {
         const SdkPackage *package = native_package(name);
-        loaded += package != 0 && jui_engine_register(engine, package) == jui_package_ok ? 1 : 0;
+        if (package == 0) {
+            continue;
+        }
+        if (jui_engine_register(engine, package) != jui_package_ok) {
+            refuse(name.bytes, name.length);
+        }
+        loaded++;
     }
     return loaded;
 }

@@ -67,6 +67,8 @@ const sharedImageWarnings = /GL_INVALID_OPERATION: (invalid mailbox name\.|textu
 const ring = { magic: 0x5249554a, headerBytes: 224, fontsAt: 152, fontSlots: 8, droppedAt: 220, frame: 3 };
 const settleWait = 2000;
 const digestWait = 5000;
+const nothingDrawn = 'cbf29ce484222325';
+const firstFrameWait = 30000;
 const settleReads = 3;
 const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
 const cdpModifier = { alt: 1, control: 2, meta: 4, shift: 8 };
@@ -313,6 +315,10 @@ class Live {
   async expect(value, line) {
     const index = this.checks++;
     const wanted = this.native.digests[index];
+    if (wanted !== nothingDrawn && await this.firstFrame() === nothingDrawn) {
+      this.failures.push(`line ${line}: nothing drawn in ${firstFrameWait / 1000} s, so there is no picture to compare`);
+      return;
+    }
     const deadline = Date.now() + digestWait;
     let digest = await this.page('digest()');
     while (digest !== wanted && Date.now() < deadline) {
@@ -396,6 +402,17 @@ class Live {
   }
 
 
+  // The digest of a page that has drawn no frame yet is that of an empty list: a comparison then would read as a wrong picture.
+  async firstFrame() {
+    const deadline = Date.now() + firstFrameWait;
+    let digest = await this.page('digest()');
+    while (digest === nothingDrawn && Date.now() < deadline) {
+      await sleep(25);
+      digest = await this.page('digest()');
+    }
+    return digest;
+  }
+
   async settle() {
     const deadline = Date.now() + digestWait;
     let [last, same] = [await this.page('digest()'), 0];
@@ -430,6 +447,7 @@ class Live {
   async messages(file) {
     const before = await this.page('digest()');
     await this.page(`messages(${JSON.stringify(file)})`);
+    if (before === nothingDrawn) await this.firstFrame();
     const changedBy = Date.now() + settleWait;
     let digest = await this.page('digest()');
     while (digest === before && Date.now() < changedBy) {
@@ -624,6 +642,7 @@ async function main() {
   const server = await serve(stage);
   const { chrome, session } = await (webkit ? launchWebkit() : launch(profile, icd));
   let failed = fontFailures.length;
+  let ran = 0;
   try {
     for (const path of paths) {
       let outcome;
@@ -636,6 +655,7 @@ async function main() {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
         continue;
       }
+      ran += 1;
       failed += outcome.failures.length ? 1 : 0;
       console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
@@ -645,7 +665,9 @@ async function main() {
     chrome.kill('SIGTERM');
     server.close();
   }
-  process.exit(failed ? 1 : 0);
+  console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}`);
+  if (!ran) console.log('FAIL live scenarios: none ran');
+  process.exit(failed || !ran ? 1 : 0);
 }
 
 main().catch((error) => {
