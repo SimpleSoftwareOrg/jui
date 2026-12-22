@@ -237,7 +237,7 @@ static const Golden goldens[] = {
     {"pie", pie_plain, 0xe2499f6a24b4f4f9u, 0x390f06407872c9dau},
     {"donut", pie_donut, 0x0a006a94bd11a7e2u, 0xf2d3b4ac2ac714c9u},
     {"scatter", scatter, 0x408b19959a4ae4dcu, 0x75c1c16e4daf337eu},
-    {"heat", heat, 0xe83249c010cfed0bu, 0x111cc29168f95a91u},
+    {"heat", heat, 0xa53b872613dc3105u, 0x3272539ee9218d40u},
     {"kpi", kpi, 0x3d939060a706e472u, 0xfe0e0722aa237030u},
 };
 

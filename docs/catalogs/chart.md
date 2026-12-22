@@ -22,7 +22,7 @@ clamped to ±(2^30 − 1); axis labels past 10,000 units switch to the compact f
 | `BarChart` | `labels`, `stacked`, `decimals`, `max`, `height` | Series | grouped bars per category, or stacked |
 | `PieChart` | `values`, `labels`, `donut`, `decimals`, `height` | — | slices from 12 o'clock clockwise, a legend on the right; a donut shows the total in the hole |
 | `ScatterChart` | `decimals`, `height` | Series with `x` | a dot per (`x`, value) pair on two value axes |
-| `HeatMap` | `values`, `columns`, `rowLabels`, `columnLabels`, `decimals`, `height` | — | a grid of cells, row by row, shaded from the palette's light to dark end |
+| `HeatMap` | `values`, `columns`, `rowLabels`, `columnLabels`, `decimals`, `height` | — | a grid of cells, row by row, shaded from the palette's light to dark end, with a colour key under it (the ramp between the lowest and the highest value, `decimals` applied) |
 | `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label, the figure, a rising or falling mark with the change (on its own line under the figure when it does not fit beside it), a sparkline of `trend` |
 
 Lists (`values`, `labels`, `x`, `trend`, …) are arrays or `{"@path": "/…"}` bindings to arrays in the data model. `height` defaults to 200 px;
@@ -71,5 +71,5 @@ The package builds for the web and natively and registers with the core. Not yet
 | Gap | Needs |
 |---|---|
 | charts arriving by name (scenarios, agents) draw as placeholders | type and property names of a package catalog in the scenario compiler and the protocol (as for nav) |
-| accessibility | done (#727): each chart is an `image` named by its `@accessibility` `label`, else by its first Series' label, with a text summary as its value (the range of each series, or `N: v1, v2` for the selected category of a line or bar chart; a pie's shares; a heat map's range); a Kpi is a `text` node named by its label whose value is the figure and its change (`12345.67 +12.5%`). Per-series legend entries are not exposed as list items |
+| accessibility | done (#727): each chart is an `image` named by its `@accessibility` `label`, else by its first Series' label, with a text summary as its value (the range of each series, or `N: v1, v2` for the selected category of a line or bar chart; a pie's shares; a heat map's range, its description the colour key: `Colour key: 5 lightest, 117 darkest`); a Kpi is a `text` node named by its label whose value is the figure and its change (`12345.67 +12.5%`). Per-series legend entries are not exposed as list items |
 | a large figure style for the KPI | a display text style in the SDK; the figure uses the strong body style |

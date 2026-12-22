@@ -114,8 +114,16 @@ void chart_expose_heat(SdkNode node) {
     expose(node, sdk_role_image);
     list_range(node, chart_heat_map_values, &low, &high);
     sdk_scratch_clear();
-    put_range(low, high, chart_format(node, chart_heat_map_decimals));
+    uint32_t decimals = chart_format(node, chart_heat_map_decimals);
+    put_range(low, high, decimals);
     sdk_a11y_state(node, 0, sdk_ref_scratch);
+    sdk_scratch_clear();
+    put_text("Colour key: ");
+    chart_scratch_value(low, decimals);
+    put_text(" lightest, ");
+    chart_scratch_value(high, decimals);
+    put_text(" darkest");
+    sdk_a11y_description(node, sdk_ref_scratch);
 }
 
 static void put_share(int32_t value, int32_t total) {
