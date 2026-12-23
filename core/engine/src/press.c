@@ -192,7 +192,7 @@ static bool rests(const JuiEngine *engine, SdkPoint point) {
 }
 
 static void hold_on(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
-    SdkPoint within = relative(&engine->frame, target, point);
+    SdkPoint within = input_relative(&engine->frame, target, point);
     if (!select_hold(engine, target, point) && (collection_hold(engine, target) || parts_context_held(engine, target, within))) {
         parts_cancel_press(engine);
     }
