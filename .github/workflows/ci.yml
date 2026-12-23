@@ -470,6 +470,7 @@ jobs:
         run: .github/ci/apt.sh mesa-vulkan-drivers libvulkan1 libvulkan-dev vulkan-validationlayers weston xvfb libxkbcommon0 xkb-data
       - name: Gate and pinned Buck2 for the Linux window (.github/ci/setup.sh)
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: The desktop log profile in the Linux window, and jui-replay against its recordings (platform/linux/desktop_log.sh, #597)
         env:
           JUI_RENDER_CACHE: ${{ runner.temp }}/render
@@ -484,6 +485,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-jui-linux-desktop
+          overwrite: true
           path: ${{ runner.temp }}/budget/jui_linux_desktop.json
           retention-days: 90
           if-no-files-found: error
