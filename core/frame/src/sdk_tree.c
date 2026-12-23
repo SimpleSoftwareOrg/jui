@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { row_shift = 32 };
+enum { component_shift = 32 };
 
 _Static_assert(jui_mark_words * jui_mark_bits == jui_frame_node_cap, "one disabled mark per frame node");
 
@@ -29,8 +29,11 @@ int32_t sdk_number(SdkNode node, uint32_t slot) {
 }
 
 uint64_t sdk_identity(SdkNode node) {
-    const JuiFrame *frame = &context_engine()->frame;
-    return context_node(node) ? (uint64_t)frame->row[node] << row_shift | frame->item[node] : UINT64_MAX;
+    const JuiEngine *engine = context_engine();
+    if (!context_node(node)) {
+        return UINT64_MAX;
+    }
+    return (uint64_t)jui_component_slot_id(&engine->tables, engine->frame.row[node]) << component_shift | engine->frame.item[node];
 }
 
 uint32_t sdk_content_revision(void) {

@@ -33,6 +33,18 @@ to its end (#970, #967).
 
 Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scenarios/packages/form_calendar_low_window.jsonl`.
 
+## Tabs
+
+The open tab is the component `child` names, not its place in `tabs`: when the agent puts a tab in front or takes another one away, the
+page the person reads stays open (#1305). That holds from the first frame on, also before anybody chose a tab. When the open tab itself
+goes, the one now in its place opens, or the first when there is none. A press goes to the tab that was under the pointer when it came
+down; when that tab is gone at the lift, nothing opens. `scenarios/basic/tabs_moved.jsonl`.
+
+Inside an item of a List the open tab takes one of the 256 entries for state of items (`jui_item_state_cap`, [sdk.md](../sdk.md)), also
+when nobody chose a tab. When all are in use, the oldest entry whose item is not laid out goes: a Tabs that loses its entry opens its first
+tab when its item comes back. Only when all 256 belong to items laid out now is there no entry for one more: that Tabs shows its first tab,
+does not keep a choice, and the frame counts in `frame.refused`.
+
 ## List
 
 A `List` scrolls its children along its `direction` and gives each one an unbounded height (a horizontal List: width), so every child
