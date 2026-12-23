@@ -27,6 +27,23 @@ static uint32_t middle(uint32_t width) {
     return width > rail_width ? (width - rail_width) / display_halves : 0;
 }
 
+static uint32_t text_room(uint32_t width) {
+    return width - display_less(width, rail_width);
+}
+
+void display_timeline_constrain(SdkNode node, SdkSize max) {
+    uint32_t width = display_fill(max, timeline_width);
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        sdk_constrain(sdk_child(node, i), sdk_size(alternate(node) ? middle(width) + rail_width : width, sdk_height(max)));
+    }
+}
+
+void display_event_constrain(SdkNode node, SdkSize max) {
+    if (sdk_child_count(node) > 0) {
+        sdk_constrain(sdk_child(node, 0), sdk_size(text_room(display_fill(max, timeline_width)), sdk_height(max)));
+    }
+}
+
 static uint32_t place_item(SdkNode node, uint32_t index, SdkPoint point, uint32_t width) {
     uint32_t count = sdk_child_count(node);
     bool reverse = sdk_number(node, display_timeline_reverse) != 0;
@@ -77,14 +94,23 @@ void display_timeline_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, sdk_number(node, display_timeline_reverse) != 0 ? sdk_a11y_drawn_order : 0, sdk_slot_count);
 }
 
-static uint32_t content_height(SdkNode node) {
-    uint32_t caption = sdk_text_length(node, display_timeline_item_time) > 0 ? sdk_token(sdk_token_line_height_caption) : 0;
+static uint32_t title_height(SdkNode node, uint32_t width) {
+    return sdk_height(sdk_text_size(node, display_timeline_item_title, sdk_style_strong, text_room(width)));
+}
+
+static uint32_t time_height(SdkNode node, uint32_t width) {
+    bool timed = sdk_text_length(node, display_timeline_item_time) > 0;
+    return timed ? sdk_height(sdk_text_size(node, display_timeline_item_time, sdk_style_caption, text_room(width))) : 0;
+}
+
+static uint32_t content_height(SdkNode node, uint32_t width) {
     uint32_t body = sdk_child_count(node) > 0 ? sdk_height(sdk_child_size(sdk_child(node, 0))) : 0;
-    return caption + sdk_token(sdk_token_line_height_body) + body + sdk_token(sdk_token_padding);
+    return title_height(node, width) + time_height(node, width) + body + sdk_token(sdk_token_padding);
 }
 
 SdkSize display_event_measure(SdkNode node, SdkSize max) {
-    return sdk_size(display_fill(max, timeline_width), content_height(node));
+    uint32_t width = display_fill(max, timeline_width);
+    return sdk_size(width, content_height(node, width));
 }
 
 static void paint_dot(SdkNode node, SdkPoint point) {
@@ -105,28 +131,29 @@ static uint32_t text_left(SdkNode node, uint32_t slot, SdkPoint point, uint32_t 
     if (!start_side(node)) {
         return sdk_left(point) + rail_width;
     }
-    uint32_t text = sdk_width(sdk_text_size(node, slot, sdk_style_strong, 0));
-    uint32_t room = width > rail_width ? width - rail_width : 0;
+    uint32_t room = text_room(width);
+    uint32_t text = sdk_width(sdk_text_size(node, slot, sdk_style_strong, room));
     return sdk_left(point) + room - display_less(room, text);
 }
 
 static void paint_texts(SdkNode node, SdkPoint point, uint32_t width) {
     uint32_t top = sdk_top(point);
-    sdk_text_draw(node, display_timeline_item_title, sdk_point(text_left(node, display_timeline_item_title, point, width), top), sdk_style_strong);
-    top += sdk_token(sdk_token_line_height_body);
+    uint32_t room = text_room(width) << sdk_text_width_shift;
+    SdkPoint title = sdk_point(text_left(node, display_timeline_item_title, point, width), top);
+    sdk_text_draw_width(node, display_timeline_item_title, title, sdk_style_strong | room);
+    top += title_height(node, width);
     if (sdk_text_length(node, display_timeline_item_time) > 0) {
         uint32_t left = text_left(node, display_timeline_item_time, point, width);
-        sdk_text_draw(node, display_timeline_item_time, sdk_point(left, top), sdk_style_caption);
+        sdk_text_draw_width(node, display_timeline_item_time, sdk_point(left, top), sdk_style_caption | room);
     }
 }
 
 void display_event_paint(SdkNode node, SdkPoint point, SdkSize size) {
     bool start = start_side(node);
     uint32_t room = sdk_width(size) - display_less(sdk_width(size), rail_width);
-    uint32_t top = sdk_top(point) + sdk_token(sdk_token_line_height_body);
+    uint32_t top = sdk_top(point) + title_height(node, sdk_width(size)) + time_height(node, sdk_width(size));
     paint_dot(node, sdk_point(sdk_left(point) + (start ? room : 0), sdk_top(point)));
     paint_texts(node, point, sdk_width(size));
-    top += sdk_text_length(node, display_timeline_item_time) > 0 ? sdk_token(sdk_token_line_height_caption) : 0;
     if (sdk_child_count(node) > 0) {
         SdkNode body = sdk_child(node, 0);
         uint32_t left = start ? sdk_left(point) : sdk_left(point) + rail_width;

@@ -14,6 +14,7 @@ void jui_frame_record_applied(JuiEngine *engine, uint32_t kind) {
                                        1u << records_kind_pointer | 1u << records_kind_key | 1u << records_kind_text | 1u << records_kind_viewport |
                                        1u << records_kind_frame | 1u << records_kind_a11y_action | 1u << records_kind_log_append;
     engine->frame.applied = true;
+    jui_expr_forget(&engine->expr);
     if ((unchanging >> kind & 1u) == 0) {
         jui_frame_content_changed(engine);
     }

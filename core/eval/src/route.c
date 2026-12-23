@@ -239,6 +239,9 @@ JuiRouted jui_eval_route(JuiExpr *expr, JuiExprInput input, const JuiRoute *rout
     RouteCall call = {route, false};
     route_map_templates(&route->routing->scratch, input.program);
     routed.status = route_run(&call, expr, input, result);
+    if (routed.status == jui_expr_full && jui_expr_forget(expr)) {
+        routed.status = route_run(&call, expr, input, result);
+    }
     routed.noted = call.noted;
     uint32_t marker = routed.status == jui_expr_ok ? route_marker_in(&route->routing->scratch, expr, *result) : route_none;
     routed.state = state_of(routed.status, marker);

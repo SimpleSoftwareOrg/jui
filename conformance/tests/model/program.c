@@ -4,7 +4,7 @@
 #include "conformance/tests/model/internal.h"
 
 static void push(Model *model, uint32_t node) {
-    if (model->depth < records_cap_program_stack) {
+    if (model->depth < records_cap_program_ops) {
         model->stack[model->depth] = node;
         model->depth++;
     }

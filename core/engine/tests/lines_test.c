@@ -68,6 +68,17 @@ static void points_and_hits_follow_the_wrap(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_top(sdk_text_point(note, jui_basic_field_value, one_line, second_line_start)), 0);
 }
 
+static void a_label_leaves_the_carets_lines_alone(ctest_t *test) {
+    note_screen("longText");
+    kit_text(&engine, slot_note, "label", "Note");
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    uint32_t note = kit_node_of(&engine, slot_note);
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    CHECK_EQ_U64(test, sdk_text_point(note, jui_basic_field_value, sdk_style_body, second_line_start), sdk_point(0, line));
+    CHECK_EQ_U64(test, sdk_text_hit(note, jui_basic_field_value, sdk_style_body, sdk_point(999, 1)), first_line_end);
+}
+
 static void wrapped_text_keeps_the_right_padding(ctest_t *test) {
     note_screen("longText");
     uint32_t note = kit_node_of(&engine, slot_note);
@@ -210,6 +221,7 @@ static void limited_height_ends_last_line_with_ellipsis(ctest_t *test) {
 CTEST_SUITE("lines",
             { "up_and_down_move_a_line_in_long_text", up_and_down_move_a_line_in_long_text },
             { "points_and_hits_follow_the_wrap", points_and_hits_follow_the_wrap },
+            { "a_label_leaves_the_carets_lines_alone", a_label_leaves_the_carets_lines_alone },
             { "wrapped_text_keeps_the_right_padding", wrapped_text_keeps_the_right_padding },
             { "up_is_not_the_editors_on_one_line", up_is_not_the_editors_on_one_line },
             { "a_composition_is_underlined_on_each_line", a_composition_is_underlined_on_each_line },

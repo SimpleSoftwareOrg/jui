@@ -308,49 +308,6 @@ typedef struct {
 
 typedef struct {
     uint32_t row;
-    uint32_t axis;
-    uint32_t start;
-    uint32_t start_offset;
-    uint32_t last;
-    uint32_t velocity;
-    uint64_t motion_clock;
-    uint32_t fling_duration;
-    uint32_t fling_distance;
-    uint32_t travelled;
-    bool forward;
-    bool pressed;
-    bool dragging;
-    bool gliding;
-    uint32_t extent;
-    int64_t start_pull;
-    int32_t over;
-    uint32_t speed;
-    uint32_t travel;
-    uint32_t carried;
-    bool carried_forward;
-    bool springing;
-    bool held;
-    bool hovering;
-    uint32_t spring_age;
-    int64_t spring_place;
-    int64_t spring_speed;
-    bool thumb;
-    uint32_t grab;
-    uint32_t bar_row;
-    bool bar_hold;
-    uint64_t bar_hold_at;
-    bool bar_seen;
-    uint32_t moved_row;
-    uint64_t moved_at;
-    uint64_t shown_at;
-    SdkPoint mouse;
-    bool mouse_known;
-    bool hover_again;
-    JuiPan pan;
-} JuiDrag;
-
-typedef struct {
-    uint32_t row;
     uint32_t item;
     uint32_t layer;
     uint32_t sequence;

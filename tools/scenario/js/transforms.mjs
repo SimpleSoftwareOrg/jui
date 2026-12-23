@@ -28,6 +28,42 @@ export function withPreferences(wanted) {
   };
 }
 
+const written = (value) => ['string', 'number', 'boolean'].includes(typeof value) || Array.isArray(value) && value.every((each) => typeof each === 'string');
+const rootPath = (path) => path === undefined || path === '' || path === '/';
+
+// Every setting written in the page that the catalog lets be bound (`bindable`: component name to property names) comes from the data model
+// instead (#1171): a bound setting draws and reads as a written one.
+export function boundSettings(bindable) {
+  return (entries) => {
+    const held = new Map();
+    let count = 0;
+    const out = [];
+    for (const { line, value } of entries) {
+      const update = value.updateComponents;
+      const data = value.updateDataModel;
+      if (update) {
+        const values = held.get(update.surfaceId) ?? {};
+        const added = [];
+        const components = update.components.map((component) => Object.fromEntries(Object.entries(component).map(([name, given]) => {
+          if (!bindable.get(component.component)?.has(name) || !written(given)) return [name, given];
+          const key = `b${count++}`;
+          values[key] = given;
+          added.push(key);
+          return [name, { '@path': `/__bound/${key}` }];
+        })));
+        held.set(update.surfaceId, values);
+        if (added.length) out.push({ line, value: { version: value.version, updateDataModel: { surfaceId: update.surfaceId, path: '/__bound', value: { ...values } } } });
+        out.push({ line, value: { ...value, updateComponents: { ...update, components } } });
+      } else if (data && rootPath(data.path) && held.has(data.surfaceId) && typeof data.value === 'object' && data.value !== null) {
+        out.push({ line, value: { ...value, updateDataModel: { ...data, value: { ...data.value, __bound: held.get(data.surfaceId) } } } });
+      } else {
+        out.push({ line, value });
+      }
+    }
+    return out;
+  };
+}
+
 function deviceScaled(value, ratio) {
   const scaled = (part) => Math.round(part * ratio);
   if (value.burst) return { ...value, burst: value.burst.map((inner) => deviceScaled(inner, ratio)) };

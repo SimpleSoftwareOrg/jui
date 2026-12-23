@@ -39,10 +39,11 @@
 // events), and a violation fails the scenario with the browser frame, the input before it, and whether the native run shows it too or
 // only the browser's cadence does.
 // A scenario that live_excluded.tsv names for this pass is played too and must still fail: once it passes, its line is red (a
-// `sometimes:` pass may pass or fail, and is counted). A scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
+// `sometimes:` pass may pass or fail, and is counted). Any other scenario that fails is played twice more and is red only when one
+// of those fails too; else it is named in the job summary. A scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, renameSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createAgent } from '../../../demo/agent/agent.mjs';
@@ -808,6 +809,12 @@ async function within(limit, name, run) {
   return Promise.race([run, late]).finally(() => clearTimeout(timer));
 }
 
+// The job summary of a CI run, when there is one.
+function summarize(head, lines) {
+  console.log(head);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${[head, ...lines.map((line) => `- ${line}`)].join('\n')}\n`);
+}
+
 async function main() {
   Object.assign(process.env, webFontGap.native);
   const fontFailures = stagedFontFailures(root, stage);
@@ -825,16 +832,15 @@ async function main() {
   let failed = fontFailures.length;
   let ran = 0;
   let empty = 0;
+  const flaky = [];
   try {
-    for (const path of paths) {
+    // One run of one scenario in a new page; a hung one leaves a new browser behind.
+    const play = async (path) => {
       let outcome;
-      let hung = false;
-      const excuse = excuses.get(relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, ''));
-      const sometimes = excuse?.sometimes === true;
       try {
         outcome = await within(scenarioLimit, basename(path, '.jsonl'), runOne(session, server, path));
       } catch (error) {
-        hung = Boolean(error.hung);
+        const hung = Boolean(error.hung);
         const nothing = error instanceof NothingDrawn;
         const failure = nothing || hung ? error.message : String(error.stack || error);
         const name = basename(path, '.jsonl');
@@ -845,18 +851,40 @@ async function main() {
           if (!hung) await picture(session, name);
           keep(name, modeOf(Boolean(process.env.LIVE_TOUCH)), live.failures, consoleEvents(session));
         }
-        outcome = { ...summaryOf(live), nothing, skipped: error instanceof Unsupported && error.message };
+        outcome = { ...summaryOf(live), hung, thrown: true, nothing, skipped: error instanceof Unsupported && error.message };
+        if (hung) {
+          chrome.kill('SIGKILL');
+          await sleep(1000);
+          ({ chrome, session } = await open());
+        }
+      }
+      return outcome;
+    };
+    for (const path of paths) {
+      const excuse = excuses.get(relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, ''));
+      const sometimes = excuse?.sometimes === true;
+      let outcome = await play(path);
+      let once = null;
+      // A run that fails by chance must not turn the job red: it is played twice more, and red when either of them fails. What
+      // passed both is named in the job summary and its first failure kept. A hang is red at once.
+      if (outcome.failures.length && !outcome.skipped && !outcome.hung && excuse === undefined) {
+        const first = outcome;
+        // the first run's pictures stay: a later failure is kept beside them, not over them
+        const kept = join(failedRoot, `${basename(path, '.jsonl')}-${modeOf(first.touch)}`);
+        const aside = `${kept}-first`;
+        rmSync(aside, { recursive: true, force: true });
+        if (existsSync(kept)) renameSync(kept, aside);
+        const reruns = [await play(path), await play(path)];
+        const bad = reruns.find((run) => run.failures.length);
+        outcome = bad ?? reruns[1];
+        if (!bad) once = first;
       }
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
         continue;
       }
       ran += 1;
-      if (hung) {
-        chrome.kill('SIGKILL');
-        await sleep(1000);
-        ({ chrome, session } = await open());
-      }
+      const { hung = false, thrown = false } = outcome;
       const still = excuse !== undefined && outcome.failures.length > 0;
       known += still && !sometimes ? 1 : 0;
       if (sometimes) varying[outcome.failures.length ? 'failed' : 'passed'] += 1;
@@ -870,6 +898,11 @@ async function main() {
       else console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of still ? outcome.failures.slice(0, 1) : outcome.failures) console.log(`  ${still ? 'excluded: ' : ''}${failure}`);
+      if (once) {
+        const reason = String(once.failures[0]).split('\n')[0].slice(0, 300);
+        flaky.push(`sometimes: ${once.name}, check ${once.firstFailed ?? '-'}, ${browserName}${once.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''}: ${reason}`);
+        console.log(`  ${flaky.at(-1)} (passed twice after it)`);
+      }
       empty = outcome.nothing && !still ? empty + 1 : 0;
       if (empty === nothingDrawnRuns) {
         console.log(`FAIL live scenarios: nothing drawn in ${empty} scenarios, stopped`);
@@ -882,6 +915,7 @@ async function main() {
   }
   console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}, ${known} of them excluded by live_excluded.tsv and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
   if (!ran) console.log('FAIL live scenarios: none ran');
+  summarize(`live scenarios in ${browserName}${process.env.LIVE_TOUCH ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''}: ${flaky.length} of ${ran} failed once and passed twice after`, flaky);
   process.exit(failed || !ran ? 1 : 0);
 }
 

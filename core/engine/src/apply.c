@@ -90,6 +90,7 @@ static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *recor
     definition.id_hash = jui_bytes_hash(identifier);
     definition.root = identifier.length + 1 == sizeof root_identifier && memcmp(identifier.bytes, root_identifier, identifier.length) == 0;
     uint32_t row = jui_row_none;
+    jui_frame_moved_states_forget(engine, record->component, record->surface);
     return from_tables(jui_component_define(&engine->tables, &definition, &row));
 }
 
@@ -279,6 +280,7 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
         return jui_apply_ok;
     }
     note_input(engine, header);
+    jui_expr_forget(&engine->expr);
     JuiApplyStatus status = protocol_record(engine, view, header->kind);
     jui_frame_record_applied(engine, header->kind);
     return status;

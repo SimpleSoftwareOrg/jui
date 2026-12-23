@@ -91,10 +91,12 @@ void parts_cancel_press(JuiEngine *engine);
 uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point, uint32_t amount);
 bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
 const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node);
-const JuiScroll *scroll_of_row(const JuiFrame *frame, uint32_t row);
+static const JuiPlace parts_nowhere = {jui_row_none, jui_row_none};
+
+const JuiScroll *scroll_of_place(const JuiFrame *frame, JuiPlace place);
 uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
 uint32_t scroll_along(uint32_t packed, uint32_t axis);
-void scroll_mark(JuiEngine *engine, uint32_t row);
+void scroll_mark(JuiEngine *engine, uint32_t node);
 bool bar_press(JuiEngine *engine, const PointerInput *pointer);
 bool bar_move(JuiEngine *engine, const PointerInput *pointer);
 bool bar_release(JuiEngine *engine);

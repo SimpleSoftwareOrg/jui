@@ -39,7 +39,7 @@ explain() { # explain LOG: the first lines that name a failure, else the last li
 
 summary() {
   case "$1" in
-    scenarios | variants | variants_changed | reach | hover | twins | swipe | self_test | records_only | gate_job) tail -n 1 "$out/$1.log" ;;
+    scenarios | variants | variants_changed | reach | hover | twins | settings | swipe | self_test | records_only | gate_job) tail -n 1 "$out/$1.log" ;;
   esac
 }
 
@@ -174,13 +174,14 @@ scenario_checks() { # the checks of build linux that need the runner, side by si
   }
   run_one scenarios_and_self_test
   drop="$out/variants" run_one drop_on_pass step variants env RUNNER="$out/bin/runner" OUT="$out/variants" \
-    RELATIONS=cadence,density,textScale,opening,desktop tools/scenario/variants.sh
+    RELATIONS=cadence,density,textScale,opening,desktop,bound tools/scenario/variants.sh
   drop="$out/variants_changed" run_one drop_on_pass step variants_changed env RUNNER="$out/bin/runner" OUT="$out/variants_changed" \
     tools/scenario/changed_variants.sh "$base_sha" HEAD
   drop="$out/reach" run_one drop_on_pass step reach env RUNNER="$out/bin/runner" OUT="$out/reach" \
     node tools/scenario/explore/reach.mjs --densities touch,compact --scales 100
   drop="$out/hover" run_one drop_on_pass step hover env RUNNER="$out/bin/runner" OUT="$out/hover" node tools/scenario/explore/hover.mjs --sweep
   drop="$out/twins" run_one drop_on_pass step twins env RUNNER="$out/bin/runner" OUT="$out/twins" node tools/scenario/explore/twins.mjs
+  drop="$out/settings" run_one drop_on_pass step settings env RUNNER="$out/bin/runner" OUT="$out/settings" node tools/scenario/explore/settings.mjs
   drop="$out/swipe" run_one drop_on_pass step swipe env RUNNER="$out/bin/runner" OUT="$out/swipe" node tools/scenario/explore/swipe.mjs
   for pid in "${pids[@]}"; do wait "$pid"; done
 }
@@ -259,7 +260,7 @@ checks() {
   export -f build_for_measure measure_all
   step measure env out="$out" buck2="$buck2" BUCK2="$buck2" bash -uo pipefail -c measure_all && measured=1
   if [ "$runner_built" = 0 ]; then
-    skip "no scenario runner ($out/runner.build.log)" scenarios self_test variants variants_changed reach hover twins swipe
+    skip "no scenario runner ($out/runner.build.log)" scenarios self_test variants variants_changed reach hover twins settings swipe
   elif [ "$serial" = 1 ]; then
     scenario_checks
   else
@@ -327,7 +328,7 @@ main() {
   local busy
   busy="$(still_working 9>&-)"
   [ -z "$busy" ] || die "processes of an earlier run still work in $tree: ${busy}(stop them by PID)"
-  rm -rf "$out"/{failed,listed_buck2,bin,sizes,scenarios,variants,variants_changed,reach,hover,twins,swipe,gate-job/budget} "$out"/linux.*.listing "$out"/build.*.listing "$out"/*.log "$out"/record.json "$out"/sizes.txt
+  rm -rf "$out"/{failed,listed_buck2,bin,sizes,scenarios,variants,variants_changed,reach,hover,twins,settings,swipe,gate-job/budget} "$out"/linux.*.listing "$out"/build.*.listing "$out"/*.log "$out"/record.json "$out"/sizes.txt
   mkdir -p "$out/bin"
   : > "$out/failed"
   set -m
@@ -339,7 +340,7 @@ main() {
     lengths
     checks
   else
-    skip "HEAD does not merge" lengths gate_job build_linux records_only scenarios self_test variants variants_changed reach hover twins swipe measure sizes
+    skip "HEAD does not merge" lengths gate_job build_linux records_only scenarios self_test variants variants_changed reach hover twins settings swipe measure sizes
   fi
   if [ -s "$out/failed" ]; then
     [ "$push" = 0 ] || say SKIP push 0 "SKIPPED: not pushed, the check failed"

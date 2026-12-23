@@ -41,10 +41,10 @@ static int32_t paint_scale(const JuiEngine *engine) {
 
 static uint32_t bar_variants(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiDrag *drag = &engine->drag;
-    uint32_t row = engine->frame.row[scroll->node];
-    bool grabbed = drag->thumb && drag->row == row;
-    bool held = grabbed || (drag->dragging && drag->row == row);
-    bool hovered = grabbed || drag->bar_row == row;
+    bool own = jui_frame_stands(&engine->frame, scroll->node, drag->place);
+    bool grabbed = drag->thumb && own;
+    bool held = grabbed || (drag->dragging && own);
+    bool hovered = grabbed || jui_frame_stands(&engine->frame, scroll->node, drag->bar);
     return (held ? sdk_variant_pressed : 0) | (hovered ? sdk_variant_hover : 0);
 }
 

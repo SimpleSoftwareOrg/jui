@@ -416,7 +416,6 @@ It is a stack machine. Every op pushes exactly one value. A checked program leav
 - a call with a catalog or function slot past its cap;
 - a component slot past its cap;
 - a stack underflow;
-- more than `records_cap_program_stack` (32) values on the stack;
 - more than 256 ops;
 - a pool over 16 KiB;
 - an end with other than one value.

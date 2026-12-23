@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/frame/scroll.h"
 #include "core/frame/window.h"
 #include "ctest/ctest.h"
 #include "kit.h"
@@ -61,9 +62,8 @@ static uint32_t first_item(void) {
 }
 
 static void scroll_to(uint32_t row) {
-    uint32_t list = jui_component_row(&engine.tables, slot_root);
     uint32_t item = jui_component_row(&engine.tables, slot_item);
-    jui_component_set_state(&engine.tables, list, row * jui_component_extent(&engine.tables, item));
+    jui_frame_scroll_to(&engine, kit_node_of(&engine, slot_root), row * jui_component_extent(&engine.tables, item));
 }
 
 static void declared_array_has_its_length(ctest_t *test) {

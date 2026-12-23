@@ -211,8 +211,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   own mirror writes restore the textarea's selection, so they send nothing.
 - Touch (`pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
   above the canvas, takes pointer events and draws nothing (transparent text, caret and background; 16 px text, so iOS does not zoom
-  in on focus). Its `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends
-  `pointercancel`, and the page does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
+  in on focus). The caret and the field's box come in two messages, and either one places the textarea again. It can come under the
+  finger before that lifts, so its own `mousedown` takes the focus as the canvas's does (`tests/touch_field_test.mjs`). Its
+  `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends `pointercancel`, and the page
+  does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
   for its selection handles and the Copy / Cut / Paste / Select All menu. Taps there place the browser's caret, which the selection
   record passes on; its position follows the browser's font, not JUI's glyphs, so it can be a character off. With a mouse the
   textarea stays the caret's size, under the canvas. When the field is scrolled out below the canvas, the textarea stays at the lower
@@ -283,7 +285,9 @@ failed, counted from 1, and the first failing one where that is another, or that
   `platform/web/tests/live_excluded.tsv` names what the web does not play yet: scenario, passes (`mouse`, `touch`, `webgl`, `webkit` or
   `all`), issue and reason. A named scenario is played too and must still fail; once it passes, its line is red. A pass
   written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which. A scenario that has not
-  ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser.
+  ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser. A scenario no
+  line names that fails is played twice more in a new page: it is red when either of those fails; when both pass, the job summary names it
+  (`sometimes: NAME, check N, ...`), its first failure is in the `failed` folder, and the job stays green. A hang is red at once.
 
   **Touch pass** (#268). `run.sh` plays every live scenario twice on WebGPU: by mouse, then by touch (`LIVE_TOUCH=1`); WebGL2 runs all
   of them by mouse and `button`, `list`, `textfield`, `textedit` and `touch_keyboard` by touch. The touch pass sets a mobile viewport

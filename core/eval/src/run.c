@@ -78,7 +78,7 @@ JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
     return jui_expr_start(expr, input);
 }
 
-JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+static JuiExprStatus evaluate(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
     JuiExprStatus status = eval_start(expr, input, result);
     bool calling = status == jui_expr_ok;
     for (uint32_t i = 0; calling && i <= records_cap_program_ops; i++) {
@@ -88,4 +88,9 @@ JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
         calling = calling && status == jui_expr_ok;
     }
     return eval_explained(status);
+}
+
+JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+    JuiExprStatus status = evaluate(expr, input, result);
+    return status == jui_expr_full && jui_expr_forget(expr) ? evaluate(expr, input, result) : status;
 }

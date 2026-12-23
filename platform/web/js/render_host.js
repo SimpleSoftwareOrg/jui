@@ -96,6 +96,8 @@ const viewportBytes = 16;
 const texelBytes = 4;
 const areaShift = 16;
 const areaMask = 0xffff;
+const fitBits = 3;
+const fitMask = (1 << fitBits) - 1;
 
 // WebGPU (docs/web-driver.md): one instanced quad pipeline over an rgba8unorm atlas page.
 const vectors = 5;
@@ -157,10 +159,36 @@ export function writeAtlasImage(gpu, source, left, top, width, height) {
   gpu.device.queue.copyExternalImageToTexture({ source }, { texture: gpu.atlas, origin: [left, top], premultipliedAlpha: true }, [width, height]);
 }
 
-export async function decodeImage(url, width, height) {
+const fits = { contain: 1, cover: 2, none: 4, scaleDown: 5 };
+const bitmapOptions = { resizeQuality: 'high', premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' };
+
+function scaleOf(fit, width, height, source, perPixel) {
+  const contained = Math.min(width / source.width, height / source.height);
+  if (fit === fits.contain) return contained;
+  if (fit === fits.cover) return Math.max(width / source.width, height / source.height);
+  return fit === fits.none ? perPixel : Math.min(perPixel, contained);
+}
+
+async function placeImage(blob, width, height, fit, perPixel) {
+  const source = await createImageBitmap(blob, bitmapOptions);
+  const scale = scaleOf(fit, width, height, source, perPixel);
+  const [drawnWidth, drawnHeight] = [source.width * scale, source.height * scale];
+  const [left, top] = [(width - drawnWidth) / 2, (height - drawnHeight) / 2];
+  const [x, y] = [Math.max(left, 0), Math.max(top, 0)];
+  const [shownWidth, shownHeight] = [Math.min(width - x, drawnWidth), Math.min(height - y, drawnHeight)];
+  const part = await createImageBitmap(source, (x - left) / scale, (y - top) / scale, Math.max(shownWidth / scale, 1), Math.max(shownHeight / scale, 1),
+    { ...bitmapOptions, resizeWidth: Math.max(Math.round(shownWidth), 1), resizeHeight: Math.max(Math.round(shownHeight), 1) });
+  source.close();
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext('2d').drawImage(part, Math.round(x), Math.round(y));
+  part.close();
+  return canvas.transferToImageBitmap();
+}
+
+export async function decodeImage(url, width, height, fit = 0, perPixel = 1) {
   const blob = await (await fetch(url)).blob();
-  return createImageBitmap(blob, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high', premultiplyAlpha: 'premultiply',
-    colorSpaceConversion: 'none' });
+  if (fit) return placeImage(blob, width, height, fit, perPixel);
+  return createImageBitmap(blob, { ...bitmapOptions, resizeWidth: width, resizeHeight: height });
 }
 
 function bindGroupOf(gpu) {
@@ -236,7 +264,7 @@ const commandTable = [
   (state, [pointer, length]) => state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() }),
   (state, [pointer, length]) => requestCatalog(state, textOf(state, pointer, length)),
   (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
-  (state, [pointer, length, origin, size]) => loadImage(state, textOf(state, pointer, length), origin, size),
+  (state, [pointer, placed, origin, size]) => loadImage(state, textOf(state, pointer, placed & areaMask), origin, size, placed >>> areaShift),
   (state, [requests, pointer, length]) => state.post({ type: 'clipboard', requests, text: textOf(state, pointer, length) }),
   (state, [mime, pointer, length]) => state.post({ type: 'save', mime, name: textOf(state, pointer, length) }),
   (state, [end, pointer, length]) => state.post({ type: 'save', end, bytes: bytesOf(state, pointer, length).slice() }),
@@ -259,9 +287,10 @@ function writeTile(state, pointer, origin, size) {
   state.driver.writeAtlasTile(state.gpu, bytesOf(state, pointer, width * height * texelBytes), origin & areaMask, origin >>> areaShift, width, height, width * texelBytes);
 }
 
-function loadImage(state, url, origin, size) {
+function loadImage(state, url, origin, size, placement) {
   const [left, top, width, height] = [origin & areaMask, origin >>> areaShift, size & areaMask, size >>> areaShift];
-  decodeImage(url, width, height).then((bitmap) => {
+  const [fit, boxWidth] = [placement & fitMask, placement >>> fitBits];
+  decodeImage(url, width, height, fit, width / Math.max(boxWidth, 1)).then((bitmap) => {
     state.driver.writeAtlasImage(state.gpu, bitmap, left, top, width, height);
     bitmap.close();
     return true;

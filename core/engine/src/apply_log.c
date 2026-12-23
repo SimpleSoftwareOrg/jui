@@ -7,6 +7,7 @@ static void log_changed(JuiEngine *engine, const RecordsLogAppend *record) {
     }
     if ((record->flags & records_log_clear) != 0) {
         jui_component_set_state(&engine->tables, row, 0);
+        jui_frame_row_states_forget(engine, row);
     }
     jui_component_touch(&engine->tables, row);
 }

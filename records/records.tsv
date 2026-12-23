@@ -22,7 +22,6 @@ cap	function	256
 cap	pointer	16
 cap	record_bytes	65536
 cap	program_ops	256
-cap	program_stack	32
 cap	field	8
 cap	named_key	256
 

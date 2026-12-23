@@ -35,12 +35,16 @@ JuiValue value_of_node(const JuiData *data, uint32_t node) {
     return value;
 }
 
+uint32_t jui_expr_room(const JuiExpr *expr) {
+    return jui_expr_member_cap - expr->member_used - expr->stack_used;
+}
+
 static JuiExprStatus push(JuiExpr *expr, JuiValue value) {
-    if (expr->stack_used >= jui_expr_stack_cap) {
+    if (jui_expr_room(expr) == 0) {
         return jui_expr_full;
     }
-    expr->stack[expr->stack_used] = value;
     expr->stack_used++;
+    expr->members[jui_expr_member_cap - expr->stack_used] = value;
     return jui_expr_ok;
 }
 
@@ -65,15 +69,27 @@ static JuiValue path_value(const Step *step) {
     return node == jui_data_none ? value_blank(jui_type_null) : value_of_node(input->data, node);
 }
 
-static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
-    if (count > expr->stack_used || count > jui_expr_member_cap - expr->member_used) {
-        return count > expr->stack_used ? jui_expr_invalid : jui_expr_full;
+static void reverse(JuiValue *values, uint32_t count) {
+    uint32_t end = count;
+    for (uint32_t i = 0; i + 1 < end; i++) {
+        end--;
+        JuiValue kept = values[i];
+        values[i] = values[end];
+        values[end] = kept;
     }
+}
+
+static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
+    if (count > expr->stack_used) {
+        return jui_expr_invalid;
+    }
+    JuiValue *newest = &expr->members[jui_expr_member_cap - expr->stack_used];
     JuiValue value = value_blank(type);
     value.first = expr->member_used;
     value.count = count;
     expr->stack_used -= count;
-    memcpy(&expr->members[expr->member_used], &expr->stack[expr->stack_used], count * sizeof expr->stack[0]);
+    reverse(newest, count);
+    memmove(&expr->members[expr->member_used], newest, count * sizeof *newest);
     expr->member_used += count;
     return push(expr, value);
 }
@@ -108,7 +124,7 @@ static JuiValue pop(JuiExpr *expr) {
         return value_blank(jui_type_absent);
     }
     expr->stack_used--;
-    return expr->stack[expr->stack_used];
+    return expr->members[jui_expr_member_cap - 1 - expr->stack_used];
 }
 
 static JuiExprStatus index_step(const Step *step) {
@@ -148,9 +164,31 @@ static JuiExprStatus run(const Step *step) {
     }
 }
 
+uint32_t jui_expr_flat_count(JuiBytes program) {
+    RecordsProgram head = {0, 0};
+    RecordsOp last = {0, 0, 0, 0, 0};
+    if (program.length < sizeof head) {
+        return 0;
+    }
+    memcpy(&head, program.bytes, sizeof head);
+    bool read = head.op_count > 1 && records_program_op(program.bytes, program.length, head.op_count - 1, &last);
+    return read && last.code == records_op_list && last.count == head.op_count - 1 ? last.count : 0;
+}
+
+bool jui_expr_flat_item(JuiExpr *expr, const JuiExprInput *input, uint32_t index, JuiValue *item) {
+    Step step = {expr, input, {0, 0, 0, 0, 0}};
+    if (index >= jui_expr_flat_count(input->program) ||
+        !records_program_op(input->program.bytes, input->program.length, index, &step.instruction)) {
+        return false;
+    }
+    expr->scratch_used = 0;
+    *item = constant(&step);
+    return true;
+}
+
 JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input) {
     expr->stack_used = 0;
-    expr->member_used = 0;
+    expr->member_used = expr->kept_members;
     expr->scratch_used = 0;
     expr->called.length = 0;
     expr->position = 0;
@@ -171,9 +209,10 @@ JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *resul
     JuiExprStatus status = steps(expr, &input);
     *result = value_blank(jui_type_absent);
     if (status == jui_expr_ok && expr->stack_used == 1) {
-        *result = expr->stack[0];
+        *result = pop(expr);
+        return jui_expr_ok;
     }
-    return status == jui_expr_ok && expr->stack_used != 1 ? jui_expr_invalid : status;
+    return status == jui_expr_ok ? jui_expr_invalid : status;
 }
 
 JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value) {

@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "An open menu lies over a persistent toast (#889): on a 320 px phone at 150 % text a tap on Void sends Void's action and no retry; the toast is whole again once the menu has closed", "matrix": ["ant-light-touch", "material-light-touch"], "agent": "gallery_overlay", "device": "phone", "knownTwins": ["opening#1021"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "An open menu lies over a persistent toast (#889): on a 320 px phone at 150 % text a tap on Void sends Void's action and no retry; the toast is whole again once the menu has closed", "matrix": ["ant-light-touch", "material-light-touch"], "agent": "gallery_overlay", "device": "phone"}}
 {"viewport": [320, 560, 2]}
 {"preferences": {"textScale": 150}}
 {"frame": 1766000000000}

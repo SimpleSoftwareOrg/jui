@@ -1,6 +1,7 @@
 #include "core/host/fonts.h"
 #include "core/host/host.h"
 #include "fallback.h"
+#include "text/edit/edit.h"
 
 enum {
     line_capacity = 64,
@@ -161,5 +162,5 @@ uint32_t jui_host_text_hit(JuiBytes text, uint32_t style, uint32_t max_width, ui
     struct text_span span = line_span(text, &lines.items[line]);
     uint32_t byte = text_hit(&chosen, span, subpixels(sdk_left(point)));
     bool wrapped = line + 1 < lines.count && span.length > 0 && byte >= span.length;
-    return jui_bytes_points_before(text, lines.items[line].start + (wrapped ? span.length - 1 : byte));
+    return jui_bytes_points_before(text, lines.items[line].start + (wrapped ? text_edit_previous_cluster(span, byte) : byte));
 }

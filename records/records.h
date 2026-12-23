@@ -45,7 +45,6 @@ enum {
     records_cap_pointer = 16,
     records_cap_record_bytes = 65536,
     records_cap_program_ops = 256,
-    records_cap_program_stack = 32,
     records_cap_field = 8,
     records_cap_named_key = 256,
     records_role_protocol = 1,
