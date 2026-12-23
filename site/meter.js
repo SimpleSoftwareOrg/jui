@@ -18,7 +18,8 @@ function before(prototype, name, call) {
   if (real) prototype[name] = function (...given) { call(...given); return real.apply(this, given); };
 }
 
-const mix = (word) => { mark = Math.imul(mark ^ word, 16777619); };
+// The shift brings the high bits down. Without it a change in the first byte of two words, a scroll bar's level, was lost once in 40 times.
+const mix = (word) => { mark = Math.imul(mark ^ word, 16777619); mark ^= mark >>> 15; };
 
 function mixBytes(...given) {
   const started = now();

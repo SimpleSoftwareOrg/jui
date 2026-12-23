@@ -16,7 +16,7 @@ import { kind } from '../js/records_layout.js';
 //    FLING_THROTTLE=N slows the page's CPU by N (Emulation.setCPUThrottlingRate) to rehearse a starved machine. Exit 0: both hold.
 // 3. no frame of the drags, the glides and the fading scrollbar has the picture of the frame before (#1090): site/meter.js counts the
 //    draws and compares what they were given, in the page and in the worker, without the driver. New texels make a frame another one.
-//    For now up to 2 such frames in a run are only told, each with what led to it: a rare second cause is being looked for (#1090).
+//    Each such frame is told with what led to it.
 // Every row is a TextField: a fling that starts on one scrolls like any other (#677).
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
@@ -30,7 +30,6 @@ const drawnLeast = 3;
 const movesLeast = 3;
 const flings = 3;
 const restMs = 30000;
-const equalLimit = 3;
 const results = [];
 const drawn = [];
 let failures = 0;
@@ -176,7 +175,7 @@ async function main() {
     drawn.push(...late.frames);
     const told = (await evaluate(session, 'metered().flatMap((thread) => thread.same)')).slice(-equal).map(tell);
     if (equal > 0) results.push(...told.map((line) => `note ${line} (#1090)`));
-    check(`${count} frames drawn from the first touch to rest, ${equal} of them equal to the frame before`, count > flings && equal < equalLimit);
+    check(`${count} frames drawn from the first touch to rest, ${equal} of them equal to the frame before`, count > flings && equal === 0);
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
   } finally {
