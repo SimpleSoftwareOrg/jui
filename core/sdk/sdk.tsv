@@ -129,6 +129,12 @@ enum	sdk_role	menu	16
 enum	sdk_role	menuitem	17
 enum	sdk_role	navigation	18
 enum	sdk_role	heading	19
+enum	sdk_fit	fill	0
+enum	sdk_fit	contain	1
+enum	sdk_fit	cover	2
+enum	sdk_fit	none	4
+enum	sdk_fit	scale_down	5
+enum	sdk_fit	shift	16
 enum	sdk_role	link	20
 enum	sdk_role	radio	21
 enum	sdk_role	switch	22
