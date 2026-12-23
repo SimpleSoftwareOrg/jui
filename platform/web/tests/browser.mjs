@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { createSecureServer } from 'node:http2';
 import { dirname, extname, join, normalize } from 'node:path';
 import { existsSync, realpathSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -29,11 +30,19 @@ function bundledSwiftshader() {
   return icd;
 }
 
-export function serve(root) {
+// `delay` holds every answer back that many milliseconds, as a slow line does, for the workers too (Chrome's own network emulation is the
+// page's only). `cacheable` answers as a static host does (GitHub Pages: ten minutes), where the default makes every load fetch anew.
+// `tls` ({ key, cert }) serves HTTPS with HTTP/2, as a static host does: HTTP/1.1 holds a browser to six requests at once. server.log has
+// each request with the times it came and was answered.
+export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
   const requests = [];
+  const log = [];
   const posts = new Map();
-  const server = createServer(async (request, response) => {
+  const answer = async (request, response) => {
     requests.push(request.url);
+    const entry = { url: request.url, from: performance.now() };
+    log.push(entry);
+    response.on('finish', () => { entry.to = performance.now(); });
     const url = new URL(request.url, 'http://x').pathname;
     if (request.method === 'POST') {
       const parts = [];
@@ -48,15 +57,18 @@ export function serve(root) {
     if (!path.startsWith(normalize(root))) { response.writeHead(403); response.end(); return; }
     try {
       const body = await readFile(path);
-      response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': /\.[0-9a-f]{12}\.wasm$/.test(path) ? 'public, max-age=31536000, immutable' : 'no-store',
+      if (delay) await sleep(delay);
+      response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': /\.[0-9a-f]{12}\.wasm$/.test(path) ? 'public, max-age=31536000, immutable' : cacheable ? 'max-age=600' : 'no-store',
         ...(isolated ? isolation : {}) });
       response.end(body);
     } catch {
       response.writeHead(404);
       response.end();
     }
-  });
+  };
+  const server = tls ? createSecureServer(tls, answer) : createServer(answer);
   server.requests = requests;
+  server.log = log;
   server.posts = posts;
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
@@ -121,12 +133,12 @@ async function startChrome(profile, env, flags) {
   }
 }
 
-export async function launch(profile, icd) {
+export async function launch(profile, icd, more = []) {
   const driver = webgl ? bundledSwiftshader() : icd;
   const pinned = driver ? { VK_DRIVER_FILES: driver, VK_ICD_FILENAMES: driver } : {};
   // With a session bus Chrome moves itself into a scope of the desktop's, out of the caller's memory limit.
   const env = { ...process.env, ...pinned, LIBGL_ALWAYS_SOFTWARE: '1', DBUS_SESSION_BUS_ADDRESS: 'disabled:' };
-  const flags = [...chromeFlags, ...(webgl ? withoutWebgpu : webgpuFlags)];
+  const flags = [...chromeFlags, ...(webgl ? withoutWebgpu : webgpuFlags), ...more];
   const { chrome, port } = await startChrome(profile, env, flags);
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const session = await connect(targets.find((target) => target.type === 'page').webSocketDebuggerUrl);

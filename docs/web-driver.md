@@ -52,6 +52,30 @@ of the same memory on demand. The core the page loads is `//catalogs/core:wasm`,
 ([packages.md](packages.md)); `//platform/web:jui` (the gate's `c_wasm` with its own memory) is no longer served. A core with its own
 memory (the test stub) is instantiated without imports and gets no packages.
 
+## Preload lines
+
+A browser finds the driver's modules one after the other: the page's script, the modules that imports, then the workers' script. Each step
+is a round of the network before the first frame. A page that embeds JUI names them in its HTML, and they are asked for together (paths as
+the page sees them):
+
+```html
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/records_layout.js">
+<link rel="modulepreload" href="js/text_input.js">
+<link rel="modulepreload" href="js/render_host.js">
+<link rel="modulepreload" href="js/transport.js">
+```
+
+No line names the wasm, the manifest, the font list or the shader, though the workers ask for them late too. WebKit loads a preloaded
+file a second time when it is asked for while it is still coming, by the page or by a worker, which on a phone's network is nearly always
+(measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
+for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
+
+`gl.js` is not named: a page on WebGPU does not load it. The font files are asked for after `fonts.json`, and no frame is drawn while a
+font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
+although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
+holds their number.
+
 ## ABI between the driver and the core
 
 The core module exports (all integers):
