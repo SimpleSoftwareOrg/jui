@@ -207,6 +207,9 @@ for no part, and does nothing else. `sdk_pressed_part()` gives the answer back a
 that came in but are not drawn yet when the pointer comes down count for the part (#1283), and a press that waits while a new frame is
 being computed is judged on that frame (#1284).
 
+**A page that is deleted (#1292)** takes its press, its focus and the open overlays with it, and with the focus goes the phone's
+keyboard. To change a page while a person types into it, update its components; do not delete the surface and create it again.
+
 Tab into a text editor selects its whole
 text, as browsers do; a press places the caret.
 
@@ -219,8 +222,10 @@ look, and at the lift, when it is still a tap, the core does all of it at once: 
 contact, `sdk_event_release`, and closing what lies open beside it. It is a tap while nothing scrolled and the finger stayed on the
 control; on a text field and on empty ground, while it moved no further than `jui_scroll_slop`. A finger that stops a glide is no tap.
 A long press takes the focus after `jui_long_press_us`. What is pressed is the
-control of the first contact, at the same spot of it, also when the page moved it meanwhile; when it is gone, has left the window or
-is covered by a dialog or a panel, nothing is, and never what slid under the finger. Here a finger and a mouse
+control of the first contact, at the same spot of it, also when the page moved it meanwhile; when it is gone or
+is covered by a dialog or a panel, nothing is, and never what slid under the finger. A control that a text pushed out of the window,
+downwards or to the side, still acts (#1296). Two cases do nothing: a row of a List that is so far out that the List no longer lays it
+out, and a control that went out of the window at the top. Here a finger and a mouse
 differ: a mouse button lifted beside the control it pressed is no click, as in a browser, also when a sorted List moved the control away. A
 finger's tap goes to the item it began on, wherever that stands now: a tap is shorter than anybody can react to the change (`touch_sorted`,
 `item_id`). A press held for `jui_long_press_us` or longer, by finger or by mouse, is taken away only by a long press that did something: it
