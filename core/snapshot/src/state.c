@@ -1,8 +1,9 @@
 #include "internal.h"
+#include "core/host/host.h"
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0x7a95410f19f463a7ULL;
+const uint64_t jui_snapshot_layout_hash = 0xb5f0f198e3fd0e2cULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -186,6 +187,17 @@ static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
     state->hover_at = engine->focus.hover_at;
 }
 
+static void fill_theme(JuiSnapshotTheme *target) {
+    JuiHostTheme saved = jui_host_theme_state();
+    target->theme = saved.theme;
+    target->mode = saved.mode;
+    target->density = saved.density;
+    target->high_contrast = saved.high_contrast;
+    target->reduced_motion = saved.reduced_motion;
+    target->phone = saved.phone;
+    target->text_scale_percent = saved.text_scale_percent;
+}
+
 static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     memset(state, 0, sizeof *state);
     state->layout_hash = jui_snapshot_layout_hash;
@@ -200,6 +212,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->rows = kept_rows(engine);
     fill_pointer(engine, state);
     state->clock = engine->clock;
+    fill_theme(&state->theme);
 }
 
 uint32_t jui_snapshot_bound(const JuiEngine *engine) {
@@ -389,6 +402,12 @@ static JuiSnapshotStatus snapshot_header(JuiSnapshotState *state, JuiBytes bytes
     return sized(state, bytes.length) ? jui_snapshot_ok : jui_snapshot_malformed;
 }
 
+static bool restore_theme(const JuiSnapshotTheme *saved) {
+    JuiHostTheme theme = {saved->theme, saved->mode, saved->density, saved->high_contrast,
+                          saved->reduced_motion, saved->phone, saved->text_scale_percent};
+    return jui_host_theme_restore(&theme);
+}
+
 static JuiSnapshotStatus restore_body(JuiEngine *engine, const JuiSnapshotState *state, JuiBytes bytes) {
     uint32_t locals_end = scopes_end + state->local_bytes;
     uint32_t items_end = locals_end + state->item_state_count * saved_item_bytes;
@@ -402,8 +421,9 @@ static JuiSnapshotStatus restore_body(JuiEngine *engine, const JuiSnapshotState 
         restore_row(engine, bytes.bytes + items_end + i * sizeof(JuiSnapshotRow));
     }
     restore_history(engine, &state->history, bytes.bytes + rows_end);
+    bool themed = restore_theme(&state->theme);
     bool restored = snapshot_routing_restore(&engine->routing, (JuiBytes){bytes.bytes + history_end, bytes.length - history_end});
-    return restored ? jui_snapshot_ok : jui_snapshot_malformed;
+    return restored && themed ? jui_snapshot_ok : jui_snapshot_malformed;
 }
 
 JuiSnapshotStatus snapshot_restore(JuiEngine *engine, JuiBytes bytes) {
