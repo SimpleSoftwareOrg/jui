@@ -437,8 +437,11 @@ static bool do_action(ServeContext *context, AccessibleObject object, DbusIn *re
 }
 
 static bool grab_focus(ServeContext *context, AccessibleObject object, DbusIn *reader, DbusOut *out) {
+    (void)context;
+    (void)object;
     (void)reader;
-    return request(context, object, records_a11y_focus, out);
+    dbus_u32(out, 0u);
+    return true;
 }
 
 static bool action_name(ServeContext *context, AccessibleObject object, DbusIn *reader, DbusOut *out) {
