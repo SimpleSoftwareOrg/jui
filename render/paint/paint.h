@@ -46,7 +46,16 @@ struct paint_scroll {
     JuiShift shift;
 };
 
+struct paint_words {
+    uint8_t colour;
+    uint8_t size;
+    uint8_t line;
+    bool strong;
+    bool code;
+};
+
 struct render_colour paint_colour(uint32_t token);
+const struct paint_words *paint_words_of(uint32_t style);
 const struct text_font *paint_font_of(const struct paint_fonts *fonts, uint32_t style);
 struct render_box_style paint_box_style(uint32_t box, int32_t scale);
 struct render_area paint_area(const JuiRect *rect, int32_t scale);
