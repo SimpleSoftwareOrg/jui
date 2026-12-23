@@ -283,7 +283,7 @@ run_case_d() {
   start_http_server hold "$port_file" "$accepted"
   wait_for_file "$port_file" 50 "case (d) HTTP server ready"
   port="$(cat "$port_file")"
-  "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" > /dev/null 2> "$log" &
+  "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
   wait_for_file "$accepted" 100 "case (d) HTTP server accept"
@@ -337,7 +337,7 @@ run_case_f() {
   start_http_server hold "$port_file" "$accepted" "$replay_seen"
   wait_for_file "$port_file" 50 "case (f) HTTP server ready"
   port="$(cat "$port_file")"
-  "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" > /dev/null 2> "$log" &
+  "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
   wait_for_file "$accepted" 100 "case (f) HTTP server accept"
@@ -420,7 +420,7 @@ run_case_i() {
   start_http_server close "$port_file" "$accepted" "$replay_seen"
   wait_for_file "$port_file" 50 "case (i) HTTP server ready"
   port="$(cat "$port_file")"
-  "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --exit-on-disconnect > /dev/null 2> "$log" &
+  "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" --exit-on-disconnect > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
   wait_for_file "$accepted" 100 "case (i) HTTP server accept"
@@ -460,7 +460,7 @@ run_case_k() {
   start_http_server hold "$port_file" "$accepted" "$replay_seen"
   wait_for_file "$port_file" 50 "case (k) SIG$signal HTTP server ready"
   port="$(cat "$port_file")"
-  python3 -I -c "$reset" "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" > /dev/null 2> "$log" &
+  python3 -I -c "$reset" "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
   wait_for_file "$accepted" 100 "case (k) SIG$signal HTTP server accept"

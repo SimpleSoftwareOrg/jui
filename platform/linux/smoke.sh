@@ -52,7 +52,7 @@ replay() { # replay MODE: the ring the MODE run uploaded, replayed against the s
 gallery() { # gallery MODE: one scripted run, its stderr in MODE.log
   rm -f "$replays"/gallery-*
   timeout 180 "$out/jui-linux" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" \
-    --script "$here/gallery.script" --shot "$out/$1.ppm" 2> "$out/$1.log" || { cat "$out/$1.log" >&2; echo "smoke: the $1 run failed" >&2; exit 1; }
+    --replay-upload "http://127.0.0.1:$port/gallery/replay" --script "$here/gallery.script" --shot "$out/$1.ppm" 2> "$out/$1.log" || { cat "$out/$1.log" >&2; echo "smoke: the $1 run failed" >&2; exit 1; }
   grep -E "^jui: (Vulkan|agent|[0-9]+ frames|replay ring|clipboard)" "$out/$1.log"
   grep -q "^jui: clipboard copies 1, pastes 2" "$out/$1.log" || { echo "smoke: the $1 run did not cut once and paste twice" >&2; exit 1; }
   replay "$1"

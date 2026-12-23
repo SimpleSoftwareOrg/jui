@@ -5,13 +5,12 @@
 
 static LaunchOptions options;
 
-static void defaults_and_derived_upload(ctest_t *test) {
+static void defaults_upload_nowhere(ctest_t *test) {
     char *argv[] = {"jui-linux"};
     CHECK(test, launch_parse(&options, 1, argv));
     CHECK_EQ_STR(test, options.stream_url, "http://127.0.0.1:8040/gallery.jsonl");
     CHECK_EQ_STR(test, options.action_url, "http://127.0.0.1:8040/gallery/actions");
-    CHECK(test, options.upload != NULL);
-    CHECK_EQ_STR(test, options.upload, "http://127.0.0.1:8040/gallery/replay");
+    CHECK(test, options.upload == NULL);
     CHECK_EQ_U64(test, options.theme, launch_theme_ant);
     CHECK_EQ_U64(test, options.mode, launch_mode_light);
     CHECK_EQ_U64(test, options.frame_limit, 0u);
@@ -28,7 +27,7 @@ static void all_existing_options_parse(ctest_t *test) {
     CHECK(test, launch_parse(&options, (int)(sizeof argv / sizeof argv[0]), argv));
     CHECK_EQ_STR(test, options.stream_url, "http://127.0.0.1:9000/till.jsonl");
     CHECK_EQ_STR(test, options.action_url, "http://127.0.0.1:9000/till/actions");
-    CHECK_EQ_STR(test, options.upload, "http://127.0.0.1:9000/till/replay");
+    CHECK(test, options.upload == NULL);
     CHECK_EQ_STR(test, options.fonts, "/usr/share/fonts");
     CHECK_EQ_U64(test, options.theme, launch_theme_material);
     CHECK_EQ_U64(test, options.mode, launch_mode_dark);
@@ -263,7 +262,7 @@ static void usage_lists_every_option(ctest_t *test) {
 }
 
 CTEST_SUITE("linux_launch",
-            {"defaults_and_derived_upload", defaults_and_derived_upload},
+            {"defaults_upload_nowhere", defaults_upload_nowhere},
             {"all_existing_options_parse", all_existing_options_parse},
             {"replay_upload_none_and_explicit", replay_upload_none_and_explicit},
             {"connect_unix_alone", connect_unix_alone},

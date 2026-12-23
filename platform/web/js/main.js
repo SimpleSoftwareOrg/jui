@@ -743,8 +743,7 @@ function watchPreferences(report) {
 }
 
 function replayUrl(config) {
-  const derived = /\/actions$/.test(config.actions) && config.actions.replace(/actions$/, 'replay');
-  return config.replay === 'none' ? null : config.replay || derived;
+  return config.replay && config.replay !== 'none' ? config.replay : null;
 }
 
 function worker() {
