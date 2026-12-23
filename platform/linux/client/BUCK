@@ -5,10 +5,12 @@ c_library(
     srcs = ["src/client.c"],
     headers = ["client.h"],
     deps = [
+        "//core/eval:eval",
         "//core/host:text",
         "//platform/native/apps:desktop",
     ],
     exported_deps = [
+        "//core/bytes:bytes",
         "//platform/linux/transport:transport",
         "//platform/native/driver:driver",
     ],

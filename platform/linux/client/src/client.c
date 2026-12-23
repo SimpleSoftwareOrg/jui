@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/eval/eval.h"
 #include "core/host/fonts.h"
 
 struct client_font_file {
@@ -11,7 +12,7 @@ struct client_font_file {
     uint32_t size;
 };
 
-enum { client_outgoing_bytes = 16384, client_micros_per_second = 1000000 };
+enum { client_outgoing_bytes = 16384, client_micros_per_second = 1000000, client_link_slots = 2 };
 
 struct client_state {
     Transport transport;
@@ -21,6 +22,10 @@ struct client_state {
     uint32_t fonts;
     bool refusal_told;
     bool advanced;
+    uint32_t links_first;
+    uint32_t links_held;
+    uint32_t link_lengths[client_link_slots];
+    char links[client_link_slots][jui_route_open_bytes];
     _Alignas(records_align) uint8_t outgoing[client_outgoing_bytes];
 };
 
@@ -32,6 +37,8 @@ bool client_open(const ClientConfig *config) {
     client.fonts = 0;
     client.refusal_told = false;
     client.advanced = false;
+    client.links_first = 0;
+    client.links_held = 0;
     if (!packages_protocol(&packages_of_app, &client.linked) || !driver_start(&packages_of_app, config->theme)) {
         return false;
     }
@@ -123,31 +130,76 @@ void client_input(const uint8_t *records, uint32_t length) {
     }
 }
 
+static uint32_t record_kind(const uint8_t *record) {
+    uint32_t kind = 0;
+    memcpy(&kind, record + offsetof(RecordsHeader, kind), sizeof kind);
+    return kind;
+}
+
+static void keep_link(const uint8_t *record) {
+    if (client.links_held == client_link_slots) {
+        fprintf(stderr, "jui: a link was dropped, two already wait\n");
+        return;
+    }
+    RecordsSpan url;
+    memcpy(&url, record + offsetof(RecordsOpenUrl, url), sizeof url);
+    if (url.length > jui_route_open_bytes) {
+        return;
+    }
+    uint32_t slot = (client.links_first + client.links_held) % client_link_slots;
+    memcpy(client.links[slot], record + url.offset, url.length);
+    client.link_lengths[slot] = url.length;
+    client.links_held++;
+}
+
 static uint32_t fitting(JuiBytes bytes) {
     uint32_t place = 0;
     uint32_t size = records_check(bytes.bytes, bytes.length);
-    while (size > 0 && place + size <= client_outgoing_bytes) {
+    while (size > 0 && place + size <= client_outgoing_bytes && record_kind(bytes.bytes + place) != records_kind_open_url) {
         place += size;
         size = records_check(bytes.bytes + place, bytes.length - place);
     }
     return place;
 }
 
+static bool link_taken(JuiBytes bytes) {
+    uint32_t size = records_check(bytes.bytes, bytes.length);
+    if (size == 0 || record_kind(bytes.bytes) != records_kind_open_url) {
+        return false;
+    }
+    keep_link(bytes.bytes);
+    driver_sent(size);
+    return true;
+}
+
 static void hand_on(void) {
     bool down = input_blocked();
     for (JuiBytes bytes = driver_outgoing(); bytes.length > 0; bytes = driver_outgoing()) {
-        if (down) {
-            driver_sent(bytes.length);
+        if (link_taken(bytes)) {
             continue;
         }
         uint32_t length = fitting(bytes);
+        if (down) {
+            driver_sent(length > 0 ? length : bytes.length);
+            continue;
+        }
         memcpy(client.outgoing, bytes.bytes, length);
         uint32_t taken = transport_send(&client.transport, client.outgoing, length);
         driver_sent(taken);
-        if (taken < bytes.length || length == 0) {
+        if (taken < length || length == 0) {
             return;
         }
     }
+}
+
+JuiBytes client_link(void) {
+    uint32_t first = client.links_first;
+    return client.links_held == 0 ? (JuiBytes){NULL, 0} : (JuiBytes){(const uint8_t *)client.links[first], client.link_lengths[first]};
+}
+
+void client_link_taken(void) {
+    client.links_first = (client.links_first + 1) % client_link_slots;
+    client.links_held -= client.links_held > 0 ? 1u : 0u;
 }
 
 static void advance(uint64_t now, uint64_t wall) {

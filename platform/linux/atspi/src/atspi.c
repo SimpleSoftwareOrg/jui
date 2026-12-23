@@ -7,6 +7,7 @@
 #include "serve.h"
 #include "accessible.h"
 #include "dbus.h"
+#include "shared.h"
 
 enum { event_cap = 64, hash_prime = 16777619 };
 
@@ -92,6 +93,10 @@ bool atspi_open(const char *session_address) {
     atspi.focused = access_none;
     atspi.activated = false;
     return atspi.open;
+}
+
+DbusOut *atspi_buffer(void) {
+    return &atspi.out;
 }
 
 int atspi_descriptor(void) {
