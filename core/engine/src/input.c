@@ -86,9 +86,8 @@ static void arm_long_press(JuiEngine *engine, const JuiTarget *target, const Poi
     engine->press_shown.unseen = true;
 }
 
-static void context_press(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
-    uint32_t used = parts_bubble(engine, target->node, sdk_event_context, relative(&engine->frame, target, point));
-    (void)used;
+static bool context_press(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
+    return parts_bubble(engine, target->node, sdk_event_context, relative(&engine->frame, target, point)) != 0;
 }
 
 static void press_target(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
@@ -96,7 +95,8 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
     focus_on(engine, target);
     uint32_t anchor = engine->focus.anchor;
     if ((pointer->buttons & right_button) != 0) {
-        context_press(engine, target, pointer->point);
+        bool opened = context_press(engine, target, pointer->point);
+        (void)opened;
         return;
     }
     engine->focus.pressed_row = target->row;
@@ -190,7 +190,7 @@ static void release(JuiEngine *engine, const PointerInput *pointer) {
     if (index != jui_row_none) {
         const JuiTarget *target = &engine->frame.targets[index];
         const JuiLongPress *held = &engine->long_press;
-        bool stays = held->finger && select_near(held->point, pointer->point);
+        bool stays = held->finger && pointer->time < held->down + jui_long_press_us && select_near(held->point, pointer->point);
         bool inside = stays || reaches(&engine->frame, target->node, target->rect, pointer->point);
         uint32_t handled = parts_event(engine, target->node, sdk_event_release, inside ? 1 : 0);
         (void)handled;
@@ -321,12 +321,8 @@ static bool rests(const JuiEngine *engine, SdkPoint point) {
 }
 
 static void hold_on(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
-    bool edits = select_hold(engine, target, point);
-    if (!edits || !engine->long_press.finger) {
+    if (!select_hold(engine, target, point) && (collection_hold(engine, target) || context_press(engine, target, point))) {
         parts_cancel_press(engine);
-    }
-    if (!edits && !collection_hold(engine, target)) {
-        context_press(engine, target, point);
     }
 }
 

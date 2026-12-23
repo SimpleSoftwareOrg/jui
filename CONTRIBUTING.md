@@ -69,7 +69,7 @@ script, so run it before pushing: when it passes locally, the gate job passes in
 ## CI
 
 `.github/workflows/ci.yml` runs on every pull request to `main`, every merge group and every push to `main`, on standard GitHub-hosted
-runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build or Actions cache: each job builds what it needs from nothing.
+runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build cache, and from the Actions cache only the pinned LLVM archive, checked byte by byte (`.github/actions/llvm-tree`): each job builds what it needs from nothing.
 
 | Job | What |
 |---|---|
@@ -110,6 +110,8 @@ budgets. `tools/budget/measure.sh` builds and measures (with the gate's pinned L
 | `stripped_bytes` | after `llvm-strip --strip-all` (a static archive: `--strip-unneeded`) |
 | `gz_bytes`, `br_bytes` | the stripped artefact after `gzip -9` and `brotli -q 11` |
 | `linear_memory_bytes` | wasm32: the module's fixed linear memory, stack included |
+
+A step whose time becomes a number in `budgets.json` never shares its cores with another step of ours.
 
 A number over its budget fails `budget`. The only way past it is a change of `budgets.json` in the same pull request, where review sees
 it. Every push to `main` adds its record to `history.jsonl` on the branch `ledger` (and `latest.json`, which pull requests are compared

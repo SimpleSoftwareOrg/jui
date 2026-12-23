@@ -6,6 +6,7 @@
 #include "core/engine/engine.h"
 #include "core/frame/editing.h"
 #include "core/host/host.h"
+#include "core/log/log.h"
 #include "core/sdk/sdk.h"
 #include "core/snapshot/snapshot.h"
 #include "platform/native/driver/driver.h"
@@ -19,6 +20,16 @@ enum driver_constants {
     driver_key_bytes = 128,
     driver_key_limit = 64,
     driver_pace_us = 8000
+};
+
+enum driver_log_defaults {
+    driver_log_default_cap = 1,
+    driver_log_default_text_bytes = 8192,
+    driver_log_default_line_cap = 256,
+    driver_log_default_line_bytes = 256,
+    driver_log_cap_shift = 56,
+    driver_log_text_shift = 32,
+    driver_log_line_shift = 16
 };
 
 struct driver_state {
@@ -52,10 +63,18 @@ static struct driver_state driver;
 
 _Static_assert(driver_part_limit == jui_draw_batch_limit, "the driver draws as many parts as the core counts");
 
+static uint64_t driver_log_profile(void) {
+    uint64_t caps = (uint64_t)(jui_log_cap ^ driver_log_default_cap);
+    uint64_t text = (uint64_t)(jui_log_text_bytes ^ driver_log_default_text_bytes);
+    uint64_t lines = (uint64_t)(jui_log_line_cap ^ driver_log_default_line_cap);
+    uint64_t line = (uint64_t)(jui_log_line_bytes ^ driver_log_default_line_bytes);
+    return (caps << driver_log_cap_shift) ^ (text << driver_log_text_shift) ^ (lines << driver_log_line_shift) ^ line;
+}
+
 bool driver_start(const PackagesList *list, DriverTheme theme) {
     jui_engine_init(&driver.engine);
     jui_a11y_reset(&driver.mirror);
-    jui_replay_init(&driver.replay, records_layout_hash ^ sdk_abi_hash);
+    jui_replay_init(&driver.replay, records_layout_hash ^ sdk_abi_hash ^ driver_log_profile());
     records_writer_open(&driver.errors, driver.error_bytes, sizeof driver.error_bytes, 0);
     driver.packages = list;
     driver.report = (DriverReport){0};
@@ -363,12 +382,19 @@ DriverReport driver_report(void) {
     return driver.report;
 }
 
-JuiBytes driver_text(void) {
-    JuiBytes text = {driver.engine.frame.text, driver.engine.frame.text_used};
-    return text;
+uint32_t driver_texts(void) {
+    return driver.engine.frame.draw_count;
+}
+
+JuiBytes driver_text(uint32_t index) {
+    const JuiDraw *draw = &driver.engine.frame.draws[index];
+    return draw->kind == jui_draw_text ? jui_engine_draw_text(&driver.engine, draw) : (JuiBytes){0, 0};
 }
 
 bool driver_text_new(void) {
+    if (driver.engine.frame.applied) {
+        return false;
+    }
     bool changed = driver.read_digest != driver.engine.frame.digest;
     driver.read_digest = driver.engine.frame.digest;
     return changed;

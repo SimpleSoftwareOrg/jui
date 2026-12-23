@@ -3,7 +3,7 @@
 *Tickets #67, #68 · catalog id `io.github.simplesoftwareorg.jui.display.v1` · schema [`catalogs/display/catalog.json`](../../catalogs/display/catalog.json)
 · package [`packages/display`](../../packages/display) · plan §5*
 
-Read-only displays beyond Basic: a tree, a timeline and a QR code. Nothing here uses floating point.
+Read-only displays beyond Basic: a tree, a timeline, a QR code and a picture. Nothing here uses floating point.
 
 ## Components
 
@@ -14,6 +14,7 @@ Read-only displays beyond Basic: a tree, a timeline and a QR code. Nothing here 
 | `Timeline` | `mode`, `pending`, `reverse` | TimelineItems, or a template (`{"path": "/steps", "componentId": "step"}`): the agent appends a step with `updateDataModel` (`scenarios/demo/run_status.jsonl`) | a vertical line with one dot per item; `pending` adds a dashed tail after the last item (Ant `pending`); `reverse` draws the items last to first and reads them in that drawn order too (the list sets `sdk_a11y_drawn_order`), so the screen and a screen reader agree (`scenarios/packages/display_timeline_reverse.jsonl`) |
 | `TimelineItem` | `time`, `title`, `variant` | `child`: optional body | the dot (a check for success, a warning sign for warning and error, a filled dot otherwise), the title, the time and the body |
 | `QRCode` | `value`, `level`, `size`, `label` | none | the QR symbol of `value` (byte mode, versions 1 to 9, up to 180 bytes at level M), with a four-module quiet zone, `size` pixels square |
+| `Picture` | `url`, `description`, `ratio`, `fit` | none | a picture as wide as its place; its height is the width divided by `ratio` (held between 0.1 and 10), so nothing moves when it arrives. Without `ratio` the box is 4:5 (width by height). `fit` is CSS object-fit and `contain` by default, unlike Basic `Image`: never cropped, never stretched. A11y: an image named by `description` |
 
 Every component also takes `weight`.
 

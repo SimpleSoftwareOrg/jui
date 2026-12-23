@@ -895,6 +895,7 @@ async function main() {
       taken += 1;
       const excuse = excuses.get(relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, ''));
       const sometimes = excuse?.sometimes === true;
+      const started = Date.now();
       let outcome = await play(path);
       let once = null;
       // A run that fails by chance must not turn the job red: it is played twice more, and red when either of them fails. What
@@ -916,6 +917,8 @@ async function main() {
         const wrong = /digest ([0-9a-f]{16}), native/.exec(first.failures[0])?.[1] ?? '-';
         if (!bad) appendFileSync(join(dirname(failedRoot), 'flaky.tsv'), `${listed}\t${browser}\t${process.env.LIVE_TOUCH ? 1 : 0}\t${wrong}\n`);
       }
+      // what the shards are dealt out by (live_seconds.tsv)
+      console.log(`time: ${relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, '')} ${((Date.now() - started) / 1000).toFixed(1)} s`);
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
         continue;

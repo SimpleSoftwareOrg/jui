@@ -28,6 +28,7 @@ enum {
     jui_frame_level_cap = 64,
     jui_draw_cap = JUI_DRAW_CAP,
     jui_frame_text_bytes = JUI_FRAME_TEXT_BYTES,
+    jui_text_in_place = JUI_FRAME_TEXT_BYTES + 1,
     jui_target_cap = JUI_TARGET_CAP,
     jui_clip_cap = 64,
     jui_a11y_cap = JUI_A11Y_CAP,
@@ -424,6 +425,7 @@ uint32_t jui_frame_owner(const JuiFrame *frame, uint32_t node);
 bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_engine_outbox_clear(JuiEngine *engine);
+JuiBytes jui_frame_words(const JuiFrame *frame, const JuiDraw *draw);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 JuiBytes jui_frame_selection(JuiEngine *engine);
 #include "core/frame/editing.h"

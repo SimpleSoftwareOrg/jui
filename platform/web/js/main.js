@@ -1,4 +1,5 @@
 import * as layout from './records_layout.js';
+import { createTextInput } from './text_input.js';
 
 // Records and the channels (docs/web-driver.md).
 export const { layoutVersion, layoutHash, kind } = layout;
@@ -15,7 +16,8 @@ export const modifier = layout.enum_modifier;
 export const button = layout.enum_button;
 export const a11yKind = layout.enum_a11y;
 
-const { headerBytes, alignment, sizes, fields } = layout;
+export const { headerBytes } = layout;
+const { alignment, sizes, fields } = layout;
 const encoder = new TextEncoder();
 const setters = { u32: 'setUint32', i32: 'setInt32', u64: 'setBigUint64' };
 
@@ -246,15 +248,15 @@ export function keyCode(key) {
 
 const batchCapacity = 65536;
 const wheelLineScale = 16;
-const longestText = 16000;
+export const longestText = 16000;
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const still = { preventScroll: true };
 const numberEdit = 8;
 const ownKeysEdit = 16;
 const decoder = new TextDecoder();
-const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
-const committed = (batch, time, text) => {
+export const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
+export const committed = (batch, time, text) => {
   const end = encoder.encode(text).length;
   return batch.text(time, textPhase.commit, end, end, text);
 };
@@ -265,13 +267,13 @@ function modifiersOf(event) {
 }
 
 const microseconds = (event) => Math.round(event.timeStamp * 1000);
-const clock = () => Math.round(performance.now() * 1000);
+export const clock = () => Math.round(performance.now() * 1000);
 const dpr = () => self.devicePixelRatio || 1;
 const units = (css) => Math.round(css * dpr() * pointerUnit);
 
 function createInput(canvas, send) {
   const batch = new RecordBatch(batchCapacity);
-  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', mirrored: false, start: 0, end: 0, base: 0, tail: 0, before: '', word: '', update: null, writing: false, caret: [0, 0] };
+  const state = { scheduled: false, buttons: 0, selection: '' };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -286,13 +288,12 @@ function createInput(canvas, send) {
     schedule();
   };
   const textarea = createTextarea(canvas);
-  const input = { batch, textarea, state, add, flush };
+  const input = { batch, textarea, state, add, flush, text: createTextInput(textarea, batch, add) };
   [canvas, textarea].forEach((target) => listenPointer(canvas, input, target));
   for (const target of [textarea, canvas]) {
     listenKeys(target, input);
     listenClipboard(target, input);
   }
-  listenText(textarea, input);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
     if (document.activeElement !== textarea && !textarea.caught) canvas.focus(still);
@@ -312,11 +313,11 @@ function createInput(canvas, send) {
       if (requests & copyRequest) navigator.clipboard?.writeText(text).catch(() => {});
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
-    imeArea: (x, y, width, height, edit) => {
+    imeArea: (x, y, width, height, edit, seen) => {
       follow(canvas, textarea, edit);
       textarea.place = () => placeTextarea(textarea, canvas, dpr(), x, y, width, height);
       textarea.place();
-      if (edit.text !== undefined && (!state.composing || untouched(textarea, state))) mirror(textarea, state, edit);
+      if (edit.text !== undefined) input.text.show(edit, seen);
     },
     route: (text) => add(() => batch.route(clock(), text)),
     destroy: () => textarea.remove(),
@@ -358,24 +359,6 @@ function placeTextarea(textarea, canvas, scale, x, y, width, height) {
     zIndex: field ? '1' : '-1' });
 }
 
-// An Android keyboard marks the word at the caret as its composition before anything is typed, and gives it up when the caret moves (#1199).
-// Until a letter changes there is nothing to commit, and the text and the selection go on both ways as without a composition.
-const untouched = (textarea, state) => state.composing && state.base === null && (state.writing || textarea.value === state.before);
-
-function mirror(textarea, state, edit) {
-  const bytes = encoder.encode(edit.text);
-  const unit = (offset) => decoder.decode(bytes.subarray(0, offset)).length;
-  state.mirror = state.before = edit.text;
-  state.mirrored = true;
-  state.start = unit(Math.min(edit.start, edit.end));
-  state.end = unit(Math.max(edit.start, edit.end));
-  state.caret = [state.start, state.end];
-  state.writing = true;
-  if (textarea.value !== edit.text) textarea.value = edit.text;
-  if (textarea.selectionStart !== state.start || textarea.selectionEnd !== state.end) textarea.setSelectionRange(state.start, state.end);
-  state.writing = false;
-}
-
 function listenPointer(canvas, input, target) {
   const { batch, add, state } = input;
   const send = (phase, event, deltaX, deltaY) => {
@@ -407,104 +390,27 @@ const copyRequest = 1;
 const pasteRequest = 2;
 
 function listenKeys(target, input) {
-  const { batch, add, state } = input;
+  const { batch, add, text } = input;
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
   const chord = (event) => event.ctrlKey || event.metaKey;
   const typed = (event) => !chord(event) && [...event.key].length === 1;
   const clip = (event) => chord(event) && clipboardLetters.has(event.key.toLowerCase());
   target.addEventListener('keydown', (event) => {
-    if (event.isComposing || state.composing || clip(event)) return;
+    if (event.isComposing || text.composing() || clip(event)) return;
     if (!typed(event) || target !== input.textarea) event.preventDefault();
     send(keyPhase.down, event);
     if (typed(event) && target !== input.textarea) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
-    if (event.isComposing || state.composing || clip(event)) return;
+    if (event.isComposing || text.composing() || clip(event)) return;
     send(keyPhase.up, event);
-  });
-}
-
-function regionOf(text, word, start, end) {
-  for (let at = Math.max(0, end - word.length); word && at <= start; at++) if (text.startsWith(word, at)) return [at, at + word.length];
-  return [start, end];
-}
-
-const keeps = (before, value, from, to) => value.length >= from + before.length - to && value.startsWith(before.slice(0, from)) && value.endsWith(before.slice(to));
-
-function changedRegion(before, value, start, end) {
-  let [head, tail] = [0, 0];
-  while (head < start && before[head] === value[head]) head++;
-  while (tail < before.length - end && tail < value.length - head && before.at(-1 - tail) === value.at(-1 - tail)) tail++;
-  return [head, before.length - tail];
-}
-
-function listenText(textarea, input) {
-  const { batch, add, state } = input;
-  const commit = (event, text) => {
-    const kept = text.slice(0, longestText);
-    if (kept) add(() => committed(batch, microseconds(event), kept));
-  };
-  const follow = () => {
-    const { selectionStart, selectionEnd, selectionDirection } = textarea;
-    if (state.writing || document.activeElement !== textarea || (selectionStart === state.start && selectionEnd === state.end)) return;
-    state.caret = [state.start, state.end] = [selectionStart, selectionEnd];
-    const [anchor, caret] = [selectionStart, selectionEnd].map((units) => bytesBefore(state.mirror, units));
-    add(() => batch.text(clock(), textPhase.selection, ...(selectionDirection === 'backward' ? [caret, anchor] : [anchor, caret]), ''));
-  };
-  document.addEventListener('selectionchange', () => {
-    if (!state.composing || untouched(textarea, state)) follow();
-  });
-  const restore = () => {
-    textarea.value = state.mirror;
-    textarea.setSelectionRange(state.start, state.end);
-  };
-  const settle = (event, value) => {
-    const { before, word, caret: [start, end] } = state;
-    let [from, to] = regionOf(before, word, start, end);
-    if (!keeps(before, value, from, to)) [from, to] = changedRegion(before, value, start, end);
-    [state.base, state.tail] = [from, before.length - to];
-    if (to > from) add(() => batch.text(microseconds(event), textPhase.compose_region, bytesBefore(before, from), bytesBefore(before, to), ''));
-  };
-  textarea.addEventListener('compositionstart', (event) => {
-    state.composing = true;
-    Object.assign(state, { before: textarea.value, word: event.data || '', update: null, caret: [textarea.selectionStart, textarea.selectionEnd], base: null });
-  });
-  textarea.addEventListener('compositionupdate', (event) => {
-    if (state.base === null) [state.word, state.update] = [state.update ?? state.word, event.data];
-  });
-  textarea.addEventListener('compositionend', (event) => {
-    const idle = untouched(textarea, state);
-    state.composing = false;
-    if (idle) return;
-    if (state.base === null) settle(event, textarea.value);
-    add(() => batch.text(microseconds(event), textPhase.preedit, 0, 0, ''));
-    commit(event, textarea.value.slice(state.base, textarea.value.length - state.tail));
-    restore();
-  });
-  textarea.addEventListener('input', (event) => {
-    const { value, selectionStart, selectionEnd } = textarea;
-    if (state.composing || event.isComposing) {
-      if (state.base === null) settle(event, value);
-      const composed = value.slice(state.base, value.length - state.tail);
-      const at = (index) => bytesBefore(composed, index - state.base);
-      add(() => batch.text(microseconds(event), textPhase.preedit, at(selectionStart), at(selectionEnd), composed));
-      return;
-    }
-    const before = state.mirror;
-    let [head, tail] = [state.start, before.length - state.end];
-    if (!value.startsWith(before.slice(0, head)) || !value.endsWith(before.slice(state.end)) || value.length < head + tail) {
-      [head, tail] = [0, 0];
-      add(() => batch.text(microseconds(event), textPhase.selection, 0, encoder.encode(before).length, ''));
-    }
-    commit(event, value.slice(head, value.length - tail));
-    restore();
   });
 }
 
 function listenClipboard(target, input) {
   const { batch, add, state, textarea } = input;
   const answer = (event) => {
-    const text = target === textarea && state.mirrored && !state.composing ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : state.selection;
+    const text = target === textarea && input.text.mirrors() ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : state.selection;
     event.clipboardData.setData('text/plain', text);
     event.preventDefault();
     return text;
@@ -818,7 +724,7 @@ export function openLink(host, url) {
 
 function hostMessage(session, data) {
   const { canvas, input, listener } = session;
-  if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
+  if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
   else if (data.type === 'cursor') {

@@ -15,6 +15,7 @@ struct text_walk {
     int32_t pen;
     int32_t advance;
     bool started;
+    bool replaced;
 };
 
 void walk_open(struct text_walk *walk, const struct text_style *style, struct text_span span);

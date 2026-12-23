@@ -2,25 +2,21 @@
 
 #include "core/frame/names.h"
 
-static JuiValue object;
-static JuiValue found;
-
-static const JuiValue *member(JuiEngine *engine, const char *key) {
-    found = jui_expr_key(&engine->expr, &engine->data, object, jui_bytes_of(key));
-    return &found;
+static JuiValue member(JuiEngine *engine, const JuiValue *object, const char *key) {
+    return jui_expr_key(&engine->expr, &engine->data, *object, jui_bytes_of(key));
 }
 
-static JuiBytes member_text(JuiEngine *engine, const char *key) {
+static JuiBytes member_text(JuiEngine *engine, const JuiValue *object, const char *key) {
     JuiBytes text = {0, 0};
-    const JuiValue *value = member(engine, key);
-    if (value->type == jui_type_absent || jui_expr_text(&engine->expr, *value, &text) != jui_expr_ok) {
+    JuiValue value = member(engine, object, key);
+    if (value.type == jui_type_absent || jui_expr_text(&engine->expr, value, &text) != jui_expr_ok) {
         text.length = 0;
     }
     return text;
 }
 
-static uint32_t live_flags(JuiEngine *engine) {
-    JuiBytes live = member_text(engine, "live");
+static uint32_t live_flags(JuiEngine *engine, const JuiValue *object) {
+    JuiBytes live = member_text(engine, object, "live");
     if (jui_bytes_is(live, "assertive")) {
         return sdk_a11y_live_assertive;
     }
@@ -85,12 +81,12 @@ static void apply_label(JuiFrame *frame, JuiA11y *entry, JuiBytes label, bool ke
 
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name) {
     modal_dialog(&engine->frame, node);
-    object = context_slot_value(node, jui_field_accessibility);
+    JuiValue object = context_slot_value(node, jui_field_accessibility);
     if (object.type != jui_type_object) {
         return;
     }
     JuiFrame *frame = &engine->frame;
-    JuiBytes label = member_text(engine, "label");
+    JuiBytes label = member_text(engine, &object, "label");
     JuiA11y *entry = entry_for(frame, node, label.length > 0);
     if (entry != 0 && label.length > 0) {
         apply_label(frame, entry, label, keep_name);
@@ -98,17 +94,17 @@ void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name) {
 }
 
 void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node) {
-    object = context_slot_value(node, jui_field_accessibility);
+    JuiValue object = context_slot_value(node, jui_field_accessibility);
     if (object.type != jui_type_object) {
         return;
     }
     JuiFrame *frame = &engine->frame;
     JuiA11y *entry = entry_for(frame, node, false);
-    bool hidden = jui_expr_truthy(*member(engine, "hidden"));
+    bool hidden = jui_expr_truthy(member(engine, &object, "hidden"));
     if (entry != 0) {
-        entry->flags |= live_flags(engine) | (hidden ? sdk_a11y_hidden : 0);
+        entry->flags |= live_flags(engine, &object) | (hidden ? sdk_a11y_hidden : 0);
     }
-    describe(frame, node, member_text(engine, "description"));
+    describe(frame, node, member_text(engine, &object, "description"));
 }
 
 static JuiNameFrom *mark_for(JuiMarks *marks, uint32_t node) {

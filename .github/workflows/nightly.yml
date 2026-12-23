@@ -36,6 +36,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: The scenario runner (linux_release)
         run: |
           "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms toolchains//:linux_release \
@@ -107,6 +108,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Live scenarios by touch in Playwright's WebKit, the iOS Safari stand-in (platform/web/tests/webkit.sh, #282)
         env:
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
@@ -222,6 +224,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: The corpus and ledger of the nights before
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -275,6 +278,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Every scenario on WebGL2 in headless Chrome, which a pull request plays only a chosen set of (platform/web/tests/run.sh)
         env:
           LIVE_PART: webgl
@@ -318,6 +322,8 @@ jobs:
       - name: Gate and pinned Buck2
         if: steps.list.outputs.count != '0'
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
+        if: steps.list.outputs.count != '0'
       - name: Each of them 20 times, red if one run fails (platform/web/tests/flaky.sh)
         if: steps.list.outputs.count != '0'
         env:
@@ -332,9 +338,44 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # the pinned LLVM tree for the Actions cache, saved from main only; every other job just reads it (.github/actions/llvm-tree)
+  llvm-tree:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Is the tree of this pin kept already
+        id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: gate/toolchains/prefetched/llvm.tar
+          key: llvm-tree-${{ hashFiles('gate/toolchains/BUCK', 'gate/toolchains/llvm.manifest') }}
+          lookup-only: true
+      - name: Download, unpack and compare the tree, then tar it
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          tree="$("$BUCK2" build --config-file .github/ci/local.buckconfig --console none --materializations all --show-full-output //tools/llvm:llvm | awk '{ print $2 }')"
+          mkdir -p gate/toolchains/prefetched
+          tar -cf gate/toolchains/prefetched/llvm.tar -C "$tree" .
+          ls -l gate/toolchains/prefetched
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          path: gate/toolchains/prefetched/llvm.tar
+          key: llvm-tree-${{ hashFiles('gate/toolchains/BUCK', 'gate/toolchains/llvm.manifest') }}
+
   issues:
     name: nightly issues
-    needs: [variants, webkit, webgl, android, fuzz, flaky]
+    needs: [variants, webkit, webgl, android, fuzz, flaky, llvm-tree]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

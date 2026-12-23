@@ -32,7 +32,7 @@ A line never wraps around the end of the text ring: when it does not fit before 
 A log belongs to one component of one surface (the protocol's surface and component slots). The caps are
 compile-time constants in `core/log/log.h`. #597 moves them into the build profile with the other caps:
 
-| Cap | Default profile (phone, till, web, `jui_linux`) | `desktop` profile (#597, proposed) |
+| Cap | Default profile (phone, till, web, `jui_linux`) | `desktop` profile (`JUI_PROFILE=desktop`, #597) |
 |---|---:|---:|
 | `jui_log_cap`: logs at once | 1 | 4 |
 | `jui_log_text_bytes`: text per log | 8,192 | 262,144 |
@@ -46,7 +46,9 @@ Why the default is small:
 - On the web the core window keeps 64 KiB of headroom, so it grows by 10 KiB from the package free pool
   ([packages.md](packages.md)).
 
-A factory screen that needs more runs the desktop build.
+A factory screen that needs more runs the desktop build (`JUI_PROFILE=desktop platform/linux/build.sh`,
+output under `$JUI_RENDER_CACHE/linux-desktop/`). The caps stay build parameters in `core/log/log.h`;
+other builds keep the defaults unchanged.
 
 ## The append
 
@@ -186,7 +188,9 @@ hash of `display`.
 
 **Replay.** `log_append` is a protocol record although its kind number is above the input kinds: it moves the core's
 protocol sequence, and the replay ring notes it with its message like every protocol record, so replay applies it again
-and gives the same frames.
+and gives the same frames. The replay ring's build id includes the log profile (adding `0` for the default caps so
+recordings from default builds stay readable); `jui-replay` is built with the default caps and refuses recordings from
+the desktop build as `another build (the log profile may differ)`.
 
 **Snapshots.** A snapshot holds no log, as it holds no components. A restart takes the protocol records up to the
 snapshot's sequence from the agent's session ([scenarios.md](scenarios.md)), and the logs fold again from their

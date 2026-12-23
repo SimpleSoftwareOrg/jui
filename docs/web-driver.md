@@ -9,15 +9,15 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 
 | Party | Files | Does |
 |---|---|---|
-| main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
+| main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror), `text_input.js` (what a keyboard does in the textarea) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
 | render worker | `render_host.js` (also the worker entry, WebGPU included) | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
 | protocol worker | `render_host.js` again, started with a `protocol` message | the only party that touches JSON: streams a source into binary records, turns action records back out |
 
 `render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
 request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
-the main thread loads `main.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
-fewer bytes (the WebGPU path's JS is held to 16,384 B gz).
+`main.js` loads `text_input.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
+fewer bytes (the WebGPU path's JS is held to 18,432 B gz).
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
@@ -134,8 +134,8 @@ for Ant, Roboto for Material. Light and dark still follow `prefers-color-scheme`
 
 `file` is the face's index: 0–2 Noto Sans regular Latin, Cyrillic, Greek; 3–5 Noto Sans semibold; 6–8 Roboto regular; 9–11 Roboto medium;
 12 the icon font (`core/host/fonts.h`, the same order as `tools/fonts/chunks/faces.tsv`). Ant uses 0–5 and 12, Material 6–12. Hand Latin
-first: text in a script whose chunk is not there yet is measured with fixed advances and drawn without glyphs, and the next frame after
-a commit lays out again. `jui_web_start` empties the window, so the driver hands the chunks after it. The replay log header records the
+first. The driver draws no frame before all chunks are handed in, so a script never shows as missing while its chunk loads. A sign that no
+chunk has is drawn as U+FFFD ([sdk.md](sdk.md)); a frame after a commit lays out again. `jui_web_start` empties the window, so the driver hands the chunks after it. The replay log header records the
 64-bit digest of each committed chunk in the order of commits (up to 8).
 
 The driver writes the `frame` record (time, wall clock, counter) into the core's inbox once per frame, so a log of the inbox replays a run.
@@ -172,13 +172,25 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   offsets into it). IME: the textarea sits
   at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits. With each
   `ime_area` the render side reads `jui_web_edit_state()` and the textarea mirrors the focused editor: its text and selection
-  (empty for a masked field), so an IME, a soft keyboard's autocorrect and the browser see the text around the caret. Typed text is
-  what the input event put in place of the mirrored selection; an input that changed anything else (an autocorrect replacing a word)
-  selects the whole text with a `selection` record and commits the textarea's new value. Composition is the part between the
-  text before and after its region: the selection at `compositionstart`, or, when an IME reopens the composition on an existing
-  word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets the caret, else the
-  span the first composition input changed. A region over existing text goes to the core as a `compose_region` record first, so the
-  preedit and the commit replace the word instead of adding to it. The textarea goes back to the mirror after each input.
+  (empty for a masked field), so an IME, a soft keyboard's autocorrect and the browser see the text around the caret.
+  **The textarea leads** (#1199): what an input event leaves in it stays there, and the core gets the one piece that differs from the
+  text before the event. Writing the old text back between two keys, as the driver once did, makes a phone's keyboard lose its place.
+  - Letters typed at the caret or over the selection are a `commit`. Letters deleted beside a lone caret are a `delete_surrounding`, and a
+    deleted selection is a Delete key. These count from the core's own caret, so they are right even in a text that the agent has just
+    changed. A selection made in the textarea goes out as a `selection` record before the input that uses it, but not the one that
+    an Android keyboard makes around the letters beside the caret just before it deletes them.
+  - Everything else (a suggestion or a correction in the place of a word, a double space that becomes a full stop) names its piece by its
+    place in the text: a `compose_region` record and a `commit`, which are one step to undo. When the agent changes the same text at
+    that moment, the place can hold other letters than the ones the keyboard meant. It is held to the text and to whole letters.
+  - Every `ime` message says with `seen` which input record the core had read when it was written. While that is older than the textarea's
+    last edit, the message places the textarea and leaves its text alone. After a text or a key record the render side always answers
+    once (the agent's records of a frame are read before the person's, so a key lands in the newest text), so what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
+  - An obscured field's textarea is empty after each input.
+
+  Composition is the part between the text before and after its region: the selection at `compositionstart`, or, when an IME reopens the
+  composition on an existing word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets
+  the caret, else the span the first composition input changed. A region over existing text goes to the core as a `compose_region` record
+  first, so the preedit and the commit replace the word instead of adding to it.
 - **no frame twice** (#868, #1090): when all the records since the last frame are pointer records and the clock's `frame` records, or the core
   itself asked to be called again (a glide, a fading scrollbar, an accessibility update in several parts), `jui_web_frame` builds the frame as
   always and compares `jui_draw_digest` with that of the last frame it drew. When they are equal it sends no `draw`, no tile and no upload;
@@ -211,7 +223,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   gives it up when the caret moves, both without an `input` event. Until a letter changes, such a composition sends nothing, and text and
   selection go both ways as without one. When the letters do change, the marked word (the `compositionupdate` before the first `input`)
   is the region that is replaced, and what is committed is what the textarea then holds there. `tests/same_text_test.mjs` plays event
-  lists recorded from real keyboards (`tests/keyboards/`) and compares the field, the textarea and the data after each group.
+  lists recorded from real keyboards, and some written by hand (`tests/keyboards/`), and compares the field, the textarea and the data
+  after each group, once more with answers that come 500 ms late, and for the agent's writes with answers held back until the keys are in.
 - Selection from the textarea: a selection made in the hidden textarea itself (a long press on iOS, Select All in the edit menu, the
   selection handles) goes to the core as a `selection` text record (anchor, caret in UTF-8 bytes) on `selectionchange`; the driver's
   own mirror writes restore the textarea's selection, so they send nothing.
@@ -260,7 +273,7 @@ headless Chrome on the SwiftShader adapter, never the machine's GPU (the page re
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
-the live passes by mouse, by touch and on WebGL2 each in shards of their own (jobs `web`, `LIVE_SHARD=K/2`, two browsers side by side that take from one list, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in `build
+the live passes by mouse, by touch and on WebGL2 each in shards of their own (jobs `web`, `LIVE_SHARD=K/3` by mouse and touch and `K/2` on WebGL2 dealt out by the length of each scenario (`live_seconds.tsv`, taken anew from the `time:` lines of a run when the shards drift apart), two browsers side by side that take from one list, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in `build
 wasm32`.
 A wait of these tests follows the page: it gives up after 5 s only when the driver has sent nothing new (no frame, field or record),
 and then says how many frames were drawn, where the focus is and the last console error. A red CI job uploads `failed-web-*` (7 days):

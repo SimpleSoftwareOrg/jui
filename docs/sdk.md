@@ -206,7 +206,8 @@ control of the first contact, at the same spot of it, also when the page moved i
 is covered by a dialog or a panel, nothing is, and never what slid under the finger. Here a finger and a mouse
 differ: a mouse button lifted beside the control it pressed is no click, as in a browser, also when a sorted List moved the control away. A
 finger's tap goes to the item it began on, wherever that stands now: a tap is shorter than anybody can react to the change (`touch_sorted`,
-`item_id`). A finger that stays for `jui_long_press_us` or longer is a long press, and its lift presses nothing.
+`item_id`). A press held for `jui_long_press_us` or longer, by finger or by mouse, is taken away only by a long press that did something: it
+opened a menu, toggled a row or selected a word. Else the lift presses, when the control is still under the finger (`held_press`, #1230).
 A control with an `sdk_drag_area` still gets its press at once (#1082).
 
 **Text editors (#126).** The core does the editing of the focused text editor itself, so every package gets the same behaviour:
@@ -246,8 +247,8 @@ A control with an `sdk_drag_area` still gets its press at once (#1082).
   a string or number), an item that is not an object is its own key, and an item without `id` is keyed by its index. Holes of a windowed
   array have no key and are never selected.
 - **Pointer.** A click selects only the item, Ctrl (Meta) and a click toggles it, Shift and a click selects the range from the anchor;
-  the selection is written on release inside the item, so a drag that scrolls or a long press does not click. A long press toggles the
-  item in a multiple selection (touch), instead of a `context` event; in a single selection it stays the context gesture.
+  the selection is written on release inside the item, so a drag that scrolls does not click. A long press toggles the
+  item in a multiple selection (touch), instead of a `context` event, and its lift does not click; in a single selection it stays the context gesture.
 - **Keys** on a focused item, before any package: Up and Down (Left and Right in a horizontal List) move to the next item and select
   only it, with Shift extend the range from the anchor, with Ctrl (Meta) move the focus only; Home and End go to the ends, also past the
   built window (the List scrolls there); Space toggles (single: selects), Shift+Space selects the range; Ctrl+A (Meta+A) selects all
@@ -406,8 +407,10 @@ measurement goes through `core/host`; the core links only its header, and the fi
 `//core/host:text` measures, wraps, places carets and hits with `text/layout` on the theme's faces (Noto Sans for Ant, Roboto for
 Material, regular and strong, Latin, Cyrillic and Greek, plus the icon font; the `code` style draws in Noto Sans Mono, Latin and
 Cyrillic, in both themes, files `jui_font_mono` and `jui_font_mono + 1`, then the theme's regular chunks); the binary hands it each font chunk
-(`jui_fonts_add`; on the web the driver copies fetched chunks into the font window, docs/web-driver.md) and, for a script whose
-chunk is not there, it falls back to fixed advances. Each family has one fallback file (`jui_font_noto_fallback`,
+(`jui_fonts_add`; on the web the driver copies fetched chunks into the font window, docs/web-driver.md). While no chunk is there at all,
+it measures with fixed advances and draws no text. A sign that no chunk has is drawn as U+FFFD, one for each grapheme cluster (a flag or a
+family is one). When only a mark on a letter is missing, the letter is drawn alone. Signs without width (joiners, direction marks, variation selectors) draw nothing and take no room, and a space that no
+chunk has, such as U+202F in a price, is as wide as the space (`text/layout/src/walk.c`, #1215). Each family has one fallback file (`jui_font_noto_fallback`,
 `jui_font_roboto_fallback`): a face the platform found for a missing script (Android `AFontMatcher`, Linux fontconfig) joins
 both weights of that family after its chunks, so the driver logs and adds it like a chunk (J17). Two more fallback files per family (`jui_font_noto_fallback_more`, `jui_font_roboto_fallback_more`) join after it; a font holds `text_face_capacity` (6) faces, so all three chunks and all three fallbacks join (a guard in `core/host/src/fonts.c` keeps it so). `//core/host:tokens` answers `sdk_token` from the theme
 library (`theme/`: Ant or Material, light or dark, touch, comfortable or compact, contrast, motion and text scale from the

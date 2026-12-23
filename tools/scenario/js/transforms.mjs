@@ -67,6 +67,11 @@ export function boundSettings(bindable) {
 function deviceScaled(value, ratio) {
   const scaled = (part) => Math.round(part * ratio);
   if (value.burst) return { ...value, burst: value.burst.map((inner) => deviceScaled(inner, ratio)) };
+  // A raw record: positions and deltas are in device pixels (docs/records.md).
+  if (value.record === 'pointer') {
+    const moved = ['pos_x', 'pos_y', 'delta_x', 'delta_y'].filter((name) => name in value.values);
+    return { ...value, values: { ...value.values, ...Object.fromEntries(moved.map((name) => [name, scaled(value.values[name])])) } };
+  }
   if (value.viewport) {
     const [width, height, scale = 1] = value.viewport;
     return { ...value, viewport: [width, height, scale * ratio] };

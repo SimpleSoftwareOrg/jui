@@ -5,6 +5,9 @@
 set -euo pipefail
 commit="$1"
 shift
+for fragment in "$@"; do
+  jq -e '.target' "$fragment" > /dev/null || { echo "record.sh: $fragment has no target" >&2; exit 1; }
+done
 jq -c -n --arg commit "$commit" '[inputs] as $fragments
   | if ($fragments | map(.target) | unique | length) != ($fragments | length) then error("a target is measured twice") else . end
   | {commit: $commit, targets: ($fragments | map({key: .target, value: del(.target)}) | from_entries)}' "$@"

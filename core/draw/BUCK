@@ -13,6 +13,7 @@ c_library(
         "//core/host:text",
         "//render/images:images",
     ],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 

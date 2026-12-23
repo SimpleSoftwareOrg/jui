@@ -71,18 +71,23 @@ static void decide(const struct app_state *app, uint32_t codepoint) {
     }
 }
 
-bool app_fallback_step(struct app_state *app) {
-    JuiBytes text = driver_text();
-    if (state.given || !driver_text_new()) {
-        return false;
-    }
-    open_chunks(app);
+static void search_text(const struct app_state *app, JuiBytes text) {
     struct text_span span = {text.bytes, text.length};
     for (uint32_t offset = 0; offset < text.length && !state.given;) {
         uint32_t codepoint = text_decode(span, &offset);
         if (codepoint >= fallback_visible_first && !in_chunks(codepoint) && fresh(codepoint)) {
             decide(app, codepoint);
         }
+    }
+}
+
+bool app_fallback_step(struct app_state *app) {
+    if (state.given || !driver_text_new()) {
+        return false;
+    }
+    open_chunks(app);
+    for (uint32_t index = 0; index < driver_texts(); index++) {
+        search_text(app, driver_text(index));
     }
     return state.given;
 }

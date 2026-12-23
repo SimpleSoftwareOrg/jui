@@ -1,5 +1,7 @@
 #include "internal.h"
 
+#include "text/breaks/breaks.h"
+
 enum {
     lead_two = 0xC0,
     lead_three = 0xE0,
@@ -15,9 +17,16 @@ enum {
     next_line = 0x85,
     line_separator = 0x2028,
     paragraph_separator = 0x2029,
-    twice = 2
+    joiner = 0x200D,
+    flag_first = 0x1F1E6,
+    flag_count = 26,
+    twice = 2,
+    range_shift = 8,
+    range_mask = 0xFF
 };
 
+static const uint32_t spaces[] = {0x168001, 0x20000B, 0x202F01, 0x205F01, 0x300001};
+static const uint32_t widthless[] = {0x034F01, 0x061C01, 0x180B05, 0x200B05, 0x202A05, 0x206010, 0xFE0010, 0xFEFF01, 0xE000080, 0xE0100F0};
 static const uint32_t shortest[] = {0, 0, 0x80, 0x800, 0x10000};
 static const uint32_t lead_masks[] = {0, 0x7F, 0x1F, 0x0F, 0x07};
 
@@ -71,18 +80,63 @@ static bool is_invisible(uint32_t codepoint) {
     return codepoint < control_limit || codepoint == next_line || codepoint == line_separator || codepoint == paragraph_separator;
 }
 
-static void find_glyph(struct text_walk *walk) {
+static bool within(const uint32_t *ranges, uint32_t count, uint32_t codepoint) {
+    bool found = false;
+    for (uint32_t index = 0; index < count; index++) {
+        found = found || codepoint - (ranges[index] >> range_shift) < (ranges[index] & range_mask);
+    }
+    return found;
+}
+
+static bool is_space(uint32_t codepoint) {
+    return within(spaces, sizeof spaces / sizeof spaces[0], codepoint);
+}
+
+static bool is_widthless(uint32_t codepoint) {
+    return within(widthless, sizeof widthless / sizeof widthless[0], codepoint);
+}
+
+static bool find_glyph(struct text_walk *walk, uint32_t codepoint) {
     const struct text_font *font = walk->style->font;
-    walk->face = 0;
-    walk->glyph = 0;
-    for (uint32_t index = 0; index < font->count && index < text_face_capacity; index++) {
-        uint32_t glyph = font_glyph(font->faces[index], walk->codepoint);
-        if (glyph != 0) {
-            walk->face = index;
-            walk->glyph = glyph;
-            return;
+    for (walk->face = 0; walk->face < font->count && walk->face < text_face_capacity; walk->face++) {
+        walk->glyph = font_glyph(font->faces[walk->face], codepoint);
+        if (walk->glyph != 0) {
+            return true;
         }
     }
+    walk->face = 0;
+    return false;
+}
+
+static bool is_flag(uint32_t codepoint) {
+    return codepoint - flag_first < flag_count;
+}
+
+static bool shown_already(struct text_walk *walk) {
+    bool pair = is_flag(walk->previous) && is_flag(walk->codepoint);
+    bool done = walk->replaced && (pair || walk->previous == joiner);
+    walk->replaced = done && !pair;
+    return done;
+}
+
+static uint32_t instead(struct text_walk *walk) {
+    if (is_space(walk->codepoint)) {
+        return ' ';
+    }
+    bool mark = walk->started && !breaks_cluster_boundary(walk->previous, walk->codepoint);
+    return mark || is_widthless(walk->codepoint) || shown_already(walk) ? 0 : text_replacement;
+}
+
+static bool find_sign(struct text_walk *walk) {
+    uint32_t wanted = walk->codepoint;
+    for (uint32_t tries = 0; tries < twice && wanted != 0; tries++) {
+        if (find_glyph(walk, wanted)) {
+            walk->replaced = wanted == text_replacement;
+            return true;
+        }
+        wanted = instead(walk);
+    }
+    return false;
 }
 
 static int32_t units_per_em(const struct text_walk *walk) {
@@ -109,10 +163,8 @@ bool walk_next(struct text_walk *walk) {
     walk->start = walk->next;
     walk->codepoint = text_decode(walk->span, &walk->next);
     walk->advance = 0;
-    find_glyph(walk);
-    if (is_invisible(walk->codepoint)) {
-        walk->glyph = 0;
-    } else {
+    walk->glyph = 0;
+    if (!is_invisible(walk->codepoint) && find_sign(walk)) {
         place_glyph(walk, previous_face, previous_glyph);
     }
     walk->started = true;

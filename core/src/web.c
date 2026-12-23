@@ -30,7 +30,8 @@ enum {
     wake_ms_cap = 0x7fffffff
 };
 
-_Static_assert(jui_frame_text_bytes < 1u << image_fit_shift, "an address a frame holds packs beside its fit");
+_Static_assert((uint32_t)jui_row_arena_capacity < 1u << image_fit_shift, "an address of a component packs beside its fit");
+_Static_assert((uint32_t)jui_data_arena_capacity < 1u << image_fit_shift, "an address of the data packs beside its fit");
 _Static_assert((uint64_t)jui_core_instance_cap * jui_draw_batch_limit < 1u << place_shift, "a draw part's place packs into one word");
 
 typedef struct {
@@ -296,7 +297,16 @@ static uint32_t new_frame(void) {
     return painted && drawing.missing > 0 ? fill() : present(painted);
 }
 
+static void drop_outdated_frame(void) {
+    if (engine.frame.applied && (batch_next != 0 || fill_rounds != 0)) {
+        batch_next = 0;
+        fill_rounds = 0;
+        changed = true;
+    }
+}
+
 uint32_t jui_web_frame(void) {
+    drop_outdated_frame();
     if (batch_next != 0) {
         batch_drawn = jui_draw_batch(&drawing, &engine, batch_next) && send_part() && batch_drawn;
         return next_part();

@@ -182,15 +182,15 @@ static uint64_t picture(const char *name, const char *theme) {
 }
 
 static const Golden goldens[] = {
-    {"line_area", line_area, 0x91c5839830e9bef0u, 0x873189ecaca204a9u},
-    {"line_tooltip", line_tooltip, 0x6bf1258a45099763u, 0x272adcc42928ddaeu},
-    {"bars_grouped", bars_grouped, 0x157cea66273fbf6fu, 0x8d174d1dcd61af1eu},
-    {"bars_stacked", bars_stacked, 0x457ec274196b83bcu, 0xa304f3d752687d23u},
-    {"pie", pie_plain, 0x59266dd9eaf19097u, 0xcd4d0abdcc8cfd84u},
-    {"donut", pie_donut, 0x844f26010992806eu, 0xa9ca8b4ee17b4c6du},
-    {"scatter", scatter, 0x30b019e5325df6ebu, 0x80ba25b4d6bcdb5du},
-    {"heat", heat, 0x53858a6f71e4ebd8u, 0xfc20a023f15eb701u},
-    {"kpi", kpi, 0x4f878f39418047b5u, 0x6831e09131656313u},
+    {"line_area", line_area, 0x6b5283bbdc7fd05fu, 0xc3ca49b6f9cd38e8u},
+    {"line_tooltip", line_tooltip, 0xf03bbdbdaa3c5f3fu, 0xc665584eec4f97deu},
+    {"bars_grouped", bars_grouped, 0x77c185900cc78f32u, 0xa101f552335da51fu},
+    {"bars_stacked", bars_stacked, 0x594467eeee9fef91u, 0x22a9c30ea4b646fau},
+    {"pie", pie_plain, 0xbfb1e32b87e25da2u, 0x24142d76c18660e9u},
+    {"donut", pie_donut, 0x3a94aad4af0dde36u, 0xb1610950aa1669e9u},
+    {"scatter", scatter, 0xccaaa609c72a7b41u, 0x926834b1e436abbbu},
+    {"heat", heat, 0x238220ebdfc82efbu, 0x54b75a9609ada2bau},
+    {"kpi", kpi, 0xbcb3c1e759234c02u, 0x4674c6c3370fc1f6u},
 };
 
 static void every_chart_matches_its_golden(ctest_t *test) {

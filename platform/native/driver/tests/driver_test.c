@@ -335,27 +335,37 @@ static void accessibility_mirror_lists_the_nodes(ctest_t *test) {
     CHECK_EQ_U64(test, driver_report().nodes, count);
 }
 
-static void frame_text_holds_the_labels(ctest_t *test) {
-    CHECK(test, show(button_surface));
-    CHECK(test, with_font(NULL));
-    driver_frame();
-    JuiBytes text = driver_text();
-    static const char label[] = "Go now";
-    bool found = false;
-    for (uint32_t offset = 0; text.length >= sizeof label - 1 && offset <= text.length - (sizeof label - 1); offset++) {
-        found = found || memcmp(text.bytes + offset, label, sizeof label - 1) == 0;
+static uint32_t text_length(void) {
+    uint32_t length = 0;
+    for (uint32_t index = 0; index < driver_texts(); index++) {
+        length += driver_text(index).length;
     }
-    CHECK(test, found);
+    return length;
 }
 
-static bool text_holds(const char *wanted, uint32_t length) {
-    JuiBytes text = driver_text();
+static bool holds(JuiBytes text, const char *wanted, uint32_t length) {
     for (uint32_t offset = 0; offset + length <= text.length; offset++) {
         if (memcmp(text.bytes + offset, wanted, length) == 0) {
             return true;
         }
     }
     return false;
+}
+
+static bool text_holds(const char *wanted, uint32_t length) {
+    bool found = false;
+    for (uint32_t index = 0; index < driver_texts() && !found; index++) {
+        found = holds(driver_text(index), wanted, length);
+    }
+    return found;
+}
+
+static void frame_text_holds_the_labels(ctest_t *test) {
+    static const char label[] = "Go now";
+    CHECK(test, show(button_surface));
+    CHECK(test, with_font(NULL));
+    driver_frame();
+    CHECK(test, text_holds(label, sizeof label - 1));
 }
 
 static void scroll_down(uint32_t pixels) {
@@ -379,11 +389,11 @@ static void a_row_scrolled_into_view_is_new_text(ctest_t *test) {
     driver_frame();
     CHECK(test, !driver_text_new());
     CHECK(test, !text_holds(capital, sizeof capital - 1));
-    uint32_t length = driver_text().length;
+    uint32_t length = text_length();
     uint32_t applied = driver_report().applied;
     scroll_down(4000);
     CHECK(test, text_holds(capital, sizeof capital - 1));
-    CHECK_EQ_U64(test, driver_text().length, length);
+    CHECK_EQ_U64(test, text_length(), length);
     CHECK_EQ_U64(test, driver_report().applied, applied);
     CHECK(test, driver_text_new());
 }

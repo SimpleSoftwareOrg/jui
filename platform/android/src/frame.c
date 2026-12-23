@@ -60,17 +60,22 @@ static bool give_fonts(void) {
     return true;
 }
 
-static bool give_fallback(void) {
-    JuiBytes text = driver_text();
-    if (frame.fallback_given || !frame.fonts_given || !driver_text_new()) {
-        return false;
+static bool fallback_found(void) {
+    bool found = false;
+    for (uint32_t index = 0; index < driver_texts() && !found; index++) {
+        JuiBytes text = driver_text(index);
+        found = android_fonts_fallback_found((struct text_span){text.bytes, text.length});
     }
-    if (!android_fonts_fallback_found((struct text_span){text.bytes, text.length})) {
+    return found;
+}
+
+static bool give_fallback(void) {
+    if (frame.fallback_given || !frame.fonts_given || !driver_text_new() || !fallback_found()) {
         return false;
     }
     frame.fallback_given = true;
     bool added = android_fonts_fallback_to_core();
-    android_note(added ? "font fallback handed to the core" : "font fallback refused by the core", text.length, added ? 1 : 0);
+    android_note(added ? "font fallback handed to the core" : "font fallback refused by the core", 0, added ? 1 : 0);
     return added;
 }
 

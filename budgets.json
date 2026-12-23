@@ -22,7 +22,7 @@
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
         "gz_bytes": 153600,
-        "js_gz_bytes": 17408,
+        "js_gz_bytes": 19456,
         "total_gz_bytes": 164864
       }
     },
@@ -97,6 +97,18 @@
     },
     "jui_linux_protocol": {
       "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the protocol side",
+      "budgets": {
+        "owned_ram_bytes": 1048576
+      }
+    },
+    "jui_linux_desktop": {
+      "measured_by": "platform/linux/budget.sh in the desktop_log job, on JUI_PROFILE=desktop platform/linux/build.sh: the render side",
+      "budgets": {
+        "owned_ram_bytes": 8388608
+      }
+    },
+    "jui_linux_desktop_protocol": {
+      "measured_by": "platform/linux/budget.sh in the desktop_log job, on JUI_PROFILE=desktop platform/linux/build.sh: the protocol side",
       "budgets": {
         "owned_ram_bytes": 1048576
       }
@@ -322,7 +334,7 @@
       "budgets": {
         "owned_ram_bytes": 1048576,
         "cpu_fallback_owned_ram_bytes": 1096000,
-        "stripped_bytes": 606208,
+        "stripped_bytes": 622592,
         "apk_bytes": 778240
       }
     },

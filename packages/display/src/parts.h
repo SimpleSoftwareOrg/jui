@@ -13,7 +13,12 @@ enum {
     display_icon_error = 14,
     display_icon_warning = 58,
     display_icon_count = 59,
-    display_qr_text_cap = 180
+    display_qr_text_cap = 180,
+    display_ratio_scale = 1000,
+    display_ratio_unset = 800,
+    display_ratio_least = 100,
+    display_ratio_most = 10000,
+    display_picture_width = 240
 };
 
 uint32_t display_less(uint32_t first, uint32_t second);
@@ -39,6 +44,8 @@ void display_timeline_paint(SdkNode node, SdkPoint point, SdkSize size);
 void display_event_constrain(SdkNode node, SdkSize max);
 SdkSize display_event_measure(SdkNode node, SdkSize max);
 void display_event_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkSize display_picture_measure(SdkNode node, SdkSize max);
+void display_picture_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize display_qr_measure(SdkNode node, SdkSize max);
 void display_qr_paint(SdkNode node, SdkPoint point, SdkSize size);
 

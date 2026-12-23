@@ -135,7 +135,7 @@ excuses nothing fails whenever that relation runs. `tools/scenario/tests/self_te
 without its box, a 20 px icon Button beside another, a 32 px Button in a phone run).
 
 **Phone runs.** In a touch run the presses are a finger's (`records_button_touch`), except those with a modifier or `right`; else a mouse's.
-`hover` plays a mouse and, for its `touch` ways, a finger; `twins` plays a mouse; `swipe` plays a finger; `reach` plays a finger only in a scenario with
+`hover` plays a mouse and, for its `touch` ways, a finger; `twins` plays a mouse; `swipe` plays a finger; `press` plays both; `reach` plays a finger only in a scenario with
 `"device": "phone"`. The live web test by touch compares with a native run that plays a finger too. `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
 24 px bound). `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
@@ -230,6 +230,22 @@ nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field;
 
 ```sh
 RUNNER=... node tools/scenario/explore/swipe.mjs [SCENARIO.jsonl ...]
+```
+
+## A press that lasts
+
+`tools/scenario/explore/press.mjs` (#1230) presses the first two controls of each type on every opening, by finger and by mouse, for
+100 ms and for 700 ms at the same place:
+
+- `hold_acts`: the long press sends the same actions and leaves the same data and states as the tap. It is excused when it did something
+  itself before the lift: it changed data or a state, opened something or selected text.
+- `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed.
+
+CI runs it on every PR. The last line says how many controls were pressed; none at all fails. Known faults stand with their issue in
+`known` in the script, and an entry that excuses nothing fails.
+
+```sh
+RUNNER=... node tools/scenario/explore/press.mjs [SCENARIO.jsonl ...]
 ```
 
 ## A page that is too large says so

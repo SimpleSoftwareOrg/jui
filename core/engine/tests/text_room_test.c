@@ -9,6 +9,7 @@ enum {
     slot_first,
     slot_second,
     slot_third,
+    slot_fourth,
     room_catalog = 1,
     room_hash = 0x5eed0002,
     label = 0,
@@ -24,6 +25,8 @@ enum {
     deposit_bytes = 7,
     long_bytes = 200,
     long_rows = 40,
+    answer_bytes = 5000,
+    made_bytes = 3000,
     field_kind = 3,
     described_after_kind = 4,
     described_before_kind = 5
@@ -85,6 +88,21 @@ static void line(uint32_t slot, uint32_t kind, const char *path) {
     kit_slot_bound(&engine, slot, label, path);
 }
 
+static JuiBytes made(const char *path) {
+    static RecordsProgramWriter program;
+    static uint8_t bytes[records_header_bytes * 8];
+    records_program_reset(&program);
+    records_program_text(&program, records_op_path, (const uint8_t *)path, (uint32_t)strlen(path));
+    records_program_text(&program, records_op_string, (const uint8_t *)"", 0);
+    records_program_emit(&program, records_op_concat, 2, 0);
+    return (JuiBytes){bytes, records_program_finish(&program, bytes, sizeof bytes)};
+}
+
+static void made_line(uint32_t slot, uint32_t kind, const char *path) {
+    kit_typed(&engine, slot, room_catalog, kind);
+    kit_slot_program(&engine, slot, label, made(path));
+}
+
 static void field(uint32_t slot, const char *path) {
     kit_typed(&engine, slot, room_catalog, field_kind);
     kit_slot_bound(&engine, slot, label, "/label");
@@ -110,9 +128,9 @@ static const JuiA11y *entry_of(uint32_t slot) {
 static void three(uint32_t second, const char *path) {
     static const uint32_t children[] = {slot_first, slot_second, slot_third};
     start(children, 3);
-    line(slot_first, both, "/label");
-    line(slot_second, second, path);
-    line(slot_third, both, "/other");
+    made_line(slot_first, both, "/label");
+    made_line(slot_second, second, path);
+    made_line(slot_third, both, "/other");
     jui_engine_frame(&engine);
 }
 
@@ -132,7 +150,7 @@ static bool draws(uint32_t slot, const char *want) {
     uint32_t node = kit_node_of(&engine, slot);
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         if (frame->draws[i].kind == jui_draw_text && frame->draws[i].node == node) {
-            return frame->draws[i].text_length == strlen(want) && memcmp(frame->text + frame->draws[i].text_offset, want, strlen(want)) == 0;
+            return kit_text_is(jui_engine_draw_text(&engine, &frame->draws[i]), want);
         }
     }
     return false;
@@ -170,7 +188,7 @@ static void a_page_of_long_lines_fits(ctest_t *test) {
     start(children, long_rows);
     kit_data_text(&engine, "/label", text);
     for (uint32_t i = 0; i < long_rows; i++) {
-        line(slot_first + i, both, "/label");
+        made_line(slot_first + i, both, "/label");
     }
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.frame.text_used, long_rows * long_bytes);
@@ -191,7 +209,7 @@ static void full_store_with_two_fields(void) {
     kit_data_text(&engine, "/label", text);
     kit_data_text(&engine, "/short", "ok");
     for (uint32_t i = 0; i < long_rows; i++) {
-        line(slot_first + i, both, "/label");
+        made_line(slot_first + i, both, "/label");
     }
     field(slot_first + long_rows, "/label");
     field(slot_first + long_rows + 1, "/short");
@@ -228,7 +246,7 @@ static void descriptions_that_do_not_fit_mark_in_either_order(ctest_t *test) {
     start(children, long_rows + 2);
     kit_data_text(&engine, "/label", text);
     for (uint32_t i = 0; i < long_rows; i++) {
-        line(slot_first + i, both, "/label");
+        made_line(slot_first + i, both, "/label");
     }
     described_field(slot_first + long_rows, described_before_kind, "/label");
     described_field(slot_first + long_rows + 1, described_after_kind, "/label");
@@ -239,10 +257,89 @@ static void descriptions_that_do_not_fit_mark_in_either_order(ctest_t *test) {
     CHECK(test, after != 0 && (after->flags & sdk_a11y_shortened) != 0);
 }
 
+static const JuiDraw *draw_of(uint32_t slot) {
+    const JuiFrame *frame = &engine.frame;
+    uint32_t node = kit_node_of(&engine, slot);
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        if (frame->draws[i].kind == jui_draw_text && frame->draws[i].node == node) {
+            return &frame->draws[i];
+        }
+    }
+    return 0;
+}
+
+static const char *answer(char letter) {
+    static char text[answer_bytes + 1];
+    memset(text, letter, answer_bytes);
+    return text;
+}
+
+static void three_answers(void) {
+    static const uint32_t children[] = {slot_first, slot_second, slot_third};
+    start(children, 3);
+    kit_data_text(&engine, "/first", answer('a'));
+    kit_data_text(&engine, "/second", answer('b'));
+    for (uint32_t i = 0; i < 3; i++) {
+        kit_component(&engine, slot_first + i, "answer", "Text");
+    }
+    kit_bound(&engine, slot_first, "text", "/first");
+    kit_bound(&engine, slot_second, "text", "/second");
+    kit_text(&engine, slot_third, "text", answer('c'));
+}
+
+static void a_text_of_the_page_is_not_copied(ctest_t *test) {
+    three_answers();
+    jui_engine_frame(&engine);
+    CHECK(test, draws(slot_first, answer('a')) && names(slot_first, answer('a')));
+    CHECK(test, draws(slot_second, answer('b')) && names(slot_second, answer('b')));
+    CHECK(test, draws(slot_third, answer('c')) && names(slot_third, answer('c')));
+    CHECK_EQ_U64(test, engine.frame.text_used, 0);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+}
+
+static void a_changed_text_in_place_is_a_new_picture(ctest_t *test) {
+    static const uint32_t children[] = {slot_first};
+    start(children, 1);
+    line(slot_first, both, "/label");
+    jui_engine_frame(&engine);
+    uint64_t before = engine.frame.digest;
+    kit_data_text(&engine, "/label", "Depasit");
+    jui_engine_frame(&engine);
+    CHECK(test, engine.frame.digest != before);
+    kit_data_text(&engine, "/other", "a much longer text that nobody sees");
+    kit_data_text(&engine, "/label", "Deposit");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.digest, before);
+}
+
+static void a_made_text_without_room_ends_in_dots(ctest_t *test) {
+    static const uint32_t children[] = {slot_first, slot_second, slot_third, slot_fourth};
+    static char text[made_bytes + 1];
+    memset(text, 'a', made_bytes);
+    start(children, 4);
+    kit_data_text(&engine, "/first", text);
+    for (uint32_t i = 0; i < 4; i++) {
+        kit_component(&engine, slot_first + i, "answer", "Text");
+        kit_program(&engine, slot_first + i, "text", made("/first"));
+    }
+    jui_engine_frame(&engine);
+    CHECK(test, draws(slot_first, text) && draws(slot_second, text));
+    const JuiDraw *cut = draw_of(slot_third);
+    JuiBytes words = cut != 0 ? jui_engine_draw_text(&engine, cut) : (JuiBytes){0, 0};
+    CHECK_EQ_U64(test, words.length, jui_frame_text_bytes - 2 * made_bytes);
+    CHECK(test, words.length > 3 && memcmp(words.bytes + words.length - 4, "a\xE2\x80\xA6", 4) == 0);
+    CHECK(test, draws(slot_fourth, "\xE2\x80\xA6"));
+    CHECK(test, names(slot_third, text) && names(slot_fourth, text));
+    CHECK_EQ_U64(test, engine.frame.text_used, jui_frame_text_bytes);
+}
+
 CTEST_SUITE("text_room",
             { "a_drawn_and_announced_text_is_kept_once", a_drawn_and_announced_text_is_kept_once },
             { "another_text_is_kept_beside_it", another_text_is_kept_beside_it },
             { "a_page_of_long_lines_fits", a_page_of_long_lines_fits },
             { "a_dropped_value_is_shortened", a_dropped_value_is_shortened },
             { "a_value_that_fits_again_loses_the_mark", a_value_that_fits_again_loses_the_mark },
-            { "descriptions_that_do_not_fit_mark_in_either_order", descriptions_that_do_not_fit_mark_in_either_order })
+            { "descriptions_that_do_not_fit_mark_in_either_order", descriptions_that_do_not_fit_mark_in_either_order },
+            { "a_text_of_the_page_is_not_copied", a_text_of_the_page_is_not_copied },
+            { "a_changed_text_in_place_is_a_new_picture", a_changed_text_in_place_is_a_new_picture },
+            { "a_made_text_without_room_ends_in_dots", a_made_text_without_room_ends_in_dots })

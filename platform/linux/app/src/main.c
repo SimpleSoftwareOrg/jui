@@ -165,6 +165,9 @@ static void draw_frame(void) {
     app.size = wayland_size(app.window);
     uint64_t begun = clock_micros(CLOCK_MONOTONIC);
     app_present(&app, pixels);
+    if (app_fallback_step(&app)) {
+        app_present(&app, pixels);
+    }
     app_timing_note(clock_micros(CLOCK_MONOTONIC) - begun);
     follow_access();
     app_script_capture(&app, pixels);
@@ -305,7 +308,6 @@ static void step(bool scripted) {
     }
     serve_accessibility();
     app_clipboard(&app);
-    app.dirty = app_fallback_step(&app) || app.dirty;
     app.dirty = app_script_step(&app) || app.dirty;
     if (app_script_failed()) {
         record_exit_code(launch_exit_check_failed);
