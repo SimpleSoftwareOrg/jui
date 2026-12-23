@@ -118,8 +118,11 @@ it waits for the lead to time it.
 
 `sdk_style_code` draws in Noto Sans Mono Regular in both themes (SIL Open Font License 1.1,
 `tools/fonts/chunks/OFL-NotoSansMono.txt`). It uses the body size, line height and text colour (`font_size_body`,
-`line_height_body`, `color_text`), so it passes the same contrast checks as body text. It has no tokens of its own
-yet.
+`line_height_body`, `color_text`), so it passes the same contrast checks as body text. `sdk_style_added` and
+`sdk_style_removed` use the same monospaced face, body size and line height with the text colours
+`sdk_token_color_success_text` (`colorSuccessText`) and `sdk_token_color_error_text` (`colorErrorText`), for a LogView's
+`diff` lines (#1031). In Ant they are made legible on the container like `colorError`; the plain Ant success colour is
+2.3:1 on white.
 
 - **Scripts.** The face is cut in Latin and Cyrillic only. A Greek letter falls back to the theme's regular face and
   is not monospaced.
@@ -140,6 +143,8 @@ in both modes and contrasts, and these are the only places JUI's Ant departs fro
 | `colorPrimaryHover`, `colorPrimaryActive` | lighter and darker palette steps | 15 % and 30 % of the way from the primary away from the text on it (darker in light, lighter in dark) | Ant's lighter hover fails 4.5:1 under white text; high contrast had one colour for all three states (#384) |
 | `colorFocusRing` | `colorPrimaryBorder` (`#91caff`) | `colorPrimary` | the light outline has 1.5:1 to the page; the primary has at least 4.5:1 (#385) |
 | `colorError` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 2.9:1 on the light page (#386) |
+| `colorSuccessText` | `#52c41a` light, `#49aa19` dark | mixed toward the text colour to 4.5:1 on the container: `#357f11` light, `#49aa19` dark | 2.3:1 on the light container (#1031) |
+| `colorErrorText` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on the container: `#cc3e3f` light, `#de4d4f` dark | 3.3:1 on the light container (#1031) |
 | `colorTextPlaceholder` | text at 25 % alpha | the same colour made opaque on the container, then mixed toward the text colour to 4.5:1: `#737373` light, `#848484` dark | 1.8:1; WCAG has no placeholder exemption (#386) |
 
 Material keeps its roles. The exception is the selection fill (`colorPrimaryBgHover`) in high contrast. It is mixed toward the container until

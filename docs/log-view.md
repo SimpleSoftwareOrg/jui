@@ -105,6 +105,11 @@ A surface's logs go with the surface. A `component` record that defines the comp
 - **One row per line, never wrapped.** The row height is the text style's line height. In a monospaced style every
   column lines up (`sdk_style_code`, #604, the default). A line wider than the view is cut and ends in "…"
   (`sdk_text_draw_width`); there is no horizontal scrolling.
+- **Diff lines.** With `diff` true, the first byte of a line picks its style: `+` draws in `sdk_style_added` (the
+  success colour, `colorSuccessText`) and `-` in `sdk_style_removed` (the error colour, `colorErrorText`), both in the
+  monospaced face at the body size; every other line and an empty line keep `sdk_style_code`. The sign stays in the
+  drawn text and in the accessible line. With `font` `body`, every line keeps `sdk_style_body` and one colour even when
+  `diff` is true. The two colours reach 4.5:1 on the view's background in every theme and mode.
 - **Only the rows in view are drawn**, and only as many as the frame has text room for. The frame's text is 8,192
   bytes; the view takes at most 6,144 of them (`log_text_most`) and leaves the rest to its neighbours.
   - A row takes the bytes of its line. A row that is cut takes them twice, since its accessible text is the whole line
@@ -162,9 +167,12 @@ hash of `display`.
 | `followTail` | boolean | `true` | whether the view starts at the end and follows new lines |
 | `maxLines` | integer | 0: the core's cap | show at most this many of the newest lines |
 | `font` | `"code"` or `"body"` | `"code"` | the text style of the lines |
+| `diff` | boolean | `false` | draw lines starting with `+` in the success colour and lines starting with `-` in the error colour, keeping the sign in the text; only in the `code` face (`font` `body` keeps one body style) |
 
 **Behaviour:**
 
+- **Diff.** `scenarios/packages/log_diff.jsonl` shows added, removed, plain and empty lines in both themes and both
+  modes. With `font` `body` and `diff` true every line keeps the body face and one colour.
 - **Following.** While following, the last line stays in view. Scrolling up (wheel, drag, Up, Page Up, Home) stops
   following, and the view keeps its place while lines arrive. Scrolling to the end, End, or the "Jump to end" control
   (shown only while not following, and only when the log has lines) starts it again.
@@ -199,5 +207,6 @@ record, 64 KiB); the dropped count then starts again from 0.
 | #607 | selecting and copying lines |
 | #608 | the 10,000-line scenario and budget |
 | #609 | the Stop button's busy state |
+| #1031 | coloured added and removed lines in a `LogView` (`diff`, `sdk_style_added`, `sdk_style_removed`, the success and error text tokens) |
 
 This note is merged before any of them starts, except #604, which needs nothing from it.

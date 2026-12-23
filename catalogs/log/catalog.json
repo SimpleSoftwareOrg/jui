@@ -37,6 +37,11 @@
           ],
           "default": "code"
         },
+        "diff": {
+          "type": "boolean",
+          "description": "Whether a line starting with + draws in the success colour and a line starting with - in the error colour, in the monospaced face, with the sign kept in the text; with font body every line keeps the body face and one colour.",
+          "default": false
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }

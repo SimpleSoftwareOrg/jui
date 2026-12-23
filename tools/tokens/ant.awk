@@ -393,6 +393,8 @@ function accessible(    ratio, primary, link, onsolid, away, back) {
   T["colorError"] = legible(T["colorError"], setalpha(T["colorTextBase"], 1), overlaid(T["colorStateHover"], T["colorBgElevated"]), ratio)
   T["colorError"] = legible(T["colorError"], setalpha(T["colorTextBase"], 1), overlaid(T["colorStateFocus"], T["colorBgElevated"]), ratio)
   back = T["colorBgContainer"]
+  T["colorSuccessText"] = legible(T["colorSuccessText"], setalpha(T["colorTextBase"], 1), back, ratio)
+  T["colorErrorText"] = legible(T["colorErrorText"], setalpha(T["colorTextBase"], 1), back, ratio)
   T["colorTextPlaceholder"] = legible(mix(back, setalpha(T["colorTextPlaceholder"], 1), alpha(T["colorTextPlaceholder"]) * 100), setalpha(T["colorTextBase"], 1), back, 4.5)
 }
 
