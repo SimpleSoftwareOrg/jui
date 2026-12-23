@@ -9,6 +9,12 @@ typedef struct {
     JuiValue arguments;
 } EvalCall;
 
+typedef struct {
+    JuiBytes text;
+    uint32_t spot;
+    bool fine;
+} EvalScan;
+
 typedef enum {
     eval_required,
     eval_regex,
@@ -68,5 +74,9 @@ JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result);
 bool eval_email_valid(JuiBytes text);
+bool eval_scan_digit(const EvalScan *scan);
+int32_t eval_scan_number(EvalScan *scan, uint32_t digits);
+bool eval_scan_take(EvalScan *scan, uint8_t byte);
+bool eval_put_number(JuiExpr *expr, int32_t value, uint32_t width);
 
 #endif

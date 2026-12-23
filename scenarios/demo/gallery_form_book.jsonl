@@ -3,10 +3,10 @@
 {"frame": 1766000000000}
 {"agent": "start"}
 {"expect": {"data": {"/errors/deposit": "", "/bookingStatus": ""}, "a11y": {"booking_status": {"flags": {"livePolite": true}}}}}
+{"scroll": [195, 400, 1200]}
 {"tap": "note"}
 {"key": ["a", "control"]}
 {"key": "Delete"}
-{"scroll": [195, 400, 300]}
 {"tap": "booking_send"}
 {"expect": {"actions": [{"name": "book", "sourceComponentId": "booking_send", "context": {"deposit": 5000}}]}}
 {"agent": "respond"}

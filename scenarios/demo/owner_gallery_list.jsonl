@@ -3,6 +3,8 @@
 {"frame": 1766000000000}
 {"agent": "start"}
 {"expect": {}}
+{"scroll": [195, 400, 3000]}
+{"expect": {}}
 {"pointer": ["move", 60, 700]}
 {"tap": ["gallery", "list_item", 2]}
 {"expect": {"actions": [{"name": "item"}]}}
