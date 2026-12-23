@@ -15,4 +15,6 @@ fi
 [ -x "$runner" ] || { echo "run.sh: no runner binary" >&2; exit 2; }
 out="${OUT:-$root/buck-out/scenarios}"
 mkdir -p "$out"
+# A picture that is a byte copy of another says nothing of its own: named, not failed. Before the run, whose last line is its summary.
+find scenarios -path '*/goldens/*.png' | sort | xargs md5sum | awk 'seen[$1] { print "note: " $2 " is a byte copy of " seen[$1]; next } { seen[$1] = $2 }'
 exec node "$root/tools/scenario/js/run.mjs" "$root" "$runner" "$out" "$@"

@@ -3,6 +3,7 @@
 enum {
     none = paint_none,
     keep = paint_keep,
+    black = paint_black,
     text = sdk_token_color_text,
     primary = sdk_token_color_primary,
     hover = sdk_token_color_primary_hover,
@@ -36,6 +37,7 @@ const struct paint_look paint_looks[sdk_box_count] = {
     [sdk_box_selection] = {selection, none, keep, keep, keep, keep, keep, line, false},
     [sdk_box_placeholder] = {fill, none, keep, keep, keep, keep, keep, line, true},
     [sdk_box_popup] = {popup, none, keep, keep, keep, keep, keep, line, true},
+    [sdk_box_ink] = {black, none, keep, keep, keep, keep, keep, line, false},
 };
 
 const struct paint_words paint_styles[sdk_style_count] = {

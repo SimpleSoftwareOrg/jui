@@ -1,0 +1,5 @@
+{"scenario": {"title": "A QRCode is dark on white with its quiet zone in every theme, the dark ones too (#1363)", "matrix": ["ant-light-comfortable", "ant-dark-comfortable", "material-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [240, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["qr"]}, {"id": "qr", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "component": "QRCode", "value": "https://example.org/ticket/4711", "level": "M", "size": 200, "label": "Pay table 7"}]}}
+{"expect": {"golden": "code"}}

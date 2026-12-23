@@ -26,6 +26,7 @@ enum {
     text_in_field = 1 << sdk_style_body | 1 << sdk_style_placeholder,
     text_on_primary = 1 << sdk_style_inverse,
     plain_text = 100,
+    ink_tenths = 70,
     alpha_mask = 255
 };
 
@@ -230,6 +231,15 @@ static bool casts_shadow(void) {
     return seen;
 }
 
+static void ink_reads_on_white(ctest_t *test, const char *where) {
+    LooksShade white = looks_over(paint_rgba(UINT32_MAX), background());
+    uint32_t ratio = looks_ratio_tenths(looks_over(paint_box_style(sdk_box_ink, look_scale).fill, white), white);
+    if (ratio < ink_tenths) {
+        int written = snprintf(name, sizeof name, "%s ink: %u.%u:1 on white, under 7:1", where, ratio / looks_tenths, ratio % looks_tenths);
+        report(test, written > 0 ? name : "?");
+    }
+}
+
 static void popup_lifts(ctest_t *test, const char *where) {
     Look popup = look_of(sdk_box_popup, 0);
     Look card = look_of(sdk_box_card, 0);
@@ -295,6 +305,7 @@ static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast
     }
     focus_visible(test, where);
     popup_lifts(test, where);
+    ink_reads_on_white(test, where);
     text_contrast(test, where);
 }
 
