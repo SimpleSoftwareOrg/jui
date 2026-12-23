@@ -35,7 +35,7 @@ void rule_inside(const Pass *pass) {
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
         JuiRect card;
-        bool text = draw->kind == jui_draw_text && draw->text_length > 0 && pass_node(frame, draw->node);
+        bool text = pass_words(draw) && pass_node(frame, draw->node);
         uint32_t gone = text && !jui_frame_hidden(frame, draw->node) && card_of(frame, i, &card) ? outside(draw, card) : 0;
         if (gone > 0) {
             pass_found(pass, "text_inside_card", draw->node, gone);

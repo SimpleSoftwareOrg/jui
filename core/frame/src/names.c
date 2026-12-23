@@ -1,5 +1,32 @@
 #include "context.h"
 
+#include "core/frame/names.h"
+
+uint32_t context_share_name(JuiBytes name, uint32_t *offset, uint32_t *length) {
+    *offset = context_share_text(name);
+    *length = context_engine()->frame.text_used - *offset;
+    return *length < name.length ? sdk_a11y_shortened : 0;
+}
+
+uint32_t context_keep_name(uint32_t node, uint32_t slot, uint32_t *offset, uint32_t *length) {
+    JuiEngine *engine = context_engine();
+    uint32_t calls = engine->routing.book.clock_now;
+    JuiBytes name = slot != sdk_slot_count ? context_text(node, slot) : (JuiBytes){0, 0};
+    bool again = (slot & sdk_option_slot_mask) < sdk_slot_count && calls == engine->routing.book.clock_now;
+    if (name.length == 0 || !again || context_kept_last(name)) {
+        return context_share_name(name, offset, length);
+    }
+    engine->frame.unread = context_mix(engine->frame.unread, name);
+    *offset = slot;
+    *length = jui_name_unread;
+    return 0;
+}
+
+JuiBytes jui_frame_name(JuiEngine *engine, uint32_t node, uint32_t offset, uint32_t length) {
+    jui_frame_enter(engine);
+    return length == jui_name_unread ? context_text(node, offset) : (JuiBytes){engine->frame.text + offset, length};
+}
+
 static bool takes_focus(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->target_count; i++) {
         if (frame->targets[i].node == node) {
@@ -45,15 +72,19 @@ static bool unnamed(const JuiFrame *frame, const JuiA11y *entry) {
     return bare && !described(frame, entry->node) && takes_focus(frame, entry->node);
 }
 
+static void take_name(JuiEngine *engine, JuiA11y *entry, const JuiA11y *source) {
+    JuiBytes name = jui_frame_name(engine, source->node, source->text_offset, source->text_length);
+    entry->flags |= source->flags & sdk_a11y_shortened;
+    entry->flags |= context_share_name(name, &entry->text_offset, &entry->text_length);
+}
+
 void jui_frame_name_stops(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         JuiA11y *entry = &frame->a11y[i];
         const JuiA11y *source = unnamed(frame, entry) ? trigger_name(frame, entry->node) : 0;
         if (source != 0) {
-            entry->text_offset = source->text_offset;
-            entry->text_length = source->text_length;
-            entry->flags |= source->flags & sdk_a11y_shortened;
+            take_name(engine, entry, source);
         }
     }
 }

@@ -46,6 +46,7 @@ void rule_editor(const Pass *pass);
 void rule_reach(const Pass *pass);
 void rule_names(const Pass *pass);
 void rule_focus_tree(const Pass *pass);
+bool pass_words(const JuiDraw *draw);
 uint32_t pass_leading(const JuiDraw *draw);
 void rule_overlap(const Pass *pass);
 void rule_donut(const Pass *pass);

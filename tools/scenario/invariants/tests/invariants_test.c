@@ -313,6 +313,16 @@ static void text_under_contrast(ctest_t *test) {
     CHECK_EQ_U64(test, contrast_findings(), 0);
 }
 
+static void overlapping_texts_nobody_sees(ctest_t *test) {
+    fresh(0);
+    text(first_node, sdk_style_body);
+    text(first_node, sdk_style_strong);
+    engine.frame.draws[0].text_length = 0;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.draws[0].text_offset = jui_text_unread;
+    CHECK(test, broke("text_overlap"));
+}
+
 static void overlapping_texts_of_one_component(ctest_t *test) {
     fresh(0);
     text(first_node, sdk_style_body);
@@ -474,6 +484,7 @@ CTEST_SUITE("invariants",
             { "unnamed_focus_stops", unnamed_focus_stops },
             { "phone_targets", phone_targets },
             { "text_under_contrast", text_under_contrast },
+            { "overlapping_texts_nobody_sees", overlapping_texts_nobody_sees },
             { "overlapping_texts_of_one_component", overlapping_texts_of_one_component },
             { "a_card_over_a_text_hides_it", a_card_over_a_text_hides_it },
             { "a_total_stays_inside_the_hole", a_total_stays_inside_the_hole },

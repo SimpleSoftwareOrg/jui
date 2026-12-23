@@ -18,8 +18,6 @@ struct fallback_state {
     FallbackMatch match;
     uint32_t tried[fallback_tries];
     uint32_t tried_count;
-    uint32_t scanned_applied;
-    uint32_t scanned_length;
 };
 
 static struct fallback_state state;
@@ -73,17 +71,9 @@ static void decide(const struct app_state *app, uint32_t codepoint) {
     }
 }
 
-static bool text_changed(JuiBytes text) {
-    uint32_t applied = driver_report().applied;
-    bool changed = applied != state.scanned_applied || text.length != state.scanned_length;
-    state.scanned_applied = applied;
-    state.scanned_length = text.length;
-    return changed;
-}
-
 bool app_fallback_step(struct app_state *app) {
     JuiBytes text = driver_text();
-    if (state.given || !text_changed(text)) {
+    if (state.given || !driver_text_new()) {
         return false;
     }
     open_chunks(app);
