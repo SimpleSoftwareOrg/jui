@@ -20,8 +20,8 @@
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included), and its
 // role its node's role in the last update; an `a11y` expectation with a `name` and a `box` needs a mirror element of that name on that box
 // (CSS pixels from the canvas's corner).
-// Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line (nor
-// an `expect` while a button is still down), the page's input stamps and frame times read the runner's clock (the scenario time since
+// Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line, or
+// until the digest of the first `expect` with no button down is compared (a glide would move the picture before it is read), the page's input stamps and frame times read the runner's clock (the scenario time since
 // the press, as the native runner counts it), so a late frame on a slow runner never turns a press the scenario holds into the core's
 // 500 ms long press, one the scenario times (a `frame` line 600 ms on) becomes one at that step, and the presses of a double or triple
 // press stay as far apart as the scenario puts them however slowly the browser answers between them: a `frame` line makes the page
@@ -283,6 +283,7 @@ class Live {
   async pointer(fields) {
     const phase = fields[0];
     if (phase === 'down') await this.press();
+    if (phase === 'down') await this.page('frame()');
     await this.dispatch([phase, ...this.css(fields[1], fields[2]), ...fields.slice(3)]);
   }
 
@@ -319,6 +320,8 @@ class Live {
     if (x === undefined) throw new Error('tap: the native runner made no such press');
     const [cssX, cssY] = this.css(x / pointerUnit, y / pointerUnit);
     await this.press();
+    // the native runner draws before a press, and a held clock draws nothing by itself
+    await this.page('frame()');
     this.buttons = 1;
     await (this.touch ? this.finger('touchStart', cssX, cssY) : this.mouse('mousePressed', cssX, cssY));
     await sleep(stepMicroseconds / 1000);
@@ -404,9 +407,9 @@ class Live {
     const wanted = this.native.digests[index];
     await this.firstFrame(line, wanted);
     const deadline = Date.now() + digestWait;
-    // A timed scenario holds the page's clock, so a wake-up the core asked for never comes by itself: one that still differs after a
+    // A held clock runs nothing, so a wake-up the core asked for never comes by itself: one that still differs after a
     // second gets one frame at the held clock, as a running clock would have given it (the look a press leaves for one frame).
-    let nudge = this.timed ? Date.now() + 1000 : Infinity;
+    let nudge = this.heldFrom !== undefined ? Date.now() + 1000 : Infinity;
     let digest = await this.page('digest()');
     while (digest !== wanted && Date.now() < deadline) {
       if (Date.now() >= nudge) {
@@ -579,14 +582,18 @@ class Live {
   }
 
   keepsHold(step) {
-    return step.pointer !== undefined || step.tap !== undefined || step.frame !== undefined || (step.expect !== undefined && this.buttons !== 0);
+    return step.pointer !== undefined || step.tap !== undefined || step.frame !== undefined || step.expect !== undefined;
   }
 
   async step(step) {
     this.line = step.line ?? this.line;
     if (!this.keepsHold(step)) await this.letGo();
     if (step.messages) return this.messages(step.messages, step.line);
-    if (step.expect) return this.expect(step.expect, step.line);
+    if (step.expect) {
+      // The clock goes on only after the digest is compared: a glide would move the picture before it is read (#1188).
+      await this.expect(step.expect, step.line);
+      return this.buttons === 0 ? this.letGo() : undefined;
+    }
     if (step.packages) return this.loadPackages(step.line);
     await this.pace(step);
     if (step.viewport) return this.viewport(step.viewport);
