@@ -51,6 +51,7 @@ struct wayland_input {
     int32_t down;
     uint32_t button;
     bool pressed;
+    bool repeated;
     uint32_t keysym;
     uint32_t modifiers;
     char text[wayland_text_bytes];

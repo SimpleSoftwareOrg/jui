@@ -160,7 +160,10 @@ function inputRecord(input, entry) {
       delta_x: across * pointerUnit });
   } else if (entry.key !== undefined) {
     const [name, ...modifiers] = Array.isArray(entry.key) ? entry.key : [entry.key];
-    record('key', { time, phase: table.enums.key_down, code: keyCode(table, name), modifiers: modifierBits(table, modifiers) });
+    // "held" is a key that stays down and repeats twice, as a keyboard sends it.
+    const flags = modifiers.includes('held') ? [0, 1, 1] : [0];
+    const bits = modifierBits(table, modifiers.filter((modifier) => modifier !== 'held'));
+    flags.forEach((repeated) => record('key', { time, phase: table.enums.key_down, code: keyCode(table, name), modifiers: bits, flags: repeated }));
   } else if (entry.preferences) {
     onlyKnown('preferences', entry.preferences, preferenceKeys);
     const { scheme = 'light', contrast = 'normal', motion = 'full', textScale = 100, scroll = 'android' } = entry.preferences;

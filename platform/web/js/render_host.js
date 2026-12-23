@@ -4,8 +4,10 @@ import { headerBytes, kind } from './records_layout.js';
 export function splitOpenUrls(bytes) {
   const urls = [];
   let kept = 0;
-  for (let at = 0, length; at < bytes.length; at += length) {
-    if (bytes.length - at < headerBytes || !(length = recordLength(bytes, at))) return { urls: [], rest: bytes };
+  let at = 0;
+  for (let length; bytes.length - at >= headerBytes; at += length) {
+    length = recordLength(bytes, at);
+    if (!length) break;
     const view = new DataView(bytes.buffer, bytes.byteOffset + at);
     if (view.getUint32(4, true) === kind.open_url) {
       const start = at + view.getUint32(16, true);
@@ -15,7 +17,8 @@ export function splitOpenUrls(bytes) {
       kept += length;
     }
   }
-  return { urls, rest: bytes.subarray(0, kept) };
+  bytes.copyWithin(kept, at);
+  return { urls, rest: bytes.subarray(0, kept + Math.max(0, bytes.length - at)) };
 }
 
 // Package windows and the package loader (docs/web-driver.md, Packages).
@@ -347,8 +350,8 @@ function sendActions(state) {
   const length = state.exports.jui_web_outbox_take();
   if (!length) return;
   const { urls, rest } = splitOpenUrls(bytesOf(state, state.exports.jui_web_outbox(), length).slice());
-  urls.forEach((url) => state.post({ type: 'open_url', url }));
   if (rest.length) state.actions.send(rest);
+  urls.forEach((url) => state.post({ type: 'open_url', url }));
 }
 
 function frame(state) {

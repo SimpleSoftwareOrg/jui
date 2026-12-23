@@ -58,6 +58,7 @@ JuiApplyStatus kit_scroll_sideways(JuiEngine *engine, uint32_t left, uint32_t to
 JuiApplyStatus kit_click(JuiEngine *engine, uint32_t left, uint32_t top);
 JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height);
 JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers);
+JuiApplyStatus kit_key_held(JuiEngine *engine, uint32_t usage);
 JuiApplyStatus kit_a11y(JuiEngine *engine, uint32_t node, uint32_t action);
 JuiApplyStatus kit_type(JuiEngine *engine, const char *text);
 JuiApplyStatus kit_route(JuiEngine *engine, const char *route);

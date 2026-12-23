@@ -397,6 +397,7 @@ typedef struct {
     uint32_t input_cause;
     bool input_unsettled;
     bool activating;
+    bool key_repeated;
     bool text_refused;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];

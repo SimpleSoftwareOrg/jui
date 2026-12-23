@@ -787,7 +787,11 @@ function connect(canvas, config, listener) {
 }
 
 export function openLink(host, url) {
-  host.open(url, '_blank', 'noopener,noreferrer');
+  try {
+    host.open(url, '_blank', 'noopener,noreferrer');
+  } catch (error) {
+    console.warn(error);
+  }
 }
 
 function hostMessage(session, data) {

@@ -108,9 +108,9 @@ static bool composed(struct window_keys *keys, xkb_keysym_t *symbol, struct wayl
     return false;
 }
 
-static void emit_key(struct wayland_window *window, uint32_t code) {
+static void emit_key(struct wayland_window *window, uint32_t code, bool repeated) {
     struct window_keys *keys = &window->keys;
-    struct wayland_input input = {.kind = wayland_input_key, .pressed = true, .modifiers = keys->modifiers};
+    struct wayland_input input = {.kind = wayland_input_key, .pressed = true, .repeated = repeated, .modifiers = keys->modifiers};
     xkb_keysym_t symbol = xkb_state_key_get_one_sym(keys->state, code);
     if (!composed(keys, &symbol, &input)) {
         int written = xkb_state_key_get_utf8(keys->state, code, input.text, sizeof input.text);
@@ -142,7 +142,7 @@ static void press_key(struct wayland_window *window, uint32_t code, bool pressed
         release_key(window, code);
         return;
     }
-    emit_key(window, code);
+    emit_key(window, code, false);
     bool repeats = keys->repeat_rate > 0 && xkb_keymap_key_repeats(keys->keymap, code) != 0;
     keys->repeat_key = repeats ? code : 0;
     keys->repeat_at = window_now_ms() + keys->repeat_delay;
@@ -153,7 +153,7 @@ void keyboard_repeat(struct wayland_window *window) {
     if (keys->repeat_key == 0 || window_now_ms() < keys->repeat_at) {
         return;
     }
-    emit_key(window, keys->repeat_key);
+    emit_key(window, keys->repeat_key, true);
     keys->repeat_at = window_now_ms() + rate_unit_ms / keys->repeat_rate;
 }
 

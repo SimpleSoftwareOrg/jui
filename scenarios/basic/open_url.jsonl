@@ -8,3 +8,8 @@
 {"tap": "root"}
 {"expect": {"opened": ["https://example.org/pull/614"], "actions": []}}
 {"expect": {"opened": [], "actions": []}}
+{"key": "Tab"}
+{"key": ["Enter", "held"]}
+{"expect": {"opened": ["https://example.org/pull/614"], "actions": []}}
+{"key": ["Space", "held"]}
+{"expect": {"opened": ["https://example.org/pull/614"], "actions": []}}

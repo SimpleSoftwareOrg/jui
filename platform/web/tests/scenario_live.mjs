@@ -325,7 +325,8 @@ class Live {
   }
 
   async key(value) {
-    const [name, ...modifiers] = Array.isArray(value) ? value : [value];
+    const [name, ...words] = Array.isArray(value) ? value : [value];
+    const modifiers = words.filter((word) => word !== 'held');
     if (modifiers.some((modifier) => modifier === 'control' || modifier === 'meta') && ['c', 'x', 'v'].includes(name.toLowerCase())) {
       const bits = modifiers.reduce((sum, modifier) => sum | recordModifier[modifier], 0);
       return this.page(`inject(${JSON.stringify({ key: [keyDown, name.codePointAt(0), bits, 0] })})`);
@@ -335,6 +336,9 @@ class Live {
     const bits = modifiers.reduce((sum, modifier) => sum | cdpModifier[modifier], 0);
     const event = { key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code, modifiers: bits, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : name };
     await this.session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+    for (let repeat = 0; words.includes('held') && repeat < 2; repeat++) {
+      await this.session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', autoRepeat: true, ...event });
+    }
     return this.session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
   }
 
