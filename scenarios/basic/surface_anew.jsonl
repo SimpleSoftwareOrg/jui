@@ -1,0 +1,62 @@
+{"scenario": {"title": "A page that is deleted and built anew forgets the old page: the lift of a pointer that rested presses nothing, by finger and by mouse (Shift keeps a press the mouse's in a touch run), a later press works, and the focus of the old page, or the place a closed dialog would give it back to, holds nothing on the new one", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [320, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["dialog"]}, {"id": "dialog", "component": "Modal", "trigger": "open", "content": "inside"}, {"id": "open", "component": "Button", "child": "open_t", "action": {"event": {"name": "open"}}}, {"id": "open_t", "component": "Text", "text": "Open"}, {"id": "inside", "component": "Text", "text": "Inside"}]}}
+{"expect": {}}
+{"pointer": ["down", 160, 24], "time": 1000000}
+{"pointer": ["up", 160, 24], "time": 1100000}
+{"expect": {"actions": [{"name": "open"}]}}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["dialog"]}, {"id": "dialog", "component": "Modal", "trigger": "open", "content": "inside"}, {"id": "open", "component": "Button", "child": "open_t", "action": {"event": {"name": "open"}}}, {"id": "open_t", "component": "Text", "text": "Open"}, {"id": "inside", "component": "Text", "text": "Inside"}]}}
+{"expect": {}}
+{"expect": {"focus": null, "actions": []}}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "a"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["keep", "note"]}, {"id": "keep", "component": "Button", "child": "keep_t", "action": {"event": {"name": "keep"}}}, {"id": "keep_t", "component": "Text", "text": "Keep"}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"expect": {}}
+{"pointer": ["down", 160, 24], "time": 2000000}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "a"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["discard", "note"]}, {"id": "discard", "component": "Button", "child": "discard_t", "action": {"event": {"name": "discard"}}}, {"id": "discard_t", "component": "Text", "text": "Discard"}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"expect": {}}
+{"pointer": ["up", 160, 24], "time": 2100000}
+{"expect": {"actions": [], "focus": null}}
+{"pointer": ["down", 160, 24], "time": 4000000}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "a"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["keep", "note"]}, {"id": "keep", "component": "Button", "child": "keep_t", "action": {"event": {"name": "keep"}}}, {"id": "keep_t", "component": "Text", "text": "Keep"}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"pointer": ["up", 160, 24], "time": 4100000}
+{"expect": {"actions": [], "focus": null}}
+{"pointer": ["down", 160, 24], "time": 6000000}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "a"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["discard", "note"]}, {"id": "discard", "component": "Button", "child": "discard_t", "action": {"event": {"name": "discard"}}}, {"id": "discard_t", "component": "Text", "text": "Discard"}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"expect": {}}
+{"pointer": ["move", 160, 24], "time": 6600000}
+{"pointer": ["up", 160, 24], "time": 6700000}
+{"expect": {"actions": [], "focus": null}}
+{"pointer": ["down", 160, 24, "shift"], "time": 8000000}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "a"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["keep", "note"]}, {"id": "keep", "component": "Button", "child": "keep_t", "action": {"event": {"name": "keep"}}}, {"id": "keep_t", "component": "Text", "text": "Keep"}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"expect": {}}
+{"pointer": ["up", 160, 24, "shift"], "time": 8100000}
+{"expect": {"actions": [], "focus": null}}
+{"pointer": ["down", 160, 24], "time": 10000000}
+{"pointer": ["up", 160, 24], "time": 10100000}
+{"expect": {"actions": [{"name": "keep"}]}}
+{"tap": "note"}
+{"expect": {"focus": "note"}}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "a"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["discard", "note"]}, {"id": "discard", "component": "Button", "child": "discard_t", "action": {"event": {"name": "discard"}}}, {"id": "discard_t", "component": "Text", "text": "Discard"}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"expect": {}}
+{"type": "x"}
+{"expect": {"focus": null, "data": {"/note": "a"}}}

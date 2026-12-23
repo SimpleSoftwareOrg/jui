@@ -1,8 +1,53 @@
+#include <string.h>
+
 #include "parts.h"
 
 enum {
     halves = 2
 };
+
+uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item) {
+    for (uint32_t i = 0; i < frame->target_count; i++) {
+        if (frame->targets[i].row == row && frame->targets[i].item == item) {
+            return i;
+        }
+    }
+    return jui_row_none;
+}
+
+void parts_focus_reset(JuiFocus *focus) {
+    memset(focus, 0, sizeof *focus);
+    focus->row = jui_row_none;
+    focus->item = jui_row_none;
+    focus->list = jui_row_none;
+    focus->pressed_row = jui_row_none;
+    focus->hover_row = jui_row_none;
+    focus->hover_item = jui_row_none;
+    focus->hover_at = sdk_hover_none;
+}
+
+void parts_drag_reset(JuiDrag *drag) {
+    memset(drag, 0, sizeof *drag);
+    drag->place = parts_nowhere;
+    drag->bar = parts_nowhere;
+    drag->moved = parts_nowhere;
+}
+
+void parts_page_gone(JuiEngine *engine) {
+    JuiDrag before = engine->drag;
+    build_reset(&engine->frame);
+    overlays_reset(engine);
+    parts_focus_reset(&engine->focus);
+    memset(&engine->long_press, 0, sizeof engine->long_press);
+    memset(&engine->press_shown, 0, sizeof engine->press_shown);
+    memset(&engine->capture, 0, sizeof engine->capture);
+    parts_drag_reset(&engine->drag);
+    engine->drag.held = before.held;
+    engine->drag.hovering = before.hovering;
+    engine->drag.mouse = before.mouse;
+    engine->drag.mouse_known = before.mouse_known;
+    engine->drag.hover_again = before.mouse_known;
+}
 
 void input_text(JuiEngine *engine, uint32_t code_point) {
     jui_frame_enter(engine);

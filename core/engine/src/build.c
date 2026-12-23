@@ -287,7 +287,7 @@ static void reset_semantics(JuiFrame *frame) {
     frame->applied = false;
 }
 
-static void reset_frame(JuiFrame *frame) {
+void build_reset(JuiFrame *frame) {
     frame->nodes = 0;
     frame->draw_count = 0;
     frame->point_count = 0;
@@ -310,7 +310,7 @@ static void reset_frame(JuiFrame *frame) {
 
 bool build_nodes(JuiEngine *engine, bool only_if_it_fits) {
     JuiFrame *frame = &engine->frame;
-    reset_frame(frame);
+    build_reset(frame);
     frame->refused = engine->item_states.dropped;
     uint32_t row = jui_surface_root(&engine->tables, engine->surface);
     if (row == jui_row_none) {
