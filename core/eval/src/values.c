@@ -111,3 +111,32 @@ bool eval_text(const EvalCall *call, JuiValue value, JuiBytes *text) {
     return !jui_expr_composite(call->data, value) || jui_expr_stringify(call->expr, call->data, value, text) == jui_expr_ok;
 }
 
+bool eval_number(JuiValue value, JuiNumber *number) {
+    number->mantissa = 0;
+    number->scale = 0;
+    if (value.type == jui_type_number) {
+        *number = value.number;
+        return value.number.scale <= jui_data_scale_cap;
+    }
+    if (value.type == jui_type_bool) {
+        number->mantissa = value.flag ? 1 : 0;
+        return true;
+    }
+    return value.type == jui_type_string && eval_parse_number(value.text, number);
+}
+
+static bool validity(const JuiExpr *expr, const JuiData *data, JuiValue value) {
+    JuiValue valid = jui_expr_key(expr, data, value, jui_bytes_of("valid"));
+    return valid.type == jui_type_bool && valid.flag;
+}
+
+bool jui_eval_boolean(const JuiExpr *expr, const JuiData *data, JuiValue value) {
+    switch (value.type) {
+    case jui_type_bool: return value.flag;
+    case jui_type_number: return value.number.mantissa != 0;
+    case jui_type_string: return eval_same_folded(value.text, "true");
+    case jui_type_object:
+    case jui_type_node: return validity(expr, data, value);
+    default: return false;
+    }
+}

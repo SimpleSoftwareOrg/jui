@@ -21,6 +21,7 @@ JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result);
 JuiExprStatus eval_explained(JuiExprStatus status);
 JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function);
 EvalFunction eval_function_of(JuiBytes name);
+void eval_note_clear(void);
 void eval_note_reset(const char *text, JuiBytes detail);
 
 #endif
