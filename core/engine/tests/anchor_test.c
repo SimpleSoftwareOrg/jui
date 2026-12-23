@@ -27,7 +27,8 @@ enum {
     start_time = 1000000,
     move_time = 8000,
     rest_time = 5000000,
-    glide_frames = 1000
+    glide_frames = 1000,
+    layouts_most = 2
 };
 
 typedef struct {
@@ -116,7 +117,7 @@ static void look(const Walked *walked) {
     }
     for (uint32_t i = 0; i < engine.frame.count[list]; i++) {
         uint32_t node = engine.frame.first[list] + i;
-        if (in_view(walked, node)) {
+        if (!jui_frame_hidden(&engine.frame, node) && in_view(walked, node)) {
             tops[engine.frame.index[node]] = top_of(walked, node);
             seen[engine.frame.index[node]] = true;
         }
@@ -320,17 +321,37 @@ static void a_list_emptied_and_filled_again_starts_at_its_top(ctest_t *test) {
     CHECK(test, view_is_filled(&(Walked){slot_root, item_total, false}));
 }
 
+static uint32_t most_layouts_up(int32_t delta) {
+    uint32_t most = 0;
+    turn(&(Walked){slot_root, item_total, false}, far_away);
+    while (scroll_of(slot_root)->offset > 0) {
+        uint32_t builds = engine.builds;
+        turn(&(Walked){slot_root, item_total, false}, -delta);
+        most = engine.builds - builds > most ? engine.builds - builds : most;
+    }
+    return most;
+}
+
+static void a_way_up_lays_out_twice_at_most(ctest_t *test) {
+    one_list(item_total);
+    for (int32_t delta = wheel; delta < wheel * more_items; delta += wheel) {
+        CHECK(test, most_layouts_up(delta) <= layouts_most);
+    }
+}
+
 static void a_list_at_rest_asks_for_no_frame(ctest_t *test) {
     static const int32_t deltas[] = {0, wheel, far_away, -wheel, -far_away};
     one_list(item_total);
     for (uint32_t i = 0; i < sizeof deltas / sizeof deltas[0]; i++) {
         turn(&(Walked){slot_root, item_total, false}, deltas[i]);
         uint32_t offset = scroll_of(slot_root)->offset;
-        uint32_t index = engine.frame.index[engine.frame.first[0]];
+        uint32_t index = engine.frame.index[kit_first_item(&engine, 0)];
+        uint64_t digest = engine.frame.digest;
         kit_tick(&engine, start_time + (i + 1) * (uint64_t)rest_time);
         jui_engine_frame(&engine);
         CHECK_EQ_U64(test, scroll_of(slot_root)->offset, offset);
-        CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[0]], index);
+        CHECK_EQ_U64(test, engine.frame.digest, digest);
+        CHECK_EQ_U64(test, engine.frame.index[kit_first_item(&engine, 0)], index);
         CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
     }
 }
@@ -387,6 +408,7 @@ CTEST_SUITE("anchor",
             { "a_child_named_many_times_has_many_places", a_child_named_many_times_has_many_places },
             { "fewer_items_fill_the_view", fewer_items_fill_the_view },
             { "a_list_emptied_and_filled_again_starts_at_its_top", a_list_emptied_and_filled_again_starts_at_its_top },
+            { "a_way_up_lays_out_twice_at_most", a_way_up_lays_out_twice_at_most },
             { "a_list_at_rest_asks_for_no_frame", a_list_at_rest_asks_for_no_frame },
             { "a_glide_ends_at_the_end", a_glide_ends_at_the_end },
             { "a_list_that_fits_in_a_page_that_scrolls_keeps_nothing", a_list_that_fits_in_a_page_that_scrolls_keeps_nothing })

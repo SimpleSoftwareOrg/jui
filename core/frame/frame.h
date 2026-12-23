@@ -240,6 +240,7 @@ typedef struct {
     uint32_t refused;
     uint32_t crowd;
     bool crowded;
+    bool ahead;
     uint32_t losses;
     JuiLoss loss[jui_limit_count];
     uint64_t digest;
@@ -437,6 +438,7 @@ JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
 JuiRouteChange jui_engine_route_take(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
+uint32_t jui_frame_first_shown(const JuiFrame *frame, uint32_t node);
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);
 bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);

@@ -342,7 +342,7 @@
         "work_window_arrives": 5.85,
         "work_window_leaves": 4.56,
         "work_till_stream": 4.11,
-        "work_till_move": 1.60,
+        "work_till_move": 1.65,
         "work_table_stream": 5.39,
         "work_table_scroll": 5.51,
         "work_table_move": 5.16,

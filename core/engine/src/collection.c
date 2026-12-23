@@ -183,5 +183,5 @@ bool collection_tab_stop(const JuiEngine *engine, uint32_t index) {
     }
     uint32_t focused = parts_focused_target(engine);
     bool inside = focused != jui_row_none && jui_frame_selection_container(engine, frame->targets[focused].node) == container;
-    return inside ? frame->targets[focused].node == node : node == frame->first[container];
+    return inside ? frame->targets[focused].node == node : node == jui_frame_first_shown(frame, container);
 }

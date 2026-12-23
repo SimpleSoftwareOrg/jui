@@ -8,7 +8,8 @@
 
 enum {
     held_rows = 32,
-    held_least = 2
+    held_least = 2,
+    items_ahead = 32
 };
 
 static void clear_geometry(JuiFrame *frame, uint32_t node) {
@@ -85,7 +86,7 @@ static void push_children(const JuiEngine *engine, uint32_t row, uint32_t *rows,
     }
 }
 
-static bool holds_focus(const JuiEngine *engine, uint32_t row) {
+bool parts_holds_focus(const JuiEngine *engine, uint32_t row) {
     uint32_t rows[held_rows];
     uint32_t count = 0;
     (void)pushed(rows, &count, row);
@@ -122,7 +123,7 @@ static uint32_t held_listed(const JuiEngine *engine, uint32_t node, JuiBytes chi
     }
     for (uint32_t i = 0; i < skipped; i++) {
         uint32_t row = listed_row(engine, children, i);
-        if (row != jui_row_none && holds_focus(engine, row)) {
+        if (row != jui_row_none && parts_holds_focus(engine, row)) {
             return row;
         }
     }
@@ -167,14 +168,25 @@ static void add_kept(JuiEngine *engine, uint32_t node, const ItemSource *source,
 }
 
 static uint32_t window_end(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t first) {
-    uint32_t wanted = parts_min(source->count - first, jui_list_window);
+    uint32_t anchor = jui_frame_anchor(engine, node).index;
+    uint32_t ahead = engine->frame.ahead && anchor > first ? parts_min(anchor - first, items_ahead) : 0;
+    uint32_t wanted = parts_min(source->count - first, jui_list_window + ahead);
     return first + crowd_items(engine, node, wanted);
 }
 
-static void add_items(JuiEngine *engine, uint32_t node, const ItemSource *source, ItemWindow window) {
-    item_window(engine, source, &window);
-    for (uint32_t index = window.first; index < window.end; index++) {
-        add_item(engine, node, source, (Item){index, window.key[index - window.first]});
+typedef struct {
+    uint32_t first;
+    uint32_t end;
+} Span;
+
+static void add_items(JuiEngine *engine, uint32_t node, const ItemSource *source, Span span) {
+    ItemWindow window;
+    for (window.first = span.first; window.first < span.end; window.first = window.end) {
+        window.end = parts_min(window.first + jui_list_window, span.end);
+        item_window(engine, source, &window);
+        for (uint32_t index = window.first; index < window.end; index++) {
+            add_item(engine, node, source, (Item){index, window.key[index - window.first]});
+        }
     }
 }
 
@@ -184,14 +196,13 @@ static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slo
         return;
     }
     uint32_t first = parts_is_list(engine, engine->frame.row[node]) ? anchor_start(engine, node, source.count, &source) : 0;
-    bool own = engine->focus.item != jui_row_none && holds_focus(engine, source.row);
+    bool own = engine->focus.item != jui_row_none && parts_holds_focus(engine, source.row);
     uint32_t held = own ? item_focused(engine, &source) : jui_row_none;
     if (held != jui_row_none && held < first) {
         add_kept(engine, node, &source, held);
     }
     uint32_t end = window_end(engine, node, &source, first);
-    ItemWindow window = {.first = first, .end = end};
-    add_items(engine, node, &source, window);
+    add_items(engine, node, &source, (Span){first, end});
     if (held != jui_row_none && held >= end) {
         add_kept(engine, node, &source, held);
     }
@@ -240,6 +251,12 @@ PartsBuilt parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis) {
     uint32_t last = first + frame->count[list] - 1;
     first += held == first ? 1 : 0;
     last -= held == last ? 1 : 0;
+    while (first < last && jui_frame_hidden(frame, first)) {
+        first++;
+    }
+    while (last > first && jui_frame_hidden(frame, last)) {
+        last--;
+    }
     uint32_t index = parts_list_position(engine, first);
     return (PartsBuilt){list, axis, first, last, index, index + last - first, parts_list_count(engine, list)};
 }

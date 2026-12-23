@@ -45,7 +45,7 @@ static Seen seen_in(const JuiEngine *engine, uint32_t node) {
     seen.range.length = jui_data_declared(&engine->data, bound_array(engine, node, &seen.range.path));
     uint32_t end = frame->first[node] + frame->count[node];
     for (uint32_t child = frame->first[node]; seen.range.length > 0 && child < end; child++) {
-        if (shown(frame, node, child)) {
+        if (!jui_frame_hidden(frame, child) && shown(frame, node, child)) {
             seen.range.first = seen.range.count == 0 ? frame->index[child] : seen.range.first;
             seen.range.count++;
             seen.hole = seen.hole || frame->context[child] == jui_data_none;

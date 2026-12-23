@@ -57,6 +57,12 @@ static uint32_t least_crowd(JuiEngine *engine, uint32_t last) {
 }
 
 void build_frame(JuiEngine *engine) {
+    JuiFrame *frame = &engine->frame;
+    frame->ahead = frame->crowd == 0 && (frame->ahead || frame->nodes <= jui_frame_node_cap / halves);
+    if (frame->ahead && fits(engine, 0)) {
+        return;
+    }
+    frame->ahead = false;
     uint32_t crowd = least_crowd(engine, engine->frame.crowd);
     if (crowd == crowd_end) {
         engine->frame.crowd = 0;

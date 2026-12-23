@@ -121,6 +121,7 @@ bool tab_resume(JuiEngine *engine);
 bool tab_fixup(JuiEngine *engine);
 uint32_t parts_focused_node(const JuiEngine *engine);
 bool parts_activates_nothing(const JuiEngine *engine, uint32_t key);
+bool parts_holds_focus(const JuiEngine *engine, uint32_t row);
 uint32_t parts_list_held(const JuiEngine *engine, uint32_t node);
 bool settle_user_input(uint32_t kind);
 bool settle_first(const JuiEngine *engine, const RecordsHeader *header);

@@ -88,6 +88,7 @@ JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length);
 
 void kit_slider_screen(JuiEngine *engine);
 uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot);
+uint32_t kit_first_item(const JuiEngine *engine, uint32_t node);
 uint32_t kit_item_step(const JuiEngine *engine, uint32_t node);
 int kit_text_is(JuiBytes bytes, const char *text);
 

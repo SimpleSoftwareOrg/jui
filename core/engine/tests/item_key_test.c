@@ -53,7 +53,7 @@ static void start(JuiEngine *target) {
 }
 
 static uint32_t item_of(const JuiEngine *target, uint32_t list, uint32_t index) {
-    return target->frame.first[kit_node_of(target, list)] + index;
+    return kit_first_item(target, kit_node_of(target, list)) + index;
 }
 
 static bool focused(const JuiEngine *target, uint32_t node) {
@@ -156,6 +156,7 @@ static void an_identity_outlives_the_node(ctest_t *test) {
     uint64_t second_item = identity_of(first + 1);
     CHECK(test, identity_of(first) != second_item);
     jui_frame_scroll_to(&engine, 0, kit_item_step(&engine, 0));
+    jui_engine_frame(&engine);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.frame.index[item_of(&engine, slot_root, 0)], 1);
     CHECK_EQ_U64(test, item_of(&engine, slot_root, 0), first);
