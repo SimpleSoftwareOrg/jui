@@ -13,7 +13,7 @@ Read-only displays beyond Basic: a tree, a timeline, a QR code and a picture. No
 | `TreeItem` | `label`, `key`, `icon`, `expanded` | nested TreeItems | a row with a plus or minus when it has children, an optional icon and the label. Keys follow the WAI-ARIA tree view: Down and Up move to the next and previous visible item, Right opens a closed folder and enters an open one, Left closes an open folder or goes to the parent item, Home and End go to the first and last visible item; Enter, Space or a tap on the label writes `key` into the tree's `selection` and sends its `action`; a tap on the plus/minus writes `expanded`. A11y: list items with selected and (for folders) expanded state |
 | `Timeline` | `mode`, `pending`, `reverse` | TimelineItems, or a template (`{"path": "/steps", "componentId": "step"}`): the agent appends a step with `updateDataModel` (`scenarios/demo/run_status.jsonl`) | a vertical line with one dot per item; `pending` adds a dashed tail after the last item (Ant `pending`); `reverse` draws the items last to first and reads them in that drawn order too (the list sets `sdk_a11y_drawn_order`), so the screen and a screen reader agree (`scenarios/packages/display_timeline_reverse.jsonl`) |
 | `TimelineItem` | `time`, `title`, `variant` | `child`: optional body | the dot (a check for success, a warning sign for warning and error, a filled dot otherwise), the title, the time and the body |
-| `QRCode` | `value`, `level`, `size`, `label` | none | the QR symbol of `value` (byte mode, versions 1 to 9, up to 180 bytes at level M), with a four-module quiet zone, `size` pixels square |
+| `QRCode` | `value`, `level`, `size`, `label` | none | the QR symbol of `value` (byte mode, versions 1 to 9, up to 180 bytes at level M), dark modules on a white ground in every theme, with a white quiet zone of four modules, `size` pixels square |
 | `Picture` | `url`, `description`, `ratio`, `fit` | none | a picture as wide as its place; its height is the width divided by `ratio` (held between 0.1 and 10), so nothing moves when it arrives. Without `ratio` the box is 4:5 (width by height). `fit` is CSS object-fit and `contain` by default, unlike Basic `Image`: never cropped, never stretched. A11y: an image named by `description` |
 
 Every component also takes `weight`.
@@ -29,8 +29,7 @@ focus, the timeline with its variants and pending tail, and the QR symbol as run
 
 The QRCode reads its `value` through `display_read_text` (`packages/display/src/sdk_next.c`, over `sdk_text_byte` from #259).
 
-Also needed: a box that stays dark on light in every theme for the QR modules (the caret box follows the theme, so the dark themes
-draw a light-on-dark symbol, which some scanners refuse) and ArrowUp/ArrowDown moves between tree items. The tree's guide `lines`
+Also needed: ArrowUp/ArrowDown moves between tree items. The tree's guide `lines`
 (a rail under each open item with a tick to each child) and the timeline's `alternate` mode (the rail in the middle, items on
 alternating sides, the start-side ones end-aligned) draw (`scenarios/packages/display_modes.jsonl`).
 
