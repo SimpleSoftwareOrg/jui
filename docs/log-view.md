@@ -114,8 +114,10 @@ A surface's logs go with the surface. A `component` record that defines the comp
   bytes; the view takes at most 6,144 of them (`log_text_most`) and leaves the rest to its neighbours.
   - A row takes the bytes of its line. A row that is cut takes them twice, since its accessible text is the whole line
     and its drawn text ends in "…", and 3 more for the "…".
-  - A window with room for more rows than that stays empty below the last one, and a page is the rows that are drawn:
-    Page Down, Page Up, the wheel and End reach every line. No row is refused, so none is missing without a sign.
+  - When the text limit, not the area, ends the rows and more lines follow, the row directly below the last line reads
+    "N more lines: Page Down" as accessible text, in the style of the notice at the top; its bytes count in the 6,144.
+    At the end of the log, and when the area is full, there is no such row. A page is the rows that are drawn:
+    Page Down, Page Up, Home, End and the wheel reach every line. No row is refused, so none is missing without a sign.
 - **What the package sees.** `sdk_log_count(node)` gives the lines kept for the node's log, `sdk_log_dropped(node)`
   the lines evicted, and `sdk_log_line(node, index)` a reference to line `index`, from 0 for the oldest kept. A
   reference works in every call that takes a text slot. No line is copied into the package.

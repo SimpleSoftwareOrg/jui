@@ -31,18 +31,35 @@ static uint32_t text_cost(SdkNode node, uint32_t index, uint32_t across) {
     return sdk_text_length(node, slot) > across ? log_twice * bytes + log_ellipsis_bytes : bytes;
 }
 
-uint32_t log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most) {
-    uint32_t across = glyphs_across(node);
-    uint32_t used = 0;
-    uint32_t rows = 0;
-    while (rows < most && first + rows < end) {
-        used += text_cost(node, first + rows, across);
-        if (used > log_text_most) {
-            break;
-        }
-        rows++;
+typedef struct {
+    uint32_t across;
+    uint32_t used;
+    uint32_t rows;
+} LogScan;
+
+static uint32_t trim_rows(SdkNode node, uint32_t first, uint32_t end, LogScan *scan) {
+    uint32_t rows = scan->rows;
+    uint32_t used = scan->used;
+    while (rows > 0 && log_more_bytes(end - (first + rows)) > log_text_most - used) {
+        rows--;
+        used -= text_cost(node, first + rows, scan->across);
     }
     return rows;
+}
+
+LogFit log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most) {
+    LogScan scan = {.across = glyphs_across(node)};
+    while (scan.rows < most && first + scan.rows < end) {
+        uint32_t cost = text_cost(node, first + scan.rows, scan.across);
+        if (cost > log_text_most - scan.used) {
+            break;
+        }
+        scan.used += cost;
+        scan.rows++;
+    }
+    bool more = scan.rows < most && first + scan.rows < end;
+    uint32_t rows = more ? trim_rows(node, first, end, &scan) : scan.rows;
+    return (LogFit){rows, more};
 }
 
 uint32_t log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most) {

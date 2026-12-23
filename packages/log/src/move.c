@@ -47,7 +47,9 @@ LogLayout log_layout(SdkNode node, uint32_t height) {
     layout.fit = fit > taken ? fit - taken : 0;
     layout.last = layout.kept - log_rows_before(node, layout.low, layout.kept, layout.fit);
     layout.top = layout.jump ? clamped(stored_index(node), layout.low, layout.last) : layout.last;
-    layout.rows = log_rows_after(node, layout.top, layout.kept, layout.fit);
+    LogFit fit_after = log_rows_after(node, layout.top, layout.kept, layout.fit);
+    layout.rows = fit_after.rows;
+    layout.more = fit_after.more;
     return layout;
 }
 
@@ -69,12 +71,24 @@ static uint32_t stepped(uint32_t top, uint32_t step, bool back) {
     return top > UINT32_MAX - step ? UINT32_MAX : top + step;
 }
 
-static uint32_t page_step(SdkNode node, const LogLayout *layout, bool back) {
-    uint32_t rows = back ? log_rows_before(node, layout->low, layout->top, layout->fit) : layout->rows;
-    if (back && layout->top - rows <= layout->low) {
-        return layout->fit;
+static uint32_t page_back_step(SdkNode node, const LogLayout *layout) {
+    uint32_t rows = log_rows_before(node, layout->low, layout->top, layout->fit);
+    uint32_t step = rows > 1 ? rows - 1 : 1;
+    if (layout->top - rows <= layout->low) {
+        step = layout->top > layout->low ? layout->top - layout->low : 1;
     }
-    return rows > 1 ? rows - 1 : 1;
+    uint32_t fit = layout->jump ? layout->fit : (layout->fit > 0 ? layout->fit - 1 : 0);
+    while (step > 1 && layout->top - step + log_rows_after(node, layout->top - step, layout->kept, fit).rows < layout->top) {
+        step--;
+    }
+    return step;
+}
+
+static uint32_t page_step(SdkNode node, const LogLayout *layout, bool back) {
+    if (back) {
+        return page_back_step(node, layout);
+    }
+    return layout->rows > 1 ? layout->rows - 1 : 1;
 }
 
 static uint32_t key_step(uint32_t key, uint32_t page) {

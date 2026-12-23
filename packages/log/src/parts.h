@@ -12,6 +12,7 @@ enum {
     log_false_length = 5,
     log_toggle_shift = 31,
     log_position_mask = 2147483647,
+    log_more_row = 2147483646,
     log_half_range = 1073741823,
     log_decimal = 10,
     log_twice = 2,
@@ -29,14 +30,21 @@ typedef struct {
     uint32_t top;
     bool notice;
     bool jump;
+    bool more;
 } LogLayout;
+
+typedef struct {
+    uint32_t rows;
+    bool more;
+} LogFit;
 
 uint32_t log_line_height(void);
 bool log_following(SdkNode node);
 void log_follow(SdkNode node, bool following, uint32_t top);
 uint32_t log_font_style(SdkNode node);
 uint32_t log_text_width(SdkSize size);
-uint32_t log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most);
+uint32_t log_more_bytes(uint32_t more);
+LogFit log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most);
 uint32_t log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most);
 LogLayout log_layout(SdkNode node, uint32_t height);
 void log_view_constrain(SdkNode node, SdkSize max);
