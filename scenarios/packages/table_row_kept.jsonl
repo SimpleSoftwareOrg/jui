@@ -1,0 +1,55 @@
+{"scenario": {"known": ["item_identity:grid#1317"], "title": "DataGrid: rows that arrive in front between two actions leave the keyboard's row and the page as they were (#1317); its last part takes the ids away on purpose, for a grid whose rows have no name", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sort", "value": ""}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "name": "Espresso"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["grid"]}, {"id": "grid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/picked"}, "selectionMode": "single", "action": {"event": {"name": "pick", "context": {"picked": {"@path": "/picked"}}}}, "children": ["name"], "@accessibility": {"label": "Products"}, "selectAllLabel": "Select all rows", "weight": 1, "sort": {"@path": "/sort"}}, {"id": "name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Product"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "grid"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "new1", "name": "New 1"}, {"id": "a", "name": "Espresso"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "pick", "context": {"picked": ["a"]}}]}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "new2", "name": "New 2"}, {"id": "new1", "name": "New 1"}, {"id": "a", "name": "Espresso"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "pick", "context": {"picked": ["c"]}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "new3", "name": "New 3"}, {"id": "new2", "name": "New 2"}, {"id": "new1", "name": "New 1"}, {"id": "a", "name": "Espresso"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 60], "time": 8000000}
+{"pointer": ["up", 100, 60], "time": 8120000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "new3"}}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "pick", "context": {"picked": ["a"]}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "new3", "name": "New 3"}, {"id": "new2", "name": "New 2"}, {"id": "new1", "name": "New 1"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "pick", "context": {"picked": ["b"]}}]}}
+{"expect": {}}
+{"scroll": [100, 150, 150]}
+{"expect": {}}
+{"pointer": ["down", 100, 150], "time": 9000000}
+{"pointer": ["up", 100, 150], "time": 9120000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "f"}}}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "new5", "name": "New 5"}, {"id": "new4", "name": "New 4"}, {"id": "new3", "name": "New 3"}, {"id": "new2", "name": "New 2"}, {"id": "new1", "name": "New 1"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 150], "time": 10000000}
+{"pointer": ["up", 100, 150], "time": 10120000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "f"}}}
+{"key": "ArrowDown"}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "new6", "name": "New 6"}, {"id": "new5", "name": "New 5"}, {"id": "new4", "name": "New 4"}, {"id": "new3", "name": "New 3"}, {"id": "new2", "name": "New 2"}, {"id": "new1", "name": "New 1"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "pick", "context": {"picked": ["g"]}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"name": "Espresso"}, {"name": "Americano"}, {"name": "Cortado"}, {"name": "Latte"}, {"name": "Lungo"}, {"name": "Macchiato"}, {"name": "Flat-white"}, {"name": "Mocha"}, {"name": "Ristretto"}, {"name": "Doppio"}, {"name": "Affogato"}, {"name": "Breve"}, {"name": "Galao"}, {"name": "Melange"}, {"name": "Romano"}]}}
+{"expect": {}}
+{"key": "Home"}
+{"key": "ArrowDown"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"name": "New"}, {"name": "Espresso"}, {"name": "Americano"}, {"name": "Cortado"}, {"name": "Latte"}, {"name": "Lungo"}, {"name": "Macchiato"}, {"name": "Flat-white"}, {"name": "Mocha"}, {"name": "Ristretto"}, {"name": "Doppio"}, {"name": "Affogato"}, {"name": "Breve"}, {"name": "Galao"}, {"name": "Melange"}, {"name": "Romano"}]}}
+{"expect": {"a11yRows": {"grid": {"entries": [{"row": 1, "active": true}]}}}}

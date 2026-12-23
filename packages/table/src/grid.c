@@ -74,6 +74,7 @@ void table_grid_constrain(SdkNode node, SdkSize max) {
 
 SdkSize table_grid_measure(SdkNode node, SdkSize max) {
     table_build_view(node);
+    table_follow_rows(node);
     measure_columns(node, sdk_width(max));
     uint32_t columns = columns_total(node);
     uint32_t height = table_row_height() * (1 + shown_rows(node, max));
@@ -231,6 +232,7 @@ static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size) {
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = table_row_height();
     table_build_view(node);
+    table_follow_rows(node);
     measure_columns(node, sdk_width(size));
     table_export_resume(node);
     sdk_rect(point, size, sdk_box_card);

@@ -39,6 +39,8 @@ window_module(
         "sdk_set_state",
         "sdk_anchor",
         "sdk_set_anchor",
+        "sdk_mark",
+        "sdk_set_mark",
         "sdk_identity",
         "sdk_content_revision",
         "sdk_write_number",

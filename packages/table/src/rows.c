@@ -5,7 +5,9 @@ enum {
     cursor_shift = 20,
     cursor_mask = 63,
     skip_shift = 26,
-    wheel_column = 120
+    wheel_column = 120,
+    near_steps = 256,
+    range_steps = 4096
 };
 
 uint32_t table_first_row(SdkNode grid) {
@@ -39,10 +41,50 @@ static void pack(SdkNode grid, uint32_t top, uint32_t offset, uint32_t skip) {
     sdk_set_state(grid, table_less(top, first_mask) | offset << cursor_shift | skip << skip_shift);
 }
 
+static uint32_t name_at(SdkNode grid, uint32_t row) {
+    return row < table_row_count(grid) ? table_row_part(grid, table_data_row(grid, row)) : 0;
+}
+
+static uint32_t row_named(SdkNode grid, uint32_t name, uint32_t place, uint32_t steps) {
+    uint32_t last = table_part_is_key(name) ? steps : 0;
+    for (uint32_t step = 0; step <= last; step++) {
+        if (step <= place && name_at(grid, place - step) == name) {
+            return place - step;
+        }
+        if (name_at(grid, place + step) == name) {
+            return place + step;
+        }
+    }
+    return table_row_count(grid);
+}
+
+static void name_cursor(SdkNode grid) {
+    sdk_set_mark(grid, name_at(grid, table_cursor_row(grid)));
+}
+
 static void keep(SdkNode grid, uint32_t first, uint32_t cursor) {
     uint32_t top = table_less(table_less(first, last_first(grid)), first_mask);
     uint32_t offset = cursor > top ? table_less(cursor - top, cursor_mask) : 0;
     pack(grid, top, offset, table_column_skip(grid));
+    name_cursor(grid);
+}
+
+static void follow(SdkNode grid, uint32_t place) {
+    uint32_t row = row_named(grid, sdk_mark(grid), place, near_steps);
+    if (row < table_row_count(grid) && row != place) {
+        uint32_t top = sdk_state(grid) & first_mask;
+        uint32_t offset = top == 0 ? table_less(row, cursor_mask) : table_less(place - top, row);
+        pack(grid, row - offset, offset, table_column_skip(grid));
+    }
+}
+
+void table_follow_rows(SdkNode grid) {
+    uint32_t name = sdk_mark(grid);
+    if (table_row_count(grid) == 0 || (name == 0 && sdk_focused(grid) == 0)) {
+        return;
+    }
+    follow(grid, (sdk_state(grid) & first_mask) + (sdk_state(grid) >> cursor_shift & cursor_mask));
+    name_cursor(grid);
 }
 
 static void move_cursor(SdkNode grid, uint32_t cursor) {
@@ -140,13 +182,13 @@ static uint32_t select_cursor(SdkNode grid) {
         return 0;
     }
     uint32_t cursor = table_cursor_row(grid);
-    uint32_t anchor = sdk_anchor(grid);
-    if (multiple(grid) && table_shift_held() && anchor != 0 && anchor <= table_row_count(grid)) {
-        table_select_range(grid, anchor - 1, cursor);
+    uint32_t start = row_named(grid, sdk_anchor(grid), cursor, range_steps);
+    if (multiple(grid) && table_shift_held() && start < table_row_count(grid)) {
+        table_select_range(grid, start, cursor);
         return 1;
     }
     if (chosen(grid, multiple(grid))) {
-        sdk_set_anchor(grid, cursor + 1);
+        sdk_set_anchor(grid, name_at(grid, cursor));
     }
     return 1;
 }
@@ -172,23 +214,16 @@ static uint32_t row_at(SdkNode grid, SdkPoint point) {
 }
 
 static uint32_t part_of(SdkNode grid, SdkPoint point) {
-    uint32_t row = sdk_top(point) < table_row_height() ? table_row_count(grid) : row_at(grid, point);
-    return row < table_row_count(grid) ? table_row_part(grid, table_data_row(grid, row)) : 0;
-}
-
-static bool holds(SdkNode grid, uint32_t row) {
-    return row < table_row_count(grid) && table_row_part(grid, table_data_row(grid, row)) == sdk_pressed_part();
+    return sdk_top(point) < table_row_height() ? 0 : name_at(grid, row_at(grid, point));
 }
 
 static bool to_pressed_row(SdkNode grid, uint32_t place) {
-    for (uint32_t step = 0; step <= table_row_count(grid); step++) {
-        bool above = step <= place && holds(grid, place - step);
-        if (above || holds(grid, place + step)) {
-            move_cursor(grid, above ? place - step : place + step);
-            return true;
-        }
+    uint32_t row = row_named(grid, sdk_pressed_part(), place, near_steps);
+    bool found = row < table_row_count(grid);
+    if (found) {
+        move_cursor(grid, row);
     }
-    return false;
+    return found;
 }
 
 static uint32_t pressed(SdkNode grid, SdkPoint point) {
@@ -240,6 +275,7 @@ static uint32_t picked(SdkNode grid) {
 }
 
 uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    table_follow_rows(node);
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument);
     case sdk_event_press: return pressed(node, argument);
