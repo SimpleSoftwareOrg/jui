@@ -174,7 +174,8 @@ static void steady(const Pass *pass, uint64_t data, bool animating) {
     }
     uint32_t newest = newest_action(pass->engine, timeline->action_sequence);
     bool inputs_only = timeline->records > 0 && timeline->messages == 0;
-    bool pressed_action = newest > timeline->action_sequence && timeline->presses > 0;
+    bool whole_click = timeline->presses > 1;
+    bool pressed_action = newest > timeline->action_sequence && timeline->presses > 0 && !whole_click;
     uint32_t cause = pressed_action ? detail_action : (data != timeline->data ? detail_data : 0);
     bool dense = (pass->checks->options & invariant_sparse) == 0;
     bool edited = cause == detail_data && edit_moved(timeline, edit_trace(pass->engine));

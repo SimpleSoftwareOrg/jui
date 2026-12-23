@@ -111,7 +111,7 @@ input records: pointer down to up or cancel is one gesture, and an action sent t
 
 They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`. `settles` lets a running clock be: on a copy of the engine it plays up to 60 of the pending wake-ups, and each may change one component's text and value only; a wake-up that changes anything else, the place of a neighbour included, fails.
 
-The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The rules that no component
+The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. `input_reflected` does not judge an action whose press and release reached the core within one frame: no frame could show the press. The rules that no component
 breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.
 
 The runner writes each first occurrence of a (rule, component, item) to `invariants.txt` beside the checks, with the frame, the input

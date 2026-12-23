@@ -173,6 +173,34 @@ static void typing_without_a_change_on_screen(ctest_t *test) {
     CHECK_EQ_U64(test, checks.found[0].detail, 1);
 }
 
+static void send_action(void) {
+    RecordsHeader header;
+    memset(&header, 0, sizeof header);
+    header.length = sizeof header;
+    header.kind = records_kind_action;
+    header.sequence = 1;
+    memcpy(engine.outbox, &header, sizeof header);
+    engine.writer.used = sizeof header;
+}
+
+static void action_without_a_change_on_screen(ctest_t *test) {
+    fresh();
+    engine.frame.digest = first_digest;
+    CHECK(test, !broke("input_reflected"));
+    pointer(records_pointer_down, 1);
+    CHECK(test, !broke("input_reflected"));
+    pointer(records_pointer_up, 2);
+    send_action();
+    CHECK(test, broke("input_reflected"));
+    fresh();
+    engine.frame.digest = first_digest;
+    CHECK(test, !broke("input_reflected"));
+    pointer(records_pointer_down, 1);
+    pointer(records_pointer_up, 2);
+    send_action();
+    CHECK(test, !broke("input_reflected"));
+}
+
 static void animation_that_never_settles(ctest_t *test) {
     fresh();
     pointer(records_pointer_down, second);
@@ -256,6 +284,7 @@ CTEST_SUITE("timeline",
             { "selection_may_change_between_gestures", selection_may_change_between_gestures },
             { "frame_changes_with_nothing_new", frame_changes_with_nothing_new },
             { "typing_without_a_change_on_screen", typing_without_a_change_on_screen },
+            { "action_without_a_change_on_screen", action_without_a_change_on_screen },
             { "animation_that_never_settles", animation_that_never_settles },
             { "focus_left_in_a_closed_overlay", focus_left_in_a_closed_overlay },
             { "tab_out_of_a_closed_overlay", tab_out_of_a_closed_overlay })
