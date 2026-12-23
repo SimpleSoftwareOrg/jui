@@ -62,10 +62,15 @@ static bool under_modal(const JuiFrame *frame, uint32_t node) {
     return modal;
 }
 
+static uint32_t painted_level(uint32_t shown) {
+    uint32_t alpha = shown * paint_bar_alpha / jui_scroll_bar_opaque;
+    return (alpha * jui_scroll_bar_opaque + paint_bar_alpha - 1) / paint_bar_alpha;
+}
+
 static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll) {
     uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll);
     struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
-                               shown, jui_frame_content_shift(&engine->frame, scroll->node)};
+                               painted_level(shown), jui_frame_content_shift(&engine->frame, scroll->node)};
     return bar;
 }
 
