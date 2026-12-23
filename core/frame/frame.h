@@ -202,6 +202,7 @@ typedef struct {
     uint32_t depth[jui_frame_node_cap];
     uint32_t hidden[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t unmounted[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t left_out[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiMarks marks;
     uint32_t current;
     uint32_t nodes;
@@ -460,7 +461,6 @@ void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 JuiBytes jui_frame_selection(JuiEngine *engine);
-
 #include "core/frame/editing.h"
 #include "core/frame/names.h"
 #include "core/frame/scroll.h"
