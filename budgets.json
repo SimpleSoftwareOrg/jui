@@ -114,7 +114,7 @@
       }
     },
     "fonts": {
-      "measured_by": "tools/fonts/measure.py, in the fonts job after tools/fonts/cut.sh --check",
+      "measured_by": "tools/fonts/measure.py, in the fonts job after tools/fonts/cut.sh --check. Since the accents (#1215) Noto Sans SemiBold uses 30,637 of its 30,720 bytes: measure before you add a sign there",
       "budgets": {
         "noto_sans_regular_latin_cyrillic_br_bytes": 30720,
         "noto_sans_semibold_latin_cyrillic_br_bytes": 30720,
