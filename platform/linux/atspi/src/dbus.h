@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum dbus_limits { dbus_message_bytes = 32768, dbus_depth = 8, dbus_fixed_bytes = 16 };
+enum dbus_limits { dbus_message_bytes = 32768, dbus_wire_bytes = 134217728, dbus_wire_array_bytes = 67108864, dbus_depth = 8, dbus_fixed_bytes = 16 };
 
 enum dbus_kind { dbus_call = 1, dbus_return = 2, dbus_error = 3, dbus_signal = 4 };
 

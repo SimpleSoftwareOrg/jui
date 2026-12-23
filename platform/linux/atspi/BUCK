@@ -45,3 +45,9 @@ c_test(
     srcs = ["tests/portal_test.c"],
     deps = [":atspi"],
 )
+
+c_test(
+    name = "bus_test",
+    srcs = ["tests/bus_test.c"],
+    deps = [":atspi"],
+)
