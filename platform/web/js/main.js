@@ -250,6 +250,7 @@ const pointerUnit = 64;
 const scaleUnit = 1024;
 const still = { preventScroll: true };
 const numberEdit = 8;
+const ownKeysEdit = 16;
 const decoder = new TextDecoder();
 const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
 const committed = (batch, time, text) => {
@@ -323,8 +324,11 @@ function follow(canvas, textarea, edit) {
   const [from, to] = edit ? [canvas, textarea] : [textarea, canvas];
   textarea.editing = !!edit;
   textarea.readOnly = !edit;
-  textarea.inputMode = edit && edit.flags & numberEdit ? 'decimal' : 'text';
-  if (document.activeElement === from) to.focus(still);
+  const mode = !edit ? 'text' : edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
+  const reopens = edit && textarea.inputMode !== mode && document.activeElement === textarea;
+  textarea.inputMode = mode;
+  if (reopens) textarea.blur();
+  if (reopens || document.activeElement === from) to.focus(still);
 }
 
 function createTextarea(canvas) {

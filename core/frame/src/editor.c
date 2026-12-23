@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include "core/frame/editing.h"
 #include "core/host/host.h"
 
 enum {
@@ -116,6 +117,12 @@ uint32_t edit_flags(void) {
     const JuiEngine *engine = context_engine();
     const JuiFrame *frame = &engine->frame;
     return marked_flags(frame, frame->editor_node) | (masked_node(frame, frame->editor_node) ? sdk_editor_masked : 0);
+}
+
+bool jui_frame_wants_keyboard(JuiEngine *engine) {
+    JuiEditState state;
+    uint32_t closed = sdk_editor_own_keys | sdk_editor_read_only | sdk_editor_disabled;
+    return jui_frame_edit_state(engine, &state) && (state.flags & closed) == 0;
 }
 
 bool edit_masked(uint32_t node) {

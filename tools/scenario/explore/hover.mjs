@@ -16,6 +16,7 @@ import { screens } from '../../../demo/agent/agent.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { readScenario } from '../js/compile.mjs';
 import { loadTable } from '../js/records.mjs';
+import { keyboardAfterTap, keyboardFault } from './hover_keyboard.mjs';
 import { componentsOf, nameOf, quiet, readTable, saysHint, tableFindings } from './hover_table.mjs';
 import { dead, deadPresses } from './hover_press.mjs';
 import { matrixIds } from './play.mjs';
@@ -274,6 +275,14 @@ async function keyWay(opening, row, placed, texts, rest) {
   return false;
 }
 
+async function tapFaults(context, row, probe) {
+  const opening = new Opening(context, probe.where);
+  const placed = await place(opening, row, probe, await opening.rest());
+  const fault = placed.fault ? `not placed for a tap: ${placed.fault}` : keyboardFault(row, await keyboardAfterTap(opening, placed.points[0]));
+  await opening.close();
+  return fault ? [fault] : [];
+}
+
 async function otherWays(context, row, probe, texts) {
   const way = async (touch, work) => {
     const opening = new Opening(context, probe.where, touch);
@@ -316,7 +325,8 @@ export async function probeOpening(context, where, rows) {
       const seen = judged(opening, placed, await opening.hovers(placed.points));
       const findings = verdictFindings(each.row, seen);
       const deeper = saysHint(each.row) && !each.row.whole && findings.length === 0;
-      told.push(tell(each, deeper ? await otherWays(context, each.row, each.probe, seen.looks[0].texts) : findings, true));
+      const hinted = deeper ? await otherWays(context, each.row, each.probe, seen.looks[0].texts) : findings;
+      told.push(tell(each, [...hinted, ...await tapFaults(context, each.row, each.probe)], true));
     }
   } catch (error) {
     const done = new Set(told.map(({ probe }) => probe));

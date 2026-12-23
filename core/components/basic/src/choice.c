@@ -261,6 +261,9 @@ void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size) {
     paint_options(node, point, size);
     paint_message(node, point, size);
     sdk_focus(node, point, size);
+    if (filtering(node) && sdk_focused(node) != 0 && cursor_of(node) == cursor_none) {
+        sdk_key_editor(node, 0);
+    }
     sdk_a11y(node, many_of(node) ? sdk_role_group : sdk_role_radiogroup, jui_basic_choice_label);
     sdk_a11y_state(node, message_index(node) != 0 ? sdk_a11y_invalid : 0, sdk_slot_count);
 }
