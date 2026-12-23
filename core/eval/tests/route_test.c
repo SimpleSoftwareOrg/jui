@@ -286,11 +286,18 @@ static void open_url_needs_activation(ctest_t *test) {
     CHECK_EQ_U64(test, sent(), 0);
 }
 
+static bool refused_with(const char *wanted) {
+    JuiRouteError error;
+    if (!jui_eval_route_error(&routing, &error)) {
+        return false;
+    }
+    return wanted == NULL ? error.message_length > 0
+                          : error.message_length == strlen(wanted) && memcmp(error.message, wanted, error.message_length) == 0;
+}
+
 static void open_url_keeps_the_https_url_and_refuses_other_schemes(ctest_t *test) {
     JuiValue result;
     JuiBytes url = {0, 0};
-    JuiBytes message = {0, 0};
-    uint32_t surface = 0;
     reset_all();
     route.activated = true;
     routing.collect_open = true;
@@ -301,34 +308,27 @@ static void open_url_keeps_the_https_url_and_refuses_other_schemes(ctest_t *test
     CHECK(test, url.length == strlen(wanted) && memcmp(url.bytes, wanted, url.length) == 0);
     single("openUrl", "url", "http://example.com/plain");
     CHECK_EQ_U64(test, run(&result).state, jui_routed_failed);
-    CHECK(test, jui_eval_route_take_refusal(&routing, &surface, &message));
-    const char *refused = "Unsupported URL scheme: http";
-    CHECK(test, message.length == strlen(refused) && memcmp(message.bytes, refused, strlen(refused)) == 0);
+    CHECK(test, refused_with("Unsupported URL scheme: http"));
     CHECK_EQ_U64(test, sent(), 0);
 }
 
 static void open_url_without_activation_is_refused_only_in_an_action(ctest_t *test) {
     JuiValue result;
-    JuiBytes message = {0, 0};
-    uint32_t surface = 0;
     reset_all();
     single("openUrl", "url", "https://example.com");
     CHECK_EQ_U64(test, run(&result).state, jui_routed_failed);
-    CHECK(test, !jui_eval_route_take_refusal(&routing, &surface, &message));
+    CHECK(test, !refused_with(NULL));
     reset_all();
     route.activated = true;
     routing.collect_open = true;
     single("openUrl", "url", "mailto:a@example.com");
     CHECK_EQ_U64(test, run(&result).state, jui_routed_failed);
-    CHECK(test, jui_eval_route_take_refusal(&routing, &surface, &message));
-    CHECK(test, message.length > 0);
+    CHECK(test, refused_with(NULL));
 }
 
 static bool opens(const char *text, uint32_t length) {
     JuiValue result;
     JuiBytes url = {0, 0};
-    JuiBytes message = {0, 0};
-    uint32_t surface = 0;
     reset_all();
     route.activated = true;
     routing.collect_open = true;
@@ -338,7 +338,7 @@ static bool opens(const char *text, uint32_t length) {
     single("openUrl", "url", copy);
     bool routed = run(&result).state == jui_routed_value;
     bool taken = jui_eval_route_take_open(&routing, &url);
-    bool refused = jui_eval_route_take_refusal(&routing, &surface, &message);
+    bool refused = refused_with(NULL);
     return routed && taken && !refused;
 }
 
