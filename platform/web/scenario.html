@@ -4,5 +4,11 @@
 <link rel="icon" href="data:,">
 <title>JUI scenario</title>
 <style>html,body{margin:0}canvas{display:block;width:100vw;height:100vh;touch-action:none;outline:none}</style>
+<!-- What the page and its workers would find one after the other, asked for at once (docs/web-driver.md, "Preload lines"). -->
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/records_layout.js">
+<link rel="modulepreload" href="js/text_input.js">
+<link rel="modulepreload" href="js/render_host.js">
+<link rel="modulepreload" href="js/transport.js">
 <canvas id="screen" tabindex="0"></canvas>
 <script type="module" src="scenario.js"></script>

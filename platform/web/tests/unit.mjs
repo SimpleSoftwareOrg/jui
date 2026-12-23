@@ -193,6 +193,28 @@ assert.deepEqual(read, [dataWrite, kind.text, kind.text]);
 assert.deepEqual(posted.map(({ type, seen }) => [type, seen]), [['ime', 2]]);
 console.log('ok   what the agent and the person send in one frame is read the agent\'s first, and answered once');
 
+// Each page names every module it will load in a modulepreload line (docs/web-driver.md, "Preload lines"): one left out is found only
+// when the module that imports it has come, a round of the network later. render_host.js starts the workers, transport.js is theirs.
+const fromSite = (path) => (path.startsWith('agent/') ? `../../../demo/agent/${path.slice(6, -3)}.mjs` : path.startsWith('js/') ? `../${path}` : `../../../site/${path}`);
+const staged = (path) => `../${path}`;
+for (const [page, script, place] of [['../../../site/index.html', 'site.js', fromSite], ['../index.html', 'demo.js', staged], ['../scenario.html', 'scenario.js', staged]]) {
+  const found = new Set(['js/render_host.js', 'js/transport.js']);
+  const walk = (path) => {
+    const source = readFileSync(new URL(place(path), import.meta.url), 'utf8');
+    for (const [, name] of source.matchAll(/^(?:import|export) [^']*?from '(\.[^']+)';/gm)) {
+      const next = new URL(name.replace(/\.mjs$/, '.js'), `file:///${path}`).pathname.slice(1);
+      if (!found.has(next)) {
+        found.add(next);
+        walk(next);
+      }
+    }
+  };
+  walk(script);
+  const named = [...readFileSync(new URL(page, import.meta.url), 'utf8').matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(([, href]) => href);
+  assert.deepEqual(named.sort(), [...found].sort(), `the modulepreload lines of ${page.replaceAll('../', '')}`);
+}
+console.log('ok   every page names the modules it loads in modulepreload lines');
+
 // A wait follows a page that goes on working and gives up on one that stands still, saying what the page did.
 const working = (answers) => {
   let asked = 0;

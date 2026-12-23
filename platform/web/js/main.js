@@ -785,6 +785,9 @@ function watchSize(canvas, session, resize) {
 
 export async function startJui(canvas, options = {}) {
   const { onMessage, ...rest } = options;
+  // The workers fetch what the page's preload lines name, from the HTTP cache: a browser counts a preload as used only when the page
+  // itself asks, and warns in the console otherwise.
+  for (const link of document.querySelectorAll('link[rel=preload][as=fetch]')) fetch(link.href).catch(() => {});
   const config = { ...defaults, ...rest, origin: performance.timeOrigin };
   if (config.replay === 'none') delete config.replay;
   for (const key of ['core', 'protocol', 'stream', 'actions', 'replay', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;

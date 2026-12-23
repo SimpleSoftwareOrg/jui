@@ -52,6 +52,31 @@ of the same memory on demand. The core the page loads is `//catalogs/core:wasm`,
 ([packages.md](packages.md)); `//platform/web:jui` (the gate's `c_wasm` with its own memory) is no longer served. A core with its own
 memory (the test stub) is instantiated without imports and gets no packages.
 
+## Preload lines
+
+A browser finds the driver's files one after the other: the page's script, the modules that imports, the workers' script, and only then,
+from the workers, the wasm, the manifest and the shader. Each step is a round of the network before the first frame. A page that embeds
+JUI names them in its HTML, and they are asked for together (paths as the page sees them; the second group as in `startJui`'s options):
+
+```html
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/records_layout.js">
+<link rel="modulepreload" href="js/text_input.js">
+<link rel="modulepreload" href="js/render_host.js">
+<link rel="modulepreload" href="js/transport.js">
+<link rel="preload" as="fetch" crossorigin href="jui.wasm">
+<link rel="preload" as="fetch" crossorigin href="protocol.wasm">
+<link rel="preload" as="fetch" crossorigin href="catalogs/manifest.json">
+<link rel="preload" as="fetch" crossorigin href="quad.wgsl">
+<link rel="preload" as="fetch" crossorigin href="fonts/fonts.json">
+```
+
+The workers take these files from the HTTP cache, so the host must let them be cached; with `Cache-Control: no-store` each is loaded
+twice. `startJui` asks for every `preload` once itself, without which a browser warns that a preload was not used; call it while the page
+loads. `gl.js` and `quad.glsl` are not named: a page on WebGPU does not load them. The font files are asked for after `fonts.json`, and
+the first frame does not wait for them. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and holds their
+number: 3 with WebGPU, 4 with WebGL2.
+
 ## ABI between the driver and the core
 
 The core module exports (all integers):
