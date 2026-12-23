@@ -64,5 +64,7 @@ void rule_timeline(const Pass *pass);
 void timeline_states(const Pass *pass);
 void timeline_scopes(const Pass *pass);
 void timeline_note(InvariantTimeline *timeline, JuiBytes record);
+uint64_t timeline_data_hash(const JuiData *data);
+bool timeline_wake_only_clock(JuiEngine *engine, uint64_t data);
 
 #endif

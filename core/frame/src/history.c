@@ -126,8 +126,22 @@ static bool same_path(const JuiHistory *line, const JuiChange *last) {
 
 static bool continues(const JuiHistory *line, const JuiChange *last) {
     uint32_t cause = context_engine()->input_cause;
-    bool typed = line->hint != jui_change_other && last->kind == line->hint && line->hint_caret == line->caret;
+    bool typed = line->hint != jui_change_other && last->kind == line->hint && line->hint_caret == line->caret && line->hint_caret != history_none;
     return typed || (cause != 0 && last->cause == cause);
+}
+
+static void drop_unchanged(JuiHistory *line) {
+    const JuiChange *last = &line->changes[line->done - 1];
+    const uint8_t *before = line->bytes + last->start;
+    uint32_t header = sizeof(RecordsHeader);
+    if (last->after == last->before && memcmp(before + header, before + last->before + header, last->before - header) == 0) {
+        line->used = last->start;
+        line->done--;
+        line->count = line->done;
+        if (line->done > 0) {
+            line->changes[line->done - 1].kind = jui_change_other;
+        }
+    }
 }
 
 static bool coalesce(JuiHistory *line, const LocalBatch *batch) {
@@ -137,7 +151,9 @@ static bool coalesce(JuiHistory *line, const LocalBatch *batch) {
     }
     memcpy(line->bytes + last->start + last->before, context_engine()->local, batch->writer.used);
     last->after = batch->writer.used;
+    last->cause = context_engine()->input_cause;
     line->used = last->start + last->before + last->after;
+    drop_unchanged(line);
     return true;
 }
 

@@ -26,3 +26,4 @@
 {"pointer":["move",180,62]}
 {"expect":{"golden":"held"}}
 {"pointer":["cancel",180,62]}
+{"expect":{"golden":"rest","cursor":"default"}}

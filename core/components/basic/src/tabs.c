@@ -104,7 +104,9 @@ void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t selected = selected_tab(node);
     if (selected < sdk_child_count(node)) {
         SdkNode panel = sdk_child(node, selected);
-        sdk_place(panel, sdk_point(sdk_left(point), sdk_top(point) + bar), sdk_size(sdk_width(size), sdk_height(sdk_child_size(panel))));
+        uint32_t natural = sdk_height(sdk_child_size(panel));
+        uint32_t room = sdk_height(size) > bar ? sdk_height(size) - bar : 0;
+        sdk_place(panel, sdk_point(sdk_left(point), sdk_top(point) + bar), sdk_size(sdk_width(size), natural < room ? natural : room));
     }
     paint_bar(node, point, width, count);
     sdk_focus(node, point, sdk_size(sdk_width(size), bar));

@@ -85,12 +85,16 @@ export function splitMoves(entries) {
 
 const characters = (text) => [...text];
 
+// The text that ends a composition is one commit, never keys typed one by one, so it stays whole.
 export function typeByCharacter(entries) {
   const out = [];
   let time = 0;
+  let composing = false;
   for (const { line, value } of entries) {
     time = advance(time, value);
-    if (typeof value.type !== 'string' || characters(value.type).length < 2) out.push({ line, value });
+    const whole = composing;
+    composing = value.ime ? Boolean(value.ime.text) : composing && value.type === undefined;
+    if (typeof value.type !== 'string' || whole || characters(value.type).length < 2) out.push({ line, value });
     else for (const character of characters(value.type)) out.push({ line, value: { ...value, type: character, time } });
   }
   return out;

@@ -5,7 +5,8 @@ const verdicts = ['none', 'feedback', 'hint', 'feedback+hint', 'hold'];
 const cursors = ['default', 'pointer', 'text', 'column_resize', '-'];
 const touchWays = ['tap', 'press', 'long_press', 'drag', '-'];
 const keyboardWays = ['focus', 'arrows', 'context_key', 'name', '-'];
-const columns = ['catalog', 'component', 'part', 'verdict', 'shows', 'cursor', 'touch', 'keyboard', 'gap', 'probe', 'reason'];
+const platformKeyboards = ['none', 'text', 'number', '-'];
+const columns = ['catalog', 'component', 'part', 'verdict', 'shows', 'cursor', 'touch', 'keyboard', 'platform_keyboard', 'gap', 'probe', 'reason'];
 const probeForm = /^([\w/.]+(?::[\w-]+)?)#(\w+)(?:\[(\d+)\])?(!?)@(\d+,\d+(?:;\d+,\d+)*)$/;
 const gapForm = /^(touch:)?#\d+$/;
 
@@ -39,6 +40,8 @@ function rowFaults(row) {
   need(cursors.includes(row.cursor), `unknown cursor "${row.cursor}"`);
   need(touchWays.includes(row.touch), `unknown touch way "${row.touch}"`);
   need(keyboardWays.includes(row.keyboard), `unknown keyboard way "${row.keyboard}"`);
+  need(platformKeyboards.includes(row.platform_keyboard), `unknown platform keyboard "${row.platform_keyboard}"`);
+  need(row.platform_keyboard !== '-' || row.probes.length === 0, 'it has a probe, so it must say which platform keyboard a tap asks for');
   need(row.gap === '-' || gapForm.test(row.gap), `the gap "${row.gap}" is not -, #N or touch:#N`);
   need(row.reason !== '', 'it gives no reason');
   need(row.probes.every(Boolean), `the probe "${row.probe}" is not SCREEN#component[item]!@x,y;x,y`);

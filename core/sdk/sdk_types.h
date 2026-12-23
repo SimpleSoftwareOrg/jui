@@ -338,6 +338,7 @@ enum {
     sdk_editor_read_only = 2,
     sdk_editor_disabled = 4,
     sdk_editor_number = 8,
+    sdk_editor_own_keys = 16,
     sdk_editor_limit_shift = 16,
 };
 

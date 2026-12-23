@@ -1,6 +1,7 @@
 #include <inttypes.h>
 #include <string.h>
 
+#include "core/frame/editing.h"
 #include "core/frame/names.h"
 #include "runner.h"
 
@@ -193,12 +194,23 @@ static uint32_t focused_place(const JuiEngine *engine) {
     return engine->focus.item;
 }
 
-static bool dump_focus(FILE *file, const JuiEngine *engine) {
+enum dumped_keyboard { dumped_keyboard_none, dumped_keyboard_text, dumped_keyboard_number };
+
+static uint32_t asked_keyboard(JuiEngine *engine) {
+    JuiEditState state;
+    if (!jui_frame_wants_keyboard(engine) || !jui_frame_edit_state(engine, &state)) {
+        return dumped_keyboard_none;
+    }
+    return (state.flags & sdk_editor_number) != 0 ? dumped_keyboard_number : dumped_keyboard_text;
+}
+
+static bool dump_focus(FILE *file, JuiEngine *engine) {
     uint32_t row = engine->focus.row;
     uint32_t slot = row != jui_row_none ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
     bool done = fprintf(file, "focus %u %u\n", slot, row != jui_row_none ? focused_place(engine) : RECORDS_NONE) > 0;
     uint32_t first = engine->frame.modal_first <= engine->frame.target_count ? engine->frame.modal_first : RECORDS_NONE;
     done = done && fprintf(file, "cursor %u\n", jui_engine_cursor(engine)) > 0;
+    done = done && fprintf(file, "keyboard %u\n", asked_keyboard(engine)) > 0;
     return done && fprintf(file, "modal %u\n", first) > 0;
 }
 

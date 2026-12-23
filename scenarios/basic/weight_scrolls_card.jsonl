@@ -1,0 +1,14 @@
+{"scenario": {"title": "A Card that gets its height from its weight keeps its frame and scrolls its content (#1041): the last field comes into view above the bar and takes text", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f0": "", "f1": "", "f2": "", "f3": "", "f4": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "body", "bar"]}, {"id": "title", "component": "Text", "text": "New guest"}, {"id": "body", "component": "Card", "weight": 1, "child": "in"}, {"id": "in", "component": "Column", "children": ["f0", "f1", "f2", "f3", "f4"]}, {"id": "f0", "component": "TextField", "label": "Name", "value": {"@path": "/f0"}}, {"id": "f1", "component": "TextField", "label": "Phone", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "label": "Street", "value": {"@path": "/f2"}}, {"id": "f3", "component": "TextField", "label": "City", "value": {"@path": "/f3"}}, {"id": "f4", "component": "TextField", "label": "Country", "value": {"@path": "/f4"}}, {"id": "bar", "component": "Row", "children": ["cancel", "save"]}, {"id": "cancel", "component": "Button", "child": "cancel_t", "action": {"event": {"name": "cancel"}}}, {"id": "cancel_t", "component": "Text", "text": "Cancel"}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}, "variant": "primary"}, {"id": "save_t", "component": "Text", "text": "Save"}]}}
+{"tap": "cancel"}
+{"expect": {"actions": [{"name": "cancel"}]}}
+{"scroll": [180, 150, 2000]}
+{"expect": {"golden": "end"}}
+{"tap": "f4"}
+{"type": "Norway"}
+{"expect": {"data": {"/f4": "Norway"}}}
+{"tap": "save"}
+{"expect": {"actions": [{"name": "save"}]}}
