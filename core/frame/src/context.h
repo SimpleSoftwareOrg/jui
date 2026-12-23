@@ -44,6 +44,7 @@ bool context_kept_last(JuiBytes text);
 uint32_t context_share_name(JuiBytes name, uint32_t *offset, uint32_t *length);
 uint32_t context_keep_name(uint32_t node, uint32_t slot, uint32_t *offset, uint32_t *length);
 uint32_t context_keep_text(JuiBytes text);
+JuiBytes context_cut_text(JuiBytes text);
 uint32_t context_share_text(JuiBytes text);
 void context_mark_shortened(uint32_t node);
 bool context_shortened(uint32_t node);
