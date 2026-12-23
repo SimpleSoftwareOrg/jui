@@ -12,6 +12,7 @@
 
 enum {
     tick_limit = 1000,
+    uneven_limit = 4000,
     slot_root = 0,
     slot_label,
     slot_photo,
@@ -157,13 +158,32 @@ static void a_swipe_draws_no_frame_twice(ctest_t *test) {
     }
 }
 
+static void uneven_tick(void) {
+    static const uint8_t steps[] = {1, 3, 2, 5, 1, 1, 4};
+    static uint32_t next;
+    kit_tick_at(kit_time() + (uint64_t)steps[next++ % sizeof steps] * ms_us);
+}
+
+static void a_glide_and_a_fade_at_uneven_steps_draw_no_frame_twice(ctest_t *test) {
+    list_screen(records_scroll_ios, rows);
+    swipe();
+    uint32_t ticks = 0;
+    while ((frame() || jui_web_wake_ms() > 0) && ticks < uneven_limit) {
+        uneven_tick();
+        ticks++;
+    }
+    CHECK(test, ticks < uneven_limit);
+    CHECK(test, drawn > moves * 2);
+    CHECK_EQ_U64(test, twice, 0);
+}
+
 static void a_frame_left_out_would_have_been_the_same(ctest_t *test) {
     list_screen(records_scroll_ios, rows);
     swipe();
     uint32_t left_out = 0;
     bool again = true;
-    for (uint32_t i = 0; again && i < tick_limit; i++) {
-        kit_tick();
+    for (uint32_t i = 0; (again || jui_web_wake_ms() > 0) && i < uneven_limit; i++) {
+        uneven_tick();
         uint32_t before = drawn;
         again = frame();
         if (drawn == before) {
@@ -292,6 +312,7 @@ static void a_host_call_goes_out_with_a_frame_that_draws_nothing(ctest_t *test) 
 
 CTEST_SUITE("web_glide",
             { "a_swipe_draws_no_frame_twice", a_swipe_draws_no_frame_twice },
+            { "a_glide_and_a_fade_at_uneven_steps_draw_no_frame_twice", a_glide_and_a_fade_at_uneven_steps_draw_no_frame_twice },
             { "a_frame_left_out_would_have_been_the_same", a_frame_left_out_would_have_been_the_same },
             { "the_core_sleeps_while_the_bar_stands_still", the_core_sleeps_while_the_bar_stands_still },
             { "a_bar_without_motion_goes_in_one_frame", a_bar_without_motion_goes_in_one_frame },
