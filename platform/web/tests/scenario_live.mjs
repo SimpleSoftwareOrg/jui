@@ -39,8 +39,9 @@
 // events), and a violation fails the scenario with the browser frame, the input before it, and whether the native run shows it too or
 // only the browser's cadence does.
 // A scenario that live_excluded.tsv names for this pass is played too and must still fail: once it passes, its line is red (a
-// `sometimes:` pass may pass or fail, and is counted). Any other scenario that fails is played twice more and is red only when one
-// of those fails too; else it is named in the job summary. A scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
+// `sometimes:` pass may pass or fail, and is counted). No line excuses a hang, and a `sometimes:` line no exception. Any other
+// scenario that fails is played twice more and is red only when one of those fails too; else it is named in the job summary. A
+// scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, renameSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -392,6 +393,8 @@ class Live {
     this.width = width;
     const screen = this.phone ? { screenWidth: width, screenHeight: height } : { screenWidth: Math.max(width, desktopScreen[0]), screenHeight: Math.max(height, desktopScreen[1]) };
     await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: this.touch, ...screen });
+    // headless Chrome tells a media query of a new pixel ratio only when it renders; a screenshot makes it
+    await this.session.send('Page.captureScreenshot', { format: 'png' });
     if (this.touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await sleep(200);
   }
@@ -505,6 +508,12 @@ class Live {
   }
 
 
+  // A page that lost the front (a scenario opened a tab) draws no frames: what follows would fail as a picture that never settles. It
+  // counts as a hang: red at once, and the next scenario gets a new browser.
+  async inFront(line) {
+    if (await evaluate(this.session, 'document.hidden')) throw Object.assign(new Error(`the page went hidden at line ${line}`), { hung: true });
+  }
+
   // The digest of a page that has drawn no frame yet is that of an empty list: a comparison then would read as a wrong picture.
   async firstFrame(line, wanted) {
     if (wanted === nothingDrawn) return;
@@ -591,7 +600,7 @@ class Live {
     if (step.messages) return this.messages(step.messages, step.line);
     if (step.expect) {
       // The clock goes on only after the digest is compared: a glide would move the picture before it is read (#1188).
-      await this.expect(step.expect, step.line);
+      await this.expect(step.expect, step.line).finally(() => this.inFront(step.line));
       return this.buttons === 0 ? this.letGo() : undefined;
     }
     if (step.packages) return this.loadPackages(step.line);
@@ -760,6 +769,7 @@ async function runOne(session, server, path) {
     if (!step.expect && !step.messages && step.frame === undefined) await live.keyboardFollows(step.line, false);
     await trace(live, step, name);
   }
+  await live.inFront(steps.at(-1)?.line);
   await live.letGo();
   Object.assign(live, { steps, path });
   await checkRing(live, server, name);
@@ -875,14 +885,17 @@ async function main() {
       }
       ran += 1;
       const { hung = false, thrown = false } = outcome;
-      const still = excuse !== undefined && outcome.failures.length > 0;
+      // No line excuses a hang. A `sometimes:` line excuses a difference only: a run that throws is red.
+      const broke = hung || (sometimes && thrown);
+      const still = excuse !== undefined && outcome.failures.length > 0 && !broke;
       known += still && !sometimes ? 1 : 0;
-      if (sometimes) varying[outcome.failures.length ? 'failed' : 'passed'] += 1;
+      if (sometimes && !broke) varying[outcome.failures.length ? 'failed' : 'passed'] += 1;
       if (still) rmSync(join(failedRoot, `${basename(path, '.jsonl')}-${modeOf(outcome.touch)}`), { recursive: true, force: true });
-      failed += !still && !sometimes && (outcome.failures.length || excuse !== undefined) ? 1 : 0;
+      failed += broke || (!still && !sometimes && (outcome.failures.length || excuse !== undefined)) ? 1 : 0;
       const summary = `${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`;
       const failedAt = outcome.firstFailed ? `first failing check ${outcome.firstFailed}` : 'failed before the first check';
-      if (sometimes) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, fails sometimes (${excuse.why}); ${still ? `failed this time, ${failedAt}` : 'passed this time'}`);
+      if (broke) console.log(`${summary.replace(/^ok  /, 'FAIL')}, mode ${modeLabel(outcome.touch)}, ${failedAt}`);
+      else if (sometimes) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, fails sometimes (${excuse.why}); ${still ? `failed this time, ${failedAt}` : 'passed this time'}`);
       else if (still) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, still fails (${excuse.why}); ${failedAt}`);
       else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${passName} out of its line in platform/web/tests/live_excluded.tsv (${excuse.why})`);
       else console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
