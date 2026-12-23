@@ -211,8 +211,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   own mirror writes restore the textarea's selection, so they send nothing.
 - Touch (`pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
   above the canvas, takes pointer events and draws nothing (transparent text, caret and background; 16 px text, so iOS does not zoom
-  in on focus). Its `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends
-  `pointercancel`, and the page does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
+  in on focus). The caret and the field's box come in two messages, and either one places the textarea again. It can come under the
+  finger before that lifts, so its own `mousedown` takes the focus as the canvas's does (`tests/touch_field_test.mjs`). Its
+  `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends `pointercancel`, and the page
+  does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
   for its selection handles and the Copy / Cut / Paste / Select All menu. Taps there place the browser's caret, which the selection
   record passes on; its position follows the browser's font, not JUI's glyphs, so it can be a character off. With a mouse the
   textarea stays the caret's size, under the canvas. When the field is scrolled out below the canvas, the textarea stays at the lower
