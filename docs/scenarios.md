@@ -97,7 +97,9 @@ rule asserts, and its export words the detail of a finding. The C source that fi
 no numbers and no shared list; `tools/scenario/tests/rules_test.mjs` checks that every name in C has a file and every file is named in C.
 
 **Text contrast** (#274) is the frame-level companion of the looks lint (`//tools/looks:looks_test`). The runner rasterises with its
-own CPU drawing and glyph atlas, so the goldens never see these extra rasters, and only the rows of text it has not judged yet. A verdict
+own CPU drawing and glyph atlas, so the goldens never see these extra rasters, and only the rows of text it has not judged yet. It draws
+them in bands of at most 4,194,304 pixels, as it does the picture of a check, so a frame may be of any height; it may be 3,840 pixels
+wide. A text that cannot be drawn fails as `contrast_unchecked`, and a picture that cannot be drawn fails with its size and the reason. A verdict
 is kept per look: the text style, the kind and style of every other draw that meets the text's box, the theme tokens and the scale. A
 look judged once is not rastered again, and a failing look is still reported for each new component that shows it. Not judged: disabled
 text (a disabled box or a11y node at or above it), text over an image or under a modal scrim, and text that leaves no ink in its box

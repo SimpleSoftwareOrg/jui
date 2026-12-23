@@ -120,6 +120,8 @@ typedef struct {
     uint32_t height;
     uint32_t pixel_bytes;
     uint32_t scale;
+    uint32_t first;
+    uint32_t rows;
 } InvariantRaster;
 
 void invariants_start(Invariants *checks, uint32_t options);
@@ -128,6 +130,7 @@ uint32_t invariant_place(const JuiFrame *frame, uint32_t node);
 uint32_t invariants_frame(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast_plan(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const InvariantRaster *raster);
+uint32_t invariants_contrast_missed(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_picture(Invariants *checks, JuiEngine *engine, uint64_t digest, uint64_t picture);
 
 #endif

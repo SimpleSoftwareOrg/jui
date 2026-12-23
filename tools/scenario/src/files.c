@@ -1,3 +1,5 @@
+#include <stdlib.h>
+
 #include "runner.h"
 
 enum {
@@ -30,6 +32,13 @@ static uint32_t narrow(size_t value) {
         result |= (value >> bit & 1) != 0 ? 1u << bit : 0;
     }
     return value <= UINT32_MAX ? result : 0;
+}
+
+uint32_t runner_band_rows(const char *setting, uint32_t width) {
+    const char *wanted = getenv(setting);
+    uint32_t most = band_pixels / width;
+    uint32_t rows = wanted != NULL ? runner_number(wanted) : most;
+    return rows > 0 && rows < most ? rows : most;
 }
 
 uint32_t runner_load(const char *path, uint8_t *bytes, uint32_t capacity) {

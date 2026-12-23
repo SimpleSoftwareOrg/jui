@@ -66,7 +66,8 @@ static void paint(LooksShade inside, LooksShade below) {
 }
 
 static uint32_t findings(void) {
-    InvariantRaster raster = {.pixels = pixels, .width = raster_side, .height = raster_side, .pixel_bytes = raster_bytes, .scale = jui_scale_unit};
+    InvariantRaster raster = {.pixels = pixels, .width = raster_side, .height = raster_side, .pixel_bytes = raster_bytes, .scale = jui_scale_unit,
+                              .rows = raster_side};
     return invariants_contrast_plan(&checks, &engine) == 0 ? checks.found_count : invariants_contrast(&checks, &engine, &raster);
 }
 

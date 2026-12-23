@@ -28,7 +28,8 @@ enum {
     step_header_bytes = 8,
     step_align = 8,
     steps_capacity = 1048576,
-    path_capacity = 512
+    path_capacity = 512,
+    band_pixels = 4194304
 };
 
 typedef struct {
@@ -47,6 +48,7 @@ typedef struct {
 
 bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes paths);
 bool runner_nodes(FILE *file, JuiEngine *engine);
+uint32_t runner_band_rows(const char *setting, uint32_t width);
 bool runner_raster(const JuiEngine *engine, const char *path);
 uint32_t runner_contrast(Invariants *checks, JuiEngine *engine);
 bool runner_contrast_open(void);
