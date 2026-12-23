@@ -47,7 +47,7 @@ bool input_write_pointer(struct input_inbox *inbox, const struct input_pointer *
     record->pos_y = subpixels(pointer->down);
     record->delta_x = subpixels(pointer->scroll_across);
     record->delta_y = subpixels(pointer->scroll_down);
-    record->buttons = pointer->buttons;
+    record->buttons = pointer->buttons | (pointer->tool == input_tool_finger ? (uint32_t)records_button_touch : 0u);
     record->modifiers = input_modifiers(pointer->meta);
     return finish(inbox);
 }

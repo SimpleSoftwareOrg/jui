@@ -206,6 +206,10 @@ End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generat
 - Pointer: a press places the caret (the package's own `press`), a drag from it selects, Shift with a press extends the selection, a
   second press within `jui_click_us` and `jui_scroll_slop` selects a word, a third all, and a long press selects a word instead of a
   `context` event.
+- By finger (`records_button_touch`, #677) the press itself does nothing to a text field: a drag that starts on it scrolls the page and
+  leaves focus, caret and selection alone, also when it starts on the selection. The lift without a drag is the press: it focuses the
+  field and sets the caret, the second selects the word, the third all. A long press focuses the field and selects the word, and
+  dragging on from there extends the selection (`touch_field`).
 - After an input record that changed the editor's text, the core sends the editor node `sdk_event_change` (one per record), so a
   package that leaves the editing to the core still learns of every change (an AutoComplete asking the agent for suggestions).
 - Read-only editors select and copy but never change; disabled ones neither change nor select; a limit refuses what would make the text

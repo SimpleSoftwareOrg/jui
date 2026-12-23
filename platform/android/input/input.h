@@ -23,6 +23,8 @@ enum input_android_action {
     input_action_scroll = 8
 };
 
+enum input_android_tool { input_tool_finger = 1, input_tool_stylus = 2, input_tool_mouse = 3 };
+
 enum input_android_meta {
     input_meta_shift = 0x1,
     input_meta_alt = 0x2,
@@ -40,6 +42,7 @@ struct input_pointer {
     float scroll_across;
     float scroll_down;
     uint32_t buttons;
+    uint32_t tool;
     uint32_t meta;
 };
 

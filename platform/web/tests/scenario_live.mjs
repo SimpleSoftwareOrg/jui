@@ -129,7 +129,7 @@ function nativeSteps(log) {
 }
 
 function nativeRun(name, path) {
-  const compiled = compileScenario(table, readScenario(path), createAgent);
+  const compiled = compileScenario(table, readScenario(path), createAgent, { finger: touch });
   const out = join(stage, 'live', name, 'native');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -577,8 +577,9 @@ function editProblems({ field, caret, visible, flags, inputMode, autocomplete })
   const [left, top, width, height] = visible;
   const inside = field[0] >= left - slack && field[1] >= top - slack && field[0] + field[2] <= left + width + slack && field[1] + field[3] <= top + height + slack;
   const mode = flags & ownKeysEdit ? 'none' : flags & numberEdit ? 'decimal' : 'text';
+  const row = caret && Math.min(caret[1], top + height - field[3]);
   return [
-    (!caret || Math.abs(field[1] - caret[1]) > slack || Math.abs(field[3] - Math.max(1, caret[3])) > slack || field[0] > caret[0] + slack
+    (!caret || Math.abs(field[1] - row) > slack || Math.abs(field[3] - Math.max(1, caret[3])) > slack || field[0] > caret[0] + slack
       || field[0] + field[2] < caret[0] + Math.max(1, caret[2]) - slack) && `the textarea at ${field} is not on the caret at ${caret}`,
     !inside && `the textarea at ${field} lies outside the visual viewport ${visible}`,
     inputMode !== mode && `inputMode ${inputMode}, not ${mode}`,

@@ -1,6 +1,6 @@
 #include "parts.h"
 
-static bool near(SdkPoint first, SdkPoint second) {
+bool select_near(SdkPoint first, SdkPoint second) {
     uint32_t across = sdk_left(first) > sdk_left(second) ? sdk_left(first) - sdk_left(second) : sdk_left(second) - sdk_left(first);
     uint32_t down = sdk_top(first) > sdk_top(second) ? sdk_top(first) - sdk_top(second) : sdk_top(second) - sdk_top(first);
     return across <= jui_scroll_slop && down <= jui_scroll_slop;
@@ -8,7 +8,7 @@ static bool near(SdkPoint first, SdkPoint second) {
 
 static uint32_t count_click(JuiFocus *focus, const JuiTarget *target, const PointerInput *pointer) {
     bool soon = pointer->time >= focus->click_time && pointer->time - focus->click_time <= jui_click_us;
-    bool again = focus->click_row == target->row && soon && near(focus->click_point, pointer->point);
+    bool again = focus->click_row == target->row && soon && select_near(focus->click_point, pointer->point);
     focus->clicks = again && focus->clicks < jui_click_limit ? focus->clicks + 1 : 1;
     focus->click_time = pointer->time;
     focus->click_point = pointer->point;
@@ -35,7 +35,10 @@ bool select_drag(JuiEngine *engine, SdkPoint point) {
         engine->focus.selecting = false;
         return false;
     }
-    jui_frame_editor_pick(engine, point, jui_pick_extend);
+    const JuiLongPress *held = &engine->long_press;
+    if (!held->finger || !select_near(held->point, point)) {
+        jui_frame_editor_pick(engine, point, jui_pick_extend);
+    }
     return true;
 }
 
@@ -43,7 +46,7 @@ bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
     if (!jui_frame_editor_at(engine, target->node)) {
         return false;
     }
-    engine->focus.selecting = false;
+    engine->focus.selecting = engine->long_press.finger;
     jui_frame_editor_pick(engine, point, jui_pick_word);
     return true;
 }

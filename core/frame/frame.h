@@ -372,6 +372,7 @@ typedef struct {
     uint32_t row;
     uint32_t item;
     bool armed;
+    bool finger;
 } JuiLongPress;
 
 typedef struct {

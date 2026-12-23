@@ -24,6 +24,7 @@ enum {
     option_extra_frames = 512,
     option_packages_late = 1024,
     option_trace_scroll = 2048,
+    option_finger = 4096,
     option_seed_shift = 16,
     check_raster = 1,
     step_header_bytes = 8,
@@ -80,6 +81,7 @@ typedef struct {
 
 bool runner_a11y(const AccessStep *step);
 bool runner_input_frames(void);
+bool runner_finger(void);
 bool runner_save(const char *directory, const char *name, JuiBytes bytes);
 JuiEngine *session_engine(void);
 typedef struct {

@@ -47,6 +47,7 @@ enum	pointer	cancel	4
 enum	pointer	scroll	5
 enum	key	down	1
 enum	key	up	2
+enum	button	touch	256
 enum	modifier	shift	1
 enum	modifier	control	2
 enum	modifier	alt	4

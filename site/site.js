@@ -1,5 +1,5 @@
 import { keyCode, scrollProfile, startJui } from './js/main.js';
-import { contrast, keyPhase, modifier, motion, pointerPhase, scheme, scroll, textPhase } from './js/main.js';
+import { button, contrast, keyPhase, modifier, motion, pointerPhase, scheme, scroll, textPhase } from './js/main.js';
 import { createAgent, respond } from './agent/agent.js';
 
 const params = new URLSearchParams(location.search);
@@ -139,7 +139,7 @@ function parseScenario(text) {
     } else step.inputs.push(entry);
   }
   if (step.messages.length || step.inputs.length) steps.push(step);
-  return { title: header.title ?? '', steps, viewport };
+  return { title: header.title ?? '', steps, viewport, finger: header.pointer === 'touch' || header.device === 'phone' };
 }
 
 function describeInput(entry) {
@@ -161,8 +161,9 @@ const modifierBits = (names) => names.reduce((bits, name) => bits | (modifier[na
 
 const inputWriters = {
   pointer: ([phase, x, y, ...names], batch, time) => {
+    const finger = state.finger && !names.length && (phase !== 'move' || state.buttons) ? button.touch : 0;
     state.buttons = phase === 'down' ? 1 : phase === 'up' ? 0 : state.buttons;
-    return batch.pointer(time, pointerPhase[phase], 1, units(x), units(y), 0, 0, state.buttons, modifierBits(names));
+    return batch.pointer(time, pointerPhase[phase], 1, units(x), units(y), 0, 0, state.buttons | finger, modifierBits(names));
   },
   scroll: ([x, y, delta], batch, time) => batch.pointer(time, pointerPhase.scroll, 1, units(x), units(y), 0, units(delta), 0, 0),
   key: (value, batch, time) => {
@@ -199,6 +200,7 @@ function playPreferences(list) {
 }
 
 function scenarioControls(plan) {
+  state.finger = plan.finger;
   let index = 0;
   const text = element('step-text');
   const show = () => {

@@ -153,7 +153,7 @@ cause), fixed fields, text tail by span (offset from the record start), length a
 table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
 
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
-  `devicePixelRatio` times 64), `buttons` and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
+  `devicePixelRatio` times 64), `buttons` (plus 256 for `pointerType` `touch`) and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
   goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
 - **focus**: the hidden textarea is the focused element only while the core's focused node edits text (the edit state); otherwise
   the canvas has the focus and takes the keys itself (a printable key on it is also committed from the keydown, so a key typed right
@@ -211,10 +211,12 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   own mirror writes restore the textarea's selection, so they send nothing.
 - Touch (`pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
   above the canvas, takes pointer events and draws nothing (transparent text, caret and background; 16 px text, so iOS does not zoom
-  in on focus). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
+  in on focus). Its `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends
+  `pointercancel`, and the page does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
   for its selection handles and the Copy / Cut / Paste / Select All menu. Taps there place the browser's caret, which the selection
   record passes on; its position follows the browser's font, not JUI's glyphs, so it can be a character off. With a mouse the
-  textarea stays the caret's size, under the canvas. An overlay over the field (an option list, a menu, a toast: any accessibility box
+  textarea stays the caret's size, under the canvas. When the field is scrolled out below the canvas, the textarea stays at the lower
+  edge and takes no pointer events (#1087). An overlay over the field (an option list, a menu, a toast: any accessibility box
   that overlaps the field and is neither its ancestor nor its descendant) turns the textarea's pointer events off, so a tap on the
   overlay reaches the canvas and the core; a tap on an overlay over a field likewise does not focus the textarea
   (`scenarios/packages/form_select_over.jsonl`: a Select's open list over a focused AutoComplete).
