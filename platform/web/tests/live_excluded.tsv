@@ -5,7 +5,6 @@ basic/press_below_list	webkit	#1164	in WebKit the digest differs from native at 
 basic/scroll	mouse,touch,webgl	#1138	the digest differs from native after PageDown, line 33
 basic/scroll_nested_page	webkit	#1164	in WebKit the digest differs from native at line 13
 basic/scroll_physics	touch	#1139	the iOS rubber band differs from native by touch, line 20
-basic/scroll_smooth	mouse,touch,webgl	#1137	a change of devicePixelRatio alone does not reach the canvas or the core
 basic/scroll_wheel_axis	mouse,touch,webgl,webkit	#1163	the live player has no step for a raw pointer record
 basic/selection	webkit	#1164	in WebKit the digest differs from native at line 12
 basic/textedit_undo_ime	mouse,touch,webgl	#1140	redo after an undone preedit differs from native, line 18

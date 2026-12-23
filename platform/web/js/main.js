@@ -836,15 +836,25 @@ async function startOnMainThread(session, canvas) {
   return Object.assign(state, { upload: uploadReplay });
 }
 
+// The canvas is measured in device pixels, so it follows its CSS box and the device pixel ratio. A change of the ratio alone (a window
+// moved to another screen) resizes no box: a media query on the current ratio reports it, and is asked anew for the next one.
 function watchSize(canvas, session, resize) {
-  const observer = new ResizeObserver(() => {
+  const apply = () => {
     const [width, height] = sizeOf(canvas);
     resize(width, height);
     session.input.viewport(width, height);
     session.a11y?.scale(dpr());
-  });
+  };
+  const observer = new ResizeObserver(apply);
   observer.observe(canvas);
-  return observer;
+  let ratio = null;
+  const changed = () => { follow(); apply(); };
+  const follow = () => {
+    ratio = matchMedia(`(resolution: ${dpr()}dppx)`);
+    ratio.addEventListener('change', changed, { once: true });
+  };
+  follow();
+  return { disconnect: () => { observer.disconnect(); ratio.removeEventListener('change', changed); } };
 }
 
 export async function startJui(canvas, options = {}) {
