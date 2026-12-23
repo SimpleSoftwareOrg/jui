@@ -55,7 +55,8 @@ occur fails. The native run still applies a listed message, so check its effect 
 A key that a component's catalog does not have is dropped without a word. `node tools/scenario/js/unknown_keys.mjs PATH...` names each
 one in a file or folder of messages, with the nearest known name; a host can run it over its own pages, and the `gate` job runs it over
 `scenarios/`. The older names the protocol takes (`catalogId`, `metadata`, `accessibility`, `checks`) pass. A scenario that sends an
-unknown key on purpose says so in its header: `"unknownKeys": ["TextField.nonsense"]`. It reads the keys of a component, not what is
+unknown key on purpose says so in its header: `"unknownKeys": ["TextField.nonsense"]`. A component that no catalog has is named the same
+way, and listed by its name. It reads the keys of a component, not what is
 inside their values.
 
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);

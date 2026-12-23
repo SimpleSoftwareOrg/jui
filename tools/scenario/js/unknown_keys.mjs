@@ -1,7 +1,8 @@
 // node tools/scenario/js/unknown_keys.mjs PATH...: every key of a component that its catalog does not have, with the nearest known name.
 // A core drops such a key without a word, so a page with a misspelt one only looks wrong. PATH is a file of A2UI messages (JSON, or one
 // JSON value per line, so a scenario too) or a folder of them; a host runs it over its own pages. Exit 1 when a key is found.
-// A scenario that sends an unknown key on purpose says so in its header: {"scenario": {"unknownKeys": ["TextField.nonsense"]}}.
+// A component that no catalog has is named too. A scenario that sends either on purpose says so in its header:
+// {"scenario": {"unknownKeys": ["TextField.nonsense", "NoSuchComponent"]}}.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,7 +64,10 @@ export function unknownKeys(catalogs, path) {
       for (const component of body.components ?? []) {
         const catalog = catalogs.get(component['@catalogId'] ?? component.catalogId ?? surfaces.get(body.surfaceId));
         const type = catalog?.types.get(component.component);
-        if (!type) continue;
+        if (!type) {
+          if (!allowed.has(component.component)) out.push({ line, component: component.component, id: component.id });
+          continue;
+        }
         const known = knownKeys(type);
         for (const key of Object.keys(component)) {
           if (known.includes(key) || common.includes(key) || allowed.has(`${component.component}.${key}`)) continue;
@@ -97,7 +101,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const found of unknownKeys(catalogs, path)) {
       count += 1;
       const hint = found.nearest ? `, nearest: "${found.nearest}"` : '';
-      console.log(`${path}:${found.line}: ${found.component} ${found.id}: unknown key "${found.key}"${hint}`);
+      const what = found.key === undefined ? 'unknown component' : `unknown key "${found.key}"${hint}`;
+      console.log(`${path}:${found.line}: ${found.component} ${found.id}: ${what}`);
     }
   }
   console.log(`unknown_keys: ${count} in ${all.length} files`);

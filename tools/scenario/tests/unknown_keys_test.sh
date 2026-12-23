@@ -17,6 +17,10 @@ run
 page "$surface" "$(text '"text": "a", "accessibility": {"label": "b"}, "metadata": {}, "checks": [], "weight": 1')"
 run
 [ "$code" = 0 ] || failed "the older names are refused (exit $code)"
+unknown="$(text '"text": "a"')"
+page "$surface" "${unknown/\"Text\"/\"Txet\"}"
+run
+[ "$code" = 1 ] && grep -q 'page.jsonl:2: Txet t: unknown component' "$work/out" || failed "a component no catalog has passes (exit $code)"
 page '{"scenario": {"unknownKeys": ["Text.onPurpose"]}}' "$surface" "$(text '"text": "a", "onPurpose": 1')"
 run
 [ "$code" = 0 ] || failed "a key the header allows is refused (exit $code)"
