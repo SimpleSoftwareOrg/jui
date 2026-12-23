@@ -324,9 +324,23 @@ static void the_hole_and_the_corner_pick_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, hovered_frame(400, 5), rest);
 }
 
+static void pie_with_many_slices_stops_at_scratch_limit(ctest_t *test) {
+    static int32_t shares[80];
+    for (uint32_t index = 0; index < 80; index++) {
+        shares[index] = 1;
+    }
+    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    chart_screen(&engine, chart_pie_chart);
+    chart_numbers(&engine, "/shares", shares, 80);
+    kit_slot_bound(&engine, slot_chart, chart_pie_chart_values, "/shares");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.refused, 1);
+}
+
 CTEST_SUITE("chart",
             {"every_chart_matches_its_golden", every_chart_matches_its_golden},
             {"the_hint_changes_only_with_the_category", the_hint_changes_only_with_the_category},
             {"a_press_released_outside_pins_nothing", a_press_released_outside_pins_nothing},
             {"the_slice_under_a_point_is_the_drawn_one", the_slice_under_a_point_is_the_drawn_one},
-            {"the_hole_and_the_corner_pick_nothing", the_hole_and_the_corner_pick_nothing})
+            {"the_hole_and_the_corner_pick_nothing", the_hole_and_the_corner_pick_nothing},
+            {"pie_with_many_slices_stops_at_scratch_limit", pie_with_many_slices_stops_at_scratch_limit})

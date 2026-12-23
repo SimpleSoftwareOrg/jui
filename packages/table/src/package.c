@@ -82,10 +82,12 @@ void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour
     uint32_t right = sdk_left(centre) + half;
     uint32_t high = sdk_top(centre) > half / table_halves ? sdk_top(centre) - half / table_halves : 0;
     uint32_t low = sdk_top(centre) + half / table_halves;
-    uint32_t first = corner(left, upward ? low : high);
-    (void)corner(right, upward ? low : high);
-    (void)corner(sdk_left(centre), upward ? high : low);
-    if (first != sdk_path_none) {
+    uint32_t base = upward ? low : high;
+    uint32_t tip = upward ? high : low;
+    uint32_t first = corner(left, base);
+    uint32_t second = first != sdk_path_none ? corner(right, base) : sdk_path_none;
+    uint32_t third = second != sdk_path_none ? corner(sdk_left(centre), tip) : sdk_path_none;
+    if (third != sdk_path_none) {
         sdk_fill(first, table_triangle_corners, colour);
     }
 }
