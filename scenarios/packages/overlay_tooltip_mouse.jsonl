@@ -1,4 +1,4 @@
-{"scenario": {"title": "A mouse held 700 ms on the anchor of a Tooltip still clicks it, once (#873): with the pointer resting there first, and without", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "A mouse held 700 ms on the anchor of a Tooltip still clicks it, once (#873): with the pointer resting there first, and without", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "notLive": {"touch": "#873 a held finger shows the tip instead, overlay_tooltip_hold plays that"}}}
 {"viewport": [360, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"word": "harbour"}}}
