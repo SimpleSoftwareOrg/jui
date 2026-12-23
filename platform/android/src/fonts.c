@@ -86,6 +86,10 @@ static uint64_t now_seconds(void) {
     return android_now_micros() / fonts_micros_per_second;
 }
 
+uint64_t android_fonts_next_at(void) {
+    return fonts.started && !fonts.ready ? fonts.retry_at * fonts_micros_per_second : UINT64_MAX;
+}
+
 bool android_fonts_step(void) {
     if (!fonts.started || fonts.ready || now_seconds() < fonts.retry_at) {
         return false;

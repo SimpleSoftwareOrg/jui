@@ -5,7 +5,8 @@
 //   1. a Toast leaves on its own: nothing but the engine's own wake-up can take it down;
 //   2. a list glides on after the finger has left, and ends: rows go by after the last touch, then no frame is shown any more;
 //   3. the render thread sleeps between frames: the turns of its loop (the property debug.jui.count) stay near the frames it drew;
-//   4. ACTION_FOCUS presses nothing, ACTION_CLICK presses once, ACTION_EXPAND and ACTION_COLLAPSE act only where the state differs.
+//   4. at rest, and hidden behind the home screen, with the agent there and without it, no thread of the app runs (#1166);
+//   5. ACTION_FOCUS presses nothing, ACTION_CLICK presses once, ACTION_EXPAND and ACTION_COLLAPSE act only where the state differs.
 // The device counts the frames itself (SurfaceFlinger), so 1 and 2 also judge an app that writes nothing. One line for each check. Exit 0:
 // every check holds.
 import { execFileSync, spawn } from 'node:child_process';
@@ -91,10 +92,9 @@ async function toast() {
 
 const firstRow = () => Math.min(...tree().map(([text]) => /^Row (\d+)$/.exec(text)).filter(Boolean).map(([, number]) => Number(number)));
 
-async function glide() {
-  check('the list shows', await open('rows', 'Row 3'));
-  const height = (tree().find(([text]) => text === 'Row 3')?.[1] ?? 0) - (tree().find(([text]) => text === 'Row 2')?.[1] ?? 0);
-  await sleep(3000);
+// One swipe and what came after it: how far the list went, its frames of the first 6 s and of the 5 s after those.
+async function fling() {
+  const from = firstRow();
   const before = asleep();
   shell(`input swipe 540 ${swipe.from} 540 ${swipe.to} ${swipe.ms}`);
   const released = upMs();
@@ -103,13 +103,66 @@ async function glide() {
   const after = asleep();
   await sleep(5000);
   const later = frames().filter((time) => time > shown.at(-1));
+  return { rows: firstRow() - from, ended: Math.round(shown.at(-1) - released), later: later.length, before, after };
+}
+
+// On a device that gets no processor the last touches of a swipe come late, the finger seems to rest before it leaves, and rightly nothing
+// glides. So a swipe without a glide is told and swiped again, twice at most; an app that never glides fails all three.
+async function glide() {
+  check('the list shows', await open('rows', 'Row 3'));
+  const height = (tree().find(([text]) => text === 'Row 3')?.[1] ?? 0) - (tree().find(([text]) => text === 'Row 2')?.[1] ?? 0);
   const dragged = Math.ceil((swipe.from - swipe.to) / height);
-  const row = firstRow();
-  check('the list glides on after the finger', row > dragged + 3, `row ${row} is the first one, the finger alone gives row ${dragged + 1}`);
-  check('the glide ends and at rest no frame comes', later.length === 0 && shown.at(-1) < released + 5000,
-    `the last frame ${Math.round(shown.at(-1) - released)} ms after the release, ${later.length} in 5 s of rest`);
+  await sleep(3000);
+  let flung = await fling();
+  for (let again = 0; again < 2 && flung.rows <= dragged + 2; again++) {
+    console.log(`note android: a swipe went ${flung.rows} rows, the finger alone gives ${dragged}; swiped once more`);
+    flung = await fling();
+  }
+  check('the list glides on after the finger', flung.rows > dragged + 2, `${flung.rows} rows, the finger alone gives ${dragged}`);
+  check('the glide ends and at rest no frame comes', flung.later === 0 && flung.ended < 5000,
+    `the last frame ${flung.ended} ms after the release, ${flung.later} in 5 s of rest`);
+  const { before, after } = flung;
   const [turns, drawn] = before && after ? [after.turns - before.turns, after.drawn - before.drawn] : [];
   check('the render thread sleeps between the frames of a glide', turns <= 2 * drawn + 20, `${turns} turns for ${drawn} frames`);
+}
+
+// How often each thread of the app was given the processor since it started: [tid, name, times]. The device counts. The two threads of JUI
+// (jui-render, jui-agent) must not run at all. The Java runtime tidies up and the system calls the app (binder), a few times and not for
+// long; what runs more than 5 times a second is a loop, whoever has it.
+const systemTimes = 25;
+function threads() {
+  const pid = shell(`pidof ${app}`).trim();
+  const lines = shell(`cat /proc/${pid}/task/*/status`).split('\n');
+  const values = (name) => lines.filter((line) => line.startsWith(`${name}:`)).map((line) => line.split('\t')[1]);
+  const [names, ids, slept, pushed] = ['Name', 'Pid', 'voluntary_ctxt_switches', 'nonvoluntary_ctxt_switches'].map(values);
+  return ids.map((id, at) => [id, names[at], Number(slept[at]) + Number(pushed[at])]);
+}
+
+async function ran() {
+  const before = new Map(threads().map(([id, , times]) => [id, times]));
+  await sleep(5000);
+  return threads().map(([id, name, times]) => ({ name, times: times - (before.get(id) ?? 0) })).filter(({ times }) => times > 0);
+}
+
+function still(name, awake) {
+  check(name, awake.every(({ name: thread, times }) => times <= (thread.startsWith('jui-') ? 0 : systemTimes)), `runs in 5 s: ${awake.map(({ name: thread, times }) => `${thread} ${times}`).join(', ') || 'none'}`);
+}
+
+async function rest() {
+  check('the list shows again', await open('rows', 'Row 3'));
+  await sleep(8000);
+  still('at rest no thread of the app runs', await ran());
+  shell('input keyevent KEYCODE_HOME');
+  await sleep(5000);
+  still('hidden, no thread of the app runs', await ran());
+  shell('setprop debug.jui.server 10.0.2.2:9');
+  shell(`am force-stop ${app}`);
+  shell(`am start -W -n ${app}/android.app.NativeActivity`);
+  await sleep(15000);
+  shell('input keyevent KEYCODE_HOME');
+  await sleep(5000);
+  still('hidden with no agent to be reached, no thread of the app runs', await ran());
+  shell(`setprop debug.jui.server 10.0.2.2:${port}`);
 }
 
 const presses = () => agentLog.split('"sourceComponentId":"button_primary"').length - 1;
@@ -146,6 +199,7 @@ try {
   shell('setprop debug.jui.count 1');
   await toast();
   await glide();
+  await rest();
   await actions();
 } finally {
   agent.kill();
