@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # platform/web/tests/parts_test.sh: the parts of run.sh (LIVE_PART), which CI runs side by side, play together what a run without LIVE_PART
-# plays, each line once; every scenario is in the mouse, the touch and the WebGL2 pass, and every line of live_excluded.tsv is whole; ci.yml starts every part;
+# plays, each line once; every scenario is in the mouse, the touch and the WebGL2 pass, and every line of live_excluded.tsv is whole and in order; ci.yml starts every part;
 # and `ci green` needs every job. It builds and starts nothing (JUI_WEB_LIST=1). Exit 0: all of it holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -65,6 +65,8 @@ while IFS=$'\t' read -r scenario passes issue reason more; do
   [[ "$issue" =~ ^#[0-9]+$ ]] || fail "live_excluded.tsv: $scenario: the issue is #N"
   [ "${#reason}" -gt 9 ] && [ -z "$more" ] || fail "live_excluded.tsv: $scenario: four fields, the last says why the web does not play it"
 done < <(tail -n +2 "$table")
+# sorted, so that two pull requests that add a line each do not collide at the end of the file
+tail -n +2 "$table" | LC_ALL=C sort -c 2> "$work/order" || fail "live_excluded.tsv: the lines are not sorted (LC_ALL=C sort): $(cat "$work/order")"
 twice="$(tail -n +2 "$table" | cut -f1 | sort | uniq -d)"
 [ -z "$twice" ] || fail "live_excluded.tsv: twice: $twice"
 
