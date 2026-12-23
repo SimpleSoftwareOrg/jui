@@ -71,7 +71,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_list_push(node, target, source)`, `sdk_list_pop(node, target, into)` | append the text of `source` to the string list at `target` (an absent list becomes one), and move its last item to `into` (1 when there was one). Each is one batch of local writes |
 | state | `sdk_state(node)`, `sdk_set_state(node, value)` | the core-owned state word of the node; each instance of a List template has its own (up to `jui_item_state_cap`, 256, non-zero words at once; a pressed Button in a list is that one item, not every item; when all are in use the oldest whose node is not on the page goes, and only when every one is on the page the new word is dropped and counted in `frame.refused` of every later frame, so the scenario harness fails). Outside a List the word belongs to the component, so a component that stands twice on a page has one state in both places |
 | | `sdk_anchor(node)`, `sdk_set_anchor(node, value)` | a second core-owned word per node (per List item too), kept beside the state word in the same table and cap: where a range starts, such as the row a Shift+Space or Shift-click selection extends from in a grid that draws its own rows; 0 means none, so store a row as row + 1 |
-| | `sdk_identity(node)` | which component this node is, and in which item of a List: exact, not a hash. A node is a number of one frame and passes to another component when the page scrolls, so a package that keeps something between frames keeps it by identity (#1024). It holds as long as the component does |
+| | `sdk_identity(node)` | which component this node is (its slot, in the upper 32 bits), and in which item of a List: exact, not a hash. A node is a number of one frame and passes to another component when the page scrolls, so a package that keeps something between frames keeps it by identity (#1024). It holds as long as the component does |
 | | `sdk_content_revision()` | a number that stands for this engine's content as read through the SDK: it changes with every init, data-model write and applied record that may change content (input, viewport and frame records do not), it never repeats in the process, across engines and starts, and it stays while only the frame is drawn, so a package can keep content-derived sorting or layout between frames and recompute it when this value changes |
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
@@ -207,6 +207,9 @@ for no part, and does nothing else. `sdk_pressed_part()` gives the answer back a
 that came in but are not drawn yet when the pointer comes down count for the part (#1283), and a press that waits while a new frame is
 being computed is judged on that frame (#1284).
 
+**A page that is deleted (#1292)** takes its press, its focus and the open overlays with it, and with the focus goes the phone's
+keyboard. To change a page while a person types into it, update its components; do not delete the surface and create it again.
+
 Tab into a text editor selects its whole text, as browsers do; a press places the caret. A focused node that turns disabled keeps
 the focus and its ring (#1179): Enter and Space do nothing on it and never reach another control, Tab goes on from its place, and
 once enabled it works again at once. A focused node that is hidden or removed leaves nothing focused; Tab goes on from the place a
@@ -223,8 +226,10 @@ look, and at the lift, when it is still a tap, the core does all of it at once: 
 contact, `sdk_event_release`, and closing what lies open beside it. It is a tap while nothing scrolled and the finger stayed on the
 control; on a text field and on empty ground, while it moved no further than `jui_scroll_slop`. A finger that stops a glide is no tap.
 A long press takes the focus after `jui_long_press_us`. What is pressed is the
-control of the first contact, at the same spot of it, also when the page moved it meanwhile; when it is gone, has left the window or
-is covered by a dialog or a panel, nothing is, and never what slid under the finger. Here a finger and a mouse
+control of the first contact, at the same spot of it, also when the page moved it meanwhile; when it is gone or
+is covered by a dialog or a panel, nothing is, and never what slid under the finger. A control that a text pushed out of the window,
+downwards or to the side, still acts (#1296). Two cases do nothing: a row of a List that is so far out that the List no longer lays it
+out, and a control that went out of the window at the top. Here a finger and a mouse
 differ: a mouse button lifted beside the control it pressed is no click, as in a browser, also when a sorted List moved the control away. A
 finger's tap goes to the item it began on, wherever that stands now: a tap is shorter than anybody can react to the change (`touch_sorted`,
 `item_id`). A press held for `jui_long_press_us` or longer, by finger or by mouse, is taken away only by a long press that did something: it

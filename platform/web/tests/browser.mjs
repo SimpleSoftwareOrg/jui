@@ -201,6 +201,14 @@ export function consoleLines(session) {
   return consoleEvents(session).filter((line) => !(webgl && glNotices.test(line)) && !passwordAdvice.test(line));
 }
 
+// WebKit warns that the preload lines of the two modules that only the workers import were not used (the lines of #1286, which save
+// Chrome a round); WebKit still fetches each file once. Only that warning, only those two files, only in WebKit.
+const workerPreload = /^warning: The resource \S+\/js\/(render_host|transport)\.js was preloaded using link preload but not used within /;
+
+export function withoutWorkerPreloads(lines, webkit) {
+  return webkit ? lines.filter((line) => !workerPreload.test(line)) : lines;
+}
+
 export function consoleEvents(session) {
   return session.events.filter((event) => event.method === 'Runtime.consoleAPICalled' || event.method === 'Log.entryAdded' || event.method === 'Runtime.exceptionThrown')
     .map((event) => (event.method === 'Log.entryAdded' ? `${event.params.entry.level}: ${event.params.entry.text}`

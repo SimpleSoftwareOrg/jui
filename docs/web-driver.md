@@ -73,7 +73,7 @@ for `protocol.wasm` would take one more round away on WebGPU; it waits for a way
 
 `gl.js` is not named: a page on WebGPU does not load it. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
-although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
+although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
 holds their number.
 
 ## A file that does not come
