@@ -42,8 +42,8 @@ console.log('ok   only the branch that runs is counted');
 
 // memory.fill(8, 1, n); memory.copy(4096, 8, n); answer n
 const bulk = [0x41, 8, 0x41, 1, 0x20, 0, 0xfc, 11, 0, 0x41, 0x80, 0x20, 0x41, 8, 0x20, 0, 0xfc, 10, 0, 0, 0x20, 0];
-assert.equal(run(moduleOf(bulk), 0), 3);
-assert.equal(run(moduleOf(bulk), 1600), 3 + 100 + 100);
+assert.equal(run(moduleOf(bulk), 0), 3 + 16 + 16);
+assert.equal(run(moduleOf(bulk), 1600), 3 + 16 + 16 + 100 + 100);
 console.log('ok   copying and filling count by their length');
 
 // a global of its own before the counter: i32 5, mutable; global.get 0
