@@ -11,6 +11,7 @@ export const later = self.setTimeout.bind(self);
 export const now = () => performance.now();
 const outstanding = { frames: new Set(), timers: new Map(), work: 0 };
 const answerMilliseconds = 1000;
+const againMilliseconds = 50;
 let mark = 0;
 let shown = 0;
 let texels = false;
@@ -169,10 +170,12 @@ export function watchPage() {
   return (patience = answerMilliseconds) => new Promise((resolve) => {
     const answers = new Set();
     const round = Math.random();
+    let asking;
     let open = true;
     const finish = () => {
       if (!open) return;
       open = false;
+      clearTimeout(asking);
       heard = () => {};
       resolve([told(), ...[...alive].map((from) => (answers.has(from) ? workers.get(from) : { ...(workers.get(from) ?? { thread: 'worker' }), silent: true }))]);
     };
@@ -182,7 +185,12 @@ export function watchPage() {
     };
     if (!alive.size) finish();
     else {
-      channel.postMessage({ round });
+      // A worker that has only just been started does not listen yet, and a question it did not hear is lost: it is asked again.
+      const ask = () => {
+        channel.postMessage({ round });
+        asking = later(ask, againMilliseconds);
+      };
+      ask();
       later(finish, patience);
     }
   });

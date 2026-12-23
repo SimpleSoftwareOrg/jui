@@ -6,10 +6,11 @@
 // Then the judge itself: a page or a worker that runs on in one of six ways must be called busy, each time with the reason.
 // Usage: node rest_test.mjs ROOT STAGE PROFILE ICD. The last line says how many states and faults were judged.
 import { writeFile } from 'node:fs/promises';
+import { loadavg } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { evaluate, launch, serve, until, webgl } from './browser.mjs';
-import { comeToRest, stayAtRest, watchedPage } from './rest.mjs';
+import { comeToRest, outstanding, stayAtRest, watchedPage } from './rest.mjs';
 
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
@@ -94,9 +95,9 @@ async function show(session, targetId) {
 
 async function open(session, base, page, path, render) {
   await session.send('Page.navigate', { url: `${base}/${path}/${page}?debug&protocol=protocol.wasm&stream=rest.jsonl&render=${render}${webgl ? '' : '&adapter=swiftshader'}` });
-  await until(session, 'window.juiReady ? "x" : null', 20000, 'the page');
-  await until(session, 'window.juiReady.then(() => true)', 30000, 'jui');
-  await until(session, 'window.juiMessages.some((message) => message.type === "fonts") && window.juiMessages.some((message) => message.type === "streamed") || null', 60000, 'fonts and stream');
+  await started(session, 'window.juiReady ? "x" : null', 20000, 'the page');
+  await started(session, 'window.juiReady.then(() => true)', 30000, 'jui');
+  await started(session, 'window.juiMessages.some((message) => message.type === "fonts") && window.juiMessages.some((message) => message.type === "streamed") || null', 60000, 'fonts and stream');
   const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter(({ type }) => ["error", "rejected", "protocol-error"].includes(type)))');
   if (errors !== '[]') throw new Error(`the page reports ${errors}`);
 }
@@ -148,6 +149,33 @@ async function judges(session) {
   }
 }
 
+// A worker asked right after its start does not listen yet: it must be asked again until it answers. One that never answers is called silent.
+const startedNow = (body, patience) => `(async () => {
+  const loop = new Worker(URL.createObjectURL(new Blob([${JSON.stringify(body)}], { type: 'text/javascript' })), { type: 'module' });
+  const threads = await window.look(${patience});
+  loop.terminate();
+  return threads;
+})()`;
+
+async function answers(session) {
+  const early = outstanding(await evaluate(session, startedNow('setInterval(() => {}, 50)', 10000))).join('; ');
+  check('a worker asked right after its start answers', /worker: setInterval of 50 ms to run/.test(early), `the judge says: ${early || 'at rest'}`);
+  const never = outstanding(await evaluate(session, startedNow('for (;;);', 1000))).join('; ');
+  check('a worker that never answers is called silent', /thread does not answer/.test(never), `the judge says: ${never || 'at rest'}`);
+}
+
+// What had arrived when a page did not start, so that a start that hangs explains itself.
+const arrived = `JSON.stringify({ hidden: document.hidden, arrived: [...new Set((window.juiMessages ?? []).map(({ source, type, state }) => [source, type, state].filter(Boolean).join(' ')))] })`;
+
+async function started(session, expression, milliseconds, what) {
+  try {
+    await until(session, expression, milliseconds, what);
+  } catch (error) {
+    const threads = await evaluate(session, 'window.look ? window.look(5000).then((all) => JSON.stringify(all)) : "no count"').catch(String);
+    throw new Error(`${error.message}; load ${loadavg()[0].toFixed(0)}; page ${await evaluate(session, arrived).catch(String)}; threads ${threads}`);
+  }
+}
+
 async function main() {
   await writeFile(join(stage, 'rest.jsonl'), content.map((message) => `${JSON.stringify(message)}\n`).join(''));
   const page = watchedPage(root, stage, 'index.html');
@@ -166,6 +194,7 @@ async function main() {
       }
     }
     await judges(session);
+    await answers(session);
   } finally {
     chrome.kill('SIGTERM');
     server.close();
