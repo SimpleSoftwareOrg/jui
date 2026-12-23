@@ -1,5 +1,6 @@
 {"scenario": {"title": "Act on release (#128): a press held on the second tab or on a Modal trigger changes nothing until the release; a release outside cancels it; a release inside switches the tab or opens the Modal", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [360, 320]}
+{"frame": 1766000000000, "time": 0}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs", "modal"]}, {"id": "tabs", "component": "Tabs", "tabs": [{"title": "Menu", "child": "menu"}, {"title": "Orders", "child": "orders"}, {"title": "Staff", "child": "staff"}], "@accessibility": {"label": "Sections"}}, {"id": "menu", "component": "Text", "text": "Espresso, Americano, Cortado"}, {"id": "orders", "component": "Text", "text": "No open orders"}, {"id": "staff", "component": "Text", "text": "Two on shift"}, {"id": "modal", "component": "Modal", "trigger": "more", "content": "details"}, {"id": "more", "component": "Text", "text": "Details"}, {"id": "details", "component": "Card", "child": "details_text"}, {"id": "details_text", "component": "Text", "text": "Open until 02:00"}]}}
 {"expect": {"golden": "rest"}}

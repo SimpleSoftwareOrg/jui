@@ -1,6 +1,6 @@
 {"scenario": {"title": "Owner repro (iPhone): taps, a drag and arrow keys on a single-select list never show more than one selected item (per-frame invariants)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 240]}
-{"frame": 1766000000000}
+{"frame": 1766000000000, "time": 0}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"id": "k0", "name": "Item 0"}, {"id": "k1", "name": "Item 1"}, {"id": "k2", "name": "Item 2"}, {"id": "k3", "name": "Item 3"}, {"id": "k4", "name": "Item 4"}, {"id": "k5", "name": "Item 5"}, {"id": "k6", "name": "Item 6"}, {"id": "k7", "name": "Item 7"}], "selected": []}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/items", "componentId": "item"}, "juiSelection": {"@path": "/selected"}}, {"id": "item", "component": "Text", "text": {"@path": "name"}}]}}
