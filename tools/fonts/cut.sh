@@ -5,6 +5,8 @@
 # (#604), in latin and cyrillic only.
 # It also cuts the icon font (#20): the A2UI basic catalogue's icons from Material Symbols Outlined (Apache-2.0), listed in
 # chunks/icons.tsv with their notice, and tools/fonts/icons.py writes icons/src/names.c from that list.
+# The Latin chunks of Noto Sans and Roboto also hold the common combining marks, moved over the letter before them by the distances in
+# marks.tsv, which tools/fonts/marks.py measures on the same fonts (#1215).
 # Each chunk is a plain TTF with GPOS kerning, no hinting, named by its content hash. Downloads go to JUI_FONTS_CACHE and are
 # checked by SHA-256; fontTools is pinned. Then tools/fonts/breaks.py writes text/breaks/src/table.c from the Unicode 16.0.0 line break and
 # grapheme properties of the codepoints the chunks ship. Run from anywhere; exit 0 when both are up to date (with --check: when they already were).
@@ -40,6 +42,7 @@ if [ ! -x "$cache/venv/bin/python" ]; then
   uv venv -q --python 3.12 "$cache/venv"
 fi
 uv pip install -q --python "$cache/venv/bin/python" fonttools==4.69.1 brotli==1.2.1
+"$cache/venv/bin/python" -I "$here/marks.py" "$cache/src" "$root" "$@"
 "$cache/venv/bin/python" -I "$here/cut.py" "$cache/src" "$here/chunks" "$@"
 "$cache/venv/bin/python" -I "$here/breaks.py" "$cache/src" "$root" "$@"
 "$cache/venv/bin/python" -I "$here/icons.py" "$root" "$@"

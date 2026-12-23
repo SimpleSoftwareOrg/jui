@@ -21,7 +21,15 @@ typedef struct {
 } JuiPlace;
 
 typedef struct {
+    uint32_t index;
+    uint32_t key;
+    uint32_t place;
+    uint32_t mean;
+} JuiAnchor;
+
+typedef struct {
     JuiItemState items[jui_item_state_cap];
+    JuiAnchor anchors[jui_item_state_cap];
     uint32_t count;
     uint32_t dropped;
 } JuiItemStates;

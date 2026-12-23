@@ -1,8 +1,19 @@
 #include <stddef.h>
 #include "context.h"
 
-static uint32_t payload_of(JuiEngine *engine, uint32_t node, uint32_t slot) {
-    JuiValue value = context_eval(node, slot);
+static bool named_action(JuiEngine *engine, JuiValue value) {
+    static const uint8_t name[] = "name";
+    JuiBytes field = {name, sizeof name - 1};
+    JuiValue named = jui_expr_key(&engine->expr, &engine->data, value, field);
+    return named.type == jui_type_string;
+}
+
+static uint32_t payload_of(JuiEngine *engine, uint32_t node, uint32_t slot, bool *dispatched) {
+    engine->routing.collect_open = true;
+    engine->routing.mute_refusal = engine->key_repeated;
+    JuiValue value = context_action_value(node, slot);
+    engine->routing.collect_open = false;
+    *dispatched = value.type == jui_type_object && named_action(engine, value);
     JuiSpace space = {engine->payload, jui_payload_bytes};
     if (value.type != jui_type_object) {
         return 0;
@@ -49,7 +60,12 @@ void sdk_action(SdkNode node, uint32_t slot) {
         return;
     }
     JuiEngine *engine = context_engine();
-    uint32_t length = payload_of(engine, node, slot);
+    bool dispatched = false;
+    uint32_t length = payload_of(engine, node, slot, &dispatched);
+    uint32_t opened = jui_eval_route_open_state(&engine->routing);
+    if (opened != jui_open_none && !dispatched) {
+        return;
+    }
     if (!jui_frame_send(engine, engine->frame.row[node], length)) {
         engine->frame.refused++;
     }

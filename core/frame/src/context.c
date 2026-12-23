@@ -47,10 +47,10 @@ JuiExprInput context_slot_input(uint32_t node, uint32_t slot) {
     return input;
 }
 
-static JuiValue evaluated(uint32_t node, JuiExprInput input) {
+static JuiValue evaluated(uint32_t node, JuiExprInput input, bool activated) {
     JuiEngine *engine = context_engine();
     JuiValue value;
-    JuiRoute route = {jui_component_surface(&engine->tables, engine->frame.row[node]), RECORDS_NONE, 0, false, true, false, 0,
+    JuiRoute route = {jui_component_surface(&engine->tables, engine->frame.row[node]), RECORDS_NONE, 0, activated, true, false, 0,
                       jui_route_all_remote, &engine->routing.names, &engine->routing};
     memset(&value, 0, sizeof value);
     JuiRouted routed = jui_eval_route(&engine->expr, input, &route, &value);
@@ -69,10 +69,18 @@ JuiValue context_slot_value(uint32_t node, uint32_t slot) {
     }
     JuiValue value;
     if (!jui_expr_kept(expr, input.program, &value)) {
-        value = evaluated(node, input);
+        value = evaluated(node, input, false);
         jui_expr_keep(expr, input.program, value);
     }
     return value;
+}
+
+JuiValue context_action_value(uint32_t node, uint32_t slot) {
+    JuiExprInput input = context_slot_input(node, slot);
+    if (input.program.length == 0) {
+        return unbound_value(node, slot);
+    }
+    return evaluated(node, input, context_engine()->activating);
 }
 
 static const uint8_t field_label[] = {'l', 'a', 'b', 'e', 'l'};
@@ -145,7 +153,7 @@ uint32_t context_keep_text(JuiBytes text) {
         return offset;
     }
     if (text.length > 0) {
-        memcpy(frame->text + offset, text.bytes, text.length);
+        memmove(frame->text + offset, text.bytes, text.length);
     }
     frame->text_used += text.length;
     return offset;
@@ -180,17 +188,25 @@ bool context_shortened(uint32_t node) {
            (frame->marks.shortened[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
 }
 
-static uint32_t cut_text(JuiFrame *frame, JuiBytes text) {
+static bool inside_letter(JuiBytes text, uint32_t end) {
+    return end < text.length && (text.bytes[end] & utf8_tail_mask) == utf8_tail;
+}
+
+JuiBytes context_cut_text(JuiBytes text) {
     static const uint8_t mark[cut_mark_bytes] = {0xE2, 0x80, 0xA6};
+    JuiFrame *frame = &context_engine()->frame;
     uint32_t offset = context_min(frame->text_used, whole_text_bytes);
-    uint32_t kept = whole_text_bytes - offset;
-    memcpy(frame->text + offset, text.bytes, kept);
-    for (; kept > 0 && (text.bytes[kept] & utf8_tail_mask) == utf8_tail; kept--) {
-        frame->text[offset + kept - 1] = ' ';
+    uint32_t room = whole_text_bytes - offset;
+    uint32_t kept = context_min(text.length, room);
+    while (kept > 0 && inside_letter(text, kept)) {
+        kept--;
     }
-    memcpy(frame->text + whole_text_bytes, mark, sizeof mark);
-    frame->text_used = jui_frame_text_bytes;
-    return offset;
+    uint32_t end = text.length + cut_mark_bytes <= room ? text.length : room;
+    uint8_t *place = frame->text + offset;
+    memmove(place, text.bytes, kept);
+    memset(place + kept, ' ', end - kept);
+    memcpy(place + end, mark, sizeof mark);
+    return (JuiBytes){place, end + cut_mark_bytes};
 }
 
 static uint32_t place_of(JuiBytes text) {
@@ -217,11 +233,13 @@ static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {
         return;
     }
     draw->text_offset = context_keep_text(text);
-    if (text.length > 0 && frame->text_used == draw->text_offset) {
-        draw->text_offset = cut_text(frame, text);
+    draw->text_length = frame->text_used - draw->text_offset;
+    if (text.length > 0 && draw->text_length == 0) {
+        draw->text_length = context_cut_text(text).length;
+        frame->text_used = jui_frame_text_bytes;
+        draw->text_offset = frame->text_used - draw->text_length;
         context_mark_shortened(frame->current);
     }
-    draw->text_length = frame->text_used - draw->text_offset;
 }
 
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {

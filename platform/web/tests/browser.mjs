@@ -12,6 +12,8 @@ const chromeFlags = [
   '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-background-networking',
   '--disable-component-update', '--disable-default-apps', '--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--window-size=800,600', '--remote-debugging-port=0', '--disable-gpu-shader-disk-cache',
+  // No test loads a real address: every host but the test's own server does not resolve.
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
 ];
 const webgpuFlags = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'];
 const withoutWebgpu = ['--disable-features=WebGPU,WebGPUService,Vulkan'];
@@ -101,8 +103,13 @@ async function startChrome(profile, env, flags) {
     chrome.stderr.setEncoding('utf8');
     chrome.stderr.on('data', (text) => { chrome.log.push(...text.split('\n').filter(Boolean)); if (chrome.log.length > 200) chrome.log.splice(0, chrome.log.length - 200); });
     endWith(chrome);
+    const asked = Date.now();
     const port = await devtoolsPort(chrome, profile);
-    if (port) return { chrome, port };
+    // Printed for every start: what a day of CI logs says a start limit can be.
+    if (port) {
+      console.log(`browser: chrome started in ${Date.now() - asked} ms`);
+      return { chrome, port };
+    }
     const tail = chrome.log.slice(-20).join('\n');
     if (attempt === 1) {
       chrome.kill('SIGKILL');
@@ -136,10 +143,12 @@ export async function evaluate(session, expression) {
   return reply.result && reply.result.result && reply.result.result.value;
 }
 
-// What the page has done so far: the messages of the driver's workers (every frame, field and record is one).
-const pageProgress = 'window.runner ? window.runner.then((runner) => runner.progress?.() ?? 0) : document.readyState';
+// What the page has done so far: the messages of the driver's workers (every frame, field and record is one), and before the runner is there
+// the files that have come. A runner that is not ready is never waited for: a test may hold back the very file it needs.
+const readyRunner = 'Promise.race([window.runner, null])';
+const pageProgress = `${readyRunner}.then((runner) => runner ? runner.progress?.() ?? 0 : document.readyState + performance.getEntriesByType('resource').length)`;
 const pageState = `(async () => {
-  const runner = window.runner && await window.runner;
+  const runner = await ${readyRunner};
   const active = document.activeElement;
   return 'frames drawn ' + (runner?.drawn?.() ?? 'unknown') + ', focus on ' + (active?.tagName ?? 'nothing').toLowerCase() + (active?.id ? '#' + active.id : '')
     + (document.hasFocus() ? '' : ' (the page has no focus)');
@@ -159,6 +168,8 @@ export async function until(session, expression, milliseconds, what, outer = out
     seen = progress;
     await sleep(25);
   }
+  const last = await evaluate(session, expression);
+  if (last) return last;
   const error = consoleEvents(session).filter((line) => /^(error|exception|assert)\b/.test(line)).at(-1) ?? 'none';
   throw new Error(`timeout waiting for ${what} after ${Date.now() - started} ms: ${await evaluate(session, pageState)}, last console error: ${error}`);
 }
@@ -168,8 +179,11 @@ export async function until(session, expression, milliseconds, what, outer = out
 // mailbox calls; seen on hosted runners 2026-12-19..21).
 export const glNotices = /Failed to create WebGPU Context Provider|GL Driver Message \(OpenGL, Performance, [^)]*\): GPU stall due to ReadPixels|GL_INVALID_OPERATION: (invalid mailbox name\.|texture is not a shared image|glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined\.)$/;
 
+// Chrome's advice about the hidden password input (#1225), at its lowest level. A form around it would invite password managers.
+const passwordAdvice = /^verbose: \[DOM\] Password field is not contained in a form/;
+
 export function consoleLines(session) {
-  return consoleEvents(session).filter((line) => !(webgl && glNotices.test(line)));
+  return consoleEvents(session).filter((line) => !(webgl && glNotices.test(line)) && !passwordAdvice.test(line));
 }
 
 export function consoleEvents(session) {

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "core/frame/names.h"
+#include "core/host/host.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -10,6 +11,7 @@ enum {
     slot_second,
     slot_third,
     slot_fourth,
+    slot_fifth,
     room_catalog = 1,
     room_hash = 0x5eed0002,
     label = 0,
@@ -27,9 +29,15 @@ enum {
     long_rows = 40,
     answer_bytes = 5000,
     made_bytes = 3000,
+    most_bytes = jui_frame_text_bytes - 3,
+    tall = 60000,
     field_kind = 3,
     described_after_kind = 4,
-    described_before_kind = 5
+    described_before_kind = 5,
+    narrow_kind = 6,
+    wrapped_kind = 7,
+    narrow = 100,
+    mark_bytes = 3
 };
 
 static JuiEngine engine;
@@ -66,10 +74,24 @@ static void paint_described_before(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y(node, point > 0 || size > 0 ? sdk_role_textbox : sdk_role_group, sdk_slot_count);
 }
 
+static void paint_narrow(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_text_draw_width(node, label, size > 0 ? point : 0, sdk_style_body | sdk_text_one_line | narrow << sdk_text_width_shift);
+}
+
+static SdkSize three_lines(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(line_width, 3 * line_height) : 0;
+}
+
+static void paint_wrapped(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_text_draw_width(node, label, size > 0 ? point : 0, sdk_style_body | narrow << sdk_text_width_shift);
+}
+
 static const SdkComponent components[] = {{0, line_measure, paint_both, 0},         {0, line_measure, draw_line, 0},
                                           {0, line_measure, announce_line, 0},      {0, line_measure, paint_field, 0},
-                                          {0, line_measure, paint_described_after, 0}, {0, line_measure, paint_described_before, 0}};
-static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = room_hash, .component_count = 6, .components = components};
+                                          {0, line_measure, paint_described_after, 0}, {0, line_measure, paint_described_before, 0},
+                                          {0, line_measure, paint_narrow, 0},
+                                          {0, three_lines, paint_wrapped, 0}};
+static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = room_hash, .component_count = 8, .components = components};
 
 static void start(const uint32_t *children, uint32_t count) {
     jui_engine_init(&engine);
@@ -333,6 +355,76 @@ static void a_made_text_without_room_ends_in_dots(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.text_used, jui_frame_text_bytes);
 }
 
+static const char *filler(uint32_t length) {
+    static char text[jui_frame_text_bytes + 1];
+    memset(text, 'a', length);
+    text[length] = 0;
+    return text;
+}
+
+static void fill(uint32_t slot, const char *path, uint32_t length) {
+    kit_component(&engine, slot, "answer", "Text");
+    kit_data_text(&engine, path, filler(length));
+    kit_program(&engine, slot, "text", made(path));
+}
+
+static void put_narrow(uint32_t kind) {
+    static char text[made_bytes + 1];
+    for (uint32_t i = 0; i < made_bytes; i += 2) {
+        memcpy(text + i, "\xD0\xB1", 2);
+    }
+    kit_data_text(&engine, "/long", text);
+    line(slot_second, kind, "/long");
+}
+
+static JuiBytes narrow_beside(uint32_t room, uint32_t kind) {
+    static const uint32_t children[] = {slot_first, slot_third, slot_fifth, slot_second};
+    start(children, 4);
+    kit_viewport(&engine, page_width, tall);
+    fill(slot_first, "/first", made_bytes);
+    fill(slot_third, "/first", made_bytes);
+    fill(slot_fifth, "/rest", most_bytes - 2 * made_bytes - room);
+    put_narrow(kind);
+    jui_engine_frame(&engine);
+    const JuiDraw *cut = draw_of(slot_second);
+    return cut != 0 ? jui_engine_draw_text(&engine, cut) : (JuiBytes){0, 0};
+}
+
+static bool ends_in_dots(JuiBytes words) {
+    return words.length >= mark_bytes && memcmp(words.bytes + words.length - mark_bytes, "\xE2\x80\xA6", mark_bytes) == 0;
+}
+
+static bool whole_letters(JuiBytes words) {
+    uint32_t end = words.length - mark_bytes;
+    while (end > 0 && words.bytes[end - 1] == ' ') {
+        end--;
+    }
+    return end % 2 == 0 && (end == 0 || words.bytes[end - 1] == 0xB1);
+}
+
+static void a_cut_text_with_room_keeps_what_fits(ctest_t *test) {
+    JuiBytes words = narrow_beside(1000, narrow_kind);
+    CHECK(test, ends_in_dots(words) && whole_letters(words) && words.length > 2 * mark_bytes && words.length < 2 * narrow);
+    CHECK_EQ_U64(test, engine.frame.text_used, most_bytes - 1000 + words.length);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+}
+
+static void check_little_room(ctest_t *test, uint32_t room, uint32_t kind) {
+    JuiBytes words = narrow_beside(room, kind);
+    const JuiDraw *cut = draw_of(slot_second);
+    CHECK(test, ends_in_dots(words) && whole_letters(words) && words.length <= room + mark_bytes);
+    CHECK(test, cut != 0 && cut->size == jui_host_text_size(words, cut->style, kind == narrow_kind ? 0 : narrow));
+    CHECK(test, draws(slot_first, filler(made_bytes)) && draws(slot_fifth, filler(most_bytes - 2 * made_bytes - room)));
+    CHECK(test, engine.frame.text_used <= jui_frame_text_bytes);
+}
+
+static void a_cut_text_without_room_leaves_the_others_whole(ctest_t *test) {
+    for (uint32_t room = 0; room < 2 * mark_bytes + 2; room++) {
+        check_little_room(test, room, narrow_kind);
+        check_little_room(test, room, wrapped_kind);
+    }
+}
+
 CTEST_SUITE("text_room",
             { "a_drawn_and_announced_text_is_kept_once", a_drawn_and_announced_text_is_kept_once },
             { "another_text_is_kept_beside_it", another_text_is_kept_beside_it },
@@ -342,4 +434,6 @@ CTEST_SUITE("text_room",
             { "descriptions_that_do_not_fit_mark_in_either_order", descriptions_that_do_not_fit_mark_in_either_order },
             { "a_text_of_the_page_is_not_copied", a_text_of_the_page_is_not_copied },
             { "a_changed_text_in_place_is_a_new_picture", a_changed_text_in_place_is_a_new_picture },
-            { "a_made_text_without_room_ends_in_dots", a_made_text_without_room_ends_in_dots })
+            { "a_made_text_without_room_ends_in_dots", a_made_text_without_room_ends_in_dots },
+            { "a_cut_text_with_room_keeps_what_fits", a_cut_text_with_room_keeps_what_fits },
+            { "a_cut_text_without_room_leaves_the_others_whole", a_cut_text_without_room_leaves_the_others_whole })

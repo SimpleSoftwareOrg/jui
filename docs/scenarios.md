@@ -52,6 +52,13 @@ a browser, so the scenario fails with the line, the path and the reason, and is 
 lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
 occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
+A key that a component's catalog does not have is dropped without a word. `node tools/scenario/js/unknown_keys.mjs PATH...` names each
+one in a file or folder of messages, with the nearest known name; a host can run it over its own pages, and the `gate` job runs it over
+`scenarios/`. The older names the protocol takes (`catalogId`, `metadata`, `accessibility`, `checks`) pass. A scenario that sends an
+unknown key on purpose says so in its header: `"unknownKeys": ["TextField.nonsense"]`. A component that no catalog has is named the same
+way, and listed by its name. It reads the keys of a component, not what is
+inside their values.
+
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);
 `scenarios/packages/` holds their scenarios. `scenarios/hosts/` holds real pages of hosts, the messages as a host sent them with invented data, played by touch at 390 px; the header's title names the host and its commit, and the pages are not changed to hide what a sweep finds in them.
 
@@ -81,6 +88,7 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `keyboard` | `"none"`, `"text"` or `"number"`: the platform keyboard the core asks for: something edits and has no keys of its own (`sdk_editor_own_keys`, [sdk.md](sdk.md)). Native, and in the live web test a focused textarea and its `inputmode` |
 | `cursor` | `"default"`, `"pointer"`, `"text"` or `"column_resize"`: the mouse cursor the core asks the host for (`jui_engine_cursor`, the check dump's `cursor` line: 0 to 3 in this order), derived from the hovered target's role; `"default"` in a touch run. Native, and the canvas's CSS cursor in the live web test |
 | `saved` | `{"name": "orders.csv", "text": "...", "ended": true}`, each key optional: the last file the surface saved (`sdk_save_begin`, `write`, `end`; a DataGrid's `exportCsv`), the runner draining the stage after every frame as a host does; `null` when nothing was saved. Native only |
+| `opened` | the URLs of the `open_url` records emitted since the last check, in order (`[]` when none): an activated action's successful `openUrl` calls |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 
 A frame that hits a cap (`frame.refused`) always fails the check; between checks and in every variant the rule `nothing_refused` finds it.
@@ -192,8 +200,8 @@ to go on (an Elapsed clock, a Toast that stays for a minute) stands in `tools/sc
 faster fails, and so does one that comes to rest. A run of the whole set also opens every screen of the demo agent on a phone. The line
 `rest: judged N scenarios and demo screens in M runs` says what was judged; a run without an answer of the runner fails as not judged.
 
-It judges the state after the last line only. What the drivers do around the core (timers, animation frames, messages between threads)
-is not in it.
+It judges the state after the last line only. What the web driver does around the core (timers, animation frames, messages between the
+threads) is judged in the browser, after the last line of every live scenario ([web-driver.md](web-driver.md#at-rest-1089)).
 
 ## Every control by keyboard and by touch
 
@@ -450,8 +458,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
 - **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, the compact current state is written
   into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live
   surface as `data_write` records in tree order (sparse arrays with their declared length), and one state entry (last protocol
-  sequence applied, current surface, focus, caret and selection, the state and measured extent of every component that has
-  one, the kept state of List items and the scroll offsets, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
+  sequence applied, current surface, focus, caret and selection, the state of every component that has
+  one, the kept state of List items, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
   the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
   typed while those entries last; text erased before the snapshot is not in its undo history (#909). A snapshot is whole when all its records are still in the ring (the state entry counts them).
   The state entry starts with `jui_snapshot_layout_hash`, a layout marker (#618). The snapshot test computes it from the name, offset

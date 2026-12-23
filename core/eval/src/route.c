@@ -178,9 +178,11 @@ static JuiExprStatus elsewhere(const RouteCall *call, JuiExpr *expr, const JuiDa
 
 static JuiExprStatus local_call(const RouteCall *call, JuiExpr *expr, const JuiData *data, EvalFunction function) {
     if (function == eval_open_url && !call->route->activated) {
-        return eval_fail("Function requires user activation: ", expr->called);
+        JuiExprStatus status = eval_fail("Function requires user activation: ", expr->called);
+        route_open_refused(call->route->routing, call->route->surface, jui_eval_reason());
+        return status;
     }
-    return eval_local(expr, data, function);
+    return eval_local(expr, data, function, call->route);
 }
 
 static JuiExprStatus route_answer(RouteCall *call, JuiExpr *expr, const JuiData *data) {
@@ -342,23 +344,43 @@ static JuiBytes span_bytes(const RecordsFunctionResult *result, RecordsSpan span
     return bytes;
 }
 
-static void report(JuiRouteBook *book, const JuiRouteEntry *entry, const RecordsFunctionResult *result) {
-    JuiBytes oversize = {oversize_text, sizeof oversize_text - 1};
-    JuiBytes ident = span_bytes(result, result->call_id);
-    JuiBytes message = result->code != 0 ? span_bytes(result, result->message) : oversize;
+static JuiRouteError *keep_error(JuiRouteBook *book, uint32_t surface, JuiBytes message) {
     if (book->error_used >= jui_route_error_cap) {
-        return;
+        return NULL;
     }
     JuiRouteError *error = &book->errors[book->error_used];
-    error->code = result->code != 0 ? result->code : records_code_expression_error;
-    error->surface = entry->surface;
-    error->ident_length = ident.length < jui_route_id_bytes ? ident.length : jui_route_id_bytes;
+    error->code = records_code_expression_error;
+    error->surface = surface;
+    error->ident_length = 0;
     error->message_length = message.length < jui_route_message_bytes ? message.length : jui_route_message_bytes;
-    memcpy(error->ident, ident.bytes, error->ident_length);
     if (error->message_length > 0) {
         memcpy(error->message, message.bytes, error->message_length);
     }
     book->error_used++;
+    return error;
+}
+
+static void report(JuiRouteBook *book, const JuiRouteEntry *entry, const RecordsFunctionResult *result) {
+    JuiBytes oversize = {oversize_text, sizeof oversize_text - 1};
+    JuiBytes ident = span_bytes(result, result->call_id);
+    JuiBytes message = result->code != 0 ? span_bytes(result, result->message) : oversize;
+    JuiRouteError *error = keep_error(book, entry->surface, message);
+    if (error == NULL) {
+        return;
+    }
+    error->code = result->code != 0 ? result->code : error->code;
+    error->ident_length = ident.length < jui_route_id_bytes ? ident.length : jui_route_id_bytes;
+    memcpy(error->ident, ident.bytes, error->ident_length);
+}
+
+void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message) {
+    if (routing->collect_open) {
+        routing->open.state = jui_open_refused;
+        uint32_t known = surface < records_cap_surface ? surface : RECORDS_NONE;
+        if (!routing->mute_refusal) {
+            (void)keep_error(&routing->book, known, message);
+        }
+    }
 }
 
 bool jui_eval_route_settle(JuiRouting *routing, const RecordsFunctionResult *result) {
@@ -407,6 +429,8 @@ bool jui_eval_route_error(JuiRouting *routing, JuiRouteError *error) {
 
 void jui_eval_route_reset(JuiRouting *routing) {
     memset(&routing->book, 0, sizeof routing->book);
+    memset(&routing->open, 0, sizeof routing->open);
+    routing->collect_open = false;
     routing->book.serial_next = 1;
     routing->book.scope_next = 1;
 }

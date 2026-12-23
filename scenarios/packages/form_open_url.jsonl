@@ -1,0 +1,12 @@
+{"scenario": {"title": "openUrl (#614): typing in an AutoComplete whose action calls openUrl opens nothing; a text change is not user activation", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 160]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"guest": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "AutoComplete", "label": "Guest", "value": {"@path": "/guest"}, "action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.org/guest"}}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"opened": []}}
+{"key": "Tab"}
+{"type": "A"}
+{"type": "n"}
+{"type": "a"}
+{"expect": {"opened": [], "data": {"/guest": "Ana"}}}

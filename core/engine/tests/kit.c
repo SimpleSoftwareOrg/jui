@@ -385,6 +385,14 @@ JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers) {
     return finish(engine);
 }
 
+JuiApplyStatus kit_key_held(JuiEngine *engine, uint32_t usage) {
+    RecordsKey *record = begin(records_kind_key);
+    record->phase = records_key_down;
+    record->code = usage;
+    record->flags = 1;
+    return finish(engine);
+}
+
 JuiApplyStatus kit_type(JuiEngine *engine, const char *text) {
     RecordsText *record = begin(records_kind_text);
     record->phase = records_text_commit;
@@ -455,4 +463,9 @@ void kit_slider_screen(JuiEngine *engine) {
     kit_data_container(engine, "/chosen", records_value_array);
     jui_engine_frame(engine);
     jui_frame_enter(engine);
+}
+
+uint32_t kit_item_step(const JuiEngine *engine, uint32_t node) {
+    uint32_t first = engine->frame.first[node];
+    return sdk_height(engine->frame.point[first + 1]) - sdk_height(engine->frame.point[first]);
 }

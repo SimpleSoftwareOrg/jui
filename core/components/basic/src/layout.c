@@ -66,7 +66,7 @@ SdkSize basic_list_measure(SdkNode node, SdkSize max) {
 }
 
 void basic_list_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_scroll(node, point, size, list_axis(node));
+    sdk_clip(node, point, size);
     sdk_stack_place(node, point, size, list_layout(node));
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
 }

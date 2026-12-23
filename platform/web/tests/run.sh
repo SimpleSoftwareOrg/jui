@@ -12,6 +12,7 @@
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
 # image_fit_test.mjs measures a circle in a portrait and a landscape picture for every Image.fit, on WebGPU and WebGL2 (#1155).
 # idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
+# rest_test.mjs: a page that rests runs nothing, in every state a scenario does not have (hidden, with and without shared memory), and the judge calls six loops busy (#1089).
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
@@ -36,6 +37,7 @@ shard="${LIVE_SHARD:-1/1}"
 shard_index="${BASH_REMATCH[1]}" shard_count="${BASH_REMATCH[2]}"
 [ "$shard" = 1/1 ] || { [ -n "$only" ] && [ "$only" != base ]; } || { echo "run.sh: LIVE_SHARD needs LIVE_PART mouse, touch or webgl" >&2; exit 2; }
 first_shard() { [ "$shard_index" = 1 ]; }
+last_shard() { [ "$shard_index" = "$shard_count" ]; }
 browsers="${LIVE_BROWSERS:-1}"
 # live_pass PROFILE SCENARIO...: scenario_live.mjs over the scenarios in LIVE_BROWSERS players side by side, each in a browser of its
 # own; each takes the next scenario nobody has taken (LIVE_QUEUE), so neither waits while the other has a slow half left. Their output
@@ -129,6 +131,7 @@ JUI_WEB_TIMING="$timing" node --experimental-websocket "$here/core/core_test.mjs
 node --experimental-websocket "$here/clipboard_test.mjs" "$stage" "$cache/chrome-profile-clipboard" "$icd"
 node --experimental-websocket "$here/clipboard_selection_test.mjs" "$stage" "$cache/chrome-profile-clipboard-selection" "$icd"
 node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chrome-profile-touch-field" "$icd"
+node --experimental-websocket "$here/password_test.mjs" "$stage" "$cache/chrome-profile-password" "$icd"
 node --experimental-websocket "$here/same_text_test.mjs" "$stage" "$cache/chrome-profile-same-text" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading-gl" "$icd"
@@ -137,6 +140,8 @@ node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chr
 JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit-gl" "$icd"
+node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
 node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache/chrome-profile-keyboard" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
@@ -185,6 +190,11 @@ JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
 if first_shard; then
 JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \
   "$root"/scenarios/basic/{button,list,textfield,textedit,touch_keyboard}.jsonl
+fi
+# The renderer on the page, as where a browser cannot draw in a worker (Safari without WebGPU): a held clock, a press and typing, so
+# that a fault of that path alone is seen on a pull request and not only in the nightly's WebKit; the player lags a second (LIVE_LAG).
+if last_shard; then
+LIVE_RENDER_MAIN=1 LIVE_LAG=1000 LIVE_TOUCH=1 live_pass chrome-profile-live-page "$root"/scenarios/{basic/tabs,basic/textfield,demo/till}.jsonl
 fi
 fi
 if part base && { [ -n "${CLANG:-}" ] || [ -n "$list" ]; }; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi

@@ -10,6 +10,6 @@
 {"expect": {"caret": [15, 338, 1, 22]}}
 {"viewport": [360, 640]}
 {"tap": "deposit"}
-{"expect": {"caret": [0, 504, 360, 60]}}
+{"expect": {"caret": [0, 512, 360, 60]}}
 {"viewport": [360, 360]}
 {"expect": {"caret": [0, 300, 360, 60], "golden": "shrunk"}}

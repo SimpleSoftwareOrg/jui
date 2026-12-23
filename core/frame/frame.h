@@ -143,6 +143,7 @@ typedef struct {
     uint32_t axis;
     uint32_t remainder;
     int32_t over;
+    uint32_t guessed;
 } JuiScroll;
 
 typedef struct {
@@ -358,6 +359,8 @@ typedef struct {
     uint64_t wall;
     uint32_t input_cause;
     bool input_unsettled;
+    bool activating;
+    bool key_repeated;
     bool data_unsettled;
     bool text_refused;
     uint32_t input_modifiers;

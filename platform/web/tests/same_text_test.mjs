@@ -27,7 +27,7 @@ const messages = ({ text, field, second }) => [
 
 // The page's side: plays one group, and says what the field and the Text beside it hold.
 const player = `(() => {
-  const area = () => document.querySelector('textarea');
+  const area = () => [...document.querySelectorAll('.jui-input')].find((each) => !each.readOnly) ?? document.querySelector('.jui-input');
   const composition = new Set(['compositionstart', 'compositionupdate', 'compositionend']);
   let composing = false;
   const lose = [];
@@ -106,10 +106,10 @@ async function open(session, origin, list) {
   await evaluate(session, `${player}; document.getElementById('screen').focus()`);
   await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-  await until(session, 'document.activeElement === document.querySelector("textarea") ? "x" : null', wait, 'the field to edit');
+  await until(session, 'document.activeElement.matches(".jui-input") ? "x" : null', wait, 'the field to edit');
   if (!list.field) await session.send('Input.insertText', { text });
   await settles(session, (held) => held.shown === text && (list.field || held.textarea === text));
-  await evaluate(session, `document.querySelector('textarea').setSelectionRange(${caret}, ${caret})`);
+  await evaluate(session, `document.activeElement.setSelectionRange(${caret}, ${caret})`);
   await sleep(100);
 }
 

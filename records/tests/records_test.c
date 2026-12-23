@@ -32,10 +32,16 @@ static void every_layout_is_aligned_and_inside(ctest_t *test) {
 
 static void log_append_layout_is_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, records_kind_log_append, 25);
-    CHECK_EQ_U64(test, records_kind_count, 26);
+    CHECK_EQ_U64(test, records_kind_open_url, 26);
+    CHECK_EQ_U64(test, records_kind_count, 27);
     CHECK_EQ_U64(test, sizeof(RecordsLogAppend), 48);
     CHECK_EQ_U64(test, offsetof(RecordsLogAppend, lines), 40);
     CHECK_EQ_U64(test, records_log_clear, 1);
+}
+
+static void open_url_layout_is_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(RecordsOpenUrl), 24);
+    CHECK_EQ_U64(test, offsetof(RecordsOpenUrl, url), 16);
 }
 
 static void sample_stream_walks_clean(ctest_t *test) {
@@ -43,7 +49,7 @@ static void sample_stream_walks_clean(ctest_t *test) {
     WalkCounts counts = {0, 0, 0, 0};
     CHECK(test, used > 0);
     CHECK(test, walk_records(stream_bytes(), used, &counts));
-    CHECK_EQ_U64(test, counts.records, 17);
+    CHECK_EQ_U64(test, counts.records, 18);
     CHECK_EQ_U64(test, counts.programs, 6);
     CHECK_EQ_U64(test, counts.children, 3);
 }
@@ -214,6 +220,7 @@ static void every_mutated_byte_stays_inside(ctest_t *test) {
 CTEST_SUITE("records",
             {"every_layout_is_aligned_and_inside", every_layout_is_aligned_and_inside},
             {"log_append_layout_is_pinned", log_append_layout_is_pinned},
+            {"open_url_layout_is_pinned", open_url_layout_is_pinned},
             {"sample_stream_walks_clean", sample_stream_walks_clean},
             {"check_refuses_broken_headers", check_refuses_broken_headers},
             {"check_refuses_bad_lengths", check_refuses_bad_lengths},

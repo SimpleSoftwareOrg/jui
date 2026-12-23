@@ -331,3 +331,6 @@ field	log_append	u32	flags
 field	log_append	u32	dropped
 field	log_append	u32	reserved
 field	log_append	span	lines
+
+kind	open_url	26	render
+field	open_url	span	url

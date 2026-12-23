@@ -14,7 +14,6 @@ enum {
 };
 
 static const uint8_t ellipsis_mark[ellipsis_bytes] = {0xE2, 0x80, 0xA6};
-static uint8_t fitted_bytes[jui_frame_text_bytes];
 
 static JuiBytes shown(SdkNode node, uint32_t slot, uint32_t style) {
     return edit_shown(node, slot, style);
@@ -72,15 +71,7 @@ static uint32_t first_shown(JuiBytes text, uint32_t style, uint32_t shift, uint3
 }
 
 static JuiBytes with_ellipsis(JuiBytes text, uint32_t index) {
-    uint32_t limit = jui_frame_text_bytes - ellipsis_bytes;
-    uint32_t end = jui_bytes_point_at(text, index);
-    end = end < limit ? end : limit;
-    if (end > 0) {
-        memcpy(fitted_bytes, text.bytes, end);
-    }
-    memcpy(fitted_bytes + end, ellipsis_mark, ellipsis_bytes);
-    JuiBytes result = {fitted_bytes, end + ellipsis_bytes};
-    return result;
+    return context_cut_text((JuiBytes){text.bytes, jui_bytes_point_at(text, index)});
 }
 
 static SdkSize fitted_size(JuiBytes text, uint32_t style, uint32_t width) {

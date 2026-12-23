@@ -144,7 +144,11 @@ static void drag_thumb(JuiEngine *engine, SdkPoint point) {
     }
     drag->last = along(inner_of(&engine->frame, scroll, point), scroll->axis);
     uint32_t offset = offset_for(scroll, &thumb, (int64_t)drag->last - drag->grab);
-    jui_frame_scroll_to(engine, scroll->node, offset);
+    if (offset > 0) {
+        anchor_slide(engine, scroll->node, offset);
+    } else {
+        anchor_top(engine, scroll->node);
+    }
     scroll_mark(engine, scroll->node);
 }
 

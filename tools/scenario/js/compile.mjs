@@ -8,7 +8,7 @@ import { keyCode, modifierBits, named } from './keys.mjs';
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
 const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
 const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
-  'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'refusedMessages', 'session', 'explore', 'ux'];
+  'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
 const pointerUnit = 64;
 const scaleUnit = 1024;
@@ -168,7 +168,10 @@ function inputRecord(input, entry) {
       delta_x: across * pointerUnit });
   } else if (entry.key !== undefined) {
     const [name, ...modifiers] = Array.isArray(entry.key) ? entry.key : [entry.key];
-    record('key', { time, phase: table.enums.key_down, code: keyCode(table, name), modifiers: modifierBits(table, modifiers) });
+    // "held" is a key that stays down and repeats twice, as a keyboard sends it.
+    const flags = modifiers.includes('held') ? [0, 1, 1] : [0];
+    const bits = modifierBits(table, modifiers.filter((modifier) => modifier !== 'held'));
+    flags.forEach((repeated) => record('key', { time, phase: table.enums.key_down, code: keyCode(table, name), modifiers: bits, flags: repeated }));
   } else if (entry.preferences) {
     onlyKnown('preferences', entry.preferences, preferenceKeys);
     const { scheme = 'light', contrast = 'normal', motion = 'full', textScale = 100, scroll = 'android' } = entry.preferences;

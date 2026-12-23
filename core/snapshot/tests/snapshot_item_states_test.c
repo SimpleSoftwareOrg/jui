@@ -14,7 +14,7 @@ enum {
     test_changes = 2,
     test_history_bytes = 24,
     test_caret = 5,
-    test_state_entry_bytes = 1101,
+    test_state_entry_bytes = 1145,
     entry_length_back = 4
 };
 
@@ -152,6 +152,7 @@ static void populate_item_states(JuiEngine *target) {
     target->item_states.items[0] = (JuiItemState){second_row, 7, 11};
     target->item_states.items[1] = (JuiItemState){first_row, 3, 29};
     target->item_states.items[2] = (JuiItemState){second_row, 1, 47};
+    target->item_states.anchors[1] = (JuiAnchor){12, 34, 560, 78};
     target->item_states.count = test_item_count;
     target->item_states.dropped = test_dropped;
 }
@@ -174,6 +175,7 @@ static void item_states_are_restored_in_order(ctest_t *test) {
         CHECK_EQ_U64(test, got_slot, want_slot);
         CHECK_EQ_U64(test, twin.item_states.items[i].item, engine.item_states.items[i].item);
         CHECK_EQ_U64(test, twin.item_states.items[i].value, engine.item_states.items[i].value);
+        CHECK(test, memcmp(&twin.item_states.anchors[i], &engine.item_states.anchors[i], sizeof(JuiAnchor)) == 0);
     }
 }
 

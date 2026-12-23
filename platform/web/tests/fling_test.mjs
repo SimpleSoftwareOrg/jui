@@ -135,7 +135,7 @@ async function main() {
   try {
     await writeFile(join(stage, 'fling.jsonl'), listContent().map((message) => `${JSON.stringify(message)}\n`).join(''));
     await writeFile(join(stage, 'metered.html'), metered);
-    await copyFile(join(root, 'site/meter.js'), join(stage, 'meter.js'));
+    for (const name of ['meter.js', 'watch.js']) await copyFile(join(root, 'site', name), join(stage, name));
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
     if (throttle) await session.send('Emulation.setCPUThrottlingRate', { rate: throttle });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -173,7 +173,7 @@ async function main() {
     const [count, equal] = [after.drawn - before.drawn, after.equal - before.equal];
     const late = await evaluate(session, 'jui.debug({ command: "trace" })');
     drawn.push(...late.frames);
-    const told = (await evaluate(session, 'metered().flatMap((thread) => thread.same)')).slice(-equal).map(tell);
+    const told = (await evaluate(session, 'metered().then((threads) => threads.flatMap((thread) => thread.same ?? []))')).slice(-equal).map(tell);
     if (equal > 0) results.push(...told.map((line) => `note ${line} (#1090)`));
     check(`${count} frames drawn from the first touch to rest, ${equal} of them equal to the frame before`, count > flings && equal === 0);
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))');

@@ -155,7 +155,7 @@ static void an_identity_outlives_the_node(ctest_t *test) {
     uint32_t first = item_of(&engine, slot_root, 0);
     uint64_t second_item = identity_of(first + 1);
     CHECK(test, identity_of(first) != second_item);
-    jui_frame_scroll_to(&engine, 0, jui_component_extent(&engine.tables, engine.frame.row[first]));
+    jui_frame_scroll_to(&engine, 0, kit_item_step(&engine, 0));
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.frame.index[item_of(&engine, slot_root, 0)], 1);
     CHECK_EQ_U64(test, item_of(&engine, slot_root, 0), first);

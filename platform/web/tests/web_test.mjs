@@ -81,7 +81,7 @@ async function textScenario(jui, label) {
   await mouse(jui, 'mousePressed', 320, 88, 1);
   await mouse(jui, 'mouseReleased', 320, 88, 0);
   await page(jui, 'document.activeElement && document.activeElement.tagName');
-  await until(jui.session, 'document.activeElement.tagName === "TEXTAREA" ? "x" : null', 5000, 'textarea focus');
+  await until(jui.session, 'document.activeElement.matches(".jui-input") ? "x" : null', 5000, 'textarea focus');
   await jui.session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', text: 'a' });
   await jui.session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA' });
   const typed = await waitStat(jui, stat.key, (value) => value >= 2, 'key records');
@@ -194,7 +194,7 @@ async function rowsScenario(jui, label) {
   const bytes = JSON.stringify([...rowUpdate()]);
   const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
-    const a11y = createA11y(canvas, () => {}, document.createElement('textarea'));
+    const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
     a11y.apply(new Uint8Array(${bytes}));
     const read = (id, names) => names.split(' ').map((name) => document.getElementById('jui-node-' + id).getAttribute(name));
     const found = [read(901, 'role aria-rowcount aria-colcount aria-activedescendant'), read(902, 'role aria-rowindex aria-colindex'),
@@ -218,7 +218,7 @@ async function roleChangeScenario(jui, label) {
     roleUpdate([[911, 0, 31, 0], [913, 0, 6, 0], [914, 0, 1, 0], [915, 0, 6, shortened]])]);
   const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
-    const a11y = createA11y(canvas, () => {}, document.createElement('textarea'));
+    const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
     ${updates}.forEach((bytes) => a11y.apply(new Uint8Array(bytes)));
     const node = (id) => document.getElementById('jui-node-' + id);
     const found = [node(911).getAttribute('role'), node(912).parentElement === node(911), node(913).getAttribute('role'),
@@ -250,7 +250,7 @@ async function namesBesideChildrenScenario(jui, label) {
   const updates = JSON.stringify([first, second, [[932, 931, button, removed, ''], [935, 934, icon, removed, '']]].map(namedUpdate));
   const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
-    const a11y = createA11y(canvas, () => {}, document.createElement('textarea'));
+    const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
     const read = (id) => { const { textContent, ariaLabel } = document.getElementById('jui-node-' + id); return [textContent, ariaLabel]; };
     const found = ${updates}.map((bytes) => { a11y.apply(new Uint8Array(bytes)); return [931, 933, 934].map(read); });
     a11y.destroy();
@@ -270,7 +270,7 @@ async function shortenedFieldScenario(jui, label) {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     canvas.tabIndex = 0;
     const [sent, values, holder] = [[], [], document.activeElement];
-    const a11y = createA11y(canvas, (...record) => sent.push(record), document.createElement('textarea'), (...value) => values.push(value));
+    const a11y = createA11y(canvas, (...record) => sent.push(record), { element: document.createElement('textarea') }, (...value) => values.push(value));
     const found = ${updates}.map((bytes) => {
       a11y.apply(new Uint8Array(bytes));
       const field = document.getElementById('jui-node-921');

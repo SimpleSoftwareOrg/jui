@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0xa94814649e42edf3ULL;
+const uint64_t jui_snapshot_layout_hash = 0xf73dea47f58c35efULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -28,7 +28,7 @@ static uint32_t row_of(const JuiEngine *engine, uint32_t slot) {
 
 static bool kept(const JuiEngine *engine, uint32_t row) {
     bool live = jui_surface_live(&engine->tables, jui_component_surface(&engine->tables, row));
-    return live && (jui_component_state(&engine->tables, row) != 0 || jui_component_extent(&engine->tables, row) != 0);
+    return live && jui_component_state(&engine->tables, row) != 0;
 }
 
 static uint32_t kept_rows(const JuiEngine *engine) {
@@ -152,7 +152,7 @@ static void put_item_states(Sink *sink, const JuiEngine *engine) {
     uint32_t count = item_state_count(states);
     for (uint32_t i = 0; i < count; i++) {
         const JuiItemState *item = &states->items[i];
-        JuiSnapshotItemState saved = {slot_of(engine, item->row), item->item, item->value};
+        JuiSnapshotItemState saved = {slot_of(engine, item->row), item->item, item->value, states->anchors[i]};
         jui_replay_put(sink->replay, &saved, sizeof saved);
     }
 }
@@ -167,6 +167,7 @@ static void restore_item_states(JuiEngine *engine, const JuiSnapshotState *state
         states->items[i].row = row_of(engine, saved.slot);
         states->items[i].item = saved.item;
         states->items[i].value = saved.value;
+        states->anchors[i] = saved.anchor;
     }
 }
 
@@ -231,7 +232,7 @@ bool jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay) {
 
 static void put_rows(Sink *sink, const JuiEngine *engine) {
     for (uint32_t row = 0; row < jui_row_cap; row++) {
-        JuiSnapshotRow kept_row = {slot_of(engine, row), jui_component_state(&engine->tables, row), jui_component_extent(&engine->tables, row)};
+        JuiSnapshotRow kept_row = {slot_of(engine, row), jui_component_state(&engine->tables, row)};
         if (kept(engine, row)) {
             jui_replay_put(sink->replay, &kept_row, sizeof kept_row);
         }
@@ -341,7 +342,6 @@ static void restore_row(JuiEngine *engine, const uint8_t *bytes) {
     uint32_t row = row_of(engine, kept_row.slot);
     if (row != jui_row_none) {
         jui_component_set_state(&engine->tables, row, kept_row.state);
-        jui_component_set_extent(&engine->tables, row, kept_row.extent);
     }
 }
 
