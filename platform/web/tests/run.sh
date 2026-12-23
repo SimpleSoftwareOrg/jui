@@ -12,7 +12,7 @@
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
 # idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
-# starts at the release (frame times on the document's time base).
+# starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
@@ -106,11 +106,12 @@ JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
 node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"
+node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
 live=()
 for name in a11y_activate a11y_focus a11y_long_press a11y_modal a11y_nested a11y_parts a11y_scroll a11y_set_value a11y_set_value_refused a11y_step accessibility_attributes button agent_actions pointer_scale2 scroll_scale2 card checkbox choicepicker datetime hover_scroll icon image keyboard_reach layout list list_scrolled_a11y modal nested_focus preferences scrollbar slider tabs \
-  text textedit textedit_ime textedit_ime_outside textedit_pointer textedit_undo textfield textfield_ime_undo textfield_long textfield_multiline textfield_state theme_family touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
+  text textedit textedit_ime textedit_ime_outside textedit_pointer textedit_undo textfield textfield_ime_undo textfield_long textfield_multiline textfield_state tabs_scrolls theme_family touch_field touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
   live+=("$root/scenarios/basic/$name.jsonl")
 done
 for path in "$root"/scenarios/packages/*.jsonl; do

@@ -1,10 +1,11 @@
 export const layoutVersion = 0;
-export const layoutHash = 0x9812a97632fd7362n;
+export const layoutHash = 0xbc45227df869ddaen;
 export const headerBytes = 16;
 export const alignment = 8;
 export const enum_role = { protocol: 1, render: 2, platform: 3, server: 4 };
 export const enum_pointer = { down: 1, up: 2, move: 3, cancel: 4, scroll: 5 };
 export const enum_key = { down: 1, up: 2, named_base: 1114112 };
+export const enum_button = { touch: 256 };
 export const enum_modifier = { shift: 1, control: 2, alt: 4, meta: 8 };
 export const enum_text = { commit: 1, preedit: 2, delete_surrounding: 3, selection: 4, compose_region: 5 };
 export const enum_scheme = { light: 0, dark: 1 };

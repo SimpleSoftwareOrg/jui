@@ -6,7 +6,7 @@ import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits, named } from './keys.mjs';
 
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
-const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, seedShift: 16 };
+const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
 const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'nativeOnly', 'known', 'knownInVariants',
   'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'refusedMessages', 'session', 'explore', 'ux'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
@@ -77,9 +77,10 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   const input = { table, record, interner, now: (given) => (time = given ?? time + 16000), surface: null };
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   input.device = header.device === 'phone' ? table.enums.device_phone : table.enums.device_other;
+  input.finger = variant.finger || header.pointer === 'touch' || header.device === 'phone';
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;
   let lastActions = [];
-  const options = checkOptions(header) | cadenceOptions({ cadence: header.cadence, ...variant });
+  const options = checkOptions(header) | (input.finger ? option.finger : 0) | cadenceOptions({ cadence: header.cadence, ...variant });
   if (options) steps.push({ tag: step.options, payload: words([options, 0]) });
   for (const { line, value } of entries) {
     current = line;
@@ -133,6 +134,13 @@ function checkOptions(header) {
   return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0) | late | trace;
 }
 
+// A touch run presses with a finger. As in the browser (scenario_live.mjs), presses with a modifier and moves with nothing down are a mouse's.
+function buttonsOf(input, phase, names) {
+  const finger = input.finger && !names.length && (phase !== 'move' || input.down);
+  if (phase !== 'move') input.down = phase === 'down';
+  return (names.includes('right') ? rightButton : 0) | (finger ? input.table.enums.button_touch : 0);
+}
+
 function inputRecord(input, entry) {
   const { table, record } = input;
   const time = input.now(entry.time);
@@ -153,7 +161,7 @@ function inputRecord(input, entry) {
   } else if (entry.pointer) {
     const [phase, x, y, ...modifiers] = entry.pointer;
     record('pointer', { time, phase: named(table, 'pointer', phase), pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit,
-      buttons: modifiers.includes('right') ? rightButton : 0, modifiers: modifierBits(table, modifiers.filter((name) => name !== 'right')) });
+      buttons: buttonsOf(input, phase, modifiers), modifiers: modifierBits(table, modifiers.filter((name) => name !== 'right')) });
   } else if (entry.scroll) {
     const [x, y, delta, across = 0] = entry.scroll;
     record('pointer', { time, phase: table.enums.pointer_scroll, pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit, delta_y: delta * pointerUnit,

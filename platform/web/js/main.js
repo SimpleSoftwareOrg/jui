@@ -12,6 +12,7 @@ export const motion = layout.enum_motion;
 export const scroll = layout.enum_scroll;
 export const device = layout.enum_device;
 export const modifier = layout.enum_modifier;
+export const button = layout.enum_button;
 export const a11yKind = layout.enum_a11y;
 
 const { headerBytes, alignment, sizes, fields } = layout;
@@ -338,7 +339,7 @@ function createTextarea(canvas) {
   textarea.readOnly = true;
   textarea.tabIndex = -1;
   Object.assign(textarea.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', padding: '0',
-    color: 'transparent', background: 'transparent', caretColor: 'transparent', outline: 'none', fontSize: '16px', border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
+    color: 'transparent', background: 'transparent', caretColor: 'transparent', touchAction: 'none', outline: 'none', fontSize: '16px', border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
   textarea.className = 'jui-input';
   document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
   canvas.after(textarea);
@@ -347,9 +348,11 @@ function createTextarea(canvas) {
 
 function placeTextarea(textarea, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
-  const field = matchMedia('(pointer:coarse)').matches && textarea.editing && textarea.field;
-  Object.assign(textarea.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + y / scale}px`,
-    width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${Math.max(1, height / scale)}px`, pointerEvents: field ? 'auto' : 'none',
+  const high = Math.max(1, height / scale);
+  const lowest = Math.max(0, box.height - high);
+  const field = matchMedia('(pointer:coarse)').matches && textarea.editing && y / scale <= lowest && textarea.field;
+  Object.assign(textarea.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + Math.min(y / scale, lowest)}px`,
+    width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${high}px`, pointerEvents: field ? 'auto' : 'none',
     zIndex: field ? '1' : '-1' });
 }
 
@@ -368,7 +371,7 @@ function listenPointer(canvas, input, target) {
   const send = (phase, event, deltaX, deltaY) => {
     const box = canvas.getBoundingClientRect();
     add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
-      state.buttons, modifiersOf(event)));
+      state.buttons | (event.pointerType === 'touch' ? button.touch : 0), modifiersOf(event)));
   };
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);

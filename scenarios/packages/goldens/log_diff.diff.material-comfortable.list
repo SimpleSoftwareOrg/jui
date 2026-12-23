@@ -1,0 +1,6 @@
+1 0 0 400 240 1 0 ""
+2 15 0 93 20 9 0 "+added line"
+2 15 20 110 20 10 0 "-removed line"
+2 15 40 93 20 8 0 "#plain hash"
+2 15 60 118 20 8 0 " leading space"
+2 15 80 101 20 8 0 "plain letter"

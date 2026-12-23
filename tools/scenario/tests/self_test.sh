@@ -21,6 +21,7 @@
 # every record kind that records.tsv marks as sent by the platform is taken by the core, not refused (#959);
 # hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong; twins (#999) fails on pages whose
 # copies differ; a runner built before a catalog changed is refused, and a scenario that would run in no matrix entry fails.
+# rest (#1089) fails on a clock that tools/scenario/rest.tsv does not list, on a wake-up that is left and on a run it could not judge.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -82,6 +83,9 @@ grep -q 'settles_clock_and_toast \[ant-light-comfortable\] frame .*: settles:' "
   || broken "a running clock hides a Toast that closes a few seconds later"
 grep -q 'settles_clock_widens \[ant-light-comfortable\] frame .*: settles:' "$report" \
   || broken "a clock whose figure moves its neighbour passes settles"
+grep -q 'settles_clock_widens \[ant-light-comfortable\]: rest: it does not come to rest: 10 calls of the core' "$report" \
+  || broken "a scenario that goes on by itself and is not listed in rest.tsv passes rest"
+grep -q "^rest: judged $(ls "$cases"/*.jsonl | wc -l) scenarios" "$report" || broken "rest does not say that it judged every scenario of the run"
 OUT="$work/clock" "$root/tools/scenario/run.sh" "$root/scenarios/demo/run_status_stop.jsonl" > "$work/clock.report" \
   || broken "a scenario with input and a running Elapsed clock fails settles"
 grep -q '^ok   scenarios/demo/run_status_stop.jsonl' "$work/clock.report" \
@@ -300,9 +304,17 @@ OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$
 report="$work/hover.report"
 node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 \
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
+code=0
+OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'touch_field.jsonl: swipe_scrolls: f0: a swipe from it does not scroll; .*changes selection' "$report" \
+  || broken "swipe_scrolls passes a mouse, whose drag from a text field selects its text (exit $code)"
+code=0
+OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/basic/button.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
 node "$root/tools/scenario/tests/twins_test.mjs" "$work/twins" > "$report" 2>&1 \
   || broken "the rule twins passes a page whose second copy acts otherwise, or fails it without its message"
 node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"
+node --test "$root/tools/scenario/tests/rest_test.mjs" > "$report" 2>&1 || fail "rest_test: a verdict of the rest check (js/rest.mjs, #1089) changed"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
 stale="$work/stale"
 mkdir -p "$stale/catalogs" "$stale/protocol/catalogs"

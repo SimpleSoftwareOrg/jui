@@ -26,6 +26,7 @@ c_library(
     ],
     deps = ["//core/regex:regex"],
     exported_deps = ["//core/expr:expr"],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 

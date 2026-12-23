@@ -292,23 +292,22 @@ static void paint_trend(SdkNode node, SdkPoint point, uint32_t line) {
     }
 }
 
-static void speak_elapsed(SdkNode node) {
+static void speak_elapsed(SdkNode node, uint32_t *room) {
     uint8_t text[table_elapsed_bytes];
     uint32_t length = table_format_elapsed(sdk_elapsed_ms(node, table_statistic_since), text, table_elapsed_bytes);
-    for (uint32_t i = 0; i < length; i++) {
-        (void)sdk_scratch_put(text[i]);
-    }
+    table_speak_fit(text, length, room);
 }
 
 static void speak_figure(SdkNode node) {
+    uint32_t room = table_text_cap;
     sdk_scratch_clear();
-    table_speak_slot(node, table_statistic_prefix);
+    table_speak_slot(node, table_statistic_prefix, &room);
     if (counting(node)) {
-        speak_elapsed(node);
+        speak_elapsed(node, &room);
     } else {
-        table_speak_figure(sdk_number(node, table_statistic_value), figure_format(node));
+        table_speak_figure(sdk_number(node, table_statistic_value), figure_format(node), &room);
     }
-    table_speak_slot(node, table_statistic_suffix);
+    table_speak_slot(node, table_statistic_suffix, &room);
 }
 
 static void expose_figure(SdkNode node) {

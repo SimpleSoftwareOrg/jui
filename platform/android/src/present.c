@@ -12,6 +12,7 @@ struct present_state {
     uint32_t height;
     uint32_t epoch;
     bool vulkan;
+    struct render_list sized;
 };
 
 static struct present_state present;
@@ -88,21 +89,19 @@ static void raster_into(const ANativeWindow_Buffer *buffer, const struct render_
     }
 }
 
-static struct render_list framed(const struct render_list *list) {
-    struct render_list sized = *list;
-    sized.surface.width = present.width;
-    sized.surface.height = present.height;
-    return sized;
+static const struct render_list *framed(const struct render_list *list) {
+    present.sized = *list;
+    present.sized.surface.width = present.width;
+    present.sized.surface.height = present.height;
+    return &present.sized;
 }
 
 bool present_part(const struct render_list *list) {
-    struct render_list sized = framed(list);
-    return present.vulkan && android_vulkan_part(&sized);
+    return present.vulkan && android_vulkan_part(framed(list));
 }
 
 static bool copy_into(const ANativeWindow_Buffer *buffer, const struct render_list *list, const struct android_origin *origin) {
-    struct render_list sized = framed(list);
-    if (!android_vulkan_draw(&sized)) {
+    if (!android_vulkan_draw(framed(list))) {
         return false;
     }
     const uint8_t *pixels = android_vulkan_pixels();

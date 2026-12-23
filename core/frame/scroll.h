@@ -24,5 +24,6 @@ uint32_t jui_scroll_limit(const JuiScroll *scroll);
 bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb);
 uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll);
 bool jui_scroll_bar_fading(const JuiEngine *engine);
+uint64_t jui_scroll_bar_wake(const JuiEngine *engine);
 
 #endif

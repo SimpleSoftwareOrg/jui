@@ -20,6 +20,7 @@ static bool motion_pointer(struct input_inbox *inbox, const AInputEvent *event, 
         .scroll_across = AMotionEvent_getAxisValue(event, AMOTION_EVENT_AXIS_HSCROLL, index),
         .scroll_down = AMotionEvent_getAxisValue(event, AMOTION_EVENT_AXIS_VSCROLL, index),
         .buttons = (uint32_t)AMotionEvent_getButtonState(event),
+        .tool = (uint32_t)AMotionEvent_getToolType(event, index),
         .meta = (uint32_t)AMotionEvent_getMetaState(event),
     };
     return input_write_pointer(inbox, &pointer);

@@ -134,7 +134,9 @@ excuses nothing fails whenever that relation runs. `tools/scenario/tests/self_te
 `//tools/scenario/invariants:invariants_test` covers the rules no component can break on purpose (two radios checked, a selected item
 without its box, a 20 px icon Button beside another, a 32 px Button in a phone run).
 
-**Phone runs.** `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
+**Phone runs.** In a touch run the presses are a finger's (`records_button_touch`), except those with a modifier or `right`; else a mouse's.
+`hover` plays a mouse and, for its `touch` ways, a finger; `twins` plays a mouse; `swipe` plays a finger; `reach` plays a finger only in a scenario with
+`"device": "phone"`. The live web test by touch compares with a native run that plays a finger too. `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
 24 px bound). `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
 ## Variants
@@ -173,6 +175,25 @@ Every night all relations run on every scenario. A pull request gets cadence, de
 relations on the scenario files it adds or changes (`tools/scenario/changed_variants.sh RANGE`), so a new scenario fails in its own
 pull request and an excuse in it that nothing needs is reported there.
 
+## At rest nothing runs
+
+After the last line of every scenario the runner lets 20 s pass on the engine's clock and calls the core as a driver does: at its
+wake-up (`jui_engine_wake_at`), and at most once in a display frame (`tools/scenario/src/rest.c`, #1089). The first 10 s are there to come
+to rest: a glide, a fading scrollbar, a Toast. In the second 10 s the core is not called, no frame is drawn, and at the end no wake-up is
+left. `run.sh` fails a scenario that breaks this:
+
+```
+  settles_clock_widens [ant-light-comfortable]: rest: it does not come to rest: 10 calls of the core and 10 frames drawn between 10 and 20 s after the last line (component)
+```
+
+The last word is what asked for the last call: `glide`, `spring`, `component` (`sdk_wake_after`), `long_press` or `scrollbar`. What is meant
+to go on (an Elapsed clock, a Toast that stays for a minute) stands in `tools/scenario/rest.tsv` with its rate, its end and what runs, at most one frame a second; a listed scenario that runs
+faster fails, and so does one that comes to rest. A run of the whole set also opens every screen of the demo agent on a phone. The line
+`rest: judged N scenarios and demo screens in M runs` says what was judged; a run without an answer of the runner fails as not judged.
+
+It judges the state after the last line only. What the drivers do around the core (timers, animation frames, messages between threads)
+is not in it.
+
 ## Every control by keyboard and by touch
 
 `tools/scenario/explore/reach.mjs` (`control_reachable`, #472) plays a scenario's opening screen (its lines up to the first input, without
@@ -192,6 +213,21 @@ opening) in ant and material, light, in the touch, comfortable and compact densi
 known one goes in the scenario header as `"knownReach": ["control_reachable:componentId#issue"]`, and an entry that excuses nothing fails
 the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
 `--arrows off`.
+
+## A swipe from every control
+
+`tools/scenario/explore/swipe.mjs` (`swipe_scrolls`, #677) asks whether a page can be scrolled wherever the finger lands. It shows the
+opening of every scenario in a small phone's window (320 x 480, touch density) and goes down the page. Where the wheel over a control
+moves the page, a finger that swipes from that control must move it too, and no value, action, selection or focus may change. The
+finger then swipes back and moves sideways: the page stays, and a text field keeps focus and text.
+
+CI runs it on every PR. The last line says from how many controls a finger swiped, on how many pages, and how many long pages were left
+before their end; no control at all fails. Known faults stand with their issue in `known` in the script, and an entry that excuses
+nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field; the self test uses it.
+
+```sh
+RUNNER=... node tools/scenario/explore/swipe.mjs [SCENARIO.jsonl ...]
+```
 
 ## Every screen twice on one page
 

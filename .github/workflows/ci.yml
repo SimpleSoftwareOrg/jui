@@ -95,7 +95,7 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable, hover_expected and twins (tools/scenario, docs/scenarios.md)
+      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable, hover_expected, twins and swipe_scrolls (tools/scenario, docs/scenarios.md)
         if: matrix.target == 'linux'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -114,12 +114,14 @@ jobs:
             | tee "$reports/reach.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/twins" node tools/scenario/explore/twins.mjs 2>&1 | tee "$reports/twins.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
           RUNNER="$runner" RING_CHECK="$ring_check" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh 2>&1 \
             | tee "$reports/self_test.txt" || code=1
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
             "cadence and density (variants.sh)=$reports/variants.txt" \
             ${BASE:+"every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt"} "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
             "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
+            "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
@@ -269,6 +271,8 @@ jobs:
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
       - name: Every check of the gate job, as a local run does (.github/ci/gate_job.sh)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           start=$SECONDS
           .github/ci/gate_job.sh

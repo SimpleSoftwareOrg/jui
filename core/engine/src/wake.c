@@ -15,8 +15,9 @@ uint64_t jui_engine_wake_at(const JuiEngine *engine) {
     if (engine->drag.bar_hold) {
         wake = sooner(wake, engine->drag.bar_hold_at);
     }
-    if (jui_scroll_bar_fading(engine) && !engine->drag.bar_hold) {
-        return engine->clock;
-    }
-    return wake;
+    return sooner(wake, jui_scroll_bar_wake(engine));
+}
+
+bool jui_engine_due(const JuiEngine *engine) {
+    return jui_engine_wake_at(engine) <= engine->clock;
 }

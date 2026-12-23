@@ -70,6 +70,7 @@ enum {
     records_key_down = 1,
     records_key_up = 2,
     records_key_named_base = 1114112,
+    records_button_touch = 256,
     records_modifier_shift = 1,
     records_modifier_control = 2,
     records_modifier_alt = 4,

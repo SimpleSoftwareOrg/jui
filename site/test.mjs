@@ -4,7 +4,7 @@
 // header's entry count of entries, and end with the session's JSON (version, screen, matrix, device, viewport, scale, scroll). No request
 // may leave the page while saving. With RUNNER (the native scenario runner) the file converts to a scenario (from_replay.mjs, #278) whose
 // native frames have the session's digests from the first on (#379). --save FILE keeps the download (the fixture of tools/scenario/tests/sessions).
-// The meter (?meter=1, #1089) must show a page at rest as 0, and a loop of frames, a timer chain and a frame drawn twice as what they are.
+// The scenario player plays a scenario of touch with a finger (#677). The meter (?meter=1, #1089) must show a page at rest as 0, and a loop of frames, a timer chain and a frame drawn twice as what they are.
 // It prints the time from navigation to the first frame with content (the first accessibility update of the render side, #668).
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -78,6 +78,20 @@ async function findingsPage(session, base, site) {
   check('Play opens the finding in the site\'s scenario player', true);
 }
 
+// A scenario of touch is played by a finger (#677): the swipe of its first step scrolls the List and leaves the focus where it was.
+async function touchScenario(session, base) {
+  await session.send('Page.navigate', { url: `${base}/index.html?view=scenario:basic/touch_field` });
+  await until(session, 'window.siteReady', 30000, 'the site with a scenario');
+  const fields = `[...document.querySelectorAll('#stage [role=textbox],#stage input,#stage textarea:not(.jui-input)')]`;
+  await until(session, `${fields}.length || null`, 30000, 'the text fields of the scenario');
+  const place = () => evaluate(session, `${fields}.map((field) => Math.round(field.getBoundingClientRect().y)).slice(0, 8)`);
+  const before = await place();
+  await evaluate(session, 'document.getElementById("next").click()');
+  const moved = await until(session, `${fields}.some((field, index) => Math.abs(field.getBoundingClientRect().y - ${JSON.stringify(before)}[index]) > 50) || null`, 10000, 'the scroll').catch(() => false);
+  check('the scenario player swipes with a finger: the List scrolls and no field takes the focus', moved && await evaluate(session, 'document.activeElement.tagName !== "TEXTAREA"'),
+    `${before} then ${await place()}`);
+}
+
 // The meter (?meter=1, #1089): the page rests at 0, and the meter would show a page that does not: a loop of animation frames, a timer
 // chain and a frame drawn twice each show in their own row. The lines are read as the phone's owner reads them.
 const meterRows = { drawn: 'frames drawn', equal: 'equal to the last', asked: 'frames asked for', timers: 'timers' };
@@ -100,6 +114,50 @@ async function meterRests(session) {
   return null;
 }
 
+async function meterAfter(session, drawn) {
+  for (let tries = 0; tries < 40; tries++) {
+    const meter = await readMeter(session);
+    if (meter.drawn[1] > drawn) return meter;
+    await sleep(250);
+  }
+  return null;
+}
+
+// A resize to the size the canvas has draws the same picture once more. The meter after that frame, or null when none was drawn.
+async function drawnAgain(session, drawn) {
+  await evaluate(session, '(() => { const { width, height } = document.getElementById("screen"); window.jui.render.postMessage({ type: "resize", width, height }); })()');
+  return meterAfter(session, drawn);
+}
+
+// Frames of a WebGL2 context of the test's own, on the page's thread: what the meter calls each one.
+const wantedFrames = ['new', 'equal', 'texels:new', 'equal', 'instances:new', 'equal', 'colour:new', 'equal', 'texels:new', 'texels:new', 'equal'];
+
+async function comparedFrames(session) {
+  const steps = wantedFrames.map((each) => each.split(':'));
+  const told = [];
+  let before = await readMeter(session);
+  for (const step of steps) {
+    const change = step.length > 1 ? step[0] : '';
+    await evaluate(session, `(() => {
+      const own = window.meterFrames ??= { gl: document.createElement('canvas').getContext('webgl2'), size: 1, red: 0 };
+      const { gl } = own;
+      own.size += ${change === 'instances'} ? 1 : 0;
+      own.red += ${change === 'colour'} ? 0.5 : 0;
+      gl.bindBuffer(gl.ARRAY_BUFFER, own.buffer ??= gl.createBuffer());
+      gl.bindTexture(gl.TEXTURE_2D, own.texture ??= gl.createTexture());
+      if (${change === 'texels'}) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.bufferData(gl.ARRAY_BUFFER, new Uint32Array([own.size, 7]), gl.DYNAMIC_DRAW);
+      gl.clearColor(own.red, 0, 0, 1);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, 1);
+    })()`);
+    const meter = await meterAfter(session, before.drawn[1]);
+    if (meter === null) return [...told, 'not counted'];
+    told.push(`${change ? `${change}:` : ''}${meter.equal[1] > before.equal[1] ? 'equal' : 'new'}`);
+    before = meter;
+  }
+  return told;
+}
+
 async function meterPage(session, base, server) {
   check('without ?meter=1 the meter is neither loaded nor shown', !server.requests.some((url) => url.includes('meter.js'))
     && await evaluate(session, 'document.getElementById("meter").hidden'));
@@ -110,13 +168,23 @@ async function meterPage(session, base, server) {
   check(`the page comes to rest: ${restSeconds} s without a frame, a timer or a request for one`, rest !== null, (await readMeter(session)).text);
   const { text, drawn, equal } = rest ?? await readMeter(session);
   check('the meter names the renderer, the thread and the time of a frame', /^WebG\S+ (in a worker|on the page), last frame \d+ s ago$/m.test(text) && /median [\d.]+ mean [\d.]+ max [\d.]+$/.test(text), text);
-  const box = await evaluate(session, `(() => { const each = document.getElementById('meter'); return [each.scrollWidth, each.clientWidth, parseFloat(getComputedStyle(each).fontSize)]; })()`);
-  check('the meter fits a phone\'s width in letters of 14 px', box[0] <= box[1] && box[2] >= 14, box.join(' '));
-  await evaluate(session, '(async () => { const { width, height } = document.getElementById("screen"); window.jui.render?.postMessage({ type: "resize", width, height }); })()');
-  await sleep(3000);
-  const again = await readMeter(session);
-  if (await evaluate(session, 'window.jui.inWorker')) check('a frame drawn again unchanged counts as equal', again.drawn[1] > drawn[1] && again.equal[1] > equal[1], `${text}\n${again.text}`);
-  else console.log('skip site: a frame drawn again unchanged (JUI draws on the page here)');
+  const box = await evaluate(session, `(async () => {
+    const each = document.getElementById('meter');
+    const { timesLine } = await import('./meter.js');
+    const fits = () => [each.scrollWidth, each.clientWidth, parseFloat(getComputedStyle(each).fontSize)];
+    const [now, text] = [fits(), each.textContent];
+    each.textContent = [99.94, 123.45, 1234.56].map((time) => timesLine([time])).join('\\n');
+    const slow = fits();
+    each.textContent = text;
+    return [now, slow];
+  })()`);
+  check('the meter fits a phone\'s width in letters of 14 px, also after a slow frame', box.every(([needed, given, size]) => needed <= given && size >= 14), box.join(' and '));
+  if (await evaluate(session, 'window.jui.inWorker')) {
+    const again = await drawnAgain(session, drawn[1]);
+    check('the first frame drawn again unchanged counts as equal', again !== null && again.equal[1] > equal[1], `${text}\n${again?.text}`);
+  } else console.log('skip site: a frame drawn again unchanged (JUI draws on the page here)');
+  const told = await comparedFrames(session);
+  check('a frame is equal when it brings no texels and its instances and colour are those before it', told.join(' ') === wantedFrames.join(' '), told.join(' '));
   await evaluate(session, '(() => { const loop = () => requestAnimationFrame(loop); loop(); const chain = () => setTimeout(chain, 1); chain(); })()');
   await sleep(3000);
   const busy = await readMeter(session);
@@ -178,6 +246,7 @@ async function main() {
     check(`the session converts to a scenario whose ${frames} native frames have the session's digests`, frames > 0 && !gaps.length, gaps[0]);
   } finally {
     const base = `http://127.0.0.1:${server.address().port}/plain`;
+    await touchScenario(session, base).catch((error) => check('a scenario of touch', false, error.message));
     await meterPage(session, base, server).catch((error) => check('the meter', false, error.message));
     await findingsPage(session, base, site).catch((error) => check('the findings page', false, error.message));
     chrome.kill('SIGTERM');

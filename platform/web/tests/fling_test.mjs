@@ -1,5 +1,5 @@
 import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
-import { writeFile } from 'node:fs/promises';
+import { copyFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -7,13 +7,15 @@ import { setTimeout as sleep } from 'node:timers/promises';
 // iOS user agent, so the iOS scroll profile), with the render worker started a second after the document (a busy wait before the
 // page's scripts, as a phone that loads the page over the network), and no runner clock: the page and the worker keep their own clocks.
 // 1. the frame record's time is on the document's time base (wall - time = the document's timeOrigin, within 2 ms);
-// 2. a fling of a long list of borderless Button rows glides from the release: the third frame drawn after the release that differs from the
+// 2. a fling of a long list of TextFields, by finger, glides from the release: the third frame drawn after the release that differs from the
 //    frame before it (the last frame of the drag may still be in flight) comes at most 2 s after the release. Without #638's fix that frame comes after the render worker's start-up delay (the
 //    page makes it 4 s) while frames are drawn and unchanged. The judge waits for that frame, up to 8 s, not for a fixed 500 ms. A renderer
 //    starved by a busy machine, one that drew fewer than 3 unchanged frames before the glide showed, is not judged: the fling is repeated
 //    once, forward, and a second starved fling is a printed skip, not a failure. Frames drawn and unchanged for more than 2 s fail.
 //    FLING_THROTTLE=N slows the page's CPU by N (Emulation.setCPUThrottlingRate) to rehearse a starved machine. Exit 0: both hold.
-// The list has no TextField: a touch press on a TextField starts a text selection drag, so a fling that starts on one never scrolls.
+// 3. no frame of the drags, the glides and the fading scrollbar has the picture of the frame before (#1090): site/meter.js counts the
+//    draws and compares what they were given, in the page and in the worker, without the driver. New texels make a frame another one.
+// Every row is a TextField: a fling that starts on one scrolls like any other (#677).
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
 const rowCount = 300;
@@ -25,6 +27,7 @@ const glideStartMs = 2000;
 const drawnLeast = 3;
 const movesLeast = 3;
 const flings = 3;
+const restMs = 30000;
 const results = [];
 let failures = 0;
 
@@ -34,10 +37,11 @@ function check(name, ok, detail = '') {
 }
 
 const flingScript = (up) => `import('./js/main.js').then(async ({ pointerPhase }) => {
+  const touch = 256;
   const box = document.getElementById('screen').getBoundingClientRect();
   const unit = (css) => Math.round(css * devicePixelRatio * 64);
   const start = Math.round(performance.now() * 1000);
-  const send = (phase, y, buttons, at) => window.jui.inject((batch) => batch.pointer(start + at, phase, 1, unit(195 - box.left), unit(y - box.top), 0, 0, buttons, 0));
+  const send = (phase, y, buttons, at) => window.jui.inject((batch) => batch.pointer(start + at, phase, 1, unit(195 - box.left), unit(y - box.top), 0, 0, buttons | touch, 0));
   const wait = () => new Promise((resolve) => setTimeout(resolve, 16));
   let y = ${up ? 700 : 250};
   send(pointerPhase.down, y, 1, 0);
@@ -55,8 +59,7 @@ function listContent(surfaceId = 'fling') {
     { version: '1.0', updateDataModel: { surfaceId, value: { rows } } },
     { version: '1.0', updateComponents: { surfaceId, components: [
       { id: 'root', component: 'List', children: { path: '/rows', componentId: 'row' } },
-      { id: 'row', component: 'Button', variant: 'borderless', child: 'row_label', action: { event: { name: 'row' } } },
-      { id: 'row_label', component: 'Text', text: { '@path': 'name' } },
+      { id: 'row', component: 'TextField', label: 'Name', value: { '@path': 'name' } },
     ] } },
   ];
 }
@@ -87,19 +90,44 @@ async function fling(session, up) {
   return { ...verdict, delay: Math.round(delay) };
 }
 
+const metered = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%}canvas{display:block;width:100%;height:100%;touch-action:none}#meter{position:fixed;left:-9999px}</style>
+<canvas id="screen" tabindex="0"></canvas><pre id="meter"></pre>
+<script type="module">import { startMeter } from './meter.js'; startMeter(document.getElementById('meter')); await import('./demo.js');</script>`;
+
+async function readMeter(session) {
+  const text = await evaluate(session, 'document.getElementById("meter").textContent');
+  const [drawn, equal, asked] = ['frames drawn', 'equal to the last', 'frames asked for'].map((name) => text.split('\n').find((line) => line.startsWith(name))?.trim().split(/\s+/).slice(-2).map(Number) ?? [0, 0]);
+  return { still: asked[0] === 0 && drawn[1] > 0, drawn: drawn[1], equal: equal[1] };
+}
+
+async function meterAtRest(session) {
+  const deadline = Date.now() + restMs;
+  let quiet = 0;
+  let last;
+  while (quiet < 2 && Date.now() < deadline) {
+    await sleep(1000);
+    last = await readMeter(session);
+    quiet = last.still ? quiet + 1 : 0;
+  }
+  return { ...last, rests: quiet === 2 };
+}
+
 async function main() {
   setTimeout(() => { console.error(`timed out; ${results.join(' | ')}`); process.exit(2); }, 150000).unref();
   const server = await serve(stage);
   const { chrome, session, version } = await launch(profile, icd);
   try {
     await writeFile(join(stage, 'fling.jsonl'), listContent().map((message) => `${JSON.stringify(message)}\n`).join(''));
+    await writeFile(join(stage, 'metered.html'), metered);
+    await copyFile(join(root, 'site/meter.js'), join(stage, 'meter.js'));
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
     if (throttle) await session.send('Emulation.setCPUThrottlingRate', { rate: throttle });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await session.send('Emulation.setUserAgentOverride', { userAgent: iphone, platform: 'iPhone' });
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const until = performance.now() + ${lateWorkerMs}; while (performance.now() < until) {} }` });
     const origin = `http://127.0.0.1:${server.address().port}`;
-    await session.send('Page.navigate', { url: `${origin}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=fling.jsonl` });
+    await session.send('Page.navigate', { url: `${origin}/plain/metered.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=fling.jsonl` });
     await until(session, 'window.juiReady ? "x" : null', 20000, 'page');
     await until(session, 'window.juiReady.then(() => true)', 30000, 'jui');
     await until(session, 'window.juiMessages.some(m => m.type === "fonts") && window.juiMessages.some(m => m.type === "streamed") || null', 60000, 'fonts and stream');
@@ -109,6 +137,7 @@ async function main() {
     const clock = await evaluate(session, 'jui.debug({ command: "trace" }).then((reply) => ({ ...reply.clock, origin: performance.timeOrigin }))');
     const off = clock.wall - clock.time / 1000 - clock.origin;
     check('the frame record\'s time is on the document\'s time base', Math.abs(off) <= 2, `wall - time - timeOrigin = ${off.toFixed(1)} ms`);
+    const before = await meterAtRest(session);
     for (let round = 0; round < flings; round++) {
       const label = `fling ${round + 1}`;
       let seen = await fling(session, round % 2 === 0);
@@ -124,6 +153,10 @@ async function main() {
       check(`${label}: the list glides from the release (up sent ${seen.delay} ms after its stamp; ${seen.idle} unchanged frames, the third moved one ${seen.stall} ms after the release)`,
         seen.stall !== null && seen.stall <= glideStartMs, JSON.stringify(seen));
     }
+    const after = await meterAtRest(session);
+    check('the page rests before the flings and after them', before.rests && after.rests, JSON.stringify([before, after]));
+    const [drawn, equal] = [after.drawn - before.drawn, after.equal - before.equal];
+    check(`${drawn} frames drawn from the first touch to rest, ${equal} of them equal to the frame before`, drawn > flings && equal === 0);
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
   } finally {

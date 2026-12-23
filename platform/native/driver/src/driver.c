@@ -331,7 +331,7 @@ uint64_t driver_wake_at(void) {
 }
 
 bool driver_still(void) {
-    return driver.shown_known && !jui_engine_animating(&driver.engine) && jui_draw_digest(&driver.engine) == driver.shown_digest;
+    return driver.shown_known && !jui_engine_due(&driver.engine) && jui_draw_digest(&driver.engine) == driver.shown_digest;
 }
 
 uint32_t driver_cursor(void) {

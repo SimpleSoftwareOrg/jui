@@ -191,6 +191,13 @@ struct render_clip_level {
     float saved[render_vector_size];
 };
 
+struct render_place {
+    uint32_t step;
+    uint32_t line;
+    uint32_t wrap;
+    uint32_t before;
+};
+
 struct render_list {
     struct render_instance *items;
     uint32_t count;
@@ -198,6 +205,8 @@ struct render_list {
     uint32_t refused;
     uint32_t first;
     uint32_t total;
+    struct render_place next;
+    uint32_t line;
     struct render_surface surface;
     struct render_colour clear;
     float clip[render_vector_size];
@@ -209,6 +218,8 @@ struct render_list {
 
 void render_list_reset(struct render_list *list, struct render_instance *storage, uint32_t capacity, const struct render_surface *surface);
 void render_list_window(struct render_list *list, uint32_t first);
+void render_list_place(struct render_list *list, uint32_t step, uint32_t line, uint32_t wrap);
+bool render_list_filled(const struct render_list *list);
 uint32_t render_list_after(const struct render_list *list);
 void render_list_clip(struct render_list *list, const struct render_area *area);
 void render_list_shift(struct render_list *list, int32_t left, int32_t top);

@@ -1,0 +1,7 @@
+/* invented numbers for check_test.sh */
+enum {
+    invariant_touch = 1,
+    invariant_phone = 2,
+    invariant_reach = 4,
+    invariant_sparse = 8,
+};

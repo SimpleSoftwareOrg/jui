@@ -1,0 +1,253 @@
+// tools/scenario/explore/swipe.mjs, rule swipe_scrolls (#677, #1082): on a page that scrolls, a finger may start its swipe on any control.
+// The page moves, and no value, action, selection or focus changes. Each opening is shown in a small phone's window (320 x 480) at touch
+// density, and the sweep goes down the page by the wheel to its end, or until three windows bring no new control (a long List). Where
+// the wheel over a control moves the page, a finger that swipes up from that control must move it too. The finger then swipes back, and
+// moves sideways from the control: the page stays, and a text field keeps focus and text.
+//
+// RUNNER=... node swipe.mjs [--matrix ant-light-touch] [--pointer touch|mouse] [--jobs N] [--out DIR] [SCENARIO.jsonl ...]   (default: every scenario, one per distinct opening)
+// Known findings stand in `known` below with their issue; an entry that excuses nothing in a run over every scenario fails as stale. The
+// last line says how many controls a finger swiped from; none at all fails. Writes OUT/swipe.json and exits 1 on a finding.
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openingOf, pool, sdkEnums } from './reach.mjs';
+import { Stepper } from './stepper.mjs';
+import { dataOf } from './twin_page.mjs';
+import { contextOf } from './twins.mjs';
+
+const none = 4294967295;
+const stepMicroseconds = 16000;
+const restMicroseconds = 2000000;
+const holdMicroseconds = 400000;
+const viewport = [320, 480];
+const distance = 60;
+const leastDistance = 24;
+const edge = 4;
+const moves = 6;
+const itemsPerComponent = 2;
+const middle = viewport.map((side) => side / 2);
+const swipesPerControl = 3;
+const still = 'does not scroll';
+const editors = ['TextField', 'AutoComplete'];
+const known = [
+  { issue: 1098, covers: ({ text, type }, problem) => !text && (/^changes (focus|selection|the state)/.test(problem) || type === 'Keypad') },
+  { issue: 1082, covers: ({ type }) => type === 'Slider' },
+  { issue: 1099, covers: ({ id }, problem) => /^button_(default|primary|borderless)$/.test(id) && problem === still },
+];
+const pageStep = 400;
+const emptyPages = 3;
+
+const placesOf = (result) => result.places.map((place) => place.slice(0, 4).join(' ')).join('\n');
+
+export function phoneOpening(file, matrix, pointer = 'touch') {
+  const opening = openingOf(file, 100, matrix);
+  const lines = opening.lines.filter((line) => !line.viewport);
+  return { ...opening, header: { ...opening.header, pointer: pointer === 'touch' ? pointer : undefined, cadence: 'checks' }, lines: [{ viewport }, ...lines] };
+}
+
+class Sweep {
+  constructor(context, enums, opening) {
+    Object.assign(this, { context, enums, opening, findings: new Map(), known: new Set(), swiped: 0, seen: new Set() });
+  }
+
+  async start(page = 0) {
+    await this.close();
+    this.stepper = new Stepper(this.context);
+    this.time = this.opening.time;
+    this.lines = [{ scenario: this.opening.header }, ...this.opening.lines];
+    this.check = { expect: { data: dataOf(this.opening.lines) } };
+    const down = Array.from({ length: page }, () => this.wheel({ point: middle }, pageStep)).flat();
+    return (await this.play([this.check, ...down])).at(-1);
+  }
+
+  async play(lines) {
+    this.lines.push(...lines);
+    return (await this.stepper.advance(this.lines)).results;
+  }
+
+  at(line, wait = stepMicroseconds) {
+    this.time += wait;
+    return { ...line, time: this.time };
+  }
+
+  wheel({ point }, amount) {
+    return [this.at({ scroll: [...point, amount] }, restMicroseconds), this.check];
+  }
+
+  swipe([x, y], [across, down]) {
+    const path = Array.from({ length: moves }, (unused, index) => [x, y].map((from, axis) => Math.round(from + ([across, down][axis] * (index + 1)) / moves)));
+    return [this.at({ pointer: ['down', x, y] }, restMicroseconds), ...path.map((point) => this.at({ pointer: ['move', ...point] })),
+      this.at({ pointer: ['up', ...path.at(-1)] }, holdMicroseconds), this.check];
+  }
+
+  controls(result) {
+    const counts = new Map();
+    const types = new Map(this.stepper.messages.flatMap((message) => message.updateComponents?.components ?? []).map(({ id, component }) => [id, component]));
+    const roles = new Map(result.a11y.map(([slot, item, , flags]) => [`${slot} ${item}`, { flags }]));
+    return result.places.flatMap(([slot, item, left, top, width, height, hidden], index) => {
+      const { flags } = roles.get(`${slot} ${item}`) ?? roles.get(`${slot} ${none}`) ?? {};
+      const point = [left + Math.floor(width / 2), top + Math.floor(height / 2)];
+      const seen = hidden === 0 && width > 0 && point[0] > 0 && point[0] < viewport[0] && point[1] < viewport[1] - edge;
+      const live = seen && (result.modal === none || index >= result.modal) && ((flags ?? 0) & this.enums.away) === 0;
+      const reach = Math.min(distance, point[1] - edge);
+      if (!live || reach < leastDistance || this.seen.has(slot) || (counts.get(slot) ?? 0) >= itemsPerComponent) return [];
+      counts.set(slot, (counts.get(slot) ?? 0) + 1);
+      const type = types.get(this.idOf(slot));
+      return [{ slot, id: this.idOf(slot), type, index, text: editors.includes(type), point, reach }];
+    });
+  }
+
+  idOf(slot) {
+    return this.stepper.names.components[slot]?.componentId ?? `slot ${slot}`;
+  }
+
+  facts(result) {
+    const values = new Map(result.a11y.map(([slot, item, , flags], index) => [`${slot} ${item}`, `${flags & ~this.enums.away} ${result.nodes[index]?.texts[1] ?? ''}`]));
+    return { data: JSON.stringify(result.data), focus: String(result.focus), selection: JSON.stringify(result.edit?.selection ?? null), values };
+  }
+
+  changes(before, after) {
+    const [old, now] = [before, after].map((result) => this.facts(result));
+    const words = ['data', 'focus', 'selection'].filter((word) => old[word] !== now[word]);
+    if (after.actions.length > 0) words.unshift('an action');
+    const other = [...now.values].find(([key, value]) => old.values.has(key) && old.values.get(key) !== value);
+    if (other) words.push(`the state of ${this.idOf(other[0].split(' ')[0])} (flags and value ${old.values.get(other[0])}, then ${other[1]})`);
+    return words;
+  }
+
+  note(control, problem, how = 'a swipe from it') {
+    const entry = known.find(({ covers }) => covers(control, problem));
+    if (entry) {
+      this.known.add(entry.issue);
+      return;
+    }
+    this.findings.set(control.id, (this.findings.get(control.id) ?? new Set()).add(`${how} ${problem}`));
+  }
+
+  async scrolling(rest) {
+    const controls = this.controls(rest);
+    if (controls.length === 0) return [];
+    const results = await this.play(controls.flatMap((control) => [...this.wheel(control, control.reach), ...this.wheel(control, -control.reach)]));
+    return controls.flatMap((control, index) => {
+      const [away, back] = [results[2 * index], results[2 * index + 1]];
+      const moved = rest.places[control.index][3] - (away.places[control.index]?.[3] ?? NaN);
+      if (!(moved > 0 && placesOf(back) === placesOf(rest))) return [];
+      this.seen.add(control.slot);
+      return [{ ...control, moved }];
+    });
+  }
+
+  judge(control, before, [up, down, side]) {
+    const sideways = 'a finger moved sideways from it';
+    const at = placesOf(before);
+    if (placesOf(up) === at) this.note(control, still);
+    for (const word of new Set([...this.changes(before, up), ...this.changes(up, down)])) this.note(control, `changes ${word}`);
+    for (const word of control.text ? this.changes(down, side) : []) this.note(control, `changes ${word}`, sideways);
+    if (placesOf(down) === at && side.places[control.index]?.[3] !== down.places[control.index]?.[3]) this.note(control, 'scrolls the page', sideways);
+    this.swiped += 1;
+    return placesOf(side) === at && !this.changes(before, side).some((word) => ['an action', 'data', 'selection'].includes(word));
+  }
+
+  async run() {
+    let rest = await this.start();
+    for (let page = 0, empty = 0; empty < emptyPages; page += 1) {
+      const controls = await this.scrolling(rest);
+      empty = controls.length > 0 ? 0 : empty + 1;
+      rest = await this.swipes(controls, page, rest);
+      const next = (await this.play(this.wheel({ point: middle }, pageStep)))[0];
+      if (placesOf(next) === placesOf(rest)) return;
+      rest = next;
+    }
+    this.long = true;
+  }
+
+  async swipes(controls, page, from) {
+    let rest = from;
+    for (let left = controls; left.length > 0;) {
+      const results = await this.play(left.flatMap(({ point: [x, y], reach, moved }) => [...this.swipe([x, y], [0, -reach]), ...this.swipe([x, Math.max(edge, y - moved)], [0, reach]),
+        ...this.swipe([x, y], [x > distance ? -distance : distance, 0])]));
+      let done = 0;
+      let clean = true;
+      for (; clean && done < left.length; done += 1) {
+        const own = results.slice(done * swipesPerControl, (done + 1) * swipesPerControl);
+        clean = this.judge(left[done], rest, own);
+        rest = own.at(-1);
+      }
+      if (!clean) rest = await this.start(page);
+      left = left.slice(done);
+    }
+    return rest;
+  }
+
+  async close() {
+    await this.stepper?.close();
+    this.stepper = null;
+  }
+}
+
+export async function sweep(context, enums, name, file, { matrix, pointer }) {
+  const runner = new Sweep({ ...context, out: join(context.out, name.replaceAll('/', '_')) }, enums, phoneOpening(file, matrix, pointer));
+  let error = null;
+  try {
+    await runner.run();
+  } catch (caught) {
+    error = caught.message;
+  }
+  await runner.close();
+  const findings = [...runner.findings].map(([id, problems]) => `${id}: ${[...problems].join('; ')}`);
+  if (error) findings.push(`not judged: ${error}`);
+  return { name, long: runner.long === true, swiped: runner.swiped, findings, known: [...runner.known] };
+}
+
+export function everyOpening(root, matrix) {
+  const seen = new Set();
+  return ['demo', 'basic', 'packages', 'found'].flatMap((folder) => readdirSync(join(root, 'scenarios', folder)).filter((name) => name.endsWith('.jsonl')).sort()
+    .map((name) => join(root, 'scenarios', folder, name))).filter((file) => {
+    const { header: { agent, device, packages }, lines } = phoneOpening(file, matrix);
+    const shown = lines.filter((line) => line.frame === undefined).map(({ time, ...line }) => line);
+    const key = JSON.stringify([agent, device, packages, shown]);
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
+function argumentsOf(list) {
+  const options = { matrix: 'ant-light-touch', pointer: 'touch', jobs: 4, out: null, files: [] };
+  for (let index = 0; index < list.length; index += 1) {
+    const word = list[index];
+    if (!word.startsWith('--')) options.files.push(word);
+    else if (word.slice(2) in options) options[word.slice(2)] = list[++index];
+    else throw new Error(`${word}: unknown option`);
+  }
+  return options;
+}
+
+async function main() {
+  const root = join(fileURLToPath(import.meta.url), '../../../..');
+  const options = argumentsOf(process.argv.slice(2));
+  if (!process.env.RUNNER) throw new Error('RUNNER: the scenario runner binary (tools/scenario/run.sh builds it)');
+  const out = options.out ?? process.env.OUT ?? join(root, 'buck-out/swipe');
+  mkdirSync(out, { recursive: true });
+  const context = contextOf(root, { runner: process.env.RUNNER, out, matrix: options.matrix });
+  const enums = sdkEnums(root);
+  const files = options.files.length ? options.files : everyOpening(root, options.matrix);
+  const started = Date.now();
+  const results = await pool(files, options.jobs, (file) => sweep(context, enums, file.replace(`${root}/`, ''), file, options));
+  writeFileSync(join(out, 'swipe.json'), `${JSON.stringify(results, null, 1)}\n`);
+  for (const { name, findings } of results) for (const finding of findings) console.log(`${name}: swipe_scrolls: ${finding}`);
+  const swiped = results.reduce((sum, each) => sum + each.swiped, 0);
+  const pages = results.filter((each) => each.swiped > 0).length;
+  const bad = results.filter((each) => each.findings.length > 0).length;
+  const long = results.filter((each) => each.long).length;
+  const used = new Set(results.flatMap((each) => each.known));
+  const stale = options.files.length ? [] : known.filter(({ issue }) => !used.has(issue));
+  for (const { issue } of stale) console.log(`swipe_scrolls: fixed: remove the entry of #${issue} from known in tools/scenario/explore/swipe.mjs`);
+  console.log(`swipe_scrolls: a finger swiped from ${swiped} controls on ${pages} pages that scroll, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...used].map((issue) => `#${issue}`).join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  process.exit(bad > 0 || stale.length > 0 || swiped === 0 ? 1 : 0);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`swipe: ${error.message}`);
+    process.exit(2);
+  });
+}

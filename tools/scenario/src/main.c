@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "core/host/host.h"
+#include "tools/scenario/src/rest.h"
 #include "runner.h"
 #include "rt/platform.h"
 
@@ -30,6 +31,10 @@ static uint32_t read_word(const uint8_t *bytes) {
 
 bool runner_input_frames(void) {
     return (run_options & option_checks_only) == 0;
+}
+
+bool runner_finger(void) {
+    return (run_options & option_finger) != 0;
 }
 
 static uint32_t extra_state;
@@ -202,6 +207,25 @@ static uint32_t load_steps(const char *path, const char *directory) {
     return step_stdin(directory);
 }
 
+static bool write_rest(const char *directory) {
+    static char path[path_capacity];
+    int written = snprintf(path, sizeof path, "%s/rest.txt", directory);
+    FILE *file = written > 0 && (size_t)written < sizeof path ? fopen(path, "w") : 0;
+    if (file == 0) {
+        return false;
+    }
+    Rest rest = rest_measure(session_engine());
+    for (uint32_t index = 0; index < rest_windows; index++) {
+        const RestWindow *window = &rest.windows[index];
+        fprintf(file, "window %u %u %u\n", window->turns, window->drawn, window->most);
+    }
+    fprintf(file, "still %llu %s\n", (unsigned long long)rest.still_after, rest.cause);
+    if (rest.next != UINT64_MAX) {
+        fprintf(file, "next %llu\n", (unsigned long long)rest.next);
+    }
+    return fclose(file) == 0;
+}
+
 int main(int count, char **arguments) {
     if (count == argument_out && strcmp(arguments[argument_steps], "messages") == 0) {
         return runner_messages(stdin, stdout) ? EXIT_SUCCESS : EXIT_FAILURE;
@@ -219,5 +243,6 @@ int main(int count, char **arguments) {
     JuiBytes recorded = {steps, length};
     done = runner_found_close() && runner_trace_close() && done && session_verify(recorded, arguments[argument_out]);
     done = runner_timing_write(arguments[argument_out]) && done;
+    done = write_rest(arguments[argument_out]) && done;
     return done ? EXIT_SUCCESS : EXIT_FAILURE;
 }

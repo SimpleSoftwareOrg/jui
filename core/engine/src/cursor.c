@@ -17,7 +17,7 @@ static uint32_t role_of(const JuiFrame *frame, uint32_t node) {
     return sdk_role_none;
 }
 
-static bool edits_text(const JuiFrame *frame, uint32_t node) {
+bool parts_edits_text(const JuiFrame *frame, uint32_t node) {
     return (frame->text_editors[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
 }
 
@@ -44,7 +44,7 @@ uint32_t jui_engine_cursor(const JuiEngine *engine) {
         return jui_cursor_default;
     }
     uint32_t node = frame->targets[index].node;
-    if (edits_text(frame, node)) {
+    if (parts_edits_text(frame, node)) {
         return jui_cursor_text;
     }
     uint32_t role = role_of(frame, node);

@@ -1,0 +1,58 @@
+{"scenario": {"title": "A finger on a text field (#677): a drag that starts on it scrolls the List and leaves focus and text alone, also when the field has the focus or a selection; a tap focuses it, a second tap selects the word, a third everything, a long press the word, and dragging on from there extends the selection", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f0": "Some words here", "f1": "Some words here", "f2": "Some words here", "f3": "Some words here", "f4": "Some words here", "f5": "Some words here", "f6": "Some words here", "f7": "Some words here", "f8": "Some words here", "f9": "Some words here", "f10": "Some words here", "f11": "Some words here"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11"]}, {"id": "f0", "component": "TextField", "label": "Field 0", "value": {"@path": "/f0"}}, {"id": "f1", "component": "TextField", "label": "Field 1", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "label": "Field 2", "value": {"@path": "/f2"}}, {"id": "f3", "component": "TextField", "label": "Field 3", "value": {"@path": "/f3"}}, {"id": "f4", "component": "TextField", "label": "Field 4", "value": {"@path": "/f4"}}, {"id": "f5", "component": "TextField", "label": "Field 5", "value": {"@path": "/f5"}}, {"id": "f6", "component": "TextField", "label": "Field 6", "value": {"@path": "/f6"}}, {"id": "f7", "component": "TextField", "label": "Field 7", "value": {"@path": "/f7"}}, {"id": "f8", "component": "TextField", "label": "Field 8", "value": {"@path": "/f8"}}, {"id": "f9", "component": "TextField", "label": "Field 9", "value": {"@path": "/f9"}}, {"id": "f10", "component": "TextField", "label": "Field 10", "value": {"@path": "/f10"}}, {"id": "f11", "component": "TextField", "label": "Field 11", "value": {"@path": "/f11"}}]}}
+{"expect": {}}
+{"pointer": ["down", 60, 310], "time": 3000000}
+{"pointer": ["move", 60, 285], "time": 3016000}
+{"pointer": ["move", 60, 260], "time": 3032000}
+{"pointer": ["move", 60, 235], "time": 3048000}
+{"pointer": ["move", 60, 210], "time": 3064000}
+{"pointer": ["move", 60, 185], "time": 3080000}
+{"pointer": ["move", 60, 160], "time": 3096000}
+{"pointer": ["up", 60, 160], "time": 3496000}
+{"expect": {"focus": null, "a11y": {"f3": {"box": [0, 108, 360, 78]}}}}
+{"pointer": ["down", 30, 160], "time": 5496000}
+{"pointer": ["up", 30, 160], "time": 5512000}
+{"expect": {"focus": "f3", "a11y": {"f3": {"box": [0, 108, 360, 78]}}}}
+{"pointer": ["down", 30, 160], "time": 7512000}
+{"pointer": ["move", 30, 185], "time": 7528000}
+{"pointer": ["move", 30, 210], "time": 7544000}
+{"pointer": ["move", 30, 235], "time": 7560000}
+{"pointer": ["move", 30, 260], "time": 7576000}
+{"pointer": ["move", 30, 285], "time": 7592000}
+{"pointer": ["move", 30, 310], "time": 7608000}
+{"pointer": ["up", 30, 310], "time": 8008000}
+{"expect": {"focus": "f3", "a11y": {"f3": {"box": [0, 258, 360, 78]}}}}
+{"pointer": ["down", 30, 310], "time": 10008000}
+{"pointer": ["up", 30, 310], "time": 10024000}
+{"pointer": ["down", 30, 310], "time": 10124000}
+{"pointer": ["up", 30, 310], "time": 10140000}
+{"expect": {"focus": "f3", "golden": "word"}}
+{"pointer": ["down", 30, 310], "time": 12140000}
+{"pointer": ["move", 30, 285], "time": 12156000}
+{"pointer": ["move", 30, 260], "time": 12172000}
+{"pointer": ["move", 30, 235], "time": 12188000}
+{"pointer": ["move", 30, 210], "time": 12204000}
+{"pointer": ["move", 30, 185], "time": 12220000}
+{"pointer": ["move", 30, 160], "time": 12236000}
+{"pointer": ["up", 30, 160], "time": 12636000}
+{"expect": {"focus": "f3", "a11y": {"f3": {"box": [0, 108, 360, 78]}}}}
+{"type": "Any"}
+{"expect": {"data": {"/f3": "Any words here"}}}
+{"pointer": ["down", 30, 160], "time": 14636000}
+{"pointer": ["up", 30, 160], "time": 14652000}
+{"pointer": ["down", 30, 160], "time": 14752000}
+{"pointer": ["up", 30, 160], "time": 14768000}
+{"pointer": ["down", 30, 160], "time": 14868000}
+{"pointer": ["up", 30, 160], "time": 14884000}
+{"type": "New words here"}
+{"expect": {"data": {"/f3": "New words here"}}}
+{"pointer": ["down", 30, 160], "time": 16884000}
+{"frame": 1766000000600, "time": 17484000}
+{"expect": {"focus": "f3"}}
+{"pointer": ["move", 60, 160], "time": 17500000}
+{"pointer": ["move", 90, 160], "time": 17516000}
+{"pointer": ["up", 90, 160], "time": 17532000}
+{"expect": {"golden": "extended", "a11y": {"f3": {"box": [0, 108, 360, 78]}}}}
