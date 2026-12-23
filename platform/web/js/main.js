@@ -295,7 +295,7 @@ function createInput(canvas, send) {
   listenText(textarea, input);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
-    if (document.activeElement !== textarea) canvas.focus(still);
+    if (document.activeElement !== textarea && !textarea.caught) canvas.focus(still);
   });
   textarea.addEventListener('mousedown', () => textarea.editing && textarea.focus(still));
   canvas.addEventListener('focus', () => textarea.editing && textarea.focus(still));
@@ -386,6 +386,7 @@ function listenPointer(canvas, input, target) {
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
     state.buttons = event.buttons;
+    input.textarea.caught = input.textarea.gliding;
     send(pointerPhase.down, event, 0, 0);
   });
   target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
@@ -692,7 +693,7 @@ export function createA11y(canvas, send, textarea, setValue) {
     const [column, row] = [offsetX * state.scale, offsetY * state.scale];
     for (const entry of entries.values()) {
       const { role, flags, rect: [x, y, width, height] } = entry.node;
-      if (roles[role] === 'textbox' && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
+      if (roles[role] === 'textbox' && !textarea.caught && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
         && !covered(entry, [column, row, 1, 1])) {
         textarea.readOnly = false;
         textarea.focus(still);
@@ -812,7 +813,10 @@ function hostMessage(session, data) {
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
-  else if (data.type === 'cursor') canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code];
+  else if (data.type === 'cursor') {
+    canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
+    session.input.textarea.gliding = data.code > 255;
+  }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }

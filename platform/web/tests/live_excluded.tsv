@@ -18,3 +18,4 @@ packages/overlay_menu_burst	mouse,touch,webgl,webkit	#1163	the live player has n
 packages/overlay_toast_dialog	sometimes:webkit	#1164	failed in WebKit before the held clock got its frame, has passed since
 packages/press_late_frame	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 packages/table_range	webkit	#1164	in WebKit the digest differs from native at line 15
+found/one_line-textfield-3	touch	#1125	natively no frame falls due inside the 640 ms hold, so the text grows before the long press; the browser draws one at 500 ms

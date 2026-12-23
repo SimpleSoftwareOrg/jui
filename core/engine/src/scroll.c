@@ -323,8 +323,8 @@ static void glide_one(JuiEngine *engine, const JuiScroll *scroll) {
     }
 }
 
-static bool moving(const JuiDrag *drag) {
-    return drag->gliding || drag->springing;
+bool jui_engine_gliding(const JuiEngine *engine) {
+    return engine->drag.gliding || engine->drag.springing;
 }
 
 static void keep_with(JuiDrag *drag, bool shown) {
@@ -342,13 +342,13 @@ static uint32_t due_steps(JuiDrag *drag, uint64_t time) {
 void scroll_tick(JuiEngine *engine, uint64_t time) {
     engine->clock = time;
     JuiDrag *drag = &engine->drag;
-    const JuiScroll *scroll = moving(drag) ? scroll_of_place(&engine->frame, drag->place) : 0;
+    const JuiScroll *scroll = jui_engine_gliding(engine) ? scroll_of_place(&engine->frame, drag->place) : 0;
     keep_with(drag, scroll != 0);
     if (drag->gliding && !ios_profile(engine)) {
         drag->gliding = spline_glide(engine, scroll, time);
     }
     uint32_t steps = ios_profile(engine) ? due_steps(drag, time) : 0;
-    for (uint32_t i = 0; i < steps && moving(drag); i++) {
+    for (uint32_t i = 0; i < steps && jui_engine_gliding(engine); i++) {
         glide_one(engine, scroll);
     }
     if (scroll != 0) {

@@ -29,7 +29,7 @@ static void open_inbox(void) {
     records_writer_open(&writer, jui_core_inbox(), jui_web_inbox_capacity(), 1);
 }
 
-static void put_screen(void) {
+static void put_surface(void) {
     open_inbox();
     RecordsViewport *viewport = start(records_kind_viewport);
     viewport->width = 200;
@@ -42,21 +42,36 @@ static void put_screen(void) {
     RecordsSurfaceCreate *surface = start(records_kind_surface_create);
     surface->surface_id = text("main");
     end();
+}
+
+static void put_component(uint32_t slot, const char *name, const char *type) {
     RecordsComponent *component = start(records_kind_component);
+    component->component = slot;
     component->type = RECORDS_NONE;
-    component->component_id = text("root");
-    component->type_name = text("Text");
+    component->component_id = text(name);
+    component->type_name = text(type);
     end();
+}
+
+static void put_words(uint32_t slot, const char *words) {
     RecordsProperty *property = start(records_kind_property);
+    property->component = slot;
     property->key = RECORDS_NONE;
     property->value = records_value_string;
     property->key_name = text("text");
-    property->text = text("Hello");
+    property->text = text(words);
     end();
+}
+
+static void put_screen(void) {
+    put_surface();
+    put_component(0, "root", "Text");
+    put_words(0, "Hello");
 }
 
 static uint32_t operations[host_op_atlas_tile + 1];
 static uint32_t last_clear;
+static uint32_t last_cursor;
 
 static void take_commands(void) {
     const uint32_t *commands = host_commands();
@@ -64,6 +79,7 @@ static void take_commands(void) {
     for (uint32_t i = 0; i < count; i++) {
         uint32_t operation = commands[i * host_command_words];
         operations[operation <= host_op_atlas_tile ? operation : 0]++;
+        last_cursor = operation == host_op_cursor ? commands[i * host_command_words + 1] : last_cursor;
         last_clear = operation == host_op_draw ? commands[i * host_command_words + 3] : last_clear;
     }
 }
@@ -268,6 +284,83 @@ static void shares_sum_to_extent(ctest_t *test) {
     CHECK_EQ_U64(test, total, 1001);
 }
 
+enum {
+    long_rows = 30,
+    flick_us = 16000,
+    glide_frames = 600
+};
+
+static void put_long_screen(void) {
+    uint32_t rows[long_rows];
+    put_surface();
+    put_component(0, "root", "Column");
+    RecordsChildren *children = start(records_kind_children);
+    children->key = RECORDS_NONE;
+    children->template = RECORDS_NONE;
+    children->count = long_rows;
+    children->key_name = text("children");
+    for (uint32_t i = 0; i < long_rows; i++) {
+        rows[i] = i + 1;
+    }
+    children->list = records_writer_tail(&writer, rows, sizeof rows);
+    end();
+    for (uint32_t i = 0; i < long_rows; i++) {
+        put_component(rows[i], i % 2 == 0 ? "even" : "odd", "Text");
+        put_words(rows[i], "Hello");
+    }
+}
+
+static void point_at(uint32_t phase, uint32_t top, uint64_t time) {
+    open_inbox();
+    RecordsPointer *pointer = start(records_kind_pointer);
+    pointer->time = time;
+    pointer->phase = phase;
+    pointer->pos_x = 50 * 64;
+    pointer->pos_y = (int32_t)top * 64;
+    end();
+    (void)jui_web_accept(used);
+}
+
+static void step_to(uint64_t time) {
+    open_inbox();
+    RecordsFrame *frame = start(records_kind_frame);
+    frame->time = time;
+    end();
+    (void)jui_web_accept(used);
+    settle();
+}
+
+static uint64_t flick(void) {
+    uint64_t time = flick_us;
+    point_at(records_pointer_down, 90, time);
+    for (uint32_t top = 70; top >= 30; top -= 20) {
+        time += flick_us;
+        point_at(records_pointer_move, top, time);
+    }
+    point_at(records_pointer_up, 30, time);
+    settle();
+    return time;
+}
+
+static void tells_the_page_once_when_a_glide_begins_and_ends(ctest_t *test) {
+    jui_web_start();
+    put_long_screen();
+    CHECK_EQ_U64(test, jui_web_accept(used), 5 + 2 * long_rows);
+    settle();
+    memset(operations, 0, sizeof operations);
+    uint64_t time = flick();
+    CHECK_EQ_U64(test, operations[host_op_cursor], 1);
+    CHECK_EQ_U64(test, last_cursor & jui_core_cursor_gliding, jui_core_cursor_gliding);
+    step_to(time + flick_us);
+    CHECK_EQ_U64(test, operations[host_op_cursor], 1);
+    for (uint32_t i = 2; i < glide_frames; i++) {
+        step_to(time + (uint64_t)i * flick_us);
+    }
+    CHECK_EQ_U64(test, operations[host_op_cursor], 2);
+    CHECK_EQ_U64(test, last_cursor & jui_core_cursor_gliding, 0);
+    CHECK_EQ_U64(test, jui_web_frame(), 0);
+}
+
 static void out_of_range_is_zero(ctest_t *test) {
     CHECK_EQ_U64(test, jui_core_share_of_extent(10, 0, 0), 0);
     CHECK_EQ_U64(test, jui_core_share_of_extent(10, 3, 3), 0);
@@ -282,6 +375,7 @@ CTEST_SUITE("core",
             { "takes_fonts_only_through_the_window", takes_fonts_only_through_the_window },
             { "asks_for_a_package_and_refuses_outside_windows", asks_for_a_package_and_refuses_outside_windows },
             { "tells_a_text_that_differs_in_one_letter", tells_a_text_that_differs_in_one_letter },
+            { "tells_the_page_once_when_a_glide_begins_and_ends", tells_the_page_once_when_a_glide_begins_and_ends },
             { "even_split", even_split },
             { "remainder_goes_to_first_shares", remainder_goes_to_first_shares },
             { "shares_sum_to_extent", shares_sum_to_extent },
