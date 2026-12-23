@@ -9,14 +9,14 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 
 | Party | Files | Does |
 |---|---|---|
-| main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
+| main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror), `text_input.js` (what a keyboard does in the textarea) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
 | render worker | `render_host.js` (also the worker entry, WebGPU included) | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
 | protocol worker | `render_host.js` again, started with a `protocol` message | the only party that touches JSON: streams a source into binary records, turns action records back out |
 
 `render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
 request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
-the main thread loads `main.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
+`main.js` loads `text_input.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
 fewer bytes (the WebGPU path's JS is held to 16,384 B gz).
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
