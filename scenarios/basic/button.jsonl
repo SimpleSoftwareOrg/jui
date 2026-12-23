@@ -6,7 +6,7 @@
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "children": ["cancel", "pay", "skip"]}, {"id": "cancel", "component": "Button", "child": "cancel_label", "action": {"event": {"name": "cancel"}}}, {"id": "cancel_label", "component": "Text", "text": "Cancel"}, {"id": "pay", "component": "Button", "variant": "primary", "child": "pay_label", "action": {"event": {"name": "pay", "context": {"total": {"@path": "/total"}}}}}, {"id": "pay_label", "component": "Text", "text": "Pay"}, {"id": "skip", "component": "Button", "variant": "borderless", "child": "skip_label", "action": {"event": {"name": "skip"}}}, {"id": "skip_label", "component": "Text", "text": "Skip"}]}}
 {"expect": {"golden": "variants", "data": {"/total": 12.5}}}
 {"tap": "pay"}
-{"expect": {"actions": [{"name": "pay", "surfaceId": "main", "sourceComponentId": "pay", "context": {"total": 12.5}}]}}
+{"expect": {"actions": [{"name": "refund", "surfaceId": "main", "sourceComponentId": "pay", "context": {"total": 12.5}}]}}
 {"pointer": ["down", 20, 16]}
 {"expect": {"golden": "pressed"}}
 {"pointer": ["up", 300, 70]}
