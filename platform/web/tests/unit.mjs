@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { until } from './browser.mjs';
 import { readFileSync } from 'node:fs';
-import { keyCode } from '../js/main.js';
+import { keyCode, openLink } from '../js/main.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/main.js';
 import { actionForKey, decodeUpdate, flag } from '../js/main.js';
 import { glNotices } from './browser.mjs';
@@ -148,7 +148,7 @@ console.log('ok   only the named font gap is excused, and a stale one fails');
 
 // A message the core writes during a frame leaves in that frame, without further input.
 globalThis.self = { document: {} }; // the host is a worker's module too: it listens for messages only where there is no document
-const { sourcesOf, wake } = await import('../js/render_host.js');
+const { sourcesOf, splitOpenUrls, wake } = await import('../js/render_host.js');
 let written = 0;
 const sent = [];
 const memory = new WebAssembly.Memory({ initial: 1 });
@@ -205,3 +205,67 @@ assert.equal(await until(working({ after: 8, progress: (asked) => asked }), 'rea
 await assert.rejects(until(working({ after: 1000, progress: () => 1 }), 'ready', 100, 'the field'),
   /timeout waiting for the field after \d+ ms: frames drawn 3, last console error: error: boom/);
 console.log('ok   a wait follows the page\'s progress and names what the page did when it gives up');
+
+const opened = new RecordBatch(256);
+assert.equal(opened.hello(3), true);
+assert.equal(opened.spanned('open_url', [], 'https://example.org/open'), true);
+const split = splitOpenUrls(opened.take());
+assert.deepEqual(split.urls, ['https://example.org/open']);
+assert.equal(split.rest.length, 32);
+console.log('ok   open_url records leave the outbox for the host before the protocol');
+
+// An outbox that holds no whole record goes to the protocol as it is: nothing is read past its end.
+for (const length of [0, 1, 3, 15]) {
+  const cut = Uint8Array.from({ length }, (_, at) => at + 1);
+  assert.deepEqual(splitOpenUrls(cut), { urls: [], rest: cut });
+}
+const header = new RecordBatch(256);
+assert.equal(header.hello(3), true);
+const short = header.take().slice(0, 12);
+assert.deepEqual(splitOpenUrls(short), { urls: [], rest: short });
+console.log('ok   an outbox shorter than a record is left as it is');
+
+// Bytes behind the last whole record stay with what goes to the protocol, also after a link was taken out.
+const tail = new RecordBatch(256);
+assert.equal(tail.spanned('open_url', [], 'https://example.org/open'), true);
+assert.equal(tail.hello(3), true);
+const trailed = Uint8Array.from([...tail.take(), 7, 9]);
+const last = trailed.slice(trailed.length - 34);
+assert.deepEqual([...splitOpenUrls(trailed).rest], [...last]);
+
+// A browser that refuses to open a link: the frame's other records still leave, and the readers are armed again.
+const both = new RecordBatch(256);
+assert.equal(both.spanned('open_url', [], 'https://example.org/open'), true);
+assert.equal(both.hello(3), true);
+const frameOut = both.take().slice();
+new Uint8Array(memory.buffer, 1024, frameOut.length).set(frameOut);
+const left = [];
+let armed = 0;
+const warn = console.warn;
+console.warn = () => {};
+let pending = frameOut.length;
+wake({
+  memory,
+  scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), sources: [],
+  frames: { frame: nothing, take: () => new Uint8Array(0) },
+  exports: {
+    jui_web_frame: () => 0,
+    jui_web_commands_take: () => 0,
+    jui_web_outbox: () => 1024,
+    jui_web_outbox_take: () => { const length = pending; pending = 0; return length; },
+  },
+  post: (message) => { if (message.type === 'open_url') openLink({ open: () => { throw new SyntaxError('no URL'); } }, message.url); },
+  actions: { send: (bytes) => left.push(bytes.length) },
+  raf: (callback) => callback(),
+  records: { arm: () => armed++ },
+  input: { arm: () => armed++ },
+});
+console.warn = warn;
+assert.deepEqual(left, [32]);
+assert.equal(armed, 2);
+console.log('ok   a link the browser refuses to open costs the frame nothing');
+
+const windows = [];
+openLink({ open: (...words) => windows.push(words) }, 'https://example.org/open');
+assert.deepEqual(windows, [['https://example.org/open', '_blank', 'noopener,noreferrer']]);
+console.log('ok   a link opens in a new window that knows nothing of this one');

@@ -6,6 +6,7 @@
 #include <string.h>
 
 enum {
+    key_flag_repeated = 1,
     code_a = 'a',
     code_c = 'c',
     code_v = 'v',
@@ -183,7 +184,7 @@ static uint32_t key_of(uint32_t code, uint32_t modifiers) {
     return chorded(chord, shift, control || (modifiers & records_modifier_alt) != 0);
 }
 
-static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
+static JuiApplyStatus key_pressed(JuiEngine *engine, const RecordsKey *record) {
     engine->input_modifiers = record->modifiers;
     uint32_t mapped = key_of(record->code, record->modifiers);
     bool down = record->phase == records_key_down;
@@ -196,6 +197,13 @@ static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
         input_key(engine, mapped);
     }
     return jui_apply_ok;
+}
+
+static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
+    engine->key_repeated = (record->flags & key_flag_repeated) != 0;
+    JuiApplyStatus status = key_pressed(engine, record);
+    engine->key_repeated = false;
+    return status;
 }
 
 static JuiApplyStatus text(JuiEngine *engine, const RecordsText *record) {

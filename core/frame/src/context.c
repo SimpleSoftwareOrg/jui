@@ -47,10 +47,10 @@ JuiExprInput context_slot_input(uint32_t node, uint32_t slot) {
     return input;
 }
 
-static JuiValue evaluated(uint32_t node, JuiExprInput input) {
+static JuiValue evaluated(uint32_t node, JuiExprInput input, bool activated) {
     JuiEngine *engine = context_engine();
     JuiValue value;
-    JuiRoute route = {jui_component_surface(&engine->tables, engine->frame.row[node]), RECORDS_NONE, 0, false, true, false, 0,
+    JuiRoute route = {jui_component_surface(&engine->tables, engine->frame.row[node]), RECORDS_NONE, 0, activated, true, false, 0,
                       jui_route_all_remote, &engine->routing.names, &engine->routing};
     memset(&value, 0, sizeof value);
     JuiRouted routed = jui_eval_route(&engine->expr, input, &route, &value);
@@ -69,10 +69,18 @@ JuiValue context_slot_value(uint32_t node, uint32_t slot) {
     }
     JuiValue value;
     if (!jui_expr_kept(expr, input.program, &value)) {
-        value = evaluated(node, input);
+        value = evaluated(node, input, false);
         jui_expr_keep(expr, input.program, value);
     }
     return value;
+}
+
+JuiValue context_action_value(uint32_t node, uint32_t slot) {
+    JuiExprInput input = context_slot_input(node, slot);
+    if (input.program.length == 0) {
+        return unbound_value(node, slot);
+    }
+    return evaluated(node, input, context_engine()->activating);
 }
 
 static const uint8_t field_label[] = {'l', 'a', 'b', 'e', 'l'};

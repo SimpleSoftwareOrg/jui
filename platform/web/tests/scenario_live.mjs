@@ -67,6 +67,8 @@ const ownKeysEdit = 16;
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 const ringCheck = process.env.RING_CHECK;
 const dayMilliseconds = 86400000;
+// A real tab would come in front of the page, which then draws no frames for every later scenario of this browser.
+const stubOpen = 'window.liveOpened = []; window.open = (url, target, features) => { window.liveOpened.push([url, target, features]); return null; };';
 const headerBytes = 224;
 const entryBytes = 8;
 const inputEntry = 1;
@@ -219,7 +221,7 @@ function failureLine(name, isTouch, check, firstFailed, message) {
 
 class Live {
   constructor(session, native, name) {
-    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, nodes: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
+    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, nodes: 0, checks: 0, seen: 0, opened: 0, buttons: 0, edited: 0, failures: [] });
   }
 
   fail(message) {
@@ -360,7 +362,8 @@ class Live {
   }
 
   async key(value) {
-    const [name, ...modifiers] = Array.isArray(value) ? value : [value];
+    const [name, ...words] = Array.isArray(value) ? value : [value];
+    const modifiers = words.filter((word) => word !== 'held');
     if (modifiers.some((modifier) => modifier === 'control' || modifier === 'meta') && ['c', 'x', 'v'].includes(name.toLowerCase())) {
       const bits = modifiers.reduce((sum, modifier) => sum | recordModifier[modifier], 0);
       return this.page(`inject(${JSON.stringify({ key: [keyDown, name.codePointAt(0), bits, 0] })})`);
@@ -370,6 +373,9 @@ class Live {
     const bits = modifiers.reduce((sum, modifier) => sum | cdpModifier[modifier], 0);
     const event = { key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code, modifiers: bits, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : name };
     await this.session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+    for (let repeat = 0; words.includes('held') && repeat < 2; repeat++) {
+      await this.session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', autoRepeat: true, ...event });
+    }
     return this.session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
   }
 
@@ -433,6 +439,7 @@ class Live {
     const mirror = await this.page('a11y()');
     if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
     if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
+    await this.openedAre(value.opened ?? [], line);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();
@@ -453,6 +460,17 @@ class Live {
     await this.boxesFollow(value.a11y ?? {}, line);
     if (value.keyboard !== undefined) await this.keyboardIs(value.keyboard, line);
     if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
+  }
+
+  // WebKit (the nightly pass) has no stub and opens a real tab, which its context refuses the address of.
+  async openedAre(addresses, line) {
+    if (webkit) return;
+    const wanted = addresses.map((address) => [address, '_blank', 'noopener,noreferrer']);
+    const all = () => evaluate(this.session, 'window.liveOpened');
+    await until(this.session, `window.liveOpened.length >= ${this.opened + wanted.length}`, wanted.length ? digestWait : 1, 'the opened tabs').catch(() => false);
+    const fresh = (await all()).slice(this.opened);
+    this.opened += fresh.length;
+    if (JSON.stringify(fresh) !== JSON.stringify(wanted)) this.fail(`line ${line}: opened ${JSON.stringify(fresh)}, expected ${JSON.stringify(wanted)}`);
   }
 
   async boxesFollow(nodes, line) {
@@ -589,7 +607,7 @@ class Live {
   }
 
   async sent() {
-    return (await this.page('actions()')).flatMap((json) => json.split('\n').filter(Boolean).map((text) => JSON.parse(text).action));
+    return (await this.page('actions()')).flatMap((json) => json.split('\n').filter(Boolean).map((text) => JSON.parse(text).action).filter(Boolean));
   }
 
   async loadPackages(line) {
@@ -852,7 +870,11 @@ async function main() {
   const fontFailures = stagedFontFailures(root, stage);
   for (const failure of fontFailures) console.log(`FAIL ${failureLine('web fonts', touch, 0, 0, failure)}`);
   const server = await serve(stage);
-  const open = () => (webkit ? launchWebkit() : launch(profile, icd));
+  const open = async () => {
+    const browser = await (webkit ? launchWebkit() : launch(profile, icd));
+    await browser.session.send('Page.addScriptToEvaluateOnNewDocument', { source: stubOpen });
+    return browser;
+  };
   let { chrome, session } = await open();
   const excuses = excluded();
   let known = 0;

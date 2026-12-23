@@ -12,6 +12,8 @@ const chromeFlags = [
   '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-background-networking',
   '--disable-component-update', '--disable-default-apps', '--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--window-size=800,600', '--remote-debugging-port=0', '--disable-gpu-shader-disk-cache',
+  // No test loads a real address: every host but the test's own server does not resolve.
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
 ];
 const webgpuFlags = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'];
 const withoutWebgpu = ['--disable-features=WebGPU,WebGPUService,Vulkan'];

@@ -9,6 +9,7 @@ c_library(
         "src/letters.c",
         "src/logic.c",
         "src/numbers.c",
+        "src/open_url.c",
         "src/reason.c",
         "src/route.c",
         "src/route_names.c",

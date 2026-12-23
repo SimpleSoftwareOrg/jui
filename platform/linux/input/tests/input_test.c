@@ -79,6 +79,14 @@ static void typed_letters_are_a_key_and_text(ctest_t *test) {
     CHECK_EQ_MEM(test, records_span_bytes(&record->header, record->text), record->text.length, "\xD0\xB6", 2);
 }
 
+static void a_repeated_key_is_flagged(ctest_t *test) {
+    linux_input_open(&input);
+    struct wayland_input held = {.kind = wayland_input_key, .pressed = true, .repeated = true, .keysym = keysym_return};
+    uint32_t length = linux_input_event(&input, &held, &double_scale);
+    const RecordsKey *key = (const RecordsKey *)(const void *)first(length);
+    CHECK(test, key != NULL && key->flags == 1);
+}
+
 static void releases_are_keys_without_text(ctest_t *test) {
     linux_input_open(&input);
     struct wayland_input release = {.kind = wayland_input_key, .pressed = false, .keysym = keysym_lower_a, .text = "a", .length = 1};
@@ -194,6 +202,7 @@ CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_fol
             {"printable_keys_are_unicode_scalars", printable_keys_are_unicode_scalars},
             {"pointer_lands_below_the_title_in_device_pixels", pointer_lands_below_the_title_in_device_pixels},
             {"other_buttons_are_ignored", other_buttons_are_ignored}, {"typed_letters_are_a_key_and_text", typed_letters_are_a_key_and_text},
+            {"a_repeated_key_is_flagged", a_repeated_key_is_flagged},
             {"releases_are_keys_without_text", releases_are_keys_without_text},
             {"space_is_a_key_and_text", space_is_a_key_and_text}, {"control_a_is_a_key_with_its_modifier", control_a_is_a_key_with_its_modifier},
             {"preedit_keeps_its_caret", preedit_keeps_its_caret}, {"viewport_leaves_out_the_title", viewport_leaves_out_the_title},

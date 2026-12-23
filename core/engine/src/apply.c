@@ -342,22 +342,6 @@ uint32_t jui_engine_take_requests(JuiEngine *engine) {
     return requests;
 }
 
-static void route_flush(JuiEngine *engine) {
-    JuiRouteError error;
-    jui_eval_route_send(&engine->routing, &engine->writer, engine->protocol_sequence);
-    while (jui_eval_route_error(&engine->routing, &error)) {
-        RecordsError *record = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);
-        if (record == 0) {
-            return;
-        }
-        record->code = error.code;
-        record->surface = error.surface;
-        record->component = RECORDS_NONE;
-        record->message = records_writer_tail(&engine->writer, error.message, error.message_length);
-        records_writer_finish(&engine->writer);
-    }
-}
-
 static bool focus_settled(JuiEngine *engine) {
     uint32_t row = engine->focus.row;
     uint32_t item = engine->focus.item;

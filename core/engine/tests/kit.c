@@ -385,6 +385,14 @@ JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers) {
     return finish(engine);
 }
 
+JuiApplyStatus kit_key_held(JuiEngine *engine, uint32_t usage) {
+    RecordsKey *record = begin(records_kind_key);
+    record->phase = records_key_down;
+    record->code = usage;
+    record->flags = 1;
+    return finish(engine);
+}
+
 JuiApplyStatus kit_type(JuiEngine *engine, const char *text) {
     RecordsText *record = begin(records_kind_text);
     record->phase = records_text_commit;
