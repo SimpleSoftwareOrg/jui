@@ -77,6 +77,7 @@ JuiApplyStatus session_apply(JuiBytes record) {
 
 void session_frame(void) {
     load_packages();
+    invariants_before_frame(&checks, &engine);
     jui_snapshot_frame(&engine, &replay);
     runner_saved_take(&engine);
     runner_timing_framed();
@@ -84,6 +85,12 @@ void session_frame(void) {
     invariants_frame(&checks, &engine);
     if (runner_contrast(&checks, &engine) + runner_still(&checks, &engine) > 0) {
         runner_found(&checks, &engine);
+    }
+}
+
+void session_last(void) {
+    if (checks.jumps > 0) {
+        session_frame();
     }
 }
 

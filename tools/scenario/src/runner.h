@@ -29,7 +29,7 @@ enum {
     check_raster = 1,
     step_header_bytes = 8,
     step_align = 8,
-    steps_capacity = 1048576,
+    steps_capacity = 4194304,
     path_capacity = 512,
     band_pixels = 4194304
 };
@@ -97,6 +97,7 @@ void session_options(uint32_t options);
 void session_frame(void);
 void session_packages(uint32_t bound);
 void session_settle(void);
+void session_last(void);
 bool runner_found_open(const char *directory);
 void runner_found(const Invariants *checks, const JuiEngine *engine);
 void runner_trace_open(const char *directory);

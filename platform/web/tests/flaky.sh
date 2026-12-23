@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# platform/web/tests/flaky.sh LIST: every scenario the live pass named as failing only sometimes, played 20 times in the pass it failed
-# in, without the retry. LIST has a line per failure: path below scenarios/ without .jsonl, chrome|webgl|webkit, 1 for touch else 0, and
+# platform/web/tests/flaky.sh LIST: every scenario the live pass named as failing only sometimes, played 20 times (FLAKY_TIMES) in the
+# pass it failed in, without the retry. LIST has a line per failure: path below scenarios/ without .jsonl, chrome|webgl|webkit, 1 for touch else 0, and
 # the wrong digest or -. The same wrong digest twice is a second state of the program and no chance: red whatever the 20 runs say.
 # It comes from artifacts of pull request runs, so a line that is anything else is refused. Exit 0: the list is empty, or every run holds
 # and no digest is named twice.
@@ -9,7 +9,8 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 cache="${JUI_WEB_CACHE:-$root/buck-out/jui-web}"
-times=20
+times="${FLAKY_TIMES:-20}"
+[[ "$times" =~ ^([1-9][0-9]?|100)$ ]] || { echo "flaky: FLAKY_TIMES=$times is not 1 to 100" >&2; exit 2; }
 all="$(sort "$1")"
 list="$(cut -f1-3 <<< "$all" | sort -u)"
 [ -n "$list" ] || { echo "flaky: no scenario to repeat"; exit 0; }

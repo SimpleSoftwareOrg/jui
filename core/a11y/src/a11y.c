@@ -172,7 +172,8 @@ static uint32_t state_flags(const JuiEngine *engine, uint32_t node) {
         flags |= frame->targets[i].node == node ? sdk_a11y_focusable : 0;
     }
     bool focused = engine->focus.row == frame->row[node] && engine->focus.item == frame->item[node];
-    return flags | (focused && flags != 0 ? sdk_a11y_focused : 0);
+    bool held = focused && (flags != 0 || jui_frame_unavailable(frame, node));
+    return flags | (held ? sdk_a11y_focusable | sdk_a11y_focused : 0);
 }
 
 static uint32_t padded(uint32_t length) {

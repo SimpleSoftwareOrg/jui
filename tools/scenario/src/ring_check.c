@@ -128,6 +128,7 @@ static void apply_message(Stream *stream, const JuiReplayEntry *entry, uint32_t 
 static void check_frame(const JuiReplayEntry *entry, uint32_t index, Tally *tally) {
     JuiReplayFrame frame;
     memcpy(&frame, entry->bytes.bytes, sizeof frame);
+    invariants_before_frame(&checks, &engine);
     jui_engine_frame(&engine);
     tally->frames++;
     if (engine.frame.digest != frame.digest) {

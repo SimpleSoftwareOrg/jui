@@ -16,6 +16,7 @@ void jui_frame_record_applied(JuiEngine *engine, uint32_t kind) {
     engine->frame.applied = true;
     jui_expr_forget(&engine->expr);
     if ((unchanging >> kind & 1u) == 0) {
+        engine->tree_unsettled = true;
         jui_frame_content_changed(engine);
     }
 }

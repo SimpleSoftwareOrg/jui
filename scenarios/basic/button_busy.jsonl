@@ -7,7 +7,7 @@
 {"tap": "stop"}
 {"expect": {"actions": [{"name": "stop", "sourceComponentId": "stop"}], "a11y": {"stop": {"flags": {"disabled": false, "busy": false}}}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/run/stopping", "value": true}}
-{"expect": {"golden": "busy", "focus": null, "a11y": {"stop": {"flags": {"disabled": true, "busy": true}}, "start": {"flags": {"disabled": true, "busy": false}}}}}
+{"expect": {"golden": "busy", "focus": "stop", "a11y": {"stop": {"flags": {"disabled": true, "busy": true}}, "start": {"flags": {"disabled": true, "busy": false}}}}}
 {"tap": "stop"}
 {"expect": {"actions": [], "a11y": {"stop": {"flags": {"busy": true}}}}}
 {"key": "Delete"}
