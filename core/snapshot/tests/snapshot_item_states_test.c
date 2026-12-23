@@ -14,7 +14,7 @@ enum {
     test_changes = 2,
     test_history_bytes = 24,
     test_caret = 5,
-    test_state_entry_bytes = 1093,
+    test_state_entry_bytes = 1101,
     entry_length_back = 4
 };
 
@@ -29,7 +29,7 @@ typedef struct {
     uint32_t alignment;
 } StateMember;
 
-enum { state_member_count = 34 };
+enum { state_member_count = 35 };
 
 static StateMember state_members[state_member_count];
 
@@ -46,7 +46,8 @@ static void list_state_members(void) {
         STATE_MEMBER(windows_asked), STATE_MEMBER(rows), STATE_MEMBER(local_bytes), STATE_MEMBER(item_state_count),
         STATE_MEMBER(item_state_dropped), STATE_MEMBER(windows), STATE_MEMBER(scope_count), STATE_MEMBER(drag),
         STATE_MEMBER(clock), STATE_MEMBER(packages), STATE_MEMBER(tab_pending), STATE_MEMBER(focus_order),
-        STATE_MEMBER(press), STATE_MEMBER(capture), STATE_MEMBER(long_press), STATE_MEMBER(history)};
+        STATE_MEMBER(press), STATE_MEMBER(capture), STATE_MEMBER(long_press), STATE_MEMBER(history),
+        STATE_MEMBER(theme)};
     _Static_assert(sizeof listed == sizeof state_members, "the count matches the list");
     memcpy(state_members, listed, sizeof listed);
 }

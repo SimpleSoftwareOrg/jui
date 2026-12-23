@@ -171,3 +171,25 @@ uint32_t jui_host_theme_id(void) {
 uint32_t jui_host_mode(void) {
     return current.mode;
 }
+
+JuiHostTheme jui_host_theme_state(void) {
+    JuiHostTheme state = {current.theme, current.mode, current.density, current.high_contrast,
+                          current.reduced_motion, phone ? 1 : 0, current.text_scale_percent};
+    return state;
+}
+
+static bool valid_theme(const JuiHostTheme *state) {
+    bool known = state->theme < JUI_THEME_ID_COUNT && state->mode < JUI_THEME_MODE_COUNT && state->density < JUI_THEME_DENSITY_COUNT;
+    return known && state->text_scale_percent >= JUI_THEME_SCALE_PERCENT_MIN;
+}
+
+bool jui_host_theme_restore(const JuiHostTheme *state) {
+    if (!valid_theme(state)) {
+        return false;
+    }
+    jui_theme_request request = {state->theme, state->mode, state->density, state->high_contrast ? 1 : 0,
+                                 state->reduced_motion ? 1 : 0, state->text_scale_percent};
+    bool done = select_request(&request);
+    phone = done ? state->phone != 0 : phone;
+    return done;
+}

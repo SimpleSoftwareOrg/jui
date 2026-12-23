@@ -342,8 +342,10 @@ c_test(
     ],
     deps = [
         ":engine",
+        "//core/host:host",
         "//core/host:text",
         "//core/snapshot:snapshot",
+        "//theme:theme",
     ],
 )
 

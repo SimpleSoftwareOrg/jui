@@ -162,21 +162,29 @@ static void put_quiet(LocalBatch *batch, JuiBytes path, const LocalValue *value)
     context_batch_put(batch, path, value);
 }
 
-static void write_staged(uint32_t node, const Staged *staged) {
-    const uint8_t *payload = context_engine()->payload;
+static void put_staged_items(LocalBatch *batch, ItemPath *path, const uint8_t *payload, uint32_t count) {
+    for (uint32_t i = 0, offset = 0; i < count; i++) {
+        uint32_t length = 0;
+        memcpy(&length, payload + offset, sizeof length);
+        LocalValue text = {records_value_string, 0, {payload + offset + sizeof length, length}};
+        put_quiet(batch, items_path(path, i), &text);
+        offset += sizeof length + length;
+    }
+}
+
+static bool write_staged(uint32_t node, JuiBytes base, const Staged *staged) {
+    ItemPath path;
+    if (!items_open(&path, base)) {
+        return false;
+    }
     LocalBatch batch;
     context_batch_open(&batch, node);
     batch.quiet = true;
     LocalValue array = {records_value_array, 0, {0, 0}};
-    put_quiet(&batch, items_array(), &array);
-    for (uint32_t i = 0, offset = 0; i < staged->count; i++) {
-        uint32_t length = 0;
-        memcpy(&length, payload + offset, sizeof length);
-        LocalValue text = {records_value_string, 0, {payload + offset + sizeof length, length}};
-        put_quiet(&batch, items_path(i), &text);
-        offset += sizeof length + length;
-    }
+    put_quiet(&batch, items_array(&path), &array);
+    put_staged_items(&batch, &path, context_engine()->payload, staged->count);
     context_batch_apply(&batch);
+    return true;
 }
 
 typedef struct {
@@ -186,7 +194,7 @@ typedef struct {
     const JuiSelectionMark *mark;
 } Gesture;
 
-static bool stage_gesture(Staged *staged, const Gesture *gesture, uint32_t how) {
+static bool stage_gesture(const Gesture *gesture, uint32_t how, Staged *staged) {
     JuiEngine *engine = context_engine();
     uint32_t item = gesture->item;
     if (how == sdk_select_all) {
@@ -207,6 +215,10 @@ static bool stage_gesture(Staged *staged, const Gesture *gesture, uint32_t how) 
     return true;
 }
 
+static bool run_gesture(const Gesture *gesture, uint32_t how, Staged *staged) {
+    return gesture->count > 0 && stage_gesture(gesture, how, staged);
+}
+
 static uint32_t chosen_how(const JuiSelectionMark *mark, uint32_t how) {
     if ((mark->flags & sdk_selection_multiple) != 0 || how == sdk_select_none) {
         return how;
@@ -217,17 +229,16 @@ static uint32_t chosen_how(const JuiSelectionMark *mark, uint32_t how) {
 uint32_t sdk_select(SdkNode node, uint32_t item, uint32_t how) {
     const JuiSelectionMark *mark = mark_of(node);
     JuiBytes base = {0, 0};
-    if (mark == 0 || !context_slot_path(node, mark->slot, &base) || !items_open(base)) {
+    if (mark == 0 || !context_slot_path(node, mark->slot, &base)) {
         return 0;
     }
     JuiEngine *engine = context_engine();
     uint32_t chosen = chosen_how(mark, how);
     Gesture gesture = {item_list(engine, node), jui_frame_selection_items(engine, node), item, mark};
-    Staged staged = {0, 0};
-    if (gesture.count == 0 || !stage_gesture(&staged, &gesture, chosen)) {
+    Staged staged = {0};
+    if (!run_gesture(&gesture, chosen, &staged) || !write_staged(node, base, &staged)) {
         return 0;
     }
-    write_staged(node, &staged);
     engine->focus.anchor = chosen == sdk_select_only || chosen == sdk_select_toggle ? item : engine->focus.anchor;
     return 1;
 }
