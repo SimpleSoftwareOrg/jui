@@ -130,7 +130,7 @@ pointers into the core's memory valid until the core runs again):
 | `pipeline` | WGSL source pointer and length; the stub sends its own shader. The real core sends none and does not embed its shader (decided 2026-12-19): the WGSL ships as a content-hashed static asset next to the wasm, like the font chunks, the page passes `shader` (its URL) and the driver makes the pipeline from it before `jui_web_start` |
 | `atlas`, `viewport` | glyph atlas texels, width, height (`rgba8unorm`; texels 0: create the texture zeroed, the real core does only that); four floats: size and inverse size |
 | `atlas_tile` (op 11) | texels pointer, `left \| top << 16`, `width \| height << 16`: one glyph tile, rows packed (`bytesPerRow = width * 4`), written with `queue.writeTexture` at (left, top) |
-| `atlas_image` (op 12) | URL pointer and length, `left \| top << 16`, `width \| height << 16`: the worker decodes the image at that size (`createImageBitmap`, premultiplied) and copies it into the atlas at (left, top); then it calls the core's `jui_web_image_ready(position, size, loaded)` if exported |
+| `picture` (op 12) | URL pointer, `length \| fit << 16 \| box width << 19`, number, `width \| height << 16`: the worker decodes the picture for that size into a texture of its own ([images.md](images.md)); then it calls the core's `jui_web_image_ready(number, loaded)` if exported. URL pointer 0: forget the picture with this number |
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
 | `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
@@ -154,7 +154,7 @@ again now", until every glyph the frame shows is up, then draws it whole. The ga
 animation frame (about 75 ms on a desktop CPU, the frame's draw on SwiftShader is several times that); before, each of some 20 frames drew
 the screen with holes, which on a software GPU took seconds. A glyph that cannot be placed (the atlas is full of the frame's own glyphs)
 stops the wait: the frame draws without it and later frames keep generating, answering bit 1. `js/render_host.js` keeps one `rgba8unorm`
-texture for MSDF glyphs and images alike.
+texture for the MSDF glyphs, and one more for each picture.
 
 ### Fonts (J17)
 

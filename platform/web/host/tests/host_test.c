@@ -83,13 +83,13 @@ static void a_full_buffer_refuses_and_clears(ctest_t *test) {
     CHECK(test, host_log("x", 1));
 }
 
-static void an_image_carries_its_url_and_packed_area(ctest_t *test) {
+static void a_picture_carries_its_url_its_number_and_its_size(ctest_t *test) {
     host_commands_clear();
-    CHECK(test, host_atlas_image("a.png", 5, 300u << host_half_bits, 64u | 48u << host_half_bits));
+    CHECK(test, host_picture("a.png", 5, 300, 64u | 48u << host_half_bits));
     const uint32_t *rows = host_commands();
-    CHECK_EQ_U64(test, rows[0], host_op_atlas_image);
+    CHECK_EQ_U64(test, rows[0], host_op_picture);
     CHECK_EQ_U64(test, rows[2], 5);
-    CHECK_EQ_U64(test, rows[3], 300u << 16);
+    CHECK_EQ_U64(test, rows[3], 300);
     CHECK_EQ_U64(test, rows[4], 64u | 48u << 16);
 }
 
@@ -102,4 +102,4 @@ CTEST_SUITE("web_host",
             { "an_accessibility_update_carries_its_address_and_length", an_accessibility_update_carries_its_address_and_length },
             { "a_catalog_request_carries_its_identifier", a_catalog_request_carries_its_identifier },
             { "a_full_buffer_refuses_and_clears", a_full_buffer_refuses_and_clears },
-            { "an_image_carries_its_url_and_packed_area", an_image_carries_its_url_and_packed_area })
+            { "a_picture_carries_its_url_its_number_and_its_size", a_picture_carries_its_url_its_number_and_its_size })

@@ -53,6 +53,7 @@ enum render_slot {
     render_param_kind = 0,
     render_param_border = 1,
     render_param_scale = 2,
+    render_param_picture = 3,
     render_red = 0,
     render_green = 1,
     render_blue = 2,
@@ -108,6 +109,7 @@ struct render_glyph_style {
 };
 
 struct render_image_style {
+    uint32_t picture;
     struct render_area texels;
     int32_t radii[render_corner_count];
     uint8_t opacity;
@@ -184,6 +186,11 @@ struct render_atlas {
     const uint8_t *texels;
     uint32_t width;
     uint32_t height;
+};
+
+struct render_picture {
+    uint32_t number;
+    struct render_atlas page;
 };
 
 struct render_clip_level {

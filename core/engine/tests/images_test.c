@@ -9,45 +9,85 @@ enum {
     slot_picture,
     picture_catalog = 1,
     picture_hash = 0x2468ace,
-    picture_width = 120,
-    picture_height = 80,
+    picture_width = 366,
+    picture_height = 240,
     atlas_side = 512,
     instance_cap = 256,
     half_shift = 16,
-    half_mask = 65535
+    url_count = 4,
+    page_width = 400,
+    page_height = 300,
+    window_side = 1000,
+    phone_scale = 2,
+    large_scale = 3,
+    wall_count = jui_draw_picture_cap + 6,
+    wall_side = 40
 };
 
 static JuiEngine engine;
 static JuiDrawing drawing;
 static struct text_atlas atlas;
 static struct render_instance storage[instance_cap];
+static SdkSize picture_size;
+static uint32_t picture_top;
+static uint32_t picture_count;
+static JuiImageRequest request;
 
 static SdkSize picture_measure(SdkNode node, SdkSize max) {
-    return node != sdk_node_none && max > 0 ? sdk_size(picture_width, picture_height) : 0;
+    return node != sdk_node_none && max > 0 ? picture_size : 0;
+}
+
+static void wall_paint(SdkNode node) {
+    for (uint32_t i = 0; i < wall_count; i++) {
+        sdk_image(node, sdk_model(0), sdk_point(i % 10 * wall_side, i / 10 * wall_side), sdk_size(wall_side, 1 + i));
+    }
 }
 
 static void picture_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_image(node, sdk_model(0), point, size);
+    if (picture_count == wall_count) {
+        wall_paint(node);
+        return;
+    }
+    for (uint32_t i = 0; i < picture_count; i++) {
+        sdk_image(node, sdk_model(i), sdk_point(sdk_left(point), sdk_top(point) + picture_top), size);
+    }
 }
 
 static const SdkComponent picture_components[] = {{0, picture_measure, picture_paint, 0}};
-static const char *const picture_texts[] = {"/image"};
-static const SdkPackage pictures = {.abi_hash = sdk_abi_hash, .catalog_hash = picture_hash, .component_count = 1,
-                                    .components = picture_components, .text_count = 1, .texts = picture_texts};
+static const char *const picture_texts[url_count] = {"/first", "/second", "/third", "/fourth"};
+static const char *const picture_urls[url_count] = {"first.png", "second.png", "third.png", "fourth.png"};
+static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = picture_hash, .component_count = 1,
+                                   .components = picture_components, .text_count = url_count, .texts = picture_texts};
+
+static void viewport(uint32_t width, uint32_t height, uint32_t scale) {
+    kit_viewport(&engine, width, height);
+    engine.scale = scale * jui_scale_unit;
+}
 
 static void screen(void) {
     static const uint32_t root[] = {slot_picture};
+    picture_size = sdk_size(picture_width, picture_height);
+    picture_top = 0;
+    picture_count = 1;
     jui_engine_init(&engine);
     kit_create(&engine);
-    kit_viewport(&engine, 400, 300);
+    viewport(page_width, page_height, phone_scale);
     kit_catalog(&engine, picture_catalog, "https://example.org/pictures.json", picture_hash);
     kit_component(&engine, slot_root, "root", "Column");
     kit_children(&engine, slot_root, root, 1);
     kit_typed(&engine, slot_picture, picture_catalog, 0);
-    kit_data_text(&engine, "/image", "photo.png");
-    jui_engine_register(&engine, &pictures);
+    for (uint32_t i = 0; i < url_count; i++) {
+        kit_data_text(&engine, picture_texts[i], picture_urls[i]);
+    }
+    jui_engine_register(&engine, &package);
     text_atlas_reset(&atlas, NULL, atlas_side);
     jui_draw_open(&drawing, &atlas);
+}
+
+static void large_screen(void) {
+    screen();
+    viewport(window_side, window_side, large_scale);
+    picture_size = sdk_size(window_side, window_side);
 }
 
 static uint32_t image_instances(void) {
@@ -63,59 +103,142 @@ static void paint(void) {
     jui_draw_frame(&drawing, &engine, storage, instance_cap);
 }
 
-static void an_image_is_asked_for_once_at_its_drawn_size(ctest_t *test) {
-    screen();
-    paint();
-    JuiImageRequest request;
-    CHECK(test, jui_draw_image_request(&drawing, &engine, &request));
-    CHECK(test, kit_text_is(request.url, "photo.png"));
-    SdkSize drawn = engine.frame.size[kit_node_of(&engine, slot_picture)];
-    CHECK_EQ_U64(test, request.size, sdk_width(drawn) | sdk_height(drawn) << half_shift);
-    CHECK_EQ_U64(test, sdk_height(drawn), picture_height);
-    CHECK(test, (request.origin >> half_shift) >= atlas_side - atlas_side / jui_draw_image_band_share);
-    CHECK(test, !jui_draw_image_request(&drawing, &engine, &request));
-    CHECK_EQ_U64(test, image_instances(), 0);
-    paint();
-    CHECK(test, !jui_draw_image_request(&drawing, &engine, &request));
+static bool asked(void) {
+    return jui_draw_image_request(&drawing, &engine, &request);
 }
 
-static void a_loaded_image_replaces_its_placeholder(ctest_t *test) {
+static bool load(uint32_t which) {
+    return asked() && kit_text_is(request.url, picture_urls[which]) && jui_draw_image_ready(&drawing, request.picture, 1);
+}
+
+static void a_picture_is_asked_for_once_at_its_drawn_size(ctest_t *test) {
     screen();
     paint();
-    JuiImageRequest request;
-    CHECK(test, jui_draw_image_request(&drawing, &engine, &request));
-    CHECK(test, !jui_draw_image_ready(&drawing, request.origin + 1, request.size, 1));
-    CHECK(test, jui_draw_image_ready(&drawing, request.origin, request.size, 1));
+    CHECK(test, asked());
+    CHECK(test, kit_text_is(request.url, "first.png"));
+    CHECK_EQ_U64(test, request.size, page_width * phone_scale | (picture_height * phone_scale) << half_shift);
+    CHECK(test, !asked());
+    CHECK_EQ_U64(test, image_instances(), 0);
+    paint();
+    CHECK(test, !asked());
+}
+
+static void a_loaded_picture_replaces_its_placeholder(ctest_t *test) {
+    screen();
+    paint();
+    CHECK(test, asked());
+    CHECK(test, !jui_draw_image_ready(&drawing, request.picture + 1, 1));
+    CHECK(test, jui_draw_image_ready(&drawing, request.picture, 1));
     paint();
     CHECK_EQ_U64(test, image_instances(), 1);
-    CHECK(test, !jui_draw_image_ready(&drawing, request.origin, request.size, 1));
+    CHECK(test, storage[0].params[render_param_picture] == (float)request.picture);
+    CHECK(test, !jui_draw_image_ready(&drawing, request.picture, 1));
 }
 
-static void a_failed_image_keeps_its_placeholder(ctest_t *test) {
+static void a_failed_picture_keeps_its_placeholder(ctest_t *test) {
     screen();
     paint();
-    JuiImageRequest request;
-    CHECK(test, jui_draw_image_request(&drawing, &engine, &request));
-    CHECK(test, jui_draw_image_ready(&drawing, request.origin, request.size, 0));
+    CHECK(test, asked());
+    CHECK(test, jui_draw_image_ready(&drawing, request.picture, 0));
     paint();
     CHECK_EQ_U64(test, image_instances(), 0);
-    CHECK(test, !jui_draw_image_request(&drawing, &engine, &request));
+    CHECK(test, !asked());
 }
 
-static void a_new_url_is_a_new_image(ctest_t *test) {
+static void a_new_url_is_a_new_picture(ctest_t *test) {
     screen();
     paint();
-    JuiImageRequest request;
-    CHECK(test, jui_draw_image_request(&drawing, &engine, &request));
-    CHECK(test, !jui_draw_image_request(&drawing, &engine, &request));
-    kit_data_text(&engine, "/image", "other.png");
+    CHECK(test, load(0));
+    uint32_t first = request.picture;
+    kit_data_text(&engine, "/first", "other.png");
     paint();
-    CHECK(test, jui_draw_image_request(&drawing, &engine, &request));
+    CHECK(test, asked());
     CHECK(test, kit_text_is(request.url, "other.png"));
+    CHECK(test, request.picture != first);
+    CHECK(test, !asked());
+}
+
+static void a_picture_out_of_view_is_asked_for_when_it_comes_into_view(ctest_t *test) {
+    screen();
+    picture_top = page_height;
+    paint();
+    CHECK(test, !asked());
+    viewport(page_width, page_height + 1, phone_scale);
+    paint();
+    CHECK(test, load(0));
+}
+
+static void the_picture_longest_out_of_view_makes_room(ctest_t *test) {
+    large_screen();
+    uint32_t numbers[url_count];
+    for (uint32_t i = 0; i < url_count; i++) {
+        kit_data_text(&engine, "/first", picture_urls[i]);
+        paint();
+        if (i == url_count - 1) {
+            CHECK(test, asked());
+            CHECK_EQ_U64(test, request.url.length, 0);
+            CHECK_EQ_U64(test, request.picture, numbers[0]);
+        }
+        CHECK(test, load(i));
+        numbers[i] = request.picture;
+    }
+    kit_data_text(&engine, "/first", picture_urls[1]);
+    paint();
+    CHECK(test, !asked());
+    CHECK_EQ_U64(test, image_instances(), 1);
+}
+
+static void a_picture_in_view_never_makes_room(ctest_t *test) {
+    large_screen();
+    picture_count = url_count;
+    paint();
+    CHECK(test, load(0) && load(1) && load(2));
+    CHECK(test, !asked());
+    paint();
+    CHECK(test, !asked());
+    CHECK_EQ_U64(test, image_instances(), url_count - 1);
+    picture_top = window_side;
+    paint();
+    CHECK(test, !asked());
+    kit_data_text(&engine, "/first", picture_urls[3]);
+    picture_top = 0;
+    picture_count = 1;
+    paint();
+    CHECK(test, asked());
+    CHECK_EQ_U64(test, request.url.length, 0);
+    CHECK(test, load(3));
+}
+
+static uint32_t load_all(void) {
+    uint32_t count = 0;
+    while (asked()) {
+        count += jui_draw_image_ready(&drawing, request.picture, 1) ? 1 : 0;
+    }
+    return count;
+}
+
+static void a_wall_with_more_pictures_than_places_stands_still(ctest_t *test) {
+    screen();
+    viewport(window_side, window_side, 1);
+    picture_count = wall_count;
+    paint();
+    CHECK_EQ_U64(test, load_all(), jui_draw_picture_cap);
+    paint();
+    uint64_t first = render_list_digest(&drawing.list);
+    CHECK_EQ_U64(test, image_instances(), jui_draw_picture_cap);
+    for (uint32_t frame = 0; frame < url_count; frame++) {
+        paint();
+        CHECK(test, !asked());
+        CHECK_EQ_U64(test, render_list_digest(&drawing.list), first);
+    }
 }
 
 CTEST_SUITE("images",
-            { "an_image_is_asked_for_once_at_its_drawn_size", an_image_is_asked_for_once_at_its_drawn_size },
-            { "a_loaded_image_replaces_its_placeholder", a_loaded_image_replaces_its_placeholder },
-            { "a_failed_image_keeps_its_placeholder", a_failed_image_keeps_its_placeholder },
-            { "a_new_url_is_a_new_image", a_new_url_is_a_new_image })
+            { "a_picture_is_asked_for_once_at_its_drawn_size", a_picture_is_asked_for_once_at_its_drawn_size },
+            { "a_loaded_picture_replaces_its_placeholder", a_loaded_picture_replaces_its_placeholder },
+            { "a_failed_picture_keeps_its_placeholder", a_failed_picture_keeps_its_placeholder },
+            { "a_new_url_is_a_new_picture", a_new_url_is_a_new_picture },
+            { "a_picture_out_of_view_is_asked_for_when_it_comes_into_view", a_picture_out_of_view_is_asked_for_when_it_comes_into_view },
+            { "the_picture_longest_out_of_view_makes_room", the_picture_longest_out_of_view_makes_room },
+            { "a_picture_in_view_never_makes_room", a_picture_in_view_never_makes_room },
+            { "a_wall_with_more_pictures_than_places_stands_still", a_wall_with_more_pictures_than_places_stands_still })

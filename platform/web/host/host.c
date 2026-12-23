@@ -34,8 +34,8 @@ bool host_atlas_tile(const uint8_t *texels, uint32_t position, uint32_t size) {
     return push(host_op_atlas_tile, address(texels), position, size, 0);
 }
 
-bool host_atlas_image(const char *url, uint32_t length, uint32_t position, uint32_t size) {
-    return push(host_op_atlas_image, address(url), length, position, size);
+bool host_picture(const char *url, uint32_t placed, uint32_t number, uint32_t size) {
+    return push(host_op_picture, address(url), placed, number, size);
 }
 
 bool host_viewport(const float *size_and_inverse) {

@@ -54,7 +54,6 @@ struct text_atlas_upload {
 struct text_atlas {
     uint8_t *texels;
     int32_t side;
-    int32_t rows;
     struct text_atlas_upload upload;
     bool pending;
     struct glyph_job job;
@@ -71,7 +70,6 @@ struct text_atlas {
 };
 
 bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side);
-struct render_area text_atlas_reserve(struct text_atlas *atlas, int32_t rows);
 uint32_t text_atlas_add_face(struct text_atlas *atlas, const struct font_face *face);
 const struct text_atlas_glyph *text_atlas_lookup(struct text_atlas *atlas, uint32_t face, uint32_t glyph);
 uint32_t text_atlas_step(struct text_atlas *atlas, uint32_t budget);

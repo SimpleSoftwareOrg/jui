@@ -3,131 +3,199 @@
 #include <string.h>
 
 enum {
-    image_pending = 1,
-    image_ready = 2,
-    image_failed = 3,
+    state_free,
+    state_wanted,
+    state_asked,
+    state_ready,
+    state_failed,
     half_shift = 16,
     half_mask = 65535,
+    side_most = 4096,
     fnv_prime = 16777619u,
     byte_bits = 8,
     byte_mask = 255
 };
 
 void draw_images_open(JuiDrawing *drawing) {
-    JuiImages *images = &drawing->images;
-    struct render_area band = {0, 0, 0, 0};
-    if (drawing->atlas != NULL) {
-        band = text_atlas_reserve(drawing->atlas, drawing->atlas->side / jui_draw_image_band_share);
-    }
-    images_reset(&images->pool, band);
-    memset(images->state, 0, sizeof images->state);
-    images->wanted_count = 0;
-    images->wanted_next = 0;
+    memset(&drawing->images, 0, sizeof drawing->images);
 }
 
 static uint32_t mix(uint32_t hash, uint32_t byte) {
     return (hash ^ (byte & byte_mask)) * fnv_prime;
 }
 
-static uint32_t key_of(JuiBytes url, struct images_size size, uint32_t fit) {
-    uint32_t hash = jui_bytes_hash(url);
-    uint32_t packed = (uint32_t)size.width << half_shift | ((uint32_t)size.height & half_mask);
-    for (uint32_t shift = 0; shift < sizeof packed * byte_bits; shift += byte_bits) {
-        hash = mix(hash, packed >> shift);
+static uint32_t key_of(JuiBytes url, uint32_t size, uint32_t fit) {
+    uint32_t hash = mix(jui_bytes_hash(url), fit);
+    for (uint32_t shift = 0; shift < sizeof size * byte_bits; shift += byte_bits) {
+        hash = mix(hash, size >> shift);
     }
-    return fit == sdk_fit_fill ? hash : mix(hash, fit);
+    return hash;
 }
 
-static uint32_t entry_of(const struct images_pool *pool, uint32_t key) {
-    for (uint32_t i = 0; i < images_capacity; i++) {
-        if (pool->entries[i].taken && pool->entries[i].key == key) {
-            return i;
+static uint32_t size_of(const JuiDraw *draw, int32_t scale) {
+    JuiRect rect = {draw->point, draw->size};
+    struct render_area area = paint_area(&rect, scale);
+    uint32_t width = (uint32_t)area.width / render_subpixels;
+    uint32_t height = (uint32_t)area.height / render_subpixels;
+    uint32_t longer = width > height ? width : height;
+    if (longer > side_most) {
+        width = width * side_most / longer;
+        height = height * side_most / longer;
+    }
+    return width > 0 && height > 0 ? width | height << half_shift : 0;
+}
+
+static uint64_t texels_of(uint32_t size) {
+    return (uint64_t)(size & half_mask) * (size >> half_shift);
+}
+
+static uint64_t texels_held(const JuiImages *images) {
+    uint64_t held = 0;
+    for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
+        const JuiPicture *picture = &images->pictures[i];
+        held += picture->state != state_free && picture->state != state_failed ? texels_of(picture->size) : 0;
+    }
+    return held;
+}
+
+static JuiPicture *known(JuiImages *images, uint32_t key) {
+    for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
+        if (images->pictures[i].state != state_free && images->pictures[i].key == key) {
+            return &images->pictures[i];
         }
     }
-    return images_capacity;
+    return NULL;
 }
 
-static uint32_t admit(JuiImages *images, uint32_t key, struct images_size size, uint32_t draw) {
-    if (images_place(&images->pool, key, size) == NULL) {
-        return images_capacity;
+static JuiPicture *longest_away(JuiImages *images) {
+    JuiPicture *found = NULL;
+    for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
+        JuiPicture *picture = &images->pictures[i];
+        bool away = picture->state != state_free && picture->seen != images->frame;
+        found = away && (found == NULL || picture->seen < found->seen) ? picture : found;
     }
-    uint32_t entry = entry_of(&images->pool, key);
-    if (entry < images_capacity && images->wanted_count < images_capacity) {
-        images->state[entry] = image_pending;
-        images->wanted[images->wanted_count] = entry;
-        images->wanted_draw[images->wanted_count] = draw;
-        images->wanted_count++;
-    }
-    return entry;
+    return found;
 }
 
-static uint32_t entry_for(JuiImages *images, const JuiEngine *engine, uint32_t draw, struct images_size size) {
-    JuiBytes url = jui_engine_draw_text(engine, &engine->frame.draws[draw]);
-    uint32_t key = key_of(url, size, engine->frame.draws[draw].style);
-    if (url.length == 0 || size.width <= 0 || size.height <= 0) {
-        return images_capacity;
+static JuiPicture *free_place(JuiImages *images) {
+    for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
+        if (images->pictures[i].state == state_free) {
+            return &images->pictures[i];
+        }
     }
-    if (images_find(&images->pool, key) != NULL) {
-        return entry_of(&images->pool, key);
-    }
-    return admit(images, key, size, draw);
+    return NULL;
 }
 
-static void resolve_one(JuiDrawing *drawing, const JuiEngine *engine, uint32_t draw, int32_t scale) {
+static JuiPicture *place_for(JuiImages *images, uint64_t room) {
+    JuiPicture *place = free_place(images);
+    while (place == NULL || texels_held(images) > room) {
+        JuiPicture *away = longest_away(images);
+        if (away == NULL) {
+            return NULL;
+        }
+        away->gone = away->state == state_wanted ? away->gone : away->number;
+        away->state = state_free;
+        place = away;
+    }
+    return place;
+}
+
+static uint64_t room_beside(const struct render_surface *surface, uint32_t size) {
+    uint64_t room = (uint64_t)surface->width * surface->height * jui_draw_picture_windows;
+    uint64_t most = room > jui_draw_picture_texels ? room : jui_draw_picture_texels;
+    return texels_of(size) < most ? most - texels_of(size) : 0;
+}
+
+static JuiPicture *admit(JuiImages *images, uint32_t key, uint32_t size, const struct render_surface *surface) {
+    JuiPicture *place = place_for(images, room_beside(surface, size));
+    if (place != NULL) {
+        images->numbered = images->numbered % jui_draw_picture_numbers + 1;
+        place->key = key;
+        place->number = images->numbered;
+        place->size = size;
+        place->state = state_wanted;
+    }
+    return place;
+}
+
+static void note(JuiDrawing *drawing, const JuiEngine *engine, uint32_t index, int32_t scale) {
+    const JuiDraw *draw = &engine->frame.draws[index];
+    JuiBytes url = jui_engine_draw_text(engine, draw);
+    uint32_t size = size_of(draw, scale);
+    if (url.length == 0 || size == 0) {
+        return;
+    }
+    uint32_t key = key_of(url, size, draw->style);
+    JuiPicture *picture = known(&drawing->images, key);
+    if (picture != NULL) {
+        picture->seen = drawing->images.frame;
+    }
+    drawing->pictures[drawing->picture_count] = (struct paint_image){index, key};
+    drawing->picture_count++;
+}
+
+static void settle(JuiDrawing *drawing, const JuiEngine *engine, struct paint_image *image, int32_t scale) {
     JuiImages *images = &drawing->images;
-    const JuiDraw *image = &engine->frame.draws[draw];
-    JuiRect rect = {image->point, image->size};
-    struct render_area area = paint_area(&rect, scale);
-    struct images_size size = {area.width / render_subpixels, area.height / render_subpixels};
-    struct images_size room = {images->pool.band.width - images_gutter - images_gutter, images->pool.band.height - images_gutter - images_gutter};
-    uint32_t entry = entry_for(images, engine, draw, images_fit(size, room));
-    bool ready = entry < images_capacity && images->state[entry] == image_ready;
-    struct render_area texels = ready ? images->pool.entries[entry].texels : (struct render_area){0, 0, 0, 0};
-    if (drawing->picture_count < jui_draw_picture_cap) {
-        drawing->pictures[drawing->picture_count] = (struct paint_image){draw, texels, ready};
-        drawing->picture_count++;
+    struct render_surface surface = jui_draw_surface(engine, 1);
+    JuiPicture *picture = known(images, image->picture);
+    if (picture == NULL) {
+        picture = admit(images, image->picture, size_of(&engine->frame.draws[image->draw], scale), &surface);
+    }
+    image->picture = 0;
+    if (picture != NULL) {
+        picture->seen = images->frame;
+        picture->draw = image->draw;
+        image->picture = picture->state == state_ready ? picture->number : 0;
     }
 }
 
 void draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale) {
-    images_next_frame(&drawing->images.pool);
+    const JuiFrame *frame = &engine->frame;
+    struct render_surface surface = jui_draw_surface(engine, 1);
+    drawing->images.frame++;
     drawing->picture_count = 0;
-    for (uint32_t i = 0; i < engine->frame.draw_count && i < jui_draw_cap; i++) {
-        if (engine->frame.draws[i].kind == jui_draw_image) {
-            resolve_one(drawing, engine, i, scale);
+    for (uint32_t i = 0; i < frame->draw_count && i < jui_draw_cap && drawing->picture_count < jui_draw_picture_cap; i++) {
+        if (frame->draws[i].kind == jui_draw_image && paint_in_view(frame, &frame->draws[i], &surface, scale)) {
+            note(drawing, engine, i, scale);
         }
+    }
+    for (uint32_t i = 0; i < drawing->picture_count; i++) {
+        settle(drawing, engine, &drawing->pictures[i], scale);
     }
 }
 
-static uint32_t packed(int32_t first, int32_t second) {
-    return (uint32_t)first | (uint32_t)second << half_shift;
+static bool forgotten(JuiPicture *picture, JuiImageRequest *request) {
+    *request = (JuiImageRequest){{NULL, 0}, picture->gone, 0, 0, 0};
+    picture->gone = 0;
+    return request->picture != 0;
+}
+
+static void ask(const JuiEngine *engine, JuiPicture *picture, JuiImageRequest *request) {
+    const JuiDraw *draw = &engine->frame.draws[picture->draw];
+    *request = (JuiImageRequest){jui_engine_draw_text(engine, draw), picture->number, picture->size, draw->style, sdk_width(draw->size)};
+    picture->state = state_asked;
 }
 
 bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiImageRequest *request) {
     JuiImages *images = &drawing->images;
-    if (images->wanted_next >= images->wanted_count) {
-        images->wanted_count = 0;
-        images->wanted_next = 0;
-        return false;
+    for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
+        JuiPicture *picture = &images->pictures[i];
+        if (forgotten(picture, request)) {
+            return true;
+        }
+        if (picture->state == state_wanted && picture->seen == images->frame) {
+            ask(engine, picture, request);
+            return true;
+        }
     }
-    const struct images_entry *entry = &images->pool.entries[images->wanted[images->wanted_next]];
-    const JuiDraw *draw = &engine->frame.draws[images->wanted_draw[images->wanted_next]];
-    request->url = jui_engine_draw_text(engine, draw);
-    request->fit = draw->style;
-    request->box_width = sdk_width(draw->size);
-    request->origin = packed(entry->texels.left, entry->texels.top);
-    request->size = packed(entry->texels.width, entry->texels.height);
-    images->wanted_next++;
-    return true;
+    return false;
 }
 
-bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t origin, uint32_t size, uint32_t loaded) {
-    JuiImages *images = &drawing->images;
-    for (uint32_t i = 0; i < images_capacity; i++) {
-        const struct images_entry *entry = &images->pool.entries[i];
-        bool same = packed(entry->texels.left, entry->texels.top) == origin && packed(entry->texels.width, entry->texels.height) == size;
-        if (entry->taken && same && images->state[i] == image_pending) {
-            images->state[i] = loaded != 0 ? image_ready : image_failed;
+bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t number, uint32_t loaded) {
+    for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
+        JuiPicture *picture = &drawing->images.pictures[i];
+        if (picture->number == number && picture->state == state_asked) {
+            picture->state = loaded != 0 ? state_ready : state_failed;
             return true;
         }
     }

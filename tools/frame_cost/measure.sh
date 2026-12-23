@@ -260,9 +260,6 @@ sources=(
   records/src/program.c
   records/src/records.c
   records/src/refusal.c
-  render/images/src/images.c
-  render/images/src/pixels.c
-  render/images/src/shelves.c
   render/paint/src/boxes.c
   render/paint/src/looks.c
   render/paint/src/paint.c

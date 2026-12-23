@@ -9,8 +9,30 @@ struct render_area paint_area(const JuiRect *rect, int32_t scale) {
     return area;
 }
 
+static bool clipped(const JuiFrame *frame, const JuiDraw *draw) {
+    return draw->clip != 0 && draw->clip <= frame->clip_count && draw->clip <= jui_clip_cap && (draw->clip & jui_clip_layer) == 0;
+}
+
+static struct render_area shifted(const JuiFrame *frame, const JuiDraw *draw, struct render_area area, int32_t scale) {
+    bool known = draw->node < frame->nodes && draw->node < jui_frame_node_cap;
+    return paint_moved(area, known ? jui_frame_content_shift(frame, draw->node) : (JuiShift){0, 0}, scale);
+}
+
+bool paint_in_view(const JuiFrame *frame, const JuiDraw *draw, const struct render_surface *surface, int32_t scale) {
+    const struct paint_target target = {.scale = scale};
+    JuiRect rect = {draw->point, draw->size};
+    struct render_area window = {0, 0, (int32_t)(surface->width * render_subpixels), (int32_t)(surface->height * render_subpixels)};
+    struct render_area area = shifted(frame, draw, paint_area(&rect, scale), scale);
+    struct render_area seen = render_area_meet(&area, &window);
+    if (clipped(frame, draw)) {
+        struct render_area clip = paint_clip_of(&target, frame, draw);
+        seen = render_area_meet(&seen, &clip);
+    }
+    return seen.width > 0 && seen.height > 0;
+}
+
 static void clip_to(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    if (draw->clip == 0 || draw->clip > frame->clip_count || draw->clip > jui_clip_cap || (draw->clip & jui_clip_layer) != 0) {
+    if (!clipped(frame, draw)) {
         render_list_clip(target->canvas.list, NULL);
         return;
     }
@@ -70,9 +92,7 @@ static uint32_t paint_kind(struct paint_target *target, const JuiFrame *frame, c
 static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, uint32_t index) {
     const JuiDraw *draw = &frame->draws[index];
     clip_to(target, frame, draw);
-    bool known = draw->node < frame->nodes && draw->node < jui_frame_node_cap;
-    JuiShift shift = known ? jui_frame_content_shift(frame, draw->node) : (JuiShift){0, 0};
-    struct render_area origin = paint_moved((struct render_area){0, 0, 0, 0}, shift, target->scale);
+    struct render_area origin = shifted(frame, draw, (struct render_area){0, 0, 0, 0}, target->scale);
     render_list_shift(target->canvas.list, origin.left, origin.top);
     uint32_t missing = paint_kind(target, frame, draw, index);
     render_list_shift(target->canvas.list, 0, 0);

@@ -14,7 +14,7 @@ enum {
 bool jui_draw_cpu_open(JuiDrawing *drawing);
 bool jui_draw_cpu_settle(JuiDrawing *drawing, const JuiEngine *engine);
 bool jui_draw_cpu_raster(JuiDrawing *drawing, const JuiEngine *engine, struct raster_rows *rows);
-bool jui_draw_cpu_image(JuiDrawing *drawing, const JuiImageRequest *request, const uint8_t *pixels);
+void jui_draw_cpu_pictures(const struct render_picture *shown, uint32_t count);
 struct render_atlas jui_draw_cpu_view(void);
 
 #endif

@@ -124,7 +124,7 @@ export function configure(canvas, device, options) {
   context.configure({ device, format, alphaMode: 'opaque', usage });
   const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const viewport = device.createBuffer({ size: viewportBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  return { device, format, context, sampler, viewport, pipeline: null, bindGroup: null, instances: null, count: 0, clear: 0 };
+  return { device, format, context, sampler, viewport, pictures: new Map(), parts: [], pipeline: null, bindGroup: null, instances: null, count: 0, clear: 0 };
 }
 
 export function createPipeline(gpu, source) {
@@ -140,10 +140,12 @@ export function createPipeline(gpu, source) {
   gpu.bindGroup = null;
 }
 
+const createPage = (gpu, width, height) => gpu.device.createTexture({ size: [width, height], format: 'rgba8unorm',
+  usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT });
+
 export function createAtlasPage(gpu, side) {
   if (gpu.atlas) gpu.atlas.destroy();
-  gpu.atlas = gpu.device.createTexture({ size: [side, side], format: 'rgba8unorm',
-    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT });
+  gpu.atlas = createPage(gpu, side, side);
   gpu.atlasSide = side;
   gpu.bindGroup = null;
 }
@@ -159,9 +161,16 @@ export function writeAtlasTile(gpu, texels, left, top, width, height, stride) {
   gpu.device.queue.writeTexture({ texture: gpu.atlas, origin: [left, top] }, texels, { bytesPerRow: stride }, [width, height]);
 }
 
-export function writeAtlasImage(gpu, source, left, top, width, height) {
-  if (!gpu.atlas || width === 0 || height === 0) return;
-  gpu.device.queue.copyExternalImageToTexture({ source }, { texture: gpu.atlas, origin: [left, top], premultipliedAlpha: true }, [width, height]);
+// A picture has a texture of its own (docs/images.md): what the browser decoded lies in it at `left`, `top`, the rest is clear.
+export function writePicture(gpu, number, { bitmap, left, top, width, height }) {
+  const texture = createPage(gpu, width, height);
+  gpu.device.queue.copyExternalImageToTexture({ source: bitmap }, { texture, origin: [left, top], premultipliedAlpha: true }, [bitmap.width, bitmap.height]);
+  gpu.pictures.set(number, { texture, group: groupOf(gpu, texture) });
+}
+
+export function forgetPicture(gpu, number) {
+  gpu.pictures.get(number)?.texture.destroy();
+  gpu.pictures.delete(number);
 }
 
 const fits = { contain: 1, cover: 2, none: 4, scaleDown: 5 };
@@ -174,38 +183,31 @@ function scaleOf(fit, width, height, source, perPixel) {
   return fit === fits.none ? perPixel : Math.min(perPixel, contained);
 }
 
-async function placeImage(blob, width, height, fit, perPixel) {
+// One side of a picture: `length` texels are wanted, the source has `own`, `scale` texels for each of its pixels. The texture never has more
+// texels than the source gives it; a picture smaller than its place stands in the middle, of a larger one the middle is taken.
+function sideOf(length, own, scale) {
+  const least = Math.min(scale, 1);
+  const side = Math.max(Math.round(length / Math.max(scale, 1)), 1);
+  const shown = Math.min(side, own * least);
+  const taken = Math.max(shown / least, 1);
+  return { side, at: Math.floor((side - shown) / 2), from: (own - taken) / 2, taken, texels: Math.max(Math.round(shown), 1) };
+}
+
+export async function decodePicture(blob, width, height, fit = 0, perPixel = 1) {
   const source = await createImageBitmap(blob, bitmapOptions);
-  const scale = scaleOf(fit, width, height, source, perPixel);
-  const [drawnWidth, drawnHeight] = [source.width * scale, source.height * scale];
-  const [left, top] = [(width - drawnWidth) / 2, (height - drawnHeight) / 2];
-  const [x, y] = [Math.max(left, 0), Math.max(top, 0)];
-  const [shownWidth, shownHeight] = [Math.min(width - x, drawnWidth), Math.min(height - y, drawnHeight)];
-  const part = await createImageBitmap(source, (x - left) / scale, (y - top) / scale, Math.max(shownWidth / scale, 1), Math.max(shownHeight / scale, 1),
-    { ...bitmapOptions, resizeWidth: Math.max(Math.round(shownWidth), 1), resizeHeight: Math.max(Math.round(shownHeight), 1) });
+  const scale = fit && scaleOf(fit, width, height, source, perPixel);
+  const across = sideOf(width, source.width, scale || width / source.width);
+  const down = sideOf(height, source.height, scale || height / source.height);
+  const bitmap = await createImageBitmap(source, across.from, down.from, across.taken, down.taken, { ...bitmapOptions, resizeWidth: across.texels, resizeHeight: down.texels });
   source.close();
-  const canvas = new OffscreenCanvas(width, height);
-  canvas.getContext('2d').drawImage(part, Math.round(x), Math.round(y));
-  part.close();
-  return canvas.transferToImageBitmap();
+  return { bitmap, left: across.at, top: down.at, width: across.side, height: down.side };
 }
 
-export async function decodeImage(url, width, height, fit = 0, perPixel = 1) {
-  const blob = await (await fetch(url)).blob();
-  if (fit) return placeImage(blob, width, height, fit, perPixel);
-  return createImageBitmap(blob, { ...bitmapOptions, resizeWidth: width, resizeHeight: height });
-}
-
-function bindGroupOf(gpu) {
-  if (!gpu.bindGroup) {
-    gpu.bindGroup = gpu.device.createBindGroup({ layout: gpu.pipeline.getBindGroupLayout(0), entries: [
-      { binding: 0, resource: { buffer: gpu.viewport } },
-      { binding: 1, resource: gpu.atlas.createView() },
-      { binding: 2, resource: gpu.sampler },
-    ] });
-  }
-  return gpu.bindGroup;
-}
+const groupOf = (gpu, texture) => gpu.device.createBindGroup({ layout: gpu.pipeline.getBindGroupLayout(0), entries: [
+  { binding: 0, resource: { buffer: gpu.viewport } },
+  { binding: 1, resource: texture.createView() },
+  { binding: 2, resource: gpu.sampler },
+] });
 
 function reserve(gpu, count) {
   const size = Math.max(count, 1) * instanceBytes;
@@ -221,11 +223,36 @@ export function writeViewport(gpu, bytes) {
 
 const placeShift = 16;
 const placeMask = 0xffff;
+const instanceFloats = instanceBytes / 4;
+const kindFloat = 8;
+const pictureFloat = 11;
+const pictureKind = 3;
+
+// The instances of a frame that are pictures: [place, number].
+export function notePictures(gpu, instances, first) {
+  if (!first) gpu.parts = [];
+  if (!gpu.pictures.size) return;
+  const floats = new Float32Array(instances.buffer, instances.byteOffset, instances.length / 4);
+  for (let at = 0; at < floats.length; at += instanceFloats) {
+    if (floats[at + kindFloat] === pictureKind && floats[at + pictureFloat]) gpu.parts.push([first + at / instanceFloats, floats[at + pictureFloat]]);
+  }
+}
+
+// Draws the instances in their order: `run(picture, first, count)`, with no picture for those that read the atlas page.
+export function drawParts(gpu, run) {
+  let from = 0;
+  for (const [at, number] of [...gpu.parts, [gpu.count]]) {
+    if (at > from) run(null, from, at - from);
+    if (number) run(gpu.pictures.get(number), at, 1);
+    from = at + 1;
+  }
+}
 
 export function draw(gpu, instances, count, clear, place = 0) {
   const first = place & placeMask;
   const total = Math.max(place >>> placeShift, first + count);
   if (first === 0) reserve(gpu, total);
+  notePictures(gpu, instances, first);
   gpu.device.queue.writeBuffer(gpu.instances, first * instanceBytes, instances);
   gpu.count = first + count;
   gpu.clear = clear;
@@ -240,15 +267,18 @@ export function encode(gpu, afterPass) {
   const pass = encoder.beginRenderPass({ colorAttachments: [{ view: texture.createView(), loadOp: 'clear', storeOp: 'store',
     clearValue: { r: unit(0), g: unit(8), b: unit(16), a: unit(24) } }] });
   pass.setPipeline(gpu.pipeline);
-  pass.setBindGroup(0, bindGroupOf(gpu));
   pass.setVertexBuffer(0, gpu.instances);
-  if (gpu.count > 0) pass.draw(4, gpu.count);
+  gpu.bindGroup ??= groupOf(gpu, gpu.atlas);
+  drawParts(gpu, (picture, first, count) => {
+    pass.setBindGroup(0, picture ? picture.group : gpu.bindGroup);
+    pass.draw(4, count, 0, first);
+  });
   pass.end();
   if (afterPass) afterPass(encoder, texture);
   gpu.device.queue.submit([encoder.finish()]);
 }
 
-const webgpu = { requestDevice, configure, createPipeline, writeAtlas, writeAtlasTile, writeAtlasImage, writeViewport, draw };
+const webgpu = { requestDevice, configure, createPipeline, writeAtlas, writeAtlasTile, writePicture, forgetPicture, writeViewport, draw };
 
 function bytesOf(state, pointer, length) {
   return new Uint8Array(state.memory.buffer, pointer, length);
@@ -269,7 +299,7 @@ const commandTable = [
   (state, [pointer, length]) => state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() }),
   (state, [pointer, length]) => requestCatalog(state, textOf(state, pointer, length)),
   (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
-  (state, [pointer, placed, origin, size]) => loadImage(state, textOf(state, pointer, placed & areaMask), origin, size, placed >>> areaShift),
+  (state, [pointer, placed, number, size]) => (pointer ? loadPicture(state, textOf(state, pointer, placed & areaMask), number, size, placed >>> areaShift) : forget(state, number)),
   (state, [requests, pointer, length]) => state.post({ type: 'clipboard', requests, text: textOf(state, pointer, length) }),
   (state, [mime, pointer, length]) => state.post({ type: 'save', mime, name: textOf(state, pointer, length) }),
   (state, [end, pointer, length]) => state.post({ type: 'save', end, bytes: bytesOf(state, pointer, length).slice() }),
@@ -300,17 +330,32 @@ function writeTile(state, pointer, origin, size) {
   state.driver.writeAtlasTile(state.gpu, bytesOf(state, pointer, width * height * texelBytes), origin & areaMask, origin >>> areaShift, width, height, width * texelBytes);
 }
 
-function loadImage(state, url, origin, size, placement) {
-  const [left, top, width, height] = [origin & areaMask, origin >>> areaShift, size & areaMask, size >>> areaShift];
+// Every file is fetched at once, but at most two are decoded at a time: a photo of 12 megapixels is 46 MiB until it has its size.
+const decoding = [Promise.resolve(), Promise.resolve()];
+
+function forget(state, number) {
+  state.wanted.delete(number);
+  state.driver.forgetPicture(state.gpu, number);
+}
+
+async function loadPicture(state, url, number, size, placement) {
+  const [width, height] = [size & areaMask, size >>> areaShift];
   const [fit, boxWidth] = [placement & fitMask, placement >>> fitBits];
-  decodeImage(url, width, height, fit, width / Math.max(boxWidth, 1)).then((bitmap) => {
-    state.driver.writeAtlasImage(state.gpu, bitmap, left, top, width, height);
-    bitmap.close();
-    return true;
-  }, () => false).then((loaded) => {
-    if (state.exports.jui_web_image_ready) state.exports.jui_web_image_ready(origin, size, loaded ? 1 : 0);
-    wake(state);
-  });
+  state.wanted.add(number);
+  let loaded = 0;
+  try {
+    const blob = await (await fetch(url)).blob();
+    const lane = number % decoding.length;
+    await (decoding[lane] = decoding[lane].catch(() => {}).then(async () => {
+      if (!state.wanted.has(number)) return;
+      const picture = await decodePicture(blob, width, height, fit, width / Math.max(boxWidth, 1));
+      if (state.wanted.has(number)) state.driver.writePicture(state.gpu, number, picture);
+      picture.bitmap.close();
+      loaded = 1;
+    }));
+  } catch {}
+  state.exports.jui_web_image_ready?.(number, loaded);
+  wake(state);
 }
 
 export function runCommands(state) {
@@ -578,7 +623,7 @@ async function openDriver(config) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, seen: 0, unanswered: false, area: null, wakeTimer: 0,
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, seen: 0, unanswered: false, area: null, wakeTimer: 0, wanted: new Set(),
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = load(config.core, WebAssembly.compileStreaming);
