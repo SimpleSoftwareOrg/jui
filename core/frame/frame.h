@@ -143,7 +143,7 @@ typedef struct {
     uint32_t axis;
     uint32_t remainder;
     int32_t over;
-    bool guessed;
+    uint32_t guessed;
 } JuiScroll;
 
 typedef struct {

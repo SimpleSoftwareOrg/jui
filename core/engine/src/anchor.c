@@ -12,6 +12,11 @@ typedef struct {
     uint32_t items;
 } Scale;
 
+typedef struct {
+    uint32_t offset;
+    uint32_t limit;
+} Reach;
+
 static uint32_t size_of(const JuiEngine *engine, const PartsBuilt *built, uint32_t child) {
     return scroll_along(engine->frame.size[child], built->axis);
 }
@@ -65,7 +70,7 @@ static uint32_t first_place(JuiEngine *engine, const PartsBuilt *built, JuiScrol
         place = guess;
         from_guess = true;
     }
-    scroll->guessed = from_guess && built->index > 0;
+    scroll->guessed = from_guess && built->index > 0 ? place_guessed : place_known;
     return jui_unsigned_part(place);
 }
 
@@ -82,7 +87,7 @@ void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t ax
         scroll->content = scaled(scale.place, built.total - 1, scale.items) + size_of(engine, &built, built.last);
         scroll->remainder = scroll_along(frame->point[built.first], axis) - scroll_along(rect.point, axis);
     }
-    if (place_of(jui_frame_anchor(engine, node)) == place_at_end) {
+    if (place_of(jui_frame_anchor(engine, node)) >= place_at_end) {
         jui_frame_scroll_to(engine, node, jui_scroll_limit(scroll));
     }
     jui_frame_scroll_clamp(engine, scroll);
@@ -102,8 +107,14 @@ static JuiAnchor look(const JuiEngine *engine, const PartsBuilt *built, uint32_t
     return (JuiAnchor){built->index + child - built->first, offset > 0 ? engine->frame.item[child] : 0, place_at(engine, built, child), 0};
 }
 
-static bool leaves(const JuiEngine *engine, const PartsBuilt *built, uint32_t offset) {
-    return built->last_index + 1 < built->total && offset >= place_at(engine, built, built->last) + size_of(engine, built, built->last);
+static uint32_t place_wanted(const JuiEngine *engine, const PartsBuilt *built, Reach reach) {
+    if (built->last_index + 1 >= built->total) {
+        return place_known;
+    }
+    if (reach.limit > 0 && reach.offset == reach.limit) {
+        return place_at_end;
+    }
+    return reach.offset < place_at(engine, built, built->last) + size_of(engine, built, built->last) ? place_known : place_guessed;
 }
 
 static uint32_t mean_kept(const JuiEngine *engine, const PartsBuilt *built, uint32_t place) {
@@ -113,19 +124,17 @@ static uint32_t mean_kept(const JuiEngine *engine, const PartsBuilt *built, uint
 
 static bool settle(JuiEngine *engine, JuiScroll *scroll, bool final) {
     PartsBuilt built = parts_built(engine, scroll->node, scroll->axis);
-    uint32_t offset = jui_frame_scrolled(engine, built.list);
     uint32_t limit = jui_scroll_limit(scroll);
+    uint32_t offset = parts_min(jui_frame_scrolled(engine, built.list), limit);
     uint32_t place = engine->frame.shift[built.list];
-    bool to_end = built.last_index + 1 < built.total && limit > 0 && offset >= limit;
     if (final && offset < place) {
         offset = place;
         scroll->offset = offset;
     }
-    bool far = to_end || leaves(engine, &built, offset);
-    JuiAnchor anchor = far ? leap(engine, &built, parts_min(offset, limit)) : look(engine, &built, offset);
-    uint32_t kept = far || scroll->guessed ? place_guessed : place_known;
-    anchor.mean = mean_kept(engine, &built, to_end ? place_at_end : kept);
-    jui_frame_keep_scroll(engine, built.list, to_end ? limit : offset, &anchor);
+    uint32_t wanted = place_wanted(engine, &built, (Reach){offset, limit});
+    JuiAnchor anchor = wanted != place_known ? leap(engine, &built, offset) : look(engine, &built, offset);
+    anchor.mean = mean_kept(engine, &built, wanted | scroll->guessed);
+    jui_frame_keep_scroll(engine, built.list, offset, &anchor);
     return anchor.index != built.index || offset < place;
 }
 
@@ -158,19 +167,25 @@ void anchor_top(JuiEngine *engine, uint32_t node) {
     jui_frame_keep_scroll(engine, node, 0, &anchor);
 }
 
+static uint32_t steps_back(JuiAnchor anchor, uint32_t offset) {
+    uint32_t mean = mean_known(anchor);
+    if (anchor.place <= offset) {
+        return 0;
+    }
+    return mean > 0 ? parts_min(1 + (anchor.place - offset - 1) / mean, anchor.index) : anchor.index;
+}
+
 uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, const ItemSource *source) {
     JuiAnchor anchor = jui_frame_anchor(engine, node);
     uint32_t offset = jui_frame_scrolled(engine, node);
     uint32_t found = source != 0 && anchor.key != 0 ? item_found(engine, source, anchor.index, anchor.key) : anchor.index;
     uint32_t index = parts_min(found != jui_row_none ? found : anchor.index, count > 0 ? count - 1 : 0);
-    uint32_t mean = mean_known(anchor);
-    bool other = index != anchor.index || found == jui_row_none;
-    anchor.mean = other && place_of(anchor) == place_known ? sdk_point(mean, place_guessed) : anchor.mean;
-    anchor.index = index;
+    if (index != anchor.index || found == jui_row_none) {
+        anchor.mean |= sdk_point(0, place_guessed);
+        anchor.index = index;
+    }
     jui_frame_keep_scroll(engine, node, offset, &anchor);
-    uint32_t above = anchor.place > offset ? anchor.place - offset - 1 : 0;
-    uint32_t back = anchor.place > offset ? 1 + (mean > 0 ? above / mean : anchor.index) : 0;
-    return anchor.index - parts_min(back, anchor.index);
+    return index - steps_back(anchor, offset);
 }
 
 bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index) {
@@ -188,7 +203,7 @@ bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index) {
     Scale scale = scale_of(engine, &built);
     bool shown = index >= built.index && index <= built.last_index;
     place = shown ? place_at(engine, &built, built.first + index - built.index) : scaled(scale.place, index, scale.items);
-    JuiAnchor anchor = {index, 0, place, sdk_point(mean_of(engine, &built), !shown || scroll->guessed ? place_guessed : place_known)};
+    JuiAnchor anchor = {index, 0, place, sdk_point(mean_of(engine, &built), shown ? scroll->guessed : place_guessed)};
     jui_frame_keep_scroll(engine, node, place, &anchor);
     return place != before;
 }
