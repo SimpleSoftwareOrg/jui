@@ -194,7 +194,7 @@ struct render_clip_level {
 struct render_place {
     uint32_t step;
     uint32_t line;
-    uint32_t wrap;
+    uint32_t byte;
     uint32_t before;
 };
 
@@ -218,7 +218,7 @@ struct render_list {
 
 void render_list_reset(struct render_list *list, struct render_instance *storage, uint32_t capacity, const struct render_surface *surface);
 void render_list_window(struct render_list *list, uint32_t first);
-void render_list_place(struct render_list *list, uint32_t step, uint32_t line, uint32_t wrap);
+void render_list_place(struct render_list *list, uint32_t step, uint32_t line, uint32_t byte);
 bool render_list_filled(const struct render_list *list);
 uint32_t render_list_after(const struct render_list *list);
 void render_list_clip(struct render_list *list, const struct render_area *area);
