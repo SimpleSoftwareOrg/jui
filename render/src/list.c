@@ -100,6 +100,8 @@ void render_list_reset(struct render_list *list, struct render_instance *storage
     list->refused = 0;
     list->first = 0;
     list->total = 0;
+    list->line = 0;
+    list->next = (struct render_place){0, 0, 0, 0};
     list->surface = *surface;
     list->clear = (struct render_colour){0, 0, 0, 0};
     list->depth = 0;
@@ -109,6 +111,16 @@ void render_list_reset(struct render_list *list, struct render_instance *storage
 
 void render_list_window(struct render_list *list, uint32_t first) {
     list->first = first;
+}
+
+void render_list_place(struct render_list *list, uint32_t step, uint32_t line, uint32_t wrap) {
+    if (list->total <= list->first + list->capacity) {
+        list->next = (struct render_place){step, line, wrap, list->total};
+    }
+}
+
+bool render_list_filled(const struct render_list *list) {
+    return list->first > 0 && list->refused > 0;
 }
 
 uint32_t render_list_after(const struct render_list *list) {
