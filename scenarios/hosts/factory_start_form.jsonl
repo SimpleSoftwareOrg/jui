@@ -1,4 +1,4 @@
-{"scenario": {"title": "A real page of the factory (SimpleSoftwareOrg/Simple, commit fc39c6b4): the start form and the list of issues, no run yet. Invented data, the messages as the window received them", "device": "phone", "pointer": "touch", "matrix": ["ant-light-touch"], "known": ["target_size:run_issue#1127", "target_size:run_minutes#1127", "target_size:run_steps#1127"], "variants": {"density": "#1127: the squeezed fields get narrower at touch density"}}}
+{"scenario": {"title": "A real page of the factory (SimpleSoftwareOrg/Simple, commit fc39c6b4): the start form and the list of issues, no run yet. Invented data, the messages as the window received them", "device": "phone", "pointer": "touch", "matrix": ["ant-light-touch"], "known": ["target_size:run_issue#1127", "target_size:run_minutes#1127", "target_size:run_steps#1127"], "knownInVariants": ["under_scroll_bar#1093"], "variants": {"density": "#1127: the squeezed fields get narrower at touch density"}}}
 {"viewport": [390, 844]}
 {"frame": 1766000000000}
 {"version":"1.0","createSurface":{"surfaceId":"run","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
