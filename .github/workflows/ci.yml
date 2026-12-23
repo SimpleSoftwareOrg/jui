@@ -269,6 +269,8 @@ jobs:
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
       - name: Every check of the gate job, as a local run does (.github/ci/gate_job.sh)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           start=$SECONDS
           .github/ci/gate_job.sh
