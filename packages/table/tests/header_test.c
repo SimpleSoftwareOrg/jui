@@ -302,8 +302,28 @@ static void hidden_column_draws_nothing(ctest_t *test) {
     CHECK(test, draw_matching("Hidden title") == 0);
 }
 
+static void triangle_refused_once_at(ctest_t *test, uint32_t remaining) {
+    scene_single_grid();
+    CHECK_EQ_U64(test, scene_failures, 0);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    engine.frame.point_count = jui_point_cap - remaining;
+    uint32_t before_refused = engine.frame.refused;
+    uint32_t before_draws = engine.frame.draw_count;
+    table_triangle(sdk_point(20, 20), 6, true, 0xff0000ffu);
+    CHECK_EQ_U64(test, engine.frame.refused, before_refused + 1);
+    CHECK_EQ_U64(test, engine.frame.draw_count, before_draws);
+}
+
+static void triangle_stops_when_point_buffer_is_full(ctest_t *test) {
+    triangle_refused_once_at(test, 2);
+    triangle_refused_once_at(test, 1);
+    triangle_refused_once_at(test, 0);
+}
+
 CTEST_SUITE("table_header",
             { "two_word_number_title_stays_on_one_line", two_word_number_title_stays_on_one_line },
             { "narrow_number_title_clips_with_ellipsis", narrow_number_title_clips_with_ellipsis },
             { "narrow_center_title_clips_with_ellipsis", narrow_center_title_clips_with_ellipsis },
-            { "hidden_column_draws_nothing", hidden_column_draws_nothing })
+            { "hidden_column_draws_nothing", hidden_column_draws_nothing },
+            { "triangle_stops_when_point_buffer_is_full", triangle_stops_when_point_buffer_is_full })
