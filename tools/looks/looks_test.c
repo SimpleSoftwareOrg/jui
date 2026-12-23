@@ -60,7 +60,7 @@ static const char *const mode_names[JUI_THEME_MODE_COUNT] = {"light", "dark"};
 static const char *const contrast_names[JUI_THEME_CONTRAST_COUNT] = {"normal", "high"};
 static const char *const state_names[state_count] = {"base", "hover", "pressed", "focused", "disabled"};
 static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error", "borderless", "code",
-                                                         "added", "removed"};
+                                                         "added", "removed", "note"};
 
 static const Control controls[] = {
     {"button", sdk_box_button, true},
