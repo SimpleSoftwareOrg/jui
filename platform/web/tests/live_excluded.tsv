@@ -19,3 +19,5 @@ packages/overlay_menu_burst	mouse,touch,webgl,webkit	#1163	the live player has n
 packages/press_late_frame	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 packages/table_range	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
 packages/touch_covered	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
+hosts/club/today	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
+hosts/club/today_wide	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
