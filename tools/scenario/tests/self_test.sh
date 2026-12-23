@@ -163,7 +163,7 @@ OUT="$work/variants" RELATIONS=cadence "$root/tools/scenario/variants.sh" "$root
   "$root/tools/scenario/tests/variants/opted_out.jsonl" > "$work/variants.report" || code=$?
 report="$work/variants.report"
 [ "$code" = 1 ] || broken "the cadence-dependent scenario exited $code, not 1"
-grep -q 'cadence_dependent cadence expect #0 (line 7): input and checks differ: action 0: {.*"name":"pay".*} against (none)' "$report" \
+grep -q 'cadence_dependent cadence expect #0 (line 9): input and checks differ: action 0: {.*"row":"e".*} against {.*"row":"b".*}' "$report" \
   || broken "the cadence relation holds on a cadence-dependent scenario, or its report lacks the variants and the first difference"
 grep -q 'cadence_scrolled cadence expect #0 (line 6): input and checks differ: target 0: 1 [0-9]* 0 -[0-9]* ' "$report" \
   || broken "the cadence relation does not see that a List was scrolled in one variant only"

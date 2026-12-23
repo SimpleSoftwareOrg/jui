@@ -1,7 +1,9 @@
-{"scenario": {"title": "Deliberately cadence-dependent: the Button arrives in the same batch as Tab and Enter, so Tab finds it only when a frame runs before input (the cadence relation must fail with checks only)"}}
+{"scenario": {"title": "Deliberately cadence-dependent: the rows arrive in the same batch as a wheel and a tap, so the wheel moves the list only when a frame runs before input, and the tap meets another row (the cadence relation must fail with checks only)"}}
 {"viewport": [240, 120]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
-{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Button", "child": "label", "action": {"event": {"name": "pay"}}}, {"id": "label", "component": "Text", "text": "Pay"}]}}
-{"key": "Tab"}
-{"key": "Enter"}
-{"expect": {"actions": [{"name": "pay"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "a", "name": "Tea"}, {"id": "b", "name": "Coffee"}, {"id": "c", "name": "Water"}, {"id": "d", "name": "Juice"}, {"id": "e", "name": "Milk"}, {"id": "f", "name": "Soup"}, {"id": "g", "name": "Bread"}, {"id": "h", "name": "Cake"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/rows", "componentId": "row"}}, {"id": "row", "component": "Button", "child": "label", "action": {"event": {"name": "pick", "context": {"row": {"@path": "id"}}}}}, {"id": "label", "component": "Text", "text": {"@path": "name"}}]}}
+{"scroll": [60, 60, 100]}
+{"pointer": ["down", 60, 60]}
+{"pointer": ["up", 60, 60]}
+{"expect": {}}
