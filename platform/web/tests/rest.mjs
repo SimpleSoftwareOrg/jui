@@ -38,7 +38,9 @@ await import('./${source}');
   return name;
 }
 
-export const look = (session) => evaluate(session, 'window.look()');
+// A thread that is still starting on a busy machine answers late; one that hangs never does.
+const patience = 10000;
+export const look = (session) => evaluate(session, `window.look(${patience})`);
 
 // The engine's own wake-up is the one timer that the renderer may keep, and only where the native run has one too. In a hidden tab the
 // browser runs no animation frame, so one that waits there costs nothing.

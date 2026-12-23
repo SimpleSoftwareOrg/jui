@@ -157,7 +157,7 @@ function watchWorkers(channel) {
 }
 
 // Starts the count on the page, and in each worker the page starts from then on. The answer looks at all of them: one entry for each
-// thread; a worker that does not answer within a second is there with `silent`.
+// thread; a worker that does not answer within `patience` ms (a second, unless the caller says more) is there with `silent`.
 export function watchPage() {
   const name = `jui-watch-${Math.random().toString(36).slice(2)}`;
   const channel = new BroadcastChannel(name);
@@ -166,7 +166,7 @@ export function watchPage() {
   const workers = new Map();
   let heard = () => {};
   channel.onmessage = ({ data }) => { workers.set(data.from, data.seen); heard(data); };
-  return () => new Promise((resolve) => {
+  return (patience = answerMilliseconds) => new Promise((resolve) => {
     const answers = new Set();
     const round = Math.random();
     let open = true;
@@ -183,7 +183,7 @@ export function watchPage() {
     if (!alive.size) finish();
     else {
       channel.postMessage({ round });
-      later(finish, answerMilliseconds);
+      later(finish, patience);
     }
   });
 }
