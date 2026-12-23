@@ -101,6 +101,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_under_bar(&pass);
     rule_overlay(&pass);
     rule_reachable(&pass);
+    rule_scrolls(&pass);
     rule_refused(&pass);
     rule_timeline(&pass);
     checks->focus_moved = false;

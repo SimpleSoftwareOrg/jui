@@ -33,12 +33,55 @@ static bool given_height(const JuiEngine *engine, uint32_t node) {
     return node == 0 || (basic_kind(engine, frame->parent[node]) == jui_basic_column && sdk_number(node, sdk_slot_weight) > 0);
 }
 
+static bool scrolls_itself(const JuiFrame *frame, uint32_t child) {
+    return sdk_height(frame->max[child]) < sdk_pack_mask && jui_frame_overlay_of(frame, child) == jui_overlay_cap;
+}
+
+static uint32_t natural_height(JuiEngine *engine, uint32_t node) {
+    return sdk_height(parts_measure(engine, node, sdk_size(sdk_width(engine->frame.size[node]), sdk_pack_mask)));
+}
+
+static uint32_t room_height(const JuiEngine *engine, uint32_t node) {
+    uint32_t floor = sdk_token(sdk_token_control_height) * jui_weight_floor;
+    uint32_t height = sdk_height(engine->frame.size[node]);
+    return height > floor ? height : floor;
+}
+
+static uint32_t least_height(const JuiEngine *engine, uint32_t node) {
+    return basic_kind(engine, node) == jui_basic_column ? room_height(engine, node) : sdk_token(sdk_token_control_height) * jui_weight_floor;
+}
+
+static uint32_t lowered_height(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    uint32_t height = sdk_height(frame->size[node]);
+    uint32_t least = least_height(engine, node);
+    uint32_t natural = natural_height(engine, node);
+    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node] && natural > height; child++) {
+        uint32_t own = sdk_height(frame->size[child]);
+        if (own > least && scrolls_itself(frame, child)) {
+            frame->size[child] = sdk_size(sdk_width(frame->size[child]), own - parts_min(own - least, natural - height));
+            natural = natural_height(engine, node);
+        }
+    }
+    return natural;
+}
+
+static void hold_inside(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    uint32_t most = room_height(engine, node);
+    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
+        if (scrolls_itself(frame, child)) {
+            frame->size[child] = sdk_size(sdk_width(frame->size[child]), parts_min(sdk_height(frame->size[child]), most));
+        }
+    }
+}
+
 static SdkSize whole(JuiEngine *engine, uint32_t node) {
     SdkSize box = engine->frame.size[node];
     if (sdk_height(box) == 0 || !given_height(engine, node)) {
         return box;
     }
-    uint32_t natural = sdk_height(parts_measure(engine, node, sdk_size(sdk_width(box), sdk_pack_mask)));
+    uint32_t natural = lowered_height(engine, node);
     return natural > sdk_height(box) ? sdk_size(sdk_width(box), natural) : box;
 }
 
@@ -167,6 +210,7 @@ static void paint_whole(JuiEngine *engine, uint32_t node) {
         sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
     }
     if (full != box) {
+        hold_inside(engine, node);
         page_scroll(engine, node, full);
     }
 }
