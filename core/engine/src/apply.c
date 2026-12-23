@@ -87,7 +87,7 @@ static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *recor
     definition.catalog = chosen == jui_catalog_count ? jui_surface_catalog(&engine->tables, record->surface) : chosen;
     bool basic = definition.catalog == jui_catalog_basic;
     definition.kind = basic ? parts_kind_named(span_of(&record->header, record->type_name)) : record->type;
-    definition.id_hash = jui_tables_hash(identifier);
+    definition.id_hash = jui_bytes_hash(identifier);
     definition.root = identifier.length + 1 == sizeof root_identifier && memcmp(identifier.bytes, root_identifier, identifier.length) == 0;
     uint32_t row = jui_row_none;
     return from_tables(jui_component_define(&engine->tables, &definition, &row));

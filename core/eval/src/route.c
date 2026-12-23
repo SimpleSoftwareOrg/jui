@@ -62,7 +62,7 @@ static void sweep(JuiRouteBook *book, const RouteMatch *match, uint32_t next) {
 
 static uint64_t entry_key(const JuiRoute *route, uint32_t slot, JuiBytes name, uint64_t arguments) {
     uint64_t key = route_mix_word(route_mix_word(arguments, route->surface), slot);
-    return route_mix(route_mix_word(key, route->scope), name.bytes, name.length);
+    return jui_bytes_mix(route_mix_word(key, route->scope), name);
 }
 
 static JuiRouteEntry *find(const JuiRoute *route, uint64_t key) {

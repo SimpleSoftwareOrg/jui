@@ -51,24 +51,13 @@ SdkSize fallback_text_size(JuiBytes text, uint32_t style, uint32_t max_width) {
 }
 
 uint32_t fallback_text_offset(JuiBytes text, uint32_t style, uint32_t index) {
-    uint32_t points = 0;
-    for (uint32_t offset = 0; offset < text.length && points < index; offset++) {
-        points += starts_code_point(text.bytes[offset]) ? 1 : 0;
-    }
-    return points * advance_of(style);
-}
-
-static uint32_t count_points(JuiBytes text) {
-    uint32_t points = 0;
-    for (uint32_t byte = 0; byte < text.length; byte++) {
-        points += starts_code_point(text.bytes[byte]) ? 1 : 0;
-    }
-    return points;
+    uint32_t points = jui_bytes_points(text);
+    return (index < points ? index : points) * advance_of(style);
 }
 
 uint32_t fallback_text_index(JuiBytes text, uint32_t style, uint32_t offset) {
     uint32_t advance = advance_of(style);
-    uint32_t points = count_points(text);
+    uint32_t points = jui_bytes_points(text);
     uint32_t index = (offset + advance / halves) / advance;
     return index < points ? index : points;
 }
@@ -126,7 +115,7 @@ uint32_t fallback_text_hit(JuiBytes text, uint32_t style, uint32_t max_width, ui
     uint32_t across = sdk_left(point) + advance_of(style) / halves;
     Walk walk = walk_of(text, style, max_width);
     uint32_t found = 0;
-    uint32_t points = count_points(text);
+    uint32_t points = jui_bytes_points(text);
     for (uint32_t index = 0; index <= points; index++) {
         walk_to(&walk, index);
         bool before = walk.line < line || (walk.line == line && walk.across <= across);

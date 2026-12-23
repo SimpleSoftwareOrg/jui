@@ -105,6 +105,7 @@ node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chr
 JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
+node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
 live=()

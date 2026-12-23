@@ -102,7 +102,7 @@ static bool is_member(const ProtocolGraph *graph, uint32_t slot) {
 
 static uint32_t check_edge(Protocol *protocol, uint32_t owner, uint32_t edge) {
     uint32_t target = protocol->graph.targets[protocol->graph.first[owner] + edge];
-    if (target == owner) {
+    if (target == owner && (protocol->allowed & protocol_allow_cycles) == 0) {
         return fail_graph(protocol, records_code_recursion_limit_exceeded, "Self-reference detected");
     }
     if ((protocol->allowed & protocol_allow_dangling) == 0 && !is_member(&protocol->graph, target)) {
@@ -150,7 +150,8 @@ static uint32_t step(Protocol *protocol) {
         return 0;
     }
     if (graph->visit[target] == visit_grey) {
-        return fail_graph(protocol, records_code_recursion_limit_exceeded, "Circular reference detected");
+        bool allowed = (protocol->allowed & protocol_allow_cycles) != 0;
+        return allowed ? 0 : fail_graph(protocol, records_code_recursion_limit_exceeded, "Circular reference detected");
     }
     return push(protocol, target);
 }

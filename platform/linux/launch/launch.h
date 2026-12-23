@@ -44,7 +44,6 @@ typedef struct {
     uint32_t mode;
     bool connect_used;
     bool exit_on_disconnect;
-    char upload_buffer[launch_url_bytes];
 } LaunchOptions;
 
 typedef struct {

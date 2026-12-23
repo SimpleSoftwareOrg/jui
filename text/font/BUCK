@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "font",
-    srcs = ["src/cmap.c", "src/kerning.c", "src/outline.c", "src/tables.c"],
+    srcs = ["src/cmap.c", "src/kerning.c", "src/outline.c", "src/read.c", "src/tables.c"],
     headers = ["font.h"],
     visibility = ["PUBLIC"],
 )

@@ -11,7 +11,6 @@ enum {
 static const char default_stream_url[] = "http://127.0.0.1:8040/gallery.jsonl";
 static const char default_action_url[] = "http://127.0.0.1:8040/gallery/actions";
 static const char unix_prefix[] = "unix:";
-static const char actions_suffix[] = "/actions";
 
 const char launch_usage[] =
     "usage: jui-linux [--agent URL] [--actions URL] [--connect unix:PATH] [--exit-on-disconnect]\n"
@@ -113,16 +112,7 @@ static bool parse_one(LaunchParser *parser, int argc, char **argv, int *index) {
     return parse_value_option(parser, name, argv[*index]);
 }
 
-static void derive_upload_url(LaunchOptions *options) {
-    size_t suffix_len = sizeof actions_suffix - 1;
-    size_t length = options->action_url != NULL ? strlen(options->action_url) : 0;
-    bool derived = options->upload == NULL && length >= suffix_len && length < sizeof options->upload_buffer &&
-                   strcmp(options->action_url + length - suffix_len, actions_suffix) == 0;
-    if (derived) {
-        int written = snprintf(options->upload_buffer, sizeof options->upload_buffer, "%.*s/replay",
-                               (int)(length - suffix_len), options->action_url);
-        options->upload = written > 0 && written < (int)sizeof options->upload_buffer ? options->upload_buffer : NULL;
-    }
+static void settle_upload_url(LaunchOptions *options) {
     if (options->upload != NULL && strcmp(options->upload, "none") == 0) {
         options->upload = NULL;
     }
@@ -138,7 +128,7 @@ static bool finish_connect(LaunchParser *parser) {
         return false;
     }
     options->action_url = NULL;
-    derive_upload_url(options);
+    settle_upload_url(options);
     return true;
 }
 
@@ -156,7 +146,7 @@ bool launch_parse(LaunchOptions *options, int argc, char **argv) {
     if (options->connect_used) {
         return finish_connect(&parser);
     }
-    derive_upload_url(options);
+    settle_upload_url(options);
     return true;
 }
 

@@ -4,8 +4,6 @@
 
 #include <string.h>
 
-static const uint64_t mix_prime = 1099511628211u;
-
 bool context_node(uint32_t node) {
     return node < context_engine()->frame.nodes;
 }
@@ -161,17 +159,10 @@ bool context_shortened(uint32_t node) {
            (frame->marks.shortened[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
 }
 
-uint64_t context_mix(uint64_t hash, JuiBytes text) {
-    for (uint32_t i = 0; i < text.length; i++) {
-        hash = (hash ^ text.bytes[i]) * mix_prime;
-    }
-    return hash;
-}
-
 static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {
     JuiRect rect = {draw->point, draw->size};
     if (draw->kind == jui_draw_text && text.length > 0 && jui_frame_unseen(frame, frame->current, rect)) {
-        frame->unread = context_mix(frame->unread, text);
+        frame->unread = jui_bytes_mix(frame->unread, text);
         draw->text_offset = jui_text_unread;
         draw->text_length = 0;
         return;

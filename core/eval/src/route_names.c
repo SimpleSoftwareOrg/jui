@@ -5,7 +5,7 @@
 static const uint64_t names_basis = 1469598103934665603u;
 
 static uint64_t name_key(uint32_t slot, JuiBytes name) {
-    return route_mix(route_mix_word(names_basis, slot), name.bytes, name.length);
+    return jui_bytes_mix(route_mix_word(names_basis, slot), name);
 }
 
 bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name) {

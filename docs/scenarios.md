@@ -699,7 +699,7 @@ time, [windowing.md](windowing.md)). `till.jsonl`, `gallery.jsonl` and `rows.jso
 
 ```sh
 node demo/agent/server.mjs --port 8040      # GET /till.jsonl or /gallery.jsonl starts a session; POST /till/actions answers an action
-node demo/agent/server.mjs --replays DIR    # also keeps each client's replay ring (POST /till/replay) with the session's messages
+node demo/agent/server.mjs --replays DIR    # keeps the replay ring a client sends (POST /till/replay: a page with replay=till/replay) with the session's messages
 node demo/agent/server.mjs --stdio till     # the messages on stdout, then one answer per action line read on stdin
 ```
 

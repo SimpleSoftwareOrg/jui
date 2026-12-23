@@ -8,7 +8,6 @@ enum {
     bind_mask = jui_bind_entry_cap - 1
 };
 
-static const uint32_t hash_basis = 2166136261u;
 static const uint32_t hash_prime = 16777619u;
 
 _Static_assert(jui_row_cap < jui_row_short_none, "every row number and the none mark fit a row_of entry");
@@ -151,14 +150,6 @@ JuiTablesStatus jui_component_define(JuiTables *tables, const JuiDefinition *def
     keep_definition(tables, *row, definition);
     tables->surface_root[definition->surface] = definition->root ? *row : tables->surface_root[definition->surface];
     return jui_tables_ok;
-}
-
-uint32_t jui_tables_hash(JuiBytes bytes) {
-    uint32_t hash = hash_basis;
-    for (uint32_t i = 0; i < bytes.length; i++) {
-        hash = (hash ^ bytes.bytes[i]) * hash_prime;
-    }
-    return hash;
 }
 
 uint32_t jui_component_named(const JuiTables *tables, uint32_t surface, uint32_t id_hash) {
