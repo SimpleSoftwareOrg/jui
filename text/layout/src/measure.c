@@ -52,6 +52,9 @@ uint32_t text_hit(const struct text_style *style, struct text_span span, int32_t
             best = walk.start;
             best_distance = distance(walk.pen, offset);
         }
+        if (walk.pen - offset > best_distance) {
+            return best;
+        }
     }
     return distance(walk.pen + walk.advance, offset) < best_distance ? span.length : best;
 }
