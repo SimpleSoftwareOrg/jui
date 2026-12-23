@@ -54,9 +54,9 @@ memory (the test stub) is instantiated without imports and gets no packages.
 
 ## Preload lines
 
-A browser finds the driver's files one after the other: the page's script, the modules that imports, the workers' script, and only then,
-from the workers, the wasm, the manifest and the shader. Each step is a round of the network before the first frame. A page that embeds
-JUI names them in its HTML, and they are asked for together (paths as the page sees them; the second group as in `startJui`'s options):
+A browser finds the driver's modules one after the other: the page's script, the modules that imports, then the workers' script. Each step
+is a round of the network before the first frame. A page that embeds JUI names them in its HTML, and they are asked for together (paths as
+the page sees them):
 
 ```html
 <link rel="modulepreload" href="js/main.js">
@@ -64,26 +64,16 @@ JUI names them in its HTML, and they are asked for together (paths as the page s
 <link rel="modulepreload" href="js/text_input.js">
 <link rel="modulepreload" href="js/render_host.js">
 <link rel="modulepreload" href="js/transport.js">
-<link rel="preload" as="fetch" crossorigin href="protocol.wasm">
-<link rel="preload" as="fetch" crossorigin href="catalogs/manifest.json">
-<link rel="preload" as="fetch" crossorigin href="quad.wgsl">
-<link rel="preload" as="fetch" crossorigin href="fonts/fonts.json">
 ```
 
-`jui.wasm` is left out on purpose. It is asked for in the same round as the stream and the fonts anyway, so a line for it saves no round,
-and in WebKit a line would load it twice where the renderer is on the page (no WebGPU there): a request the page makes while the preload
-is still coming goes to the network again. The same holds for the three small files above that the renderer asks for, which is cheap. A
-worker's request takes the preload, in flight or not.
+No line names the wasm, the manifest, the font list or the shader, though the workers ask for them late too. WebKit loads a preloaded
+file a second time when it is asked for while it is still coming, by the page or by a worker, which on a phone's network is nearly always
+(measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice). Modules are not doubled. A line
+for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-The workers take these files from the HTTP cache, so the host must let them be cached; with `Cache-Control: no-store` each is loaded
-twice. Chrome counts a preload as used only when the page asks too, and warns in its console otherwise, so there `startJui` asks once for
-each file it was given that a line names, when the side that reads it is ready. `gl.js` and `quad.glsl` are not named: a page on WebGPU
-does not load them.
-
-The font files are asked for after `fonts.json`, and no frame is drawn while a font is pending, so the text's fonts are part of the last
-round. Lines for them would not take a round away: the stream is asked for in that round too, and their names carry a hash that only a
-build knows. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and holds their number: 3 with WebGPU, 4 with
-WebGL2.
+`gl.js` is not named: a page on WebGPU does not load it. The font files are asked for after `fonts.json`, and no frame is drawn while a
+font is pending, so they are part of the last round. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
+holds their number.
 
 ## ABI between the driver and the core
 

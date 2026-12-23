@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,">
 <title>JUI demo</title>
 <link rel="stylesheet" href="site.css">
-<!-- What the page and its workers would find one after the other, asked for at once (docs/web-driver.md, "Preload lines"). -->
+<!-- The modules the page and its workers would find one after the other, asked for at once (docs/web-driver.md, "Preload lines"). -->
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/records_layout.js">
 <link rel="modulepreload" href="js/text_input.js">
@@ -20,10 +20,6 @@
 <link rel="modulepreload" href="agent/packages_view.js">
 <link rel="modulepreload" href="agent/rows.js">
 <link rel="modulepreload" href="agent/till.js">
-<link rel="preload" as="fetch" crossorigin href="protocol.wasm">
-<link rel="preload" as="fetch" crossorigin href="catalogs/site.json">
-<link rel="preload" as="fetch" crossorigin href="quad.wgsl">
-<link rel="preload" as="fetch" crossorigin href="fonts/fonts.json">
 <header>
   <a class="name" href="./">JUI</a>
   <select id="view" aria-label="Screen or scenario">

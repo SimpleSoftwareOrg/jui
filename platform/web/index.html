@@ -4,15 +4,11 @@
 <link rel="icon" href="data:,">
 <title>JUI</title>
 <style>html,body{margin:0;height:100%;background:#f5f5f5}canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}</style>
-<!-- What the page and its workers would find one after the other, asked for at once (docs/web-driver.md, "Preload lines"). -->
+<!-- The modules the page and its workers would find one after the other, asked for at once (docs/web-driver.md, "Preload lines"). -->
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/records_layout.js">
 <link rel="modulepreload" href="js/text_input.js">
 <link rel="modulepreload" href="js/render_host.js">
 <link rel="modulepreload" href="js/transport.js">
-<link rel="preload" as="fetch" crossorigin href="protocol.wasm">
-<link rel="preload" as="fetch" crossorigin href="catalogs/manifest.json">
-<link rel="preload" as="fetch" crossorigin href="quad.wgsl">
-<link rel="preload" as="fetch" crossorigin href="fonts/fonts.json">
 <canvas id="screen" tabindex="0"></canvas>
 <script type="module" src="demo.js"></script>

@@ -821,15 +821,7 @@ export async function startJui(canvas, options = {}) {
   const config = { ...defaults, ...rest, origin: performance.timeOrigin };
   if (config.replay === 'none') delete config.replay;
   for (const key of ['core', 'protocol', 'stream', 'actions', 'replay', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
-  // The workers fetch what a preload line names from the HTTP cache. Chrome counts the line as used only when the page asks too, and warns
-  // in the console otherwise, so there the page asks once a side is ready. Not in other browsers: WebKit answers that request from the
-  // network, a second download. Only what startJui was given is asked for: any other preload is the host's.
-  const preloaded = new Set(navigator.userAgentData ? [...document.querySelectorAll('link[rel=preload][as=fetch]')].map((link) => link.href) : []);
-  const listener = (source, data) => {
-    const given = data.type !== 'ready' ? [] : source === 'render' ? ['core', 'layout', 'shader', 'fonts'] : ['protocol', 'packages'];
-    for (const key of given) if (preloaded.delete(config[key])) fetch(config[key]).catch(() => {});
-    onMessage?.(source, data);
-  };
+  const listener = onMessage || (() => {});
   const session = connect(canvas, config, listener);
   const protocol = startProtocol(session);
   const render = worker();

@@ -18,8 +18,9 @@ const background = 'f5f5f5';
 const settleMilliseconds = 500;
 const waitMilliseconds = 30000;
 const roundMilliseconds = 1000;
-// The page; what its preload lines name; the stream and the font chunks. On WebGL2 gl.js and then the shader it asks for.
-const roundsAllowed = webgl ? 4 : 3;
+// The page; the modules its preload lines name; what the workers ask for; the stream and the font files. On WebGL2 gl.js is in the third
+// round and the shader it asks for in the fourth.
+const roundsAllowed = 4;
 const pngSignature = 8;
 let failures = 0;
 
@@ -106,7 +107,7 @@ async function countedLoad(profile, icd, stage) {
     const list = rounds.map((request) => `${request.round} ${request.url.split('?')[0].replace('/plain/', '')}`).join(', ');
     check(`the first frame takes at most ${roundsAllowed} rounds of the network (preload lines, docs/web-driver.md)`, most <= roundsAllowed, `${most}: ${list}`);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
-    check('no console warning or error with the preload lines in the HTTP cache', lines.length === 0, lines.join(' | '));
+    check('no console warning or error over HTTP/2', lines.length === 0, lines.join(' | '));
   } finally {
     chrome.kill('SIGTERM');
     server.close();
