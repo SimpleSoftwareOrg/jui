@@ -230,6 +230,30 @@ nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field;
 RUNNER=... node tools/scenario/explore/swipe.mjs [SCENARIO.jsonl ...]
 ```
 
+## A page that is too large says so
+
+`tools/scenario/explore/limits.mjs` (`nothing_lost`, #588) asks what happens to a page that outgrows a cap. It plays pages of one kind
+that grow (`limits_pages.mjs`: a chat, a list of cards, a long answer, a table) on a phone's and a desk's window, scrolls each to its end and looks for
+everything the agent sent:
+
+- every text is drawn somewhere, whole, and every row shows as many cells as the others;
+- every message of a chat reaches a screen reader;
+- after a press on a header the last row stands first;
+- no message, record or item of the frame was refused.
+
+A page may lose something only if it says so twice: a note on the page ("not shown", "earlier lines dropped") and an error to the agent
+that names the limit ("at most 256 ..."). Anything else is a finding.
+
+`tools/scenario/limits.tsv` lists where a page loses something today: page, windows, the first size of the page that loses, the issue and
+the kinds of loss. Each listed page is played at that size, where it must lose something and nothing the line does not name, and at the
+size before, where it must lose nothing; a page without a line is played at its largest size. So a fix must take its line out or move it to the next size that loses,
+and a page that loses earlier, or more, fails. CI runs it on every PR. The nightly plays every size, also at 200 % text, and prints the
+exact number from which each page loses.
+
+```sh
+RUNNER=... node tools/scenario/explore/limits.mjs [--night] [PAGE ...]
+```
+
 ## Every screen twice on one page
 
 `tools/scenario/explore/twins.mjs` (`twins`, #999) asks whether a component does the same when the page shows it once or twice. It puts the

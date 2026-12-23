@@ -95,7 +95,7 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable, hover_expected, twins, settings and swipe_scrolls (tools/scenario, docs/scenarios.md)
+      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable, hover_expected, twins, settings, swipe_scrolls and nothing_lost (tools/scenario, docs/scenarios.md)
         if: matrix.target == 'linux'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -116,6 +116,7 @@ jobs:
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/twins" node tools/scenario/explore/twins.mjs 2>&1 | tee "$reports/twins.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/settings" node tools/scenario/explore/settings.mjs 2>&1 | tee "$reports/settings.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/limits" node tools/scenario/explore/limits.mjs 2>&1 | tee "$reports/limits.txt" || code=1
           RUNNER="$runner" RING_CHECK="$ring_check" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh 2>&1 \
             | tee "$reports/self_test.txt" || code=1
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
@@ -123,6 +124,7 @@ jobs:
             ${BASE:+"every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt"} "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
             "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
             "a swipe from every control (swipe.mjs)=$reports/swipe.txt" "every setting changes something (settings.mjs)=$reports/settings.txt" \
+            "a page that is too large says so (limits.mjs)=$reports/limits.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
