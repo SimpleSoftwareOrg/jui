@@ -1,6 +1,7 @@
 #include "parts.h"
 
 static const char notice_tail[] = " earlier lines dropped";
+static const char more_tail[] = " more lines below";
 static const char jump_text[] = "Jump to end";
 
 static uint32_t padding(void) {
@@ -20,6 +21,18 @@ static void put_number(uint32_t value) {
     for (; scale > 0; scale /= log_decimal) {
         (void)sdk_scratch_put('0' + value / scale % log_decimal);
     }
+}
+
+uint32_t log_more_bytes(uint32_t more) {
+    uint32_t bytes = 1;
+    while (more >= log_decimal) {
+        more /= log_decimal;
+        bytes++;
+    }
+    for (uint32_t i = 0; more_tail[i] != 0; i++) {
+        bytes++;
+    }
+    return bytes;
 }
 
 uint32_t log_font_style(SdkNode node) {
@@ -55,16 +68,27 @@ SdkSize log_view_measure(SdkNode node, SdkSize max) {
     return sdk_size(width, sdk_height(max) < most ? sdk_height(max) : most);
 }
 
-static void paint_notice(SdkNode node, SdkPoint point, uint32_t before) {
-    sdk_scratch_clear();
-    put_number(before);
-    put_text(notice_tail);
+static void paint_note(SdkNode node, SdkPoint point, uint32_t row_id) {
     sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point) + padding(), sdk_top(point)), sdk_style_caption | sdk_text_one_line);
-    uint32_t entry = sdk_a11y_row(node, log_position_mask, 0, sdk_role_text);
+    uint32_t entry = sdk_a11y_row(node, row_id, 0, sdk_role_text);
     if (entry != sdk_node_none) {
         sdk_a11y_row_box(entry, point, sdk_size(sdk_width(sdk_child_size(node)), log_line_height()));
         sdk_a11y_row_text(entry, sdk_ref_scratch);
     }
+}
+
+static void paint_notice(SdkNode node, SdkPoint point, uint32_t before) {
+    sdk_scratch_clear();
+    put_number(before);
+    put_text(notice_tail);
+    paint_note(node, point, log_position_mask);
+}
+
+static void paint_more(SdkNode node, SdkPoint point, uint32_t more) {
+    sdk_scratch_clear();
+    put_number(more);
+    put_text(more_tail);
+    paint_note(node, point, log_more_row);
 }
 
 static void row_a11y(SdkNode node, const LogLayout *layout, uint32_t index, SdkPoint row) {
@@ -106,15 +130,24 @@ static void paint_jump(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(row) + padding(), top), sdk_style_link | sdk_text_one_line);
 }
 
+static void paint_body(SdkNode node, SdkPoint point, const LogLayout *layout) {
+    uint32_t line = log_line_height();
+    SdkPoint first = sdk_point(sdk_left(point), sdk_top(point) + (layout->notice ? line : 0));
+    if (layout->notice) {
+        paint_notice(node, point, layout->before);
+    }
+    paint_lines(node, first, layout);
+    if (layout->more) {
+        SdkPoint below = sdk_point(sdk_left(first), sdk_top(first) + line * layout->rows);
+        paint_more(node, below, layout->kept - (layout->top + layout->rows));
+    }
+}
+
 void log_view_paint(SdkNode node, SdkPoint point, SdkSize size) {
     LogLayout layout = log_layout(node, sdk_height(size));
-    uint32_t line = log_line_height();
     sdk_rect(point, size, sdk_box_card);
     sdk_clip(node, point, size);
-    if (layout.notice) {
-        paint_notice(node, point, layout.before);
-    }
-    paint_lines(node, sdk_point(sdk_left(point), sdk_top(point) + (layout.notice ? line : 0)), &layout);
+    paint_body(node, point, &layout);
     if (layout.jump) {
         paint_jump(node, point, size);
     }
