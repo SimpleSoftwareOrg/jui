@@ -6,6 +6,7 @@
 enum {
     slot_root,
     slot_editor,
+    slot_second,
     editor_catalog = 1,
     editor_hash = 0x5eed,
     editor_width = 200,
@@ -84,10 +85,14 @@ static void screen(uint32_t flags, const char *text) {
     screen_on(0, flags, text);
 }
 
-static bool text_is(const char *text) {
-    JuiBytes path = {(const uint8_t *)"/text", 5};
+static bool path_is(const char *path_text, const char *text) {
+    JuiBytes path = {(const uint8_t *)path_text, (uint32_t)strlen(path_text)};
     uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), path);
     return found != jui_data_none && kit_text_is(jui_data_text(&engine.data, found), text) != 0;
+}
+
+static bool text_is(const char *text) {
+    return path_is("/text", text);
 }
 
 static void read_only_fields_select_and_copy_but_never_change(ctest_t *test) {
@@ -297,6 +302,70 @@ static void malformed_utf8_reaches_input_text_as_replacement(ctest_t *test) {
     type_and_expect(test, "\xC3\xA9\xD0\xAF\xCE\xA9\xF0\x9F\x98\x80", valid, 4);
 }
 
+static void empty_fields(uint32_t count) {
+    static const uint32_t fields[] = {slot_editor, slot_second};
+    editor_slot = 0;
+    flags_now = 0;
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    kit_catalog(&engine, editor_catalog, "https://example.org/editor.json", editor_hash);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, fields, count);
+    kit_typed(&engine, slot_editor, editor_catalog, 0);
+    kit_slot_bound(&engine, slot_editor, 0, "/text");
+    kit_typed(&engine, slot_second, editor_catalog, 0);
+    kit_slot_bound(&engine, slot_second, 0, "/other");
+    uint32_t registered = jui_engine_register(&engine, &package);
+    (void)registered;
+    kit_data_text(&engine, "/text", "");
+    kit_data_text(&engine, "/other", "");
+    jui_engine_frame(&engine);
+}
+
+static void compose(const char *bytes) {
+    static _Alignas(records_align) uint8_t buffer[128];
+    uint32_t length = (uint32_t)strlen(bytes);
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, sizeof buffer, 0);
+    RecordsText *record = records_writer_start(&writer, records_kind_text, RECORDS_NONE);
+    record->phase = records_text_preedit;
+    record->cursor_start = length;
+    record->cursor_end = length;
+    record->text = records_writer_tail(&writer, (const uint8_t *)bytes, length);
+    (void)records_writer_finish(&writer);
+    kit_raw(&engine, buffer, writer.used);
+}
+
+static void composed_text_right_after_a_press_reaches_the_field(ctest_t *test) {
+    empty_fields(1);
+    kit_pointer(&engine, records_pointer_down, 2, 2);
+    compose("578");
+    CHECK(test, text_is("578"));
+}
+
+static void a_key_right_after_a_press_edits_the_pressed_field(ctest_t *test) {
+    empty_fields(1);
+    kit_data_text(&engine, "/text", "578");
+    jui_engine_frame(&engine);
+    kit_pointer(&engine, records_pointer_down, 2, 2);
+    kit_key(&engine, records_key_named_base + records_named_delete, 0);
+    CHECK(test, text_is("78"));
+    kit_type(&engine, "9");
+    CHECK(test, text_is("978"));
+}
+
+static void composed_text_after_a_press_goes_to_the_second_field(ctest_t *test) {
+    empty_fields(2);
+    kit_click(&engine, 2, 2);
+    jui_engine_frame(&engine);
+    SdkPoint second = engine.frame.point[kit_node_of(&engine, slot_second)];
+    kit_pointer(&engine, records_pointer_down, sdk_left(second) + 2, sdk_top(second) + 2);
+    compose("578");
+    CHECK(test, path_is("/text", ""));
+    CHECK(test, path_is("/other", "578"));
+}
+
 CTEST_SUITE("edit",
             { "read_only_fields_select_and_copy_but_never_change", read_only_fields_select_and_copy_but_never_change },
             { "disabled_fields_neither_change_nor_select", disabled_fields_neither_change_nor_select },
@@ -310,4 +379,7 @@ CTEST_SUITE("edit",
             { "every_record_that_changes_the_text_sends_one_notice", every_record_that_changes_the_text_sends_one_notice },
             { "a_full_history_forgets_the_oldest_changes", a_full_history_forgets_the_oldest_changes },
             { "a_local_editor_keeps_its_text_off_the_model", a_local_editor_keeps_its_text_off_the_model },
-            { "malformed_utf8_reaches_input_text_as_replacement", malformed_utf8_reaches_input_text_as_replacement })
+            { "malformed_utf8_reaches_input_text_as_replacement", malformed_utf8_reaches_input_text_as_replacement },
+            { "composed_text_right_after_a_press_reaches_the_field", composed_text_right_after_a_press_reaches_the_field },
+            { "a_key_right_after_a_press_edits_the_pressed_field", a_key_right_after_a_press_edits_the_pressed_field },
+            { "composed_text_after_a_press_goes_to_the_second_field", composed_text_after_a_press_goes_to_the_second_field })
