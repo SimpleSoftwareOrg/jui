@@ -14,6 +14,12 @@ const pointerUnit = 64;
 const scaleUnit = 1024;
 const rightButton = 2;
 
+// "touch" plays every press as a finger; "mouse" is a page about the mouse, which the live web test leaves out by touch
+function checkPointer({ pointer, device }) {
+  if (pointer === undefined || pointer === 'touch' || (pointer === 'mouse' && device !== 'phone')) return;
+  throw new Error(`pointer: ${pointer} is not "touch" or "mouse", or a phone's page names the mouse`);
+}
+
 export function readScenario(path) {
   const lines = readFileSync(path, 'utf8').split('\n');
   const entries = [];
@@ -123,6 +129,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
       } else if (value.scenario !== undefined) {
         onlyKnown('scenario', value.scenario, headerKeys);
         checkNotLive(value.scenario.notLive);
+        checkPointer(value.scenario);
       }
       else inputRecord(input, value);
     } catch (error) {

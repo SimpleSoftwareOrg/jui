@@ -101,7 +101,7 @@ SdkPoint press_begin(JuiEngine *engine, const PointerInput *pointer) {
     uint32_t panel = input_panel_at(&engine->frame, pointer->point, index);
     const JuiTarget *target = index != jui_row_none && panel == jui_row_none ? &engine->frame.targets[index] : 0;
     engine->long_press.part = part_at(engine, target, pointer->point);
-    if ((pointer->buttons & records_button_touch) != 0 && !capture_at(&engine->frame, pointer->point)) {
+    if ((pointer->buttons & records_button_touch) != 0) {
         arm_long_press(engine, target, pointer);
         engine->long_press.finger = true;
     } else if (engine->data_unsettled) {
@@ -198,6 +198,14 @@ static void hold_on(JuiEngine *engine, const JuiTarget *target, SdkPoint point) 
     }
 }
 
+static bool give_to_area(JuiEngine *engine, SdkPoint point) {
+    JuiDrag *drag = &engine->drag;
+    bool taken = drag->undecided && capture_press(engine, point);
+    drag->undecided = drag->undecided && !taken;
+    drag->pressed = drag->pressed && !taken;
+    return taken;
+}
+
 void press_hold(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiLongPress *held = &engine->long_press;
     held->armed = held->armed && rests(engine, point);
@@ -206,8 +214,18 @@ void press_hold(JuiEngine *engine, SdkPoint point, uint64_t time) {
         SdkPoint pressed = held->point;
         const JuiTarget *target = held_target(&engine->frame, held, &pressed);
         held->armed = false;
-        if (target != 0) {
+        if (target != 0 && !give_to_area(engine, pressed)) {
             hold_on(engine, target, pressed);
         }
+    }
+}
+
+void press_drag(JuiEngine *engine, const PointerInput *pointer) {
+    const JuiLongPress *held = &engine->long_press;
+    SdkPoint point = held->point;
+    bool waits = held->armed && engine->drag.undecided && pan_sideways(&engine->drag, pointer->point);
+    if (waits && held_target(&engine->frame, held, &point) != 0 && capture_at(&engine->frame, point)) {
+        press_held(engine, pointer->time);
+        (void)give_to_area(engine, point);
     }
 }

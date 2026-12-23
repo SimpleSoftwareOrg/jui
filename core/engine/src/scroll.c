@@ -20,7 +20,9 @@ enum {
     spring_rate = 12,
     settle_place = 500000,
     settle_age = 50,
-    critical_factor = 2
+    critical_factor = 2,
+    any_way = 0,
+    upright = 1
 };
 
 static uint32_t narrow(uint64_t value) {
@@ -163,17 +165,8 @@ static void grab(JuiEngine *engine, const JuiScroll *scroll) {
     drag->extent = scroll_along(scroll->rect.size, scroll->axis);
 }
 
-void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time) {
+static void hold_at(JuiEngine *engine, const JuiScroll *scroll, SdkPoint point, uint64_t time) {
     JuiDrag *drag = &engine->drag;
-    uint32_t index = innermost(&engine->frame, point, engine->frame.scroll_count, 0);
-    drag->dragging = false;
-    drag->pressed = index != jui_row_none;
-    if (index == jui_row_none) {
-        drag->gliding = false;
-        return;
-    }
-    catch_motion(engine);
-    const JuiScroll *scroll = &engine->frame.scrolls[index];
     grab(engine, scroll);
     drag->start = scroll_along(point, scroll->axis);
     drag->start_offset = scroll->offset;
@@ -182,6 +175,51 @@ void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time) {
     jui_velocity_add(&engine->drag_samples, time, drag->start);
     drag->velocity = 0;
     drag->forward = false;
+}
+
+static const JuiScroll *under(const JuiEngine *engine, SdkPoint point, uint32_t way) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t index = innermost(frame, point, frame->scroll_count, way);
+    return index != jui_row_none ? &frame->scrolls[index] : 0;
+}
+
+void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger) {
+    JuiDrag *drag = &engine->drag;
+    const JuiScroll *moving = finger && jui_engine_gliding(engine) ? scroll_of_place(&engine->frame, drag->place) : 0;
+    const JuiScroll *scroll = moving != 0 && takes(&engine->frame, moving, point, any_way) ? moving : under(engine, point, any_way);
+    drag->dragging = false;
+    drag->pressed = scroll != 0;
+    drag->undecided = finger;
+    drag->motion_clock = time;
+    if (scroll == 0) {
+        drag->gliding = false;
+        return;
+    }
+    catch_motion(engine);
+    hold_at(engine, scroll, point, time);
+}
+
+static bool past_slop(const JuiDrag *drag, SdkPoint point) {
+    int64_t across = magnitude((int64_t)sdk_left(point) - sdk_left(drag->pan.start));
+    int64_t down = magnitude((int64_t)sdk_top(point) - sdk_top(drag->pan.start));
+    return across > jui_scroll_slop || down > jui_scroll_slop;
+}
+
+static void decide(JuiEngine *engine, SdkPoint point) {
+    JuiDrag *drag = &engine->drag;
+    if (!drag->undecided || !past_slop(drag, point)) {
+        return;
+    }
+    bool across = pan_sideways(drag, point);
+    const JuiScroll *scroll = under(engine, drag->pan.start, across ? sdk_scroll_sideways : upright);
+    scroll = scroll != 0 ? scroll : under(engine, drag->pan.start, any_way);
+    drag->undecided = scroll == 0;
+    drag->pan.armed = drag->pan.armed && (across || drag->undecided);
+    drag->pressed = scroll != 0;
+    if (scroll != 0 && !jui_frame_stands(&engine->frame, scroll->node, drag->place)) {
+        drag->carried = 0;
+        hold_at(engine, scroll, drag->pan.start, drag->motion_clock);
+    }
 }
 
 static void pull_past(JuiEngine *engine, const JuiScroll *scroll, int64_t pull) {
@@ -202,13 +240,14 @@ static void follow(JuiEngine *engine, const JuiScroll *scroll, uint32_t position
 
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiDrag *drag = &engine->drag;
+    decide(engine, point);
     const JuiScroll *scroll = drag->pressed ? scroll_of_place(&engine->frame, drag->place) : 0;
     uint32_t position = scroll_along(point, drag->axis);
     uint32_t distance = position > drag->start ? position - drag->start : drag->start - position;
     if (scroll != 0) {
         jui_velocity_add(&engine->drag_samples, time, position);
     }
-    if (scroll == 0 || (!drag->dragging && distance <= jui_scroll_slop)) {
+    if (scroll == 0 || drag->undecided || (!drag->dragging && distance <= jui_scroll_slop)) {
         return false;
     }
     if (!drag->dragging) {

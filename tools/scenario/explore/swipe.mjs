@@ -31,10 +31,7 @@ export const middle = viewport.map((side) => side / 2);
 const swipesPerControl = 3;
 const still = 'does not scroll';
 const editors = ['TextField', 'AutoComplete'];
-const known = [
-  { issue: 1082, covers: ({ type }) => type === 'Slider' },
-  { issue: 1099, covers: ({ id }, problem) => /^button_(default|primary|borderless)$/.test(id) && problem === still },
-];
+const known = [];
 export const pageStep = 400;
 export const emptyPages = 3;
 

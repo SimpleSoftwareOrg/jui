@@ -136,6 +136,7 @@ void input_tick(JuiEngine *engine) {
 }
 
 static void move(JuiEngine *engine, const PointerInput *pointer) {
+    press_drag(engine, pointer);
     if (capture_move(engine, pointer->point)) {
         engine->long_press.armed = false;
     } else if (bar_move(engine, pointer)) {
@@ -156,7 +157,7 @@ static void move(JuiEngine *engine, const PointerInput *pointer) {
 static bool catches(JuiEngine *engine, const PointerInput *pointer) {
     const JuiDrag *drag = &engine->drag;
     const JuiScroll *moving = jui_engine_gliding(engine) ? scroll_of_place(&engine->frame, drag->place) : 0;
-    scroll_press(engine, pointer->point, pointer->time);
+    scroll_press(engine, pointer->point, pointer->time, (pointer->buttons & records_button_touch) != 0);
     return moving && drag->pressed && scroll_of_place(&engine->frame, drag->place) == moving;
 }
 
@@ -178,6 +179,13 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     }
 }
 
+static void hover_after(JuiEngine *engine, SdkPoint point, bool hovered) {
+    bool desktop = engine->preferences_record.scroll == records_scroll_desktop;
+    if (!engine->focus.finger && (hovered || desktop)) {
+        hover(engine, point);
+    }
+}
+
 static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.held = false;
     engine->drag.mouse = pointer->point;
@@ -186,15 +194,13 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
     pan_release(engine);
     if (bar_release(engine)) {
         engine->drag.bar = parts_nowhere;
-        if (engine->preferences_record.scroll == records_scroll_desktop) {
-            hover(engine, pointer->point);
-        }
+        hover_after(engine, pointer->point, false);
         return;
     }
     bool dragged = scroll_release(engine, pointer->time);
     engine->focus.pressed_row = dragged ? jui_row_none : engine->focus.pressed_row;
-    if (dragged && (engine->drag.hovering || engine->preferences_record.scroll == records_scroll_desktop)) {
-        hover(engine, pointer->point);
+    if (dragged) {
+        hover_after(engine, pointer->point, engine->drag.hovering);
     }
     press_end(engine, pointer);
 }
@@ -208,6 +214,7 @@ static void time_press(JuiEngine *engine, const PointerInput *pointer) {
         press_held(engine, pointer->time);
     }
     engine->long_press.armed = engine->long_press.armed && pointer->phase == jui_pointer_move;
+    engine->drag.undecided = engine->drag.undecided && pointer->phase == jui_pointer_move;
 }
 
 void input_pointer(JuiEngine *engine, const PointerInput *pointer) {

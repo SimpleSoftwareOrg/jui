@@ -151,7 +151,8 @@ without its box, a 20 px icon Button beside another, a 32 px Button in a phone r
 **Phone runs.** In a touch run the presses are a finger's (`records_button_touch`), except those with a modifier or `right`; else a mouse's.
 `hover` plays a mouse and, for its `touch` ways, a finger; `twins` plays a mouse; `swipe` plays a finger; `press` plays both; `reach` plays a finger only in a scenario with
 `"device": "phone"`. The live web test by touch compares with a native run that plays a finger too. `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
-24 px bound). `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
+24 px bound). `"pointer": "mouse"` marks a page about the mouse (a cursor, a drag from the press on): it is played natively and live by mouse,
+and the live web test leaves it out by touch. `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
 ## Variants
 

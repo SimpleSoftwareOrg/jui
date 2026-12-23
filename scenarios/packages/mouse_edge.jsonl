@@ -1,0 +1,78 @@
+{"scenario": {"pointer": "mouse", "knownInVariants": ["under_scroll_bar#1093"], "title": "The mouse on a column's edge sets the width whatever its way (#1082)", "matrix": ["ant-light-touch"]}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sort": "", "rows": [{"id": "a", "name": "Espresso", "price": 250}, {"id": "b", "name": "Water", "price": 180}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["orders", "row0", "row1", "row2", "row3", "row4", "row5", "row6", "row7", "row8", "row9", "row10", "row11", "row12", "row13", "row14", "row15", "row16", "row17", "row18", "row19", "row20", "row21", "row22", "row23"]}, {"id": "orders", "component": "DataGrid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/sort"}, "children": ["name", "price"], "@accessibility": {"label": "Orders"}}, {"id": "name", "component": "DataColumn", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "field": "name", "title": "Product", "width": 120}, {"id": "price", "component": "DataColumn", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "field": "price", "title": "Price", "type": "money", "width": 96}, {"id": "row0", "component": "Button", "child": "row0_text", "action": {"event": {"name": "row0"}}}, {"id": "row0_text", "component": "Text", "text": "row0"}, {"id": "row1", "component": "Button", "child": "row1_text", "action": {"event": {"name": "row1"}}}, {"id": "row1_text", "component": "Text", "text": "row1"}, {"id": "row2", "component": "Button", "child": "row2_text", "action": {"event": {"name": "row2"}}}, {"id": "row2_text", "component": "Text", "text": "row2"}, {"id": "row3", "component": "Button", "child": "row3_text", "action": {"event": {"name": "row3"}}}, {"id": "row3_text", "component": "Text", "text": "row3"}, {"id": "row4", "component": "Button", "child": "row4_text", "action": {"event": {"name": "row4"}}}, {"id": "row4_text", "component": "Text", "text": "row4"}, {"id": "row5", "component": "Button", "child": "row5_text", "action": {"event": {"name": "row5"}}}, {"id": "row5_text", "component": "Text", "text": "row5"}, {"id": "row6", "component": "Button", "child": "row6_text", "action": {"event": {"name": "row6"}}}, {"id": "row6_text", "component": "Text", "text": "row6"}, {"id": "row7", "component": "Button", "child": "row7_text", "action": {"event": {"name": "row7"}}}, {"id": "row7_text", "component": "Text", "text": "row7"}, {"id": "row8", "component": "Button", "child": "row8_text", "action": {"event": {"name": "row8"}}}, {"id": "row8_text", "component": "Text", "text": "row8"}, {"id": "row9", "component": "Button", "child": "row9_text", "action": {"event": {"name": "row9"}}}, {"id": "row9_text", "component": "Text", "text": "row9"}, {"id": "row10", "component": "Button", "child": "row10_text", "action": {"event": {"name": "row10"}}}, {"id": "row10_text", "component": "Text", "text": "row10"}, {"id": "row11", "component": "Button", "child": "row11_text", "action": {"event": {"name": "row11"}}}, {"id": "row11_text", "component": "Text", "text": "row11"}, {"id": "row12", "component": "Button", "child": "row12_text", "action": {"event": {"name": "row12"}}}, {"id": "row12_text", "component": "Text", "text": "row12"}, {"id": "row13", "component": "Button", "child": "row13_text", "action": {"event": {"name": "row13"}}}, {"id": "row13_text", "component": "Text", "text": "row13"}, {"id": "row14", "component": "Button", "child": "row14_text", "action": {"event": {"name": "row14"}}}, {"id": "row14_text", "component": "Text", "text": "row14"}, {"id": "row15", "component": "Button", "child": "row15_text", "action": {"event": {"name": "row15"}}}, {"id": "row15_text", "component": "Text", "text": "row15"}, {"id": "row16", "component": "Button", "child": "row16_text", "action": {"event": {"name": "row16"}}}, {"id": "row16_text", "component": "Text", "text": "row16"}, {"id": "row17", "component": "Button", "child": "row17_text", "action": {"event": {"name": "row17"}}}, {"id": "row17_text", "component": "Text", "text": "row17"}, {"id": "row18", "component": "Button", "child": "row18_text", "action": {"event": {"name": "row18"}}}, {"id": "row18_text", "component": "Text", "text": "row18"}, {"id": "row19", "component": "Button", "child": "row19_text", "action": {"event": {"name": "row19"}}}, {"id": "row19_text", "component": "Text", "text": "row19"}, {"id": "row20", "component": "Button", "child": "row20_text", "action": {"event": {"name": "row20"}}}, {"id": "row20_text", "component": "Text", "text": "row20"}, {"id": "row21", "component": "Button", "child": "row21_text", "action": {"event": {"name": "row21"}}}, {"id": "row21_text", "component": "Text", "text": "row21"}, {"id": "row22", "component": "Button", "child": "row22_text", "action": {"event": {"name": "row22"}}}, {"id": "row22_text", "component": "Text", "text": "row22"}, {"id": "row23", "component": "Button", "child": "row23_text", "action": {"event": {"name": "row23"}}}, {"id": "row23_text", "component": "Text", "text": "row23"}]}}
+{"expect": {"data": {"/sort": ""}}}
+{"pointer": ["down", 117, 44], "time": 4000000}
+{"pointer": ["move", 117, 36], "time": 4016000}
+{"pointer": ["move", 117, 28], "time": 4032000}
+{"pointer": ["move", 117, 20], "time": 4048000}
+{"pointer": ["move", 117, 12], "time": 4064000}
+{"pointer": ["move", 117, 4], "time": 4080000}
+{"pointer": ["up", 117, 4], "time": 4380000}
+{"expect": {"data": {"/sort": ""}}}
+{"pointer": ["down", 60, 300], "time": 6380000}
+{"pointer": ["up", 60, 300], "time": 6440000}
+{"expect": {"data": {"/sort": ""}, "actions": [{"name": "row2"}]}}
+{"scroll": [180, 400, -3000], "time": 8440000}
+{"pointer": ["down", 129, 24], "time": 10440000}
+{"pointer": ["up", 129, 24], "time": 10500000}
+{"expect": {"data": {"/sort": "price:asc"}}}
+{"pointer": ["down", 97, 24], "time": 12500000}
+{"pointer": ["up", 97, 24], "time": 12560000}
+{"expect": {"data": {"/sort": "name:asc"}}}
+{"pointer": ["down", 114, 44], "time": 14560000}
+{"pointer": ["move", 121, 36], "time": 14576000}
+{"pointer": ["move", 128, 28], "time": 14592000}
+{"pointer": ["move", 135, 20], "time": 14608000}
+{"pointer": ["move", 142, 12], "time": 14624000}
+{"pointer": ["move", 149, 4], "time": 14640000}
+{"pointer": ["up", 149, 4], "time": 14940000}
+{"expect": {"data": {"/sort": "name:asc"}}}
+{"pointer": ["down", 60, 300], "time": 16940000}
+{"pointer": ["up", 60, 300], "time": 17000000}
+{"expect": {"data": {"/sort": "name:asc"}, "actions": [{"name": "row2"}]}}
+{"scroll": [180, 400, -3000], "time": 19000000}
+{"pointer": ["down", 161, 24], "time": 21000000}
+{"pointer": ["up", 161, 24], "time": 21060000}
+{"expect": {"data": {"/sort": "price:asc"}}}
+{"pointer": ["down", 129, 24], "time": 23060000}
+{"pointer": ["up", 129, 24], "time": 23120000}
+{"expect": {"data": {"/sort": "name:asc"}}}
+{"pointer": ["down", 146, 44], "time": 25120000}
+{"pointer": ["move", 155, 36], "time": 25136000}
+{"pointer": ["move", 164, 28], "time": 25152000}
+{"pointer": ["move", 173, 20], "time": 25168000}
+{"pointer": ["move", 182, 12], "time": 25184000}
+{"pointer": ["move", 191, 4], "time": 25200000}
+{"pointer": ["up", 191, 4], "time": 25500000}
+{"expect": {"data": {"/sort": "name:asc"}}}
+{"pointer": ["down", 60, 300], "time": 27500000}
+{"pointer": ["up", 60, 300], "time": 27560000}
+{"expect": {"data": {"/sort": "name:asc"}, "actions": [{"name": "row2"}]}}
+{"scroll": [180, 400, -3000], "time": 29560000}
+{"pointer": ["down", 203, 24], "time": 31560000}
+{"pointer": ["up", 203, 24], "time": 31620000}
+{"expect": {"data": {"/sort": "price:asc"}}}
+{"pointer": ["down", 171, 24], "time": 33620000}
+{"pointer": ["up", 171, 24], "time": 33680000}
+{"expect": {"data": {"/sort": "name:asc"}}}
+{"pointer": ["down", 188, 44], "time": 35680000}
+{"pointer": ["move", 200, 44], "time": 35696000}
+{"pointer": ["move", 212, 44], "time": 35712000}
+{"pointer": ["move", 224, 44], "time": 35728000}
+{"pointer": ["move", 236, 44], "time": 35744000}
+{"pointer": ["move", 248, 44], "time": 35760000}
+{"pointer": ["up", 248, 44], "time": 36060000}
+{"expect": {"data": {"/sort": "name:asc"}}}
+{"pointer": ["down", 60, 300], "time": 38060000}
+{"pointer": ["up", 60, 300], "time": 38120000}
+{"expect": {"data": {"/sort": "name:asc"}, "actions": [{"name": "row2"}]}}
+{"scroll": [180, 400, -3000], "time": 40120000}
+{"pointer": ["down", 260, 24], "time": 42120000}
+{"pointer": ["up", 260, 24], "time": 42180000}
+{"expect": {"data": {"/sort": "price:asc"}}}
+{"pointer": ["down", 228, 24], "time": 44180000}
+{"pointer": ["up", 228, 24], "time": 44240000}
+{"expect": {"data": {"/sort": "name:asc"}}}
