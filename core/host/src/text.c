@@ -5,8 +5,29 @@
 
 enum {
     pixel_limit = 65535,
-    halves = 2
+    halves = 2,
+    known_text_count = 64,
+    known_text_least = 96,
+    known_text_first = 32,
+    known_text_shift = 32
 };
+
+typedef struct {
+    uint32_t start;
+    uint32_t count;
+    int32_t widest;
+} Lines;
+
+typedef struct {
+    const struct text_font *font;
+    uint64_t mixed;
+    int32_t size;
+    uint32_t width;
+    uint32_t checked;
+    Lines before;
+} KnownText;
+
+static KnownText known_texts[known_text_count];
 
 typedef struct {
     uint32_t size;
@@ -57,6 +78,42 @@ static struct text_line line_from(const struct text_style *chosen, JuiBytes text
     return text_next_line(chosen, span_of(text), start, subpixels(max_width > 0 ? max_width : pixel_limit));
 }
 
+void text_forget(void) {
+    for (uint32_t i = 0; i < known_text_count; i++) {
+        known_texts[i].checked = 0;
+    }
+}
+
+static KnownText *known_text(const struct text_style *chosen, JuiBytes text, uint32_t width) {
+    uint64_t first = jui_bytes_mix(width, (JuiBytes){text.bytes, known_text_first});
+    KnownText *known = &known_texts[(first >> known_text_shift) % known_text_count];
+    bool same = known->font == chosen->font && known->size == chosen->size && known->width == width;
+    bool begins = same && known->checked <= text.length && jui_bytes_mix(0, (JuiBytes){text.bytes, known->checked}) == known->mixed;
+    if (!begins) {
+        *known = (KnownText){.font = chosen->font, .size = chosen->size, .width = width};
+    }
+    return known;
+}
+
+static Lines lines_of(const struct text_style *chosen, JuiBytes text, uint32_t width, KnownText *known) {
+    Lines lines = known->before;
+    Lines last = lines;
+    Lines before = lines;
+    while (lines.start < text.length) {
+        struct text_line line = line_from(chosen, text, lines.start, width);
+        before = last;
+        last = lines;
+        lines = (Lines){line.end, last.count + 1, line.width > last.widest ? line.width : last.widest};
+    }
+    if (last.start > known->checked) {
+        JuiBytes rest = {text.bytes + known->checked, last.start - known->checked};
+        known->mixed = jui_bytes_mix(known->mixed, rest);
+        known->checked = last.start;
+        known->before = before;
+    }
+    return lines;
+}
+
 SdkSize jui_host_text_size(JuiBytes text, uint32_t style, uint32_t max_width) {
     struct text_style chosen = style_of(style);
     uint32_t height = jui_host_token(words_of(style)->line);
@@ -66,15 +123,10 @@ SdkSize jui_host_text_size(JuiBytes text, uint32_t style, uint32_t max_width) {
     if (max_width == 0 || text.length == 0) {
         return sdk_size(pixels(text_width(&chosen, span_of(text))), height);
     }
-    uint32_t count = 0;
-    int32_t widest = 0;
-    struct text_line line = {0, 0, 0};
-    do {
-        line = line_from(&chosen, text, line.end, max_width);
-        widest = line.width > widest ? line.width : widest;
-        count++;
-    } while (line.end < text.length);
-    return sdk_size(pixels(widest), height * count < pixel_limit ? height * count : pixel_limit);
+    KnownText unknown = {.checked = 0};
+    KnownText *known = text.length < known_text_least ? &unknown : known_text(&chosen, text, max_width);
+    Lines lines = lines_of(&chosen, text, max_width, known);
+    return sdk_size(pixels(lines.widest), height * lines.count < pixel_limit ? height * lines.count : pixel_limit);
 }
 
 uint32_t jui_host_text_offset(JuiBytes text, uint32_t style, uint32_t index) {

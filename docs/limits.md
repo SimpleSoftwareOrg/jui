@@ -75,6 +75,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Image pool (`JuiImages` in `core/draw/draw.h`: `render/images` bookkeeping, state and pending requests); its texels are the bottom quarter of the atlas page (`jui_draw_image_band_share`), on the GPU | `render/images/images.h` `images_capacity` | 64 images, 32 shelves | 3,176 |
 | Images painted per frame (`JuiDrawing.pictures` in `core/draw/draw.h`: each image draw's atlas texels, resolved before painting so `render/paint` draws images in order; later images in a frame paint as placeholders) | `jui_draw_picture_cap` | 32 × 24 B | 768 |
 | Atlas upload slab (tiles until the driver takes them) | `jui_core_upload_bytes` | 16 KiB | 16,384 |
+| Long texts whose lines are known (`core/host/src/text.c`: a text of 96 bytes or more that grew at its end is measured from its last lines on; a text that finds no place is measured whole) | `known_text_count` | 64 × 40 B | 2,560 |
 | Font window (J17, docs/web-driver.md) | `jui_core_font_window_bytes` | 160 KiB | 163,840 |
 | Host command buffer | `platform/web/host` (web lane) | | 5,124 |
 

@@ -89,6 +89,18 @@ c_test(
 )
 
 c_test(
+    name = "long_text_test",
+    srcs = ["tests/long_text_test.c"],
+    deps = [
+        "//core/host:host",
+        "//core/host:text",
+        "//text/atlas:atlas",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+    ],
+)
+
+c_test(
     name = "cut_test",
     srcs = ["tests/cut_test.c"],
     deps = [
