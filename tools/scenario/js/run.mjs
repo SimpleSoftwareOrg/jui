@@ -6,6 +6,7 @@ import { inOrder, serveJobs } from './pool.mjs';
 import { Checker, parseResult } from './check.mjs';
 import { compileScenario, readScenario, uncheckedEnd } from './compile.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
+import { itemFailures } from './item_identity.mjs';
 import { Rest, screenScenarios } from './rest.mjs';
 import { refusalFailures } from './refusals.mjs';
 import { loadTable } from './records.mjs';
@@ -72,6 +73,7 @@ function runOne(context, path) {
     failures.push(...invariantFailures({ compiled, known, out, label: `${name} [${entry.name}]`, findings }));
     failures.push(...context.rest.judge(relative(join(context.root, 'scenarios'), path).replace(/\.jsonl$/, ''), out).map((text) => `${name} [${entry.name}]: ${text}`));
   }
+  failures.push(...itemFailures(relative(join(context.root, 'scenarios'), path).replace(/\.jsonl$/, ''), compiled.messages, known));
   failures.push(...known.stale().map((stale) => `${name}: ${stale}`));
   return { name, checks: compiled.checks.length, failures };
 }
