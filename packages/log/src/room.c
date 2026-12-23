@@ -62,16 +62,20 @@ LogFit log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most)
     return (LogFit){rows, more};
 }
 
-uint32_t log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most) {
+uint32_t log_row_bytes(SdkNode node, uint32_t index) {
+    return text_cost(node, index, glyphs_across(node));
+}
+
+LogBack log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most) {
     uint32_t across = glyphs_across(node);
-    uint32_t used = 0;
-    uint32_t rows = 0;
-    while (rows < most && low + rows < end) {
-        used += text_cost(node, end - rows - 1, across);
-        if (used > log_text_most) {
+    LogBack back = {0, 0};
+    while (back.rows < most && low + back.rows < end) {
+        uint32_t cost = text_cost(node, end - back.rows - 1, across);
+        if (cost > log_text_most - back.used) {
             break;
         }
-        rows++;
+        back.used += cost;
+        back.rows++;
     }
-    return rows;
+    return back;
 }

@@ -45,7 +45,7 @@ LogLayout log_layout(SdkNode node, uint32_t height) {
     layout.jump = layout.kept > layout.low && !log_following(node);
     uint32_t taken = (layout.notice ? 1u : 0u) + (layout.jump ? 1u : 0u);
     layout.fit = fit > taken ? fit - taken : 0;
-    layout.last = layout.kept - log_rows_before(node, layout.low, layout.kept, layout.fit);
+    layout.last = layout.kept - log_rows_before(node, layout.low, layout.kept, layout.fit).rows;
     layout.top = layout.jump ? clamped(stored_index(node), layout.low, layout.last) : layout.last;
     LogFit fit_after = log_rows_after(node, layout.top, layout.kept, layout.fit);
     layout.rows = fit_after.rows;
@@ -71,17 +71,31 @@ static uint32_t stepped(uint32_t top, uint32_t step, bool back) {
     return top > UINT32_MAX - step ? UINT32_MAX : top + step;
 }
 
+static bool page_leaves_a_gap(SdkNode node, const LogLayout *layout, LogBack page) {
+    uint32_t room = log_text_most - log_more_bytes(layout->kept - layout->top);
+    uint32_t fit = layout->jump || layout->fit == 0 ? layout->fit : layout->fit - 1;
+    if (page.rows >= fit) {
+        return page.rows > fit;
+    }
+    return page.used > room &&
+           log_rows_after(node, layout->top - page.rows, layout->kept, fit).rows < page.rows;
+}
+
 static uint32_t page_back_step(SdkNode node, const LogLayout *layout) {
-    uint32_t rows = log_rows_before(node, layout->low, layout->top, layout->fit);
-    uint32_t step = rows > 1 ? rows - 1 : 1;
-    if (layout->top - rows <= layout->low) {
-        step = layout->top > layout->low ? layout->top - layout->low : 1;
+    LogBack page = log_rows_before(node, layout->low, layout->top, layout->fit);
+    if (layout->top - page.rows <= layout->low) {
+        page.rows = layout->top > layout->low ? layout->top - layout->low : 1;
+    } else if (page.rows > 1) {
+        page.rows--;
+        page.used -= log_row_bytes(node, layout->top - page.rows - 1);
+    } else {
+        page.rows = 1;
     }
-    uint32_t fit = layout->jump ? layout->fit : (layout->fit > 0 ? layout->fit - 1 : 0);
-    while (step > 1 && layout->top - step + log_rows_after(node, layout->top - step, layout->kept, fit).rows < layout->top) {
-        step--;
+    while (page.rows > 1 && page_leaves_a_gap(node, layout, page)) {
+        page.used -= log_row_bytes(node, layout->top - page.rows);
+        page.rows--;
     }
-    return step;
+    return page.rows;
 }
 
 static uint32_t page_step(SdkNode node, const LogLayout *layout, bool back) {

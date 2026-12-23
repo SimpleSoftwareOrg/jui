@@ -38,6 +38,11 @@ typedef struct {
     bool more;
 } LogFit;
 
+typedef struct {
+    uint32_t rows;
+    uint32_t used;
+} LogBack;
+
 uint32_t log_line_height(void);
 bool log_following(SdkNode node);
 void log_follow(SdkNode node, bool following, uint32_t top);
@@ -45,7 +50,8 @@ uint32_t log_font_style(SdkNode node);
 uint32_t log_text_width(SdkSize size);
 uint32_t log_more_bytes(uint32_t more);
 LogFit log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most);
-uint32_t log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most);
+uint32_t log_row_bytes(SdkNode node, uint32_t index);
+LogBack log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most);
 LogLayout log_layout(SdkNode node, uint32_t height);
 void log_view_constrain(SdkNode node, SdkSize max);
 SdkSize log_view_measure(SdkNode node, SdkSize max);

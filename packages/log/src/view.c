@@ -1,7 +1,7 @@
 #include "parts.h"
 
 static const char notice_tail[] = " earlier lines dropped";
-static const char more_tail[] = " more lines: Page Down";
+static const char more_tail[] = " more lines below";
 static const char jump_text[] = "Jump to end";
 
 static uint32_t padding(void) {

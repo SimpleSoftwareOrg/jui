@@ -16,8 +16,14 @@ enum {
     patch_line_bytes = 72,
     trim_lines = 80,
     trim_line_bytes = 102,
+    trim_first_extra = 6,
     full_page = 41,
     full_page_first_extra = 50,
+    brim_first_bytes = 8,
+    brim_line_bytes = 104,
+    brim_lines = 59,
+    brim_empty_lines = 130,
+    brim_top = 60,
     log_follow_property = 1,
     log_text_limit = 6144,
     wheel_step = 22
@@ -137,7 +143,7 @@ static void scene_tall_log(uint32_t width, uint32_t height, uint32_t count, uint
     scene_viewport_size(width, height);
     scene_property_number(log_component_slot, sdk_slot_weight, 1);
     scene_property_text(log_component_slot, log_follow_property, "false");
-    append_numbered_lines(count, length, length == trim_line_bytes ? 1 : 0);
+    append_numbered_lines(count, length, length == trim_line_bytes ? trim_first_extra : 0);
     jui_engine_frame(&engine);
     scene_key(records_named_tab);
     jui_engine_frame(&engine);
@@ -208,13 +214,13 @@ static void check_more_row(ctest_t *test, const char *expected, uint32_t expecte
 static void tall_window_shows_more_lines_that_fit(ctest_t *test) {
     scene_tall_log(tall_wide, tall_height, patch_lines, patch_line_bytes);
     CHECK_EQ_U64(test, scene_failures, 0);
-    check_more_row(test, "25 more lines: Page Down", 85);
+    check_more_row(test, "25 more lines below", 85);
 }
 
 static void tall_window_shows_more_lines_when_rows_are_cut(ctest_t *test) {
     scene_tall_log(tall_narrow, tall_height, patch_lines, patch_line_bytes);
     CHECK_EQ_U64(test, scene_failures, 0);
-    check_more_row(test, "69 more lines: Page Down", 41);
+    check_more_row(test, "69 more lines below", 41);
 }
 
 static void no_more_lines_at_end_or_when_area_is_full(ctest_t *test) {
@@ -231,7 +237,7 @@ static void no_more_lines_at_end_or_when_area_is_full(ctest_t *test) {
 static void more_lines_bytes_count_in_the_limit(ctest_t *test) {
     scene_tall_log(tall_wide, tall_height, trim_lines, trim_line_bytes);
     CHECK_EQ_U64(test, scene_failures, 0);
-    check_more_row(test, "21 more lines: Page Down", 59);
+    check_more_row(test, "21 more lines below", 59);
 }
 
 static void mark_seen(bool *seen, uint32_t first, uint32_t last) {
@@ -325,6 +331,32 @@ static void page_up_to_the_first_line_skips_none(ctest_t *test) {
     CHECK_EQ_U64(test, first, 0);
 }
 
+static void page_up_takes_a_full_page_that_only_empty_lines_follow(ctest_t *test) {
+    scene_tall_log(tall_wide, tall_height, 0, brim_line_bytes);
+    append_numbered_lines(1, brim_first_bytes, 0);
+    append_numbered_lines(brim_lines, brim_line_bytes, 0);
+    for (uint32_t i = 0; i < brim_empty_lines; i++) {
+        scene_failures += scene_append("", 1, 1) != jui_apply_ok ? 1 : 0;
+    }
+    jui_engine_frame(&engine);
+    scene_key(records_named_home);
+    jui_engine_frame(&engine);
+    for (uint32_t i = 0; i < brim_top; i++) {
+        scene_scroll(wheel_step);
+        jui_engine_frame(&engine);
+    }
+    uint32_t first = 0;
+    uint32_t last = 0;
+    uint32_t rows = 0;
+    check_list_range(test, &first, &last, &rows);
+    CHECK_EQ_U64(test, scene_failures, 0);
+    CHECK_EQ_U64(test, first, brim_top);
+    scene_key(records_named_page_up);
+    jui_engine_frame(&engine);
+    check_list_range(test, &first, &last, &rows);
+    CHECK_EQ_U64(test, first, 0);
+}
+
 CTEST_SUITE("log",
             { "the_descriptor_has_the_view", the_descriptor_has_the_view },
             { "the_core_binds_log_to_its_catalog", the_core_binds_log_to_its_catalog },
@@ -339,4 +371,6 @@ CTEST_SUITE("log",
             { "more_lines_bytes_count_in_the_limit", more_lines_bytes_count_in_the_limit },
             { "page_and_wheel_reach_every_line", page_and_wheel_reach_every_line },
             { "page_keys_reach_every_line_when_trimmed", page_keys_reach_every_line_when_trimmed },
-            { "page_up_to_the_first_line_skips_none", page_up_to_the_first_line_skips_none })
+            { "page_up_to_the_first_line_skips_none", page_up_to_the_first_line_skips_none },
+            { "page_up_takes_a_full_page_that_only_empty_lines_follow",
+              page_up_takes_a_full_page_that_only_empty_lines_follow })
