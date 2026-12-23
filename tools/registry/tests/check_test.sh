@@ -12,15 +12,16 @@ failures=0
 cases=0
 ok() { echo "ok   $1"; cases=$((cases + 1)); }
 bad() { echo "FAIL $1" >&2; failures=$((failures + 1)); cases=$((cases + 1)); }
+files="$here/files"
 copy_tree() {
   local dst="$work/$1"
   mkdir -p "$dst/records" "$dst/core/sdk" "$dst/tools/scenario/invariants" "$dst/icons/src" "$dst/tools/fonts/chunks"
-  cp "$root/records/records.tsv" "$dst/records/records.tsv"
-  cp "$root/core/sdk/sdk.tsv" "$dst/core/sdk/sdk.tsv"
-  cp "$root/tools/scenario/invariants/invariants.h" "$dst/tools/scenario/invariants/invariants.h"
-  cp "$root/icons/icons.h" "$dst/icons/icons.h"
-  cp "$root/icons/src/names.c" "$dst/icons/src/names.c"
-  cp "$root/tools/fonts/chunks/icons.tsv" "$dst/tools/fonts/chunks/icons.tsv"
+  cp "$files/records.tsv" "$dst/records/records.tsv"
+  cp "$files/sdk.tsv" "$dst/core/sdk/sdk.tsv"
+  cp "$files/invariants.h.txt" "$dst/tools/scenario/invariants/invariants.h"
+  cp "$files/icons.h.txt" "$dst/icons/icons.h"
+  cp "$files/names.c.txt" "$dst/icons/src/names.c"
+  cp "$files/icons.tsv" "$dst/tools/fonts/chunks/icons.tsv"
 }
 expect_pass() {
   local name="$1"
@@ -44,8 +45,8 @@ expect_fail() {
   fi
 }
 
-copy_tree base
 expect_pass "real repository passes" "$check"
+copy_tree base
 expect_pass "identical base and head pass" "$check" "$work/base" "$work/base"
 
 copy_tree dup_sdk_event
@@ -65,8 +66,8 @@ sed -i 's/^    invariant_sparse = 8,$/    invariant_sparse = 8,\n    invariant_e
 expect_fail "duplicate invariant value" "duplicate value 8 in invariants\.enum" "$check" "$work/base" "$work/dup_invariant"
 
 copy_tree dup_icon_cp
-sed -i 's/{"chevronRight", 12, {0xEE, 0x80, 0xBD}}/{"chevronRight", 12, {0xEE, 0x80, 0x9B}}/' "$work/dup_icon_cp/icons/src/names.c"
-expect_fail "duplicate icon UTF-8 codepoint" "encodes U\+E01B, expected U\+E03D" "$check" "$work/base" "$work/dup_icon_cp"
+sed -i 's/{"close", 5, {0xEE, 0x80, 0x81}}/{"close", 5, {0xEE, 0x80, 0x82}}/' "$work/dup_icon_cp/icons/src/names.c"
+expect_fail "duplicate icon UTF-8 codepoint" "encodes U\+E002, expected U\+E001" "$check" "$work/base" "$work/dup_icon_cp"
 
 copy_tree dup_sdk_meta_collision
 sed -i 's/^enum\tsdk_editor\tlimit_shift\t16$/enum\tsdk_editor\tbad\t16\nenum\tsdk_editor\tlimit_shift\t16/' "$work/dup_sdk_meta_collision/core/sdk/sdk.tsv"
@@ -89,8 +90,8 @@ sed -i 's/^    invariant_reach = 4,$/    invariant_reach = 16,/' "$work/renum_in
 expect_fail "renumbered invariant" "renumbered invariant_reach in invariants\.enum: 4 -> 16" "$check" "$work/base" "$work/renum_invariant"
 
 copy_tree renum_icon_fallback
-sed -i 's/icons_fallback = 19/icons_fallback = 20/' "$work/renum_icon_fallback/icons/icons.h"
-expect_fail "renumbered icons_fallback" "renumbered icons_fallback in icons\.limits: 19 -> 20" "$check" "$work/base" "$work/renum_icon_fallback"
+sed -i 's/icons_fallback = 1/icons_fallback = 2/' "$work/renum_icon_fallback/icons/icons.h"
+expect_fail "renumbered icons_fallback" "renumbered icons_fallback in icons\.limits: 1 -> 2" "$check" "$work/base" "$work/renum_icon_fallback"
 
 copy_tree renum_icon_base
 sed -i 's/icons_first_codepoint = 0xE000/icons_first_codepoint = 0xE100/' "$work/renum_icon_base/icons/icons.h"
@@ -107,7 +108,7 @@ expect_fail "records enum value changed meaning" "value 2 in records\.enum\.role
 copy_tree meaning_icon
 sed -i 's/"moreVert"/"chevron"/' "$work/meaning_icon/icons/src/names.c"
 sed -i 's/\tmoreVert\t/\tchevron\t/' "$work/meaning_icon/tools/fonts/chunks/icons.tsv"
-expect_fail "icon index changed meaning" "value 27 in icons changed meaning: moreVert -> chevron" "$check" "$work/base" "$work/meaning_icon"
+expect_fail "icon index changed meaning" "value 2 in icons changed meaning: moreVert -> chevron" "$check" "$work/base" "$work/meaning_icon"
 
 copy_tree removed_sdk_event
 sed -i '/^enum\tsdk_event\tdrag\t10$/d' "$work/removed_sdk_event/core/sdk/sdk.tsv"
@@ -169,20 +170,30 @@ sed -i 's/^enum\tsdk_ref\tlog\t248$/enum\tsdk_ref\tlog\t248\nenum\tsdk_ref\textr
 sed -i 's/^enum\trole\tserver\t4$/enum\trole\tserver\t4\nenum\trole\ttool\t5/' "$work/valid_append_all/records/records.tsv"
 printf '\nkind\tping\t26\tany\n' >> "$work/valid_append_all/records/records.tsv"
 sed -i 's/^    invariant_sparse = 8,$/    invariant_sparse = 8,\n    invariant_extra = 16,/' "$work/valid_append_all/tools/scenario/invariants/invariants.h"
-sed -i 's/icons_count = 62/icons_count = 63/' "$work/valid_append_all/icons/icons.h"
-sed -i 's/^};$/    {"newIcon", 7, {0xEE, 0x80, 0xBE}},\n};/' "$work/valid_append_all/icons/src/names.c"
-printf '62\tnewIcon\tnew_icon\tE03E\n' >> "$work/valid_append_all/tools/fonts/chunks/icons.tsv"
+sed -i 's/icons_count = 3/icons_count = 4/' "$work/valid_append_all/icons/icons.h"
+sed -i 's/^};$/    {"newIcon", 7, {0xEE, 0x80, 0x83}},\n};/' "$work/valid_append_all/icons/src/names.c"
+printf '3\tnewIcon\tnew_icon\tE003\n' >> "$work/valid_append_all/tools/fonts/chunks/icons.tsv"
 expect_pass "valid appends across all sources" "$check" "$work/base" "$work/valid_append_all"
 
 copy_tree icon_count_stale
-sed -i 's/^};$/    {"newIcon", 7, {0xEE, 0x80, 0xBE}},\n};/' "$work/icon_count_stale/icons/src/names.c"
-printf '62\tnewIcon\tnew_icon\tE03E\n' >> "$work/icon_count_stale/tools/fonts/chunks/icons.tsv"
-expect_fail "icon appended without icons_count bump" "found 63 icons, but icons_count is 62" "$check" "$work/base" "$work/icon_count_stale"
+sed -i 's/^};$/    {"newIcon", 7, {0xEE, 0x80, 0x83}},\n};/' "$work/icon_count_stale/icons/src/names.c"
+printf '3\tnewIcon\tnew_icon\tE003\n' >> "$work/icon_count_stale/tools/fonts/chunks/icons.tsv"
+expect_fail "icon appended without icons_count bump" "found 4 icons, but icons_count is 3" "$check" "$work/base" "$work/icon_count_stale"
 
 copy_tree icon_tsv_stale
-sed -i 's/icons_count = 62/icons_count = 63/' "$work/icon_tsv_stale/icons/icons.h"
-sed -i 's/^};$/    {"newIcon", 7, {0xEE, 0x80, 0xBE}},\n};/' "$work/icon_tsv_stale/icons/src/names.c"
+sed -i 's/icons_count = 3/icons_count = 4/' "$work/icon_tsv_stale/icons/icons.h"
+sed -i 's/^};$/    {"newIcon", 7, {0xEE, 0x80, 0x83}},\n};/' "$work/icon_tsv_stale/icons/src/names.c"
 expect_fail "icon appended without icons.tsv update" "icons count mismatch" "$check" "$work/base" "$work/icon_tsv_stale"
+
+for source in records/records.tsv core/sdk/sdk.tsv tools/scenario/invariants/invariants.h icons/icons.h icons/src/names.c tools/fonts/chunks/icons.tsv; do
+  name="$(basename "$source")"
+  copy_tree "missing_$name"
+  rm "$work/missing_$name/$source"
+  expect_fail "$source missing in head" "$source is missing" "$check" "$work/base" "$work/missing_$name"
+  copy_tree "empty_$name"
+  : > "$work/empty_$name/$source"
+  expect_fail "$source with nothing to read" "$source: (no entry read|found 0 icons)" "$check" "$work/base" "$work/empty_$name"
+done
 
 expect_fail "a base that is not here is no pass" "neither a directory nor a commit" "$check" 0000000000000000000000000000000000000001
 status=0

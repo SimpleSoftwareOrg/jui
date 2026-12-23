@@ -1,0 +1,17 @@
+# invented numbers for check_test.sh; not the live table
+enum	sdk_event	press	0
+enum	sdk_event	release	1
+enum	sdk_event	change	2
+enum	sdk_event	drag	10
+enum	sdk_event	text	11
+enum	sdk_event	count	12
+enum	sdk_slot	label	0
+enum	sdk_slot	weight	7
+enum	sdk_slot	count	16
+enum	sdk_role	none	0
+enum	sdk_role	button	2
+enum	sdk_role	log	37
+enum	sdk_ref	local	250
+enum	sdk_ref	log	248
+enum	sdk_editor	own_keys	16
+enum	sdk_editor	limit_shift	16

@@ -60,6 +60,18 @@ read_src() {
     git -C "$root" show "$source:$rel" > "$out" 2>/dev/null || return 1
   fi
 }
+extract() {
+  local source="$1" tag="$2" rel="$3" mode="$4"
+  shift 4
+  local tmp="$work/$tag"
+  : > "$tmp/$mode.out"
+  if ! read_src "$source" "$rel" "$tmp/$mode.in"; then
+    [ "$tag" != head ] || { echo "registry: $rel is missing" >&2; exit 1; }
+    return 0
+  fi
+  awk -v mode="$mode" -v src="$rel" "$@" -f "$here/extract.awk" "$tmp/$mode.in" > "$tmp/$mode.out"
+  [ "$tag" != head ] || [ -s "$tmp/$mode.out" ] || { echo "registry: $rel: no entry read" >&2; exit 1; }
+}
 dump_tree() {
   local source="$1" out="$2" tag="$3"
   local tmp="$work/$tag"
@@ -67,36 +79,27 @@ dump_tree() {
   local expected_count=""
   mkdir -p "$tmp"
   : > "$out"
-  if read_src "$source" "records/records.tsv" "$tmp/records.tsv"; then
-    awk -v mode="records" -v src="records/records.tsv" -f "$here/extract.awk" "$tmp/records.tsv" >> "$out"
-  fi
-  if read_src "$source" "core/sdk/sdk.tsv" "$tmp/sdk.tsv"; then
-    awk -v mode="sdk" -v src="core/sdk/sdk.tsv" -f "$here/extract.awk" "$tmp/sdk.tsv" >> "$out"
-  fi
-  if read_src "$source" "tools/scenario/invariants/invariants.h" "$tmp/invariants.h"; then
-    awk -v mode="invariants" -v src="tools/scenario/invariants/invariants.h" -f "$here/extract.awk" "$tmp/invariants.h" >> "$out"
-  fi
-  if read_src "$source" "icons/icons.h" "$tmp/icons.h"; then
-    awk -v mode="icons_h" -v src="icons/icons.h" -f "$here/extract.awk" "$tmp/icons.h" > "$tmp/icons_h.out"
-    while IFS= read -r line; do
-      IFS=$'\t' read -r col1 col2 col3 _ <<< "$line"
-      if [ "$col1" = "meta" ] && [ "$col2" = "icons_first_codepoint" ]; then
-        first_cp="$col3"
-      elif [ "$col1" = "meta" ] && [ "$col2" = "icons_count" ]; then
-        expected_count="$col3"
-      else
-        printf '%s\n' "$line" >> "$out"
-      fi
-    done < "$tmp/icons_h.out"
-  fi
-  if read_src "$source" "icons/src/names.c" "$tmp/names.c"; then
-    awk -v mode="icons_c" -v src="icons/src/names.c" -v first_cp="$first_cp" -v expected_count="$expected_count" \
-      -f "$here/extract.awk" "$tmp/names.c" >> "$out"
-  fi
-  if read_src "$source" "tools/fonts/chunks/icons.tsv" "$tmp/icons.tsv"; then
-    awk -v mode="icons_tsv" -v src="tools/fonts/chunks/icons.tsv" -v first_cp="$first_cp" \
-      -f "$here/extract.awk" "$tmp/icons.tsv" >> "$out"
-  fi
+  extract "$source" "$tag" records/records.tsv records
+  cat "$tmp/records.out" >> "$out"
+  extract "$source" "$tag" core/sdk/sdk.tsv sdk
+  cat "$tmp/sdk.out" >> "$out"
+  extract "$source" "$tag" tools/scenario/invariants/invariants.h invariants
+  cat "$tmp/invariants.out" >> "$out"
+  extract "$source" "$tag" icons/icons.h icons_h
+  while IFS= read -r line; do
+    IFS=$'\t' read -r col1 col2 col3 _ <<< "$line"
+    if [ "$col1" = "meta" ] && [ "$col2" = "icons_first_codepoint" ]; then
+      first_cp="$col3"
+    elif [ "$col1" = "meta" ] && [ "$col2" = "icons_count" ]; then
+      expected_count="$col3"
+    else
+      printf '%s\n' "$line" >> "$out"
+    fi
+  done < "$tmp/icons_h.out"
+  extract "$source" "$tag" icons/src/names.c icons_c -v first_cp="$first_cp" -v expected_count="$expected_count"
+  cat "$tmp/icons_c.out" >> "$out"
+  extract "$source" "$tag" tools/fonts/chunks/icons.tsv icons_tsv -v first_cp="$first_cp"
+  cat "$tmp/icons_tsv.out" >> "$out"
 }
 dump_tree "$head_src" "$work/head.tsv" "head"
 if [ -n "$base" ]; then

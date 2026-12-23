@@ -1,0 +1,5 @@
+static const struct icons_entry icons_names[] = {
+    {"check", 5, {0xEE, 0x80, 0x80}},
+    {"close", 5, {0xEE, 0x80, 0x81}},
+    {"moreVert", 8, {0xEE, 0x80, 0x82}},
+};
