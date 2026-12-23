@@ -1,5 +1,7 @@
 #include "parts.h"
 
+enum { icon_word_bytes = 16 };
+
 static uint32_t text_style(SdkNode node) {
     return sdk_number(node, jui_basic_text_variant) == jui_basic_text_caption ? sdk_style_caption : sdk_style_body;
 }
@@ -209,8 +211,33 @@ SdkSize basic_icon_measure(SdkNode node, SdkSize max) {
     return sdk_size(size, size);
 }
 
+static bool word_matches(const char *word, const uint8_t *bytes, uint32_t length) {
+    for (uint32_t i = 0; i < length; i++) {
+        if (word[i] == '\0' || (uint8_t)word[i] != bytes[i]) {
+            return false;
+        }
+    }
+    return word[length] == '\0';
+}
+
+static int32_t icon_named(SdkNode node) {
+    int32_t number = sdk_number(node, jui_basic_icon_name);
+    if (number != 0) {
+        return number;
+    }
+    uint8_t word[icon_word_bytes];
+    SdkTextSpan span = {word, sizeof word, 0};
+    uint32_t length = sdk_text_copy(node, jui_basic_icon_name, &span);
+    for (uint32_t i = 0; length > 0 && length <= sizeof word && i < jui_basic_icon_name_count; i++) {
+        if (word_matches(jui_basic_icon_names[i], word, length)) {
+            return (int32_t)i + 1;
+        }
+    }
+    return 0;
+}
+
 void basic_icon_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    int32_t name = sdk_number(node, jui_basic_icon_name);
+    int32_t name = icon_named(node);
     uint32_t icon = name > 0 ? (uint32_t)name - 1 : basic_icon_unknown;
     sdk_icon(point, size, icon, sdk_style_body);
 }
