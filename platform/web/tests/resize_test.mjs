@@ -26,7 +26,7 @@ const growAtStart = `(() => {
     if (!message || message.type !== 'start' || !message.canvas) return;
     const canvas = document.getElementById('screen');
     new ResizeObserver(() => { if (canvas.clientWidth === ${grown[0]}) window.grewBeforeReady = !(window.renderReady && window.renderReady()); }).observe(canvas);
-    ${grow};
+    window.growNow = () => ${grow};
   };
 })()`;
 
@@ -63,7 +63,8 @@ async function nextEvent(session, method, from) {
 
 async function releaseAfterGrow(session, from) {
   const paused = await nextEvent(session, 'Fetch.requestPaused', from);
-  await until(session, 'window.grewBeforeReady === true ? "x" : null', settleLimit, 'the grow while the core is held');
+  // The first look makes it grow, so a second one is needed while the core, and with it window.runner, is still held back.
+  await until(session, 'window.grewBeforeReady === true ? "x" : (window.growNow(), null)', settleLimit, 'the grow while the core is held');
   await session.send('Fetch.continueRequest', { requestId: paused.params.requestId });
   await session.send('Fetch.disable');
 }
