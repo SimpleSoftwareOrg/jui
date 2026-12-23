@@ -30,6 +30,7 @@ bool bus_open_start(Bus *bus, const char *address);
 enum bus_opening bus_open_step(Bus *bus, DbusOut *out);
 void bus_close(Bus *bus);
 void bus_new_step(Bus *bus);
+bool bus_block(const Bus *bus);
 uint32_t bus_next_serial(Bus *bus);
 bool bus_send(Bus *bus, DbusOut *out);
 uint32_t bus_write_some(Bus *bus, const DbusOut *out, uint32_t sent);

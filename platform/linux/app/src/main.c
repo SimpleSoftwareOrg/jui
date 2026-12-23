@@ -198,6 +198,14 @@ static bool frame_wanted(void) {
     return (app.dirty || app.again || app.moved) && wayland_ready(app.window);
 }
 
+static int32_t wait_until(int32_t wait, uint64_t limit) {
+    if (limit == 0) {
+        return wait;
+    }
+    uint64_t left = limit > app.now ? (limit - app.now) / millis + 1 : 0;
+    return wait < 0 || (uint64_t)wait > left ? (int32_t)left : wait;
+}
+
 static int32_t wait_ms(bool scripted) {
     int32_t wait = wayland_wait_ms(app.window);
     uint64_t wake = client_next_at(wayland_ready(app.window));
@@ -209,11 +217,8 @@ static int32_t wait_ms(bool scripted) {
         uint64_t left = app.hold.until > app.now ? (app.hold.until - app.now) / millis + 1 : 0;
         wait = wait < 0 || (uint64_t)wait > left ? (int32_t)left : wait;
     }
-    uint64_t limit = portal_deadline();
-    if (limit != 0) {
-        uint64_t left = limit > app.now ? (limit - app.now) / millis + 1 : 0;
-        wait = wait < 0 || (uint64_t)wait > left ? (int32_t)left : wait;
-    }
+    wait = wait_until(wait, portal_deadline());
+    wait = wait_until(wait, atspi_deadline());
     wait = app_status_wait(wait, app.disconnected);
     wait = frame_wanted() ? 0 : wait;
     return scripted && (wait < 0 || wait > script_wait_ms) ? script_wait_ms : wait;
@@ -317,6 +322,7 @@ static void step(bool scripted) {
     if (frame_wanted()) {
         next_frame();
     }
+    atspi_reopen(app.now);
     serve_accessibility();
     open_links();
     app_clipboard(&app);

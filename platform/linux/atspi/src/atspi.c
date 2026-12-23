@@ -11,6 +11,8 @@
 
 enum { event_cap = 64, hash_prime = 16777619 };
 
+enum atspi_try { try_none, try_session, try_address, try_bus };
+
 static const uint32_t hash_seed = 2166136261u;
 
 typedef struct {
@@ -40,6 +42,12 @@ static struct {
     uint32_t updates;
     uint32_t focused;
     uint32_t events;
+    const char *session;
+    uint64_t next_try;
+    uint32_t trying;
+    uint32_t address_serial;
+    bool wanted;
+    bool stale;
     bool open;
     bool activated;
 } atspi = {.bus = {.socket = -1}};
@@ -51,14 +59,14 @@ static DbusMessage call_of(const char *destination, const char *path, const char
     return (DbusMessage){dbus_call, bus_next_serial(&atspi.bus), 0, path, interface, member, destination, NULL, NULL};
 }
 
-static bool read_address(void) {
+static uint32_t compose_get_address(void) {
     DbusMessage message = call_of("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress");
-    DbusHeader reply;
     dbus_begin(&atspi.out, &message);
-    if (!bus_call(&atspi.bus, &atspi.out, &reply)) {
-        return false;
-    }
-    DbusIn reader = dbus_body(bus_message(&atspi.bus), &reply);
+    return message.serial;
+}
+
+static bool take_address(const DbusHeader *reply) {
+    DbusIn reader = dbus_body(bus_message(&atspi.bus), reply);
     DbusText address = dbus_in_text(&reader);
     if (reader.bad || address.length >= bus_address_bytes) {
         return false;
@@ -66,6 +74,12 @@ static bool read_address(void) {
     memcpy(atspi.address, address.text, address.length);
     atspi.address[address.length] = 0;
     return true;
+}
+
+static bool read_address(void) {
+    DbusHeader reply;
+    (void)compose_get_address();
+    return bus_call(&atspi.bus, &atspi.out, &reply) && take_address(&reply);
 }
 
 static bool embed(void) {
@@ -77,30 +91,114 @@ static bool embed(void) {
     return bus_send(&atspi.bus, &atspi.out);
 }
 
-bool atspi_open(const char *session_address) {
-    atspi.open = false;
+static void forget_what_was_told(void) {
+    atspi.context.own = atspi.bus.name;
+    atspi.context.registry = atspi.registry;
+    atspi.registry[0] = 0;
+    atspi.seen_count = 0;
+    atspi.focused = access_none;
+    atspi.activated = false;
+}
+
+void atspi_watch(const char *session_address) {
     bus_close(&atspi.bus);
     bus_init(&atspi.bus, atspi.inbox, sizeof atspi.inbox);
+    atspi.session = session_address;
+    atspi.wanted = session_address != NULL;
+    atspi.open = false;
+    atspi.trying = try_none;
+    atspi.next_try = 0;
+}
+
+bool atspi_open(const char *session_address) {
+    atspi_watch(session_address);
     if (session_address == NULL || !bus_connect(&atspi.bus, session_address, &atspi.out)) {
+        atspi.wanted = false;
         return false;
     }
     bool found = read_address();
     bus_close(&atspi.bus);
-    atspi.open = found && bus_connect(&atspi.bus, atspi.address, &atspi.out) && embed();
-    atspi.context.own = atspi.bus.name;
-    atspi.context.registry = atspi.registry;
-    atspi.seen_count = 0;
-    atspi.focused = access_none;
-    atspi.activated = false;
+    atspi.open = found && bus_connect(&atspi.bus, atspi.address, &atspi.out);
+    forget_what_was_told();
+    atspi.open = atspi.open && embed();
+    atspi.wanted = atspi.open;
     return atspi.open;
+}
+
+static void start_try(uint64_t now) {
+    atspi.next_try = now + atspi_retry_micros;
+    bus_close(&atspi.bus);
+    atspi.trying = bus_open_start(&atspi.bus, atspi.session) ? try_session : try_none;
+}
+
+static void ask_address(void) {
+    atspi.address_serial = compose_get_address();
+    (void)bus_send(&atspi.bus, &atspi.out);
+    atspi.trying = try_address;
+}
+
+static void go_to_the_bus(const DbusHeader *reply) {
+    bool found = reply->kind == dbus_return && take_address(reply);
+    bus_close(&atspi.bus);
+    atspi.trying = found && bus_open_start(&atspi.bus, atspi.address) ? try_bus : try_none;
+}
+
+static void await_address(void) {
+    DbusHeader reply;
+    while (atspi.trying == try_address && bus_receive(&atspi.bus, &reply, false)) {
+        if (reply.reply_serial == atspi.address_serial && (reply.kind == dbus_return || reply.kind == dbus_error)) {
+            go_to_the_bus(&reply);
+        }
+    }
+}
+
+static void register_again(void) {
+    forget_what_was_told();
+    atspi.stale = true;
+    atspi.open = bus_block(&atspi.bus) && embed();
+    atspi.trying = try_none;
+}
+
+static void carry_on(void) {
+    bus_new_step(&atspi.bus);
+    if (atspi.trying == try_session && bus_open_step(&atspi.bus, &atspi.out) == bus_ready) {
+        ask_address();
+    }
+    if (atspi.trying == try_address) {
+        await_address();
+    }
+    if (atspi.trying == try_bus && bus_open_step(&atspi.bus, &atspi.out) == bus_ready) {
+        register_again();
+    }
+    if (atspi.bus.socket < 0) {
+        atspi.trying = try_none;
+    }
+}
+
+void atspi_reopen(uint64_t now) {
+    if (!atspi.wanted || atspi.open) {
+        return;
+    }
+    if (now >= atspi.next_try) {
+        start_try(now);
+    } else if (atspi.trying != try_none) {
+        carry_on();
+    }
+}
+
+uint64_t atspi_deadline(void) {
+    if (!atspi.wanted || atspi.open) {
+        return 0;
+    }
+    return atspi.next_try > 0 ? atspi.next_try : 1;
+}
+
+int atspi_descriptor(void) {
+    return atspi.open || atspi.trying != try_none ? atspi.bus.socket : -1;
 }
 
 DbusOut *atspi_buffer(void) {
     return &atspi.out;
-}
-
-int atspi_descriptor(void) {
-    return atspi.open ? atspi.bus.socket : -1;
 }
 
 static void take_registry(const DbusHeader *header) {
@@ -272,8 +370,9 @@ AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place, bool listening
     while (listening && atspi.context.request.action == 0 && bus_receive(&atspi.bus, &header, false)) {
         handle(&header);
     }
-    if (tree->updates != atspi.updates) {
+    if (tree->updates != atspi.updates || atspi.stale) {
         atspi.updates = tree->updates;
+        atspi.stale = false;
         announce(tree);
     }
     atspi.open = atspi.bus.socket >= 0;
@@ -282,5 +381,7 @@ AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place, bool listening
 
 void atspi_close(void) {
     bus_close(&atspi.bus);
+    atspi.wanted = false;
     atspi.open = false;
+    atspi.trying = try_none;
 }

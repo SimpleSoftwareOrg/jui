@@ -45,3 +45,13 @@ c_test(
     srcs = ["tests/portal_test.c"],
     deps = [":atspi"],
 )
+
+c_test(
+    name = "reopen_test",
+    srcs = ["tests/reopen_test.c"],
+    deps = [
+        ":atspi",
+        "//core/sdk:sdk",
+        "//records:records",
+    ],
+)
