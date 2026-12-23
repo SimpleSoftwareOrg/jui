@@ -17,10 +17,10 @@
 {"expect": {"a11y": {"call": {"box": [0, 308, 360, 32]}}}}
 {"scroll": [150, 150, 2000]}
 {"expect": {}}
-{"pointer": ["down", 150, 235]}
-{"pointer": ["move", 150, 265]}
-{"pointer": ["move", 150, 295]}
-{"pointer": ["up", 150, 295]}
+{"pointer": ["down", 150, 235], "time": 2000000}
+{"pointer": ["move", 150, 265], "time": 2200000}
+{"pointer": ["move", 150, 295], "time": 2400000}
+{"pointer": ["up", 150, 295], "time": 2600000}
 {"expect": {"a11y": {"call": {"box": [0, 308, 360, 32]}}}}
 {"scroll": [150, 150, 2000]}
 {"tap": "call"}

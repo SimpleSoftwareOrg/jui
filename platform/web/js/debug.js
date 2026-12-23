@@ -91,6 +91,16 @@ async function nextFrame(state) {
   return state.frameCount > seen;
 }
 
+// The wall clock a scenario pins ({"frame": wall}): every frame record from then on carries it, as the native runner's do until the
+// next such line, so a figure read from the wall (an Elapsed clock, today in a calendar) is the native one.
+function pinWall(state, wall) {
+  if (state.pinnedWall === undefined) {
+    const record = state.frames.frame;
+    state.frames.frame = (time, own, count) => record.call(state.frames, time, state.pinnedWall, count);
+  }
+  state.pinnedWall = wall;
+}
+
 // The live runner's late packages (a scenario's "packages": "late"): while held, a catalog the core asks for waits; release starts
 // the waiting loads and answers how many there were (the runner's next expect waits for the bound frame).
 function holdPackages(state, hold) {
@@ -147,7 +157,10 @@ export async function run(state, message) {
   watchPackages(state);
   if (message.command === 'busy') reply.busy = busy(state);
   if (message.command === 'clock') setClock(state, message);
-  if (message.command === 'frame') reply.framed = await nextFrame(state);
+  if (message.command === 'frame') {
+    if (message.wall !== undefined) pinWall(state, message.wall);
+    reply.framed = await nextFrame(state);
+  }
   if (message.command === 'stats') {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }

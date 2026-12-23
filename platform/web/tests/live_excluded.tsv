@@ -1,0 +1,21 @@
+scenario	passes	issue	reason
+basic/clipped_press	sometimes:webkit	#1164	failed in WebKit before the held clock got its frame, has passed since
+basic/image_loaded	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: and broken: image addresses
+basic/press_below_list	webkit	#1164	in WebKit the digest differs from native at line 28
+basic/scroll	mouse,touch,webgl	#1138	the digest differs from native after PageDown, line 33
+basic/scroll_nested_page	webkit	#1164	in WebKit the digest differs from native at line 13
+basic/scroll_physics	touch	#1139	the iOS rubber band differs from native by touch, line 20
+basic/scroll_smooth	mouse,touch,webgl	#1137	a change of devicePixelRatio alone does not reach the canvas or the core
+basic/scroll_wheel_axis	mouse,touch,webgl,webkit	#1163	the live player has no step for a raw pointer record
+basic/selection	webkit	#1164	in WebKit the digest differs from native at line 12
+basic/textedit_undo_ime	mouse,touch,webgl	#1140	redo after an undone preedit differs from native, line 18
+basic/textfield_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
+hosts/factory_full_log	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squeezed fields under the hit size in a frame only the browser draws
+hosts/factory_overview	mouse,touch,webgl,webkit	#1162	a computed accessibility label changes the digest; pictures equal
+hosts/factory_start_form	mouse,touch,webgl,webkit	#1162	a computed accessibility label changes the digest; pictures equal
+packages/nav_history	mouse,touch,webgl,webkit	#1163	the live player does not send its route record, the way back of the host
+packages/overlay_context	webkit	#1164	in WebKit the digest differs from native at line 10
+packages/overlay_menu_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
+packages/overlay_toast_dialog	sometimes:webkit	#1164	failed in WebKit before the held clock got its frame, has passed since
+packages/press_late_frame	mouse,touch,webgl,webkit	#1163	the live player has no burst step
+packages/table_range	webkit	#1164	in WebKit the digest differs from native at line 15
