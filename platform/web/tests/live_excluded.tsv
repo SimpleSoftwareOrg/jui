@@ -1,18 +1,17 @@
 scenario	passes	issue	reason
 basic/item_id	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
+basic/open_url_hold	webkit	#1164	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native
 basic/press_below_list	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
 basic/scroll	mouse,touch,webgl	#1138	the digest differs from native after PageDown, line 33
 basic/scroll_nested_page	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
 basic/scroll_wheel_axis	mouse,touch,webgl,webkit	#1163	the live player has no step for a raw pointer record
 basic/selection	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
+basic/surface_anew	webkit	#1164	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native
 basic/textedit_undo_ime	mouse,touch,webgl	#1140	redo after an undone preedit differs from native, line 18
 basic/textfield_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
-basic/touch_raised	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
-basic/touch_sorted	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
 hosts/factory_full_log	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squeezed fields under the hit size in a frame only the browser draws
+packages/held_press	webkit	#1164	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native
 packages/nav_history	mouse,touch,webgl,webkit	#1163	the live player does not send its route record, the way back of the host
-packages/overlay_context	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
 packages/overlay_menu_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 packages/press_late_frame	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 packages/table_range	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
-packages/touch_covered	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
