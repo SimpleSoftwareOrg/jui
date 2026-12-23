@@ -10,6 +10,8 @@ basic/textedit_undo_ime	mouse,touch,webgl	#1140	redo after an undone preedit dif
 basic/textfield_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 basic/touch_raised	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
 basic/touch_sorted	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
+hosts/club/today	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
+hosts/club/today_wide	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
 hosts/factory_full_log	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squeezed fields under the hit size in a frame only the browser draws
 packages/display_picture	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
 packages/display_picture_ends	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
@@ -19,5 +21,3 @@ packages/overlay_menu_burst	mouse,touch,webgl,webkit	#1163	the live player has n
 packages/press_late_frame	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 packages/table_range	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
 packages/touch_covered	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
-hosts/club/today	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
-hosts/club/today_wide	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
