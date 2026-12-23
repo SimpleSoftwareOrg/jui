@@ -177,15 +177,15 @@ static void a_frame_left_out_would_have_been_the_same(ctest_t *test) {
     CHECK_EQ_U64(test, twice, left_out);
 }
 
-static uint32_t glide_to_rest(void) {
-    list_screen(records_scroll_ios, rows);
+static uint32_t glide_to_rest(uint32_t profile) {
+    list_screen(profile, rows);
     swipe();
     (void)run();
     return jui_web_wake_ms();
 }
 
-static void the_core_sleeps_while_the_bar_stands_still(ctest_t *test) {
-    uint32_t left = glide_to_rest();
+static void sleeps_and_fades(ctest_t *test, uint32_t profile) {
+    uint32_t left = glide_to_rest(profile);
     CHECK(test, left > 400 && left <= 500);
     kit_tick_at(kit_time() + 100 * ms_us);
     CHECK_EQ_U64(test, jui_web_frame(), 0);
@@ -198,6 +198,37 @@ static void the_core_sleeps_while_the_bar_stands_still(ctest_t *test) {
     CHECK(test, drawn > 10);
     CHECK_EQ_U64(test, twice, 0);
     CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
+}
+
+static void the_core_sleeps_while_the_bar_stands_still(ctest_t *test) {
+    sleeps_and_fades(test, records_scroll_ios);
+    sleeps_and_fades(test, records_scroll_android);
+}
+
+static void a_bar_without_motion_goes_in_one_frame(ctest_t *test) {
+    static const uint32_t profiles[] = {records_scroll_android, records_scroll_ios};
+    for (uint32_t i = 0; i < 2; i++) {
+        list_screen(profiles[i], rows);
+        kit_open();
+        RecordsPreferences *wish = kit_start(records_kind_preferences);
+        wish->time = kit_time();
+        wish->text_scale = 100;
+        wish->scroll = profiles[i];
+        wish->motion = records_motion_reduced;
+        kit_close();
+        (void)kit_send();
+        (void)run();
+        swipe();
+        (void)run();
+        uint32_t left = jui_web_wake_ms();
+        CHECK(test, left > 0 && left <= 500);
+        drawn = 0;
+        kit_tick_at(kit_time() + (uint64_t)left * ms_us);
+        bool more = frame();
+        CHECK(test, !more);
+        CHECK_EQ_U64(test, drawn, 1);
+        CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
+    }
 }
 
 static bool draws_now(void) {
@@ -214,7 +245,7 @@ static bool viewport_draws(uint32_t scale) {
 }
 
 static void what_the_digest_does_not_hold_draws_in_the_sleep(ctest_t *test) {
-    CHECK(test, glide_to_rest() > 0);
+    CHECK(test, glide_to_rest(records_scroll_ios) > 0);
     CHECK(test, !draws_now());
     CHECK(test, viewport_draws(phone_scale));
     CHECK(test, viewport_draws(other_scale));
@@ -263,6 +294,7 @@ CTEST_SUITE("web_glide",
             { "a_swipe_draws_no_frame_twice", a_swipe_draws_no_frame_twice },
             { "a_frame_left_out_would_have_been_the_same", a_frame_left_out_would_have_been_the_same },
             { "the_core_sleeps_while_the_bar_stands_still", the_core_sleeps_while_the_bar_stands_still },
+            { "a_bar_without_motion_goes_in_one_frame", a_bar_without_motion_goes_in_one_frame },
             { "what_the_digest_does_not_hold_draws_in_the_sleep", what_the_digest_does_not_hold_draws_in_the_sleep },
             { "a_long_mirror_update_finishes_without_drawing_again", a_long_mirror_update_finishes_without_drawing_again },
             { "a_host_call_goes_out_with_a_frame_that_draws_nothing", a_host_call_goes_out_with_a_frame_that_draws_nothing })

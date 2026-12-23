@@ -107,7 +107,7 @@ static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb 
         }
         return false;
     }
-    if (grabbed) {
+    if (grabbed && jui_scroll_bar_shown(engine, scroll) > 0) {
         start_thumb(engine, scroll, place - thumb->start);
         return true;
     }
@@ -196,7 +196,7 @@ bool bar_release(JuiEngine *engine) {
 
 bool bar_hover(JuiEngine *engine, SdkPoint point) {
     JuiThumb thumb;
-    uint32_t index = profile(engine) == records_scroll_ios ? jui_row_none : bar_at(engine, point, mouse_reach, &thumb);
+    uint32_t index = profile(engine) != records_scroll_desktop ? jui_row_none : bar_at(engine, point, mouse_reach, &thumb);
     engine->drag.bar_row = index == jui_row_none ? jui_row_none : engine->frame.row[engine->frame.scrolls[index].node];
     return index != jui_row_none;
 }

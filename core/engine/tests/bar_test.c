@@ -143,13 +143,26 @@ static void desktop_hover_marks_the_bar_not_the_row(ctest_t *test) {
     CHECK(test, engine.focus.hover_row != jui_row_none);
 }
 
-static void android_drags_the_thumb_but_not_the_track(ctest_t *test) {
+static void android_drags_the_shown_thumb_but_not_the_track(ctest_t *test) {
     items_screen(records_scroll_android);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll()), 0);
+    pointer(records_pointer_down, bar_x - 6, thumb_now().start + 3);
+    CHECK(test, !engine.drag.thumb);
+    pointer(records_pointer_cancel, bar_x - 6, 5);
+    pointer(records_pointer_down, 100, 150);
+    pointer(records_pointer_move, 100, 120);
+    pointer(records_pointer_move, 100, 100);
+    tick(200000);
+    pointer(records_pointer_move, 100, 100);
+    pointer(records_pointer_up, 100, 100);
+    tick(200000);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll()), jui_scroll_bar_opaque);
+    uint32_t offset = offset_now();
     JuiThumb before = thumb_now();
     pointer(records_pointer_down, bar_x - 6, 190);
     CHECK(test, !engine.drag.thumb);
-    pointer(records_pointer_up, bar_x - 6, 190);
-    CHECK_EQ_U64(test, offset_now(), 0);
+    CHECK_EQ_U64(test, offset_now(), offset);
+    pointer(records_pointer_cancel, bar_x - 6, 190);
     pointer(records_pointer_down, bar_x - 6, before.start + 3);
     CHECK(test, engine.drag.thumb);
     pointer(records_pointer_move, bar_x - 6, before.start + 43);
@@ -235,7 +248,7 @@ CTEST_SUITE("bar",
            { "thumb_stops_at_the_ends", thumb_stops_at_the_ends },
            { "desktop_track_press_pages_toward_it", desktop_track_press_pages_toward_it },
            { "desktop_hover_marks_the_bar_not_the_row", desktop_hover_marks_the_bar_not_the_row },
-           { "android_drags_the_thumb_but_not_the_track", android_drags_the_thumb_but_not_the_track },
+           { "android_drags_the_shown_thumb_but_not_the_track", android_drags_the_shown_thumb_but_not_the_track },
            { "ios_indicator_shows_only_while_scrolling", ios_indicator_shows_only_while_scrolling },
            { "ios_long_press_on_the_indicator_drags_fast", ios_long_press_on_the_indicator_drags_fast },
            { "ios_drag_from_the_indicator_scrolls_the_content", ios_drag_from_the_indicator_scrolls_the_content })
