@@ -1,4 +1,6 @@
-#include "text/font/font.h"
+#include "internal.h"
+
+#include <stddef.h>
 
 enum {
     word_bytes = 2,
@@ -30,9 +32,20 @@ enum {
     pair_by_class = 2,
     value_placement_bits = 3,
     value_advance_bit = 4,
+    known_pair_count = 256,
+    known_pair_spread = 31,
+    glyph_bits = 16,
 };
 
 static const uint32_t not_found = 0xFFFFFFFFu;
+
+struct known_pair {
+    const struct font_face *face;
+    uint32_t glyphs;
+    int32_t advance;
+};
+
+static struct known_pair known_pairs[known_pair_count];
 
 struct pair_query {
     uint32_t left;
@@ -184,7 +197,7 @@ static void apply_lookup(const struct font_face *face, uint32_t lookup, struct p
     }
 }
 
-int32_t font_kerning(const struct font_face *face, uint32_t left, uint32_t right) {
+static int32_t read_kerning(const struct font_face *face, uint32_t left, uint32_t right) {
     struct pair_query query = {left, right, 0};
     if (face->positioning == 0 || font_read16(face, face->positioning) != 1) {
         return 0;
@@ -195,4 +208,19 @@ int32_t font_kerning(const struct font_face *face, uint32_t left, uint32_t right
         apply_lookup(face, list + font_read16(face, list + word_bytes + index * word_bytes), &query);
     }
     return query.advance;
+}
+
+void kerning_forget(void) {
+    for (uint32_t index = 0; index < known_pair_count; index++) {
+        known_pairs[index].face = NULL;
+    }
+}
+
+int32_t font_kerning(const struct font_face *face, uint32_t left, uint32_t right) {
+    struct known_pair *known = &known_pairs[(left * known_pair_spread + right + face->size) % known_pair_count];
+    uint32_t glyphs = left << glyph_bits | right;
+    if (known->face != face || known->glyphs != glyphs) {
+        *known = (struct known_pair){face, glyphs, read_kerning(face, left, right)};
+    }
+    return known->advance;
 }

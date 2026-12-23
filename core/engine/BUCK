@@ -180,6 +180,7 @@ c_test(
     ],
     deps = [
         ":engine",
+        "//core/host:host",
         "//core/host:text",
     ],
 )

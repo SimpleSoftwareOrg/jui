@@ -1,4 +1,4 @@
-#include "text/font/font.h"
+#include "internal.h"
 
 enum {
     long_bytes = 4,
@@ -60,6 +60,7 @@ static bool read_header_tables(struct font_face *face) {
 
 bool font_open(struct font_face *face, const uint8_t *bytes, uint32_t size) {
     *face = (struct font_face){.bytes = bytes, .size = size};
+    kerning_forget();
     if (!read_header_tables(face)) {
         return false;
     }
