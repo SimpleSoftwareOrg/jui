@@ -1,117 +1,117 @@
-colour colorPrimaryBg
+colour colorPrimaryBg spare
 colour colorPrimaryBgHover
-colour colorPrimaryBorder
-colour colorPrimaryBorderHover
+colour colorPrimaryBorder spare
+colour colorPrimaryBorderHover spare
 colour colorPrimaryHover
 colour colorPrimary
 colour colorPrimaryActive
-colour colorPrimaryTextHover
-colour colorPrimaryText
-colour colorPrimaryTextActive
-colour colorSuccessBg
-colour colorSuccessBgHover
-colour colorSuccessBorder
-colour colorSuccessBorderHover
-colour colorSuccessHover
-colour colorSuccess
-colour colorSuccessActive
-colour colorSuccessTextHover
+colour colorPrimaryTextHover spare
+colour colorPrimaryText spare
+colour colorPrimaryTextActive spare
+colour colorSuccessBg spare
+colour colorSuccessBgHover spare
+colour colorSuccessBorder spare
+colour colorSuccessBorderHover spare
+colour colorSuccessHover spare
+colour colorSuccess spare
+colour colorSuccessActive spare
+colour colorSuccessTextHover spare
 colour colorSuccessText
-colour colorSuccessTextActive
-colour colorWarningBg
-colour colorWarningBgHover
-colour colorWarningBorder
-colour colorWarningBorderHover
-colour colorWarningHover
-colour colorWarning
-colour colorWarningActive
-colour colorWarningTextHover
-colour colorWarningText
-colour colorWarningTextActive
-colour colorErrorBg
-colour colorErrorBgHover
-colour colorErrorBorder
-colour colorErrorBorderHover
-colour colorErrorHover
+colour colorSuccessTextActive spare
+colour colorWarningBg spare
+colour colorWarningBgHover spare
+colour colorWarningBorder spare
+colour colorWarningBorderHover spare
+colour colorWarningHover spare
+colour colorWarning spare
+colour colorWarningActive spare
+colour colorWarningTextHover spare
+colour colorWarningText spare
+colour colorWarningTextActive spare
+colour colorErrorBg spare
+colour colorErrorBgHover spare
+colour colorErrorBorder spare
+colour colorErrorBorderHover spare
+colour colorErrorHover spare
 colour colorError
-colour colorErrorActive
-colour colorErrorTextHover
+colour colorErrorActive spare
+colour colorErrorTextHover spare
 colour colorErrorText
-colour colorErrorTextActive
-colour colorInfoBg
-colour colorInfoBgHover
-colour colorInfoBorder
-colour colorInfoBorderHover
-colour colorInfoHover
-colour colorInfo
-colour colorInfoActive
-colour colorInfoTextHover
-colour colorInfoText
-colour colorInfoTextActive
-colour colorErrorBgFilledHover
-colour colorErrorBgActive
+colour colorErrorTextActive spare
+colour colorInfoBg spare
+colour colorInfoBgHover spare
+colour colorInfoBorder spare
+colour colorInfoBorderHover spare
+colour colorInfoHover spare
+colour colorInfo spare
+colour colorInfoActive spare
+colour colorInfoTextHover spare
+colour colorInfoText spare
+colour colorInfoTextActive spare
+colour colorErrorBgFilledHover spare
+colour colorErrorBgActive spare
 colour colorLink
-colour colorLinkHover
-colour colorLinkActive
+colour colorLinkHover spare
+colour colorLinkActive spare
 colour colorTextButton
 colour colorText
 colour colorTextSecondary
-colour colorTextTertiary
-colour colorTextQuaternary
-colour colorFill
-colour colorFillSecondary
+colour colorTextTertiary spare
+colour colorTextQuaternary spare
+colour colorFill spare
+colour colorFillSecondary spare
 colour colorFillTertiary
-colour colorFillQuaternary
+colour colorFillQuaternary spare
 colour colorBgLayout
 colour colorBgContainer
-colour colorBgElevated
-colour colorBgSpotlight
-colour colorBgSolid
-colour colorBgSolidHover
-colour colorBgSolidActive
+colour colorBgElevated spare
+colour colorBgSpotlight spare
+colour colorBgSolid spare
+colour colorBgSolidHover spare
+colour colorBgSolidActive spare
 colour colorBgMask
-colour colorBgBlur
+colour colorBgBlur spare
 colour colorBorder
-colour colorBorderSecondary
-colour colorBorderDisabled
-colour colorWhite
+colour colorBorderSecondary spare
+colour colorBorderDisabled spare
+colour colorWhite spare
 colour colorSplit
-colour colorBgBase
-colour colorTextBase
-colour colorShadow
-colour colorFillContent
-colour colorFillContentHover
-colour colorFillAlter
-colour colorBgContainerDisabled
-colour colorBorderBg
+colour colorBgBase spare
+colour colorTextBase spare
+colour colorShadow spare
+colour colorFillContent spare
+colour colorFillContentHover spare
+colour colorFillAlter spare
+colour colorBgContainerDisabled spare
+colour colorBorderBg spare
 colour colorTextPlaceholder
-colour colorTextDisabled
-colour colorTextHeading
-colour colorTextLabel
-colour colorTextDescription
+colour colorTextDisabled spare
+colour colorTextHeading spare
+colour colorTextLabel spare
+colour colorTextDescription spare
 colour colorTextLightSolid
-colour colorHighlight
-colour colorBgTextHover
-colour colorBgTextActive
-colour colorIcon
-colour colorIconHover
-colour colorErrorOutline
-colour colorWarningOutline
-colour controlItemBgHover
-colour controlItemBgActive
-colour controlItemBgActiveHover
-colour controlItemBgActiveDisabled
-colour controlTmpOutline
-colour controlOutline
-colour colorStateHover
-colour colorStateFocus
-colour colorStatePressed
+colour colorHighlight spare
+colour colorBgTextHover spare
+colour colorBgTextActive spare
+colour colorIcon spare
+colour colorIconHover spare
+colour colorErrorOutline spare
+colour colorWarningOutline spare
+colour controlItemBgHover spare
+colour controlItemBgActive spare
+colour controlItemBgActiveHover spare
+colour controlItemBgActiveDisabled spare
+colour controlTmpOutline spare
+colour controlOutline spare
+colour colorStateHover spare
+colour colorStateFocus spare
+colour colorStatePressed spare
 colour colorFocusRing
-colour colorErrorFocusRing
-colour colorReadOnlyFill
-colour colorReadOnlyBorder
-colour colorLoadingOverlay
-colour colorLoadingSkeleton
+colour colorErrorFocusRing spare
+colour colorReadOnlyFill spare
+colour colorReadOnlyBorder spare
+colour colorLoadingOverlay spare
+colour colorLoadingSkeleton spare
 colour chartCategory1
 colour chartCategory2
 colour chartCategory3
@@ -127,174 +127,174 @@ colour chartDivergingMiddle
 colour chartDivergingHigh
 colour scrollbarTrack
 colour colorBgPopup
-colour colorFillAlterSolid
-ratio stateOpacityHover
-ratio stateOpacityFocus
-ratio stateOpacityPressed
-ratio stateOpacityDragged
-ratio stateOpacityDisabledContent
-ratio stateOpacityDisabledContainer
+colour colorFillAlterSolid spare
+ratio stateOpacityHover spare
+ratio stateOpacityFocus spare
+ratio stateOpacityPressed spare
+ratio stateOpacityDragged spare
+ratio stateOpacityDisabledContent spare
+ratio stateOpacityDisabledContainer spare
 metric fontSize 1
 metric fontSizeSM 1
-metric fontSizeLG 1
-metric fontSizeXL 1
-metric fontSizeHeading1 1
-metric fontSizeHeading2 1
-metric fontSizeHeading3 1
-metric fontSizeHeading4 1
-metric fontSizeHeading5 1
-metric fontSizeIcon 1
+metric fontSizeLG 1 spare
+metric fontSizeXL 1 spare
+metric fontSizeHeading1 1 spare
+metric fontSizeHeading2 1 spare
+metric fontSizeHeading3 1 spare
+metric fontSizeHeading4 1 spare
+metric fontSizeHeading5 1 spare
+metric fontSizeIcon 1 spare
 metric fontHeight 1
 metric fontHeightSM 1
-metric fontHeightLG 1
-metric fontWeightStrong 1
+metric fontHeightLG 1 spare
+metric fontWeightStrong 1 spare
 metric lineWidth 1
-metric lineWidthBold 1
+metric lineWidthBold 1 spare
 metric lineWidthFocus 1
-metric controlOutlineWidth 1
+metric controlOutlineWidth 1 spare
 metric controlHeight 1
-metric controlHeightSM 1
-metric controlHeightXS 1
-metric controlHeightLG 1
+metric controlHeightSM 1 spare
+metric controlHeightXS 1 spare
+metric controlHeightLG 1 spare
 metric controlInteractiveSize 1
-metric controlPaddingHorizontal 1
-metric controlPaddingHorizontalSM 1
+metric controlPaddingHorizontal 1 spare
+metric controlPaddingHorizontalSM 1 spare
 metric borderRadius 1
-metric borderRadiusXS 1
-metric borderRadiusSM 1
-metric borderRadiusLG 1
-metric borderRadiusOuter 1
-metric sizeXXL 1
-metric sizeXL 1
-metric sizeLG 1
-metric sizeMD 1
-metric sizeMS 1
-metric size 1
-metric sizeSM 1
-metric sizeXS 1
-metric sizeXXS 1
-metric sizePopupArrow 1
-metric paddingXXS 1
-metric paddingXS 1
+metric borderRadiusXS 1 spare
+metric borderRadiusSM 1 spare
+metric borderRadiusLG 1 spare
+metric borderRadiusOuter 1 spare
+metric sizeXXL 1 spare
+metric sizeXL 1 spare
+metric sizeLG 1 spare
+metric sizeMD 1 spare
+metric sizeMS 1 spare
+metric size 1 spare
+metric sizeSM 1 spare
+metric sizeXS 1 spare
+metric sizeXXS 1 spare
+metric sizePopupArrow 1 spare
+metric paddingXXS 1 spare
+metric paddingXS 1 spare
 metric paddingSM 1
-metric padding 1
-metric paddingMD 1
+metric padding 1 spare
+metric paddingMD 1 spare
 metric paddingLG 1
-metric paddingXL 1
-metric paddingContentHorizontalLG 1
-metric paddingContentVerticalLG 1
+metric paddingXL 1 spare
+metric paddingContentHorizontalLG 1 spare
+metric paddingContentVerticalLG 1 spare
 metric paddingContentHorizontal 1
-metric paddingContentVertical 1
-metric paddingContentHorizontalSM 1
-metric paddingContentVerticalSM 1
-metric marginXXS 1
+metric paddingContentVertical 1 spare
+metric paddingContentHorizontalSM 1 spare
+metric paddingContentVerticalSM 1 spare
+metric marginXXS 1 spare
 metric marginXS 1
-metric marginSM 1
-metric margin 1
-metric marginMD 1
-metric marginLG 1
-metric marginXL 1
-metric marginXXL 1
-metric zIndexBase 1
-metric zIndexPopupBase 1
-metric screenXS 1
-metric screenSM 1
-metric screenMD 1
-metric screenLG 1
-metric screenXL 1
-metric screenXXL 1
-metric screenXXXL 1
-metric lineHeight 1000
-metric lineHeightSM 1000
-metric lineHeightLG 1000
-metric lineHeightHeading1 1000
-metric lineHeightHeading2 1000
-metric lineHeightHeading3 1000
-metric lineHeightHeading4 1000
-metric lineHeightHeading5 1000
-metric motionDurationFast 1000
+metric marginSM 1 spare
+metric margin 1 spare
+metric marginMD 1 spare
+metric marginLG 1 spare
+metric marginXL 1 spare
+metric marginXXL 1 spare
+metric zIndexBase 1 spare
+metric zIndexPopupBase 1 spare
+metric screenXS 1 spare
+metric screenSM 1 spare
+metric screenMD 1 spare
+metric screenLG 1 spare
+metric screenXL 1 spare
+metric screenXXL 1 spare
+metric screenXXXL 1 spare
+metric lineHeight 1000 spare
+metric lineHeightSM 1000 spare
+metric lineHeightLG 1000 spare
+metric lineHeightHeading1 1000 spare
+metric lineHeightHeading2 1000 spare
+metric lineHeightHeading3 1000 spare
+metric lineHeightHeading4 1000 spare
+metric lineHeightHeading5 1000 spare
+metric motionDurationFast 1000 spare
 metric motionDurationMid 1000
-metric motionDurationSlow 1000
+metric motionDurationSlow 1000 spare
 metric motionEaseX1 1000
 metric motionEaseY1 1000
 metric motionEaseX2 1000
 metric motionEaseY2 1000
-metric opacityLoading 100
-metric focusRingWidth 1
-metric focusRingOffset 1
-metric controlHitSize 1
-metric shapeExtraSmall 1
-metric shapeSmall 1
-metric shapeMedium 1
-metric shapeLarge 1
-metric shapeExtraLarge 1
-metric shapeFull 1
-metric typeDisplayLargeSize 1
-metric typeDisplayLargeHeight 1
-metric typeDisplayMediumSize 1
-metric typeDisplayMediumHeight 1
-metric typeDisplaySmallSize 1
-metric typeDisplaySmallHeight 1
-metric typeHeadlineLargeSize 1
-metric typeHeadlineLargeHeight 1
-metric typeHeadlineMediumSize 1
-metric typeHeadlineMediumHeight 1
-metric typeHeadlineSmallSize 1
-metric typeHeadlineSmallHeight 1
-metric typeTitleLargeSize 1
-metric typeTitleLargeHeight 1
-metric typeTitleMediumSize 1
-metric typeTitleMediumHeight 1
-metric typeTitleSmallSize 1
-metric typeTitleSmallHeight 1
-metric typeBodyLargeSize 1
-metric typeBodyLargeHeight 1
-metric typeBodyMediumSize 1
-metric typeBodyMediumHeight 1
-metric typeBodySmallSize 1
-metric typeBodySmallHeight 1
-metric typeLabelLargeSize 1
-metric typeLabelLargeHeight 1
-metric typeLabelMediumSize 1
-metric typeLabelMediumHeight 1
-metric typeLabelSmallSize 1
-metric typeLabelSmallHeight 1
+metric opacityLoading 100 spare
+metric focusRingWidth 1 spare
+metric focusRingOffset 1 spare
+metric controlHitSize 1 spare
+metric shapeExtraSmall 1 spare
+metric shapeSmall 1 spare
+metric shapeMedium 1 spare
+metric shapeLarge 1 spare
+metric shapeExtraLarge 1 spare
+metric shapeFull 1 spare
+metric typeDisplayLargeSize 1 spare
+metric typeDisplayLargeHeight 1 spare
+metric typeDisplayMediumSize 1 spare
+metric typeDisplayMediumHeight 1 spare
+metric typeDisplaySmallSize 1 spare
+metric typeDisplaySmallHeight 1 spare
+metric typeHeadlineLargeSize 1 spare
+metric typeHeadlineLargeHeight 1 spare
+metric typeHeadlineMediumSize 1 spare
+metric typeHeadlineMediumHeight 1 spare
+metric typeHeadlineSmallSize 1 spare
+metric typeHeadlineSmallHeight 1 spare
+metric typeTitleLargeSize 1 spare
+metric typeTitleLargeHeight 1 spare
+metric typeTitleMediumSize 1 spare
+metric typeTitleMediumHeight 1 spare
+metric typeTitleSmallSize 1 spare
+metric typeTitleSmallHeight 1 spare
+metric typeBodyLargeSize 1 spare
+metric typeBodyLargeHeight 1 spare
+metric typeBodyMediumSize 1 spare
+metric typeBodyMediumHeight 1 spare
+metric typeBodySmallSize 1 spare
+metric typeBodySmallHeight 1 spare
+metric typeLabelLargeSize 1 spare
+metric typeLabelLargeHeight 1 spare
+metric typeLabelMediumSize 1 spare
+metric typeLabelMediumHeight 1 spare
+metric typeLabelSmallSize 1 spare
+metric typeLabelSmallHeight 1 spare
 metric scrollbarSize 1
 metric scrollbarHoverSize 1
 shadow boxShadow
-shadow boxShadowTertiary
-shadow boxShadowCard
-metric buttonRadius 1
-metric buttonPaddingInline 1
-metric buttonFontWeight 1
-metric fieldHeight 1
-metric fieldRadius 1
-metric fieldPaddingInline 1
-metric fieldFontSize 1
-metric fieldLineHeight 1
-metric checkboxRadius 1
-metric checkboxStroke 1
-metric switchTrackWidth 1
-metric switchTrackHeight 1
-metric switchHandleSize 1
-metric switchHandleSizeChecked 1
-metric tabBarHeight 1
-metric tabIndicatorHeight 1
-metric listItemHeight 1
-metric cardRadius 1
-metric cardPadding 1
-metric dialogRadius 1
-metric dialogPaddingInline 1
-metric dialogPaddingBlock 1
-metric dialogTitleSize 1
-metric dialogTitleHeight 1
-metric dialogTitleWeight 1
-metric menuRadius 1
-metric menuPadding 1
-metric menuItemHeight 1
-metric menuItemRadius 1
-metric menuItemPaddingInline 1
-metric tableRowHeight 1
-metric tableHeaderHeight 1
-metric tableCellPaddingInline 1
+shadow boxShadowTertiary spare
+shadow boxShadowCard spare
+metric buttonRadius 1 spare
+metric buttonPaddingInline 1 spare
+metric buttonFontWeight 1 spare
+metric fieldHeight 1 spare
+metric fieldRadius 1 spare
+metric fieldPaddingInline 1 spare
+metric fieldFontSize 1 spare
+metric fieldLineHeight 1 spare
+metric checkboxRadius 1 spare
+metric checkboxStroke 1 spare
+metric switchTrackWidth 1 spare
+metric switchTrackHeight 1 spare
+metric switchHandleSize 1 spare
+metric switchHandleSizeChecked 1 spare
+metric tabBarHeight 1 spare
+metric tabIndicatorHeight 1 spare
+metric listItemHeight 1 spare
+metric cardRadius 1 spare
+metric cardPadding 1 spare
+metric dialogRadius 1 spare
+metric dialogPaddingInline 1 spare
+metric dialogPaddingBlock 1 spare
+metric dialogTitleSize 1 spare
+metric dialogTitleHeight 1 spare
+metric dialogTitleWeight 1 spare
+metric menuRadius 1 spare
+metric menuPadding 1 spare
+metric menuItemHeight 1 spare
+metric menuItemRadius 1 spare
+metric menuItemPaddingInline 1 spare
+metric tableRowHeight 1 spare
+metric tableHeaderHeight 1 spare
+metric tableCellPaddingInline 1 spare
 metric iconSize 1

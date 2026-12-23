@@ -25,7 +25,6 @@ typedef struct {
 
 typedef struct {
     uint32_t colour[JUI_THEME_COLOUR_COUNT];
-    uint16_t ratio[JUI_THEME_RATIO_COUNT];
     jui_theme_shadow shadow[JUI_THEME_SHADOW_COUNT];
 } jui_theme_palette;
 
@@ -56,7 +55,6 @@ typedef struct {
 int32_t jui_theme_select(const jui_theme_request *request, jui_theme_mode *selected);
 uint32_t jui_theme_scale_percent_of(const jui_theme_mode *mode);
 uint32_t jui_theme_colour(const jui_theme_mode *mode, uint32_t slot);
-uint32_t jui_theme_ratio(const jui_theme_mode *mode, uint32_t slot);
 int32_t jui_theme_metric(const jui_theme_mode *mode, uint32_t slot);
 const jui_theme_shadow *jui_theme_shadow_of(const jui_theme_mode *mode, uint32_t slot);
 
