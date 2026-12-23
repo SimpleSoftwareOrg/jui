@@ -416,7 +416,11 @@ function listenPointer(target, input, canvas) {
     holdTimes.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries));
   });
   target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
-  target.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
+  // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
+  target.addEventListener('pointermove', (event) => {
+    const merged = (event.pointerType === 'touch' && event.getCoalescedEvents?.()) || [];
+    (merged.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each, units(each.movementX), units(each.movementY)));
+  });
   const cancel = (event) => send(pointerPhase.cancel, event, 0, 0);
   target.addEventListener('pointercancel', cancel);
   target.addEventListener('pointerleave', (event) => event.pointerType === 'touch' || cancel(event));
