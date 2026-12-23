@@ -14,16 +14,16 @@
 #include "internal.h"
 
 const struct probe_chunk probe_chunks[probe_chunk_count] = {
-    {noto_regular_latin, &noto_regular_latin_len, 0x4187527614d8a801u},
+    {noto_regular_latin, &noto_regular_latin_len, 0xa6efcbbeea070ef3u},
     {noto_regular_cyrillic, &noto_regular_cyrillic_len, 0xcd235c9a841d8fc7u},
     {noto_regular_greek, &noto_regular_greek_len, 0x417c2d960cc61802u},
-    {noto_semibold_latin, &noto_semibold_latin_len, 0xc90bd0ff34660bdfu},
+    {noto_semibold_latin, &noto_semibold_latin_len, 0xbb70e847e5ac17aau},
     {noto_semibold_cyrillic, &noto_semibold_cyrillic_len, 0x55052df7be964052u},
     {noto_semibold_greek, &noto_semibold_greek_len, 0x707e76938373185du},
-    {roboto_regular_latin, &roboto_regular_latin_len, 0xab65e21292b4f93du},
+    {roboto_regular_latin, &roboto_regular_latin_len, 0x350a4ceec077dd7du},
     {roboto_regular_cyrillic, &roboto_regular_cyrillic_len, 0x5b5546da4fb50627u},
     {roboto_regular_greek, &roboto_regular_greek_len, 0x336403109ea4ea9du},
-    {roboto_medium_latin, &roboto_medium_latin_len, 0xa878b7db937d401du},
+    {roboto_medium_latin, &roboto_medium_latin_len, 0x8846a01c66d1c80fu},
     {roboto_medium_cyrillic, &roboto_medium_cyrillic_len, 0x504bedf315d5390fu},
     {roboto_medium_greek, &roboto_medium_greek_len, 0x1939c5e409285a28u},
     {icons_material, &icons_material_len, 0x0e5619604944667au},
