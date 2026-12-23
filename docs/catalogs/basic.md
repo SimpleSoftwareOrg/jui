@@ -56,7 +56,7 @@ inside it moves it, not the outer List. `scenarios/basic/list_child_grow.jsonl`.
 **Give the items an `id`** (#1177): a field `id` in the item's data, a string or a number, different for every item of the list. Then the
 focus, a held press, what is open, and the scroll offset inside an item belong to that item: they stay with it when the agent sorts the
 list, puts items in front or removes others, and they are gone when the item is gone. Without an `id` they belong to the position, so after
-a sort Enter presses the Button of whatever item stands there now. Two items with the same `id`: the first one has it, the second is
+a sort Enter presses the Button of whatever item stands there now: a new item in front gives the press, the focus and the typed letters to the neighbour. The scenario runner finds a list of controls without ids (rule `item_identity`). Two items with the same `id`: the first one has it, the second is
 treated as if it had none. An `id` that changes is a new item, so do not bind a TextField to it. Only the field named `id` counts: items that carry their name in
 another field (`runId`, `key`) stay with the position as before, until their data has the same value in a field `id` too.
 `scenarios/basic/item_id.jsonl`, `scenarios/basic/item_id_open.jsonl`.

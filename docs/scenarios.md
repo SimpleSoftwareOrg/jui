@@ -94,6 +94,10 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 
 A frame that hits a cap (`frame.refused`) fails every check without `notShown`; between checks and in every variant the rule `nothing_refused` finds it (such a scenario lists it as `known`).
 
+The rule `item_identity` judges the messages, not a frame: a List, or any container, over data whose items hold a control has a field
+`id` in every item, and a DataGrid with a selection or an action has one in every row (or names another in `rowKey`). `known` takes it
+with a component id; a host's pages that wait for their host are named in `tools/scenario/js/item_identity.mjs`.
+
 ### Invariants on every frame
 
 *Epic #265 · tickets #264, #267*

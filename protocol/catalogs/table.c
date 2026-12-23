@@ -94,5 +94,5 @@ static const char protocol_catalog_table_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_table = {"io.github.simplesoftwareorg.jui.table.v1", "1.0", protocol_catalog_table_strings,
     protocol_catalog_table_names, protocol_catalog_table_types, protocol_catalog_table_properties, protocol_catalog_table_functions, 6, 1, 4,
-    protocol_catalog_table_locations, 0x790a3f66a50ed192u, NULL, protocol_catalog_table_size_hints, NULL, protocol_catalog_table_type_metadata,
+    protocol_catalog_table_locations, 0x0eb5b26bb865abb0u, NULL, protocol_catalog_table_size_hints, NULL, protocol_catalog_table_type_metadata,
     protocol_catalog_table_bounds, 4};
