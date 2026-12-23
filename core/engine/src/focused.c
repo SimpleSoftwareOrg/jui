@@ -93,3 +93,16 @@ bool parts_activates_nothing(const JuiEngine *engine, uint32_t key) {
     bool activates = key == sdk_key_enter || key == sdk_key_space;
     return activates && parts_focused_target(engine) == jui_row_none && parts_focused_node(engine) != jui_row_none;
 }
+
+bool parts_context_held(JuiEngine *engine, const JuiTarget *target, SdkPoint within) {
+    uint32_t row = engine->focus.hover_row;
+    uint32_t item = engine->focus.hover_item;
+    if (!engine->long_press.finger) {
+        engine->focus.hover_row = target->row;
+        engine->focus.hover_item = target->item;
+    }
+    bool taken = parts_bubble(engine, target->node, sdk_event_context, within) != 0;
+    engine->focus.hover_row = row;
+    engine->focus.hover_item = item;
+    return taken;
+}
