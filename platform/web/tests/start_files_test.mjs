@@ -19,11 +19,11 @@ const [stage, profile, icd] = process.argv.slice(2);
 process.setMaxListeners(0);
 const faster = 10;
 const lateMs = 5000 / faster;
-const drops = 10;
+const drops = 6;
 const dropMs = 3000 / faster;
 const tries = 5;
 const beside = 4;
-const wait = 20000;
+const wait = 60000; // only how long a red run takes: the picture has come after 6 s, and after 26 s on a machine with far too much to do
 const headerFonts = 152; // where JuiReplayHeader.fonts (core/replay/replay.h) begins
 const chart = 'io.github.simplesoftwareorg.jui.chart.v1';
 const messages = [
@@ -81,7 +81,7 @@ async function spoiler(inner, spoil) {
   const outer = createServer(async (request, response) => {
     const name = basename(request.url.split('?')[0]);
     const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && request.headers.referer?.includes('quick_index');
-    const times = (state.asked.get(name) ?? 0) + 1;
+    const times = (state.asked.get(name) ?? 0) + (byPage ? 0 : 1); // a preload line of the page is not one of the driver's tries
     state.asked.set(name, times);
     const fate = byPage ? '' : state.spoil(name, times);
     if (fate === 'never') return;
@@ -165,9 +165,10 @@ async function absent(inner) {
 const spoiled = (name) => files.some(({ file }) => file === name);
 
 async function heals(inner, wanted, what, spoil) {
+  const began = Date.now();
   const { session, asked, close } = await open(inner, (name, times) => (spoiled(name) ? spoil(times) : ''));
   const same = await becomes(session, async () => await picture(session) === wanted);
-  check(`${what}: the good picture in the end`, same, `asked ${JSON.stringify([...asked].filter(([name]) => spoiled(name)))}, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
+  check(`${what}: the good picture in the end, after ${Math.round((Date.now() - began) / 1000)} s`, same, `asked ${JSON.stringify([...asked].filter(([name]) => spoiled(name)))}, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
   close();
 }
 

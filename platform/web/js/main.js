@@ -776,6 +776,7 @@ async function worker() {
     all.push(one);
     one.onmessage = () => resolve(one);
     one.onerror = () => reject(Error('no worker'));
+    one.postMessage({ type: 'loaded' });
   }));
   all.forEach((one) => one === taken || one.terminate());
   return taken;

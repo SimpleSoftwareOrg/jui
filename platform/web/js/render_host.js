@@ -723,6 +723,7 @@ async function debugCommand(message) {
 
 if (!self.document) onmessage = ({ data }) => {
   if (data.type === 'probe') probe();
+  if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
     canvas = data.canvas;
     startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => { worker = started; }).catch(broken);
@@ -744,5 +745,3 @@ if (!self.document) onmessage = ({ data }) => {
   }
   if (data.type === 'stream') wire.started.then(() => stream(data.url, data.tag));
 };
-
-if (!self.document) postMessage({ type: 'loaded' });
