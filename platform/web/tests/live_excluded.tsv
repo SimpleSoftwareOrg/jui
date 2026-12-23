@@ -10,6 +10,7 @@ basic/surface_anew	webkit	#1164	webkit.mjs sends a finger that stays down as Poi
 basic/textedit_undo_ime	mouse,touch,webgl	#1140	redo after an undone preedit differs from native, line 18
 basic/textfield_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 hosts/factory_full_log	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squeezed fields under the hit size in a frame only the browser draws
+hosts/factory_patch	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squeezed fields under the hit size in a frame only the browser draws
 packages/held_press	webkit	#1164	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native
 packages/nav_history	mouse,touch,webgl,webkit	#1163	the live player does not send its route record, the way back of the host
 packages/overlay_menu_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
