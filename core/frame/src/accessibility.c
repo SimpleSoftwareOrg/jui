@@ -165,7 +165,8 @@ static void describe_hint(JuiFrame *frame, uint32_t node, const JuiNameFrom *mar
     }
     uint32_t before = frame->description_count;
     describe(frame, node, hint);
-    JuiBytes joint = jui_bytes_of(". ");
+    uint8_t last = hint.bytes[hint.length - 1];
+    JuiBytes joint = jui_bytes_of(last == '.' || last == '!' || last == '?' || last == ':' ? " " : ". ");
     if (frame->description_count == before || format.length == 0 || joint.length + format.length > jui_frame_text_bytes - frame->text_used) {
         return;
     }

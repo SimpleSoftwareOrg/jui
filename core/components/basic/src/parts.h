@@ -9,6 +9,9 @@ enum {
     basic_halves = 2,
     basic_field_width = 240,
     basic_field_limit_cap = 65536,
+    basic_date_fine = 0,
+    basic_date_unshaped = 1,
+    basic_date_outside = 2,
     basic_icon_unknown = 19,
     basic_icon_refresh = 38
 };
@@ -42,6 +45,11 @@ uint32_t basic_check_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize basic_field_measure(SdkNode node, SdkSize max);
 void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument);
+const char *basic_date_format(SdkNode node);
+uint32_t basic_date_keyboard(SdkNode node);
+uint32_t basic_date_fault(SdkNode node);
+bool basic_date_judged(SdkNode node);
+bool basic_date_note(SdkNode node, uint32_t fault);
 SdkSize basic_icon_measure(SdkNode node, SdkSize max);
 void basic_icon_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize basic_image_measure(SdkNode node, SdkSize max);
