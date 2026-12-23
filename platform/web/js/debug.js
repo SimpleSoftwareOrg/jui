@@ -154,6 +154,42 @@ async function quiet(state) {
   return true;
 }
 
+// The scenarios name pictures `pattern:600x800` and `broken:...`, which only the native runner knows (tools/scenario/src/pictures.c).
+// For the live player this context's fetch answers them: a picture of that natural size with the runner's gradient and checker, or nothing.
+const patternSide = 2048;
+
+function patternTint(url) {
+  let hash = 2166136261;
+  for (let i = 0; i < url.length; i++) hash = Math.imul(hash ^ url.charCodeAt(i), 16777619) >>> 0;
+  return hash & 255;
+}
+
+async function patternPicture(url) {
+  const [width, height] = (/^pattern:(\d+)x(\d+)/.exec(url)?.slice(1).map(Number) ?? [16, 16]).map((side) => Math.min(Math.max(side, 1), patternSide));
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext('2d');
+  const picture = context.createImageData(width, height);
+  const tint = patternTint(url);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const shade = ((x >> 3) + (y >> 3)) & 1 ? 0.75 : 1;
+      picture.data.set([x * 255 / Math.max(width - 1, 1) * shade, y * 255 / Math.max(height - 1, 1) * shade, tint * shade, 255], (y * width + x) * 4);
+    }
+  }
+  context.putImageData(picture, 0, 0);
+  return new Response(await canvas.convertToBlob());
+}
+
+function answerPatterns(scope) {
+  const real = scope.fetch.bind(scope);
+  scope.fetch = (input, init) => {
+    const url = String(input?.url ?? input);
+    if (url.startsWith('pattern:')) return patternPicture(url);
+    return url.startsWith('broken:') ? Promise.resolve(new Response('', { status: 404 })) : real(input, init);
+  };
+  return true;
+}
+
 export async function run(state, message) {
   const reply = { type: 'debug', id: message.id };
   watchPackages(state);
@@ -175,6 +211,7 @@ export async function run(state, message) {
     reply.clock = trace.clock;
   }
   if (message.command === 'quiet') reply.quiet = await quiet(state);
+  if (message.command === 'patterns') reply.patterns = answerPatterns(globalThis);
   if (message.command === 'adapter') reply.adapter = state.adapter;
   if (message.command === 'packages') reply.loaded = await holdPackages(state, message.hold);
   if (message.command === 'memory') {
