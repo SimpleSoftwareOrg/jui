@@ -204,6 +204,21 @@ pointer or key input with the same effect, on `node`.
 
 A `0` in the last column is reserved: the writer sends 0, the receiver ignores it. An action a node does not support is ignored.
 
+How the core handles them (`core/engine/src/access.c`, #959), one scenario per action in `scenarios/basic/a11y_*.jsonl`:
+
+- `node` is the node's identity, made of the components and items on the way from the page to it. It stays the same while data, scroll position or
+  window change, and after a replay from a snapshot; two Lists that share a template component give different ones. An identity that is not on screen any more is ignored.
+- No action goes by a point on the screen, so a node that is covered or scrolled out of view is reached itself. The nearest target is the
+  node or the one around it: a Text inside a Button stands for the Button.
+- Below an open modal nothing answers, to no action. A disabled or hidden node refuses every action that acts on a target.
+- `activate` presses and releases the node. On a node that holds several parts or a value (`group`, `radiogroup`, `tablist`, `slider`, `img`,
+  `status`, `alert`) it moves the focus there, because a press in the middle would choose whatever lies there; when the focus is there
+  already, it sends Enter, which takes the part that the arrow keys have chosen.
+- `focus`, and every action that needs the focus, scrolls the node into view and selects a field's text, as Tab does.
+- `increment` and `decrement` send Right and Left to a node of role `slider`, and nothing to others; `argument` counts up to 100.
+- `scroll_forward` and `scroll_backward` move the scroll container at or around the node; `argument` counts up to 100 pages.
+- `set_value` selects the field's whole value, and the `text` commit that follows replaces it. With `argument` 0 the value is cleared.
+
 ### Child locations
 
 A Child-typed location is a place in a component that the catalog's schema types as a component id (`ComponentId`, `Child`) or a
@@ -663,7 +678,7 @@ set to the last protocol record applied, `surface` the component's surface and `
 
 | Code | Value | When | What the core draws |
 |---|---|---|---|
-| `UNKNOWN_COMPONENT_TYPE` | 15 | a component whose catalog has no such type: the basic catalog does not know its type name, or another catalog's package has registered and has no component for its `type` (none, or past the package's count); until the package registers, the component is a loading placeholder and is not reported | the placeholder box, in its layout space |
+| `UNKNOWN_COMPONENT_TYPE` | 15 | a component whose catalog has no such type: the basic catalog does not know its type name, or another catalog's package has registered and has no component for its `type` (none, or past the package's count); until the package registers, the component is a loading placeholder and is not reported | nothing: no layout space (a `weight` gives it none), nothing painted, no accessibility entry, no focus; a loading placeholder that turns out unknown loses its box in that frame |
 | `CYCLIC_REFERENCE` | 16 | a child that is already an ancestor in the same data context (`component` is the repeated component) | that child as a stand-in: hidden, no height, not expanded |
 
 Each is reported once per component and code: a bit in the component's row, cleared when a `component` record defines it again. A

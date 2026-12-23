@@ -287,9 +287,7 @@ void tab_move(JuiEngine *engine, bool backward) {
     uint32_t next = next_stop(engine, index, skip, &leap);
     bool held = index != jui_row_none && skip == jui_row_none && next != jui_row_none && held_at_gap(engine, &leap);
     if (next != jui_row_none && !held) {
-        input_focus_target(engine, next);
-        engine->focus.select_all = true;
-        scroll_reveal(engine, next);
+        input_focus_shown(engine, next);
     }
     frame_cost_tab_end();
 }

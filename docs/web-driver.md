@@ -328,6 +328,14 @@ hands each of its answers to the protocol worker as a `blob:` URL (`{type: 'stre
 a query would break a `blob:` URL, so the site passes `packages` a copy of the manifest without `supportedCatalogIds` (nothing is
 advertised), and the actions reach the page as `{type: 'action', json}` because the stream names no `actions` URL.
 
+**The meter** (`?meter=1` on the demo site, [`site/meter.js`](../site/meter.js), #1089) shows on the device itself whether JUI rests. It
+stands under the canvas, for the last second and since the start: frames drawn, those equal to the frame before (the same instances and
+colour, no new texels), animation frames asked for and timers run; then the renderer, the thread it draws on, the time since the last
+frame, and the processor time of the last 120 frames (median, mean, maximum; JavaScript and wasm, not the GPU). Safari rounds its clock to
+whole milliseconds there, so read the mean. At rest every number of the last second is 0. The meter counts in the page and in both workers
+by wrapping the browser's functions before the driver starts; the driver has no code for it, and without the parameter it is not loaded. It
+refreshes once a second and leaves its own timer and the time of its comparing out.
+
 ## Preferences and themes
 
 `main.js` (`watchPreferences`) turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a
@@ -352,7 +360,7 @@ read-only, required, invalid, busy, hidden, removed, polite and assertive live r
 selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline: a TextField of the `longText` variant; Android
 `setMultiLine`), `active` (`sdk_a11y_active`: the active descendant of its focused ancestor, aria-activedescendant), `positioned` (five
 position words follow, see above) and `protected` (`sdk_a11y_protected`: an obscured TextField; the value is empty; the mirror sets
-`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). `drawn_order` (`sdk_a11y_drawn_order`) is the core's own: the `order` words of the node's children already follow their drawn positions, so the hosts ignore it. `shortened` (`sdk_a11y_shortened`) is set by the core when a node's name, value, description or row text did not fit the frame's text store or one accessibility update, dropped or cut; the Linux host marks such a node as clipped and refuses `InsertText` and `DeleteText` on it, the web mirror does not make such a textbox editable (its text would be written back as the whole value), Android ignores it. A read-only TextField carries
+`aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). `drawn_order` (`sdk_a11y_drawn_order`) is the core's own: the `order` words of the node's children already follow their drawn positions, so the hosts ignore it. `shortened` (`sdk_a11y_shortened`) is set by the core when a node's name, value, description or row text did not fit the frame's text store or one accessibility update, dropped or cut; the Linux host marks such a node as clipped and refuses `InsertText` and `DeleteText` on it, the web mirror does not make such a textbox editable (its text would be written back as the whole value) and hands its focus to the canvas, where the hidden textarea edits the whole value, Android ignores it. A read-only TextField carries
 `read-only` (`aria-readonly`, the AT-SPI `read-only` state without `editable`, Android not editable). A row entry's parent is its row (a cell) or the node that drew it (a row).
 The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` and its grid
 `aria-rowcount` and `aria-colcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)
@@ -363,15 +371,17 @@ gives `expanded` nodes the expand or collapse action and sends a focus event for
 attributes (`rowindex`, `rowcount`, `colindex`, `colcount` on table parts, `posinset` and `setsize` on other row entries, `level`) and an
 `active` entry with the AT-SPI `active` state.
 
-A click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action,
+An element sits inside its parent's element, so the innermost one answers an event and stops it there: one click, one record (#959). A
+click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action,
 argument; the actions are `records_a11y_*`, [docs/records.md](records.md#accessibility-actions)), so the core handles it as it handles a pointer
 or key. The mirror also sends: `increment`/`decrement` for the arrow keys on a slider, `dismiss` for Escape on any node, `scroll_forward`/
 `scroll_backward` for Page Down/Page Up, `long_press` for a context click; the argument of these is 0 (one step, one page).
 
 **`set_value`** (3): `argument` is the length in UTF-8 bytes of the new value, and the very next record is a `text` record, phase `commit`,
 whose text is exactly those bytes (cursor start and end at its end). The core moves the focus to `node`, replaces the node's whole value
-with that text and leaves the caret at its end, as if the user had selected all and typed it. A `set_value` not followed by such a record
-(another kind, another phase or another length) is ignored, and so is the text record it would have taken. The mirror's text boxes are
+with that text and leaves the caret at its end, as if the user had selected all and typed it. With length 0 the core clears the value at
+once. When the node refuses (disabled, under an open modal, gone), the text record right after it is dropped, so that it never lands in
+another field. A `set_value` without its text only moves the focus and selects the value. The mirror's text boxes are
 `contenteditable="plaintext-only"`: what a screen reader types or pastes there goes to the core as `set_value` with the box's whole text
 (`RecordBatch.setValue` writes the pair). Native drivers use the same pair for their platforms' set-value actions (Android
 `ACTION_SET_TEXT`, AT-SPI `EditableText.SetTextContents`).

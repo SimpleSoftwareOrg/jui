@@ -181,6 +181,16 @@ static void scroll(JuiEngine *engine, SdkPoint point, uint32_t amount) {
     }
 }
 
+void input_activate(JuiEngine *engine, uint32_t index, SdkPoint point) {
+    const JuiTarget *target = &engine->frame.targets[index];
+    PointerInput tap = {.phase = jui_pointer_down, .point = point, .time = engine->clock};
+    overlays_dismiss_outside(engine, target->node);
+    press_target(engine, target, &tap);
+    engine->long_press.armed = false;
+    engine->press_shown.unseen = false;
+    release(engine, &tap);
+}
+
 static void hover_clear(JuiEngine *engine) {
     engine->focus.hover_row = jui_row_none;
     engine->focus.hover_item = jui_row_none;
@@ -412,4 +422,10 @@ void input_focus_target(JuiEngine *engine, uint32_t index) {
     if (index < engine->frame.target_count) {
         focus_on(engine, &engine->frame.targets[index]);
     }
+}
+
+void input_focus_shown(JuiEngine *engine, uint32_t index) {
+    input_focus_target(engine, index);
+    engine->focus.select_all = true;
+    scroll_reveal(engine, index);
 }

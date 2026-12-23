@@ -30,9 +30,13 @@ static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect
 }
 
 void scroll_reveal(JuiEngine *engine, uint32_t index) {
+    const JuiTarget *target = &engine->frame.targets[index];
+    scroll_reveal_rect(engine, target->node, target->rect);
+}
+
+void scroll_reveal_rect(JuiEngine *engine, uint32_t node, JuiRect rect) {
     const JuiFrame *frame = &engine->frame;
-    JuiRect rect = frame->targets[index].rect;
-    const JuiScroll *scroll = scroll_around(frame, frame->targets[index].node);
+    const JuiScroll *scroll = scroll_around(frame, node);
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
         reveal_rect(engine, scroll, rect);
         rect = scroll->rect;

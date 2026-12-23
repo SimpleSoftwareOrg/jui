@@ -32,7 +32,7 @@ static bool on_strip(const JuiScroll *scroll, const JuiThumb *thumb, SdkPoint po
     return near && place >= thumb->track_start && place - thumb->track_start < thumb->track;
 }
 
-static bool reachable(const JuiFrame *frame, uint32_t node) {
+bool parts_reachable(const JuiFrame *frame, uint32_t node) {
     bool modal = frame->modal_first <= frame->target_count;
     for (uint32_t i = 0; modal && i < frame->overlay_count; i++) {
         if (frame->overlays[i].layer == sdk_overlay_modal && jui_frame_within(frame, node, frame->overlays[i].node)) {
@@ -54,7 +54,7 @@ static uint32_t bar_at(const JuiEngine *engine, SdkPoint point, uint32_t reach, 
     for (uint32_t i = frame->scroll_count; i > 0; i--) {
         const JuiScroll *scroll = &frame->scrolls[i - 1];
         SdkPoint inner = point;
-        bool inside = jui_scroll_point(frame, scroll, point, &inner) && reachable(frame, scroll->node);
+        bool inside = jui_scroll_point(frame, scroll, point, &inner) && parts_reachable(frame, scroll->node);
         if (inside && jui_scroll_thumb(scroll, thumb) && on_strip(scroll, thumb, inner, reach)) {
             return i - 1;
         }

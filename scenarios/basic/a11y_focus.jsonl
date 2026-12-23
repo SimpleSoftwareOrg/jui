@@ -1,0 +1,13 @@
+{"scenario": {"title": "Assistive technology moves the focus (#959): the field is scrolled into view, its text is selected as after Tab, and typing goes there", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 120]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"one": "1", "two": "2", "three": "3", "four": "4"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "two", "three", "four"]}, {"id": "one", "component": "TextField", "label": "One", "value": {"@path": "/one"}}, {"id": "two", "component": "TextField", "label": "Two", "value": {"@path": "/two"}}, {"id": "three", "component": "TextField", "label": "Three", "value": {"@path": "/three"}}, {"id": "four", "component": "TextField", "label": "Four", "value": {"@path": "/four"}}]}}
+{"expect": {}}
+{"a11y": ["focus", "four"]}
+{"expect": {"golden": "focused"}}
+{"type": "Table"}
+{"expect": {"data": {"/four": "Table", "/one": "1"}}}
+{"a11y": ["focus", "two"]}
+{"type": "Bar"}
+{"expect": {"data": {"/two": "Bar", "/four": "Table"}}}

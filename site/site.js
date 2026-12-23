@@ -312,6 +312,7 @@ async function firstMessages() {
 }
 
 async function start() {
+  if (params.get('meter') === '1') (await import('./meter.js')).startMeter(element('meter'));
   showVersion();
   const choices = fillChoices();
   applyMode();

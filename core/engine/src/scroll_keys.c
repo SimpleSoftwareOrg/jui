@@ -23,11 +23,21 @@ static uint32_t view_of(const JuiScroll *scroll) {
     return scroll->axis == sdk_axis_horizontal ? sdk_width(scroll->rect.size) : sdk_height(scroll->rect.size);
 }
 
+static uint32_t page_of(const JuiScroll *scroll) {
+    uint32_t view = view_of(scroll);
+    return view > jui_scroll_line ? view - jui_scroll_line : view;
+}
+
+void scroll_pages(JuiEngine *engine, uint32_t node, uint32_t count, bool back) {
+    const JuiScroll *scroll = scroll_around(&engine->frame, node);
+    uint32_t left = scroll != 0 ? scroll_by(engine, scroll, page_of(scroll) * count, back) : 0;
+    (void)left;
+}
+
 bool scroll_key(JuiEngine *engine, uint32_t key) {
     const JuiScroll *scroll = keyed_container(engine);
-    uint32_t view = scroll != 0 ? view_of(scroll) : 0;
     bool back = false;
-    uint32_t step = key_step(key, view > jui_scroll_line ? view - jui_scroll_line : view, &back);
+    uint32_t step = key_step(key, scroll != 0 ? page_of(scroll) : 0, &back);
     if (scroll == 0 || step == 0) {
         return false;
     }

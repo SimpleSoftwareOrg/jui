@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "engine",
     srcs = [
+        "src/access.c",
         "src/apply.c",
         "src/apply_log.c",
         "src/bar.c",

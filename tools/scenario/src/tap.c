@@ -10,7 +10,7 @@ static _Alignas(8) uint8_t tap_buffer[tap_bytes];
 static RecordsWriter tap_writer;
 static uint32_t tap_sequence = UINT32_MAX / halves;
 
-static uint32_t node_of(const JuiEngine *engine, uint32_t slot, uint32_t item) {
+uint32_t runner_node(const JuiEngine *engine, uint32_t slot, uint32_t item) {
     uint32_t row = jui_component_row(&engine->tables, slot);
     for (uint32_t node = 0; node < engine->frame.nodes; node++) {
         if (engine->frame.row[node] == row && (item == RECORDS_NONE || invariant_place(&engine->frame, node) == item)) {
@@ -48,7 +48,7 @@ static JuiApplyStatus pointer(uint32_t phase, SdkPoint point) {
 bool runner_tap(uint32_t slot, uint32_t item) {
     session_frame();
     const JuiEngine *engine = session_engine();
-    uint32_t node = node_of(engine, slot, item);
+    uint32_t node = runner_node(engine, slot, item);
     if (node == RECORDS_NONE) {
         return fprintf(stderr, "tap: component slot %u item %u is not on screen\n", slot, item) < 0;
     }

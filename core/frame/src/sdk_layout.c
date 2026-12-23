@@ -112,7 +112,8 @@ static SdkSize oriented(uint32_t main, uint32_t cross, uint32_t axis) {
 }
 
 static uint32_t weight_of(SdkNode child) {
-    int32_t weight = sdk_number(child, sdk_slot_weight);
+    bool left_out = context_node(child) && jui_frame_left_out(&context_engine()->frame, child);
+    int32_t weight = left_out ? 0 : sdk_number(child, sdk_slot_weight);
     uint32_t value = 0;
     if (weight > 0 && weight <= weight_limit) {
         memcpy(&value, &weight, sizeof value);

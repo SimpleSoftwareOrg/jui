@@ -110,7 +110,7 @@ void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
     paint_track(node, row, sdk_width(size));
     sdk_focus(node, row, sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)));
     sdk_drag_area(node, row, sdk_size(sdk_width(size), sdk_token(sdk_token_control_height)));
-    sdk_a11y(node, sdk_role_group, jui_basic_slider_label);
+    sdk_a11y(node, sdk_role_slider, jui_basic_slider_label);
     sdk_a11y_state(node, basic_error(node, jui_basic_slider_checks) != 0 ? sdk_a11y_invalid : 0, jui_basic_slider_value);
 }
 

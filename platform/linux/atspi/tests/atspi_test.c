@@ -398,6 +398,19 @@ static void password_fields_do_not_reveal_text(ctest_t *test) {
     CHECK(test, context.request.text_length == 7 && memcmp(context.request.text, "newpass", 7) == 0);
 }
 
+static void grab_focus_answers_false_without_request(ctest_t *test) {
+    screen();
+    begin_call("/org/a11y/atspi/accessible/12", "org.a11y.atspi.Component", "GrabFocus", NULL);
+    DbusIn reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad);
+    CHECK(test, context.request.action == 0 && context.request.identity == 0);
+    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Action", "DoAction", "i");
+    dbus_u32(&call, 0);
+    reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 1 && !reader.bad);
+    CHECK(test, context.request.action == records_a11y_activate && context.request.identity == pay);
+}
+
 CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles_and_names_are_served", roles_and_names_are_served},
             {"radio_groups_are_groupings", radio_groups_are_groupings},
             {"children_follow_the_order", children_follow_the_order}, {"states_and_extents", states_and_extents},
@@ -411,4 +424,5 @@ CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles
             {"text_that_does_not_fit_is_refused", text_that_does_not_fit_is_refused},
             {"a_clipped_value_is_not_edited", a_clipped_value_is_not_edited},
             {"a_shortened_value_is_not_edited", a_shortened_value_is_not_edited},
-            {"password_fields_do_not_reveal_text", password_fields_do_not_reveal_text})
+            {"password_fields_do_not_reveal_text", password_fields_do_not_reveal_text},
+            {"grab_focus_answers_false_without_request", grab_focus_answers_false_without_request})

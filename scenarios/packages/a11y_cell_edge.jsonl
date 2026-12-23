@@ -1,0 +1,16 @@
+{"scenario": {"title": "Assistive technology activates a cell of a row that the window's edge cuts (#959): the row comes into view first and is selected, also after the grid has scrolled", "matrix": ["ant-light-comfortable"], "variants": {"density.touch": "by design: names the row that the window's edge cuts at this row height; a11y_cell holds in every variant", "textScale.150": "by design: names the row that the window's edge cuts at this row height; a11y_cell holds in every variant", "textScale.200": "by design: names the row that the window's edge cuts at this row height; a11y_cell holds in every variant"}}}
+{"viewport": [400, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Item 0", "qty": 0}, {"id": "r1", "name": "Item 1", "qty": 10}, {"id": "r2", "name": "Item 2", "qty": 20}, {"id": "r3", "name": "Item 3", "qty": 30}, {"id": "r4", "name": "Item 4", "qty": 40}, {"id": "r5", "name": "Item 5", "qty": 50}, {"id": "r6", "name": "Item 6", "qty": 60}, {"id": "r7", "name": "Item 7", "qty": 70}, {"id": "r8", "name": "Item 8", "qty": 80}, {"id": "r9", "name": "Item 9", "qty": 90}, {"id": "r10", "name": "Item 10", "qty": 100}, {"id": "r11", "name": "Item 11", "qty": 110}], "grid": {"selection": []}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["intro", "grid", "outro"]}, {"id": "intro", "component": "Text", "text": "Orders of the day"}, {"id": "grid", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/grid/selection"}, "selectionMode": "single", "children": ["name", "qty"], "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "@accessibility": {"label": "Orders"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Item", "width": 160, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "qty", "component": "DataColumn", "field": "qty", "title": "Count", "type": "number", "width": 100, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "outro", "component": "Text", "text": "End"}]}}
+{"expect": {}}
+{"a11y": ["activate", "grid", 0, [5, 1]]}
+{"expect": {"data": {"/grid/selection/0": "r5", "/grid/selection/1": "$absent"}, "golden": "window"}}
+{"scroll": [200, 120, 20]}
+{"expect": {}}
+{"a11y": ["activate", "grid", 0, [6, 2]]}
+{"expect": {"data": {"/grid/selection/0": "r6", "/grid/selection/1": "$absent"}}}
+{"scroll": [200, 120, 20]}
+{"expect": {}}
+{"a11y": ["activate", "grid", 0, [4, 0]]}
+{"expect": {"data": {"/grid/selection/0": "r4", "/grid/selection/1": "$absent"}}}

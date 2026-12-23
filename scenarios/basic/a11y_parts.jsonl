@@ -1,0 +1,18 @@
+{"scenario": {"title": "Assistive technology activates a control with several parts (#959): the first activate only moves the focus there, so a Calendar picks no day and Tabs change no tab; after an arrow key the next one takes the part that the arrow has chosen", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "", "shown": "2026-12"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs", "day"]}, {"id": "tabs", "component": "Tabs", "tabs": [{"title": "Open", "child": "t1"}, {"title": "Paid", "child": "t2"}], "@accessibility": {"label": "Orders"}}, {"id": "t1", "component": "Text", "text": "Open orders"}, {"id": "t2", "component": "Text", "text": "Paid orders"}, {"id": "day", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/day"}, "month": {"@path": "/shown"}}]}}
+{"expect": {}}
+{"a11y": ["activate", "day"]}
+{"expect": {"data": {"/day": ""}}}
+{"key": "ArrowRight"}
+{"expect": {}}
+{"a11y": ["activate", "day"]}
+{"expect": {"data": {"/day": "2026-12-02"}}}
+{"a11y": ["activate", "tabs"]}
+{"expect": {"golden": "tabs-focused"}}
+{"key": "ArrowRight"}
+{"expect": {}}
+{"a11y": ["activate", "tabs"]}
+{"expect": {"golden": "tabs-second"}}

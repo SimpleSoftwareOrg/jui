@@ -202,6 +202,7 @@ typedef struct {
     uint32_t depth[jui_frame_node_cap];
     uint32_t hidden[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t unmounted[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t left_out[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiMarks marks;
     uint32_t current;
     uint32_t nodes;
@@ -396,6 +397,7 @@ typedef struct {
     uint32_t input_cause;
     bool input_unsettled;
     bool activating;
+    bool text_refused;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];
     _Alignas(8) uint8_t local[jui_local_bytes];

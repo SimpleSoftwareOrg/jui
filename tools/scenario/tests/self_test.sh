@@ -8,7 +8,8 @@
 # with the same frame digests, and one wrong digest is reported as a replay gap at that frame; the explorer's shrinker cuts a planted
 # failure with noise around it to the lines that still fail, and the same seed gives the same steps; ring_check (#276) replays the saved session
 # with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has,
-# and text_contrast judges the ring's frames too;
+# and text_contrast judges the ring's frames too; a frame of 3840 x 7200 pixels is drawn in bands: its picture is whole and a low-contrast text
+# at its lower end is found, and a frame that is too wide fails with its size and the reason;
 # a message the browser's protocol refuses fails with its line and reason, unless the header lists the refusal (#1050);
 # a key that nothing reads, a misspelled pointer phase, modifier or preference, a scenario without a check or with input after its last one,
 # and a golden of a blank page fail (#1052);
@@ -17,6 +18,7 @@
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
 # physics keep their reference curves per platform profile (tools/scenario/physics, #275); control_reachable (#472) reports the items of a
 # Menu opened by its data when the arrow keys are left out, passes with them, and reports a knownReach entry that excuses nothing;
+# every record kind that records.tsv marks as sent by the platform is taken by the core, not refused (#959);
 # hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong; twins (#999) fails on pages whose
 # copies differ; a runner built before a catalog changed is refused, and a scenario that would run in no matrix entry fails.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
@@ -49,6 +51,12 @@ for image in expected actual diff; do
 done
 grep -q 'actions: expected \[{"name":"refund"' "$work/report" || fail "no expected action"
 grep -q 'got \[{"name":"pay"' "$work/report" || fail "no actual action"
+kinds="$work/case/platform_kinds.jsonl"
+head -n 4 "$root/scenarios/basic/a11y_step.jsonl" > "$kinds"
+awk -F '\t' '$1 == "kind" && $4 == "platform" { print "{\"record\": \"" $2 "\"}" }' "$root/records/records.tsv" >> "$kinds"
+grep -q '"a11y_action"' "$kinds" || fail "no platform kind found in records.tsv"
+echo '{"expect": {}}' >> "$kinds"
+OUT="$work/kinds" "$root/tools/scenario/run.sh" "$kinds" > "$work/report" || fail "the core refuses a record that a platform sends"
 cases="$root/tools/scenario/tests/invariants"
 code=0
 OUT="$work/invariants" "$root/tools/scenario/run.sh" "$cases"/*.jsonl > "$work/invariants.report" || code=$?
@@ -209,6 +217,32 @@ code=0
 OUT="$ring/low_check" node "$root/tools/scenario/js/ring_check.mjs" "$low_ring" "$ring/low.jsonl" > "$ring/low.report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'text_contrast: label: caption text at [0-9.]*:1' "$ring/low.report" \
   || broken "ring_check does not run text_contrast on the browser's frames (exit $code)"
+mkdir -p "$work/tall"
+sed -e 's/\[360, 400\]/[1280, 2400, 3]/' -e 's/"children": \["save"\]/"justify": "end", "children": ["save"]/' -e 's/{"expect": {}}/{"expect": {"golden": "end"}}/' \
+  "$ring/low.jsonl" > "$work/tall/tall.jsonl"
+sed -e 's/\[1280, 2400, 3\]/[1281, 400, 3]/' "$work/tall/tall.jsonl" > "$work/tall/wide.jsonl"
+code=0
+report="$work/tall.report"
+OUT="$work/tall_out" "$root/tools/scenario/run.sh" "$work/tall/tall.jsonl" "$work/tall/wide.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'tall .*text_contrast: label: caption text at [0-9.]*:1' "$report" || broken "a low-contrast text far down a tall frame is not found"
+! grep -q 'tall .*the runner stopped' "$report" || broken "the runner stops at a tall frame"
+grep -q 'of 3843 x 1200 pixels: it must have pixels and be at most 3840 wide' "$report" || broken "a frame that is too wide does not say so"
+grep -q 'wide .*contrast_unchecked: label: 1 texts' "$report" || broken "the contrast check skips a frame that is too wide without a word"
+banded=()
+for name in basic/card basic/modal_scrolled basic/image_loaded packages/chart_donut_320 packages/chart_kinds packages/log; do
+  banded+=("$root/scenarios/$name.jsonl")
+done
+for rows in 1 7 64; do
+  JUI_BAND_ROWS="$rows" OUT="$work/band_$rows" "$root/tools/scenario/run.sh" "${banded[@]}" > "$work/band_$rows.report" || true
+  ! grep -q 'image differs\|no picture' "$work/band_$rows.report" || broken "a picture drawn in bands of $rows rows differs from its golden"
+done
+sed -e 's/"children": \["save"\]}/"children": ["above", "save"]}, {"id": "above", "component": "Text", "text": "Above"}/' "$ring/low.jsonl" > "$work/edge.jsonl"
+for rows in $(seq 24 72); do
+  code=0
+  JUI_CONTRAST_ROWS="$rows" OUT="$work/edge" "$root/tools/scenario/run.sh" "$work/edge.jsonl" > "$work/edge.report" || code=$?
+  [ "$code" = 1 ] && grep -q 'text_contrast: label: caption text at [0-9.]*:1' "$work/edge.report" && ! grep -q contrast_unchecked "$work/edge.report" \
+    || broken "with bands of $rows rows the contrast check misses the low-contrast text"
+done
 node --input-type=module -e "
 import { readFileSync } from 'node:fs';
 import { flagNames, roles } from '$root/tools/scenario/js/invariants.mjs';
