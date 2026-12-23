@@ -393,6 +393,8 @@ class Live {
     this.width = width;
     const screen = this.phone ? { screenWidth: width, screenHeight: height } : { screenWidth: Math.max(width, desktopScreen[0]), screenHeight: Math.max(height, desktopScreen[1]) };
     await this.session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: this.touch, ...screen });
+    // headless Chrome tells a media query of a new pixel ratio only when it renders; a screenshot makes it
+    await this.session.send('Page.captureScreenshot', { format: 'png' });
     if (this.touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await sleep(200);
   }
@@ -506,6 +508,12 @@ class Live {
   }
 
 
+  // A page that lost the front (a scenario opened a tab) draws no frames: what follows would fail as a picture that never settles. It
+  // counts as a hang: red at once, and the next scenario gets a new browser.
+  async inFront(line) {
+    if (await evaluate(this.session, 'document.hidden')) throw Object.assign(new Error(`the page went hidden at line ${line}`), { hung: true });
+  }
+
   // The digest of a page that has drawn no frame yet is that of an empty list: a comparison then would read as a wrong picture.
   async firstFrame(line, wanted) {
     if (wanted === nothingDrawn) return;
@@ -592,7 +600,7 @@ class Live {
     if (step.messages) return this.messages(step.messages, step.line);
     if (step.expect) {
       // The clock goes on only after the digest is compared: a glide would move the picture before it is read (#1188).
-      await this.expect(step.expect, step.line);
+      await this.expect(step.expect, step.line).finally(() => this.inFront(step.line));
       return this.buttons === 0 ? this.letGo() : undefined;
     }
     if (step.packages) return this.loadPackages(step.line);
@@ -761,6 +769,7 @@ async function runOne(session, server, path) {
     if (!step.expect && !step.messages && step.frame === undefined) await live.keyboardFollows(step.line, false);
     await trace(live, step, name);
   }
+  await live.inFront(steps.at(-1)?.line);
   await live.letGo();
   Object.assign(live, { steps, path });
   await checkRing(live, server, name);

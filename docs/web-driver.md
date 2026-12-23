@@ -285,7 +285,8 @@ failed, counted from 1, and the first failing one where that is another, or that
   `platform/web/tests/live_excluded.tsv` names what the web does not play yet: scenario, passes (`mouse`, `touch`, `webgl`, `webkit` or
   `all`), issue and reason. A named scenario is played too and must still fail; once it passes, its line is red. A pass
   written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which; a run that throws is red all the same, and a hang is red for
-  every line. A scenario that has not
+  every line. A page that is hidden at a check or at the scenario's end counts as a hang
+  (`the page went hidden at line N`). A scenario that has not
   ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser. A scenario no
   line names that fails is played twice more in a new page: it is red when either of those fails; when both pass, the job summary names it
   (`sometimes: NAME, check N, ...`), its first failure is in the `failed` folder, and the job stays green. A hang is red at once. The nightly plays each scenario so named in the last day 20 times in that pass,

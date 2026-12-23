@@ -88,19 +88,28 @@ const measure = (session, ratio, mobile = false) =>
 const sizedAt = (canvas, ratio) => canvas && canvas.width === Math.round(grown[0] * ratio) && canvas.height === Math.round(grown[1] * ratio);
 
 // Each later ratio is reached twice: by changing it under a drawn page, and by loading the page with it.
+const mirrorBoxes = (session) => evaluate(session, `JSON.stringify([...document.querySelectorAll('[id^="jui-node-"]')].map((node) => {
+  const box = node.getBoundingClientRect();
+  return [node.id, ...[box.left, box.top, box.width, box.height].map(Math.round)];
+}))`);
+
 async function ratioChanges(session, port, check) {
   const followed = [];
+  const boxes = [];
   for (const ratio of ratios.slice(1)) {
     await measure(session, ratio);
     // headless Chrome tells a media query of the new ratio only when it renders; a screenshot makes it
     await session.send('Page.captureScreenshot', { format: 'png' });
     followed.push(await steadyCanvas(session));
+    boxes.push(await mirrorBoxes(session));
   }
   for (const [index, ratio] of ratios.slice(1).entries()) {
     await measure(session, ratio);
     const loaded = (await draw(session, port, false)).canvas;
     const canvas = followed[index];
     check(`the canvas follows a change of the pixel ratio alone to ${ratio}`, sizedAt(canvas, ratio), JSON.stringify(canvas));
+    const there = await mirrorBoxes(session);
+    check(`the mirror's boxes at ratio ${ratio} are those of a page loaded there`, there !== '[]' && boxes[index] === there, `${boxes[index].slice(0, 200)} ${there.slice(0, 200)}`);
     check(`its picture at ratio ${ratio} equals that of a page loaded there`, canvas && loaded && canvas.hash === loaded.hash, `${canvas?.hash} ${loaded?.hash}`);
   }
 }
