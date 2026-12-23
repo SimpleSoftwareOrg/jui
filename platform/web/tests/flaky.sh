@@ -1,24 +1,30 @@
 #!/usr/bin/env bash
 # platform/web/tests/flaky.sh LIST: every scenario the live pass named as failing only sometimes, played 20 times in the pass it failed
-# in, without the retry. LIST has a line per scenario: path below scenarios/ without .jsonl, chrome|webgl|webkit, 1 for touch else 0.
-# It comes from artifacts of pull request runs, so a line that is anything else is refused. Exit 0: the list is empty or every run holds.
+# in, without the retry. LIST has a line per failure: path below scenarios/ without .jsonl, chrome|webgl|webkit, 1 for touch else 0, and
+# the wrong digest or -. The same wrong digest twice is a second state of the program and no chance: red whatever the 20 runs say.
+# It comes from artifacts of pull request runs, so a line that is anything else is refused. Exit 0: the list is empty, or every run holds
+# and no digest is named twice.
 # JUI_WEB_CACHE and BUCK2 as in run.sh. WebKit lines are only printed: that pass has its own nightly job.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 cache="${JUI_WEB_CACHE:-$root/buck-out/jui-web}"
 times=20
-list="$(sort -u "$1")"
+all="$(sort "$1")"
+list="$(cut -f1-3 <<< "$all" | sort -u)"
 [ -n "$list" ] || { echo "flaky: no scenario to repeat"; exit 0; }
-while IFS=$'\t' read -r scenario browser touch more; do
-  [[ "$scenario" =~ ^[a-z0-9_]+(/[a-z0-9_]+)+$ && "$browser" =~ ^(chrome|webgl|webkit)$ && "$touch" =~ ^[01]$ && -z "$more" ]] \
+while IFS=$'\t' read -r scenario browser touch wrong more; do
+  [[ "$scenario" =~ ^[a-z0-9_]+(/[a-z0-9_]+)+$ && "$browser" =~ ^(chrome|webgl|webkit)$ && "$touch" =~ ^[01]$ && "$wrong" =~ ^([0-9a-f]{16}|-)$ && -z "$more" ]] \
     || { echo "flaky: not a line of the list" >&2; exit 2; }
-done <<< "$list"
+done <<< "$all"
+code=0
+while IFS= read -r again; do
+  [ -z "$again" ] || { echo "FAIL flaky: the same wrong digest in two runs, a second state: ${again//$'\t'/ }"; code=1; }
+done <<< "$(uniq -d <<< "$all" | grep -v -e $'\t-$' || true)"
 JUI_WEB_STAGE_ONLY="$cache/stage.paths" env -u LIVE_SHARD "$here/run.sh"
 mapfile -t built < "$cache/stage.paths"
 icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -f "$icd" ] || icd=""
-code=0
 for pass in "chrome 0" "chrome 1" "webgl 0" "webgl 1"; do
   read -r browser touch <<< "$pass"
   runs=()

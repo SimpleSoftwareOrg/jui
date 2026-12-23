@@ -859,7 +859,8 @@ async function main() {
         // for the nightly, which repeats what is listed (flaky.sh)
         const listed = relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, '');
         const browser = webkit ? 'webkit' : webgl ? 'webgl' : 'chrome';
-        if (!bad) appendFileSync(join(dirname(failedRoot), 'flaky.tsv'), `${listed}\t${browser}\t${process.env.LIVE_TOUCH ? 1 : 0}\n`);
+        const wrong = /digest ([0-9a-f]{16}), native/.exec(first.failures[0])?.[1] ?? '-';
+        if (!bad) appendFileSync(join(dirname(failedRoot), 'flaky.tsv'), `${listed}\t${browser}\t${process.env.LIVE_TOUCH ? 1 : 0}\t${wrong}\n`);
       }
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
