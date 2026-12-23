@@ -1,12 +1,13 @@
 // Scenarios side by side: worker threads, as many as there are cores, run one scenario each at a time, and the results are handed on
-// in the order of the list, so a run prints what a run one by one prints. JOBS sets the number.
+// in the order of the list, so a run prints what a run one by one prints. JOBS sets the number; with JUI_FRAMES the run times its frames
+// and takes one scenario after the other, whatever JOBS says: side by side they would time each other.
 import { availableParallelism } from 'node:os';
 import { Worker, parentPort } from 'node:worker_threads';
 
 const most = 8;
 
 export function inOrder(script, workerData, items, report) {
-  const jobs = Math.min(Number(process.env.JOBS) || Math.min(availableParallelism(), most), items.length);
+  const jobs = process.env.JUI_FRAMES ? 1 : Math.min(Number(process.env.JOBS) || Math.min(availableParallelism(), most), items.length);
   const done = new Map();
   let given = 0;
   let reported = 0;

@@ -101,8 +101,13 @@ async function startChrome(profile, env, flags) {
     chrome.stderr.setEncoding('utf8');
     chrome.stderr.on('data', (text) => { chrome.log.push(...text.split('\n').filter(Boolean)); if (chrome.log.length > 200) chrome.log.splice(0, chrome.log.length - 200); });
     endWith(chrome);
+    const asked = Date.now();
     const port = await devtoolsPort(chrome, profile);
-    if (port) return { chrome, port };
+    // Printed for every start: what a day of CI logs says a start limit can be.
+    if (port) {
+      console.log(`browser: chrome started in ${Date.now() - asked} ms`);
+      return { chrome, port };
+    }
     const tail = chrome.log.slice(-20).join('\n');
     if (attempt === 1) {
       chrome.kill('SIGKILL');

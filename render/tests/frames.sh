@@ -5,8 +5,7 @@
 # one on lavapipe (fastest of five) and fails when a pixel is more than three 8-bit steps from the CPU raster. Per scenario, the
 # largest of its frames over every theme: <scenario>_batches, <scenario>_cpu_us, <scenario>_lavapipe_us. The runner also times each A2UI
 # message (applying its records) and each input (from its first record to the end of the frame that shows it); per scenario, the
-# largest over every theme: <scenario>_message_ns, <scenario>_input_ns. The scenarios run one by one (JOBS=1): side by side they would
-# time each other.
+# largest over every theme: <scenario>_message_ns, <scenario>_input_ns. The scenarios run one by one (pool.mjs does that under JUI_FRAMES).
 # A time over its limit of budgets.json is measured a second time, everything again, and the smaller of the two counts: a single run on a
 # shared runner is far off now and then. Both are printed.
 #   RUNNER            the runner binary (default: built here with Buck2 for linux_release)
@@ -31,7 +30,7 @@ measure() {
   local frames="$cache/frames" files
   rm -rf "$frames"
   mkdir -p "$frames"
-  JOBS=1 JUI_FRAMES=1 RUNNER="$runner" OUT="$frames" tools/scenario/run.sh "${paths[@]}" > "$cache/frames.log" 2>&1 \
+  JUI_FRAMES=1 RUNNER="$runner" OUT="$frames" tools/scenario/run.sh "${paths[@]}" > "$cache/frames.log" 2>&1 \
     || { tail -n 20 "$cache/frames.log" >&2; exit 1; }
   mapfile -t files < <(cd "$frames" && find . -name '*.frame' | sort)
   (cd "$frames" && "$root/platform/linux/vulkan/build.sh" frames "${files[@]}") > "$cache/frames.tsv"
