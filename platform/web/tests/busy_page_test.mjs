@@ -1,0 +1,147 @@
+// busy_page_test.mjs ROOT STAGE PROFILE ICD: a finger on a page that is slowed down (#1207), with real touch events and the real clock. A List
+// of Buttons with a context menu each, in a page at full speed and in one slowed by 4 and by 8 (Chrome's CPU throttling):
+// 1. a flick glides: the list goes on after the lift. The browser hands a busy page many of a finger's moves as one, and the core needs
+//    each of them to know the speed;
+// 2. a finger that stays opens the menu, and its lift sends nothing. (A short tap on a busy page can still open it, too: #1125.)
+// A run in which the browser merged no moves at a slowdown of 8 judged nothing and fails. BUSY_ROUNDS (default 4) flicks at each speed.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
+
+const [root, stage, profile, icd] = process.argv.slice(2);
+const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
+const overlay = 'io.github.simplesoftwareorg.jui.overlay.v1';
+const rounds = Number(process.env.BUSY_ROUNDS || 4);
+const slowdowns = [1, 4, 8];
+const rowCount = 400;
+const finger = 400;
+const glideLeast = 200;
+const pauseMost = 36;
+const triesEach = 4;
+const slowMs = 5000;
+const idleMs = 1000;
+const results = [];
+let failures = 0;
+
+function check(name, ok, detail = '') {
+  results.push(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` ${detail}`}`);
+  if (!ok) failures++;
+}
+
+const page = [
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId } },
+  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { rows: Array.from({ length: rowCount }, (unused, index) => ({ name: `Row ${index + 1}` })) } } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [
+    { id: 'root', component: 'List', children: { path: '/rows', componentId: 'row' } },
+    { id: 'row', '@catalogId': overlay, component: 'ContextMenu', children: ['open', 'move'] },
+    { id: 'open', component: 'Button', child: 'name', action: { event: { name: 'open' } } },
+    { id: 'name', component: 'Text', text: { '@path': 'name' } },
+    { id: 'move', '@catalogId': overlay, component: 'MenuItem', label: 'Move', action: { event: { name: 'move' } } },
+  ] } },
+].map((message) => `${JSON.stringify(message)}\n`).join('');
+
+const actions = 'window.juiMessages.filter((message) => message.type === "action").length';
+const menu = 'Boolean(document.querySelector("[data-jui-a11y] [role=menuitem]"))';
+const rows = `[...document.querySelectorAll('[data-jui-a11y] [role=button]')].map((row) => [Number((row.getAttribute('aria-label') || row.textContent).slice(4)), row.getBoundingClientRect()]).filter(([row]) => row > 0)`;
+// Two rows inside the window: the focused row stays in the mirror when it has left it.
+const place = `(() => { const [one, two] = ${rows}.filter(([, { y }]) => y > 100 && y < 700); return two && Math.round(one[0] * (two[1].y - one[1].y) / (two[0] - one[0]) - one[1].y); })()`;
+const middle = `(() => { const box = ${rows}.find(([, { y }]) => y > 300)[1]; return [box.x + box.width / 2, box.y + box.height / 2]; })()`;
+// The times of a finger's moves as the browser took them, and how many of them it merged into others.
+const watch = `window.merged = 0; window.times = []; addEventListener('pointerdown', () => { window.times = []; }, true);
+  for (const type of ['pointermove', 'pointerup']) addEventListener(type, (event) => {
+    const moves = event.getCoalescedEvents?.() ?? [];
+    window.merged += Math.max(0, moves.length - 1);
+    window.times.push(...(moves.length ? moves : [event]).map(({ timeStamp }) => timeStamp));
+  }, true); true`;
+// The longest time without a move in the last tenth of a second before the lift.
+const pause = '(() => { const near = window.times.filter((time) => window.times.at(-1) - time <= 100); return Math.max(...near.slice(1).map((time, index) => time - near[index])); })()';
+
+const touch = (session, type, points) => session.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y })) });
+
+async function rest(session) {
+  const drawn = 'jui.debug({ command: "trace" }).then(({ frames }) => frames.length)';
+  for (let [now, last] = [Date.now(), Date.now()]; now - last < idleMs; now = Date.now()) {
+    if (await evaluate(session, drawn)) last = now;
+    await sleep(100);
+  }
+  return Number(await until(session, `String(${place} ?? '')`, slowMs, 'two rows in the window'));
+}
+
+async function flick(session, upward) {
+  const from = await rest(session);
+  await session.send('Input.synthesizeScrollGesture', { x: 195, y: upward ? 700 : 200, yDistance: upward ? -finger : finger, speed: 3000, gestureSourceType: 'touch', preventFling: false });
+  const way = Math.abs(await rest(session) - from);
+  return { way, pause: Math.round(await evaluate(session, pause)) };
+}
+
+// A busy machine lets the finger itself pause: after 40 ms without a move the core rightly takes it for resting. Such a flick is done again.
+async function flicks(session, name) {
+  const ways = [];
+  for (let tries = 0; ways.length < rounds && tries < rounds * triesEach; tries++) {
+    const seen = await flick(session, tries % 2 === 0);
+    if (seen.pause < pauseMost) ways.push(seen.way);
+    else results.push(`note ${name}: the finger paused for ${seen.pause} ms (${seen.way} px), not judged`);
+  }
+  return ways;
+}
+
+async function hold(session) {
+  const at = await evaluate(session, middle);
+  const before = await evaluate(session, actions);
+  const down = touch(session, 'touchStart', [at]);
+  await until(session, `${menu} || null`, slowMs, 'the menu').catch(() => null);
+  const opened = await evaluate(session, menu);
+  await Promise.all([down, touch(session, 'touchEnd', [])]);
+  await sleep(300);
+  const sent = await evaluate(session, actions) - before;
+  if (await evaluate(session, menu)) await closeMenu(session);
+  return { opened, sent };
+}
+
+async function closeMenu(session) {
+  for (const type of ['keyDown', 'keyUp']) await session.send('Input.dispatchKeyEvent', { type, key: 'Escape' });
+  await until(session, `!${menu} || null`, slowMs, 'the closed menu');
+}
+
+async function judge(session, slowdown) {
+  await session.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
+  await evaluate(session, 'window.merged = 0');
+  const name = `page slowed by ${slowdown}`;
+  const ways = await flicks(session, name);
+  const merged = await evaluate(session, 'window.merged');
+  check(`${name}: a flick of ${finger} px glides (${ways.join(', ')} px; ${merged} moves came merged)`, ways.length === rounds && ways.every((way) => way >= finger + glideLeast));
+  if (slowdown === slowdowns.at(-1)) check(`${name}: the browser merged moves`, merged > 0);
+  const held = await hold(session);
+  check(`${name}: a finger that stays opens the menu, and its lift sends nothing`, held.opened && held.sent === 0, JSON.stringify(held));
+}
+
+async function main() {
+  setTimeout(() => { console.error(`timed out; ${results.join(' | ')}`); process.exit(2); }, 240000).unref();
+  await mkdir(join(stage, 'busy'), { recursive: true });
+  await writeFile(join(stage, 'busy/rows.jsonl'), page);
+  const server = await serve(stage);
+  const { chrome, session, version } = await launch(profile, icd);
+  try {
+    await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/index.html?debug${webgl ? '' : '&adapter=swiftshader'}&protocol=protocol.wasm&stream=busy/rows.jsonl` });
+    await until(session, 'window.juiReady ? "x" : null', 20000, 'page');
+    await until(session, 'window.juiReady.then(() => true)', 30000, 'jui');
+    await until(session, `${rows}.length > 1 ? "x" : null`, 60000, 'the rows');
+    await evaluate(session, watch);
+    for (const slowdown of slowdowns) await judge(session, slowdown);
+    const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter((message) => message.type === "error" || message.type === "rejected"))');
+    check('no error or rejected record', errors === '[]', errors);
+    const complaints = consoleLines(session).filter((text) => !text.startsWith('info') && !text.startsWith('log'));
+    check('no console warning or error', complaints.length === 0, complaints.slice(0, 5).join(' | '));
+  } finally {
+    chrome.kill('SIGTERM');
+    server.close();
+    session.close();
+  }
+  console.log(`${version}\n${results.join('\n')}`);
+  process.exit(failures ? 1 : 0);
+}
+
+main().catch((error) => { console.error(results.join('\n')); console.error(error); process.exit(1); });

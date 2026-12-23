@@ -209,6 +209,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
   `devicePixelRatio` times 64), `buttons` (plus 256 for `pointerType` `touch`) and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
   goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
+  A busy page gets many of a finger's moves as one `pointermove`. The driver sends each of them (`getCoalescedEvents`) with its own time,
+  since the core takes the speed of a flick from them (#1207, `tests/busy_page_test.mjs`). An event without merged moves goes once itself.
+  A mouse's moves stay merged. A page that hangs while a finger moves at 240 Hz gets 240 records of 56 bytes a second; the ring holds
+  1,170, and what does not fit waits in the driver's queue.
 - **still down** (#1125): 250 and 500 ms after a press that has not ended nor left its place (8 px) the page sends one more `move` at the pointer's last place with the
   page's time. Only this lets the core take a scrollbar's hold (250 ms) or a long press (500 ms) while nothing moves: the worker's clock runs on
   while a release waits behind a busy page, so the core never decides by it. A timer that comes more than 20 ms late shows that the page was
