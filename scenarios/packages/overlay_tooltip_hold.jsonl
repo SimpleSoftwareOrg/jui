@@ -1,0 +1,38 @@
+{"scenario": {"title": "A Tooltip shows on a long press of its anchor (#873): the anchor does not act at that lift, the tip stays until Escape, a tap elsewhere or a tap on the anchor, which then acts; a long press inside a TextField selects its word, and one on a ContextMenu inside opens its menu, and neither shows a tip", "pointer": "touch", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"word": "harbour"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tip", "other", "noted", "outer"]}, {"id": "tip", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Keeps a copy and sends nothing", "child": "save"}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}}, {"id": "save_t", "component": "Text", "text": "Save"}, {"id": "other", "component": "Button", "child": "other_t", "action": {"event": {"name": "other"}}}, {"id": "other_t", "component": "Text", "text": "Other"}, {"id": "noted", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Where the boat lies", "child": "word"}, {"id": "word", "component": "TextField", "label": "Place", "value": {"@path": "/word"}}, {"id": "outer", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Never shown by a hold", "child": "context"}, {"id": "context", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "ContextMenu", "children": ["table", "c_print"]}, {"id": "table", "component": "Button", "child": "table_t", "action": {"event": {"name": "table"}}}, {"id": "table_t", "component": "Text", "text": "Table 4"}, {"id": "c_print", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print the bill", "action": {"event": {"name": "print"}}}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 32, 24], "time": 2000000}
+{"pointer": ["move", 32, 24], "time": 2600000}
+{"frame": 1766000000600, "time": 2600000}
+{"pointer": ["up", 32, 24], "time": 2616000}
+{"expect": {"golden": "held", "actions": []}}
+{"key": "Escape"}
+{"expect": {"golden": "escaped", "actions": []}}
+{"pointer": ["down", 32, 24], "time": 4000000}
+{"pointer": ["move", 32, 24], "time": 4600000}
+{"frame": 1766000002600, "time": 4600000}
+{"pointer": ["up", 32, 24], "time": 4616000}
+{"tap": "save"}
+{"expect": {"actions": [{"name": "save"}]}}
+{"pointer": ["down", 32, 24], "time": 6000000}
+{"pointer": ["move", 32, 24], "time": 6600000}
+{"frame": 1766000004600, "time": 6600000}
+{"pointer": ["up", 32, 24], "time": 6616000}
+{"tap": "other"}
+{"expect": {"actions": [{"name": "other"}]}}
+{"expect": {"golden": "closed"}}
+{"pointer": ["down", 40, 166], "time": 8000000}
+{"pointer": ["move", 40, 166], "time": 8600000}
+{"frame": 1766000006600, "time": 8600000}
+{"pointer": ["up", 40, 166], "time": 8616000}
+{"expect": {"golden": "word", "keyboard": "text"}}
+{"tap": "other"}
+{"expect": {"actions": [{"name": "other"}]}}
+{"pointer": ["down", 40, 222], "time": 10000000}
+{"pointer": ["move", 40, 222], "time": 10600000}
+{"frame": 1766000008600, "time": 10600000}
+{"pointer": ["up", 40, 222], "time": 10616000}
+{"expect": {"golden": "menu", "actions": []}}

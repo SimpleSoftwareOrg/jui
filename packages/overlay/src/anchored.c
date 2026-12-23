@@ -221,14 +221,34 @@ static SdkPoint tip_corner(SdkNode node, SdkPoint point, SdkSize anchor, SdkSize
     }
 }
 
+enum {
+    tip_held = 1,
+    tip_put_away = 2
+};
+
 static void paint_tip(SdkNode node, SdkPoint point, SdkSize anchor) {
     SdkSize text = sdk_text_size(node, overlay_tooltip_text, sdk_style_caption, overlay_menu_width);
     uint32_t inset = sdk_token(sdk_token_gap);
     SdkSize tip = sdk_size(sdk_width(text) + inset * overlay_halves, sdk_height(text) + inset * overlay_halves);
     SdkPoint corner = tip_corner(node, point, anchor, tip);
+    if (sdk_state(node) == tip_held) {
+        sdk_layer(node);
+    }
     sdk_rect(corner, tip, sdk_box_card);
     SdkPoint inside = sdk_point(sdk_left(corner) + inset, sdk_top(corner) + inset);
     sdk_text_draw_width(node, overlay_tooltip_text, inside, sdk_style_caption | sdk_text_uncut | (uint32_t)overlay_menu_width << sdk_text_width_shift);
+}
+
+uint32_t overlay_tooltip_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_context && sdk_hovered(sdk_child(node, 0)) == 0) {
+        sdk_set_state(node, tip_held);
+        return 1;
+    }
+    if (overlay_closing(kind, argument) && sdk_state(node) == tip_held) {
+        sdk_set_state(node, tip_put_away);
+        return 1;
+    }
+    return 0;
 }
 
 void overlay_tooltip_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -238,7 +258,11 @@ void overlay_tooltip_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     SdkNode anchor = sdk_child(node, 0);
     sdk_place(anchor, point, sdk_child_size(anchor));
-    if (sdk_hovered(anchor) != 0 || sdk_focus_visible(anchor) != 0) {
+    if (sdk_state(node) != 0 && (!overlay_focus_within(node) || sdk_pressed(anchor) != 0)) {
+        sdk_set_state(node, 0);
+    }
+    uint32_t state = sdk_state(node);
+    if (state == tip_held || (state != tip_put_away && (sdk_hovered(anchor) != 0 || sdk_focus_visible(anchor) != 0))) {
         paint_tip(node, point, sdk_child_size(anchor));
     }
     sdk_a11y(node, sdk_role_tooltip, overlay_tooltip_text);

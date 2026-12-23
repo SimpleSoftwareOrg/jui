@@ -57,6 +57,7 @@ void overlay_menu_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t overlay_menu_event(SdkNode node, uint32_t kind, uint32_t argument);
 void overlay_context_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t overlay_context_event(SdkNode node, uint32_t kind, uint32_t argument);
+uint32_t overlay_tooltip_event(SdkNode node, uint32_t kind, uint32_t argument);
 void overlay_tooltip_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize overlay_item_measure(SdkNode node, SdkSize max);
 void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size);
