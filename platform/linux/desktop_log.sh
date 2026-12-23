@@ -178,8 +178,7 @@ server.listen(port, '127.0.0.1', () => {
 JS
 agent=$!
 
-"${XVFB:-Xvfb}" -displayfd 5 -nolisten tcp -screen 0 1024x768x24 5> "$out/xvfb.display" 2> "$out/xvfb.log" &
-xserver=$!
+xserver=""
 compositor=""
 cleanup() {
   for pid in "$compositor" "$agent" "$xserver"; do
@@ -188,8 +187,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for _ in $(seq 50); do [ -s "$out/xvfb.display" ] && break; sleep 0.1; done
-[ -s "$out/xvfb.display" ] || { echo "desktop_log: Xvfb did not start" >&2; cat "$out/xvfb.log" >&2; exit 1; }
+# shellcheck source=platform/linux/xvfb.sh
+. "$here/xvfb.sh"
+start_xvfb "$out" desktop_log || exit 1
 printf '[shell]\npanel-position=none\n' > "$out/weston.ini"
 DISPLAY=":$(cat "$out/xvfb.display")" "${WESTON:-weston}" --backend=x11 --use-pixman --socket=jui-desktop-log --width=1024 --height=768 \
   --config="$out/weston.ini" --idle-time=0 > "$out/weston.log" 2>&1 &
