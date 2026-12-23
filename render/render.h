@@ -223,6 +223,8 @@ bool render_list_filled(const struct render_list *list);
 uint32_t render_list_after(const struct render_list *list);
 void render_list_clip(struct render_list *list, const struct render_area *area);
 void render_list_shift(struct render_list *list, int32_t left, int32_t top);
+bool render_list_above(const struct render_list *list, int32_t bottom);
+bool render_list_below(const struct render_list *list, int32_t top);
 struct render_area render_area_meet(const struct render_area *first, const struct render_area *second);
 bool render_list_box(struct render_list *list, const struct render_area *area, const struct render_box_style *style);
 bool render_list_shadow(struct render_list *list, const struct render_area *area, const struct render_shadow_style *style);

@@ -1,6 +1,7 @@
 #include "core/host/fonts.h"
 
 #include "core/host/host.h"
+#include "fallback.h"
 #include "theme/theme.h"
 
 enum {
@@ -50,6 +51,7 @@ static void add_family(struct text_font *target, uint32_t regular, bool code) {
 }
 
 static void rebuild(void) {
+    text_forget();
     for (uint32_t font = 0; font < font_count; font++) {
         bool code = font > icon_font;
         fonts[font].count = 0;
