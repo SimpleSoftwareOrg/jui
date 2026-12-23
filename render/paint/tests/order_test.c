@@ -43,7 +43,7 @@ static void a_ready_image_paints_its_texels_in_order(ctest_t *test) {
     memset(&frame, 0, sizeof frame);
     add_draw(jui_draw_image, 0);
     add_draw(jui_draw_rect, sdk_box_divider);
-    pictures[0] = (struct paint_image){0, {0, 0, 40 * pixels, 30 * pixels}, true};
+    pictures[0] = (struct paint_image){0, 1};
     paint_with(1);
     CHECK_EQ_U64(test, list.count, 2);
     CHECK(test, kind_of(0) == (float)render_kind_image);
@@ -53,7 +53,7 @@ static void a_ready_image_paints_its_texels_in_order(ctest_t *test) {
 static void an_unresolved_image_paints_a_placeholder(ctest_t *test) {
     memset(&frame, 0, sizeof frame);
     add_draw(jui_draw_image, 0);
-    pictures[0] = (struct paint_image){0, {0, 0, 0, 0}, false};
+    pictures[0] = (struct paint_image){0, 0};
     paint_with(1);
     CHECK_EQ_U64(test, list.count, 1);
     CHECK(test, kind_of(0) == (float)render_kind_box);

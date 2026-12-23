@@ -53,6 +53,7 @@ enum render_slot {
     render_param_kind = 0,
     render_param_border = 1,
     render_param_scale = 2,
+    render_param_picture = 3,
     render_red = 0,
     render_green = 1,
     render_blue = 2,
@@ -108,6 +109,7 @@ struct render_glyph_style {
 };
 
 struct render_image_style {
+    uint32_t picture;
     struct render_area texels;
     int32_t radii[render_corner_count];
     uint8_t opacity;
@@ -186,6 +188,11 @@ struct render_atlas {
     uint32_t height;
 };
 
+struct render_picture {
+    uint32_t number;
+    struct render_atlas page;
+};
+
 struct render_clip_level {
     float base[render_vector_size];
     float saved[render_vector_size];
@@ -223,6 +230,8 @@ bool render_list_filled(const struct render_list *list);
 uint32_t render_list_after(const struct render_list *list);
 void render_list_clip(struct render_list *list, const struct render_area *area);
 void render_list_shift(struct render_list *list, int32_t left, int32_t top);
+bool render_list_above(const struct render_list *list, int32_t bottom);
+bool render_list_below(const struct render_list *list, int32_t top);
 struct render_area render_area_meet(const struct render_area *first, const struct render_area *second);
 bool render_list_box(struct render_list *list, const struct render_area *area, const struct render_box_style *style);
 bool render_list_shadow(struct render_list *list, const struct render_area *area, const struct render_shadow_style *style);

@@ -16,22 +16,12 @@ static void forget_glyphs(struct text_atlas *atlas) {
     atlas_open_shelves(atlas);
 }
 
-struct render_area text_atlas_reserve(struct text_atlas *atlas, int32_t rows) {
-    int32_t most = atlas->side - text_atlas_side_least;
-    int32_t kept = rows < 0 ? 0 : (rows > most ? most : rows);
-    atlas->rows = atlas->side - kept;
-    forget_glyphs(atlas);
-    struct render_area band = {0, atlas->rows, atlas->side, kept};
-    return band;
-}
-
 bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side) {
     if (!side_allowed(side)) {
         return false;
     }
     atlas->texels = texels;
     atlas->side = side;
-    atlas->rows = side;
     for (size_t index = 0; texels != NULL && index < (size_t)side * (size_t)side * text_atlas_texel_bytes; index++) {
         atlas->texels[index] = 0;
     }

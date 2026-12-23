@@ -93,6 +93,14 @@ struct render_area render_area_meet(const struct render_area *first, const struc
     return meet;
 }
 
+bool render_list_above(const struct render_list *list, int32_t bottom) {
+    return pixels_of(bottom + list->shift_top) <= list->clip[render_top];
+}
+
+bool render_list_below(const struct render_list *list, int32_t top) {
+    return pixels_of(top + list->shift_top) >= list->clip[render_bottom];
+}
+
 void render_list_reset(struct render_list *list, struct render_instance *storage, uint32_t capacity, const struct render_surface *surface) {
     list->items = storage;
     list->count = 0;
@@ -256,6 +264,7 @@ bool render_list_image(struct render_list *list, const struct render_area *area,
     const struct render_colour tint = {opaque, opaque, opaque, style->opacity};
     set_texture_rect(instance->extra, &style->texels, &list->surface);
     set_params(instance->params, render_kind_image, 0.0f, 0.0f);
+    instance->params[render_param_picture] = (float)style->picture;
     set_colour(instance->fill, tint);
     set_colour(instance->edge, tint);
     return true;

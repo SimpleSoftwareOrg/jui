@@ -1,5 +1,6 @@
 // Image.fit means what CSS object-fit means (#1155): a red circle in a portrait and in a landscape source, one Image per fit, in boxes of
-// another shape. Small images in one row: together they stay within the rows the pool has for pictures (#1156). The circle's size on the screen is measured: it is a circle, or cut, for every fit but fill, which stretches it.
+// another shape. The circle's size on the screen is measured: it is a circle, or cut, for every fit but fill, which stretches it.
+// And ten different pictures in one row at scale 2 are all there (#1156).
 // JUI_WEBGL=1 runs the WebGL2 driver. JUI_FIT_SHOTS=DIR keeps the two pictures there.
 // Usage: node image_fit_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.m
 const [stage, profile, icd] = process.argv.slice(2);
 const fits = ['contain', 'cover', 'fill', 'none', 'scaleDown'];
 const radius = 30;
+const guests = 10;
 const sources = { portrait: [100, 200], landscape: [200, 100] };
 const settleLimit = 20000;
 const steadyReads = 8;
@@ -40,16 +42,21 @@ function circle([width, height]) {
   return `data:image/png;base64,${png.toString('base64')}`;
 }
 
+const create = { version: '1.0', createSurface: { surfaceId: 'main', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' } };
+
 function writePages() {
   const folder = join(stage, 'fit');
   mkdirSync(folder, { recursive: true });
   for (const [shape, size] of Object.entries(sources)) {
     const url = circle(size);
     const images = fits.map((fit) => ({ id: fit, component: 'Image', url, description: fit, fit, variant: 'smallFeature' }));
-    const messages = [{ version: '1.0', createSurface: { surfaceId: 'main', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' } },
+    const messages = [create,
       { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Row', align: 'start', children: fits }, ...images] } }];
     writeFileSync(join(folder, `${shape}.jsonl`), `${messages.map((message) => JSON.stringify(message)).join('\n')}\n`);
   }
+  const faces = Array.from({ length: guests }, (_, index) => ({ id: `face${index}`, component: 'Image', url: circle([radius * 2 + index, radius * 2 + index]), description: `Guest ${index}`, variant: 'avatar' }));
+  const page = [create, { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Row', align: 'start', children: faces.map(({ id }) => id) }, ...faces] } }];
+  writeFileSync(join(folder, 'guests.jsonl'), `${page.map((message) => JSON.stringify(message)).join('\n')}\n`);
   writeFileSync(join(folder, 'plan.json'), JSON.stringify({ replay: 'replay-sink', protocol: '../protocol.wasm', fonts: '../fonts/fonts.json', shader: '../quad.wgsl',
     core: '../jui.wasm', layout: '../catalogs/manifest.json', packages: '../catalogs/manifest.json' }));
 }
@@ -130,6 +137,9 @@ async function main() {
       check(`${shape} fill stretches the circle`, Math.abs((shapes[2]?.[0] ?? 0) - (shapes[2]?.[1] ?? 0)) > slack * 4, JSON.stringify(shapes[2]));
       check(`${shape}: the driver reports no error`, errors.length === 0, JSON.stringify(errors));
     }
+    await session.send('Emulation.setDeviceMetricsOverride', { width: 500, height: 200, deviceScaleFactor: 2, mobile: false });
+    const { shapes, errors } = await measure(session, server.address().port, 'guests');
+    check(`${guests} pictures in a row at scale 2 are all there`, shapes.length === guests && errors.length === 0, JSON.stringify([shapes, errors]));
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     check('no console warning or error', lines.length === 0, lines.join(' | '));
   } finally {

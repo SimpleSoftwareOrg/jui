@@ -1,4 +1,6 @@
-export { decodeImage } from './render_host.js';
+import { drawParts, notePictures } from './render_host.js';
+
+export { decodePicture } from './render_host.js';
 
 export const shader = 'quad.glsl';
 
@@ -30,7 +32,7 @@ export function configure(canvas, device, options) {
   if (!gl) throw new Error('no WebGL2 context');
   const queue = { onSubmittedWorkDone: () => Promise.resolve() };
   return { gl, format: 'rgba8unorm', context: { canvas }, device: { queue }, viewport: gl.createBuffer(), instances: gl.createBuffer(),
-    pipeline: null, height: null, count: 0, clear: 0 };
+    pictures: new Map(), parts: [], pipeline: null, height: null, count: 0, clear: 0 };
 }
 
 function compile(gl, type, text) {
@@ -50,16 +52,23 @@ function link(gl, stages) {
   return program;
 }
 
+// WebGL2 has no first instance: the attributes point to it.
+function pointAt(gl, first) {
+  for (let location = 0; location < vectors + 2; location++) {
+    const bytes = location >= vectors;
+    const offset = bytes ? vectors * vectorBytes + (location - vectors) * 4 : location * vectorBytes;
+    gl.vertexAttribPointer(location, 4, bytes ? gl.UNSIGNED_BYTE : gl.FLOAT, bytes, stride, first * stride + offset);
+  }
+}
+
 function describeInstances(gl, gpu) {
   gl.bindVertexArray(gl.createVertexArray());
   gl.bindBuffer(gl.ARRAY_BUFFER, gpu.instances);
   for (let location = 0; location < vectors + 2; location++) {
-    const bytes = location >= vectors;
-    const offset = bytes ? vectors * vectorBytes + (location - vectors) * 4 : location * vectorBytes;
     gl.enableVertexAttribArray(location);
-    gl.vertexAttribPointer(location, 4, bytes ? gl.UNSIGNED_BYTE : gl.FLOAT, bytes, stride, offset);
     gl.vertexAttribDivisor(location, 1);
   }
+  pointAt(gl, 0);
 }
 
 export function createPipeline(gpu, source) {
@@ -80,14 +89,19 @@ export function createPipeline(gpu, source) {
 }
 
 export function createAtlasPage(gpu, side) {
-  const gl = gpu.gl;
-  if (gpu.atlas) gl.deleteTexture(gpu.atlas);
-  gpu.atlas = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, gpu.atlas);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, side, side);
+  if (gpu.atlas) gpu.gl.deleteTexture(gpu.atlas);
+  gpu.atlas = createPage(gpu.gl, side, side);
+  gpu.atlasSide = side;
+}
+
+// A clear page, bound: between two frames the atlas is the one that is bound.
+function createPage(gl, width, height) {
+  const page = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, page);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height);
   for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
     [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
-  gpu.atlasSide = side;
+  return page;
 }
 
 function upload(gpu, left, top, width, height, source) {
@@ -104,8 +118,15 @@ export function writeAtlasTile(gpu, texels, left, top, width, height) {
   if (gpu.atlas && width > 0 && height > 0) upload(gpu, left, top, width, height, texels.slice());
 }
 
-export function writeAtlasImage(gpu, source, left, top, width, height) {
-  if (gpu.atlas && width > 0 && height > 0) upload(gpu, left, top, width, height, source);
+export function writePicture(gpu, number, { bitmap, left, top, width, height }) {
+  gpu.pictures.set(number, createPage(gpu.gl, width, height));
+  upload(gpu, left, top, bitmap.width, bitmap.height, bitmap);
+  gpu.gl.bindTexture(gpu.gl.TEXTURE_2D, gpu.atlas);
+}
+
+export function forgetPicture(gpu, number) {
+  gpu.gl.deleteTexture(gpu.pictures.get(number) ?? null);
+  gpu.pictures.delete(number);
 }
 
 export function writeViewport(gpu, bytes) {
@@ -121,6 +142,7 @@ export function draw(gpu, instances, count, clear, place = 0) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gpu.instances);
   if (first === 0) gl.bufferData(gl.ARRAY_BUFFER, Math.max(total, 1) * stride, gl.DYNAMIC_DRAW);
   gl.bufferSubData(gl.ARRAY_BUFFER, first * stride, instances.slice());
+  notePictures(gpu, instances, first);
   gpu.count = first + count;
   gpu.clear = clear;
   if (gpu.count >= total) encode(gpu);
@@ -135,7 +157,12 @@ export function encode(gpu) {
   gl.uniform1f(gpu.height, height);
   gl.clearColor(unit(0), unit(8), unit(16), unit(24));
   gl.clear(gl.COLOR_BUFFER_BIT);
-  if (gpu.count > 0) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gpu.count);
+  drawParts(gpu, (picture, first, count) => {
+    gl.bindTexture(gl.TEXTURE_2D, picture ?? gpu.atlas);
+    pointAt(gl, first);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+  });
+  gl.bindTexture(gl.TEXTURE_2D, gpu.atlas);
 }
 
 export function readPixels(gpu) {

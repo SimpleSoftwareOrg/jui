@@ -22,7 +22,7 @@ enum {
     host_op_a11y,
     host_op_catalog,
     host_op_atlas_tile,
-    host_op_atlas_image,
+    host_op_picture,
     host_op_clipboard,
     host_op_save_begin,
     host_op_save,
@@ -32,7 +32,7 @@ enum {
 bool host_pipeline(const uint8_t *source, uint32_t length);
 bool host_atlas(const uint8_t *texels, uint32_t width, uint32_t height);
 bool host_atlas_tile(const uint8_t *texels, uint32_t position, uint32_t size);
-bool host_atlas_image(const char *url, uint32_t length, uint32_t position, uint32_t size);
+bool host_picture(const char *url, uint32_t placed, uint32_t number, uint32_t size);
 bool host_viewport(const float *size_and_inverse);
 bool host_draw(const void *instances, uint32_t count, uint32_t clear);
 bool host_draw_part(const void *instances, uint32_t count, uint32_t clear, uint32_t place);

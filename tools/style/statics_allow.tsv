@@ -1,5 +1,7 @@
 core/draw/src/cpu.c	atlas	host storage: jui_draw_cpu_open resets the single CPU rasteriser atlas and jui_draw_cpu_raster and jui_draw_cpu_view read it across calls because the CPU backend owns one shared atlas.
 core/draw/src/cpu.c	instances	host storage: jui_draw_cpu_settle hands instances to jui_draw_frame, which stores its pointer in drawing->storage for later jui_draw_cpu_raster batches of the single CPU backend.
+core/draw/src/cpu.c	picture_count	host storage: jui_draw_cpu_pictures sets the length of pictures for the later jui_draw_cpu_raster calls of the single CPU backend.
+core/draw/src/cpu.c	pictures	host storage: jui_draw_cpu_pictures points it at the host's decoded pictures and jui_draw_cpu_raster reads them across calls because the CPU backend holds no texels of its own.
 core/draw/src/cpu.c	texels	host storage: jui_draw_cpu_open binds texels to the CPU atlas and jui_draw_cpu_image writes uploaded pixels into it across calls for the single CPU backend.
 core/engine/src/tab.c	preorder	scratch: rank_paint_order fills it and order_key and insert_rank read it only within one tab_move, input_first_within or tab_fixup call, and it stays static because its 2048-byte array exceeds the gate's 512-byte stack frame limit.
 core/eval/src/reason.c	reason	scratch: eval_note_clear and eval_note_reset update the length of the last-error message before jui_eval_reason reads it immediately after a failed eval call, and eval_start clears it at the start of every evaluation.
@@ -17,6 +19,7 @@ core/host/src/fonts.c	bound	host storage: jui_fonts_reset records the one shared
 core/host/src/fonts.c	faces	host storage: jui_fonts_add opens each font file into faces when the host loads the font files once, and every engine in the process reads the same shared faces.
 core/host/src/fonts.c	fonts	host storage: jui_fonts_reset and jui_fonts_add call rebuild to write the per-style font lists in fonts when the host loads fonts once, and every engine in the process reads the same lists.
 core/host/src/fonts.c	present	host storage: jui_fonts_reset clears and jui_fonts_add sets each font file's loaded flag when the host loads the font files once, and every engine shares the loaded files.
+core/host/src/text.c	known_texts	host storage: jui_host_text_size keeps where the last lines of a long text began and goes on from there when the text grows; it only saves work, every answer is checked against the text's hash, and jui_fonts_add and jui_fonts_reset empty it.
 core/host/src/text.c	line_storage	scratch: jui_host_text_size, jui_host_text_point and jui_host_text_hit fill and read it as the lines buffer only inside one call, so it carries nothing between calls and stays static only because its 768-byte array exceeds the gate's 512-byte stack frame limit.
 core/regex/src/regex.c	space	scratch: jui_regex_test parses, checks and runs the regex inside it within a single call, and it stays static because RegexSpace exceeds the gate's 512-byte stack frame limit.
 core/src/edit.c	published	host storage: core_edit_reset clears and core_publish_edit sets it to deduplicate host_ime_area and host_selection updates for the single web entry engine.

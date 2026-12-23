@@ -130,7 +130,7 @@ pointers into the core's memory valid until the core runs again):
 | `pipeline` | WGSL source pointer and length; the stub sends its own shader. The real core sends none and does not embed its shader (decided 2026-12-19): the WGSL ships as a content-hashed static asset next to the wasm, like the font chunks, the page passes `shader` (its URL) and the driver makes the pipeline from it before `jui_web_start` |
 | `atlas`, `viewport` | glyph atlas texels, width, height (`rgba8unorm`; texels 0: create the texture zeroed, the real core does only that); four floats: size and inverse size |
 | `atlas_tile` (op 11) | texels pointer, `left \| top << 16`, `width \| height << 16`: one glyph tile, rows packed (`bytesPerRow = width * 4`), written with `queue.writeTexture` at (left, top) |
-| `atlas_image` (op 12) | URL pointer and length, `left \| top << 16`, `width \| height << 16`: the worker decodes the image at that size (`createImageBitmap`, premultiplied) and copies it into the atlas at (left, top); then it calls the core's `jui_web_image_ready(position, size, loaded)` if exported |
+| `picture` (op 12) | URL pointer, `length \| fit << 16 \| box width << 19`, number, `width \| height << 16`: the worker decodes the picture for that size into a texture of its own ([images.md](images.md)); then it calls the core's `jui_web_image_ready(number, loaded)` if exported. URL pointer 0: forget the picture with this number |
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
 | `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
@@ -154,7 +154,7 @@ again now", until every glyph the frame shows is up, then draws it whole. The ga
 animation frame (about 75 ms on a desktop CPU, the frame's draw on SwiftShader is several times that); before, each of some 20 frames drew
 the screen with holes, which on a software GPU took seconds. A glyph that cannot be placed (the atlas is full of the frame's own glyphs)
 stops the wait: the frame draws without it and later frames keep generating, answering bit 1. `js/render_host.js` keeps one `rgba8unorm`
-texture for MSDF glyphs and images alike.
+texture for the MSDF glyphs, and one more for each picture.
 
 ### Fonts (J17)
 
@@ -209,6 +209,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
   `devicePixelRatio` times 64), `buttons` (plus 256 for `pointerType` `touch`) and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
   goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
+  A busy page gets many of a finger's moves as one `pointermove`. The driver sends each of them (`getCoalescedEvents`) with its own time,
+  since the core takes the speed of a flick from them (#1207, `tests/busy_page_test.mjs`). An event without merged moves goes once itself.
+  A mouse's moves stay merged. A page that hangs while a finger moves at 240 Hz gets 240 records of 56 bytes a second; the ring holds
+  1,170, and what does not fit waits in the driver's queue.
 - **still down** (#1125): 250 and 500 ms after a press that has not ended nor left its place (8 px) the page sends one more `move` at the pointer's last place with the
   page's time. Only this lets the core take a scrollbar's hold (250 ms) or a long press (500 ms) while nothing moves: the worker's clock runs on
   while a release waits behind a busy page, so the core never decides by it. A timer that comes more than 20 ms late shows that the page was

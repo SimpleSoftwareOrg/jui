@@ -93,7 +93,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` |
 | draw | `sdk_rect(point, size, box)` | a themed box: `sdk_box_*`, with `sdk_variant_*` state bits shifted by `sdk_variant_shift` (hover, pressed, focused, disabled, error: a field or control whose value fails a check, drawn with the error colour as its border; the core adds disabled to every box a disabled node draws, and error to every field box of a node a parent hinted invalid) |
 | | `sdk_icon(point, size, icon, style)` | an icon by id, coloured as the text style |
-| | `sdk_image(node, slot, point, size)` | the image at the URL in the slot, decoded at the drawn size (device pixels) into the image band of the atlas page; a placeholder box until its pixels are in, or when it fails or the pool refuses it ([images.md](images.md)) |
+| | `sdk_image(node, slot, point, size)` | the image at the URL in the slot, decoded at the drawn size (device pixels) into a texture of its own; a placeholder box until its pixels are in, or when it fails or finds no room ([images.md](images.md)) |
 | | `sdk_clip(node, point, size)` | clip the draws of the node's descendants to this rectangle (intersected with the clips above it) |
 | | `sdk_disable(node)`, `sdk_disabled(node)` | in `constrain` or `paint`, before `sdk_focus`: the node and its subtree are disabled in this frame (a JUI `disabled` property, a fieldset). The core then registers no focus target for them (no Tab stop, no press; one that has the focus keeps it, and `sdk_focused` stays 1), delivers them no press, release, key, text, context or change event, adds `sdk_a11y_disabled` to their entries and the disabled variant to their boxes. `sdk_disabled` is 1 when the node or an ancestor is disabled |
 | | `sdk_hide(child)` | leave the child's subtree out of this frame: not constrained, measured (size 0), painted, hit or announced. Call it in `constrain` (or `paint`, which skips the paint only); NavHost pages, a closed Drawer, Tabs, Modal |
@@ -418,12 +418,10 @@ component has `measure` and `paint`, and binds the package to every announced ca
 window (`jui_core_windows`, `core/src/windows.c`). No window is assigned yet: the package build (J18) fills that table, and
 until it does every package is refused with 4.
 
-**Images.** `core/draw` keeps the image pool (`render/images`, 64 images on shelves in the bottom quarter of the atlas page,
-`jui_draw_image_band_share`). An image draw whose key (FNV-1a of the URL and the decode size) is not resident takes a slot and
-becomes a request (`jui_draw_image_request`: URL, texel origin and size, packed 16 + 16 bits); the web core sends it as
-`host_atlas_image` and the render worker answers `jui_web_image_ready(origin, size, loaded)`. Until then, and after a failure, the
-slot draws the placeholder box. Images are painted after the other draws of the frame (with their clip) until `render/paint` paints
-`jui_draw_image` in order; native drivers have no decoder yet, so images stay placeholders there.
+**Images.** `core/draw` keeps a table of 64 pictures ([images.md](images.md)). An image draw in view whose key (a hash of the URL, the
+size and the fit) is not there takes an entry and becomes a request (`jui_draw_image_request`: URL, number, size packed 16 + 16 bits,
+fit). The web core sends it as `host_picture` and the render worker answers `jui_web_image_ready(number, loaded)`. Until then, and
+after a failure, the placeholder box is drawn. Native drivers have no decoder yet, so images stay placeholders there.
 
 **Accessibility updates.** `core/a11y` turns each frame's entries into the update the web driver's `host_a11y` takes
 (docs/web-driver.md, "Accessibility"): ids stable across frames (from the component row and template item), parents, order,

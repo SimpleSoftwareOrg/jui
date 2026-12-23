@@ -29,7 +29,7 @@ enum {
 
 static uint32_t cursors;
 static uint32_t cursor;
-static uint32_t image_origin;
+static uint32_t image_number;
 static uint32_t image_size;
 
 static void put_controls(void) {
@@ -58,8 +58,8 @@ static void take(uint32_t *draws) {
         *draws += command[0] == host_op_draw ? 1 : 0;
         cursors += command[0] == host_op_cursor ? 1 : 0;
         cursor = command[0] == host_op_cursor ? command[1] : cursor;
-        image_origin = command[0] == host_op_atlas_image ? command[3] : image_origin;
-        image_size = command[0] == host_op_atlas_image ? command[4] : image_size;
+        image_number = command[0] == host_op_picture ? command[3] : image_number;
+        image_size = command[0] == host_op_picture ? command[4] : image_size;
     }
 }
 
@@ -200,7 +200,7 @@ static void a_late_image_draws(ctest_t *test) {
     screen();
     CHECK(test, image_size != 0);
     CHECK_EQ_U64(test, move_to(50, empty_y), 0);
-    CHECK_EQ_U64(test, jui_web_image_ready(image_origin, image_size, 1), 1);
+    CHECK_EQ_U64(test, jui_web_image_ready(image_number, 1), 1);
     CHECK_EQ_U64(test, move_to(52, empty_y), 1);
 }
 

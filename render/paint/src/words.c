@@ -33,20 +33,28 @@ static int32_t line_height(const struct paint_target *target, const JuiDraw *dra
     return paint_area(&rect, target->scale).height / (int32_t)(count > 0 ? count : 1);
 }
 
+static uint32_t draw_line(struct paint_target *target, const struct text_style *style, struct text_span span, const struct render_area *line) {
+    if (render_list_above(target->canvas.list, line->top + line->height * half)) {
+        return 0;
+    }
+    struct text_pen pen = {line->left, first_baseline(style, line->top, line->height)};
+    return text_draw(&target->canvas, style, span, pen);
+}
+
 static uint32_t draw_lines(struct paint_target *target, const struct text_style *style, struct text_span span, const JuiDraw *draw) {
     JuiRect rect = {draw->point, draw->size};
     struct render_area area = paint_area(&rect, target->scale);
     struct text_style laid = style_of(target, draw->style, paint_scale_unit);
-    int32_t height = line_height(target, draw);
+    area.height = line_height(target, draw);
     struct render_list *list = target->canvas.list;
+    area.top += area.height * (int32_t)list->line;
     uint32_t start = list->line > 0 ? list->next.byte : 0;
     uint32_t missing = 0;
-    for (uint32_t index = list->line; start < span.length && !render_list_filled(list); index++) {
+    for (uint32_t index = list->line; start < span.length && !render_list_filled(list) && !render_list_below(list, area.top - area.height); index++) {
         render_list_place(list, list->next.step, index, start);
         struct text_line line = text_next_line(&laid, span, start, paint_scaled(sdk_width(draw->size), paint_scale_unit));
-        struct text_span part = {span.bytes + start, line.end - start};
-        struct text_pen pen = {area.left, first_baseline(style, area.top + height * (int32_t)index, height)};
-        missing += text_draw(&target->canvas, style, part, pen);
+        missing += draw_line(target, style, (struct text_span){span.bytes + start, line.end - start}, &area);
+        area.top += area.height;
         start = line.end;
     }
     return missing;

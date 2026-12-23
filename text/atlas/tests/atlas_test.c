@@ -85,27 +85,6 @@ static bool bottom_gutter_is_black(const struct text_atlas_glyph *glyph) {
     return true;
 }
 
-static void reserve_cedes_the_bottom_rows(ctest_t *test) {
-    CHECK(test, text_atlas_reset(&atlas, texels, side));
-    CHECK_EQ_U64(test, (uint64_t)atlas.rows, side);
-    struct render_area band = text_atlas_reserve(&atlas, 48);
-    CHECK_EQ_U64(test, (uint64_t)band.top, 80);
-    CHECK_EQ_U64(test, (uint64_t)band.height, 48);
-    CHECK_EQ_U64(test, (uint64_t)band.width, side);
-    CHECK_EQ_U64(test, (uint64_t)atlas.shelves[0].height, 79);
-    CHECK_EQ_U64(test, atlas.shelf_count, 1);
-}
-
-static void reserve_keeps_room_for_glyphs(ctest_t *test) {
-    CHECK(test, text_atlas_reset(&atlas, texels, side));
-    struct render_area most = text_atlas_reserve(&atlas, 1000);
-    CHECK_EQ_U64(test, (uint64_t)most.height, side - text_atlas_side_least);
-    CHECK_EQ_U64(test, (uint64_t)atlas.rows, text_atlas_side_least);
-    struct render_area none = text_atlas_reserve(&atlas, -5);
-    CHECK_EQ_U64(test, (uint64_t)none.height, 0);
-    CHECK_EQ_U64(test, (uint64_t)atlas.shelves[0].height, side - 1);
-}
-
 static void reset_rejects_invalid_sides(ctest_t *test) {
     CHECK(test, !text_atlas_reset(&atlas, texels, 32));
     CHECK(test, !text_atlas_reset(&atlas, texels, 96));
@@ -416,8 +395,6 @@ static void slot_capacity_full_refuses_lookup(ctest_t *test) {
 }
 
 CTEST_SUITE("atlas",
-            {"reserve_cedes_the_bottom_rows", reserve_cedes_the_bottom_rows},
-            {"reserve_keeps_room_for_glyphs", reserve_keeps_room_for_glyphs},
             {"reset_rejects_invalid_sides", reset_rejects_invalid_sides},
             {"add_face_stops_at_capacity", add_face_stops_at_capacity},
             {"shelves_fill_in_order", shelves_fill_in_order},

@@ -35,7 +35,7 @@ async function main() {
     check(`WebGPU from per-tile uploads matches the CPU raster within ${channelTolerance} per channel`, result.largest <= channelTolerance,
       `${result.differing} pixels differ, largest ${result.largest}`);
     const near = (pixel, expected) => pixel.every((value, index) => Math.abs(value - expected[index]) <= channelTolerance);
-    check('an image decodes into the same page premultiplied', near(result.image.opaque, [0, 128, 255, 255]) && near(result.image.half, [128, 0, 0, 128]),
+    check('a picture decodes into its own texture premultiplied', near(result.image.opaque, [0, 128, 255, 255]) && near(result.image.half, [128, 0, 0, 128]),
       JSON.stringify(result.image));
     console.log(`atlas: ${result.instances} instances, ${result.tiles} tiles, ${result.differing} of ${result.width * result.height} pixels differ, largest ${result.largest}`);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));

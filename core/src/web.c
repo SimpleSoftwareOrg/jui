@@ -217,13 +217,13 @@ static bool request_images(void) {
         memcpy(&url, &request.url.bytes, sizeof url);
         uint32_t width = request.box_width < image_box_most ? request.box_width : image_box_most;
         uint32_t placed = request.url.length | request.fit << image_fit_shift | width << image_box_shift;
-        sent = host_atlas_image(url, placed, request.origin, request.size) && sent;
+        sent = host_picture(url, placed, request.picture, request.size) && sent;
     }
     return sent;
 }
 
-uint32_t jui_web_image_ready(uint32_t origin, uint32_t size, uint32_t loaded) {
-    bool known = jui_draw_image_ready(&drawing, origin, size, loaded);
+uint32_t jui_web_image_ready(uint32_t picture, uint32_t loaded) {
+    bool known = jui_draw_image_ready(&drawing, picture, loaded);
     changed = changed || known;
     return known ? 1 : 0;
 }
