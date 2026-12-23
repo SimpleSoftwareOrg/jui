@@ -10,6 +10,7 @@ enum {
     item_count = 4,
     long_count = 90,
     small_step = 5,
+    key_tab = records_key_named_base + records_named_tab,
     key_down = records_key_named_base + records_named_arrow_down,
     key_space = ' '
 };
@@ -131,9 +132,23 @@ static void a_focused_child_above_the_view_costs_no_layout(ctest_t *test) {
     scroll_past(test, long_count);
 }
 
+static void a_scrolled_list_has_its_tab_stop(ctest_t *test) {
+    put_items("multiple", long_count);
+    for (uint32_t i = 0; i < item_count; i++) {
+        kit_scroll(&engine, 5, 50, i == 0 ? INT16_MAX : -100);
+        jui_engine_frame(&engine);
+        CHECK_EQ_U64(test, kit_key(&engine, key_tab, 0), jui_apply_ok);
+        jui_engine_frame(&engine);
+        CHECK(test, engine.focus.row != jui_row_none);
+        engine.focus.row = jui_row_none;
+        engine.focus.item = jui_row_none;
+    }
+}
+
 CTEST_SUITE("selection",
             { "a_focused_item_above_the_view_costs_no_layout", a_focused_item_above_the_view_costs_no_layout },
             { "a_focused_child_above_the_view_costs_no_layout", a_focused_child_above_the_view_costs_no_layout },
+            { "a_scrolled_list_has_its_tab_stop", a_scrolled_list_has_its_tab_stop },
             { "items_announce_their_selection", items_announce_their_selection },
             { "single_mode_keeps_one", single_mode_keeps_one },
             { "selection_writes_stay_out_of_the_undo_history", selection_writes_stay_out_of_the_undo_history })

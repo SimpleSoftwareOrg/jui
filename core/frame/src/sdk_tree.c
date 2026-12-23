@@ -72,6 +72,15 @@ bool jui_frame_hidden(const JuiFrame *frame, uint32_t node) {
     return node < frame->nodes && (frame->hidden[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
 }
 
+uint32_t jui_frame_first_shown(const JuiFrame *frame, uint32_t node) {
+    uint32_t child = frame->first[node];
+    uint32_t end = child + frame->count[node];
+    while (child + 1 < end && jui_frame_hidden(frame, child)) {
+        child++;
+    }
+    return child;
+}
+
 void jui_frame_hide(JuiFrame *frame, uint32_t node) {
     if (node < frame->nodes) {
         frame->hidden[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);

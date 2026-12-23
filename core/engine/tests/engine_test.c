@@ -274,16 +274,16 @@ static void list_renders_a_window(ctest_t *test) {
     till(&engine, 200);
     uint32_t list = kit_node_of(&engine, slot_list);
     CHECK_EQ_U64(test, engine.frame.count[list], jui_list_window);
-    CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[list]], 0);
+    CHECK_EQ_U64(test, engine.frame.index[kit_first_item(&engine, list)], 0);
     CHECK_EQ_U64(test, kit_scroll(&engine, 10, 100, 300), jui_apply_ok);
     jui_engine_frame(&engine);
     list = kit_node_of(&engine, slot_list);
-    CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[list]], 10);
+    CHECK_EQ_U64(test, engine.frame.index[kit_first_item(&engine, list)], 10);
     CHECK(test, engine.frame.nodes < jui_list_window + 10);
     kit_scroll(&engine, 10, 100, -150);
     jui_engine_frame(&engine);
     list = kit_node_of(&engine, slot_list);
-    CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[list]], 5);
+    CHECK_EQ_U64(test, engine.frame.index[kit_first_item(&engine, list)], 5);
 }
 
 static void same_records_same_digest(ctest_t *test) {

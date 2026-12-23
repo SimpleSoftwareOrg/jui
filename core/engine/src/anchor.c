@@ -2,6 +2,7 @@
 
 enum {
     halves = 2,
+    back_factor = 2,
     place_known = 0,
     place_guessed = 1,
     place_at_end = 2
@@ -74,25 +75,6 @@ static uint32_t first_place(JuiEngine *engine, const PartsBuilt *built, JuiScrol
     return jui_unsigned_part(place);
 }
 
-void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
-    JuiFrame *frame = &engine->frame;
-    JuiScroll *scroll = jui_frame_scroll_add(frame, node, rect, axis);
-    if (scroll == 0) {
-        return;
-    }
-    if (frame->count[node] > 0) {
-        PartsBuilt built = parts_built(engine, node, axis);
-        frame->shift[node] = first_place(engine, &built, scroll);
-        Scale scale = scale_of(engine, &built);
-        scroll->content = scaled(scale.place, built.total - 1, scale.items) + size_of(engine, &built, built.last);
-        scroll->remainder = scroll_along(frame->point[built.first], axis) - scroll_along(rect.point, axis);
-    }
-    if (place_of(jui_frame_anchor(engine, node)) >= place_at_end) {
-        jui_frame_scroll_to(engine, node, jui_scroll_limit(scroll));
-    }
-    jui_frame_scroll_clamp(engine, scroll);
-}
-
 static JuiAnchor leap(const JuiEngine *engine, const PartsBuilt *built, uint32_t offset) {
     Scale scale = scale_of(engine, built);
     uint32_t index = parts_min(scaled(offset, scale.items, scale.place), built->total - 1);
@@ -105,6 +87,77 @@ static JuiAnchor look(const JuiEngine *engine, const PartsBuilt *built, uint32_t
         child--;
     }
     return (JuiAnchor){built->index + child - built->first, offset > 0 ? engine->frame.item[child] : 0, place_at(engine, built, child), 0};
+}
+
+static bool may_hide(const JuiEngine *engine, uint32_t from, uint32_t end) {
+    const JuiFrame *frame = &engine->frame;
+    bool free = frame->crowd == 0 && frame->overlay_count == 0;
+    for (uint32_t child = from; child < end && free; child++) {
+        free = frame->item[child] != engine->focus.item || !parts_holds_focus(engine, frame->row[child]);
+    }
+    return free;
+}
+
+static void hide(JuiFrame *frame, uint32_t from, uint32_t end) {
+    for (uint32_t child = from; child < end; child++) {
+        jui_frame_hide(frame, child);
+    }
+}
+
+static void move_up(JuiFrame *frame, const PartsBuilt *built, uint32_t seen) {
+    uint32_t step = scroll_along(frame->point[seen], built->axis) - scroll_along(frame->point[built->first], built->axis);
+    SdkPoint back = built->axis == sdk_axis_horizontal ? sdk_point(step, 0) : sdk_point(0, step);
+    for (uint32_t child = seen; child <= built->last; child++) {
+        frame->point[child] -= back;
+    }
+    for (uint32_t child = built->first; child < seen; child++) {
+        frame->point[child] = frame->point[seen];
+    }
+}
+
+static bool fills_the_window(const JuiEngine *engine, const PartsBuilt *built, uint32_t seen) {
+    const JuiFrame *frame = &engine->frame;
+    bool ends = built->last + 1 == frame->first[built->list] + frame->count[built->list];
+    return ends && (seen + jui_list_window <= built->last + 1 || built->last_index + 1 == built->total);
+}
+
+static void hide_above(JuiEngine *engine, const PartsBuilt *built, uint32_t limit) {
+    uint32_t offset = parts_min(jui_frame_scrolled(engine, built->list), limit);
+    uint32_t seen = built->first + look(engine, built, offset).index - built->index;
+    uint32_t end = built->last + 1;
+    uint32_t tail = parts_min(seen + jui_list_window, end);
+    if (fills_the_window(engine, built, seen) && may_hide(engine, built->first, seen) && may_hide(engine, tail, end)) {
+        engine->frame.shift[built->list] = place_at(engine, built, seen);
+        move_up(&engine->frame, built, seen);
+        hide(&engine->frame, built->first, seen);
+        hide(&engine->frame, tail, end);
+    }
+}
+
+static void reckon(JuiEngine *engine, JuiScroll *scroll, const PartsBuilt *built) {
+    Scale scale = scale_of(engine, built);
+    scroll->content = scaled(scale.place, built->total - 1, scale.items) + size_of(engine, built, built->last);
+    scroll->remainder = scroll_along(engine->frame.point[built->first], scroll->axis) - scroll_along(scroll->rect.point, scroll->axis);
+    if (place_of(jui_frame_anchor(engine, built->list)) >= place_at_end) {
+        jui_frame_scroll_to(engine, built->list, jui_scroll_limit(scroll));
+    }
+}
+
+void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
+    JuiFrame *frame = &engine->frame;
+    JuiScroll *scroll = jui_frame_scroll_add(frame, node, rect, axis);
+    if (scroll == 0) {
+        return;
+    }
+    if (frame->count[node] > 0) {
+        PartsBuilt built = parts_built(engine, node, axis);
+        frame->shift[node] = first_place(engine, &built, scroll);
+        reckon(engine, scroll, &built);
+        hide_above(engine, &built, jui_scroll_limit(scroll));
+        built = parts_built(engine, node, axis);
+        reckon(engine, scroll, &built);
+    }
+    jui_frame_scroll_clamp(engine, scroll);
 }
 
 static uint32_t place_wanted(const JuiEngine *engine, const PartsBuilt *built, Reach reach) {
@@ -167,12 +220,12 @@ void anchor_top(JuiEngine *engine, uint32_t node) {
     jui_frame_keep_scroll(engine, node, 0, &anchor);
 }
 
-static uint32_t steps_back(JuiAnchor anchor, uint32_t offset) {
+static uint32_t steps_back(JuiAnchor anchor, uint32_t offset, uint32_t factor) {
     uint32_t mean = mean_known(anchor);
     if (anchor.place <= offset) {
         return 0;
     }
-    return mean > 0 ? parts_min(1 + (anchor.place - offset - 1) / mean, anchor.index) : anchor.index;
+    return mean > 0 ? parts_min(1 + (anchor.place - offset - 1) * factor / mean, anchor.index) : anchor.index;
 }
 
 uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, const ItemSource *source) {
@@ -185,7 +238,7 @@ uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, const It
         anchor.index = index;
     }
     jui_frame_keep_scroll(engine, node, offset, &anchor);
-    return index - steps_back(anchor, offset);
+    return index - steps_back(anchor, offset, engine->frame.ahead ? back_factor : 1);
 }
 
 bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index) {

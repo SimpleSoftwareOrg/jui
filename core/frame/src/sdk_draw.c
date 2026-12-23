@@ -210,8 +210,8 @@ static bool shaped(uint32_t kind) {
     return kind >= jui_draw_stroke && kind <= jui_draw_arc;
 }
 
-static uint64_t mix_draw(uint64_t hash, const JuiDraw *draw) {
-    const uint32_t words[] = {draw->kind, draw->point, draw->size, draw->style, draw->text_length, draw->node};
+static uint64_t mix_draw(uint64_t hash, const JuiDraw *draw, uint32_t order) {
+    const uint32_t words[] = {draw->kind, draw->point, draw->size, draw->style, draw->text_length, order};
     hash = mix(hash, words, sizeof words / sizeof words[0]);
     hash = shaped(draw->kind) ? mix(hash, &draw->text_offset, 1) : hash;
     return mix(hash, &draw->clip, 1);
@@ -227,11 +227,17 @@ static uint64_t mix_scroll(uint64_t hash, const JuiScroll *scroll) {
     return mix(hash, words, sizeof words / sizeof words[0]);
 }
 
-uint64_t jui_frame_digest(const JuiFrame *frame) {
-    uint64_t hash = digest_basis;
+static uint64_t mix_draws(uint64_t hash, const JuiFrame *frame) {
+    uint32_t order = 0;
     for (uint32_t i = 0; i < frame->draw_count; i++) {
-        hash = mix_draw(hash, &frame->draws[i]);
+        order += i > 0 && frame->draws[i].node != frame->draws[i - 1].node ? 1 : 0;
+        hash = mix_draw(hash, &frame->draws[i], order);
     }
+    return hash;
+}
+
+uint64_t jui_frame_digest(const JuiFrame *frame) {
+    uint64_t hash = mix_draws(digest_basis, frame);
     hash = (hash ^ frame->unread) * digest_prime;
     hash = jui_bytes_mix(hash, (JuiBytes){frame->text, frame->text_used});
     for (uint32_t i = 0; i < frame->target_count; i++) {
