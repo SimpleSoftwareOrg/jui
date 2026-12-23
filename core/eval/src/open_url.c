@@ -18,6 +18,7 @@ enum {
     span_bits = 8,
     span_more = 0xFF,
     ten = 10,
+    hex_prefix_bytes = 2,
     part_digits = 3,
     part_most = 255,
     address_parts = 4,
@@ -98,9 +99,9 @@ static bool address_part(JuiBytes label) {
 }
 
 static bool reads_as_number(JuiBytes label) {
-    bool hex = label.length >= 2 && label.bytes[0] == '0' && (label.bytes[1] | case_bit) == 'x';
+    bool hex = label.length >= hex_prefix_bytes && label.bytes[0] == '0' && (label.bytes[1] | case_bit) == 'x';
     bool number = true;
-    for (uint32_t i = hex ? 2 : 0; number && i < label.length; i++) {
+    for (uint32_t i = hex ? hex_prefix_bytes : 0; number && i < label.length; i++) {
         uint8_t byte = label.bytes[i];
         number = (byte >= '0' && byte <= '9') || (hex && (byte | case_bit) >= 'a' && (byte | case_bit) <= 'f');
     }

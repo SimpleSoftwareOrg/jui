@@ -342,54 +342,55 @@ static bool opens(const char *text, uint32_t length) {
     return routed && taken && !refused;
 }
 
+static const char *const refused_urls[] = {
+    "",
+    "https://exa<mple.example/",
+    "https://good.example:99999/",
+    "https://good.example:65536/",
+    "https://good.example:x/",
+    "https://good.example:443:1/",
+    "https://good.example:/",
+    "https://%65vil.example/",
+    "https://[::1]/",
+    "https://example.org./",
+    "https://a..example/",
+    "https://-a.example/",
+    "https://a-.example/",
+    "https://a_b.example/",
+    "https://127.1/",
+    "https://0x7f.1/",
+    "https://1.2.3.04/",
+    "https://256.1.1.1/",
+    "https://a.1/",
+    "https://example.org/\xf3\xa0\x81\xbf",
+    " https://example.org",
+    "\nhttps://example.org",
+    "https://example.org/a\r\nb",
+    "https://example.org/a b",
+    "https://example.org/\xff",
+    "https://example.org/\xc0\xaf",
+    "https://example.org/\xe2\x80\xae",
+    "https://example.org/\xc2\xa0",
+    "https://good.example@evil.example/",
+    "https://ex\xc3\xa4mple.org/",
+    "https:evil.example",
+    "https:/admin",
+    "https:\\\\evil.example",
+    "https://",
+    "https:",
+    "https:///path",
+    "https://:443/",
+    "http://example.org",
+};
+static const char *const allowed_urls[] = {"https://example.org", "HTTPS://Example.ORG:8443/a?b=1#c", "https://example.org/caf\xc3\xa9",
+    "https://127.0.0.1:65535/", "https://a-b.example#f", "https://xn--nxasmq6b.example?q", "https://1.example/"};
+
 static void open_url_refuses_what_it_would_have_to_mend(ctest_t *test) {
-    static const char *const refused[] = {
-        "",
-        "https://exa<mple.example/",
-        "https://good.example:99999/",
-        "https://good.example:65536/",
-        "https://good.example:x/",
-        "https://good.example:443:1/",
-        "https://good.example:/",
-        "https://%65vil.example/",
-        "https://[::1]/",
-        "https://example.org./",
-        "https://a..example/",
-        "https://-a.example/",
-        "https://a-.example/",
-        "https://a_b.example/",
-        "https://127.1/",
-        "https://0x7f.1/",
-        "https://1.2.3.04/",
-        "https://256.1.1.1/",
-        "https://a.1/",
-        "https://example.org/\xf3\xa0\x81\xbf",
-        " https://example.org",
-        "\nhttps://example.org",
-        "https://example.org/a\r\nb",
-        "https://example.org/a b",
-        "https://example.org/\xff",
-        "https://example.org/\xc0\xaf",
-        "https://example.org/\xe2\x80\xae",
-        "https://example.org/\xc2\xa0",
-        "https://good.example@evil.example/",
-        "https://ex\xc3\xa4mple.org/",
-        "https:evil.example",
-        "https:/admin",
-        "https:\\\\evil.example",
-        "https://",
-        "https:",
-        "https:///path",
-        "https://:443/",
-        "http://example.org",
-    };
-    static const char *const allowed[] = {"https://example.org", "HTTPS://Example.ORG:8443/a?b=1#c", "https://example.org/caf\xc3\xa9",
-        "https://127.0.0.1:65535/", "https://a-b.example#f", "https://xn--nxasmq6b.example?q", "https://1.example/"};
-    for (uint32_t i = 0; i < sizeof refused / sizeof refused[0]; i++) {
-        CHECK(test, !opens(refused[i], (uint32_t)strlen(refused[i])));
+    for (uint32_t i = 0; i < sizeof refused_urls / sizeof refused_urls[0]; i++) {
+        CHECK(test, !opens(refused_urls[i], (uint32_t)strlen(refused_urls[i])));
     }
-    for (uint32_t i = 0; i < sizeof allowed / sizeof allowed[0]; i++) {
-        CHECK(test, opens(allowed[i], (uint32_t)strlen(allowed[i])));
+    for (uint32_t i = 0; i < sizeof allowed_urls / sizeof allowed_urls[0]; i++) {
+        CHECK(test, opens(allowed_urls[i], (uint32_t)strlen(allowed_urls[i])));
     }
 }
 
