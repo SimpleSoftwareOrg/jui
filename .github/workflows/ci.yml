@@ -106,6 +106,9 @@ jobs:
           JUI_WEB_MINIFY: "1"
           JUI_WEB_TIMING: ${{ runner.temp }}/budget/web_frame.json
         run: platform/web/tests/run.sh
+      - name: The core's work for a message, a scroll, a mouse move and a typed letter, counted in instructions (tools/work, #1270)
+        if: matrix.target == 'wasm32'
+        run: tools/work/run.sh "$RUNNER_TEMP/jui-web/stage" "$RUNNER_TEMP/budget/work.json"
       - name: Site Save session button by touch, and the saved file back to a scenario (site/test.sh, #277 #278)
         if: matrix.target == 'wasm32'
         run: |

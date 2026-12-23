@@ -100,6 +100,9 @@ typedef struct {
 typedef struct {
     uint32_t options;
     uint32_t frames;
+    uint32_t builds;
+    bool counting;
+    uint32_t jumps;
     uint32_t cause;
     bool focus_moved;
     bool edited;
@@ -127,6 +130,7 @@ typedef struct {
 void invariants_start(Invariants *checks, uint32_t options);
 void invariants_note(Invariants *checks, JuiBytes record);
 uint32_t invariant_place(const JuiFrame *frame, uint32_t node);
+void invariants_before_frame(Invariants *checks, const JuiEngine *engine);
 uint32_t invariants_frame(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast_plan(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const InvariantRaster *raster);

@@ -5,7 +5,7 @@ static bool shown_in_tree(const JuiFrame *frame, const JuiEngine *engine) {
         const JuiA11y *entry = &frame->a11y[i];
         bool same = pass_node(frame, entry->node) && engine->focus.row == frame->row[entry->node] && engine->focus.item == frame->item[entry->node];
         bool shown = (entry->flags & sdk_a11y_hidden) == 0 && !jui_frame_hidden(frame, entry->node);
-        if (same && shown && pass_target(frame, entry->node)) {
+        if (same && shown && (pass_target(frame, entry->node) || (entry->flags & sdk_a11y_disabled) != 0)) {
             return true;
         }
     }

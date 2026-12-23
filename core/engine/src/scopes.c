@@ -23,18 +23,9 @@ static uint32_t scope_of(const JuiEngine *engine, uint32_t node) {
     return jui_scope_cap;
 }
 
-static bool focus_lost(const JuiEngine *engine) {
-    for (uint32_t i = 0; i < engine->frame.target_count; i++) {
-        if (engine->frame.targets[i].row == engine->focus.row && engine->frame.targets[i].item == engine->focus.item) {
-            return false;
-        }
-    }
-    return true;
-}
-
 static void close_scope(JuiEngine *engine, uint32_t index) {
     const JuiScope *scope = &engine->scopes[index];
-    if (focus_lost(engine)) {
+    if (parts_focused_node(engine) == jui_row_none) {
         engine->focus.row = scope->opener_row;
         engine->focus.item = scope->opener_item;
         engine->focus.caret = 0;
@@ -80,7 +71,7 @@ void scopes_notice(JuiEngine *engine, const JuiTarget *target) {
 
 static bool scope_ended(const JuiEngine *engine, const JuiScope *scope) {
     if (scope->trap == scope_notice) {
-        return focus_lost(engine) || engine->focus.row != scope->row || engine->focus.item != scope->item;
+        return parts_focused_node(engine) == jui_row_none || engine->focus.row != scope->row || engine->focus.item != scope->item;
     }
     return mark_of(&engine->frame, scope->row, scope->item) == jui_scope_cap;
 }

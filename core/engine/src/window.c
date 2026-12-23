@@ -81,4 +81,5 @@ void window_reset(JuiEngine *engine) {
     engine->clock = 0;
     engine->input_unsettled = false;
     engine->data_unsettled = false;
+    engine->tree_unsettled = false;
 }

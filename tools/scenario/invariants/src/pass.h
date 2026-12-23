@@ -63,6 +63,7 @@ void rule_overlay(const Pass *pass);
 void rule_reachable(const Pass *pass);
 void rule_scrolls(const Pass *pass);
 void rule_refused(const Pass *pass);
+void rule_layouts(const Pass *pass);
 void rule_timeline(const Pass *pass);
 void timeline_states(const Pass *pass);
 void timeline_scopes(const Pass *pass);
