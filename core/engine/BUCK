@@ -180,6 +180,19 @@ c_test(
 )
 
 c_test(
+    name = "unseen_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/unseen_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/a11y:a11y",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "marks_test",
     srcs = [
         "tests/kit.c",

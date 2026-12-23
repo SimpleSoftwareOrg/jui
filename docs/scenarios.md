@@ -73,7 +73,7 @@ All keys are optional; `{"expect": {}}` still checks the defaults.
 | `cursor` | `"default"`, `"pointer"`, `"text"` or `"column_resize"`: the mouse cursor the core asks the host for (`jui_engine_cursor`, the check dump's `cursor` line: 0 to 3 in this order), derived from the hovered target's role; `"default"` in a touch run. Native, and the canvas's CSS cursor in the live web test |
 | `saved` | `{"name": "orders.csv", "text": "...", "ended": true}`, each key optional: the last file the surface saved (`sdk_save_begin`, `write`, `end`; a DataGrid's `exportCsv`), the runner draining the stage after every frame as a host does; `null` when nothing was saved. Native only |
 | `opened` | the URLs of the `open_url` records emitted since the last check, in order (`[]` when none): an activated action's successful `openUrl` calls |
-| `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
+| `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 
 A frame that hits a cap (`frame.refused`) always fails the check; between checks and in every variant the rule `nothing_refused` finds it.
 
@@ -133,7 +133,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 
 | Relation | Variants (the first is the base) | Must hold |
 |---|---|---|
-| `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model and display list at every `expect` as the base, except the pressed look: a tap with no frame between press and release shows its press in the next drawn frame (#371); the replay verifies |
+| `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model, focus, place of every target on screen and display list at every `expect` as the base, except the pressed look: a tap with no frame between press and release shows its press in the next drawn frame (#371); the replay verifies |
 | `density` | `compact`, `comfortable`, `touch` | no target (component, item) gets smaller towards touch while it is below 48 CSS px |
 | `textScale` | `100`, `150`, `200`: a `preferences` record with that text scale first, and the scale added to the scenario's own `preferences` lines that set none | every invariant holds, and the variants also check `target_reachable`: every target (not hidden) lies inside the viewport or inside a scroll container (WCAG 1.4.4: 200 % text without loss of content) |
 | `opening` | `narrow_ant`, `narrow_material`: only the lines before the first input, at most 320 px wide, 200 % text (over the scenario's own) and touch density; `high`: the same lines in a window of 720 x 2,100 px, touch density | every invariant with `target_reachable` holds, and a target that is cut at the side is listed, with its reason, in `tools/scenario/opening_cut.tsv` |
@@ -149,7 +149,8 @@ soon as it is judged; that of a broken one stays.
 CI runs `cadence`, `density`, `textScale` and `opening` on every PR,
 about 45 s; `.github/workflows/nightly.yml` runs `textScale` and the other three every night (about a minute) and on demand, with the failing frames as an
 artifact. A nightly failure is a finding: an issue with a lane label, plus an opt-out that cites it.
-`tools/scenario/tests/variants/cadence_dependent.jsonl` (a Button that arrives with the click) must break the cadence relation.
+`tools/scenario/tests/variants/cadence_dependent.jsonl` (a Button that arrives with the click) must break the cadence relation, and so must
+`tools/scenario/tests/variants/cadence_scrolled.jsonl` (the wheel turns before the first frame, which shows only in where the targets are).
 `tools/scenario/tests/variants/text_scale_cut.jsonl` (a TextField that fits at 100 % text and runs past the viewport at 200 %) must break
 the text scale relation.
 `tools/scenario/tests/variants/opening_side.jsonl`, `opening_full.jsonl` and `opening_stale.jsonl` must break the opening relation: a

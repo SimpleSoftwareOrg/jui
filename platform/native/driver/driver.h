@@ -71,6 +71,7 @@ uint64_t driver_wake_at(void);
 bool driver_still(void);
 uint32_t driver_cursor(void);
 JuiBytes driver_text(void);
+bool driver_text_new(void);
 uint32_t driver_requests(void);
 JuiBytes driver_clip(void);
 JuiSaveChunk driver_save_take(void);

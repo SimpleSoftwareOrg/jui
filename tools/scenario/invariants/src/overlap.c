@@ -10,13 +10,17 @@ enum {
 
 static bool text_of(const JuiDraw *draw, uint32_t node) {
     bool sized = sdk_width(draw->size) > 0 && sdk_height(draw->size) > 0;
-    return draw->kind == jui_draw_text && draw->node == node && draw->text_length > 0 && sized;
+    return draw->node == node && pass_words(draw) && sized;
 }
 
 static uint32_t shared(uint32_t start, uint32_t length, uint32_t other_start, uint32_t other_length) {
     uint32_t first = start > other_start ? start : other_start;
     uint32_t end = start + length < other_start + other_length ? start + length : other_start + other_length;
     return end > first ? end - first : 0;
+}
+
+bool pass_words(const JuiDraw *draw) {
+    return draw->kind == jui_draw_text && (draw->text_length > 0 || draw->text_offset == jui_text_unread);
 }
 
 uint32_t pass_leading(const JuiDraw *draw) {

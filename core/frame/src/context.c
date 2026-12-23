@@ -1,6 +1,10 @@
 #include "context.h"
 
+#include "core/frame/scroll.h"
+
 #include <string.h>
+
+static const uint64_t mix_prime = 1099511628211u;
 
 bool context_node(uint32_t node) {
     return node < context_engine()->frame.nodes;
@@ -128,13 +132,14 @@ uint32_t context_keep_text(JuiBytes text) {
     return offset;
 }
 
-uint32_t context_share_text(JuiBytes text) {
+bool context_kept_last(JuiBytes text) {
     const JuiFrame *frame = &context_engine()->frame;
-    if (text.length == 0 || text.length > frame->text_used) {
-        return context_keep_text(text);
-    }
-    uint32_t last = frame->text_used - text.length;
-    return memcmp(frame->text + last, text.bytes, text.length) == 0 ? last : context_keep_text(text);
+    bool fits = text.length > 0 && text.length <= frame->text_used;
+    return fits && memcmp(frame->text + frame->text_used - text.length, text.bytes, text.length) == 0;
+}
+
+uint32_t context_share_text(JuiBytes text) {
+    return context_kept_last(text) ? context_engine()->frame.text_used - text.length : context_keep_text(text);
 }
 
 void context_mark_shortened(uint32_t node) {
@@ -156,6 +161,25 @@ bool context_shortened(uint32_t node) {
            (frame->marks.shortened[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
 }
 
+uint64_t context_mix(uint64_t hash, JuiBytes text) {
+    for (uint32_t i = 0; i < text.length; i++) {
+        hash = (hash ^ text.bytes[i]) * mix_prime;
+    }
+    return hash;
+}
+
+static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {
+    JuiRect rect = {draw->point, draw->size};
+    if (draw->kind == jui_draw_text && text.length > 0 && jui_frame_unseen(frame, frame->current, rect)) {
+        frame->unread = context_mix(frame->unread, text);
+        draw->text_offset = jui_text_unread;
+        draw->text_length = 0;
+        return;
+    }
+    draw->text_offset = context_keep_text(text);
+    draw->text_length = frame->text_used - draw->text_offset;
+}
+
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
     JuiFrame *frame = &context_engine()->frame;
     if (frame->draw_count >= jui_draw_cap) {
@@ -167,8 +191,7 @@ void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
     draw->point = rect.point;
     draw->size = rect.size;
     draw->style = style;
-    draw->text_offset = context_keep_text(text);
-    draw->text_length = frame->text_used - draw->text_offset;
+    keep_words(frame, draw, text);
     draw->clip = frame->clip[frame->current];
     draw->node = frame->current;
     frame->draw_count++;

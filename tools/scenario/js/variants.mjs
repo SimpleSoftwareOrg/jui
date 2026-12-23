@@ -216,11 +216,19 @@ function unpressed(draw) {
   return fields.join(' ');
 }
 
+function standingDifference(one, two) {
+  const [from, to] = [one.result.focus, two.result.focus].map((focus) => focus.join(' '));
+  if (from !== to) return `focus ${from} against ${to}`;
+  const [places, others] = [one.result.places, two.result.places].map((all) => all.map((place) => place.join(' ')));
+  const index = places.findIndex((place, at) => place !== others[at]);
+  return index < 0 && places.length === others.length ? null : `target ${index}: ${places[index] ?? '(none)'} against ${others[index] ?? '(none)'}`;
+}
+
 function settledDifference(one, two) {
   const difference = firstDifference(one, two);
-  if (!difference?.startsWith('display list')) return difference;
+  if (difference && !difference.startsWith('display list')) return difference;
   const draws = (result) => result.draws.map(unpressed).join('\n');
-  return draws(one.result) === draws(two.result) ? null : difference;
+  return standingDifference(one, two) ?? (draws(one.result) === draws(two.result) ? null : difference);
 }
 
 function sameSettled(label, runs) {
