@@ -40,36 +40,6 @@ static void upper_since(JuiExpr *expr, uint32_t start) {
     }
 }
 
-static JuiExprStatus decimals_failed(void) {
-    JuiBytes none = {0, 0};
-    return eval_fail("decimals must be a number", none);
-}
-
-static JuiExprStatus formatted(const EvalCall *call, JuiNumber number, JuiNumberStyle style) {
-    JuiBytes text = {0, 0};
-    JuiExprStatus status = jui_expr_format(call->expr, number, style, &text);
-    JuiBytes none = {0, 0};
-    return status == jui_expr_type_error ? eval_fail("decimals out of range", none) : status;
-}
-
-JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result) {
-    JuiNumber number = {0, 0};
-    JuiNumberStyle style = {default_decimals, eval_grouping(call), true};
-    uint32_t start = call->expr->scratch_used;
-    *result = eval_string("");
-    if (!eval_amount(call, &number)) {
-        return jui_expr_ok;
-    }
-    bool given = !eval_missing(eval_argument(call, "decimals"));
-    if (!eval_decimals(call, default_decimals, &style.decimals)) {
-        return decimals_failed();
-    }
-    style.trim = !given;
-    JuiExprStatus status = formatted(call, number, style);
-    *result = eval_since(call->expr, start);
-    return status;
-}
-
 static const char *symbol_of(JuiBytes code) {
     for (uint32_t i = 0; i < sizeof currencies / sizeof currencies[0]; i++) {
         if (eval_same(code, currencies[i].code)) {
@@ -93,25 +63,38 @@ static bool put_symbol(const EvalCall *call, JuiValue currency) {
     return symbol != 0 ? eval_put_text(call->expr, symbol) : fine && eval_put(call->expr, no_break_space, sizeof no_break_space - 1);
 }
 
-JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result) {
+static bool put_currency(const EvalCall *call, JuiNumber *number) {
+    bool negative = number->mantissa < 0;
+    number->mantissa = negative ? -number->mantissa : number->mantissa;
+    return (!negative || eval_put_text(call->expr, "-")) && put_symbol(call, eval_argument(call, "currency"));
+}
+
+static JuiExprStatus format_amount(const EvalCall *call, uint32_t fallback, bool currency, JuiValue *result) {
     JuiNumber number = {0, 0};
-    JuiNumberStyle style = {currency_decimals, eval_grouping(call), false};
+    JuiNumberStyle style = {fallback, eval_grouping(call), !currency && eval_missing(eval_argument(call, "decimals"))};
+    JuiBytes text = {0, 0};
     *result = eval_string("");
-    if (!eval_amount(call, &number) || number.mantissa == INT64_MIN) {
+    if (!eval_amount(call, &number) || (currency && number.mantissa == INT64_MIN)) {
         return jui_expr_ok;
     }
-    if (!eval_decimals(call, currency_decimals, &style.decimals)) {
-        return decimals_failed();
+    if (!eval_decimals(call, fallback, &style.decimals)) {
+        return eval_fail("decimals must be a number", text);
     }
     uint32_t start = call->expr->scratch_used;
-    bool negative = number.mantissa < 0;
-    number.mantissa = negative ? -number.mantissa : number.mantissa;
-    if ((negative && !eval_put_text(call->expr, "-")) || !put_symbol(call, eval_argument(call, "currency"))) {
+    if (currency && !put_currency(call, &number)) {
         return jui_expr_full;
     }
-    JuiExprStatus status = formatted(call, number, style);
+    JuiExprStatus status = jui_expr_format(call->expr, number, style, &text);
     *result = eval_since(call->expr, start);
-    return status;
+    return status == jui_expr_type_error ? eval_fail("decimals out of range", (JuiBytes){0, 0}) : status;
+}
+
+JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result) {
+    return format_amount(call, default_decimals, false, result);
+}
+
+JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result) {
+    return format_amount(call, currency_decimals, true, result);
 }
 
 static uint32_t plural_category(const EvalCall *call) {

@@ -47,13 +47,13 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
 | Scroll containers per frame (#129, extent and offset for wheel, drag, keys and `paint_scrollbar`) | `jui_scroll_cap` | 32 containers | 772 | 3 |
 | Hidden subtrees this frame (`sdk_hide`), a bit per frame node | `jui_frame_hidden_bits` | 512 nodes | 64 | |
-| Option text and item path of one `sdk_list_toggle` (static in `core/frame`) | `option_text_cap`, `path_cap` | 128 B, 160 B | 292 | |
+| Option text of one `sdk_list_toggle`, and the item path of the list being written (static in `core/frame`, shared with the selection) | `option_text_cap`, `items_path_bytes` | 128 B, 160 B | 296 | |
 | Overlays this frame (`sdk_overlay`) and open overlays across frames | `core/frame/frame.h` `jui_overlay_cap` | 8 + 8 | 256 | |
 | Focus scopes this frame (`sdk_focus_scope`) and open scopes with their openers | `jui_scope_cap` | 8 + 8 | 224 | |
 | Accessible descriptions this frame (`sdk_a11y_description`; text in the frame text) | `jui_description_cap` | 32 | 388 | |
 | Text editor (#126): the text of the last copy or cut, the editors that declared flags this frame (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes`, `jui_editor_cap` | 1 KiB, 32 editors, 512 nodes | 1,412 | 1 |
 | Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 8 KiB | 9,504 | |
-| Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key and one item path (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B, 160 B | 524 | |
+| Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 104 | 1 |
