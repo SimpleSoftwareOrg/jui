@@ -79,15 +79,23 @@ static void scene_viewport(void) {
     scene_apply(&writer);
 }
 
-static void scene_component(uint32_t slot, uint32_t catalog, uint32_t type, const char *name, const char *type_name) {
+typedef struct {
+    uint32_t slot;
+    uint32_t catalog;
+    uint32_t type;
+    const char *name;
+    const char *type_name;
+} SceneComponent;
+
+static void scene_component(SceneComponent component) {
     RecordsWriter writer;
     RecordsComponent *record = scene_start(&writer, records_kind_component);
     record->surface = 0;
-    record->component = slot;
-    record->catalog = catalog;
-    record->type = type;
-    record->component_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
-    record->type_name = records_writer_tail(&writer, type_name, (uint32_t)strlen(type_name));
+    record->component = component.slot;
+    record->catalog = component.catalog;
+    record->type = component.type;
+    record->component_id = records_writer_tail(&writer, component.name, (uint32_t)strlen(component.name));
+    record->type_name = records_writer_tail(&writer, component.type_name, (uint32_t)strlen(component.type_name));
     scene_apply(&writer);
 }
 
@@ -125,8 +133,8 @@ static void scene_log_view(bool body_font, bool diff) {
     scene_failures += jui_engine_register(&engine, log_package()) != jui_package_ok ? 1 : 0;
     scene_surface();
     scene_viewport();
-    scene_component(0, basic_slot, RECORDS_NONE, "root", "Column");
-    scene_component(log_component_slot, log_slot, log_view_kind, "out", "");
+    scene_component((SceneComponent){0, basic_slot, RECORDS_NONE, "root", "Column"});
+    scene_component((SceneComponent){log_component_slot, log_slot, log_view_kind, "out", ""});
     scene_children();
     scene_property_number(log_component_slot, log_font_property, body_font ? log_font_body : log_font_code);
     scene_property_number(log_component_slot, log_diff_property, diff ? 1 : 0);
@@ -164,13 +172,13 @@ static uint32_t style_of(const char *text) {
     return draw != 0 ? draw->style & sdk_pack_mask : UINT32_MAX;
 }
 
-static void paint_lines(const char *lines, uint32_t length, uint32_t count, bool body_font, bool diff) {
+static const char six_lines[] = "+added\0-removed\0#hash\0 plain\0letter\0\0";
+
+static void paint_six_lines(bool body_font, bool diff) {
     scene_log_view(body_font, diff);
-    scene_failures += scene_append(lines, length, count) != jui_apply_ok ? 1 : 0;
+    scene_failures += scene_append(six_lines, sizeof six_lines - 1, log_diff_lines) != jui_apply_ok ? 1 : 0;
     jui_engine_frame(&engine);
 }
-
-static const char six_lines[] = "+added\0-removed\0#hash\0 plain\0letter\0\0";
 
 static void the_descriptor_has_the_view(ctest_t *test) {
     const SdkPackage *package = log_package();
@@ -193,7 +201,7 @@ static void another_catalog_hash_is_refused(ctest_t *test) {
 }
 
 static void diff_lines_take_the_added_and_removed_styles(ctest_t *test) {
-    paint_lines(six_lines, sizeof six_lines - 1, log_diff_lines, false, true);
+    paint_six_lines(false, true);
     CHECK_EQ_U64(test, scene_failures, 0);
     CHECK_EQ_U64(test, style_of("+added"), sdk_style_added);
     CHECK_EQ_U64(test, style_of("-removed"), sdk_style_removed);
@@ -204,7 +212,7 @@ static void diff_lines_take_the_added_and_removed_styles(ctest_t *test) {
 }
 
 static void diff_false_keeps_the_code_style(ctest_t *test) {
-    paint_lines(six_lines, sizeof six_lines - 1, log_diff_lines, false, false);
+    paint_six_lines(false, false);
     CHECK_EQ_U64(test, scene_failures, 0);
     CHECK_EQ_U64(test, style_of("+added"), sdk_style_code);
     CHECK_EQ_U64(test, style_of("-removed"), sdk_style_code);
@@ -215,7 +223,7 @@ static void diff_false_keeps_the_code_style(ctest_t *test) {
 }
 
 static void body_font_with_diff_keeps_the_body_style(ctest_t *test) {
-    paint_lines(six_lines, sizeof six_lines - 1, log_diff_lines, true, true);
+    paint_six_lines(true, true);
     CHECK_EQ_U64(test, scene_failures, 0);
     CHECK_EQ_U64(test, style_of("+added"), sdk_style_body);
     CHECK_EQ_U64(test, style_of("-removed"), sdk_style_body);
@@ -226,7 +234,7 @@ static void body_font_with_diff_keeps_the_body_style(ctest_t *test) {
 }
 
 static void the_accessible_row_text_keeps_the_sign(ctest_t *test) {
-    paint_lines(six_lines, sizeof six_lines - 1, log_diff_lines, false, true);
+    paint_six_lines(false, true);
     CHECK_EQ_U64(test, scene_failures, 0);
     const JuiFrame *frame = &engine.frame;
     CHECK_EQ_U64(test, frame->a11y_rows.count, log_diff_lines);
