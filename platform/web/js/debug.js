@@ -75,10 +75,10 @@ async function canvasHash(state) {
   return { hash: Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''), width, height };
 }
 
-function setClock(state, { at, origin }) {
+function setClock(state, { at, behind = 0, origin }) {
   const shift = performance.timeOrigin - origin;
   state.shift = 0;
-  performance.now = () => at ?? realNow() + shift;
+  performance.now = () => at ?? realNow() + shift - behind;
 }
 
 // A frame tick of the scenario ({"frame": wall}): the core draws one frame now, at the clock the runner holds, as the native runner
