@@ -7,7 +7,6 @@ chat_cyrillic	desk	15	#1132	frame,missing
 chat_bound	phone,phone_200,desk_200	60	#1145 #1160	record,missing,unread
 chat_bound	desk	15	#1132	frame,missing
 chat_mixed	phone,desk,phone_200,desk_200	30	#1160	missing
-cards	phone,desk,phone_200,desk_200	32	#1202	frame,missing,unread
 answer	phone,desk,phone_200,desk_200	16000	#1133	message,missing
 answers_cyrillic	desk	2000	#1132	frame,missing
 answers_cyrillic	phone,phone_200,desk_200	4000	#1132	frame

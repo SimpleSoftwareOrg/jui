@@ -1,0 +1,12 @@
+# The pinned LLVM tree from the Actions cache, instead of its download and unpacking (gate/docs/toolchain.md, "Restored trees"). Read
+# only: the job llvm-tree of nightly.yml saves it, on main. A miss changes nothing. After .github/ci/setup.sh, which checks gate/ out.
+name: llvm tree
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: gate/toolchains/prefetched/llvm.tar
+        key: llvm-tree-${{ hashFiles('gate/toolchains/BUCK', 'gate/toolchains/llvm.manifest') }}
+    - run: .github/ci/llvm_tree.sh
+      shell: bash

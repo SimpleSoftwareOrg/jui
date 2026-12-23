@@ -26,6 +26,7 @@ found/focus_visible_after_move-button-1	button_primary	its Row scrolls sideways 
 found/one_line-textfield-1	button_primary	its Row scrolls sideways (#328)
 found/one_line-textfield-2	button_primary	its Row scrolls sideways (#328)
 found/one_line-textfield-2	button_borderless	its Row scrolls sideways (#328)
+hosts/posting_keys	remove	its Row scrolls sideways (#328)
 packages/edit	again	its Row scrolls sideways (#328)
 packages/edit_states	again	its Row scrolls sideways (#328)
 packages/edit_states_material	again	its Row scrolls sideways (#328)
