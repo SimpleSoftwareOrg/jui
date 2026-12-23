@@ -126,14 +126,31 @@ export async function evaluate(session, expression) {
   return reply.result && reply.result.result && reply.result.result.value;
 }
 
-export async function until(session, expression, milliseconds, what) {
-  const deadline = Date.now() + milliseconds;
+// What the page has done so far: the messages of the driver's workers (every frame, field and record is one).
+const pageProgress = 'window.runner ? window.runner.then((runner) => runner.progress?.() ?? 0) : document.readyState';
+const pageState = `(async () => {
+  const runner = window.runner && await window.runner;
+  const active = document.activeElement;
+  return 'frames drawn ' + (runner?.drawn?.() ?? 'unknown') + ', focus on ' + (active?.tagName ?? 'nothing').toLowerCase() + (active?.id ? '#' + active.id : '')
+    + (document.hasFocus() ? '' : ' (the page has no focus)');
+})()`;
+export const outerWait = 60000;
+
+// Waits `milliseconds` for a page that does nothing; while the page goes on working, the wait follows it, up to `outer`.
+export async function until(session, expression, milliseconds, what, outer = outerWait) {
+  const started = Date.now();
+  let deadline = started + milliseconds;
+  let seen;
   while (Date.now() < deadline) {
     const value = await evaluate(session, expression);
     if (value) return value;
+    const progress = await evaluate(session, pageProgress);
+    if (seen !== undefined && progress !== seen) deadline = Math.min(Date.now() + milliseconds, started + Math.max(outer, milliseconds));
+    seen = progress;
     await sleep(25);
   }
-  throw new Error(`timeout waiting for ${what}`);
+  const error = consoleEvents(session).filter((line) => /^(error|exception|assert)\b/.test(line)).at(-1) ?? 'none';
+  throw new Error(`timeout waiting for ${what} after ${Date.now() - started} ms: ${await evaluate(session, pageState)}, last console error: ${error}`);
 }
 
 // Chrome's own notices on the WebGL2 path: no WebGPU (expected there), ANGLE's performance note on the test's pixel readback, and the

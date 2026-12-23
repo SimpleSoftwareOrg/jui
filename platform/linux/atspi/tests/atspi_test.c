@@ -342,9 +342,18 @@ static void text_that_does_not_fit_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, context.request.text_length, atspi_request_bytes - 1);
 }
 
+static void check_not_editable(ctest_t *test, const char *path) {
+    begin_call(path, "org.a11y.atspi.Accessible", "GetState", NULL);
+    DbusIn reader = serve();
+    CHECK_EQ_U64(test, dbus_in_u32(&reader), 8);
+    uint32_t low = dbus_in_u32(&reader);
+    CHECK(test, (low & (1u << editable_state_bit)) == 0);
+}
+
 static void a_clipped_value_is_not_edited(ctest_t *test) {
     screen();
     tree.nodes[2].clipped = true;
+    check_not_editable(test, "/org/a11y/atspi/accessible/12");
     DbusIn reader = insert_at_start("/org/a11y/atspi/accessible/12", "x");
     CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
     begin_call("/org/a11y/atspi/accessible/12", "org.a11y.atspi.EditableText", "DeleteText", "ii");
@@ -359,6 +368,7 @@ static void a_shortened_value_is_not_edited(ctest_t *test) {
     add_value(mail, top, sdk_role_textbox, sdk_a11y_focusable | sdk_a11y_shortened, "Mail", "");
     const AccessNode *node = access_node(&tree, mail);
     CHECK(test, node != NULL && node->clipped);
+    check_not_editable(test, "/org/a11y/atspi/accessible/12");
     DbusIn reader = insert_at_start("/org/a11y/atspi/accessible/12", "x");
     CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
     begin_call("/org/a11y/atspi/accessible/12", "org.a11y.atspi.EditableText", "DeleteText", "ii");

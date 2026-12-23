@@ -1,3 +1,4 @@
+#include "core/frame/names.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -117,7 +118,7 @@ static void an_enabled_node_takes_presses(ctest_t *test) {
 static void a_container_names_its_field(ctest_t *test) {
     screen(0);
     const JuiA11y *field = entry_of(slot_field);
-    JuiBytes name = {engine.frame.text + field->text_offset, field->text_length};
+    JuiBytes name = jui_frame_name(&engine, field->node, field->text_offset, field->text_length);
     CHECK(test, kit_text_is(name, "Deposit"));
     CHECK_EQ_U64(test, entry_of(slot_open)->text_length, 0);
     CHECK_EQ_U64(test, engine.frame.refused, 0);

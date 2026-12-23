@@ -1,17 +1,13 @@
-#include "context.h"
+#include "items.h"
 
 #include <string.h>
 
 enum {
-    digit_cap = 10,
-    decimal_base = 10,
     key_cap = 255,
-    path_cap = 160,
     record_room = 64
 };
 
 static const uint8_t id_field[] = {'i', 'd'};
-static const uint8_t digit_glyphs[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
 
 typedef struct {
     uint8_t bytes[key_cap];
@@ -23,13 +19,7 @@ typedef struct {
     uint32_t count;
 } Staged;
 
-typedef struct {
-    uint8_t bytes[path_cap];
-    uint32_t base;
-} KeyPath;
-
 static KeyText key_text;
-static KeyPath key_path;
 
 uint32_t jui_frame_selection_of(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->selection_count; i++) {
@@ -78,20 +68,6 @@ static void keep_key(JuiBytes text) {
     }
 }
 
-static void keep_index(uint32_t index) {
-    uint8_t digits[digit_cap];
-    uint32_t count = 0;
-    do {
-        digits[count] = digit_glyphs[index % decimal_base];
-        index /= decimal_base;
-        count++;
-    } while (index > 0 && count < digit_cap);
-    for (uint32_t i = 0; i < count; i++) {
-        key_text.bytes[i] = digits[count - 1 - i];
-    }
-    key_text.length = count;
-}
-
 static bool scalar(JuiValue value) {
     return value.type == jui_type_string || value.type == jui_type_number || value.type == jui_type_bool;
 }
@@ -107,28 +83,14 @@ static bool find_key(JuiEngine *engine, uint32_t list, uint32_t index) {
     if (found) {
         keep_key(text);
     } else {
-        keep_index(index);
+        key_text.length = items_digits(key_text.bytes, index);
     }
     engine->expr.scratch_used = mark;
     return item != jui_data_none && key_text.length > 0;
 }
 
-static bool same_text(JuiBytes text) {
-    return text.length == key_text.length && (text.length == 0 || memcmp(text.bytes, key_text.bytes, text.length) == 0);
-}
-
-static uint32_t position_of_key(uint32_t node, uint32_t slot) {
-    JuiEngine *engine = context_engine();
-    JuiValue list = context_eval(node, slot);
-    uint32_t count = jui_expr_length(&engine->data, list);
-    for (uint32_t i = 0; i < count; i++) {
-        JuiBytes text = {0, 0};
-        JuiValue item = jui_expr_item(&engine->expr, &engine->data, list, i);
-        if (jui_expr_text(&engine->expr, item, &text) == jui_expr_ok && same_text(text)) {
-            return i;
-        }
-    }
-    return jui_row_none;
+static JuiBytes key_bytes(void) {
+    return (JuiBytes){key_text.bytes, key_text.length};
 }
 
 static const JuiSelectionMark *mark_of(uint32_t node) {
@@ -150,7 +112,7 @@ uint32_t sdk_selected(SdkNode node, uint32_t item) {
     if (list == jui_data_none || item >= jui_data_count(&engine->data, list) || !find_key(engine, list, item)) {
         return 0;
     }
-    return position_of_key(node, mark->slot) != jui_row_none ? 1 : 0;
+    return items_find(context_eval(node, mark->slot), key_bytes()) != jui_row_none ? 1 : 0;
 }
 
 static void stage(Staged *staged, JuiBytes text) {
@@ -169,46 +131,24 @@ static void stage_range(Staged *staged, uint32_t list, uint32_t first, uint32_t 
     JuiEngine *engine = context_engine();
     for (uint32_t i = first; i <= last && staged->count < jui_selection_keys; i++) {
         if (find_key(engine, list, i)) {
-            JuiBytes text = {key_text.bytes, key_text.length};
-            stage(staged, text);
+            stage(staged, key_bytes());
         }
     }
 }
 
-static void stage_toggle(Staged *staged, uint32_t node, uint32_t slot) {
-    JuiEngine *engine = context_engine();
-    uint32_t found = position_of_key(node, slot);
-    JuiValue list = context_eval(node, slot);
-    uint32_t count = jui_expr_length(&engine->data, list);
+static void stage_toggle(Staged *staged, const JuiSelectionMark *mark) {
+    JuiValue list = context_eval(mark->node, mark->slot);
+    uint32_t found = items_find(list, key_bytes());
+    uint32_t count = jui_expr_length(&context_engine()->data, list);
     for (uint32_t i = 0; i < count; i++) {
         JuiBytes text = {0, 0};
-        JuiValue item = jui_expr_item(&engine->expr, &engine->data, list, i);
-        if (i != found && jui_expr_text(&engine->expr, item, &text) == jui_expr_ok) {
+        if (i != found && items_text(list, i, &text)) {
             stage(staged, text);
         }
     }
     if (found == jui_row_none) {
-        JuiBytes text = {key_text.bytes, key_text.length};
-        stage(staged, text);
+        stage(staged, key_bytes());
     }
-}
-
-static bool path_open(uint32_t node, uint32_t slot) {
-    JuiBytes base = {0, 0};
-    if (!context_slot_path(node, slot, &base) || base.length + 1 + digit_cap > sizeof key_path.bytes) {
-        return false;
-    }
-    memcpy(key_path.bytes, base.bytes, base.length);
-    key_path.bytes[base.length] = '/';
-    key_path.base = base.length + 1;
-    return true;
-}
-
-static JuiBytes path_at(uint32_t index) {
-    keep_index(index);
-    memcpy(key_path.bytes + key_path.base, key_text.bytes, key_text.length);
-    JuiBytes path = {key_path.bytes, key_path.base + key_text.length};
-    return path;
 }
 
 static void put_quiet(LocalBatch *batch, JuiBytes path, const LocalValue *value) {
@@ -228,49 +168,42 @@ static void write_staged(uint32_t node, const Staged *staged) {
     context_batch_open(&batch, node);
     batch.quiet = true;
     LocalValue array = {records_value_array, 0, {0, 0}};
-    JuiBytes base = {key_path.bytes, key_path.base - 1};
-    put_quiet(&batch, base, &array);
+    put_quiet(&batch, items_array(), &array);
     for (uint32_t i = 0, offset = 0; i < staged->count; i++) {
         uint32_t length = 0;
         memcpy(&length, payload + offset, sizeof length);
         LocalValue text = {records_value_string, 0, {payload + offset + sizeof length, length}};
-        put_quiet(&batch, path_at(i), &text);
+        put_quiet(&batch, items_path(i), &text);
         offset += sizeof length + length;
     }
     context_batch_apply(&batch);
 }
 
-static uint32_t clamp_index(uint32_t index, uint32_t count) {
-    return index < count ? index : count - 1;
-}
+typedef struct {
+    uint32_t list;
+    uint32_t count;
+    uint32_t item;
+    const JuiSelectionMark *mark;
+} Gesture;
 
-static void stage_item(Staged *staged, uint32_t node, uint32_t item, uint32_t how) {
+static bool stage_gesture(Staged *staged, const Gesture *gesture, uint32_t how) {
     JuiEngine *engine = context_engine();
-    uint32_t list = item_list(engine, node);
-    uint32_t anchor = clamp_index(engine->focus.anchor, jui_data_count(&engine->data, list));
-    if (how == sdk_select_toggle) {
-        stage_toggle(staged, node, mark_of(node)->slot);
-    } else if (how == sdk_select_range) {
-        stage_range(staged, list, anchor < item ? anchor : item, anchor < item ? item : anchor);
-    } else {
-        stage_range(staged, list, item, item);
-    }
-}
-
-static bool stage_gesture(Staged *staged, uint32_t node, uint32_t item, uint32_t how) {
-    JuiEngine *engine = context_engine();
-    uint32_t list = item_list(engine, node);
-    uint32_t count = jui_data_count(&engine->data, list);
+    uint32_t item = gesture->item;
     if (how == sdk_select_all) {
-        stage_range(staged, list, 0, count - 1);
+        stage_range(staged, gesture->list, 0, gesture->count - 1);
     }
     if (how == sdk_select_all || how == sdk_select_none) {
         return true;
     }
-    if (!find_key(engine, list, item)) {
+    if (item >= gesture->count || !find_key(engine, gesture->list, item)) {
         return false;
     }
-    stage_item(staged, node, item, how);
+    if (how == sdk_select_toggle) {
+        stage_toggle(staged, gesture->mark);
+        return true;
+    }
+    uint32_t anchor = how == sdk_select_range ? context_min(engine->focus.anchor, gesture->count - 1) : item;
+    stage_range(staged, gesture->list, context_min(anchor, item), anchor < item ? item : anchor);
     return true;
 }
 
@@ -283,15 +216,15 @@ static uint32_t chosen_how(const JuiSelectionMark *mark, uint32_t how) {
 
 uint32_t sdk_select(SdkNode node, uint32_t item, uint32_t how) {
     const JuiSelectionMark *mark = mark_of(node);
-    if (mark == 0 || !path_open(node, mark->slot)) {
+    JuiBytes base = {0, 0};
+    if (mark == 0 || !context_slot_path(node, mark->slot, &base) || !items_open(base)) {
         return 0;
     }
     JuiEngine *engine = context_engine();
     uint32_t chosen = chosen_how(mark, how);
-    bool whole = chosen == sdk_select_all || chosen == sdk_select_none;
+    Gesture gesture = {item_list(engine, node), jui_frame_selection_items(engine, node), item, mark};
     Staged staged = {0, 0};
-    if (jui_frame_selection_items(engine, node) == 0 || (!whole && item >= jui_frame_selection_items(engine, node)) ||
-        !stage_gesture(&staged, node, item, chosen)) {
+    if (gesture.count == 0 || !stage_gesture(&staged, &gesture, chosen)) {
         return 0;
     }
     write_staged(node, &staged);

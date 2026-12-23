@@ -30,6 +30,6 @@ typedef struct {
 } JuiA11yMirror;
 
 void jui_a11y_reset(JuiA11yMirror *mirror);
-uint32_t jui_a11y_update(JuiA11yMirror *mirror, const JuiEngine *engine);
+uint32_t jui_a11y_update(JuiA11yMirror *mirror, JuiEngine *engine);
 
 #endif

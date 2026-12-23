@@ -77,6 +77,16 @@ struct app_status_chrome {
     uint32_t bar_missing;
 };
 
+struct app_status_title {
+    struct text_atlas *atlas;
+    const struct text_font *regular;
+    const struct text_font *strong;
+    struct render_list *list;
+    struct render_instance *storage;
+    uint32_t capacity;
+    const char *text;
+};
+
 uint32_t app_status_phase_of(bool exit_on_disconnect, uint32_t transport_state, uint32_t failures, uint32_t seconds);
 void app_status_format(uint32_t phase, uint32_t seconds, char *out, uint32_t capacity);
 const char *app_status_access_text(uint32_t phase);
@@ -87,6 +97,7 @@ bool app_status_apply_access(AccessTree *tree, uint32_t phase, struct app_status
 bool app_status_follow_access(AccessTree *tree, uint32_t phase, struct app_status_place place);
 int32_t app_status_wait(int32_t wait, bool disconnected);
 uint32_t app_status_draw_bar(struct app_status_bar *bar);
+uint32_t app_status_title_missing(struct app_status_title *title);
 void app_status_draw_chrome(struct app_status_chrome *chrome);
 
 #endif

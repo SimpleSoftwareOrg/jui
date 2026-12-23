@@ -16,7 +16,8 @@ static const char actions_suffix[] = "/actions";
 const char launch_usage[] =
     "usage: jui-linux [--agent URL] [--actions URL] [--connect unix:PATH] [--exit-on-disconnect]\n"
     "                 [--fonts DIR] [--theme ant|material] [--dark] [--frames N] [--shot FILE.ppm]\n"
-    "                 [--script FILE] [--replay-upload URL|none] [--timing FILE.json]\n";
+    "                 [--script FILE] [--replay-upload URL|none] [--timing FILE.json]\n"
+    "                 [--title TEXT]\n";
 
 typedef struct {
     LaunchOptions *options;
@@ -40,6 +41,10 @@ static bool parse_extra_option(LaunchOptions *options, const char *name, const c
     if (strcmp(name, "--timing") == 0) {
         options->timing = value;
         return true;
+    }
+    if (strcmp(name, "--title") == 0) {
+        options->title = value;
+        return launch_title_fits(value);
     }
     return false;
 }

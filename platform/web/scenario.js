@@ -126,6 +126,8 @@ async function live() {
       }
       return { nodes: rects.size, wrong, roled };
     },
+    progress: () => messages.length,
+    drawn: () => messages.filter((message) => message.type === 'frame').length,
     adapter: () => messages.find((message) => message.source === 'render' && message.type === 'ready').adapter,
     focus: () => {
       const ime = messages.filter((message) => message.type === 'ime').at(-1);
