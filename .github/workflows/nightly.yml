@@ -227,9 +227,44 @@ jobs:
             ${{ runner.temp }}/fuzz-out/fuzz.log
           retention-days: 30
           if-no-files-found: ignore
+  webgl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    name: webgl ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Every scenario on WebGL2 in headless Chrome, which a pull request plays only a chosen set of (platform/web/tests/run.sh)
+        env:
+          LIVE_PART: webgl
+          LIVE_ALL: "1"
+          LIVE_SHARD: ${{ matrix.shard }}/2
+          LIVE_BROWSERS: "2"
+          JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
+          JUI_WEB_MINIFY: "1"
+        run: platform/web/tests/run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed-web-webgl-${{ matrix.shard }}
+          path: ${{ runner.temp }}/jui-web/failed
+          retention-days: 7
+          if-no-files-found: ignore
+
   issues:
     name: nightly issues
-    needs: [variants, webkit, android, fuzz]
+    needs: [variants, webkit, webgl, android, fuzz]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

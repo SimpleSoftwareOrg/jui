@@ -30,10 +30,19 @@ for pass in mouse touch webgl; do
   tr ' ' '\n' < "$work/pass-$pass" > "$work/tokens-$pass"
 done
 while IFS= read -r path; do
-  for pass in mouse touch webgl; do
+  for pass in mouse touch; do
     grep -qxF "$path" "$work/tokens-$pass" || fail "${path#"$root"/} is not in the $pass pass"
   done
 done < <(find "$root/scenarios" -name '*.jsonl')
+# WebGL2: every package scenario on a pull request, everything in the nightly, which nightly.yml starts.
+for path in "$root"/scenarios/packages/*.jsonl; do
+  grep -qxF "$path" "$work/tokens-webgl" || fail "${path#"$root"/} is not in the webgl pass"
+done
+LIVE_ALL=1 list webgl | tr ' ' '\n' > "$work/tokens-all"
+while IFS= read -r path; do
+  grep -qxF "$path" "$work/tokens-all" || fail "${path#"$root"/} is not in the webgl pass of the nightly"
+done < <(find "$root/scenarios" -name '*.jsonl')
+grep -q 'LIVE_ALL: "1"' "$root/.github/workflows/nightly.yml" || fail "nightly.yml plays no WebGL2 pass over all scenarios"
 
 # The shards that ci.yml starts play a live pass's scenarios together, each once.
 count="$(sed -n 's|^ *LIVE_SHARD: \${{ matrix.shard }}/\([0-9]\)$|\1|p' "$ci")"

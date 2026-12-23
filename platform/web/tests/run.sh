@@ -6,7 +6,7 @@
 # toy for the package loader tests (packages/).
 # scenario_live.mjs then plays every scenario under scenarios/ through the driver as a user meets it; live_excluded.tsv names those the web
 # does not play yet, by pass, with issue and reason, and each of them must still fail. They run twice: by mouse, then by touch on a mobile
-# viewport (LIVE_TOUCH=1).
+# viewport (LIVE_TOUCH=1). WebGL2 plays a chosen set of them on a pull request and all of them in the nightly (LIVE_ALL=1).
 # The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
@@ -19,7 +19,7 @@
 # LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs build wasm32 and web); unset, every part runs:
 #   mouse   the live scenarios by mouse on WebGPU
 #   touch   the same by touch
-#   webgl   the gallery and the live scenarios on WebGL2
+#   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them
 #   base    everything else, the fling and frame-time tests among them: they stay alone on their runner
 # LIVE_SHARD=K/N (a live part only) plays every Nth scenario of the list from the Kth on, and what the webgl part plays besides in K 1.
 # parts_test.sh holds the parts and their shards to the full list. JUI_WEB_LIST=1 builds nothing and prints the node commands the run would make.
@@ -135,7 +135,20 @@ node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrom
 node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
-mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort | awk -v k="$shard_index" -v n="$shard_count" '(NR - 1) % n == k - 1')
+# the shard's share of the lines of the standard input
+in_shard() { awk -v k="$shard_index" -v n="$shard_count" '(NR - 1) % n == k - 1'; }
+mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort | in_shard)
+# On a pull request WebGL2 plays a chosen set, these and the package scenarios; the nightly (LIVE_ALL=1) plays every scenario on it too.
+gl=()
+for name in a11y_activate a11y_focus a11y_long_press a11y_modal a11y_nested a11y_parts a11y_scroll a11y_set_value a11y_set_value_refused \
+  a11y_step accessibility_attributes button agent_actions pointer_scale2 scroll_scale2 card checkbox choicepicker datetime hover_scroll icon \
+  image keyboard_reach layout list list_scrolled_a11y modal nested_focus preferences scrollbar slider tabs tabs_scrolls text textedit \
+  textedit_ime textedit_ime_outside textedit_pointer textedit_undo textfield textfield_ime_undo textfield_long textfield_multiline \
+  textfield_state theme_family touch_field touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
+  gl+=("$root/scenarios/basic/$name.jsonl")
+done
+mapfile -t gl < <(printf '%s\n' "${gl[@]}" "$root"/scenarios/packages/*.jsonl | in_shard)
+[ -z "${LIVE_ALL:-}" ] || gl=("${live[@]}")
 if part mouse; then
 live_pass chrome-profile-live "${live[@]}"
 fi
@@ -147,7 +160,7 @@ if first_shard; then
 JUI_WEBGL=1 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/gallery.jsonl"
 fi
-JUI_WEBGL=1 live_pass chrome-profile-live-gl "${live[@]}"
+JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
 if first_shard; then
 JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \
   "$root"/scenarios/basic/{button,list,textfield,textedit,touch_keyboard}.jsonl

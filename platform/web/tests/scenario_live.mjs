@@ -397,8 +397,15 @@ class Live {
     const wanted = this.native.digests[index];
     await this.firstFrame(line, wanted);
     const deadline = Date.now() + digestWait;
+    // A timed scenario holds the page's clock, so a wake-up the core asked for never comes by itself: one that still differs after a
+    // second gets one frame at the held clock, as a running clock would have given it (the look a press leaves for one frame).
+    let nudge = this.timed ? Date.now() + 1000 : Infinity;
     let digest = await this.page('digest()');
     while (digest !== wanted && Date.now() < deadline) {
+      if (Date.now() >= nudge) {
+        nudge = Infinity;
+        await this.page('frame()');
+      }
       await sleep(25);
       digest = await this.page('digest()');
     }
