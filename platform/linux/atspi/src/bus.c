@@ -3,6 +3,7 @@
 #include "bus.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -217,6 +218,11 @@ void bus_close(Bus *bus) {
 
 void bus_new_step(Bus *bus) {
     bus->reads_left = bus_step_reads;
+}
+
+bool bus_block(const Bus *bus) {
+    int flags = fcntl(bus->socket, F_GETFL);
+    return flags >= 0 && fcntl(bus->socket, F_SETFL, flags & ~O_NONBLOCK) == 0;
 }
 
 uint32_t bus_next_serial(Bus *bus) {

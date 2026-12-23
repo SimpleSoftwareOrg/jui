@@ -207,6 +207,7 @@ typedef struct {
     uint32_t hidden[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t unmounted[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t left_out[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t kept[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiMarks marks;
     uint32_t current;
     uint32_t nodes;
@@ -337,6 +338,7 @@ typedef struct {
     JuiShift origin;
     uint32_t row;
     uint32_t item;
+    uint32_t part;
     bool armed;
     bool finger;
 } JuiLongPress;

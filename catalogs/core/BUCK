@@ -83,6 +83,7 @@ window_module(
         "sdk_hover_point",
         "sdk_hover_takes",
         "sdk_pressed",
+        "sdk_pressed_part",
         "sdk_check_failed",
         "sdk_check_notes",
         "sdk_check_note",

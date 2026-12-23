@@ -122,6 +122,10 @@ void sdk_hover_takes(SdkNode node, uint32_t press) {
     marks->pointed_cursor = press == sdk_hover_text ? jui_pointed_text : pressed;
 }
 
+uint32_t sdk_pressed_part(void) {
+    return context_engine()->long_press.part;
+}
+
 uint32_t sdk_pressed(SdkNode node) {
     const JuiEngine *engine = context_engine();
     uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;

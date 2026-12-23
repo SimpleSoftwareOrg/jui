@@ -10,6 +10,7 @@
 enum {
     jui_replay_ring_bytes = 65536,
     jui_replay_font_cap = 8,
+    jui_replay_font_first = 7,
     jui_replay_magic = 0x5249554a,
     jui_replay_format = 1,
     jui_replay_entry_bytes = 8
@@ -89,6 +90,7 @@ uint32_t jui_replay_export(const JuiReplay *replay, uint8_t *out, uint32_t capac
 uint32_t jui_replay_size(const JuiReplay *replay);
 uint32_t jui_replay_slice(const JuiReplay *replay, uint32_t offset, uint8_t *out, uint32_t capacity);
 bool jui_replay_header(JuiBytes log, JuiReplayHeader *header);
+bool jui_replay_fonts_late(const JuiReplayHeader *header);
 bool jui_replay_next(JuiBytes log, uint32_t *offset, JuiReplayEntry *entry);
 
 #endif

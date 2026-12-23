@@ -20,7 +20,8 @@
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included), and its
 // role its node's role in the last update; an `a11y` expectation with a `name` and a `box` needs a mirror element of that name on that box
 // (CSS pixels from the canvas's corner).
-// Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line, or
+// Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line (or
+// messages that arrive while a finger or a button is down, which are drawn at the held clock), or
 // until the digest of the first `expect` with no button down is compared (a glide would move the picture before it is read), the page's input stamps and frame times read the runner's clock (the scenario time since
 // the press, as the native runner counts it), so a press the scenario holds never becomes the core's 500 ms long
 // press on a slow runner, one the scenario times (a `move` line at the same place, 500 ms on) becomes one at that step, and the presses of a double or triple
@@ -596,19 +597,23 @@ class Live {
     if (problems.length) this.fail(`line ${line}: ${problems.join('; ')}`);
   }
 
+  // A held clock draws nothing by itself, so the picture is asked for.
+  async nextPicture(held) {
+    if (held) await this.page('frame()');
+    await sleep(25);
+    return this.page('digest()');
+  }
+
   async messages(file, line) {
+    const held = !this.timed && this.underPress();
     const before = await this.page('digest()');
     await this.page(`messages(${JSON.stringify(file)})`);
     if (before === nothingDrawn) await this.firstFrame(line, this.native.digests[this.checks]);
     const changedBy = Date.now() + settleWait;
     let digest = await this.page('digest()');
-    while (digest === before && Date.now() < changedBy) {
-      await sleep(25);
-      digest = await this.page('digest()');
-    }
+    while (digest === before && Date.now() < changedBy) digest = await this.nextPicture(held);
     for (let same = 0; same < settleReads && Date.now() < changedBy + settleWait; ) {
-      await sleep(25);
-      const next = await this.page('digest()');
+      const next = await this.nextPicture(held);
       same = next === digest && !(await this.page('busy()')) ? same + 1 : 0;
       digest = next;
     }
@@ -623,7 +628,13 @@ class Live {
   }
 
   keepsHold(step) {
-    return step.pointer !== undefined || step.tap !== undefined || step.frame !== undefined || step.expect !== undefined;
+    return step.pointer !== undefined || step.tap !== undefined || step.frame !== undefined || step.expect !== undefined || (step.messages !== undefined && this.underPress());
+  }
+
+  // Under a finger or a button that is down the clock stays held while a message arrives: on a slow machine the wait for the still
+  // picture would make a tap a long press (#1280).
+  underPress() {
+    return this.heldFrom !== undefined && Boolean(this.buttons);
   }
 
   async step(step) {

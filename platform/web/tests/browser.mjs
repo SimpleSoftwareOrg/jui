@@ -61,8 +61,11 @@ export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
       response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': /\.[0-9a-f]{12}\.wasm$/.test(path) ? 'public, max-age=31536000, immutable' : cacheable ? 'max-age=600' : 'no-store',
         ...(isolated ? isolation : {}) });
       response.end(body);
-    } catch {
-      response.writeHead(404);
+    } catch (error) {
+      // Any other reason than a file that is not there is told, or a page that lacks a file cannot be explained (#1273).
+      const absent = ['ENOENT', 'EISDIR', 'ENOTDIR'].includes(error.code);
+      if (!absent) console.error(`test server: ${url}: ${error.stack}`);
+      if (!response.headersSent) response.writeHead(absent ? 404 : 500);
       response.end();
     }
   };
