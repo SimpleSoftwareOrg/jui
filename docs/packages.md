@@ -56,16 +56,17 @@ as the windows need; what is left below 1 MiB is the **free pool**.
 
 | window | slot | memory | bytes | table | stack |
 |---|---|---|---|---|---|
-| core | - | 1024..968704 | 967680 | 1..257 | 32768 |
-| nav | 0 | 968704..969728 | 1024 | 257..289 | 256 |
-| overlay | 1 | 969728..970752 | 1024 | 289..321 | 256 |
-| table | 2 | 970752..975872 | 5120 | 321..353 | 256 |
-| form | 3 | 975872..976896 | 1024 | 353..385 | 256 |
-| display | 4 | 976896..979968 | 3072 | 385..417 | 256 |
-| pos | 5 | 979968..980992 | 1024 | 417..449 | 256 |
-| chart | 6 | 980992..982016 | 1024 | 449..481 | 256 |
-| edit | 7 | 982016..983040 | 1024 | 481..513 | 256 |
-| total | | 0..983040 | 983040 of 1048576 (65536 free) | 513 slots | |
+| core | - | 1024..1003520 | 1002496 | 1..257 | 32768 |
+| nav | 0 | 1003520..1004544 | 1024 | 257..289 | 256 |
+| overlay | 1 | 1004544..1005568 | 1024 | 289..321 | 256 |
+| table | 2 | 1005568..1010688 | 5120 | 321..353 | 256 |
+| form | 3 | 1010688..1011712 | 1024 | 353..385 | 256 |
+| display | 4 | 1011712..1014784 | 3072 | 385..417 | 256 |
+| pos | 5 | 1014784..1015808 | 1024 | 417..449 | 256 |
+| chart | 6 | 1015808..1016832 | 1024 | 449..481 | 256 |
+| edit | 7 | 1016832..1017856 | 1024 | 481..513 | 256 |
+| log | 8 | 1017856..1018880 | 1024 | 513..545 | 256 |
+| total | | 0..1018880 | 1018880 of 1048576 (29696 free) | 545 slots | |
 
 ### Sizing: measured use, headroom and the free pool
 
@@ -93,11 +94,11 @@ The core's deepest stack counts its direct calls only (`+`: it calls the compone
 
 - A package window is its data and its 256-byte stack rounded up to whole KiB with at least 512 bytes to spare. Table has 5 KiB: its
   view of up to 256 rows (the row order and an 8-byte sort key per row, 2.5 KiB) and its buffers for the sort, filter and cell texts.
-- The core window keeps 64 KiB above its data and stack (the RAM review's headroom). It took 20 KiB from the pool when the core
-  evaluator (#323) and the SDK text reading (#259) left it 46 KiB.
+- The core window took 20 KiB from the pool when the core evaluator (#323) and the SDK text reading (#259) left it 46 KiB. The headroom
+  of 64 KiB it had then is used up; it took 24 KiB more for text fields of 4 KiB (#611), wrapping rows (#1127) and a press that waits (#1284).
 - A new package, or a window that must grow, takes its bytes from the free pool: add or change its row, keep the order (a package's
-  slot is its row's place), and the windows after it move. The core grows the same way. The pool is not memory: the shared memory is
-  15 pages (983,040 bytes) today, which the windows fill exactly, and grows a page when the windows pass it.
+  slot is its row's place), and the windows after it move. The core grows the same way. The pool is not memory of its own: the
+  shared memory is 16 whole pages (1 MiB), as it was before the core took those 24 KiB.
 - The core has 16 package slots (`jui_core_package_slots`, the protocol's catalog cap `records_cap_catalog`; `MAX_SLOTS` here), 8 of
   them taken. A slot costs 8 bytes of read-only data (its window in `jui_core_windows`); an unused slot has an empty window and refuses
   a descriptor (`bounds`). A new package adds its row and takes its window from the free pool as above.
