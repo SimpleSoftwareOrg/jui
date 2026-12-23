@@ -115,6 +115,7 @@ bool select_near(SdkPoint first, SdkPoint second);
 bool parts_edits_text(const JuiFrame *frame, uint32_t node);
 bool parts_inside(JuiRect rect, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);
+bool parts_context_held(JuiEngine *engine, const JuiTarget *target, SdkPoint within);
 uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);
 void tab_move(JuiEngine *engine, bool backward);
 bool tab_resume(JuiEngine *engine);

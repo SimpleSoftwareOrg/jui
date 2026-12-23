@@ -69,3 +69,16 @@ void input_context(JuiEngine *engine) {
         (void)used;
     }
 }
+
+bool parts_context_held(JuiEngine *engine, const JuiTarget *target, SdkPoint within) {
+    uint32_t row = engine->focus.hover_row;
+    uint32_t item = engine->focus.hover_item;
+    if (!engine->long_press.finger) {
+        engine->focus.hover_row = target->row;
+        engine->focus.hover_item = target->item;
+    }
+    bool taken = parts_bubble(engine, target->node, sdk_event_context, within) != 0;
+    engine->focus.hover_row = row;
+    engine->focus.hover_item = item;
+    return taken;
+}

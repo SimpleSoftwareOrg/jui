@@ -267,4 +267,7 @@ void overlay_tooltip_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     sdk_a11y(node, sdk_role_tooltip, overlay_tooltip_text);
     sdk_a11y_description(node, overlay_tooltip_text);
+    if (state == tip_held) {
+        sdk_a11y_state(node, sdk_a11y_has_expanded | sdk_a11y_expanded, sdk_slot_count);
+    }
 }
