@@ -253,12 +253,18 @@ static bool held_at_gap(JuiEngine *engine, const Leap *leap) {
     return true;
 }
 
+static uint64_t start_of(const JuiEngine *engine, bool left, bool backward) {
+    bool nowhere = left || engine->focus.order == 0;
+    uint64_t edge = backward ? UINT64_MAX : 0;
+    return nowhere ? edge : engine->focus.order;
+}
+
 static uint32_t next_stop(const JuiEngine *engine, uint32_t index, uint32_t skip, Leap *leap) {
     const JuiFrame *frame = &engine->frame;
-    uint64_t start = engine->focus.order == 0 && leap->backward ? UINT64_MAX : engine->focus.order;
-    uint64_t current = index != jui_row_none ? order_key(frame, leap->layer_rank, index) : start;
+    bool left = index == jui_row_none && skip != jui_row_none;
+    uint64_t current = index != jui_row_none ? order_key(frame, leap->layer_rank, index) : start_of(engine, left, leap->backward);
     TabSearch search = {skip, false, leap->layer_rank};
-    TabSearch shown = {skip, engine->focus.row == jui_row_none, leap->layer_rank};
+    TabSearch shown = {skip, left || engine->focus.row == jui_row_none, leap->layer_rank};
     uint32_t next = next_target(engine, current, leap->backward, shown);
     next = next == jui_row_none ? next_target(engine, current, leap->backward, search) : next;
     leap->wrapped = next == jui_row_none;
