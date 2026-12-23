@@ -353,35 +353,68 @@ async function instantiateCore(state) {
   state.memory = state.windows ? state.windows.memory : instance.exports.memory;
 }
 
-// What reaches the core first in a frame: the agent's records, then the person's, so a key always lands in the newest text.
+// What reaches the core in a frame, in this order: the person's pointer up to their first other record, which meant the picture they saw
+// (#1283); the agent's records; the rest of the person's, so a key lands in the newest text and their own order never changes.
 export const sourcesOf = ({ records, input, capacity }) => [records, input].map((reader) => ({ reader, buffer: new Uint8Array(capacity), used: 0 }));
 
-function note(state, bytes) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
-  for (let offset = 0; offset < bytes.length; offset += Math.max(headerBytes, recordLength(bytes, offset))) {
-    state.seen = view.getUint32(offset + 8, true);
-    state.unanswered ||= [kind.text, kind.key].includes(view.getUint32(offset + 4, true));
+const wholeOf = ({ buffer, used }) => wholePrefix(buffer, used);
+
+function fill(state, source) {
+  for (let length = 1; length; source.used += length) {
+    const { buffer, used } = source;
+    if (buffer.length < used + state.capacity) (source.buffer = new Uint8Array(2 * buffer.length)).set(buffer);
+    length = source.reader.drain(source.buffer.subarray(used));
+    if (length) source.at = now();
   }
 }
 
-function stage(state, source, length) {
-  const whole = wholePrefix(source.buffer, source.used);
-  if (source.reader === state.input) note(state, source.buffer.subarray(0, whole));
-  if (state.inboxUsed + whole > state.capacity) deliver(state);
-  state.inbox.set(source.buffer.subarray(0, whole), state.inboxUsed);
-  state.inboxUsed += whole;
-  source.buffer.copyWithin(0, whole, source.used);
-  source.used -= whole;
-  return length > 0;
+// `see(kind, sequence, end)` for each whole record.
+function each(source, see) {
+  const view = new DataView(source.buffer.buffer);
+  const whole = wholeOf(source);
+  for (let at = 0, end = 0; end < whole; at = end) {
+    end += Math.max(headerBytes, view.getUint32(at, true));
+    see(view.getUint32(at + 4, true), view.getUint32(at + 8, true), end);
+  }
 }
 
-function collect(state, source) {
-  let more = true;
-  while (more) {
-    const length = source.reader.drain(source.buffer.subarray(source.used));
-    source.used += length;
-    more = stage(state, source, length);
+function put(state, bytes) {
+  bytesOf(state, state.exports.jui_web_inbox(), state.capacity).set(bytes, state.inboxUsed);
+  state.inboxUsed += bytes.length;
+}
+
+function hand(state, source, length = wholeOf(source)) {
+  for (let from = 0; from < length;) {
+    const part = wholePrefix(source.buffer.subarray(from), Math.min(length - from, state.capacity - state.inboxUsed));
+    put(state, source.buffer.subarray(from, from += part));
+    if (!part && !state.inboxUsed) break;
+    if (from < length) deliver(state);
   }
+  source.buffer.copyWithin(0, length, source.used);
+  source.used -= length;
+}
+
+// The core gets a message of the agent only with its commit: it would draw the first half of a long one (#1263). A part that nothing
+// follows for a while goes in as it is.
+const partWait = 250;
+
+function collect(state) {
+  const [agent, person] = state.sources;
+  let [pointers, messages, others] = [0, 0, false];
+  state.sources.forEach((source) => fill(state, source));
+  each(person, (is, sequence, end) => {
+    state.seen = sequence;
+    state.unanswered ||= is === kind.text || is === kind.key;
+    others ||= is !== kind.pointer;
+    if (!others) pointers = end;
+  });
+  each(agent, (is, sequence, end) => { if (is === kind.commit) messages = end; });
+  const left = agent.at + partWait - now();
+  hand(state, person, pointers);
+  hand(state, agent, left > 0 ? messages : undefined);
+  hand(state, person);
+  clearTimeout(state.waiting);
+  if (agent.used && left > 0) state.waiting = setTimeout(() => wake(state), left);
 }
 
 function refusalSeen(state, accepted, length) {
@@ -394,7 +427,6 @@ function deliver(state) {
   const length = state.inboxUsed;
   if (!length) return;
   state.inboxUsed = 0;
-  bytesOf(state, state.exports.jui_web_inbox(), state.capacity).set(state.inbox.subarray(0, length));
   const accepted = state.exports.jui_web_accept(length);
   if (accepted & acceptFailed) refusalSeen(state, accepted, length);
   runCommands(state);
@@ -413,11 +445,8 @@ function frame(state) {
   if (state.fontsPending) return;
   const tick = now();
   state.frames.frame(Math.round(performance.now() * 1000) + state.shift, Math.round(tick), ++state.frameCount);
-  const own = state.frames.take();
-  if (state.inboxUsed + own.length > state.capacity) deliver(state);
-  state.inbox.set(own, state.inboxUsed);
-  state.inboxUsed += own.length;
-  state.sources.forEach((source) => collect(state, source));
+  put(state, state.frames.take());
+  collect(state);
   deliver(state);
   let result = framePart;
   while (result & framePart) {
@@ -566,7 +595,6 @@ export async function startRender(message, post, raf) {
   await instantiateCore(state);
   startPackages(state, manifest);
   state.capacity = state.exports.jui_web_inbox_capacity();
-  state.inbox = new Uint8Array(state.capacity);
   state.records = openReader(message.records);
   state.input = openReader(message.input);
   state.sources = sourcesOf(state);

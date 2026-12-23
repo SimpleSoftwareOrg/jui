@@ -112,6 +112,14 @@ The core module exports (all integers):
 | `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after` or a scrollbar that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
+**What a frame hands to the core, and in what order** (`collect` in `render_host.js`):
+
+1. the person's pointer records that stand before their first other record: they meant the picture that was on the screen (#1283)
+2. the agent's messages, each only when its `commit` is there. A message of more than 32 KiB comes in parts, and the core would draw the first
+   ones (#1263). Until the rest is in, everything else goes on over the last whole page. When 250 ms pass without a new part, what is there is
+   handed over as it is
+3. the rest of the person's records, so a key lands in the newest text and nobody's own order changes
+
 It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
 library, so it builds and is tested on every platform; a `__attribute__((import_name))` would not compile outside wasm). The driver takes
 the buffer after `start`, `accept` and `frame` (`jui_web_commands()`, `jui_web_commands_take()`: fixed rows of five words, operation first,
@@ -238,7 +246,7 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
     that moment, the place can hold other letters than the ones the keyboard meant. It is held to the text and to whole letters.
   - Every `ime` message says with `seen` which input record the core had read when it was written. While that is older than the textarea's
     last edit, the message places the textarea and leaves its text alone. After a text or a key record the render side always answers
-    once (the agent's records of a frame are read before the person's, so a key lands in the newest text), so what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
+    once (the agent's records of a frame are read before the person's keys, so a key lands in the newest text), so what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
   - An obscured field's textarea is empty after each input.
 
   Composition is the part between the text before and after its region: the selection at `compositionstart`, or, when an IME reopens the
