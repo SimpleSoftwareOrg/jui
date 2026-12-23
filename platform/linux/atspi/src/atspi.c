@@ -29,6 +29,7 @@ typedef struct {
 static struct {
     Bus bus;
     DbusOut out;
+    uint8_t inbox[bus_inbox_bytes];
     ServeContext context;
     char registry[bus_name_bytes];
     char address[bus_address_bytes];
@@ -77,6 +78,8 @@ static bool embed(void) {
 
 bool atspi_open(const char *session_address) {
     atspi.open = false;
+    bus_close(&atspi.bus);
+    bus_init(&atspi.bus, atspi.inbox, sizeof atspi.inbox);
     if (session_address == NULL || !bus_connect(&atspi.bus, session_address, &atspi.out)) {
         return false;
     }
