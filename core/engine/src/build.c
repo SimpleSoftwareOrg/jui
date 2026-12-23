@@ -23,6 +23,7 @@ static uint32_t add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32
     uint32_t node = frame->nodes;
     if (node >= jui_frame_node_cap) {
         frame->refused++;
+        frame->crowded = true;
         return jui_row_none;
     }
     frame->row[node] = row;
@@ -62,13 +63,13 @@ static uint32_t skipped_rows(const JuiEngine *engine, JuiBytes children, uint32_
     return skipped;
 }
 
-static bool is_list(const JuiEngine *engine, uint32_t row) {
+bool parts_is_list(const JuiEngine *engine, uint32_t row) {
     return jui_component_catalog(&engine->tables, row) == jui_catalog_basic && jui_component_kind(&engine->tables, row) == jui_basic_list;
 }
 
 static uint32_t scrolled_past(JuiEngine *engine, uint32_t node, JuiBytes children) {
     uint32_t list = engine->frame.row[node];
-    if (!is_list(engine, list)) {
+    if (!parts_is_list(engine, list)) {
         return 0;
     }
     uint32_t passed = 0;
@@ -82,7 +83,7 @@ static uint32_t first_visible(JuiEngine *engine, uint32_t node, uint32_t item, u
     uint32_t extent = item != jui_row_none ? jui_component_extent(&engine->tables, item) : 0;
     uint32_t first = extent > 0 ? jui_frame_scrolled(engine, node) / extent : 0;
     first = count > 0 && first >= count ? count - 1 : first;
-    bool listed = is_list(engine, list);
+    bool listed = parts_is_list(engine, list);
     engine->frame.shift[node] = listed ? first * extent : 0;
     return first;
 }
@@ -197,13 +198,15 @@ static void add_item(JuiEngine *engine, uint32_t node, const ItemSource *source,
     }
 }
 
-static void add_items(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t first) {
-    ItemWindow window;
-    window.first = first;
-    window.end = parts_min(source->count, first + jui_list_window);
+static uint32_t window_end(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t first) {
+    uint32_t wanted = parts_min(source->count - first, jui_list_window);
+    return first + crowd_items(engine, node, wanted, jui_component_extent(&engine->tables, source->row));
+}
+
+static void add_items(JuiEngine *engine, uint32_t node, const ItemSource *source, ItemWindow window) {
     item_window(engine, source, &window);
-    for (uint32_t index = first; index < window.end; index++) {
-        add_item(engine, node, source, (Item){index, window.key[index - first]});
+    for (uint32_t index = window.first; index < window.end; index++) {
+        add_item(engine, node, source, (Item){index, window.key[index - window.first]});
     }
 }
 
@@ -220,8 +223,10 @@ static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slo
         add_item(engine, node, &source, focused);
         engine->frame.shift[node] -= jui_component_extent(&engine->tables, source.row);
     }
-    add_items(engine, node, &source, first);
-    if (held != jui_row_none && held >= first + jui_list_window) {
+    uint32_t end = window_end(engine, node, &source, first);
+    ItemWindow window = {.first = first, .end = end};
+    add_items(engine, node, &source, window);
+    if (held != jui_row_none && held >= end) {
         add_item(engine, node, &source, focused);
     }
 }
@@ -348,21 +353,23 @@ static void reset_frame(JuiFrame *frame) {
     frame->modal_first = jui_row_none;
     frame->scope_mark_count = 0;
     frame->refused = 0;
+    frame->crowded = false;
     frame->current = 0;
     frame->shift_node = jui_row_none;
     reset_inputs(frame);
 }
 
-void build_frame(JuiEngine *engine) {
+bool build_nodes(JuiEngine *engine, bool only_if_it_fits) {
     JuiFrame *frame = &engine->frame;
     reset_frame(frame);
     frame->refused = engine->item_states.dropped;
     uint32_t row = jui_surface_root(&engine->tables, engine->surface);
     if (row == jui_row_none) {
-        return;
+        return true;
     }
     add_node(frame, row, jui_data_root(&engine->data, engine->surface), jui_row_none);
-    for (uint32_t node = 0; node < frame->nodes; node++) {
+    for (uint32_t node = 0; node < frame->nodes && !(only_if_it_fits && frame->crowded); node++) {
         expand(engine, node);
     }
+    return !frame->crowded;
 }

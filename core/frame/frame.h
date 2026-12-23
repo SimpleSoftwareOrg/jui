@@ -232,6 +232,8 @@ typedef struct {
     JuiDescription descriptions[jui_description_cap];
     uint32_t description_count;
     uint32_t refused;
+    uint32_t crowd;
+    bool crowded;
     uint64_t digest;
     uint64_t unread;
     bool applied;
