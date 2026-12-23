@@ -315,7 +315,7 @@ static void expand(JuiEngine *engine, uint32_t node) {
 static void reset_inputs(JuiFrame *frame) {
     frame->drag_areas.count = 0;
     frame->editor_node = jui_row_none;
-    frame->editor_mark_count = 0;
+    frame->editor_flags = 0;
     memset(frame->masked, 0, sizeof frame->masked);
     memset(frame->text_editors, 0, sizeof frame->text_editors);
     memset(&frame->caret_rect, 0, sizeof frame->caret_rect);
