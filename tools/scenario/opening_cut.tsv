@@ -48,3 +48,9 @@ hosts/factory_overview	run_reload	its Row scrolls sideways (#328); #1128
 hosts/factory_overview	run_publish	its Row scrolls sideways (#328); #1128
 hosts/factory_overview	run_discard	its Row scrolls sideways (#328); #1128
 hosts/factory_start_form	run_reload	its Row scrolls sideways (#328); #1128
+hosts/club/channels	_go_channels	#1313: a NavBar item is wider than its share
+hosts/club/door	_go_channels	#1313: a NavBar item is wider than its share
+hosts/club/today	_go_channels	#1313: a NavBar item is wider than its share
+hosts/club/today_wide	_go_channels	#1313: a NavBar item is wider than its share
+hosts/club/week	_go_channels	#1313: a NavBar item is wider than its share
+hosts/factory_patch	patch_next	its Row scrolls sideways (#328); #1128

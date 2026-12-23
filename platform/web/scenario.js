@@ -89,6 +89,7 @@ async function live() {
   controlClock();
   const jui = await open(plan, base);
   await hold(jui, plan.timed ? 0 : null);
+  await jui.debug({ command: 'patterns' });
   if (plan.late) await jui.debug({ command: 'packages', hold: true });
   let streams = 0;
   return {
