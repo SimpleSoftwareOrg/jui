@@ -10,6 +10,7 @@
 #include "core/expr/expr.h"
 #include "core/frame/calls.h"
 #include "core/frame/hints.h"
+#include "core/frame/history.h"
 #include "core/frame/drags.h"
 #include "core/frame/input.h"
 #include "core/frame/marks.h"
@@ -49,10 +50,6 @@ enum {
     jui_scope_cap = 8,
     jui_description_cap = 32,
     jui_editor_cap = 32,
-    jui_history_cap = 64,
-    jui_history_bytes = 8192,
-    jui_history_can_undo = 1,
-    jui_history_can_redo = 2,
     jui_long_press_us = 500000,
     jui_click_us = 500000,
     jui_click_limit = 3,
@@ -274,6 +271,7 @@ typedef struct {
     uint32_t slot;
     uint32_t compose_start;
     uint32_t compose_end;
+    uint32_t compose_over;
     uint32_t clicks;
     uint64_t click_time;
     SdkPoint click_point;
@@ -374,35 +372,6 @@ typedef struct {
     uint32_t item;
     bool armed;
 } JuiLongPress;
-
-typedef enum {
-    jui_change_other,
-    jui_change_typing,
-    jui_change_erasing,
-    jui_change_composing,
-    jui_change_pasting
-} JuiChangeKind;
-
-typedef struct {
-    uint32_t start;
-    uint32_t before;
-    uint32_t after;
-    uint32_t kind;
-    uint32_t cause;
-} JuiChange;
-
-typedef struct {
-    JuiChange changes[jui_history_cap];
-    uint32_t count;
-    uint32_t done;
-    uint32_t used;
-    uint32_t surface;
-    uint32_t caret;
-    uint32_t kind;
-    uint32_t hint;
-    uint32_t hint_caret;
-    _Alignas(8) uint8_t bytes[jui_history_bytes];
-} JuiHistory;
 
 typedef struct {
     JuiTables tables;

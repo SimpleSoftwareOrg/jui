@@ -1,0 +1,24 @@
+{"scenario": {"title": "A value from outside ends the composition, the echo of the same value does not (#1030)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "pin"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "pin", "component": "TextField", "label": "PIN", "variant": "obscured", "value": {"@path": "/pin"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "pin": "1234", "other": 1}}}
+{"tap": "name"}
+{"ime": {"phase": "preedit", "text": "ab", "start": 2, "end": 2}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "ab"}}
+{"expect": {"data": {"/name": "ab"}, "edit": {"compose": [0, 2]}}}
+{"ime": {"phase": "preedit", "text": "abc", "start": 3, "end": 3}}
+{"expect": {"data": {"/name": "abc"}, "edit": {"selection": [3, 3], "compose": [0, 3]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "WXYZW"}}
+{"expect": {"data": {"/name": "WXYZW"}, "edit": {"selection": [3, 3], "compose": [0, 0]}}}
+{"ime": {"phase": "preedit", "text": "q", "start": 1, "end": 1}}
+{"expect": {"data": {"/name": "WXYqZW"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "x"}}
+{"expect": {"edit": {"selection": [1, 1], "compose": [0, 0]}}}
+{"type": "q"}
+{"expect": {"data": {"/name": "xq"}}}
+{"ime": {"phase": "preedit", "text": "ab", "start": 2, "end": 2}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": ""}}
+{"expect": {"data": {"/name": ""}, "edit": {"selection": [0, 0], "compose": [0, 0]}}}
+{"type": "ab"}
+{"expect": {"data": {"/name": "ab"}}}
