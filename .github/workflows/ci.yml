@@ -152,6 +152,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-${{ matrix.target }}
+          overwrite: true
           path: ${{ runner.temp }}/budget/*.json
           retention-days: 90
           if-no-files-found: error
@@ -354,6 +355,7 @@ jobs:
         if: success() || failure()
         with:
           name: budget-webgl2
+          overwrite: true
           path: ${{ runner.temp }}/budget/webgl2.json
           if-no-files-found: ignore
 
@@ -403,6 +405,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-native-frame
+          overwrite: true
           path: ${{ runner.temp }}/budget/native_frame.json
           retention-days: 90
           if-no-files-found: error
@@ -417,6 +420,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-scenario-frames
+          overwrite: true
           path: ${{ runner.temp }}/budget/scenario_frames.json
           retention-days: 90
           if-no-files-found: error
@@ -427,6 +431,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-jui-linux
+          overwrite: true
           path: ${{ runner.temp }}/budget/jui_linux.json
           retention-days: 90
           if-no-files-found: error
@@ -463,6 +468,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-fonts
+          overwrite: true
           path: ${{ runner.temp }}/budget/fonts.json
           retention-days: 90
           if-no-files-found: error
@@ -543,6 +549,8 @@ jobs:
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          # a run started again finds its first record among the budget-* artifacts
+          rm -f "$RUNNER_TEMP/fragments/record.json"
           tools/budget/record.sh "$SHA" "$RUNNER_TEMP"/fragments/*.json > "$RUNNER_TEMP/record.json"
           jq . "$RUNNER_TEMP/record.json"
           git fetch -q --depth 1 origin ledger 2> /dev/null && git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/previous.json" || echo "no ledger yet"
@@ -566,6 +574,7 @@ jobs:
         if: always()
         with:
           name: ${{ steps.record.outputs.name }}
+          overwrite: true
           path: ${{ runner.temp }}/record.json
           retention-days: 90
           if-no-files-found: ignore
