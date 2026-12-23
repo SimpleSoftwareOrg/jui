@@ -33,7 +33,7 @@ over one Unix-domain socket; must start with `unix:` and cannot be combined with
 `--frames N`, `--shot FILE.ppm`, `--script FILE`, `--replay-upload URL|none` (where the replay ring goes, below; default `none`: the
 ring can hold what the user typed, so it is sent nowhere unless a URL is named), `--timing FILE.json`, `--title TEXT` (1 to 32 bytes of UTF-8 without control characters: the
 text in the title bar, the window's name for the desktop and for assistive tools; without it "JUI — Linux" and "JUI"). The title bar holds
-about twenty different letters; a title with more stops the start with a line that says so.
+18 different small letters (`a` to `r`) or 11 capitals (`A` to `K`); a title with more different letters than it can hold stops the start with a line that says so.
 `JUI_RASTER=cpu` draws with the CPU rasteriser, `JUI_VALIDATE=1` turns on the Khronos validation layer. The Vulkan loader is pinned to
 lavapipe unless `VK_DRIVER_FILES` is set.
 

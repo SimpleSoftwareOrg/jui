@@ -67,8 +67,8 @@ static bool texel_is(const uint8_t *texel, uint32_t packed) {
 
 static bool right_gutter_is_black(const struct text_atlas_glyph *glyph) {
     for (int32_t row = 0; row <= glyph->texels.height; row++) {
-        const uint8_t *texel = texels + ((size_t)row * (size_t)small_side + (size_t)glyph->texels.width) * texel_bytes;
-        if (!is_opaque_black(texel)) {
+        size_t offset = ((size_t)(glyph->texels.top + row) * (size_t)small_side + (size_t)(glyph->texels.left + glyph->texels.width)) * texel_bytes;
+        if (!is_opaque_black(texels + offset)) {
             return false;
         }
     }
@@ -77,8 +77,8 @@ static bool right_gutter_is_black(const struct text_atlas_glyph *glyph) {
 
 static bool bottom_gutter_is_black(const struct text_atlas_glyph *glyph) {
     for (int32_t column = 0; column <= glyph->texels.width; column++) {
-        const uint8_t *texel = texels + ((size_t)glyph->texels.height * (size_t)small_side + (size_t)column) * texel_bytes;
-        if (!is_opaque_black(texel)) {
+        size_t offset = ((size_t)(glyph->texels.top + glyph->texels.height) * (size_t)small_side + (size_t)(glyph->texels.left + column)) * texel_bytes;
+        if (!is_opaque_black(texels + offset)) {
             return false;
         }
     }
@@ -92,7 +92,7 @@ static void reserve_cedes_the_bottom_rows(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)band.top, 80);
     CHECK_EQ_U64(test, (uint64_t)band.height, 48);
     CHECK_EQ_U64(test, (uint64_t)band.width, side);
-    CHECK_EQ_U64(test, (uint64_t)atlas.shelves[0].height, 80);
+    CHECK_EQ_U64(test, (uint64_t)atlas.shelves[0].height, 79);
     CHECK_EQ_U64(test, atlas.shelf_count, 1);
 }
 
@@ -103,7 +103,7 @@ static void reserve_keeps_room_for_glyphs(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)atlas.rows, text_atlas_side_least);
     struct render_area none = text_atlas_reserve(&atlas, -5);
     CHECK_EQ_U64(test, (uint64_t)none.height, 0);
-    CHECK_EQ_U64(test, (uint64_t)atlas.shelves[0].height, side);
+    CHECK_EQ_U64(test, (uint64_t)atlas.shelves[0].height, side - 1);
 }
 
 static void reset_rejects_invalid_sides(ctest_t *test) {
@@ -135,14 +135,14 @@ static void shelves_fill_in_order(ctest_t *test) {
     const struct text_atlas_glyph *second = text_atlas_lookup(&atlas, 0, 1);
     const struct text_atlas_glyph *third = text_atlas_lookup(&atlas, 0, 2);
     const struct text_atlas_glyph *fourth = text_atlas_lookup(&atlas, 0, 3);
-    check_glyph_area(test, first, (struct render_area){0, 0, glyph_tile_side(400), glyph_tile_side(300)});
-    check_glyph_area(test, second, (struct render_area){18, 0, glyph_tile_side(400), glyph_tile_side(300)});
-    check_glyph_area(test, third, (struct render_area){0, 16, glyph_tile_side(400), glyph_tile_side(600)});
-    check_glyph_area(test, fourth, (struct render_area){36, 0, glyph_tile_side(400), glyph_tile_side(300)});
+    check_glyph_area(test, first, (struct render_area){1, 1, glyph_tile_side(400), glyph_tile_side(300)});
+    check_glyph_area(test, second, (struct render_area){19, 1, glyph_tile_side(400), glyph_tile_side(300)});
+    check_glyph_area(test, third, (struct render_area){1, 17, glyph_tile_side(400), glyph_tile_side(600)});
+    check_glyph_area(test, fourth, (struct render_area){37, 1, glyph_tile_side(400), glyph_tile_side(300)});
     CHECK_EQ_U64(test, fourth->shelf, 0);
     CHECK_EQ_U64(test, atlas.shelf_count, 3);
-    CHECK_EQ_I64(test, atlas.shelves[1].top, 16);
-    CHECK_EQ_I64(test, atlas.shelves[2].top, 48);
+    CHECK_EQ_I64(test, atlas.shelves[1].top, 17);
+    CHECK_EQ_I64(test, atlas.shelves[2].top, 49);
 }
 
 static void eviction_drops_least_recently_used_shelf(ctest_t *test) {
@@ -234,8 +234,8 @@ static void same_glyph_on_two_faces_gets_two_tiles(ctest_t *test) {
     CHECK_EQ_U64(test, first->face, 0);
     CHECK_EQ_U64(test, second->face, 1);
     CHECK_EQ_U64(test, text_atlas_step(&atlas, 2), 2);
-    check_glyph_area(test, first, (struct render_area){0, 0, glyph_tile_side(400), glyph_tile_side(300)});
-    check_glyph_area(test, second, (struct render_area){0, 16, glyph_tile_side(400), glyph_tile_side(600)});
+    check_glyph_area(test, first, (struct render_area){1, 1, glyph_tile_side(400), glyph_tile_side(300)});
+    check_glyph_area(test, second, (struct render_area){1, 17, glyph_tile_side(400), glyph_tile_side(600)});
     CHECK_EQ_U64(test, first->state, text_atlas_ready);
     CHECK_EQ_U64(test, second->state, text_atlas_ready);
 }
@@ -262,7 +262,7 @@ static void shelf_index_follows_split(ctest_t *test) {
     CHECK_EQ_U64(test, third->shelf, 3);
     CHECK_EQ_U64(test, fourth->state, text_atlas_ready);
     CHECK_EQ_U64(test, fourth->shelf, 0);
-    CHECK_EQ_I64(test, atlas.shelves[1].top, 16);
+    CHECK_EQ_I64(test, atlas.shelves[1].top, 17);
 }
 
 static void shelf_index_follows_merge(ctest_t *test) {
@@ -283,7 +283,7 @@ static void shelf_index_follows_merge(ctest_t *test) {
     CHECK_EQ_U64(test, third->state, text_atlas_ready);
     CHECK_EQ_U64(test, third->shelf, 1);
     CHECK_EQ_U64(test, fourth->state, text_atlas_ready);
-    check_glyph_area(test, fourth, (struct render_area){0, 0, glyph_tile_side(1400), glyph_tile_side(1200)});
+    check_glyph_area(test, fourth, (struct render_area){1, 1, glyph_tile_side(1400), glyph_tile_side(1200)});
 }
 
 static void evicted_glyph_leaves_no_texels_above_next_shelf(ctest_t *test) {
@@ -293,8 +293,8 @@ static void evicted_glyph_leaves_no_texels_above_next_shelf(ctest_t *test) {
     text_atlas_next_frame(&atlas);
     CHECK(test, text_atlas_lookup(&atlas, 0, 1) != NULL && text_atlas_lookup(&atlas, 0, 2) != NULL && text_atlas_lookup(&atlas, 0, 3) != NULL);
     CHECK_EQ_U64(test, text_atlas_step(&atlas, 2), 2);
-    const uint8_t *above = &texels[(15 * small_side + 24) * texel_bytes];
-    CHECK(test, atlas.glyphs[3].texels.top == 16 && atlas.glyphs[3].texels.left == 0 && (above[0] | above[1] | above[2]) == 0);
+    const uint8_t *above = &texels[(16 * small_side + 24) * texel_bytes];
+    CHECK(test, atlas.glyphs[3].texels.top == 17 && atlas.glyphs[3].texels.left == 1 && (above[0] | above[1] | above[2]) == 0);
 }
 
 static bool is_empty(int32_t column, int32_t row) {
@@ -321,16 +321,16 @@ static void evicted_glyph_leaves_no_texels_left_of_neighbour(ctest_t *test) {
     static const struct glyph_spec specs[3] = {{1375, 1375}, {400, 187}, {400, 343}};
     CHECK(test, init_atlas_with_font(small_side, texels, specs, 3) && text_atlas_lookup(&atlas, 0, 0) != NULL);
     CHECK_EQ_U64(test, text_atlas_step(&atlas, 1), 1);
-    CHECK(test, !is_empty(17, 12));
+    CHECK(test, !is_empty(18, 13));
     text_atlas_next_frame(&atlas);
     CHECK(test, text_atlas_lookup(&atlas, 0, 1) != NULL && text_atlas_lookup(&atlas, 0, 2) != NULL);
     CHECK_EQ_U64(test, text_atlas_step(&atlas, 1), 1);
     memcpy(texels_copy, texels, sizeof texels);
     CHECK_EQ_U64(test, text_atlas_step(&atlas, 1), 1);
     CHECK(test, upload_is_inside(small_side));
-    CHECK(test, areas_equal(atlas.glyphs[2].texels, (struct render_area){18, 0, glyph_tile_side(400), glyph_tile_side(343)}));
-    CHECK(test, is_empty(17, 12));
-    CHECK(test, columns_unchanged(17));
+    CHECK(test, areas_equal(atlas.glyphs[2].texels, (struct render_area){19, 1, glyph_tile_side(400), glyph_tile_side(343)}));
+    CHECK(test, is_empty(18, 13));
+    CHECK(test, columns_unchanged(18));
 }
 
 static void tile_over_the_limit_is_refused(ctest_t *test) {
@@ -347,14 +347,16 @@ static void tile_writes_texels_and_gutter(ctest_t *test) {
     const struct text_atlas_glyph *glyph = text_atlas_lookup(&atlas, 0, 0);
     CHECK(test, glyph != NULL);
     CHECK_EQ_U64(test, text_atlas_step(&atlas, 1), 1);
-    check_glyph_area(test, glyph, (struct render_area){0, 0, glyph_tile_side(400), glyph_tile_side(300)});
-    const uint8_t *corner = texels;
-    const uint8_t *inside = texels + (4 * small_side + 4) * texel_bytes;
+    check_glyph_area(test, glyph, (struct render_area){1, 1, glyph_tile_side(400), glyph_tile_side(300)});
+    const uint8_t *corner = texels + (1 * small_side + 1) * texel_bytes;
+    const uint8_t *inside = texels + (5 * small_side + 5) * texel_bytes;
     CHECK(test, texel_is(corner, 0x060620ffu));
     CHECK(test, texel_is(inside, 0xffffffffu));
     CHECK(test, right_gutter_is_black(glyph));
     CHECK(test, bottom_gutter_is_black(glyph));
-    CHECK_EQ_U64(test, texels[(glyph->texels.height * small_side + glyph->texels.width + 1) * texel_bytes + 3], 0);
+    size_t row = (size_t)(glyph->texels.top + glyph->texels.height) * (size_t)small_side;
+    size_t past = (row + (size_t)(glyph->texels.left + glyph->texels.width + 1)) * texel_bytes;
+    CHECK_EQ_U64(test, texels[past + 3], 0);
 }
 
 static void blank_and_oversized_glyphs(ctest_t *test) {
