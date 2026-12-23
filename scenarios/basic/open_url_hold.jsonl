@@ -1,4 +1,4 @@
-{"scenario": {"title": "openUrl (#614) and a long press (#1237): a Button held for 700 ms, by finger and by mouse (Shift keeps a press the mouse's in a touch run), opens its link once, at the lift", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"scenario": {"title": "openUrl (#614) and a long press (#1237): a Button held for 700 ms, by finger and by mouse (Shift keeps a press the mouse's in a touch run), opens its link once, at the lift", "matrix": ["ant-light-touch"], "pointer": "touch", "notLive": {"webkit": "#1164 webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native"}}}
 {"viewport": [320, 120]}
 {"frame": 1766000000000, "time": 1000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
