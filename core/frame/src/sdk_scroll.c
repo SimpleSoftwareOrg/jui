@@ -8,7 +8,7 @@ static uint32_t saturated_product(uint32_t count, uint32_t extent) {
     return extent > 0 && count > UINT32_MAX / extent ? UINT32_MAX : count * extent;
 }
 
-enum { signed_bits = 31, unsigned_bits = 32, both_sides = 2 };
+enum { signed_bits = 31, unsigned_bits = 32, both_sides = 2, both_axes = 2 };
 
 static int64_t limited(int64_t value, int64_t low, int64_t high) {
     return value < low ? low : (value > high ? high : value);
@@ -173,6 +173,34 @@ static bool inside(JuiRect rect, SdkPoint point) {
 static SdkPoint shifted_point(const JuiFrame *frame, uint32_t node, SdkPoint point) {
     JuiShift shift = jui_frame_content_shift(frame, node);
     return sdk_point(moved_by(sdk_left(point), shift.across), moved_by(sdk_top(point), shift.down));
+}
+
+static bool apart(uint32_t place, uint32_t length, uint32_t view, uint32_t room) {
+    return place - view + length >= room + length;
+}
+
+static bool passed(JuiRect view, JuiRect rect, const uint32_t *moved) {
+    uint32_t left = sdk_left(rect.point) - moved[sdk_axis_horizontal];
+    uint32_t top = sdk_top(rect.point) - moved[sdk_axis_vertical];
+    return apart(left, sdk_width(rect.size), sdk_left(view.point), sdk_width(view.size)) ||
+           apart(top, sdk_height(rect.size), sdk_top(view.point), sdk_height(view.size));
+}
+
+bool jui_frame_unseen(const JuiFrame *frame, uint32_t node, JuiRect rect) {
+    uint32_t moved[both_axes] = {0, 0};
+    bool unseen = false;
+    for (uint32_t depth = 0; depth < jui_frame_level_cap && !unseen && jui_frame_overlay_of(frame, node) >= jui_overlay_cap; depth++) {
+        node = frame->parent[node];
+        const JuiScroll *scroll = jui_frame_scroll_of(frame, node);
+        if (node >= frame->nodes) {
+            return false;
+        }
+        if (scroll != 0) {
+            moved[scroll->axis] += scroll->remainder + (uint32_t)scroll->over;
+            unseen = passed(scroll->rect, rect, moved);
+        }
+    }
+    return unseen;
 }
 
 static bool seen_through(const JuiFrame *frame, uint32_t node, SdkPoint point) {

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "core/frame/names.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -120,7 +121,7 @@ static bool names(uint32_t slot, const char *want) {
     uint32_t node = kit_node_of(&engine, slot);
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         if (frame->a11y[i].node == node) {
-            return frame->a11y[i].text_length == strlen(want) && memcmp(frame->text + frame->a11y[i].text_offset, want, strlen(want)) == 0;
+            return kit_text_is(jui_frame_name(&engine, node, frame->a11y[i].text_offset, frame->a11y[i].text_length), want);
         }
     }
     return false;
@@ -148,7 +149,7 @@ static void a_drawn_and_announced_text_is_kept_once(ctest_t *test) {
 
 static void another_text_is_kept_beside_it(ctest_t *test) {
     three(announces_only, "/other");
-    CHECK_EQ_U64(test, engine.frame.text_used, 3 * deposit_bytes);
+    CHECK_EQ_U64(test, engine.frame.text_used, 2 * deposit_bytes);
     CHECK(test, names(slot_second, "Balance") && !draws(slot_second, "Balance"));
     CHECK(test, draws(slot_first, "Deposit") && names(slot_first, "Deposit"));
     three(draws_only, "/label");

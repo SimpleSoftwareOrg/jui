@@ -1,6 +1,7 @@
 #include <inttypes.h>
 #include <string.h>
 
+#include "core/frame/names.h"
 #include "runner.h"
 
 enum {
@@ -123,16 +124,17 @@ static bool dump_a11y(FILE *file, const JuiEngine *engine) {
     return done;
 }
 
-static bool dump_row(FILE *file, const JuiEngine *engine, const JuiA11yRow *entry) {
+static bool dump_row(FILE *file, JuiEngine *engine, const JuiA11yRow *entry) {
     const JuiFrame *frame = &engine->frame;
     uint32_t row = entry->node < frame->nodes ? frame->row[entry->node] : RECORDS_NONE;
     uint32_t slot = row != RECORDS_NONE ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
     bool done = fprintf(file, "a11y_row %u %u %u %u %u %u %u %u %u %u ", slot, entry->row, entry->column, entry->role, entry->flags,
                         entry->position[0], entry->position[1], entry->position[2], entry->position[3], entry->position[4]) > 0;
-    return done && runner_hex(file, frame->text + entry->text_offset, entry->text_length);
+    JuiBytes name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
+    return done && runner_hex(file, name.bytes, name.length);
 }
 
-static bool dump_rows(FILE *file, const JuiEngine *engine) {
+static bool dump_rows(FILE *file, JuiEngine *engine) {
     bool done = true;
     for (uint32_t i = 0; i < engine->frame.a11y_rows.count && done; i++) {
         done = dump_row(file, engine, &engine->frame.a11y_rows.rows[i]);
@@ -207,6 +209,6 @@ bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
     done = done && dump_caret(file, engine) && dump_focus(file, engine);
     done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine) && dump_rows(file, engine);
-    done = done && dump_targets(file, engine) && dump_draws(file, engine) && runner_nodes(file, &engine->frame);
+    done = done && dump_targets(file, engine) && dump_draws(file, engine) && runner_nodes(file, engine);
     return done && runner_saved_dump(file);
 }

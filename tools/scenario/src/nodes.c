@@ -1,5 +1,6 @@
 #include <inttypes.h>
 
+#include "core/frame/names.h"
 #include "runner.h"
 
 static uint32_t owner_of[jui_frame_node_cap];
@@ -52,7 +53,8 @@ static bool hex_field(FILE *file, JuiBytes text, int after) {
     return done && (text.length > 0 || fputc('-', file) != EOF) && fputc(after, file) != EOF;
 }
 
-static bool dump_node(FILE *file, const JuiFrame *frame, uint32_t index) {
+static bool dump_node(FILE *file, JuiEngine *engine, uint32_t index) {
+    const JuiFrame *frame = &engine->frame;
     const JuiA11y *entry = &frame->a11y[index];
     uint32_t node = entry->node < frame->nodes ? entry->node : 0;
     JuiShift shift = jui_frame_content_shift(frame, node);
@@ -61,7 +63,7 @@ static bool dump_node(FILE *file, const JuiFrame *frame, uint32_t index) {
     uint32_t hidden = jui_frame_hidden(frame, node) ? 1 : 0;
     bool done = fprintf(file, "node %u %u %" PRId64 " %" PRId64 " %u %u %u ", index, parent_entry(frame, index), left, top,
                         sdk_width(frame->size[node]), sdk_height(frame->size[node]), hidden) > 0;
-    JuiBytes name = {frame->text + entry->text_offset, entry->text_length};
+    JuiBytes name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
     JuiBytes value = {frame->text + entry->value_offset, entry->value_length};
     return done && hex_field(file, name, ' ') && hex_field(file, value, ' ') && hex_field(file, description_text(frame, node), '\n');
 }
@@ -84,11 +86,12 @@ static bool dump_shifts(FILE *file, const JuiFrame *frame) {
     return done && fputc('\n', file) != EOF;
 }
 
-bool runner_nodes(FILE *file, const JuiFrame *frame) {
+bool runner_nodes(FILE *file, JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
     map_owners(frame);
     bool done = true;
     for (uint32_t i = 0; i < frame->a11y_count && done; i++) {
-        done = dump_node(file, frame, i);
+        done = dump_node(file, engine, i);
     }
     return done && dump_owners(file, frame) && dump_shifts(file, frame);
 }
