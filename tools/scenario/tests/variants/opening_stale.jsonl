@@ -1,4 +1,4 @@
-{"scenario": {"title": "An entry in knownAtOpening that excuses nothing (the opening relation must ask for its removal)", "knownAtOpening": ["target_reachable:first#894"]}}
+{"scenario": {"title": "An entry in knownAtOpening and one in cutAtOpening that excuse nothing (the opening relation must ask for their removal)", "knownAtOpening": ["target_reachable:first#894"], "cutAtOpening": {"first": "nothing cuts this Button"}}}
 {"viewport": [480, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
