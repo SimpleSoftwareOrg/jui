@@ -19,6 +19,11 @@ SCRIPTS = {
     "cyrillic": ["U+0400-04FF", "U+20B4", "U+20BD", "U+2116"],
     "greek": ["U+0370-03FF"],
 }
+MARKS = ["U+0300-0304", "U+0306-0308", "U+030A", "U+030C", "U+0327-0328"]
+# The core reads none of these. The chunks with the marks do without them, so that a theme's fonts fit the web core's font window
+# (jui_core_font_window_bytes, tools/fonts/tests/window_test.c).
+UNREAD = ["GDEF", "GSUB", "OS/2", "name", "post"]
+MARKED = ("noto-sans", "roboto")
 EVERY_SCRIPT = ("latin", "cyrillic", "greek")
 MONO_SCRIPTS = ("latin", "cyrillic")
 FACES = [
@@ -81,11 +86,41 @@ def options():
     return chosen
 
 
-def cut(source, ranges):
+def moves():
+    """The rows of marks.tsv: how far each mark of a face moves (tools/fonts/marks.py)."""
+    rows = [line.split("\t") for line in (pathlib.Path(__file__).parent / "marks.tsv").read_text(encoding="utf-8").splitlines()[1:]]
+    found = {}
+    for family, weight, mark, move in rows:
+        found.setdefault((family, weight), {})[int(mark[2:], 16)] = int(move)
+    return found
+
+
+def move_marks(font, moved):
+    names, glyphs, widths = font.getBestCmap(), font["glyf"], font["hmtx"]
+    for mark, move in moved.items():
+        glyph = glyphs[names[mark]]
+        for part in glyph.components if glyph.isComposite() else []:
+            part.x += move
+        if not glyph.isComposite():
+            glyph.coordinates.translate((move, 0))
+        glyph.recalcBounds(glyphs)
+        widths[names[mark]] = (widths[names[mark]][0], glyph.xMin)
+
+
+def drop_unread(font):
+    for tag in UNREAD:
+        if tag in font:
+            del font[tag]
+
+
+def cut(source, ranges, moved=None):
     font = TTFont(io.BytesIO(source), recalcTimestamp=False)
     subsetter = subset.Subsetter(options())
     subsetter.populate(unicodes=codepoints(ranges))
     subsetter.subset(font)
+    if moved:
+        move_marks(font, moved)
+        drop_unread(font)
     output = io.BytesIO()
     font.save(output)
     return output.getvalue()
@@ -147,7 +182,9 @@ def chunks(directory):
         for script, ranges in SCRIPTS.items():
             if script not in scripts:
                 continue
-            data = cut(found[name], ranges)
+            marked = script == "latin" and family in MARKED
+            ranges = ranges + MARKS if marked else ranges
+            data = cut(found[name], ranges, moves()[family, weight] if marked else None)
             digest = hashlib.sha256(data).hexdigest()
             chunk = f"{family}-{weight}-{script}-{digest[:12]}.ttf"
             files[chunk] = data
