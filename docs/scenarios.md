@@ -170,7 +170,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
 | `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead | the same display list and accessibility tree at every `expect` (#1171) |
 | `desktop` | `desktop`: the scroll profile of a mouse, for a scenario that names none (one that names its own keeps it); phones hide their bar at rest, so only here `under_scroll_bar` sees most containers | nothing is compared; the variant keeps the invariants (#1093) |
-| `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed | the same actions, data model and display list at every `expect` |
+| `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed. A string of more than 1,000 characters, a paste, comes in 1,000 pieces in both | the same actions, data model and display list at every `expect` |
 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
 out a relation or a variant, with a reason that the report lists:
