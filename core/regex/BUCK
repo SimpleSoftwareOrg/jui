@@ -9,7 +9,9 @@ c_library(
         "src/regex_match.c",
         "src/regex_parse.c",
         "src/regex_safety.c",
+        "src/regex_scan.c",
         "src/regex_tree.c",
+        "src/regex_utf8.c",
     ],
     headers = [
         "regex.h",
