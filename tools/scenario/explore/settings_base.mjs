@@ -41,6 +41,7 @@ export const bases = {
   TreeItem: { x: { label: 'Root', key: 'root', children: ['m'] }, also: [{ id: 'm', component: 'TreeItem', label: 'Leaf', key: 'leaf' }], under: { component: 'Tree', children: ['x'], selection: bound('/chosen') }, data: { chosen: '' } },
   Timeline: { x: { children: ['t', 'u'] }, also: [{ id: 't', component: 'TimelineItem', title: 'Ordered', time: '10:00' }, { id: 'u', component: 'TimelineItem', title: 'Sent', time: '11:00' }] },
   TimelineItem: { x: { title: 'Ordered' }, also: words.slice(0, 1), under: { component: 'Timeline', children: ['x'] } },
+  Picture: { x: { url: 'pattern:200x400:a', description: 'Poster' }, values: { ratio: [2, 0.5] } },
   QRCode: { x: { value: 'https://example.org' } },
   HistoryButton: { x: { direction: 'undo', child: 'c' }, also: [words[0], { id: 'field', component: 'TextField', label: 'Name', value: bound('/text') }], data: { text: '' }, beside: ['field'] },
   Select: { x: { label: 'Pick', value: bound('/picked'), children: ['o', 'p'], open: true }, also: [{ id: 'o', component: 'SelectOption', label: 'One', value: 'one' }, { id: 'p', component: 'SelectOption', label: 'Two', value: 'two' }], data: { picked: [] } },

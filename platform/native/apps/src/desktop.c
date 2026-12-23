@@ -13,7 +13,7 @@
 static const char *const overlay_names[] = {"Dialog", "Sheet", "Popover", "Tooltip", "Toast", "Menu", "MenuItem", "ContextMenu"};
 static const char *const table_names[] = {"DataGrid", "DataColumn", "DataPager", "Descriptions", "DescriptionItem", "Statistic"};
 static const char *const form_names[] = {"Select", "SelectOption", "AutoComplete", "DateRangePicker", "Calendar", "MoneyInput", "Form", "FormItem"};
-static const char *const display_names[] = {"Tree", "TreeItem", "Timeline", "TimelineItem", "QRCode"};
+static const char *const display_names[] = {"Tree", "TreeItem", "Timeline", "TimelineItem", "QRCode", "Picture"};
 static const char *const pos_names[] = {"Keypad", "ProductGrid", "ProductTile", "CartLine"};
 static const char *const chart_names[] = {"Series", "LineChart", "BarChart", "PieChart", "ScatterChart", "HeatMap", "Kpi"};
 static const char *const edit_names[] = {"HistoryButton"};
