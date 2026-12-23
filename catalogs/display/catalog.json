@@ -5,7 +5,7 @@
   "title": "JUI Display Catalog",
   "description": "Read-only structure: a Tree with expandable items, a Timeline of events, and a QRCode encoded on the client.",
   "catalogId": "io.github.simplesoftwareorg.jui.display.v1",
-  "instructions": "Use Tree for hierarchies (folders, menu categories) with a stable `key` per item and the selection bound in the data model. Use Timeline for events in order (order status, shift log). Use QRCode for a link or payment text the user scans with a phone; keep `value` short (at most 180 bytes at level M).",
+  "instructions": "Use Tree for hierarchies (folders, menu categories) with a stable `key` per item and the selection bound in the data model. Use Timeline for events in order (order status, shift log). Use Picture for a photo or poster whose shape matters; give `ratio` when you know it, so that nothing is cropped and nothing moves. Use QRCode for a link or payment text the user scans with a phone; keep `value` short (at most 180 bytes at level M).",
   "components": {
     "Tree": {
       "type": "object",
@@ -260,6 +260,45 @@
           }
         }
       }
+    },
+    "Picture": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Picture"
+        },
+        "url": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The picture's address."
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the picture shows: the accessible name."
+        },
+        "ratio": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Width divided by height, for example 1.5 or 0.8. The picture is as wide as its place and its height comes from this, held between 0.1 and 10. Without it the box is 4:5."
+        },
+        "fit": {
+          "type": "string",
+          "description": "How the picture stands in the box, as CSS object-fit. contain never crops or stretches.",
+          "enum": [
+            "contain",
+            "cover",
+            "fill",
+            "none",
+            "scaleDown"
+          ],
+          "default": "contain"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "url"
+      ]
     }
   },
   "functions": {},
@@ -284,6 +323,9 @@
         },
         {
           "$ref": "#/components/QRCode"
+        },
+        {
+          "$ref": "#/components/Picture"
         }
       ],
       "discriminator": {

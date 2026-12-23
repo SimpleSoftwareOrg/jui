@@ -13,6 +13,7 @@ c_library(
     ],
     headers = ["data.h"],
     exported_deps = ["//core/arena:arena", "//core/bytes:bytes"],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 

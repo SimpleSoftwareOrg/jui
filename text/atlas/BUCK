@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/atlas.c", "src/index.c", "src/shelves.c", "src/tiles.c"],
     headers = ["atlas.h", "src/internal.h"],
     exported_deps = ["//render:render", "//text/glyph:glyph"],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 

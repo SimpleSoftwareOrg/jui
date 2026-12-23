@@ -85,4 +85,9 @@ for job in $jobs; do
   case "$job" in ci-green | ledger) continue ;; esac
   [[ "$needs" == *" $job "* ]] || fail "job $job is not in the needs of ci green"
 done
+# live_seconds.tsv: what the shards are dealt out by.
+while IFS=$'\t' read -r scenario seconds more; do
+  [ -f "$root/scenarios/$scenario.jsonl" ] || fail "live_seconds.tsv: no scenarios/$scenario.jsonl"
+  [[ "$seconds" =~ ^[0-9]+$ ]] && [ -z "$more" ] || fail "live_seconds.tsv: $scenario: two fields, the second whole seconds"
+done < <(tail -n +2 "$here/live_seconds.tsv")
 echo "parts_test: ${#parts[@]} parts play the $(wc -l < "$work/full") commands of the full run, each once"

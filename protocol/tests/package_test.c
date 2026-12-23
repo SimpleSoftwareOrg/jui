@@ -91,7 +91,7 @@ static const KnownCatalog known_catalogs[] = {
     {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x894573672fc7c500u},
     {TABLE, &protocol_catalog_table, 6, 1, 0x790a3f66a50ed192u},
     {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 0, 0x1fb3872969570431u},
-    {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 5, 0, 0xdf9af83acd938ebbu},
+    {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0xbcea7e9162a8d9b9u},
     {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 0, 0x5a7e1e49aafa373cu},
     {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0x53dafcdc95355d5bu},
     {"io.github.simplesoftwareorg.jui.edit.v1", &protocol_catalog_edit, 1, 2, 0x8a70c29d09153bbeu},

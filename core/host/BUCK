@@ -15,6 +15,7 @@ c_library(
         "//core/sdk:sdk",
         "//theme:theme",
     ],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 
@@ -40,6 +41,7 @@ c_library(
         ":tokens",
         "//render/paint:paint",
     ],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 

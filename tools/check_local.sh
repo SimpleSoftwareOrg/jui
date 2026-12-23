@@ -39,7 +39,7 @@ explain() { # explain LOG: the first lines that name a failure, else the last li
 
 summary() {
   case "$1" in
-    scenarios | variants | variants_changed | reach | hover | twins | settings | swipe | limits | self_test | records_only | gate_job) tail -n 1 "$out/$1.log" ;;
+    scenarios | variants | variants_changed | reach | hover | twins | settings | swipe | press | limits | self_test | records_only | gate_job) tail -n 1 "$out/$1.log" ;;
   esac
 }
 
@@ -183,6 +183,7 @@ scenario_checks() { # the checks of the scenarios jobs that need the runner, sid
   drop="$out/twins" run_one drop_on_pass step twins env RUNNER="$out/bin/runner" OUT="$out/twins" node tools/scenario/explore/twins.mjs
   drop="$out/settings" run_one drop_on_pass step settings env RUNNER="$out/bin/runner" OUT="$out/settings" node tools/scenario/explore/settings.mjs
   drop="$out/swipe" run_one drop_on_pass step swipe env RUNNER="$out/bin/runner" OUT="$out/swipe" node tools/scenario/explore/swipe.mjs
+  drop="$out/press" run_one drop_on_pass step press env RUNNER="$out/bin/runner" OUT="$out/press" node tools/scenario/explore/press.mjs
   drop="$out/limits" run_one drop_on_pass step limits env RUNNER="$out/bin/runner" OUT="$out/limits" node tools/scenario/explore/limits.mjs
   for pid in "${pids[@]}"; do wait "$pid"; done
 }
@@ -261,7 +262,7 @@ checks() {
   export -f build_for_measure measure_all
   step measure env out="$out" buck2="$buck2" BUCK2="$buck2" bash -uo pipefail -c measure_all && measured=1
   if [ "$runner_built" = 0 ]; then
-    skip "no scenario runner ($out/runner.build.log)" scenarios self_test variants variants_changed reach hover twins settings swipe limits
+    skip "no scenario runner ($out/runner.build.log)" scenarios self_test variants variants_changed reach hover twins settings swipe press limits
   elif [ "$serial" = 1 ]; then
     scenario_checks
   else
@@ -329,7 +330,7 @@ main() {
   local busy
   busy="$(still_working 9>&-)"
   [ -z "$busy" ] || die "processes of an earlier run still work in $tree: ${busy}(stop them by PID)"
-  rm -rf "$out"/{failed,listed_buck2,bin,sizes,scenarios,variants,variants_changed,reach,hover,twins,settings,swipe,limits,gate-job/budget} "$out"/linux.*.listing "$out"/build.*.listing "$out"/*.log "$out"/record.json "$out"/sizes.txt
+  rm -rf "$out"/{failed,listed_buck2,bin,sizes,scenarios,variants,variants_changed,reach,hover,twins,settings,swipe,press,limits,gate-job/budget} "$out"/linux.*.listing "$out"/build.*.listing "$out"/*.log "$out"/record.json "$out"/sizes.txt
   mkdir -p "$out/bin"
   : > "$out/failed"
   set -m
@@ -341,7 +342,7 @@ main() {
     lengths
     checks
   else
-    skip "HEAD does not merge" lengths gate_job build_linux records_only scenarios self_test variants variants_changed reach hover twins settings swipe limits measure sizes
+    skip "HEAD does not merge" lengths gate_job build_linux records_only scenarios self_test variants variants_changed reach hover twins settings swipe press limits measure sizes
   fi
   if [ -s "$out/failed" ]; then
     [ "$push" = 0 ] || say SKIP push 0 "SKIPPED: not pushed, the check failed"
