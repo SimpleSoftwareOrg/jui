@@ -21,9 +21,9 @@
       "budgets": {
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
-        "gz_bytes": 153600,
+        "gz_bytes": 142776,
         "js_gz_bytes": 20224,
-        "total_gz_bytes": 165888
+        "total_gz_bytes": 162879
       }
     },
     "webgl2": {
@@ -338,9 +338,9 @@
         "work_form_scroll": 9.18,
         "work_form_move": 9.06,
         "work_note_type": 5.94,
-        "work_window_end": 1.93,
-        "work_window_arrives": 5.88,
-        "work_window_leaves": 5.40,
+        "work_window_end": 1.90,
+        "work_window_arrives": 5.85,
+        "work_window_leaves": 4.56,
         "work_till_stream": 4.11,
         "work_till_move": 1.60,
         "work_table_stream": 5.39,
