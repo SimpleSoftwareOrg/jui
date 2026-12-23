@@ -10,6 +10,7 @@ basic/scroll_wheel_axis	mouse,touch,webgl,webkit	#1163	the live player has no st
 basic/selection	webkit	#1164	in WebKit the digest differs from native at line 12
 basic/textedit_undo_ime	mouse,touch,webgl	#1140	redo after an undone preedit differs from native, line 18
 basic/textfield_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
+hosts/factory_full_log	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squeezed fields under the hit size in a frame only the browser draws
 hosts/factory_overview	mouse,touch,webgl,webkit	#1162	a computed accessibility label changes the digest; pictures equal
 hosts/factory_start_form	mouse,touch,webgl,webkit	#1162	a computed accessibility label changes the digest; pictures equal
 packages/nav_history	mouse,touch,webgl,webkit	#1163	the live player does not send its route record, the way back of the host
