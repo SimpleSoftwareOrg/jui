@@ -53,7 +53,8 @@ static uint32_t shown_check(SdkNode node, uint32_t fault) {
 }
 
 static uint32_t field_error(SdkNode node, uint32_t fault) {
-    return fault != basic_date_fine ? sdk_variant_error : basic_error(node, checks_slot(node));
+    bool faultless = fault == basic_date_fine || (!is_date(node) && fault == sdk_loss_closed);
+    return faultless ? basic_error(node, checks_slot(node)) : sdk_variant_error;
 }
 
 static bool obscured(SdkNode node) {
