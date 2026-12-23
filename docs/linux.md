@@ -113,7 +113,8 @@ without a window: `platform/native/replay` runs
 the messages through the protocol (the same sequences the session had), applies the ring's input records and the protocol records of each
 message it names, lays out a frame for each frame entry and compares the digest. A ring that dropped its oldest entries replays from its
 newest whole snapshot. It prints `jui: replay same after N frames` and exits 0, or names the first frame whose digest differs and exits 1;
-a log of another build (records layout hash xor SDK ABI hash) is refused.
+a log of another build (records layout hash xor SDK ABI hash, and a log profile other than the default,
+[log-view.md](log-view.md)) is refused.
 
 ## System font fallback (#106)
 
