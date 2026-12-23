@@ -89,7 +89,7 @@ static void resolve_one(JuiDrawing *drawing, const JuiEngine *engine, uint32_t d
     }
 }
 
-struct paint_images draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale) {
+void draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale) {
     images_next_frame(&drawing->images.pool);
     drawing->picture_count = 0;
     for (uint32_t i = 0; i < engine->frame.draw_count && i < jui_draw_cap; i++) {
@@ -97,7 +97,6 @@ struct paint_images draw_images_resolve(JuiDrawing *drawing, const JuiEngine *en
             resolve_one(drawing, engine, i, scale);
         }
     }
-    return (struct paint_images){drawing->pictures, drawing->picture_count};
 }
 
 static uint32_t packed(int32_t first, int32_t second) {
