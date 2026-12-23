@@ -328,6 +328,14 @@ hands each of its answers to the protocol worker as a `blob:` URL (`{type: 'stre
 a query would break a `blob:` URL, so the site passes `packages` a copy of the manifest without `supportedCatalogIds` (nothing is
 advertised), and the actions reach the page as `{type: 'action', json}` because the stream names no `actions` URL.
 
+**The meter** (`?meter=1` on the demo site, [`site/meter.js`](../site/meter.js), #1089) shows on the device itself whether JUI rests. It
+stands under the canvas, for the last second and since the start: frames drawn, those equal to the frame before (the same instances and
+colour, no new texels), animation frames asked for and timers run; then the renderer, the thread it draws on, the time since the last
+frame, and the processor time of the last 120 frames (median, mean, maximum; JavaScript and wasm, not the GPU). Safari rounds its clock to
+whole milliseconds there, so read the mean. At rest every number of the last second is 0. The meter counts in the page and in both workers
+by wrapping the browser's functions before the driver starts; the driver has no code for it, and without the parameter it is not loaded. It
+refreshes once a second and leaves its own timer and the time of its comparing out.
+
 ## Preferences and themes
 
 `main.js` (`watchPreferences`) turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a
