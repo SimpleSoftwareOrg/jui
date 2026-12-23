@@ -283,7 +283,9 @@ failed, counted from 1, and the first failing one where that is another, or that
   `platform/web/tests/live_excluded.tsv` names what the web does not play yet: scenario, passes (`mouse`, `touch`, `webgl`, `webkit` or
   `all`), issue and reason. A named scenario is played too and must still fail; once it passes, its line is red. A pass
   written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which. A scenario that has not
-  ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser.
+  ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser. A scenario no
+  line names that fails is played twice more in a new page: it is red when either of those fails; when both pass, the job summary names it
+  (`sometimes: NAME, check N, ...`), its first failure is in the `failed` folder, and the job stays green. A hang is red at once.
 
   **Touch pass** (#268). `run.sh` plays every live scenario twice on WebGPU: by mouse, then by touch (`LIVE_TOUCH=1`); WebGL2 runs all
   of them by mouse and `button`, `list`, `textfield`, `textedit` and `touch_keyboard` by touch. The touch pass sets a mobile viewport
