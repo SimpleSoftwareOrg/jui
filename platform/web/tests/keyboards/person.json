@@ -1,0 +1,12 @@
+{"about": "What a person does with a mouse, a hardware keyboard and the clipboard, faster than the core answers (#1199).",
+  "lists": [
+    {"name": "paste over a selection, then Backspace", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 4]]], [["person", "paste", "XY"], ["person", "back"]]], "end": "abXef"},
+    {"name": "paste over a selection, then a letter", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 4]]], [["person", "paste", "XY"], ["person", "type", "z"]]], "end": "abXYzef"},
+    {"name": "paste at the caret twice, then Backspace", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 2]]], [["person", "paste", "XY"], ["person", "paste", "Z"], ["person", "back"]]], "end": "abXYcdef"},
+    {"name": "cut a selection, then a letter", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 4]]], [["person", "cut"], ["person", "type", "z"]]], "end": "abzef"},
+    {"name": "cut a selection, then Backspace", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 4]]], [["person", "cut"], ["person", "back"]]], "end": "aef"},
+    {"name": "cut a selection and paste it at the start", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 4]]], [["person", "cut"], ["person", "select", [0, 0]], ["person", "paste", "cd"]]], "end": "cdabef"},
+    {"name": "select, type the same text, type on", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 4]]], [["person", "type", "cd"], ["person", "type", "z"]]], "end": "abcdzef"},
+    {"name": "select, paste the same text, type on", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 4]]], [["person", "paste", "cd"], ["person", "type", "z"]]], "end": "abcdzef"}
+  ]
+}

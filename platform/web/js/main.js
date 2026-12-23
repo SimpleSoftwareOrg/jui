@@ -432,11 +432,14 @@ function listenKeys(target, input, canvas) {
 
 function listenClipboard(target, input, canvas) {
   const { batch, add, state } = input;
+  // In a textarea that holds the field's text the browser copies, cuts and pastes itself, and the `input` event tells the core: the textarea leads
+  // there too, or the next key would meet the text from before the paste (#1199).
+  const leads = () => target !== canvas && input.editor.text.mirrors();
   const answer = (event) => {
-    const text = target !== canvas && input.editor.text.mirrors() ? target.value.slice(target.selectionStart, target.selectionEnd) : state.selection;
-    event.clipboardData.setData('text/plain', text);
+    if (leads()) return '';
+    event.clipboardData.setData('text/plain', state.selection);
     event.preventDefault();
-    return text;
+    return state.selection;
   };
   target.addEventListener('copy', answer);
   target.addEventListener('cut', (event) => {
@@ -444,6 +447,7 @@ function listenClipboard(target, input, canvas) {
     if (target !== canvas && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
   });
   target.addEventListener('paste', (event) => {
+    if (leads()) return;
     event.preventDefault();
     const text = event.clipboardData.getData('text/plain').slice(0, longestText);
     if (text) add(() => committed(batch, microseconds(event), text));

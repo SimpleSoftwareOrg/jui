@@ -3,7 +3,8 @@
 // composes in another way than an Android keyboard does. An event is played as the browser gave it: the textarea first gets the text and the
 // selection it had then, afterwards the event goes out. The events of a group follow each other at once, as they did on the phone. The field,
 // the textarea and a Text that shows the same value of the data model must hold what the keyboard left (`play` says when), and the textarea
-// must never be written while the keys come.
+// must never be written while the keys come. `person` stands for a mouse and a hardware keyboard: the browser does the change (`end` says what
+// must come out).
 // Usage: node same_text_test.mjs STAGE PROFILE ICD
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -31,9 +32,24 @@ const player = `(() => {
   const composition = new Set(['compositionstart', 'compositionupdate', 'compositionend']);
   let composing = false;
   const lose = [];
+  // What a person does with a mouse and a keyboard: the browser itself changes the textarea, from what it holds at that moment. A page cannot
+  // paste or cut, so the clipboard's event is made here, and what the browser does after it unless the page takes it over.
+  const clip = (type, textarea, command, text) => {
+    const clipboardData = new DataTransfer();
+    if (text) clipboardData.setData('text/plain', text);
+    if (textarea.dispatchEvent(new ClipboardEvent(type, { clipboardData, bubbles: true, cancelable: true }))) document.execCommand(command, false, text);
+  };
+  const person = {
+    select: (textarea, [start, end]) => textarea.setSelectionRange(start, end),
+    type: (textarea, text) => document.execCommand('insertText', false, text),
+    back: () => document.execCommand('delete'),
+    paste: (textarea, text) => clip('paste', textarea, 'insertText', text),
+    cut: (textarea) => clip('cut', textarea, 'delete'),
+  };
   window.playGroup = (events) => {
     for (const [type, data, text, start, end, more] of events) {
       const textarea = area();
+      if (type === 'person') { person[data](textarea, text); continue; }
       if (type === 'key') { for (const each of ['keydown', 'keyup']) textarea.dispatchEvent(new KeyboardEvent(each, { key: data, bubbles: true, cancelable: true })); continue; }
       if (type === 'blur' || type === 'focus') { textarea[type](); continue; }
       const typed = { data, inputType: more, isComposing: composing, bubbles: true };
