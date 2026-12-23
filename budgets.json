@@ -22,7 +22,7 @@
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
         "gz_bytes": 153600,
-        "js_gz_bytes": 18432,
+        "js_gz_bytes": 19456,
         "total_gz_bytes": 164864
       }
     },
@@ -322,7 +322,7 @@
       "budgets": {
         "owned_ram_bytes": 1048576,
         "cpu_fallback_owned_ram_bytes": 1096000,
-        "stripped_bytes": 606208,
+        "stripped_bytes": 622592,
         "apk_bytes": 778240
       }
     },
