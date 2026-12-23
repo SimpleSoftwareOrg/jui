@@ -38,13 +38,18 @@ records. The compiler writes children records the way the protocol binary does (
 type's Child-typed locations:
 - For the basic catalog it reads the locations from the protocol's own tables (`protocol/catalogs/basic.c`), along with the catalog hash,
   the type count, type indices and property indices. It refuses what the protocol binary refuses there: a component without one of its
-  required properties (a Button without `action`) and an enumeration string the catalog does not list (an unknown icon `name`), so every
-  scenario is valid A2UI and can also play live in the browser.
+  required properties (a Button without `action`) and an enumeration string the catalog does not list (an unknown icon `name`).
 - For a catalog under `catalogs/` it derives them from `catalog.json`.
 - A top-level location (`child`, `children`, Modal's `trigger` and `content`) becomes one `children` record named after it, and no
   `property` record.
 - A location inside a property (Tabs' `tabs/*/child`) keeps the property and adds one `children` record per component id, named by its
   pointer (`tabs/1/child`) and keyed by the property.
+
+Before a scenario plays, `run.sh` gives its messages, the agent's included, to the protocol's C code with the catalogs of the web build
+(`runner messages`: messages on stdin, `INDEX REPLY` for each refusal on stdout). A message that is refused there never reaches the page in
+a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
+lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
+occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);
 `scenarios/packages/` holds their scenarios.
@@ -57,7 +62,9 @@ generated named-key table (`enum named` rows of `records/records.tsv`, the name 
 
 ### Expectations
 
-All keys are optional; `{"expect": {}}` still checks the defaults.
+All keys are optional; `{"expect": {}}` still checks the defaults. A key that nothing reads, here, in an `a11y` or `a11yRows` entry or in the
+scenario's header, fails the scenario: a misspelled check would check nothing (#1052). So does a misspelled pointer phase, modifier or preference, a scenario
+without an `expect` line or with a line after its last one, and a `golden` of a blank page (no draws, or one colour).
 
 | Key | Checks |
 |---|---|

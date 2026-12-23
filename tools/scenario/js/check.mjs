@@ -7,6 +7,9 @@ import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './i
 const none = 4294967295;
 export const keyboards = ['none', 'text', 'number'];
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
+export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'golden'];
+export const rowsKeys = ['count', 'entries'];
+export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
 const rowActive = 2 ** flagNames.indexOf('active');
 const rowLevel = rowPositions.indexOf('level');
 
@@ -86,6 +89,10 @@ function focusMismatch(names, focus, wanted) {
   return good ? null : `expected ${shown({ id, item: index })}, got ${shown(actual)}`;
 }
 
+function oneColour({ rgb }) {
+  return rgb.every((value, at) => value === rgb[at % 3]);
+}
+
 export class Checker {
   constructor(options) {
     Object.assign(this, options);
@@ -153,6 +160,10 @@ export class Checker {
     const imagePath = join(this.goldens, `${stem}.${this.matrix}.png`);
     const actualImage = readPpm(readFileSync(join(this.out, `check-${check.index}.ppm`)));
     const actualList = result.draws.map(drawText).join('\n') + '\n';
+    if (!result.draws.length || oneColour(actualImage)) {
+      this.fail(check, `golden ${check.expect.golden}: the page is blank, so the golden would compare nothing`);
+      return;
+    }
     if (this.update) {
       mkdirSync(this.goldens, { recursive: true });
       writeFileSync(listPath, actualList);
