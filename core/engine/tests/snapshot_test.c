@@ -391,11 +391,13 @@ static void the_resting_pointer_survives_a_snapshot(ctest_t *test) {
 static void reset_theme(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
     jui_host_phone(false);
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, JUI_THEME_SCALE_PERCENT_MIN));
 }
 
 static uint64_t frame_digest_after_reset(ctest_t *test, uint64_t plain_digest) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMPACT));
     jui_host_phone(true);
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_HIGH, JUI_THEME_MOTION_REDUCED, 150));
     jui_engine_frame(&engine);
     CHECK(test, engine.frame.digest != plain_digest);
     return engine.frame.digest;
@@ -410,9 +412,12 @@ static void a_non_default_theme_survives_a_snapshot(ctest_t *test) {
     uint64_t themed_digest = frame_digest_after_reset(test, engine.frame.digest);
     uint32_t themed_height = jui_host_token(sdk_token_control_height);
     uint32_t themed_color = jui_host_token(sdk_token_color_container);
+    JuiHostTheme saved = jui_host_theme_state();
     JuiBytes log = snapshot_log();
     reset_theme(test);
     CHECK(test, restore(log));
+    JuiHostTheme restored = jui_host_theme_state();
+    CHECK(test, memcmp(&restored, &saved, sizeof saved) == 0);
     CHECK_EQ_U64(test, jui_host_theme_id(), JUI_THEME_ID_MATERIAL);
     CHECK_EQ_U64(test, jui_host_mode(), JUI_THEME_MODE_DARK);
     CHECK_EQ_U64(test, jui_host_token(sdk_token_control_height), themed_height);
