@@ -64,12 +64,13 @@ bool font_open(struct font_face *face, const uint8_t *bytes, uint32_t size) {
     if (!read_header_tables(face)) {
         return false;
     }
-    face->character_map = find_table(face, tag_cmap, long_bytes);
+    uint32_t map = find_table(face, tag_cmap, long_bytes);
+    face->character_map = font_best_map(face, map);
     face->glyph_data = find_table(face, tag_glyf, 0);
     face->glyph_locations = find_table(face, tag_loca, 0);
     face->horizontal_metrics = find_table(face, tag_hmtx, long_bytes);
     face->positioning = find_table(face, tag_gpos, table_records_at - long_bytes);
-    return face->character_map != 0 && face->glyph_data != 0 && face->glyph_locations != 0 && face->horizontal_metrics != 0;
+    return map != 0 && face->glyph_data != 0 && face->glyph_locations != 0 && face->horizontal_metrics != 0;
 }
 
 int32_t font_advance(const struct font_face *face, uint32_t glyph) {
