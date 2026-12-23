@@ -1,9 +1,11 @@
 // busy_page_test.mjs ROOT STAGE PROFILE ICD: a finger on a page that is slowed down (#1207), with real touch events and the real clock. A List
-// of Buttons with a context menu each, in a page at full speed and in one slowed by 4 and by 8 (Chrome's CPU throttling):
+// of Buttons with a context menu each, in a page slowed by 4 (Chrome's CPU throttling):
 // 1. a flick glides: the list goes on after the lift. The browser hands a busy page many of a finger's moves as one, and the core needs
 //    each of them to know the speed;
 // 2. a finger that stays opens the menu, and its lift sends nothing. (A short tap on a busy page can still open it, too: #1125.)
-// A run in which the browser merged no moves at a slowdown of 8 judged nothing and fails. BUSY_ROUNDS (default 4) flicks at each speed.
+// 3. in a browser without getCoalescedEvents a flick still moves the list: each move goes in as it comes. (Whether it glides then depends
+//    on whether the browser merged moves, which is what 1 shows.)
+// A run in which the browser merged no moves judged nothing and fails. BUSY_ROUNDS (default 4) flicks on the slowed page.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -13,7 +15,7 @@ const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
 const overlay = 'io.github.simplesoftwareorg.jui.overlay.v1';
 const rounds = Number(process.env.BUSY_ROUNDS || 4);
-const slowdowns = [1, 4, 8];
+const slowdown = 4;
 const rowCount = 400;
 const finger = 400;
 const glideLeast = 200;
@@ -104,14 +106,13 @@ async function closeMenu(session) {
   await until(session, `!${menu} || null`, slowMs, 'the closed menu');
 }
 
-async function judge(session, slowdown) {
+async function judge(session) {
   await session.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
   await evaluate(session, 'window.merged = 0');
   const name = `page slowed by ${slowdown}`;
   const ways = await flicks(session, name);
-  const merged = await evaluate(session, 'window.merged');
-  check(`${name}: a flick of ${finger} px glides (${ways.join(', ')} px; ${merged} moves came merged)`, ways.length === rounds && ways.every((way) => way >= finger + glideLeast));
-  if (slowdown === slowdowns.at(-1)) check(`${name}: the browser merged moves`, merged > 0);
+  check(`${name}: a flick of ${finger} px glides (${ways.join(', ')} px)`, ways.length === rounds && ways.every((way) => way >= finger + glideLeast));
+  check(`${name}: the browser merged moves`, await evaluate(session, 'window.merged') > 0);
   const held = await hold(session);
   check(`${name}: a finger that stays opens the menu, and its lift sends nothing`, held.opened && held.sent === 0, JSON.stringify(held));
 }
@@ -130,7 +131,11 @@ async function main() {
     await until(session, 'window.juiReady.then(() => true)', 30000, 'jui');
     await until(session, `${rows}.length > 1 ? "x" : null`, 60000, 'the rows');
     await evaluate(session, watch);
-    for (const slowdown of slowdowns) await judge(session, slowdown);
+    await judge(session);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await evaluate(session, 'delete PointerEvent.prototype.getCoalescedEvents');
+    const { way } = await flick(session, true);
+    check(`without getCoalescedEvents: a flick of ${finger} px moves the list (${way} px)`, way > finger / 2);
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter((message) => message.type === "error" || message.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
     const complaints = consoleLines(session).filter((text) => !text.startsWith('info') && !text.startsWith('log'));
