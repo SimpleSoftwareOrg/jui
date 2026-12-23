@@ -32,7 +32,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 32,768 (16 columns) | 238 (gallery) |
 | Draws | `jui_draw_cap` | 512 | 16,384 | 225 (gallery) |
 | Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 1,024 | 4,096 | 336 (the chart package's 7 by 24 heat map golden: two points a cell). Sized for one dashboard: a line chart of three 120-point series with their areas (360), eight 30-point sparklines (240), a 7 by 24 heat map (336) and two 14-bar charts (56), 992 points; held at 4 KiB or less by the lead's RAM decision |
-| Frame text (labels, formatted values; a text a node draws and then announces is kept once) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 990 (gallery) |
+| Frame text: the drawn texts that lie in view of every scroll container around them, values, descriptions, and the accessible names that cannot be read later ([below](#frame-text)) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 990 (gallery) |
 | Targets (hit test) | `jui_target_cap` | 256 | 5,120 | 60 (gallery) |
 | Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |
@@ -42,17 +42,17 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | One action's payload | `jui_payload_bytes` | 8 KiB | 8,192 | |
 | Local edit text, edit buffer | `jui_local_bytes`, `jui_edit_bytes` | 2 KiB, 1 KiB | 3,072 | |
 | Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 16 × 256 B | 4,096 | 9 (Basic and the eight packages) |
-| Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists | 96 | 1 |
+| Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists in view with rows missing; more wait until one has its rows, so 8 that the agent never answers hold the others up | 132 | 1 |
 | Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
 | Scroll containers per frame (#129, extent and offset for wheel, drag, keys and `paint_scrollbar`) | `jui_scroll_cap` | 32 containers | 772 | 3 |
 | Hidden subtrees this frame (`sdk_hide`), a bit per frame node | `jui_frame_hidden_bits` | 512 nodes | 64 | |
-| Option text and item path of one `sdk_list_toggle` (static in `core/frame`) | `option_text_cap`, `path_cap` | 128 B, 160 B | 292 | |
+| Option text of one `sdk_list_toggle`, and the item path of the list being written (static in `core/frame`, shared with the selection) | `option_text_cap`, `items_path_bytes` | 128 B, 160 B | 296 | |
 | Overlays this frame (`sdk_overlay`) and open overlays across frames | `core/frame/frame.h` `jui_overlay_cap` | 8 + 8 | 256 | |
 | Focus scopes this frame (`sdk_focus_scope`) and open scopes with their openers | `jui_scope_cap` | 8 + 8 | 224 | |
 | Accessible descriptions this frame (`sdk_a11y_description`; text in the frame text) | `jui_description_cap` | 32 | 388 | |
 | Text editor (#126): the text of the last copy or cut, the editors that declared flags this frame (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes`, `jui_editor_cap` | 1 KiB, 32 editors, 512 nodes | 1,412 | 1 |
 | Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 8 KiB | 9,504 | |
-| Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key and one item path (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B, 160 B | 524 | |
+| Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 104 | 1 |
@@ -78,6 +78,22 @@ The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8
 
 Measured totals (`tools/budget/measure.sh`, 2026-12-19, catalog cap 16): x86_64 831,969 and wasm32 849,498 bytes of owned RAM against 1,048,576. The wasm module
 fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 996,352 bytes (its window, `catalogs/windows.tsv`, less its stack): 146,854 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
+
+### Frame text
+
+The 8 KiB of a frame hold what is on screen, so a List may hold more text than that (#979).
+
+- **Drawn text.** A text that lies wholly outside the view of a scroll container around it has no bytes. Its record says so
+  (`jui_text_unread`), and the frame digest covers the text all the same.
+- **Accessible names.** A name that is also drawn shares those bytes. Any other name that comes from a slot of its node is read when the
+  mirror sends it (`jui_frame_name`), so it is whole wherever its node is. Between applied records and the next frame the mirror waits, so it
+  never reads a name of a newer model than the frame.
+- **Names that keep their bytes:** a name whose expression calls an agent function, since reading it again could call it again; a name the
+  package builds itself; a name taken from another node. An agent's answer has up to 384 bytes and 16 answers are held at once: 6,144 bytes
+  if each is shown once. The same answer shown twice counts twice.
+- **Values and descriptions** keep their bytes, in view or not.
+
+What does not fit is dropped, counted in `frame.refused`, and its accessible node is marked `shortened`.
 
 ### RAM review (2026-12-19)
 

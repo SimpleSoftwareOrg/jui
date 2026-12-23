@@ -68,31 +68,25 @@ static bool passes(JuiValue result) {
     return jui_eval_boolean(&context_engine()->expr, &context_engine()->data, result);
 }
 
-static void note_failures(SdkNode node, uint32_t slot) {
-    uint32_t count = sdk_option_count(node, slot);
-    for (uint32_t i = 0; i < count; i++) {
-        JuiValue result = context_eval(node, sdk_option(slot, i, sdk_option_condition));
-        if (!passes(result)) {
-            note(node, severity_of(result), message_of(node, slot, i, result));
-        }
-    }
-}
-
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
     if (!context_node(node)) {
         return 0;
     }
-    if (!noted(node)) {
-        note_failures(node, slot);
-    }
+    bool known = noted(node);
+    uint32_t failed = 0;
     uint32_t count = sdk_option_count(node, slot);
-    for (uint32_t i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < count && !(known && failed != 0); i++) {
         JuiValue result = context_eval(node, sdk_option(slot, i, sdk_option_condition));
-        if (!passes(result) && severity_of(result) == jui_severity_error) {
-            return i + 1;
+        if (passes(result)) {
+            continue;
         }
+        uint32_t severity = severity_of(result);
+        if (!known) {
+            note(node, severity, message_of(node, slot, i, result));
+        }
+        failed = failed == 0 && severity == jui_severity_error ? i + 1 : failed;
     }
-    return 0;
+    return failed;
 }
 
 static const JuiCheckNote *error_note(SdkNode node, uint32_t index) {

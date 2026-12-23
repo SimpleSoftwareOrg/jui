@@ -46,6 +46,7 @@ void rule_editor(const Pass *pass);
 void rule_reach(const Pass *pass);
 void rule_names(const Pass *pass);
 void rule_focus_tree(const Pass *pass);
+bool pass_words(const JuiDraw *draw);
 uint32_t pass_leading(const JuiDraw *draw);
 void rule_overlap(const Pass *pass);
 void rule_donut(const Pass *pass);
@@ -63,5 +64,7 @@ void rule_timeline(const Pass *pass);
 void timeline_states(const Pass *pass);
 void timeline_scopes(const Pass *pass);
 void timeline_note(InvariantTimeline *timeline, JuiBytes record);
+uint64_t timeline_data_hash(const JuiData *data);
+bool timeline_wake_only_clock(JuiEngine *engine, uint64_t data);
 
 #endif

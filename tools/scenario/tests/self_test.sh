@@ -9,6 +9,9 @@
 # failure with noise around it to the lines that still fail, and the same seed gives the same steps; ring_check (#276) replays the saved session
 # with its digests, and a ring that draws a frame between two keys the scenario batches shows a violation only the browser's cadence has,
 # and text_contrast judges the ring's frames too;
+# a message the browser's protocol refuses fails with its line and reason, unless the header lists the refusal (#1050);
+# a key that nothing reads, a misspelled pointer phase, modifier or preference, a scenario without a check or with input after its last one,
+# and a golden of a blank page fail (#1052);
 # the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode; the LLM explorer's tool surface
 # (ux.mjs, #280) starts, steps, saves and verifies a finding on the till and refuses one that does not replay;
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
@@ -65,7 +68,55 @@ grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focu
   "$report" || broken "Tab onto a node off the viewport passes"
 grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \
   || broken "one_line judges the caret against the viewport after a scroll or a reflow that no input to the field caused"
+grep -q 'settles_long_wake \[ant-light-comfortable\] frame 5 (after line 10): settles: (no component): still animating 6 s after the last input' "$report" \
+  || broken "a wake-up that changes the screen passes settles"
+grep -q 'settles_clock_and_toast \[ant-light-comfortable\] frame .*: settles:' "$report" \
+  || broken "a running clock hides a Toast that closes a few seconds later"
+grep -q 'settles_clock_widens \[ant-light-comfortable\] frame .*: settles:' "$report" \
+  || broken "a clock whose figure moves its neighbour passes settles"
+OUT="$work/clock" "$root/tools/scenario/run.sh" "$root/scenarios/demo/run_status_stop.jsonl" > "$work/clock.report" \
+  || broken "a scenario with input and a running Elapsed clock fails settles"
+grep -q '^ok   scenarios/demo/run_status_stop.jsonl' "$work/clock.report" \
+  || broken "the clock and Stop scenario does not pass"
+mkdir -p "$work/messages"
+plain="$work/messages/stale.jsonl"
+reason='/components/1/value: Property value does not match its schema'
+sed -e 's/^{"expect".*/{"expect": {}}/' "$root/tools/scenario/tests/expect/a11y_texts.jsonl" > "$plain"
+sed -e 's|"value": {"@path": "/filled"}|"value": {"path": "/filled"}|' "$plain" > "$work/messages/refused.jsonl"
+sed -e "1s|\"title\"|\"refusedMessages\": [\"$reason\"], \"title\"|" "$work/messages/refused.jsonl" > "$work/messages/listed.jsonl"
+sed -e "1s|\"title\"|\"refusedMessages\": [\"$reason\"], \"title\"|" "$plain" > "$work/messages/unused.jsonl"
+code=0
+OUT="$work/messages/out" "$root/tools/scenario/run.sh" "$work/messages"/*.jsonl > "$work/messages.report" || code=$?
+report="$work/messages.report"
+[ "$code" = 1 ] || broken "the scenarios with a refused message exited $code, not 1"
+grep -q "  refused: line [0-9]*: the browser refuses this message: $reason" "$report" || broken "a message the browser refuses plays, or its report lacks the line or the reason"
+grep -q "^ok   .*/listed.jsonl" "$report" || broken "a refusal the header lists fails"
+grep -q "  unused: refusedMessages: no message is refused with \"$reason\"" "$report" || broken "a listed refusal that does not occur passes"
 texts="$root/tools/scenario/tests/expect/a11y_texts.jsonl"
+mkdir -p "$work/keys"
+sed -e '1s/"title"/"knownTwin": [], "title"/' "$texts" > "$work/keys/header.jsonl"
+sed -e 's/{"expect": {/{"expect": {"scroll": {"notes": 80}, /' "$texts" > "$work/keys/expect.jsonl"
+sed -e 's/"name": "Filled", "value"/"label": "Filled", "value"/' "$texts" > "$work/keys/a11y.jsonl"
+printf '%s\n' '{"pointer": ["dwon", 1, 1]}' '{"expect": {}}' > "$work/keys/phase.jsonl"
+printf '%s\n' '{"key": ["a", "shfit"]}' '{"expect": {}}' > "$work/keys/modifier.jsonl"
+printf '%s\n' '{"preferences": {"scheme": "drak"}}' '{"expect": {}}' > "$work/keys/scheme.jsonl"
+printf '%s\n' '{"preferences": {"textscale": 150}}' '{"expect": {}}' > "$work/keys/preference.jsonl"
+printf '%s\n' '{"viewport": [100, 100]}' > "$work/keys/none.jsonl"
+printf '%s\n' '{"viewport": [100, 100]}' '{"expect": {}}' '{"key": "Tab"}' > "$work/keys/after.jsonl"
+printf '%s\n' '{"viewport": [100, 100]}' '{"expect": {"golden": "empty"}}' > "$work/keys/blank.jsonl"
+printf '%s\n' '{"expect": {"a11yRows": {"notes": {"counts": 9}}}}' > "$work/keys/rows.jsonl"
+printf '%s\n' '{"expect": {"a11yRows": {"notes": {"entries": [{"row": 0, "selected": true}]}}}}' > "$work/keys/row.jsonl"
+code=0
+OUT="$work/keys/out" "$root/tools/scenario/run.sh" "$work/keys"/*.jsonl > "$work/keys.report" || code=$?
+report="$work/keys.report"
+[ "$code" = 1 ] || broken "the scenarios with an unknown key exited $code, not 1"
+for unknown in 'header.jsonl: line 1: scenario: unknown key knownTwin,' 'expect.jsonl: line [0-9]*: expect: unknown key scroll,' \
+  'a11y.jsonl: line [0-9]*: expect a11y field_filled: unknown key label,' 'rows.jsonl: line 1: expect a11yRows notes: unknown key counts,' \
+  'row.jsonl: line 1: expect a11yRows notes entry: unknown key selected,' 'phase.jsonl: line 1: unknown pointer dwon' \
+  'modifier.jsonl: line 1: unknown modifier shfit' 'scheme.jsonl: line 1: unknown scheme drak' 'preference.jsonl: line 1: preferences: unknown key textscale,' \
+  'none: it has no expect line' 'after: line 3: nothing checks what comes after the last expect' 'blank \[.*golden empty: the page is blank'; do
+  grep -q "^  $unknown" "$report" || broken "a scenario that checks less than it says passes, or its report lacks the reason: $unknown"
+done
 OUT="$work/expect" "$root/tools/scenario/run.sh" "$texts" > "$work/expect.report" || { report="$work/expect.report"; broken "expect a11y fails a node's right name, value or description"; }
 mkdir -p "$work/expect/case"
 node -e 'const fs = require("fs"); const [from, to] = process.argv.slice(1); const lines = fs.readFileSync(from, "utf8").trim().split("\n").map((line) => JSON.parse(line));
@@ -81,11 +132,14 @@ grep -q 'a11y field_filled: name "Filled", expected "Wrong"' "$report" && grep -
   && grep -q 'a11y field_filled: description "Printed on the receipt", expected "Wrong"' "$report" || broken "expect a11y passes a wrong name, value or description"
 code=0
 OUT="$work/variants" RELATIONS=cadence "$root/tools/scenario/variants.sh" "$root/tools/scenario/tests/variants/cadence_dependent.jsonl" \
+  "$root/tools/scenario/tests/variants/cadence_scrolled.jsonl" \
   "$root/tools/scenario/tests/variants/opted_out.jsonl" > "$work/variants.report" || code=$?
 report="$work/variants.report"
 [ "$code" = 1 ] || broken "the cadence-dependent scenario exited $code, not 1"
 grep -q 'cadence_dependent cadence expect #0 (line 7): input and checks differ: action 0: {.*"name":"pay".*} against (none)' "$report" \
   || broken "the cadence relation holds on a cadence-dependent scenario, or its report lacks the variants and the first difference"
+grep -q 'cadence_scrolled cadence expect #0 (line 6): input and checks differ: target 0: 1 [0-9]* 0 -[0-9]* ' "$report" \
+  || broken "the cadence relation does not see that a List was scrolled in one variant only"
 grep -q "^ok   tools/scenario/tests/variants/opted_out.jsonl (opted out: cadence.checks: opt-out fixture" "$report" || broken "an opt-out is not listed"
 code=0
 OUT="$work/variants" RELATIONS=textScale "$root/tools/scenario/variants.sh" "$root/tools/scenario/tests/variants/text_scale_cut.jsonl" \

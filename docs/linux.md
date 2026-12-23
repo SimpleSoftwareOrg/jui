@@ -31,7 +31,9 @@ over one Unix-domain socket; must start with `unix:` and cannot be combined with
 derived replay upload URL; an explicit `--replay-upload URL` is kept, and the replay ring goes there over HTTP), `--exit-on-disconnect` (exit on connection failure, disconnect or clean end instead of reconnecting),
 `--fonts DIR` (the font chunks, default `fonts/` beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`,
 `--frames N`, `--shot FILE.ppm`, `--script FILE`, `--replay-upload URL|none` (where the replay ring goes, below; default the actions
-URL with `/actions` replaced by `/replay`), `--timing FILE.json`.
+URL with `/actions` replaced by `/replay`), `--timing FILE.json`, `--title TEXT` (1 to 32 bytes of UTF-8 without control characters: the
+text in the title bar, the window's name for the desktop and for assistive tools; without it "JUI — Linux" and "JUI"). The title bar holds
+about twenty different letters; a title with more stops the start with a line that says so.
 `JUI_RASTER=cpu` draws with the CPU rasteriser, `JUI_VALIDATE=1` turns on the Khronos validation layer. The Vulkan loader is pinned to
 lavapipe unless `VK_DRIVER_FILES` is set.
 
@@ -105,7 +107,7 @@ a log of another build (records layout hash xor SDK ABI hash) is refused.
 
 ## System font fallback (#106)
 
-After each frame jui-linux scans the frame's text for codepoints that no font chunk covers. For the first one it asks fontconfig
+After each frame that differs from the one before (`driver_text_new`), jui-linux scans the frame's text for codepoints that no font chunk covers. A text outside the view is not in the frame ([limits.md](limits.md#frame-text)), so its codepoints count once it is scrolled in. For the first one it asks fontconfig
 (`libfontconfig.so.1`, opened at run time by `app/src/fontconfig.c`; the face checks are [`platform/linux/fallback`](../platform/linux/fallback)) for a face that has it, skips
 collections, colour fonts and faces whose glyph stb-style outlines cannot read (CFF and CFF2), and hands the face to the core as the
 theme's fallback file (`jui_font_noto_fallback` for Ant, `jui_font_roboto_fallback` for Material). One system face per session, like

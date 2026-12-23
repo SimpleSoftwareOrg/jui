@@ -83,4 +83,5 @@ const stub = () => {
 const found = await deadPresses(stub, { screen: 'stub', excused: new Set() }, [[10, 10]]);
 deepStrictEqual(found, ['stub: Toast toast item 0: a press at 10,10 acts (the frame changes), but hover shows nothing there and the default cursor']);
 deepStrictEqual(await deadPresses(stub, { screen: 'stub', excused: new Set(['Toast']) }, [[10, 10]]), []);
+await failsWith('Keypad.key', { platform_keyboard: 'number' }, /: wrong keyboard: a tap asks for none, expected number: /);
 console.log('hover_test: ok');

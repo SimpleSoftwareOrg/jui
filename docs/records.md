@@ -664,7 +664,7 @@ set to the last protocol record applied, `surface` the component's surface and `
 
 | Code | Value | When | What the core draws |
 |---|---|---|---|
-| `UNKNOWN_COMPONENT_TYPE` | 15 | a component whose catalog has no such type: the basic catalog does not know its type name, or another catalog's package has registered and has no component for its `type` (none, or past the package's count); until the package registers, the component is a loading placeholder and is not reported | the placeholder box, in its layout space |
+| `UNKNOWN_COMPONENT_TYPE` | 15 | a component whose catalog has no such type: the basic catalog does not know its type name, or another catalog's package has registered and has no component for its `type` (none, or past the package's count); until the package registers, the component is a loading placeholder and is not reported | nothing: no layout space (a `weight` gives it none), nothing painted, no accessibility entry, no focus; a loading placeholder that turns out unknown loses its box in that frame |
 | `CYCLIC_REFERENCE` | 16 | a child that is already an ancestor in the same data context (`component` is the repeated component) | that child as a stand-in: hidden, no height, not expanded |
 
 Each is reported once per component and code: a bit in the component's row, cleared when a `component` record defines it again. A

@@ -38,13 +38,18 @@ records. The compiler writes children records the way the protocol binary does (
 type's Child-typed locations:
 - For the basic catalog it reads the locations from the protocol's own tables (`protocol/catalogs/basic.c`), along with the catalog hash,
   the type count, type indices and property indices. It refuses what the protocol binary refuses there: a component without one of its
-  required properties (a Button without `action`) and an enumeration string the catalog does not list (an unknown icon `name`), so every
-  scenario is valid A2UI and can also play live in the browser.
+  required properties (a Button without `action`) and an enumeration string the catalog does not list (an unknown icon `name`).
 - For a catalog under `catalogs/` it derives them from `catalog.json`.
 - A top-level location (`child`, `children`, Modal's `trigger` and `content`) becomes one `children` record named after it, and no
   `property` record.
 - A location inside a property (Tabs' `tabs/*/child`) keeps the property and adds one `children` record per component id, named by its
   pointer (`tabs/1/child`) and keyed by the property.
+
+Before a scenario plays, `run.sh` gives its messages, the agent's included, to the protocol's C code with the catalogs of the web build
+(`runner messages`: messages on stdin, `INDEX REPLY` for each refusal on stdout). A message that is refused there never reaches the page in
+a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
+lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
+occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);
 `scenarios/packages/` holds their scenarios.
@@ -57,7 +62,9 @@ generated named-key table (`enum named` rows of `records/records.tsv`, the name 
 
 ### Expectations
 
-All keys are optional; `{"expect": {}}` still checks the defaults.
+All keys are optional; `{"expect": {}}` still checks the defaults. A key that nothing reads, here, in an `a11y` or `a11yRows` entry or in the
+scenario's header, fails the scenario: a misspelled check would check nothing (#1052). So does a misspelled pointer phase, modifier or preference, a scenario
+without an `expect` line or with a line after its last one, and a `golden` of a blank page (no draws, or one colour).
 
 | Key | Checks |
 |---|---|
@@ -70,9 +77,10 @@ All keys are optional; `{"expect": {}}` still checks the defaults.
 | `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}, "name": "Filled", "value": "Filled text", "description": "..."}}`: the component's first a11y node has that role, each named flag (`sdk_a11y_*` in camel case) set or clear, and that own name, value and description, each an exact string (`""`: none; the name is the node's own, not one taken from its content), and `order`, its index among its a11y siblings in reading order (tree order, or drawn order, top then left, under a node with `sdk_a11y_drawn_order`, as `core/a11y` sends it), and `box` (`[left, top, width, height]`, after scrolling, as drawn); live, a `multiline` flag is also checked on the mirror (`aria-multiline`), and each non-empty name, value and description must be on some mirror element (name: `aria-label`, or the text of an element that is not a textbox; value: `aria-valuetext`, or a textbox's text; description: `aria-description`), and with a `name` and a `box` a mirror element of that name must cover that box (#838) |
 | `a11yRows` | `{"componentId": {"count": 9, "entries": [{"row": 0, "role": "row", "position": [1, 100000, 0, 3], "active": true}, {"row": 0, "column": 1, "role": "cell", "name": "Espresso"}]}}`: the row entries the component gave this frame through `sdk_a11y_row` (#368): their number and, per `row`/`column` (column 0 = the row; `"row": "header"` for a DataGrid's header box), the role, name, `position` (row index, row count, column index, column count), `level`, whether it is the active descendant, and `flags` as for `a11y` |
 | `focus` | `"componentId"`, `["componentId", item]` or `null`: the engine's focus (the check dump's `focus` line) is that component, that template item of it, or nothing. Native only |
+| `keyboard` | `"none"`, `"text"` or `"number"`: the platform keyboard the core asks for: something edits and has no keys of its own (`sdk_editor_own_keys`, [sdk.md](sdk.md)). Native, and in the live web test a focused textarea and its `inputmode` |
 | `cursor` | `"default"`, `"pointer"`, `"text"` or `"column_resize"`: the mouse cursor the core asks the host for (`jui_engine_cursor`, the check dump's `cursor` line: 0 to 3 in this order), derived from the hovered target's role; `"default"` in a touch run. Native, and the canvas's CSS cursor in the live web test |
 | `saved` | `{"name": "orders.csv", "text": "...", "ended": true}`, each key optional: the last file the surface saved (`sdk_save_begin`, `write`, `end`; a DataGrid's `exportCsv`), the runner draining the stage after every frame as a host does; `null` when nothing was saved. Native only |
-| `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
+| `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 
 A frame that hits a cap (`frame.refused`) always fails the check; between checks and in every variant the rule `nothing_refused` finds it.
 
@@ -98,7 +106,7 @@ text (a disabled box or a11y node at or above it), text over an image or under a
 **Temporal rules** (#273) look across frames. They keep a history per instance (component, item), with gesture boundaries taken from the
 input records: pointer down to up or cancel is one gesture, and an action sent to the next agent message is one round trip.
 
-They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`.
+They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`. `settles` lets a running clock be: on a copy of the engine it plays up to 60 of the pending wake-ups, and each may change one component's text and value only; a wake-up that changes anything else, the place of a neighbour included, fails.
 
 The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The rules that no component
 breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.
@@ -132,13 +140,13 @@ ant-light entry and checks a relation between their results. Every variant also 
 
 | Relation | Variants (the first is the base) | Must hold |
 |---|---|---|
-| `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model and display list at every `expect` as the base, except the pressed look: a tap with no frame between press and release shows its press in the next drawn frame (#371); the replay verifies |
+| `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model, focus, place of every target on screen and display list at every `expect` as the base, except the pressed look: a tap with no frame between press and release shows its press in the next drawn frame (#371); the replay verifies |
 | `density` | `compact`, `comfortable`, `touch` | no target (component, item) gets smaller towards touch while it is below 48 CSS px |
 | `textScale` | `100`, `150`, `200`: a `preferences` record with that text scale first, and the scale added to the scenario's own `preferences` lines that set none | every invariant holds, and the variants also check `target_reachable`: every target (not hidden) lies inside the viewport or inside a scroll container (WCAG 1.4.4: 200 % text without loss of content) |
 | `opening` | `narrow_ant`, `narrow_material`: only the lines before the first input, at most 320 px wide, 200 % text (over the scenario's own) and touch density; `high`: the same lines in a window of 720 x 2,100 px, touch density | every invariant with `target_reachable` holds, and a target that is cut at the side is listed, with its reason, in `tools/scenario/opening_cut.tsv` |
 | `deviceScale` (nightly) | `dpr1`, `dpr2`, `dpr3`: the viewport's scale and every pointer position and wheel delta multiplied | the same actions, data model and display list (CSS px) at every `expect`, so the hit test at the same CSS point finds the same target |
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
-| `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time; `ime`: each typed string composed one character at a time, then committed | the same actions, data model and display list at every `expect` |
+| `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed | the same actions, data model and display list at every `expect` |
 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
 out a relation or a variant, with a reason that the report lists:
@@ -148,13 +156,18 @@ soon as it is judged; that of a broken one stays.
 CI runs `cadence`, `density`, `textScale` and `opening` on every PR,
 about 45 s; `.github/workflows/nightly.yml` runs `textScale` and the other three every night (about a minute) and on demand, with the failing frames as an
 artifact. A nightly failure is a finding: an issue with a lane label, plus an opt-out that cites it.
-`tools/scenario/tests/variants/cadence_dependent.jsonl` (a Button that arrives with the click) must break the cadence relation.
+`tools/scenario/tests/variants/cadence_dependent.jsonl` (a Button that arrives with the click) must break the cadence relation, and so must
+`tools/scenario/tests/variants/cadence_scrolled.jsonl` (the wheel turns before the first frame, which shows only in where the targets are).
 `tools/scenario/tests/variants/text_scale_cut.jsonl` (a TextField that fits at 100 % text and runs past the viewport at 200 %) must break
 the text scale relation.
 `tools/scenario/tests/variants/opening_side.jsonl`, `opening_full.jsonl` and `opening_stale.jsonl` must break the opening relation: a
 Button cut at the side, more text than a frame holds, and a known violation that is gone.
 The runner options behind them (`runner.h`): `option_checks_only` (256), `option_extra_frames` (512) and a 16-bit seed from bit 16, in
 the options step.
+
+Every night all relations run on every scenario. A pull request gets cadence, density, textScale and opening on every scenario, and all
+relations on the scenario files it adds or changes (`tools/scenario/changed_variants.sh RANGE`), so a new scenario fails in its own
+pull request and an excuse in it that nothing needs is reported there.
 
 ## Every control by keyboard and by touch
 
@@ -234,6 +247,7 @@ One row per part that behaves differently, tab-separated, next to its component'
 - `touch`, `keyboard`: how a hint is reached without a mouse (`tap`, `long_press`; `focus`, `arrows`, or `name`: only a screen reader gets
   it). The check does the same gesture and the same keys (for `arrows` ArrowRight, then ArrowDown, then line by line as in a grid) and wants the same text, so a hint that
   only a mouse can reach fails. For the other verdicts the two columns are documentation.
+- `platform_keyboard`: `none`, `text` or `number`: the keyboard a tap at the probe's first point asks the platform for (#1016).
 - `gap`: `-`, or `#N`, the open issue because of which the part does not do this yet. The row must then still fail its verdict: once
   the part behaves, the check fails with `fixed: remove gap #N`, and the pull request that fixed it puts `-` there. `touch:#N` excuses only
   the touch way. The job summary lists the gaps a pull request adds.

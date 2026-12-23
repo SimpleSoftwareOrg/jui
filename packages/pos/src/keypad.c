@@ -112,7 +112,7 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     sdk_focus(node, point, size);
     if (sdk_focused(node) != 0) {
-        sdk_key_editor(node, sdk_editor_number);
+        sdk_key_editor(node, sdk_editor_number | sdk_editor_own_keys);
     }
     sdk_a11y(node, sdk_role_group, pos_keypad_label);
 }

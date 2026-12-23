@@ -5,7 +5,9 @@
 #include "core/host/fonts.h"
 #include "ctest/ctest.h"
 #include "platform/native/driver/driver.h"
+#include "packages/form/form.h"
 #include "packages/nav/nav.h"
+#include "packages/pos/pos.h"
 #include "platform/native/keys/keys.h"
 #include "protocol/catalogs/catalogs.h"
 #include "theme/theme_axes.h"
@@ -25,6 +27,29 @@ static const char field_surface[] =
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"f\",\"components\":[{\"id\":\"root\",\"component\":\"TextField\",\"label\":\"Name\","
     "\"value\":{\"@path\":\"/name\"}}]}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"f\",\"value\":{\"name\":\"\xd0\xbf\xd1\x80\"}}}\n";
+static const char rows_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"r\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"r\",\"components\":[{\"id\":\"root\",\"component\":\"List\","
+    "\"children\":{\"path\":\"/rows\",\"componentId\":\"row\"}},{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"name\"}}]}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"r\",\"value\":{\"rows\":["
+    "{\"name\":\"Row 00\"},{\"name\":\"Row 01\"},{\"name\":\"Row 02\"},{\"name\":\"Row 03\"},{\"name\":\"Row 04\"},{\"name\":\"Row 05\"},"
+    "{\"name\":\"Row 06\"},{\"name\":\"Row 07\"},{\"name\":\"Row 08\"},{\"name\":\"Row 09\"},{\"name\":\"Row 10\"},{\"name\":\"Row 11\"},"
+    "{\"name\":\"Row 12\"},{\"name\":\"Row 13\"},{\"name\":\"Row 14\"},{\"name\":\"Row 15\"},{\"name\":\"Row 16\"},{\"name\":\"Row 17\"},"
+    "{\"name\":\"Row 18\"},{\"name\":\"Row 19\"},{\"name\":\"Row 20\"},{\"name\":\"Row 21\"},{\"name\":\"Row 22\"},{\"name\":\"\xe6\x9d\xb1\xe4\xba\xac\"}"
+    "]}}}\n";
+static const char money_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"m\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"m\",\"components\":[{\"id\":\"root\","
+    "\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"component\":\"MoneyInput\",\"currency\":\"EUR\","
+    "\"value\":{\"@path\":\"/sum\"}}]}}\n";
+static const char keypad_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"k\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"k\",\"components\":[{\"id\":\"root\","
+    "\"@catalogId\":\"io.github.simplesoftwareorg.jui.pos.v1\",\"component\":\"Keypad\",\"value\":{\"@path\":\"/sum\"}}]}}\n";
+static const char *const form_names[] = {"Select", "SelectOption", "AutoComplete", "DateRangePicker", "Calendar", "MoneyInput", "Form", "FormItem"};
+static const char *const pos_names[] = {"Keypad", "ProductGrid", "ProductTile", "CartLine"};
+static PackagesEntry typed_entries[3];
+static const PackagesList typed_list = {typed_entries, 3};
 static const char other_id[] = "https://example.org/other";
 static const char nav_id[] = "io.github.simplesoftwareorg.jui.nav.v1";
 static const char nav_surface[] =
@@ -195,6 +220,36 @@ static void long_frames_draw_in_parts(ctest_t *test) {
     CHECK(test, again != NULL && again->first == 0 && again->count == first);
 }
 
+static void press(uint32_t code, uint32_t modifiers) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsKey *key = records_writer_start(&writer, records_kind_key, RECORDS_NONE);
+    key->phase = records_key_down;
+    key->code = code;
+    key->modifiers = modifiers;
+    driver_input(scratch, records_writer_finish(&writer));
+    driver_frame();
+    (void)driver_paint(false);
+}
+
+static uint32_t keyboard_after_tab(const char *jsonl) {
+    typed_entries[0] = app_entries[0];
+    typed_entries[1] = (PackagesEntry){"io.github.simplesoftwareorg.jui.form.v1", form_package(), form_names, 8, &protocol_catalog_form};
+    typed_entries[2] = (PackagesEntry){"io.github.simplesoftwareorg.jui.pos.v1", pos_package(), pos_names, 4, &protocol_catalog_pos};
+    if (!show_with(&typed_list, &typed_list, jsonl) || !with_font(NULL)) {
+        return driver_keyboard_keep;
+    }
+    driver_frame();
+    (void)driver_keyboard();
+    press(records_key_named_base + platform_key_tab, 0);
+    return driver_keyboard();
+}
+
+static void a_field_without_keys_of_its_own_asks_for_the_keyboard(ctest_t *test) {
+    CHECK_EQ_U64(test, keyboard_after_tab(money_surface), driver_keyboard_show);
+    CHECK_EQ_U64(test, keyboard_after_tab(keypad_surface), driver_keyboard_keep);
+}
+
 static void refusals_leave_before_the_outbox(ctest_t *test) {
     CHECK(test, show(other_surface));
     CHECK(test, with_font(NULL));
@@ -293,16 +348,44 @@ static void frame_text_holds_the_labels(ctest_t *test) {
     CHECK(test, found);
 }
 
-static void press(uint32_t code, uint32_t modifiers) {
+static bool text_holds(const char *wanted, uint32_t length) {
+    JuiBytes text = driver_text();
+    for (uint32_t offset = 0; offset + length <= text.length; offset++) {
+        if (memcmp(text.bytes + offset, wanted, length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void scroll_down(uint32_t pixels) {
     RecordsWriter writer;
     records_writer_open(&writer, scratch, sizeof scratch, 0);
-    RecordsKey *key = records_writer_start(&writer, records_kind_key, RECORDS_NONE);
-    key->phase = records_key_down;
-    key->code = code;
-    key->modifiers = modifiers;
+    RecordsPointer *scroll = records_writer_start(&writer, records_kind_pointer, RECORDS_NONE);
+    scroll->phase = records_pointer_scroll;
+    scroll->pos_x = 10 * pointer_unit;
+    scroll->pos_y = 10 * pointer_unit;
+    scroll->delta_y = (int32_t)(pixels * pointer_unit);
     driver_input(scratch, records_writer_finish(&writer));
     driver_frame();
-    (void)driver_paint(false);
+}
+
+static void a_row_scrolled_into_view_is_new_text(ctest_t *test) {
+    static const char capital[] = "\xe6\x9d\xb1\xe4\xba\xac";
+    CHECK(test, show(rows_surface));
+    CHECK(test, with_font(NULL));
+    driver_frame();
+    CHECK(test, driver_text_new());
+    driver_frame();
+    CHECK(test, !driver_text_new());
+    CHECK(test, !text_holds(capital, sizeof capital - 1));
+    uint32_t length = driver_text().length;
+    uint32_t applied = driver_report().applied;
+    scroll_down(4000);
+    CHECK(test, text_holds(capital, sizeof capital - 1));
+    CHECK_EQ_U64(test, driver_text().length, length);
+    CHECK_EQ_U64(test, driver_report().applied, applied);
+    CHECK(test, driver_text_new());
 }
 
 static void commit(const char *text) {
@@ -397,7 +480,7 @@ static void a_frame_with_missing_glyphs_is_not_still(ctest_t *test) {
     CHECK(test, !driver_still());
 }
 
-CTEST_SUITE("driver", {"a_frame_is_still_only_when_its_picture_was_painted", a_frame_is_still_only_when_its_picture_was_painted},
+CTEST_SUITE("driver", {"a_field_without_keys_of_its_own_asks_for_the_keyboard", a_field_without_keys_of_its_own_asks_for_the_keyboard}, {"a_frame_is_still_only_when_its_picture_was_painted", a_frame_is_still_only_when_its_picture_was_painted},
             {"a_frame_with_missing_glyphs_is_not_still", a_frame_with_missing_glyphs_is_not_still},
             {"gpu_atlas_streams_tiles", gpu_atlas_streams_tiles}, {"gpu_frame_draws_after_its_glyphs", gpu_frame_draws_after_its_glyphs},
             {"cpu_atlas_settles_in_one_frame", cpu_atlas_settles_in_one_frame},
@@ -407,4 +490,5 @@ CTEST_SUITE("driver", {"a_frame_is_still_only_when_its_picture_was_painted", a_f
             {"a_bound_package_is_noted_in_the_ring", a_bound_package_is_noted_in_the_ring},
             {"a_replay_binds_only_the_noted_packages", a_replay_binds_only_the_noted_packages},
             {"accessibility_mirror_lists_the_nodes", accessibility_mirror_lists_the_nodes}, {"frame_text_holds_the_labels", frame_text_holds_the_labels},
+            {"a_row_scrolled_into_view_is_new_text", a_row_scrolled_into_view_is_new_text},
             {"edit_state_follows_the_focused_field", edit_state_follows_the_focused_field}, {"copy_and_paste_raise_requests", copy_and_paste_raise_requests})

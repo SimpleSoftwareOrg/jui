@@ -46,7 +46,7 @@ typedef struct {
 } Applied;
 
 bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes paths);
-bool runner_nodes(FILE *file, const JuiFrame *frame);
+bool runner_nodes(FILE *file, JuiEngine *engine);
 bool runner_raster(const JuiEngine *engine, const char *path);
 uint32_t runner_contrast(Invariants *checks, JuiEngine *engine);
 bool runner_contrast_open(void);
@@ -62,6 +62,7 @@ void runner_timing_framed(void);
 bool runner_timing_write(const char *directory);
 bool runner_frame_write(JuiDrawing *drawing, const JuiEngine *engine, struct raster_rows *rows, const char *image_path);
 bool runner_fonts(void);
+bool runner_messages(FILE *source, FILE *out);
 bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine);
 bool runner_tap(uint32_t slot, uint32_t item);
 bool runner_input_frames(void);

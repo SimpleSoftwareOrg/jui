@@ -3,9 +3,7 @@
 #include "core/host/host.h"
 
 enum {
-    byte_bits = 8,
-    byte_mask = 255,
-    word_bits = 32
+    word_bytes = 4
 };
 
 static const uint64_t digest_basis = 14695981039346656037u;
@@ -145,10 +143,10 @@ uint32_t sdk_composing(SdkNode node) {
     return sdk_focused(node) != 0 && engine->focus.compose_end > engine->focus.compose_start ? 1 : 0;
 }
 
-static void a11y_name(JuiFrame *frame, JuiA11y *entry, JuiBytes wanted) {
-    entry->text_offset = context_share_text(wanted);
-    entry->text_length = frame->text_used - entry->text_offset;
-    entry->flags |= entry->text_length < wanted.length ? sdk_a11y_shortened : 0;
+static uint32_t a11y_name(JuiA11y *entry, uint32_t slot) {
+    uint32_t cut = context_keep_name(entry->node, slot, &entry->text_offset, &entry->text_length);
+    bool none = entry->text_length == 0 && cut == 0;
+    return none ? context_share_name(context_name_from(entry->node), &entry->text_offset, &entry->text_length) : cut;
 }
 
 void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
@@ -160,12 +158,12 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
         frame->refused++;
         return;
     }
-    JuiBytes name = slot != sdk_slot_count ? context_text(node, slot) : (JuiBytes){0, 0};
     JuiA11y *entry = &frame->a11y[frame->a11y_count];
     entry->node = node;
     entry->role = role;
     entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
-    a11y_name(frame, entry, name.length > 0 ? name : context_name_from(node));
+    entry->flags |= context_shortened(node) ? sdk_a11y_shortened : 0;
+    entry->flags |= a11y_name(entry, slot);
     entry->value_offset = frame->text_used;
     entry->value_length = 0;
     frame->a11y_count++;
@@ -195,11 +193,9 @@ void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
     }
 }
 
-static uint64_t mix(uint64_t hash, uint32_t word) {
-    for (uint32_t shift = 0; shift < word_bits; shift += byte_bits) {
-        hash = (hash ^ (word >> shift & byte_mask)) * digest_prime;
-    }
-    return hash;
+static uint64_t mix(uint64_t hash, const uint32_t *words, uint32_t count) {
+    const void *bytes = words;
+    return context_mix(hash, (JuiBytes){bytes, count * word_bytes});
 }
 
 static bool shaped(uint32_t kind) {
@@ -207,25 +203,20 @@ static bool shaped(uint32_t kind) {
 }
 
 static uint64_t mix_draw(uint64_t hash, const JuiDraw *draw) {
-    hash = mix(hash, draw->kind);
-    hash = mix(hash, draw->point);
-    hash = mix(hash, draw->size);
-    hash = mix(hash, draw->style);
-    hash = mix(hash, draw->text_length);
-    hash = shaped(draw->kind) ? mix(hash, draw->text_offset) : hash;
-    return mix(hash, draw->clip);
+    const uint32_t words[] = {draw->kind, draw->point, draw->size, draw->style, draw->text_length};
+    hash = mix(hash, words, sizeof words / sizeof words[0]);
+    hash = shaped(draw->kind) ? mix(hash, &draw->text_offset, 1) : hash;
+    return mix(hash, &draw->clip, 1);
 }
 
-static uint64_t mix_points(uint64_t hash, const JuiFrame *frame) {
-    for (uint32_t i = 0; i < frame->point_count && i < jui_point_cap; i++) {
-        hash = mix(hash, frame->points[i]);
-    }
-    return hash;
+static uint64_t mix_a11y(uint64_t hash, const JuiA11y *entry) {
+    const uint32_t words[] = {entry->role, entry->flags, entry->text_length};
+    return mix(hash, words, sizeof words / sizeof words[0]);
 }
 
 static uint64_t mix_scroll(uint64_t hash, const JuiScroll *scroll) {
-    hash = mix(mix(hash, scroll->rect.point), scroll->content);
-    return mix(mix(mix(hash, scroll->offset), scroll->remainder), (uint32_t)scroll->over);
+    const uint32_t words[] = {scroll->rect.point, scroll->content, scroll->offset, scroll->remainder, (uint32_t)scroll->over};
+    return mix(hash, words, sizeof words / sizeof words[0]);
 }
 
 uint64_t jui_frame_digest(const JuiFrame *frame) {
@@ -233,15 +224,15 @@ uint64_t jui_frame_digest(const JuiFrame *frame) {
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         hash = mix_draw(hash, &frame->draws[i]);
     }
-    for (uint32_t i = 0; i < frame->text_used; i++) {
-        hash = (hash ^ frame->text[i]) * digest_prime;
-    }
+    hash = (hash ^ frame->unread) * digest_prime;
+    hash = context_mix(hash, (JuiBytes){frame->text, frame->text_used});
     for (uint32_t i = 0; i < frame->target_count; i++) {
-        hash = mix(mix(hash, frame->targets[i].rect.point), frame->targets[i].rect.size);
+        const uint32_t words[] = {frame->targets[i].rect.point, frame->targets[i].rect.size};
+        hash = mix(hash, words, sizeof words / sizeof words[0]);
     }
-    hash = mix_points(hash, frame);
+    hash = mix(hash, frame->points, context_min(frame->point_count, jui_point_cap));
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
-        hash = mix(mix(mix(hash, frame->a11y[i].role), frame->a11y[i].flags), frame->a11y[i].text_length);
+        hash = mix_a11y(hash, &frame->a11y[i]);
     }
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         hash = mix_scroll(hash, &frame->scrolls[i]);

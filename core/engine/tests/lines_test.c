@@ -100,13 +100,17 @@ static uint32_t underline_runs(void) {
     return runs;
 }
 
+static void compose_over(uint32_t start, uint32_t end) {
+    JuiTextInput input = {records_text_compose_region, {0, 0}, start, end};
+    jui_frame_editor_text(&engine, &input);
+}
+
 static void a_composition_is_underlined_on_each_line(ctest_t *test) {
     note_screen("longText");
-    engine.focus.compose_start = compose_from;
-    engine.focus.compose_end = compose_to;
+    compose_over(compose_from, compose_to);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, underline_runs(), 2);
-    engine.focus.compose_end = first_line_end;
+    compose_over(compose_from, first_line_end);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, underline_runs(), 1);
 }
@@ -156,10 +160,7 @@ static void text_screen(uint32_t width, uint32_t height, const char *content) {
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, width, height);
-    uint32_t children[] = {slot_text};
-    kit_component(&engine, slot_root, "root", "Column");
-    kit_children(&engine, slot_root, children, 1);
-    kit_component(&engine, slot_text, "text", "Text");
+    kit_component(&engine, slot_text, "root", "Text");
     kit_text(&engine, slot_text, "text", content);
     jui_engine_frame(&engine);
 }

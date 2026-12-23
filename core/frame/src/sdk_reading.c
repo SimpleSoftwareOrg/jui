@@ -1,16 +1,13 @@
-#include "context.h"
+#include "items.h"
 
 #include <string.h>
 
 #include "core/frame/window.h"
 
 enum {
-    row_path_bytes = 256,
-    row_digit_cap = 10,
-    row_decimal_base = 10
+    row_path_bytes = 256
 };
 
-static const uint8_t digit_glyphs[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
 static const uint8_t slash_byte[] = "/";
 static uint8_t row_path[row_path_bytes];
 static JuiRange package_windows[records_cap_catalog];
@@ -180,18 +177,6 @@ static uint32_t put_bytes(uint8_t *out, uint32_t used, JuiBytes bytes) {
     return used + bytes.length;
 }
 
-static uint32_t put_number(uint8_t *out, uint32_t used, uint32_t number) {
-    uint8_t digits[row_digit_cap];
-    uint32_t count = 0;
-    do {
-        digits[row_digit_cap - 1 - count] = digit_glyphs[number % row_decimal_base];
-        number /= row_decimal_base;
-        count++;
-    } while (number > 0 && count < row_digit_cap);
-    JuiBytes bytes = {digits + row_digit_cap - count, count};
-    return put_bytes(out, used, bytes);
-}
-
 bool context_row_path(uint32_t reference, JuiBytes *path) {
     uint32_t index = reference >> sdk_option_index_shift;
     if (index == 0 || index > jui_row_field_cap) {
@@ -205,7 +190,9 @@ bool context_row_path(uint32_t reference, JuiBytes *path) {
         return false;
     }
     JuiBytes slash = {slash_byte, 1};
-    uint32_t used = put_number(row_path, put_bytes(row_path, put_bytes(row_path, 0, base), slash), field->row);
+    uint8_t digits[items_digit_cap];
+    JuiBytes row = {digits, items_digits(digits, field->row)};
+    uint32_t used = put_bytes(row_path, put_bytes(row_path, put_bytes(row_path, 0, base), slash), row);
     used = put_bytes(row_path, put_bytes(row_path, used, slash), key);
     *path = (JuiBytes){row_path, used};
     return used <= row_path_bytes;

@@ -3,7 +3,8 @@
 #include <string.h>
 
 enum {
-    weight_limit = 1000
+    weight_limit = 1000,
+    weight_floor = 3
 };
 
 #ifdef JUI_FRAME_COST
@@ -22,6 +23,9 @@ typedef struct {
     uint32_t cross;
     uint32_t weights;
     uint32_t count;
+    uint32_t least;
+    uint32_t free;
+    uint32_t room;
 } Content;
 
 void sdk_constrain(SdkNode child, SdkSize max) {
@@ -35,10 +39,14 @@ void sdk_scroller(SdkNode node, uint32_t axis) {
         return;
     }
     JuiEngine *engine = context_engine();
-    SdkSize max = engine->frame.max[node];
+    const JuiFrame *frame = &engine->frame;
+    SdkSize max = frame->max[node];
     uint32_t width = sdk_width(max);
     uint32_t height = sdk_height(max);
     if (axis == sdk_axis_vertical) {
+        for (uint32_t outer = node; height >= context_unbounded && outer != 0; height = sdk_height(frame->max[outer])) {
+            outer = frame->parent[outer];
+        }
         height = context_min(height, sdk_height(engine->viewport));
     } else {
         width = context_min(width, sdk_width(engine->viewport));
@@ -104,7 +112,8 @@ static SdkSize oriented(uint32_t main, uint32_t cross, uint32_t axis) {
 }
 
 static uint32_t weight_of(SdkNode child) {
-    int32_t weight = sdk_number(child, sdk_slot_weight);
+    bool left_out = context_node(child) && jui_frame_left_out(&context_engine()->frame, child);
+    int32_t weight = left_out ? 0 : sdk_number(child, sdk_slot_weight);
     uint32_t value = 0;
     if (weight > 0 && weight <= weight_limit) {
         memcpy(&value, &weight, sizeof value);
@@ -112,12 +121,17 @@ static uint32_t weight_of(SdkNode child) {
     return value;
 }
 
+static uint32_t floor_of(SdkNode child, uint32_t axis) {
+    uint32_t least = axis == sdk_axis_vertical ? sdk_token(sdk_token_control_height) * weight_floor : 0;
+    return context_min(main_of(sdk_child_size(child), axis), least);
+}
+
 static bool vacant(SdkNode child) {
     return sdk_child_size(child) == 0 && weight_of(child) == 0;
 }
 
 static Content content_of(SdkNode node, Stack stack) {
-    Content content = {0, 0, 0, 0};
+    Content content = {0, 0, 0, 0, 0, 0, 0};
     uint32_t count = sdk_child_count(node);
     for (uint32_t i = 0; i < count; i++) {
         SdkNode child = sdk_child(node, i);
@@ -125,7 +139,9 @@ static Content content_of(SdkNode node, Stack stack) {
             continue;
         }
         SdkSize size = sdk_child_size(child);
-        content.main += (weight_of(child) > 0 ? 0 : main_of(size, stack.axis)) + (content.count > 0 ? stack.gap : 0);
+        uint32_t least = weight_of(child) > 0 ? floor_of(child, stack.axis) : 0;
+        content.least += least;
+        content.main += (weight_of(child) > 0 ? least : main_of(size, stack.axis)) + (content.count > 0 ? stack.gap : 0);
         content.count++;
         content.cross = cross_of(size, stack.axis) > content.cross ? cross_of(size, stack.axis) : content.cross;
         content.weights += weight_of(child);
@@ -202,28 +218,40 @@ static uint32_t cross_offset(uint32_t align, uint32_t room, uint32_t extent) {
     return align == sdk_align_end ? spare : 0;
 }
 
-static uint32_t weighted_extra(SdkNode child, uint32_t free, uint32_t weights) {
-    uint32_t bounded = free < context_unbounded ? free : 0;
-    return weights > 0 ? bounded * weight_of(child) / weights : 0;
+static Spread share_out(Stack stack, uint32_t room, Content *content) {
+    uint32_t free = room > content->main ? room - content->main : 0;
+    content->free = free < context_unbounded ? free : 0;
+    content->room = content->free + content->least;
+    return content->weights > 0 ? (Spread){0, stack.gap, 0} : spread_of(stack, free, content->count);
+}
+
+static uint32_t extent_of(SdkNode child, uint32_t axis, Content *content) {
+    if (weight_of(child) == 0) {
+        return main_of(sdk_child_size(child), axis);
+    }
+    uint32_t least = floor_of(child, axis);
+    uint32_t wanted = content->room * weight_of(child) / content->weights;
+    uint32_t more = context_min(wanted > least ? wanted - least : 0, content->free);
+    content->free -= more;
+    return least + more;
 }
 
 void sdk_stack_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t layout) {
     Stack stack = stack_of(layout);
     Content content = content_of(node, stack);
-    uint32_t free = main_of(size, stack.axis) > content.main ? main_of(size, stack.axis) - content.main : 0;
-    Spread spread = content.weights > 0 ? (Spread){0, stack.gap, 0} : spread_of(stack, free, content.count);
+    Spread spread = share_out(stack, main_of(size, stack.axis), &content);
+    uint32_t room = cross_of(size, stack.axis);
     uint32_t cursor = main_of(point, stack.axis) + spread.lead;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
-        SdkSize own = in_flow(child) && !vacant(child) ? sdk_child_size(child) : sdk_pack_mask;
-        uint32_t extent = weight_of(child) > 0 ? weighted_extra(child, free, content.weights) : main_of(own, stack.axis) + spread.stretch;
-        uint32_t cross = stack.align == sdk_align_stretch ? cross_of(size, stack.axis) : cross_of(own, stack.axis);
-        uint32_t offset = cross_offset(stack.align, cross_of(size, stack.axis), cross);
-        if (own != sdk_pack_mask) {
+        if (in_flow(child) && vacant(child)) {
+            sdk_place(child, oriented(cursor, cross_of(point, stack.axis), stack.axis), 0);
+        } else if (in_flow(child)) {
+            uint32_t extent = extent_of(child, stack.axis, &content) + spread.stretch;
+            uint32_t cross = stack.align == sdk_align_stretch ? room : cross_of(sdk_child_size(child), stack.axis);
+            uint32_t offset = cross_offset(stack.align, room, cross);
             sdk_place(child, oriented(cursor, cross_of(point, stack.axis) + offset, stack.axis), oriented(extent, cross, stack.axis));
             cursor += extent + spread.between;
-        } else if (in_flow(child)) {
-            sdk_place(child, oriented(cursor, cross_of(point, stack.axis), stack.axis), 0);
         }
     }
 }

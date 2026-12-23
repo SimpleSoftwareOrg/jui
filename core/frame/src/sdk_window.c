@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/window.h"
 
 static const uint8_t range_name[] = "jui.visibleRange";
 static const uint8_t key_name[] = "name";
@@ -10,21 +11,26 @@ static const uint8_t key_length[] = "length";
 
 enum {
     range_members = 4,
-    action_members = 2
+    action_members = 2,
+    windows_all = (1 << jui_window_cap) - 1,
+    windows_waiting = 1 << (jui_window_cap + jui_window_cap)
 };
 
-static uint32_t report_of(JuiEngine *engine, uint32_t row) {
+static uint32_t report_of(JuiEngine *engine, uint32_t node) {
+    uint32_t row = engine->frame.row[node];
+    uint32_t item = engine->frame.item[node];
+    uint32_t live = engine->windows_asked | engine->windows_asked >> jui_window_cap;
+    uint32_t spare = jui_window_cap;
     for (uint32_t i = 0; i < jui_window_cap; i++) {
-        if (engine->windows[i].row == row) {
+        if (engine->windows[i].row == row && engine->windows[i].item == item) {
             return i;
         }
+        spare = spare == jui_window_cap && (live >> i & 1) == 0 ? i : spare;
     }
-    uint32_t slot = engine->window_next;
-    engine->window_next = (slot + 1) % jui_window_cap;
-    engine->windows[slot].row = row;
-    engine->windows[slot].first = jui_row_none;
-    engine->windows[slot].count = 0;
-    return slot;
+    if (spare < jui_window_cap) {
+        engine->windows[spare] = (JuiWindowReport){row, item, jui_row_none, 0};
+    }
+    return spare;
 }
 
 static void put_text(RecordsProgramWriter *writer, const uint8_t *text, uint32_t length) {
@@ -36,7 +42,7 @@ static void put_number(RecordsProgramWriter *writer, const uint8_t *key, uint32_
     records_program_number(writer, value);
 }
 
-static uint32_t range_payload(JuiEngine *engine, const JuiWindowReport *seen, JuiBytes path, uint32_t length) {
+static uint32_t range_payload(JuiEngine *engine, const JuiVisibleRange *seen, JuiBytes path) {
     RecordsProgramWriter *writer = &engine->expr.writer;
     records_program_reset(writer);
     put_text(writer, key_name, sizeof key_name - 1);
@@ -46,20 +52,34 @@ static uint32_t range_payload(JuiEngine *engine, const JuiWindowReport *seen, Ju
     put_text(writer, path.bytes, path.length);
     put_number(writer, key_first, sizeof key_first - 1, seen->first);
     put_number(writer, key_count, sizeof key_count - 1, seen->count);
-    put_number(writer, key_length, sizeof key_length - 1, length);
+    put_number(writer, key_length, sizeof key_length - 1, seen->length);
     records_program_emit(writer, records_op_object, range_members, 0);
     records_program_emit(writer, records_op_object, action_members, 0);
     return records_program_finish(writer, engine->payload, jui_payload_bytes);
 }
 
-bool jui_frame_window_send(JuiEngine *engine, const JuiWindowReport *seen, JuiBytes path, uint32_t length) {
-    JuiWindowReport *last = &engine->windows[report_of(engine, seen->row)];
-    if (last->first == seen->first && last->count == seen->count) {
+bool jui_frame_window_send(JuiEngine *engine, const JuiVisibleRange *seen) {
+    uint32_t place = report_of(engine, seen->node);
+    engine->windows_asked |= place < jui_window_cap ? 1u << place : windows_waiting;
+    if (place == jui_window_cap || (engine->windows[place].first == seen->first && engine->windows[place].count == seen->count)) {
         return true;
     }
-    last->first = seen->first;
-    last->count = seen->count;
-    return jui_frame_send(engine, seen->row, range_payload(engine, seen, path, length));
+    JuiBytes path = seen->path;
+    bool whole = (path.length > 0 && path.bytes[0] == '/') || context_whole_path(seen->node, path, &path);
+    if (!whole || !jui_frame_send(engine, engine->frame.row[seen->node], range_payload(engine, seen, path))) {
+        return false;
+    }
+    engine->windows[place].first = seen->first;
+    engine->windows[place].count = seen->count;
+    return true;
+}
+
+void jui_frame_windows_turn(JuiEngine *engine) {
+    uint32_t asked = engine->windows_asked & windows_all;
+    if ((engine->windows_asked & windows_waiting) != 0 && asked != windows_all) {
+        engine->wake_at = engine->clock + 1;
+    }
+    engine->windows_asked = asked << jui_window_cap;
 }
 
 static bool any_hole(const JuiData *data, uint32_t array, uint32_t first, uint32_t count) {
@@ -73,14 +93,13 @@ static bool any_hole(const JuiData *data, uint32_t array, uint32_t first, uint32
 
 void sdk_visible_range(SdkNode node, uint32_t slot, uint32_t first, uint32_t count) {
     JuiEngine *engine = context_engine();
-    JuiBytes path = {0, 0};
-    if (!context_slot_path(node, slot, &path)) {
+    JuiVisibleRange seen = {node, first, count, 0, {0, 0}};
+    if (!context_slot_path(node, slot, &seen.path)) {
         return;
     }
-    uint32_t array = jui_data_find(&engine->data, engine->frame.context[node], path);
-    uint32_t length = jui_data_declared(&engine->data, array);
-    JuiWindowReport seen = {engine->frame.row[node], first, count};
-    if (length > 0 && any_hole(&engine->data, array, first, count) && !jui_frame_window_send(engine, &seen, path, length)) {
+    uint32_t array = jui_data_find(&engine->data, engine->frame.context[node], seen.path);
+    seen.length = jui_data_declared(&engine->data, array);
+    if (seen.length > 0 && any_hole(&engine->data, array, first, count) && !jui_frame_window_send(engine, &seen)) {
         engine->frame.refused++;
     }
 }

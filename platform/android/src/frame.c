@@ -16,8 +16,6 @@ struct frame_state {
     bool gpu;
     bool fonts_given;
     bool fallback_given;
-    uint32_t scanned_applied;
-    uint32_t scanned_length;
 };
 
 static struct frame_state frame;
@@ -34,7 +32,6 @@ void frame_atlas(bool gpu) {
     frame.gpu = gpu;
     frame.fonts_given = false;
     frame.fallback_given = false;
-    frame.scanned_length = 0;
     if (!driver_atlas(gpu ? NULL : cpu_texels(), driver_atlas_side)) {
         android_note("text atlas refused", driver_atlas_side, 0);
     }
@@ -61,17 +58,9 @@ static void give_fonts(void) {
     android_note("icon font handed to the core", android_icons_to_core() ? 1u : 0u, 0);
 }
 
-static bool text_changed(JuiBytes text) {
-    uint32_t applied = driver_report().applied;
-    bool changed = applied != frame.scanned_applied || text.length != frame.scanned_length;
-    frame.scanned_applied = applied;
-    frame.scanned_length = text.length;
-    return changed;
-}
-
 static bool give_fallback(void) {
     JuiBytes text = driver_text();
-    if (frame.fallback_given || !frame.fonts_given || !text_changed(text)) {
+    if (frame.fallback_given || !frame.fonts_given || !driver_text_new()) {
         return false;
     }
     if (!android_fonts_fallback_found((struct text_span){text.bytes, text.length})) {

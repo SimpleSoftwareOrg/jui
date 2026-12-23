@@ -10,6 +10,7 @@
 #include "core/expr/expr.h"
 #include "core/frame/calls.h"
 #include "core/frame/hints.h"
+#include "core/frame/history.h"
 #include "core/frame/drags.h"
 #include "core/frame/input.h"
 #include "core/frame/marks.h"
@@ -49,10 +50,6 @@ enum {
     jui_scope_cap = 8,
     jui_description_cap = 32,
     jui_editor_cap = 32,
-    jui_history_cap = 64,
-    jui_history_bytes = 8192,
-    jui_history_can_undo = 1,
-    jui_history_can_redo = 2,
     jui_long_press_us = 500000,
     jui_click_us = 500000,
     jui_click_limit = 3,
@@ -205,6 +202,7 @@ typedef struct {
     uint32_t depth[jui_frame_node_cap];
     uint32_t hidden[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t unmounted[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t left_out[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiMarks marks;
     uint32_t current;
     uint32_t nodes;
@@ -235,6 +233,8 @@ typedef struct {
     uint32_t description_count;
     uint32_t refused;
     uint64_t digest;
+    uint64_t unread;
+    bool applied;
     SdkPoint points[jui_point_cap];
     uint32_t point_count;
     uint32_t editor_node;
@@ -272,6 +272,7 @@ typedef struct {
     uint32_t slot;
     uint32_t compose_start;
     uint32_t compose_end;
+    uint32_t compose_over;
     uint32_t clicks;
     uint64_t click_time;
     SdkPoint click_point;
@@ -302,6 +303,7 @@ typedef struct {
 
 typedef struct {
     uint32_t row;
+    uint32_t item;
     uint32_t first;
     uint32_t count;
 } JuiWindowReport;
@@ -372,35 +374,6 @@ typedef struct {
     bool armed;
 } JuiLongPress;
 
-typedef enum {
-    jui_change_other,
-    jui_change_typing,
-    jui_change_erasing,
-    jui_change_composing,
-    jui_change_pasting
-} JuiChangeKind;
-
-typedef struct {
-    uint32_t start;
-    uint32_t before;
-    uint32_t after;
-    uint32_t kind;
-    uint32_t cause;
-} JuiChange;
-
-typedef struct {
-    JuiChange changes[jui_history_cap];
-    uint32_t count;
-    uint32_t done;
-    uint32_t used;
-    uint32_t surface;
-    uint32_t caret;
-    uint32_t kind;
-    uint32_t hint;
-    uint32_t hint_caret;
-    _Alignas(8) uint8_t bytes[jui_history_bytes];
-} JuiHistory;
-
 typedef struct {
     JuiTables tables;
     JuiData data;
@@ -428,7 +401,7 @@ typedef struct {
     _Alignas(8) uint8_t local[jui_local_bytes];
     uint8_t payload[jui_payload_bytes];
     JuiWindowReport windows[jui_window_cap];
-    uint32_t window_next;
+    uint32_t windows_asked;
     uint64_t action_digest[jui_action_digest_cap];
     uint32_t action_count;
     uint32_t protocol_sequence;
@@ -473,7 +446,6 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
 uint64_t jui_frame_digest(const JuiFrame *frame);
 bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
-bool jui_frame_window_send(JuiEngine *engine, const JuiWindowReport *seen, JuiBytes path, uint32_t length);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
 JuiRouteChange jui_engine_route_take(const JuiEngine *engine);
@@ -489,7 +461,6 @@ void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 JuiBytes jui_frame_selection(JuiEngine *engine);
-
 #include "core/frame/editing.h"
 #include "core/frame/names.h"
 #include "core/frame/scroll.h"

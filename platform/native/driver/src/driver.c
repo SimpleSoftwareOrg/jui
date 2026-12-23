@@ -4,6 +4,7 @@
 #include "core/components/basic/basic.h"
 #include "core/draw/draw.h"
 #include "core/engine/engine.h"
+#include "core/frame/editing.h"
 #include "core/host/host.h"
 #include "core/sdk/sdk.h"
 #include "core/snapshot/snapshot.h"
@@ -38,6 +39,7 @@ struct driver_state {
     bool replaying;
     bool shown_known;
     uint64_t shown_digest;
+    uint64_t read_digest;
     _Alignas(records_align) uint8_t error_bytes[driver_error_bytes];
     _Alignas(records_align) uint8_t key_bytes[driver_key_bytes];
     struct render_instance storage[driver_part_capacity];
@@ -61,6 +63,7 @@ bool driver_start(const PackagesList *list, DriverTheme theme) {
     driver.tapped = false;
     driver.replaying = false;
     driver.shown_known = false;
+    driver.read_digest = 0;
     return jui_host_theme(theme.theme, theme.mode, theme.density);
 }
 
@@ -69,6 +72,7 @@ bool driver_atlas(uint8_t *texels, int32_t side) {
     jui_draw_open(&driver.drawing, &driver.atlas);
     driver.tiles = 0;
     driver.shown_known = false;
+    driver.read_digest = 0;
     return reset;
 }
 
@@ -311,18 +315,8 @@ bool driver_access_pending(void) {
     return driver.mirror.pending;
 }
 
-static bool field_focused(void) {
-    const JuiEngine *engine = &driver.engine;
-    uint32_t row = engine->focus.row;
-    if (row == jui_row_none) {
-        return false;
-    }
-    bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic;
-    return basic && jui_component_kind(&engine->tables, row) == jui_basic_text_field;
-}
-
 uint32_t driver_keyboard(void) {
-    bool editing = field_focused();
+    bool editing = jui_frame_wants_keyboard(&driver.engine);
     bool changed = editing != driver.editing || (editing && driver.tapped);
     driver.editing = editing;
     driver.tapped = false;
@@ -355,6 +349,12 @@ DriverReport driver_report(void) {
 JuiBytes driver_text(void) {
     JuiBytes text = {driver.engine.frame.text, driver.engine.frame.text_used};
     return text;
+}
+
+bool driver_text_new(void) {
+    bool changed = driver.read_digest != driver.engine.frame.digest;
+    driver.read_digest = driver.engine.frame.digest;
+    return changed;
 }
 
 uint32_t driver_requests(void) {

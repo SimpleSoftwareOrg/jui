@@ -39,6 +39,7 @@ uint32_t log_text_width(SdkSize size);
 uint32_t log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most);
 uint32_t log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most);
 LogLayout log_layout(SdkNode node, uint32_t height);
+void log_view_constrain(SdkNode node, SdkSize max);
 SdkSize log_view_measure(SdkNode node, SdkSize max);
 void log_view_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t log_view_event(SdkNode node, uint32_t kind, uint32_t argument);

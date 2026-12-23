@@ -47,7 +47,7 @@ static uint64_t value_hash(const JuiData *data, uint32_t node, uint64_t hash) {
 
 static uint32_t pending[jui_data_node_cap];
 
-static uint64_t data_hash(const JuiData *data) {
+uint64_t timeline_data_hash(const JuiData *data) {
     uint64_t hash = hash_start;
     uint32_t count = 0;
     for (uint32_t surface = 0; surface < jui_data_surface_cap; surface++) {
@@ -156,6 +156,15 @@ static bool edit_moved(const InvariantTimeline *timeline, EditTrace trace) {
     return trace.editing && timeline->editing && (trace.length != timeline->edit_length || trace.caret != timeline->edit_caret);
 }
 
+static void check_settles(const Pass *pass, uint64_t data, bool animating) {
+    const InvariantTimeline *timeline = &pass->checks->timeline;
+    bool late = timeline->last_input > 0 && timeline->now > timeline->last_input + settle_budget;
+    if (!animating || !late || timeline_wake_only_clock(pass->engine, data)) {
+        return;
+    }
+    pass_found(pass, "settles", jui_row_none, (uint32_t)((timeline->now - timeline->last_input) / microseconds_per_second));
+}
+
 static void steady(const Pass *pass, uint64_t data, bool animating) {
     const InvariantTimeline *timeline = &pass->checks->timeline;
     uint64_t digest = pass->frame->digest;
@@ -172,15 +181,12 @@ static void steady(const Pass *pass, uint64_t data, bool animating) {
     if (dense && inputs_only && cause != 0 && !edited && digest == timeline->digest) {
         pass_found(pass, "input_reflected", pass_focused(pass->engine), cause);
     }
-    bool late = timeline->last_input > 0 && timeline->now > timeline->last_input + settle_budget;
-    if (animating && late) {
-        pass_found(pass, "settles", jui_row_none, (uint32_t)((timeline->now - timeline->last_input) / microseconds_per_second));
-    }
+    check_settles(pass, data, animating);
 }
 
 void rule_timeline(const Pass *pass) {
     InvariantTimeline *timeline = &pass->checks->timeline;
-    uint64_t data = data_hash(&pass->engine->data);
+    uint64_t data = timeline_data_hash(&pass->engine->data);
     bool animating = jui_engine_animating(pass->engine);
     uint32_t newest = newest_action(pass->engine, timeline->action_sequence);
     if (timeline->started) {

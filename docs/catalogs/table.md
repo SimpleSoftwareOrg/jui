@@ -79,7 +79,8 @@ list items.
 
 The grid materialises only the rows in view: it draws cells straight from the row objects, with no component per row, so frame and
 memory costs do not depend on the row count. With a declared length the grid reports what it shows with the `jui.visibleRange` action of
-[windowing.md](../windowing.md), and the agent sends the rows around it. RAM is flat from 100 to 100k rows by construction: every
+[windowing.md](../windowing.md), and the agent sends the rows around it. The action's `path` is always the whole path: a grid in the items
+of a List reports `/groups/1/rows`, not the relative `rows` it is bound to. RAM is flat from 100 to 100k rows by construction: every
 pool is static (the package's window and the core's frame, neither grows with rows) and the data model holds one window, which
 `scenarios/packages/table_window.jsonl` checks at 100,000 rows.
 

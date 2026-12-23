@@ -1,6 +1,8 @@
 #include <inttypes.h>
 #include <string.h>
 
+#include "core/frame/editing.h"
+#include "core/frame/names.h"
 #include "runner.h"
 
 enum {
@@ -123,16 +125,17 @@ static bool dump_a11y(FILE *file, const JuiEngine *engine) {
     return done;
 }
 
-static bool dump_row(FILE *file, const JuiEngine *engine, const JuiA11yRow *entry) {
+static bool dump_row(FILE *file, JuiEngine *engine, const JuiA11yRow *entry) {
     const JuiFrame *frame = &engine->frame;
     uint32_t row = entry->node < frame->nodes ? frame->row[entry->node] : RECORDS_NONE;
     uint32_t slot = row != RECORDS_NONE ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
     bool done = fprintf(file, "a11y_row %u %u %u %u %u %u %u %u %u %u ", slot, entry->row, entry->column, entry->role, entry->flags,
                         entry->position[0], entry->position[1], entry->position[2], entry->position[3], entry->position[4]) > 0;
-    return done && runner_hex(file, frame->text + entry->text_offset, entry->text_length);
+    JuiBytes name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
+    return done && runner_hex(file, name.bytes, name.length);
 }
 
-static bool dump_rows(FILE *file, const JuiEngine *engine) {
+static bool dump_rows(FILE *file, JuiEngine *engine) {
     bool done = true;
     for (uint32_t i = 0; i < engine->frame.a11y_rows.count && done; i++) {
         done = dump_row(file, engine, &engine->frame.a11y_rows.rows[i]);
@@ -191,12 +194,23 @@ static uint32_t focused_place(const JuiEngine *engine) {
     return engine->focus.item;
 }
 
-static bool dump_focus(FILE *file, const JuiEngine *engine) {
+enum dumped_keyboard { dumped_keyboard_none, dumped_keyboard_text, dumped_keyboard_number };
+
+static uint32_t asked_keyboard(JuiEngine *engine) {
+    JuiEditState state;
+    if (!jui_frame_wants_keyboard(engine) || !jui_frame_edit_state(engine, &state)) {
+        return dumped_keyboard_none;
+    }
+    return (state.flags & sdk_editor_number) != 0 ? dumped_keyboard_number : dumped_keyboard_text;
+}
+
+static bool dump_focus(FILE *file, JuiEngine *engine) {
     uint32_t row = engine->focus.row;
     uint32_t slot = row != jui_row_none ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
     bool done = fprintf(file, "focus %u %u\n", slot, row != jui_row_none ? focused_place(engine) : RECORDS_NONE) > 0;
     uint32_t first = engine->frame.modal_first <= engine->frame.target_count ? engine->frame.modal_first : RECORDS_NONE;
     done = done && fprintf(file, "cursor %u\n", jui_engine_cursor(engine)) > 0;
+    done = done && fprintf(file, "keyboard %u\n", asked_keyboard(engine)) > 0;
     return done && fprintf(file, "modal %u\n", first) > 0;
 }
 
@@ -207,6 +221,6 @@ bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
     done = done && dump_caret(file, engine) && dump_focus(file, engine);
     done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine) && dump_rows(file, engine);
-    done = done && dump_targets(file, engine) && dump_draws(file, engine) && runner_nodes(file, &engine->frame);
+    done = done && dump_targets(file, engine) && dump_draws(file, engine) && runner_nodes(file, engine);
     return done && runner_saved_dump(file);
 }

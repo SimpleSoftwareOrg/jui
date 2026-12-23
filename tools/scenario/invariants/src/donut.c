@@ -33,7 +33,7 @@ static void check_hole(const Pass *pass, uint32_t index) {
     const JuiDraw *arc = &frame->draws[index];
     for (uint32_t i = index + 1; i < frame->draw_count && frame->draws[i].node == arc->node && !card(&frame->draws[i]); i++) {
         const JuiDraw *text = &frame->draws[i];
-        if (text->kind == jui_draw_text && text->text_length > 0 && past_hole(arc, text)) {
+        if (pass_words(text) && past_hole(arc, text)) {
             pass_found(pass, "total_in_hole", arc->node, sdk_width(text->size));
             return;
         }

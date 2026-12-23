@@ -37,7 +37,7 @@
 // only the browser's cadence does.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createAgent } from '../../../demo/agent/agent.mjs';
@@ -52,6 +52,7 @@ import { consoleEvents, consoleLines, evaluate, launch, serve, until, webgl } fr
 import { launchWebkit, Unsupported } from './webkit.mjs';
 import { stagedFontFailures, webFontGap } from './font_gap.mjs';
 
+const ownKeysEdit = 16;
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 const ringCheck = process.env.RING_CHECK;
 const dayMilliseconds = 86400000;
@@ -371,6 +372,7 @@ class Live {
     await this.attributesFollow(value.a11y ?? {}, line);
     await this.textsFollow(value.a11y ?? {}, line);
     await this.boxesFollow(value.a11y ?? {}, line);
+    if (value.keyboard !== undefined) await this.keyboardIs(value.keyboard, line);
     if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
   }
 
@@ -383,6 +385,13 @@ class Live {
         && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
     if (!holds) this.fail(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
+  }
+
+  async keyboardIs(wanted, line) {
+    await this.settle();
+    const { keyboard, inputMode } = await this.page('focus()');
+    const up = !keyboard ? 'none' : inputMode === 'decimal' ? 'number' : 'text';
+    if (up !== wanted) this.failures.push(`line ${line}: the keyboard is ${up}, expected ${wanted}`);
   }
 
   async cursorFollows(wanted, line) {
@@ -452,7 +461,8 @@ class Live {
   async keyboardFollows(line, counted = true) {
     if (!counted) await this.settle();
     const deadline = Date.now() + digestWait;
-    const agrees = (focus) => focus.editing === focus.keyboard && focus.editing === focus.textarea;
+    const wanted = (focus) => focus.editing && !(focus.flags & ownKeysEdit);
+    const agrees = (focus) => wanted(focus) === focus.keyboard && focus.editing === focus.textarea;
     let focus = await this.page('focus()');
     while (!agrees(focus) && Date.now() < deadline) {
       await sleep(25);
@@ -461,7 +471,7 @@ class Live {
     this.scroll ??= focus.scroll;
     this.edited += counted && focus.textarea ? 1 : 0;
     const problems = [
-      focus.keyboard !== focus.editing && `the keyboard is ${focus.keyboard ? 'up' : 'down'} while a text field ${focus.editing ? 'edits' : 'does not edit'}`,
+      focus.keyboard !== wanted(focus) && `the keyboard is ${focus.keyboard ? 'up' : 'down'} while ${!focus.editing ? 'nothing edits' : wanted(focus) ? 'a text field edits' : 'a component with its own keys edits'}`,
       focus.textarea !== focus.editing && `the hidden textarea ${focus.textarea ? 'has' : 'lacks'} focus`,
       String(focus.scroll) !== String(this.scroll) && `the page scrolled to ${focus.scroll}`,
       ...(focus.editing ? editProblems(focus) : []),
@@ -524,7 +534,7 @@ class Live {
 function editProblems({ field, caret, visible, flags, inputMode, autocomplete }) {
   const [left, top, width, height] = visible;
   const inside = field[0] >= left - slack && field[1] >= top - slack && field[0] + field[2] <= left + width + slack && field[1] + field[3] <= top + height + slack;
-  const mode = flags & numberEdit ? 'decimal' : 'text';
+  const mode = flags & ownKeysEdit ? 'none' : flags & numberEdit ? 'decimal' : 'text';
   return [
     (!caret || Math.abs(field[1] - caret[1]) > slack || Math.abs(field[3] - Math.max(1, caret[3])) > slack || field[0] > caret[0] + slack
       || field[0] + field[2] < caret[0] + Math.max(1, caret[2]) - slack) && `the textarea at ${field} is not on the caret at ${caret}`,
@@ -618,6 +628,24 @@ function ringInvariants(live, name) {
   for (const failure of failures) live.fail(`native invariants over the browser ring (#276): ${failure}`);
 }
 
+// A red CI job uploads this folder (.github/workflows/ci.yml): per failed scenario the plan, its messages, the browser's ring
+// (session.bin), the picture at the end, the console and the failures.
+const failedRoot = join(stage, '..', 'failed');
+
+async function picture(session, name) {
+  const shot = await session.send('Page.captureScreenshot', { format: 'png' }).catch(() => null);
+  if (shot?.result) writeFileSync(join(stage, 'live', name, 'failed.png'), Buffer.from(shot.result.data, 'base64'));
+}
+
+function keep(name, mode, failures, lines) {
+  const folder = join(failedRoot, `${name}-${mode}`);
+  cpSync(join(stage, 'live', name), folder, { recursive: true });
+  writeFileSync(join(folder, 'failures.txt'), `${failures.join('\n')}\n`);
+  writeFileSync(join(folder, 'console.txt'), `${lines.join('\n')}\n`);
+}
+
+const modeOf = (touch) => `${browserName}-${touch ? 'touch' : 'mouse'}${webgl ? '-webgl2' : ''}`.toLowerCase().replaceAll(' ', '-');
+
 let running = null;
 
 async function runOne(session, server, path) {
@@ -655,10 +683,12 @@ async function runOne(session, server, path) {
   const errors = await live.page('errors()');
   if (errors.length) live.fail(`the driver reported ${JSON.stringify(errors)}`);
   await live.page('quiet()');
+  if (live.failures.length) await picture(session, name);
   await session.send('Page.navigate', { url: 'about:blank' });
   const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
   if (lines.length) live.fail(`console: ${lines.join(' | ')}`);
   const tolerated = webgl ? consoleEvents(session).filter((line) => sharedImageWarnings.test(line)).length : 0;
+  if (live.failures.length) keep(name, modeOf(live.touch), live.failures, consoleEvents(session));
   session.events.length = 0;
   return { ...summaryOf(live), tolerated };
 }
@@ -683,6 +713,10 @@ async function main() {
         const name = basename(path, '.jsonl');
         const live = running?.name === name ? running : new Live(null, null, name);
         live.fail(failure);
+        if (!(error instanceof Unsupported)) {
+          await picture(session, name);
+          keep(name, modeOf(Boolean(process.env.LIVE_TOUCH)), live.failures, consoleEvents(session));
+        }
         outcome = { ...summaryOf(live), nothing, skipped: error instanceof Unsupported && error.message };
       }
       if (outcome.skipped) {

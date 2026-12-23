@@ -325,7 +325,7 @@ static void bad_records_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, kit_delete(&engine), jui_apply_integrity);
 }
 
-static void unknown_type_draws_placeholder(ctest_t *test) {
+static void unknown_type_draws_nothing(ctest_t *test) {
     static const uint32_t root[] = {slot_title};
     jui_engine_init(&engine);
     kit_create(&engine);
@@ -335,8 +335,8 @@ static void unknown_type_draws_placeholder(ctest_t *test) {
     kit_children(&engine, slot_root, root, 1);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.frame.nodes, 2);
-    CHECK_EQ_U64(test, engine.frame.draws[0].style, sdk_box_placeholder);
-    CHECK_EQ_U64(test, engine.frame.draws[0].size, sdk_size(400, 32));
+    CHECK_EQ_U64(test, engine.frame.draw_count, 0);
+    CHECK_EQ_U64(test, sdk_height(engine.frame.size[1]), 0);
 }
 
 static void enums_arrive_as_names(ctest_t *test) {
@@ -400,7 +400,7 @@ CTEST_SUITE("engine",
             { "same_records_same_digest", same_records_same_digest },
             { "bad_records_are_refused", bad_records_are_refused },
             { "unaligned_record_is_refused", unaligned_record_is_refused },
-            { "unknown_type_draws_placeholder", unknown_type_draws_placeholder },
+            { "unknown_type_draws_nothing", unknown_type_draws_nothing },
             { "enums_arrive_as_names", enums_arrive_as_names },
             { "data_delete_removes_a_value", data_delete_removes_a_value },
             { "data_delete_of_the_root_empties_the_model", data_delete_of_the_root_empties_the_model },

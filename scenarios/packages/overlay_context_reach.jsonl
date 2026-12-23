@@ -14,3 +14,4 @@
 {"key": ["F10", "shift"]}
 {"expect": {"golden": "opened"}}
 {"key": "Escape"}
+{"expect": {"golden": "target"}}

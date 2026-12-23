@@ -1,0 +1,49 @@
+{"scenario": {"title": "How low a weighted part can get (#1041): it keeps the smaller of its content and three controls, and when that does not fit the page scrolls. The same button bar at window heights with no room, a few pixels, just below, at and just above that height, for a form, for a List that keeps its own window (and is never higher than the page's), and for two weighted parts with a floor each", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f0": "", "f1": "", "f2": "", "f3": "", "f4": "", "rows": [{"name": "Row 1"}, {"name": "Row 2"}, {"name": "Row 3"}, {"name": "Row 4"}, {"name": "Row 5"}, {"name": "Row 6"}, {"name": "Row 7"}, {"name": "Row 8"}, {"name": "Row 9"}, {"name": "Row 10"}, {"name": "Row 11"}, {"name": "Row 12"}, {"name": "Row 13"}, {"name": "Row 14"}, {"name": "Row 15"}, {"name": "Row 16"}, {"name": "Row 17"}, {"name": "Row 18"}, {"name": "Row 19"}, {"name": "Row 20"}, {"name": "Row 21"}, {"name": "Row 22"}, {"name": "Row 23"}, {"name": "Row 24"}, {"name": "Row 25"}, {"name": "Row 26"}, {"name": "Row 27"}, {"name": "Row 28"}, {"name": "Row 29"}, {"name": "Row 30"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "body", "bar"]}, {"id": "title", "component": "Text", "text": "New guest"}, {"id": "body", "component": "Column", "weight": 1, "children": ["f0", "f1", "f2", "f3", "f4"]}, {"id": "f0", "component": "TextField", "label": "Name", "value": {"@path": "/f0"}}, {"id": "f1", "component": "TextField", "label": "Phone", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "label": "Street", "value": {"@path": "/f2"}}, {"id": "f3", "component": "TextField", "label": "City", "value": {"@path": "/f3"}}, {"id": "f4", "component": "TextField", "label": "Country", "value": {"@path": "/f4"}}, {"id": "bar", "component": "Row", "children": ["save"]}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}, "variant": "primary"}, {"id": "save_t", "component": "Text", "text": "Save"}]}}
+{"viewport": [360, 70]}
+{"expect": {"a11y": {"save": {"box": [0, 134, 61, 32]}}}}
+{"viewport": [360, 76]}
+{"expect": {"a11y": {"save": {"box": [0, 134, 61, 32]}}}}
+{"viewport": [360, 165]}
+{"expect": {"a11y": {"save": {"box": [0, 134, 61, 32]}}}}
+{"viewport": [360, 166]}
+{"expect": {"a11y": {"save": {"box": [0, 134, 61, 32]}}}}
+{"viewport": [360, 167]}
+{"expect": {"a11y": {"save": {"box": [0, 135, 61, 32]}}}}
+{"viewport": [360, 200]}
+{"expect": {"a11y": {"save": {"box": [0, 168, 61, 32]}}}}
+{"viewport": [360, 76]}
+{"expect": {}}
+{"scroll": [150, 40, 2000]}
+{"expect": {}}
+{"scroll": [150, 40, 2000]}
+{"expect": {"golden": "low"}}
+{"tap": "save"}
+{"expect": {"actions": [{"name": "save"}]}}
+{"scroll": [150, 40, -2000]}
+{"expect": {}}
+{"scroll": [150, 40, -2000]}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "body", "bar"]}, {"id": "body", "component": "List", "weight": 1, "children": {"componentId": "item", "path": "/rows"}}, {"id": "item", "component": "Text", "text": {"@path": "name"}}]}}
+{"viewport": [360, 70]}
+{"expect": {"a11y": {"save": {"box": [0, 108, 61, 32]}}}}
+{"viewport": [360, 76]}
+{"expect": {"a11y": {"save": {"box": [0, 114, 61, 32]}}}}
+{"viewport": [360, 165]}
+{"expect": {"a11y": {"save": {"box": [0, 134, 61, 32]}}}}
+{"viewport": [360, 166]}
+{"expect": {"a11y": {"save": {"box": [0, 134, 61, 32]}}}}
+{"viewport": [360, 167]}
+{"expect": {"a11y": {"save": {"box": [0, 135, 61, 32]}}}}
+{"viewport": [360, 200]}
+{"expect": {"a11y": {"save": {"box": [0, 168, 61, 32]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "short", "body", "bar"]}, {"id": "short", "component": "Column", "weight": 3, "children": ["lead"]}, {"id": "lead", "component": "Text", "text": "Tonight"}]}}
+{"viewport": [360, 100]}
+{"expect": {"a11y": {"save": {"box": [0, 164, 61, 32]}}}}
+{"viewport": [360, 195]}
+{"expect": {"a11y": {"save": {"box": [0, 164, 61, 32]}}}}
+{"viewport": [360, 300]}
+{"expect": {"a11y": {"save": {"box": [0, 268, 61, 32]}}}}
+{"expect": {"golden": "two"}}
