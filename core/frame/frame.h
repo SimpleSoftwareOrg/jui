@@ -65,6 +65,9 @@ enum {
     jui_shortcut_cap = 32,
     jui_shortcut_primary = 256,
     jui_clip_layer = 1073741824,
+    jui_round_again = 1,
+    jui_round_inside = 2,
+    jui_round_narrow = 4,
     jui_weight_floor = 3,
     jui_scroll_bar_inset = 2,
     jui_scroll_bar_least = 24,
@@ -144,6 +147,13 @@ typedef struct {
     int32_t over;
     uint32_t guessed;
 } JuiScroll;
+
+typedef struct {
+    uint32_t row;
+    uint32_t item;
+    SdkSize box;
+    uint32_t height;
+} JuiGutter;
 
 typedef struct {
     uint32_t node;
@@ -259,6 +269,8 @@ typedef struct {
     JuiShortcut shortcuts[jui_shortcut_cap];
     uint32_t shortcut_count;
     uint32_t text_evals;
+    JuiGutter gutters[jui_scroll_cap];
+    uint32_t gutter_count;
 } JuiFrame;
 
 typedef struct {

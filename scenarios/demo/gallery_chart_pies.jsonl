@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Gallery charts (#731): the pies show takings in euro with two decimals, so the donut's hole reads 100.00, titled by what it adds up", "matrix": ["ant-light-comfortable"], "agent": "gallery_chart"}}
+{"scenario": {"title": "Gallery charts (#731): the pies show takings in euro with two decimals, so the donut's hole reads 100.00, titled by what it adds up", "matrix": ["ant-light-comfortable"], "agent": "gallery_chart"}}
 {"viewport": [390, 844]}
 {"frame": 1766000000000}
 {"agent": "start"}

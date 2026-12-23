@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Gallery form (#698, #731): Book sits in its own FormItem and is centred in its box; once the note fits its 40 characters (#801), Book with a deposit says it was accepted (a polite status next to the form); with the required deposit at 0 it writes the item's error and the status", "matrix": ["ant-light-comfortable"], "agent": "gallery_form", "pointer": "touch"}}
+{"scenario": {"title": "Gallery form (#698, #731): Book sits in its own FormItem and is centred in its box; once the note fits its 40 characters (#801), Book with a deposit says it was accepted (a polite status next to the form); with the required deposit at 0 it writes the item's error and the status", "matrix": ["ant-light-comfortable"], "agent": "gallery_form", "pointer": "touch"}}
 {"viewport": [390, 844]}
 {"frame": 1766000000000}
 {"agent": "start"}

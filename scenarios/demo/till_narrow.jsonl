@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Till on a 320 px phone with large text: the order lines keep their whole names beside an icon button named for its line (#896)", "matrix": ["material-light-compact", "ant-light-touch"], "agent": "till", "pointer": "touch"}}
+{"scenario": {"title": "Till on a 320 px phone with large text: the order lines keep their whole names beside an icon button named for its line (#896)", "matrix": ["material-light-compact", "ant-light-touch"], "agent": "till", "pointer": "touch"}}
 {"preferences": {"textScale": 200}}
 {"viewport": [320, 900]}
 {"frame": 1766000000000}

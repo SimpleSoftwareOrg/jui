@@ -1,4 +1,4 @@
-{"scenario": {"known": ["under_scroll_bar#1093"], "title": "A page that scrolls on the desktop profile shows its bar at rest, in light and in dark; on a phone it does not (#1093). A List at rest: scrollbar.jsonl", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A page that scrolls on the desktop profile shows its bar at rest, in light and in dark; on a phone it does not (#1093). A List at rest: scrollbar.jsonl", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [280, 200]}
 {"preferences": {"scroll": "desktop"}}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

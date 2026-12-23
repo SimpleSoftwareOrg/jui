@@ -20,7 +20,7 @@ static JuiRect strip_of(const JuiFrame *frame, const JuiScroll *scroll, uint32_t
 static uint32_t reach_into(const Pass *pass, const JuiScroll *scroll, uint32_t node, JuiRect rect) {
     const JuiFrame *frame = pass->frame;
     JuiRect strip = strip_of(frame, scroll, jui_scroll_bar_room(pass->engine));
-    JuiRect shown = pass_shown(frame, node, rect);
+    JuiRect shown = pass_seen(frame, node, pass_shown(frame, node, rect));
     if (sdk_width(shown.size) == 0 || sdk_height(shown.size) == 0 || !pass_meets(shown, strip)) {
         return 0;
     }
@@ -37,7 +37,9 @@ static bool inside(const JuiFrame *frame, const JuiScroll *scroll, uint32_t node
 static void judge(const Pass *pass, const JuiScroll *scroll) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t node = 0; node < frame->nodes; node++) {
-        uint32_t over = inside(frame, scroll, node) ? reach_into(pass, scroll, node, pass_node_rect(frame, node)) : 0;
+        const JuiScroll *own = jui_frame_scroll_of(frame, node);
+        JuiRect box = own != 0 ? own->rect : pass_node_rect(frame, node);
+        uint32_t over = inside(frame, scroll, node) ? reach_into(pass, scroll, node, box) : 0;
         if (over != 0) {
             pass_found(pass, "under_scroll_bar", node, over);
         }

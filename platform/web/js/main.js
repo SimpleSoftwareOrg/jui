@@ -685,6 +685,7 @@ const queries = {
   more: '(prefers-contrast: more)',
   forced: '(forced-colors: active)',
   reduce: '(prefers-reduced-motion: reduce)',
+  fine: '(pointer:fine)',
 };
 
 const touchApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

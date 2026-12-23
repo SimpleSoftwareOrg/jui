@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A form over a button bar (#1041): the Column between the title and the bar gets its height from its weight and scrolls its own content, by wheel and by Tab; the bar stays at the foot and Save is pressed at both ends of the scroll", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "A form over a button bar (#1041): the Column between the title and the bar gets its height from its weight and scrolls its own content, by wheel and by Tab; the bar stays at the foot and Save is pressed at both ends of the scroll", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [360, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f0": "", "f1": "", "f2": "", "f3": "", "f4": ""}}}

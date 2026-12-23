@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "An agent line's own actions (#842): the live runner answers the pager's page actions with their context, as the native runner does", "matrix": ["ant-light-comfortable"], "agent": "gallery_table", "knownAtOpening": ["text_inside_card:grid#965", "target_reachable:col_price#965"], "cutAtOpening": {"col_price": "#965: the grid is wider than its box and does not scroll sideways"}}}
+{"scenario": {"title": "An agent line's own actions (#842): the live runner answers the pager's page actions with their context, as the native runner does", "matrix": ["ant-light-comfortable"], "agent": "gallery_table", "knownAtOpening": ["text_inside_card:grid#965", "target_reachable:col_price#965"], "cutAtOpening": {"col_price": "#965: the grid is wider than its box and does not scroll sideways"}}}
 {"viewport": [1024, 768]}
 {"frame": 1766000000000}
 {"agent": "start"}
