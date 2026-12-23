@@ -145,3 +145,10 @@ void jui_frame_item_states_forget(JuiEngine *engine, uint32_t surface) {
 void jui_frame_row_states_forget(JuiEngine *engine, uint32_t row) {
     forget_all(engine, jui_row_none, row);
 }
+
+void jui_frame_moved_states_forget(JuiEngine *engine, uint32_t component, uint32_t surface) {
+    uint32_t row = jui_component_row(&engine->tables, component);
+    if (row != jui_row_none && jui_component_surface(&engine->tables, row) != surface) {
+        jui_frame_row_states_forget(engine, row);
+    }
+}
