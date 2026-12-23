@@ -8,6 +8,7 @@ c_library(
         "src/apply_log.c",
         "src/bar.c",
         "src/build.c",
+        "src/item_keys.c",
         "src/catalogs.c",
         "src/collection.c",
         "src/convert.c",
@@ -27,6 +28,7 @@ c_library(
         "src/scroll.c",
         "src/scroll_keys.c",
         "src/scroll_reveal.c",
+        "src/settle.c",
         "src/select.c",
         "src/shortcuts.c",
         "src/tab.c",
@@ -349,6 +351,31 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/item_key_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
+    name = "item_follow_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/item_follow_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "item_id_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/item_id_test.c",
     ],
     deps = [
         ":engine",

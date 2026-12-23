@@ -184,8 +184,13 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 
 **Focus (#44).** Tab and Shift+Tab visit the focus targets in reading order (top to bottom, then left to right) and wrap; a target
 keeps the focus across frames by its component row and its item key. The item key of a template instance mixes the list it stands in
-(its component id and, for a list inside an item, that item's key) with its index, so the same position in two lists that name one
-template is two targets (`frame.item`, #999); `@index` and the list window use the plain index (`frame.index`). Tab into a text editor selects its whole
+(its component id and, for a list inside an item, that item's key) with the item's `id` field (a string or a number, #1177) or, without
+one, its index, so the same position in two lists that name one template is two targets (`frame.item`, #999). With an `id` the focus, a
+held press and the kept state follow the item when the list is sorted or gets items in front, and go with it when it is removed. Of two
+items with the same `id` the first has it and the second falls back to its index. A key, a text, a press or a release that comes in
+the same batch after an agent's data write or delete gets a frame first, so that it meets the items where they are now
+(`core/engine/src/settle.c`). `@index` and the list window use the plain index
+(`frame.index`). Tab into a text editor selects its whole
 text, as browsers do; a press places the caret.
 
 **Key codes.** A key record's `code` is the logical key ([records.md](records.md)): a character's Unicode scalar (letters in either

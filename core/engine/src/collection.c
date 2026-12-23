@@ -1,3 +1,4 @@
+#include "item_keys.h"
 #include "parts.h"
 
 #include "core/components/basic/basic.h"
@@ -101,14 +102,17 @@ static void scroll_to_item(JuiEngine *engine, uint32_t container, uint32_t item)
     JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[container], jui_field_children);
     uint32_t template_slot = 0;
     JuiBytes path = {0, 0};
-    uint32_t row = jui_children_template(children, &template_slot, &path) ? jui_component_row(&engine->tables, template_slot) : jui_row_none;
-    if (row == jui_row_none) {
+    if (!jui_children_template(children, &template_slot, &path)) {
         return;
     }
-    engine->focus.row = row;
-    engine->focus.item = parts_item_key(engine, container, item);
+    ItemSource source = item_source(engine, container, template_slot, path);
+    if (source.row == jui_row_none) {
+        return;
+    }
+    engine->focus.row = source.row;
+    engine->focus.item = item_key(engine, &source, item);
     const JuiScroll *scroll = jui_frame_scroll_of(&engine->frame, container);
-    uint32_t offset = item * jui_component_extent(&engine->tables, row);
+    uint32_t offset = item * jui_component_extent(&engine->tables, source.row);
     uint32_t limit = scroll != 0 ? jui_scroll_limit(scroll) : offset;
     jui_frame_scroll_to(engine, container, offset < limit ? offset : limit);
 }
