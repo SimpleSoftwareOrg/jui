@@ -44,6 +44,7 @@ static void guide_mark(SdkNode node, const ChartPlot *plot, uint32_t chosen) {
 }
 
 void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    chart_follow(node);
     ChartFrame frame = chart_frame_of(node, point, size);
     ChartPlot plot = chart_plot_of(&frame, chart_kind_scale(node));
     chart_legend(node, point, sdk_width(size));

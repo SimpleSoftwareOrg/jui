@@ -45,6 +45,10 @@ fit ends in an ellipsis.
 A press released on the plot, or Left, Right, Home and End, pins a category; a second press on it, or Escape, closes it. While the pointer
 reads another category the pinned one keeps its marks, and the card is back on it when the pointer leaves. A key shows its own category
 under a resting pointer until the pointer moves again. A finger has no hover: a tap pins, a drag that scrolls the page pins nothing. The
+pinned category stays pinned by its label (LineChart, BarChart and PieChart): when the days move on, the card goes with its day, and it
+closes when that day is gone (#1317, `scenarios/packages/chart_kept.jsonl`). A press that is held
+while the days move on pins the day it began on, or nothing when that day is gone. Of two equal labels, as in a chart of two weeks, the one
+nearer to the old place counts. A chart without labels, a ScatterChart and a HeatMap count by the place. The
 pinned category is component state, so replay shows it; the hovered one is derived from the pointer in `paint` (`sdk_hover_point`) and
 stored nowhere. The tooltip card is drawn with the chart, after its series and inside the plot, so it stacks with the surface or overlay that holds the chart: a modal's scrim covers it (`scenarios/packages/tooltip_modal.jsonl`). The layer above the page (`sdk_layer`) is drawn after every overlay, over a modal's scrim.
 
