@@ -4,6 +4,7 @@ c_library(
     name = "display",
     srcs = [
         "src/package.c",
+        "src/picture.c",
         "src/qr.c",
         "src/qr_code.c",
         "src/qr_grid.c",

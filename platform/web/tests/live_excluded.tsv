@@ -13,6 +13,8 @@ hosts/factory_full_log	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squ
 hosts/factory_overview	mouse,touch,webgl,webkit	#1162	a computed accessibility label changes the digest; pictures equal
 hosts/factory_start_form	mouse,touch,webgl,webkit	#1162	a computed accessibility label changes the digest; pictures equal
 hosts/posting_keys	mouse,touch,webgl	#1160	the browser draws more frames in a scroll over cards of two heights and stands elsewhere, line 8
+packages/display_picture	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
+packages/display_picture_ends	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
 packages/nav_history	mouse,touch,webgl,webkit	#1163	the live player does not send its route record, the way back of the host
 packages/overlay_context	webkit	#1164	in WebKit the digest differs from native at line 10
 packages/overlay_menu_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
