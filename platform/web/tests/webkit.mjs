@@ -4,14 +4,22 @@
 // JUI_WEBKIT the server's ws:// endpoint. A context is a mobile one with touch, new for each scenario (about:blank starts one, so
 // no mouse or touch state carries over); once the scenario's page is open, a resize keeps the emulated screen (Playwright would
 // set it to the viewport).
-// What Playwright cannot send to WebKit throws `unsupported`, and the runner lists the scenario as one WebKit cannot play:
-// a touch that moves before it lifts (Playwright's touchscreen only taps) and IME composition. Mobile WebKit has no mouse wheel, so the
+// A finger that comes down and lifts at once is Playwright's tap, a touch of WebKit's own. Playwright's touchscreen only taps, so a finger
+// that stays down (the runner does something while it rests) is sent by the page: PointerEvents on the canvas, each at its own time.
+// Those are played by WebKit's timers and pictures, not by its gesture code: no touch events, no compatibility mouse events or focus,
+// and nothing of the browser's own scrolling.
+// What Playwright cannot send to WebKit throws `unsupported`, and the runner lists the scenario as one WebKit cannot play: a finger that
+// moves (a sent one does not scroll as a real one does) or is cancelled, and IME composition. Mobile WebKit has no mouse wheel, so the
 // runner injects a `scroll` line as the wheel record the driver would have sent.
 // Nothing off this machine is fetched: a scenario's placeholder image (example.org) is aborted before it leaves. Answered by the real
 // site it fails WebKit's CORS check, and that console error names only the page's own origin, so the runner cannot tell it apart (#569).
 const touchTypes = new Set(['touchStart', 'touchMove', 'touchEnd', 'touchCancel']);
 const modifierKeys = [[1, 'Alt'], [2, 'Control'], [4, 'Meta'], [8, 'Shift']];
 const mouseButtons = { left: 'left', right: 'right', none: 'left' };
+const sentPointer = 7;
+// The driver captures every pointer that comes down, and capture throws for one that the browser does not know.
+const captureSent = `const capture = Element.prototype.setPointerCapture;
+Element.prototype.setPointerCapture = function (id) { if (id !== ${sentPointer}) capture.call(this, id); };`;
 
 export class Unsupported extends Error {}
 
@@ -25,8 +33,9 @@ class WebkitSession {
     const screen = { width: screenWidth ?? width, height: screenHeight ?? height };
     this.context = await this.browser.newContext({ viewport: { width, height }, screen, deviceScaleFactor, isMobile: true, hasTouch: true });
     await this.context.route((url) => /^https?:$/.test(url.protocol) && url.hostname !== '127.0.0.1', (route) => route.abort());
+    await this.context.addInitScript(captureSent);
     this.page = await this.context.newPage();
-    Object.assign(this, { contextKey: key, navigated: false });
+    Object.assign(this, { contextKey: key, navigated: false, finger: null });
     this.page.on('console', (message) => this.events.push({ method: 'Runtime.consoleAPICalled', params: { type: message.type(), args: [{ value: message.text() }] } }));
     this.page.on('pageerror', (error) => this.events.push({ method: 'Runtime.exceptionThrown', params: { exceptionDetails: { exception: { description: String(error) } } } }));
   }
@@ -67,12 +76,28 @@ class WebkitSession {
     await this.modifiers(modifiers, false);
   }
 
+  // One event of the finger that the page sends.
+  async pointer(type, [x, y]) {
+    const fields = { pointerType: 'touch', pointerId: sentPointer, isPrimary: true, clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1,
+      bubbles: true, cancelable: true, composed: true };
+    await this.page.evaluate(([name, init]) => { document.getElementById('screen').dispatchEvent(new PointerEvent(name, init)); }, [type, fields]);
+  }
+
+  // The finger that is down goes to the page, once: from then on the page sends it until it lifts.
+  async hold() {
+    if (this.finger.sent) return;
+    this.finger.sent = true;
+    await this.pointer('pointerdown', this.finger.at);
+  }
+
   async touch({ type, touchPoints }) {
-    if (type === 'touchStart') this.finger = [touchPoints[0].x, touchPoints[0].y];
-    else if (type === 'touchMove') throw new Unsupported('a touch that moves (Playwright WebKit only taps)');
-    else if (type === 'touchCancel') throw new Unsupported('a touch cancel');
-    else if (this.finger) await this.page.touchscreen.tap(...this.finger);
-    if (type !== 'touchStart') this.finger = null;
+    if (type === 'touchMove') throw new Unsupported('a touch that moves (Playwright WebKit only taps)');
+    if (type === 'touchCancel') throw new Unsupported('a touch cancel');
+    if (type === 'touchStart') this.finger = { at: [touchPoints[0].x, touchPoints[0].y], sent: false };
+    else if (this.finger) {
+      await (this.finger.sent ? this.pointer('pointerup', this.finger.at) : this.page.touchscreen.tap(...this.finger.at));
+      this.finger = null;
+    }
   }
 
   async key({ type, key, modifiers = 0 }) {
@@ -85,6 +110,8 @@ class WebkitSession {
   }
 
   async send(method, params = {}) {
+    // whatever the runner asks of the page while a finger is down happens under it
+    if (this.finger && method === 'Runtime.evaluate') await this.hold();
     if (method === 'Emulation.setDeviceMetricsOverride') return this.metrics(params);
     if (method === 'Runtime.evaluate') return this.evaluate(params);
     if (method === 'Page.navigate') return this.navigate(params.url);
