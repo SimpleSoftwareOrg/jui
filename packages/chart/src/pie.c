@@ -149,6 +149,7 @@ static void mark_slice(const ChartPie *pie, uint32_t mark) {
 }
 
 void chart_pie_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    chart_follow(node);
     ChartPie pie = chart_pie_of(node, point, size);
     uint32_t shown = chart_mark_shown(node, pie.count, hovered(&pie, point));
     slices(&pie);

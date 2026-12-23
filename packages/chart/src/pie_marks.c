@@ -153,11 +153,12 @@ static uint32_t moved_slice(const ChartPie *pie, uint32_t chosen, uint32_t key) 
 }
 
 uint32_t chart_pie_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    chart_follow(node);
     ChartPie pie = chart_pie_of(node, 0, sdk_child_size(node));
-    if (pie.count == 0 || kind > sdk_event_key) {
+    if (pie.count == 0 || !chart_takes(kind)) {
         return 0;
     }
     uint32_t chosen = chart_selected(node, pie.count);
-    uint32_t wanted = kind == sdk_event_press ? chart_pie_at(&pie, argument) : moved_slice(&pie, chosen, argument);
-    return chart_mark_event(node, kind, argument, (ChartPick){chosen, wanted});
+    uint32_t wanted = kind != sdk_event_key ? chart_pie_at(&pie, argument) : moved_slice(&pie, chosen, argument);
+    return chart_label_event(node, kind, argument, (ChartPick){chosen, wanted});
 }

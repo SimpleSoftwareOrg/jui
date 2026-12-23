@@ -9,6 +9,32 @@ uint32_t chart_selected(SdkNode node, uint32_t count) {
     return pinned <= count ? pinned : 0;
 }
 
+static uint32_t place_name(SdkNode node, uint32_t slot, uint32_t place) {
+    return place > 0 && chart_named(node, slot, place - 1) ? sdk_text_hash(node, chart_label(slot, place - 1)) | 1 : 0;
+}
+
+static uint32_t place_named(SdkNode node, uint32_t slot, uint32_t name, uint32_t place) {
+    uint32_t count = sdk_list_count(node, slot);
+    for (uint32_t step = 0; step <= chart_more(place, count); step++) {
+        if (step < place && place_name(node, slot, place - step) == name) {
+            return place - step;
+        }
+        if (place_name(node, slot, place + step) == name) {
+            return place + step;
+        }
+    }
+    return 0;
+}
+
+void chart_follow(SdkNode node) {
+    uint32_t state = sdk_state(node);
+    uint32_t pinned = state & chart_mark_cap;
+    uint32_t name = sdk_mark(node);
+    if (pinned > 0 && name != 0) {
+        sdk_set_state(node, state - pinned + place_named(node, chart_frame_of(node, 0, 0).labels, name, pinned));
+    }
+}
+
 uint32_t chart_mark_shown(SdkNode node, uint32_t count, uint32_t under) {
     return under > 0 ? under : chart_selected(node, count);
 }
@@ -40,6 +66,27 @@ uint32_t chart_mark_event(SdkNode node, uint32_t kind, uint32_t argument, ChartP
     }
     sdk_set_state(node, pick.wanted);
     return 1;
+}
+
+static uint32_t pressed_place(SdkNode node, uint32_t slot, uint32_t place) {
+    uint32_t part = sdk_pressed_part();
+    return part == 0 || place == 0 ? place : place_named(node, slot, part, place);
+}
+
+uint32_t chart_label_event(SdkNode node, uint32_t kind, uint32_t argument, ChartPick pick) {
+    uint32_t slot = chart_frame_of(node, 0, 0).labels;
+    if (kind == sdk_event_part) {
+        return place_name(node, slot, pick.wanted);
+    }
+    if (kind == sdk_event_press) {
+        pick.wanted = pressed_place(node, slot, pick.wanted);
+    }
+    if (kind == sdk_event_release) {
+        sdk_set_state(node, pick.chosen | pressed_place(node, slot, sdk_state(node) >> pending_shift) << pending_shift);
+    }
+    uint32_t done = chart_mark_event(node, kind, argument, pick);
+    sdk_set_mark(node, place_name(node, slot, sdk_state(node) & chart_mark_cap));
+    return done;
 }
 
 static void focus_ring(SdkNode node, SdkPoint point, SdkSize size) {
@@ -81,13 +128,18 @@ uint32_t chart_shown(SdkNode node, const ChartPlot *plot) {
     return chart_mark_shown(node, plot->count, hovered ? chart_category_at(&frame, plot, point) : 0);
 }
 
+bool chart_takes(uint32_t kind) {
+    return kind <= sdk_event_key || kind == sdk_event_part;
+}
+
 uint32_t chart_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    chart_follow(node);
     ChartFrame frame = chart_frame_of(node, 0, sdk_child_size(node));
     ChartPlot plot = chart_plot_of(&frame, chart_kind_scale(node));
-    if (plot.count == 0 || kind > sdk_event_key) {
+    if (plot.count == 0 || !chart_takes(kind)) {
         return 0;
     }
     uint32_t chosen = chart_selected(node, plot.count);
-    uint32_t wanted = kind == sdk_event_press ? chart_category_at(&frame, &plot, argument) : chart_moved(chosen, argument, plot.count);
-    return chart_mark_event(node, kind, argument, (ChartPick){chosen, wanted});
+    uint32_t wanted = kind != sdk_event_key ? chart_category_at(&frame, &plot, argument) : chart_moved(chosen, argument, plot.count);
+    return chart_label_event(node, kind, argument, (ChartPick){chosen, wanted});
 }
