@@ -206,8 +206,7 @@ bool jui_frame_unseen(const JuiFrame *frame, uint32_t node, JuiRect rect) {
 static bool seen_through(const JuiFrame *frame, uint32_t node, SdkPoint point) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        bool moved = scroll->remainder != 0 || scroll->over != 0;
-        if (moved && encloses(frame, scroll->node, node) && !inside(scroll->rect, shifted_point(frame, scroll->node, point))) {
+        if (encloses(frame, scroll->node, node) && !inside(scroll->rect, shifted_point(frame, scroll->node, point))) {
             return false;
         }
     }
