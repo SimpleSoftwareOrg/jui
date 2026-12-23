@@ -14,6 +14,9 @@ c_library(
         "//core/engine:engine",
         "//core/replay:replay",
     ],
+    deps = [
+        "//core/host:host",
+    ],
     small_wasm = True,
     visibility = ["PUBLIC"],
 )

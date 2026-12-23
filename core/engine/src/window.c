@@ -1,5 +1,6 @@
 #include "parts.h"
 
+#include "core/frame/scroll.h"
 #include "core/frame/window.h"
 
 #include <string.h>
@@ -14,8 +15,16 @@ static bool overlaps(uint32_t start, uint32_t extent, uint32_t other_start, uint
     return start < other_start + other_extent && other_start < start + own;
 }
 
+static SdkPoint view_start(const JuiFrame *frame, uint32_t parent) {
+    SdkPoint start = frame->point[parent];
+    const JuiScroll *scroll = jui_frame_scroll_of(frame, parent);
+    uint32_t passed = scroll != 0 ? scroll->remainder : 0;
+    bool across = scroll != 0 && scroll->axis == sdk_axis_horizontal;
+    return sdk_point(sdk_left(start) + (across ? passed : 0), sdk_top(start) + (across ? 0 : passed));
+}
+
 static bool shown(const JuiFrame *frame, uint32_t parent, uint32_t child) {
-    SdkPoint outer = frame->point[parent];
+    SdkPoint outer = view_start(frame, parent);
     SdkPoint inner = frame->point[child];
     bool across = overlaps(sdk_left(inner), sdk_width(frame->size[child]), sdk_left(outer), sdk_width(frame->size[parent]));
     return across && overlaps(sdk_top(inner), sdk_height(frame->size[child]), sdk_top(outer), sdk_height(frame->size[parent]));

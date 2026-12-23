@@ -38,8 +38,6 @@ typedef struct {
     JuiBytes description;
 } Node;
 
-static Node scratch;
-
 static const uint64_t hash_basis = 14695981039346656037u;
 static const uint64_t hash_prime = 1099511628211u;
 
@@ -291,11 +289,11 @@ static uint32_t sibling_order(JuiA11yMirror *mirror, const JuiFrame *frame, uint
 }
 
 static void visit(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index) {
-    Node *node = &scratch;
-    fill_node(mirror, engine, index, node);
-    node->words[field_order] = sibling_order(mirror, &engine->frame, index);
-    node->words[field_flags] |= state_flags(engine, engine->frame.a11y[index].node);
-    send(mirror, node, index);
+    Node node;
+    fill_node(mirror, engine, index, &node);
+    node.words[field_order] = sibling_order(mirror, &engine->frame, index);
+    node.words[field_flags] |= state_flags(engine, engine->frame.a11y[index].node);
+    send(mirror, &node, index);
 }
 
 static bool has_row(const JuiFrame *frame, uint32_t node, uint32_t row) {
@@ -335,10 +333,10 @@ static void fill_row(JuiEngine *engine, const JuiA11yRow *entry, Node *out) {
 static void visit_rows(JuiA11yMirror *mirror, JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
-        Node *node = &scratch;
-        fill_row(engine, &frame->a11y_rows.rows[i], node);
-        place_row(mirror, frame, &frame->a11y_rows.rows[i], node);
-        send(mirror, node, frame->a11y_count + i);
+        Node node;
+        fill_row(engine, &frame->a11y_rows.rows[i], &node);
+        place_row(mirror, frame, &frame->a11y_rows.rows[i], &node);
+        send(mirror, &node, frame->a11y_count + i);
     }
 }
 
@@ -347,12 +345,12 @@ static void remove_unseen(JuiA11yMirror *mirror) {
         if (mirror->seen[i] != 0) {
             continue;
         }
-        Node *gone = &scratch;
-        memset(gone, 0, sizeof *gone);
-        gone->word_count = jui_a11y_node_words;
-        gone->words[field_id] = mirror->ids[i];
-        gone->words[field_flags] = sdk_a11y_removed;
-        if (!emit(mirror, gone)) {
+        Node gone;
+        memset(&gone, 0, sizeof gone);
+        gone.word_count = jui_a11y_node_words;
+        gone.words[field_id] = mirror->ids[i];
+        gone.words[field_flags] = sdk_a11y_removed;
+        if (!emit(mirror, &gone)) {
             remember(mirror, mirror->ids[i], 0);
         }
     }

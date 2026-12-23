@@ -25,6 +25,16 @@ typedef struct {
     uint32_t hint_caret;
 } JuiSnapshotHistory;
 
+typedef struct {
+    uint8_t theme;
+    uint8_t mode;
+    uint8_t density;
+    uint8_t high_contrast;
+    uint8_t reduced_motion;
+    uint8_t phone;
+    uint16_t text_scale_percent;
+} JuiSnapshotTheme;
+
 typedef enum {
     jui_snapshot_ok,
     jui_snapshot_malformed,
@@ -68,6 +78,7 @@ typedef struct {
     JuiCapture capture;
     JuiLongPress long_press;
     JuiSnapshotHistory history;
+    JuiSnapshotTheme theme;
 } JuiSnapshotState;
 
 typedef struct {
