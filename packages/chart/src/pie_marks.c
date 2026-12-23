@@ -47,8 +47,8 @@ SdkPoint chart_pie_spoke(const ChartPie *pie, uint32_t turn, uint32_t reach) {
 
 static uint32_t legend_at(const ChartPie *pie, SdkPoint point) {
     bool beside = pie->legend_width > 0 && sdk_left(point) >= sdk_left(pie->legend) && sdk_top(point) >= sdk_top(pie->legend);
-    uint32_t row = beside ? (sdk_top(point) - sdk_top(pie->legend)) / chart_more(pie->line, 1) : pie->count;
-    return row < pie->count ? row + 1 : 0;
+    uint32_t row = beside ? (sdk_top(point) - sdk_top(pie->legend)) / chart_more(pie->line, 1) : pie->listed;
+    return row < pie->listed ? row + 1 : 0;
 }
 
 static uint32_t slice_at(const ChartPie *pie, uint32_t turn) {

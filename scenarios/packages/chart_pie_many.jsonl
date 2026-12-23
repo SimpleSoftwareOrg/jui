@@ -1,0 +1,12 @@
+{"scenario": {"title": "PieChart: a legend with more entries than fit ends inside the chart, and its last line says how many are left (#1351)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [400, 460]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"names": ["Beer", "Coffee", "Water", "Juice", "Wine", "Tea", "Tonic", "Rum", "Gin", "Vodka", "Cola", "Cider", "Rakia", "Other"], "sold": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["bars", "pie", "note"]}, {"id": "bars", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "BarChart", "labels": {"@path": "/names"}, "height": 140, "children": ["blocks"]}, {"id": "blocks", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/sold"}, "label": "Sold"}, {"id": "pie", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "PieChart", "labels": {"@path": "/names"}, "values": {"@path": "/sold"}, "height": 200, "@accessibility": {"label": "Sold"}}, {"id": "note", "component": "Text", "text": "Fourteen drinks"}]}}
+{"expect": {"golden": "more"}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "End"}
+{"expect": {"a11y": {"pie": {"value": "Other: 1400, 13.3%"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"names": ["Beer", "Coffee", "Water", "Juice"], "sold": [100, 200, 300, 400]}}}
+{"expect": {"golden": "all"}}
