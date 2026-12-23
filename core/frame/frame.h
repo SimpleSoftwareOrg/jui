@@ -182,6 +182,14 @@ typedef struct {
 } JuiShortcut;
 
 typedef struct {
+    JuiBytes text;
+    uint32_t node;
+    uint32_t slot;
+    uint32_t marks;
+    bool kept;
+} JuiHeading;
+
+typedef struct {
     uint32_t row[jui_frame_node_cap];
     uint32_t context[jui_frame_node_cap];
     uint32_t parent[jui_frame_node_cap];
@@ -259,6 +267,7 @@ typedef struct {
     JuiShortcut shortcuts[jui_shortcut_cap];
     uint32_t shortcut_count;
     uint32_t text_evals;
+    JuiHeading heading;
 } JuiFrame;
 
 typedef struct {

@@ -53,4 +53,5 @@ const struct paint_words paint_styles[sdk_style_count] = {
     [sdk_style_added] = {sdk_token_color_success_text, sdk_token_font_size_body, sdk_token_line_height_body, false, true},
     [sdk_style_removed] = {sdk_token_color_error_text, sdk_token_font_size_body, sdk_token_line_height_body, false, true},
     [sdk_style_heading] = {text, sdk_token_font_size_heading, sdk_token_line_height_heading, true, false},
+    [sdk_style_title] = {text, sdk_token_font_size_title, sdk_token_line_height_title, true, false},
 };

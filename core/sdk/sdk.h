@@ -139,5 +139,6 @@ uint32_t sdk_log_count(SdkNode node);
 uint32_t sdk_log_dropped(SdkNode node);
 uint32_t sdk_log_line(SdkNode node, uint32_t index);
 uint32_t sdk_heading_space(SdkNode node);
+uint32_t sdk_heading(SdkNode node, uint32_t slot);
 
 #endif
