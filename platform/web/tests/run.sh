@@ -135,6 +135,7 @@ node --experimental-websocket "$here/clipboard_selection_test.mjs" "$stage" "$ca
 node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chrome-profile-touch-field" "$icd"
 node --experimental-websocket "$here/password_test.mjs" "$stage" "$cache/chrome-profile-password" "$icd"
 node --experimental-websocket "$here/same_text_test.mjs" "$stage" "$cache/chrome-profile-same-text" "$icd"
+node --experimental-websocket "$here/start_files_test.mjs" "$stage" "$cache/chrome-profile-start-files" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading-gl" "$icd"
 node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-profile-resize" "$icd"

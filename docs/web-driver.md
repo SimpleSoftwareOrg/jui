@@ -76,6 +76,28 @@ font is pending, so they are part of the last round. WebKit warns in the console
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
 holds their number.
 
+## A file that does not come
+
+Everything the driver loads itself is asked for up to five times, with 0.5, 1, 2 and 4 s between the tries (`again` in `main.js`, `load` in
+`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js`, `gl.js` and the script of
+the two workers. A try ends after 10 s **without a new byte**, so a file that comes slowly is never cut off. A worker's script and an
+imported module do not say how far they are: a slow one goes on while another is asked for, and the first that comes is taken. Each try asks
+for a script by another name (`render_host.js?1`), because Chrome lets a request for the same one wait for the one that hangs. A second try goes
+past the browser's cache, which can keep a refusal (`force-cache` served a 503 of the
+package four times). 400 to 499 end it at once, except 408 and 429; so do a wrong checksum and a package that does not compile. While the
+page is hidden or offline no further try begins (`setAway`), and after the last one nothing runs any more.
+
+Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers; when a worker's script never
+comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
+
+**Fonts.** The page waits for a font (or for `fonts.json`) for two tries, 21 s when nothing answers. Then it is drawn without, with replacement
+signs, and `{ type: 'fonts' }` names the font as `late`; when it comes after all it is handed in, the page is drawn again and a second message has
+its status. A session that began without all its fonts cannot be replayed exactly, because the replay has them from the first frame. The ring's
+header therefore names only the fonts that were there before the first record, and `ring_check` and `jui-replay` say "fonts came late or not at all, the
+replay is not exact" (`jui_replay_fonts_late`).
+
+`tests/start_files_test.mjs` spoils each file: refused once, late, in drops, never answered, not there.
+
 ## ABI between the driver and the core
 
 The core module exports (all integers):
@@ -142,7 +164,7 @@ RAM; it holds one family whole: regular and strong in Latin, Cyrillic and Greek,
 The driver does this in `js/render_host.js` when the page passes `fonts`, the URL of a manifest that `tools/fonts/web_fonts.sh OUT` writes
 with the chunks (`files` in the core's file order, `families.noto` and `families.roboto` in hand-in order, `default`; `fontFamily`
 picks one, else the theme's family). It starts right after `jui_web_start`, posts `{type: 'fonts', results}` and wakes a frame.
-No frame is drawn before the fonts are handed in (or have failed): a frame before them would lay text out without its faces, which the
+No frame is drawn before the fonts are handed in, have failed, or need a third try (above): a frame before them would lay text out without its faces, which the
 replay ring cannot show, so a saved session would not replay from its first frame (#379).
 
 **Known gap: the monospaced face (#883).** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and

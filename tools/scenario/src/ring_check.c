@@ -193,6 +193,12 @@ static FILE *open_report(const char *directory) {
     return written > 0 && (size_t)written < sizeof path ? fopen(path, "w") : 0;
 }
 
+static void say_fonts(const JuiReplayHeader *header) {
+    if (jui_replay_fonts_late(header)) {
+        fputs("ring_check: fonts came late or not at all, the replay is not exact\n", stderr);
+    }
+}
+
 static int check(const char *const *arguments) {
     JuiBytes log = {ring_bytes, runner_load(arguments[argument_ring], ring_bytes, sizeof ring_bytes)};
     JuiReplayHeader header;
@@ -205,6 +211,7 @@ static int check(const char *const *arguments) {
     if (header.dropped > 0) {
         return refuse("the ring dropped its oldest entries; replaying needs the session from its start");
     }
+    say_fonts(&header);
     JuiBytes all = {steps, runner_load(arguments[argument_steps], steps, sizeof steps)};
     uint32_t options = runner_number(arguments[argument_options]);
     Stream stream = read_steps(all, &options);

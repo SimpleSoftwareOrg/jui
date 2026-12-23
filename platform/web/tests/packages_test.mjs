@@ -17,7 +17,7 @@ async function trial(session, origin, variant, extra = []) {
   await session.send('Page.navigate', { url: `${origin}/packages/probe.html` });
   for (let wait = 0; wait < 100 && !(await evaluate(session, 'typeof window.trial === "function"')); wait++) await new Promise((done) => setTimeout(done, 50));
   const outcome = JSON.parse(await evaluate(session, `window.trial(${JSON.stringify(variant)}, ${JSON.stringify(extra)})`));
-  if (outcome.error) throw new Error(outcome.error);
+  if (!outcome.results) throw new Error(`${variant}: ${outcome.error || JSON.stringify(outcome)}`);
   return outcome;
 }
 
