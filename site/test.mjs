@@ -4,6 +4,7 @@
 // header's entry count of entries, and end with the session's JSON (version, screen, matrix, device, viewport, scale, scroll). No request
 // may leave the page while saving. With RUNNER (the native scenario runner) the file converts to a scenario (from_replay.mjs, #278) whose
 // native frames have the session's digests from the first on (#379). --save FILE keeps the download (the fixture of tools/scenario/tests/sessions).
+// The meter (?meter=1, #1089) must show a page at rest as 0, and a loop of frames, a timer chain and a frame drawn twice as what they are.
 // It prints the time from navigation to the first frame with content (the first accessibility update of the render side, #668).
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -77,6 +78,53 @@ async function findingsPage(session, base, site) {
   check('Play opens the finding in the site\'s scenario player', true);
 }
 
+// The meter (?meter=1, #1089): the page rests at 0, and the meter would show a page that does not: a loop of animation frames, a timer
+// chain and a frame drawn twice each show in their own row. The lines are read as the phone's owner reads them.
+const meterRows = { drawn: 'frames drawn', equal: 'equal to the last', asked: 'frames asked for', timers: 'timers' };
+const restSeconds = 5;
+
+async function readMeter(session) {
+  const text = await evaluate(session, 'document.getElementById("meter").textContent');
+  const row = (name) => (text.split('\n').find((line) => line.startsWith(name)) ?? '').slice(name.length).trim().split(/\s+/).map(Number);
+  return { text, ...Object.fromEntries(Object.entries(meterRows).map(([key, name]) => [key, row(name)])) };
+}
+
+async function meterRests(session) {
+  for (let seconds = 0, quiet = 0; seconds < 40; seconds++) {
+    const meter = await readMeter(session);
+    const still = meter.drawn[1] > 0 && Object.keys(meterRows).every((key) => meter[key][0] === 0);
+    quiet = still ? quiet + 1 : 0;
+    if (quiet === restSeconds) return meter;
+    await sleep(1000);
+  }
+  return null;
+}
+
+async function meterPage(session, base, server) {
+  check('without ?meter=1 the meter is neither loaded nor shown', !server.requests.some((url) => url.includes('meter.js'))
+    && await evaluate(session, 'document.getElementById("meter").hidden'));
+  await session.send('Page.navigate', { url: `${base}/index.html?view=screen:rows&meter=1` });
+  await until(session, 'window.siteReady', 30000, 'the site with the meter');
+  await until(session, 'document.getElementById("where").textContent', 30000, 'the first frame with the meter');
+  const rest = await meterRests(session);
+  check(`the page comes to rest: ${restSeconds} s without a frame, a timer or a request for one`, rest !== null, (await readMeter(session)).text);
+  const { text, drawn, equal } = rest ?? await readMeter(session);
+  check('the meter names the renderer, the thread and the time of a frame', /^WebG\S+ (in a worker|on the page), last frame \d+ s ago$/m.test(text) && /median [\d.]+ mean [\d.]+ max [\d.]+$/.test(text), text);
+  const box = await evaluate(session, `(() => { const each = document.getElementById('meter'); return [each.scrollWidth, each.clientWidth, parseFloat(getComputedStyle(each).fontSize)]; })()`);
+  check('the meter fits a phone\'s width in letters of 14 px', box[0] <= box[1] && box[2] >= 14, box.join(' '));
+  await evaluate(session, '(async () => { const { width, height } = document.getElementById("screen"); window.jui.render?.postMessage({ type: "resize", width, height }); })()');
+  await sleep(3000);
+  const again = await readMeter(session);
+  if (await evaluate(session, 'window.jui.inWorker')) check('a frame drawn again unchanged counts as equal', again.drawn[1] > drawn[1] && again.equal[1] > equal[1], `${text}\n${again.text}`);
+  else console.log('skip site: a frame drawn again unchanged (JUI draws on the page here)');
+  await evaluate(session, '(() => { const loop = () => requestAnimationFrame(loop); loop(); const chain = () => setTimeout(chain, 1); chain(); })()');
+  await sleep(3000);
+  const busy = await readMeter(session);
+  check('a page that asks for a frame at every tick shows', busy.asked[0] > 0 && busy.drawn[0] === 0, busy.text);
+  check('a timer chain shows', busy.timers[0] > 0, busy.text);
+  console.log(rest?.text ?? '');
+}
+
 async function main() {
   const server = await serve(site);
   const { chrome, session } = await launch(profile, icd);
@@ -130,6 +178,7 @@ async function main() {
     check(`the session converts to a scenario whose ${frames} native frames have the session's digests`, frames > 0 && !gaps.length, gaps[0]);
   } finally {
     const base = `http://127.0.0.1:${server.address().port}/plain`;
+    await meterPage(session, base, server).catch((error) => check('the meter', false, error.message));
     await findingsPage(session, base, site).catch((error) => check('the findings page', false, error.message));
     chrome.kill('SIGTERM');
     server.close();
