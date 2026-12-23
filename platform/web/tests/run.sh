@@ -4,9 +4,9 @@
 # Chrome cannot reach a real GPU; the test also refuses any adapter that is not SwiftShader.
 # CLANG (default: the pinned LLVM of the build, //tools/llvm:llvm; any clang with the wasm32 target and ld.lld beside it) builds the packages spike's
 # toy for the package loader tests (packages/).
-# scenario_live.mjs then plays A2UI scenarios through the driver as a user meets it; the ones left out stay native only
-# (docs/web-driver.md, Scenarios and the gallery, says why). Every package scenario plays live but those whose
-# header has "nativeOnly" with the reason, and those with a burst step, which the live driver does not play. They run twice: by mouse, then by touch on a mobile viewport (LIVE_TOUCH=1).
+# scenario_live.mjs then plays every scenario under scenarios/ through the driver as a user meets it; live_excluded.tsv names those the web
+# does not play yet, by pass, with issue and reason, and each of them must still fail. They run twice: by mouse, then by touch on a mobile
+# viewport (LIVE_TOUCH=1).
 # The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
@@ -109,14 +109,7 @@ node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrom
 node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
-live=()
-for name in a11y_activate a11y_focus a11y_long_press a11y_modal a11y_nested a11y_parts a11y_scroll a11y_set_value a11y_set_value_refused a11y_step accessibility_attributes button agent_actions pointer_scale2 scroll_scale2 card checkbox choicepicker datetime hover_scroll icon image keyboard_reach layout list list_scrolled_a11y modal nested_focus preferences scrollbar slider tabs \
-  text textedit textedit_ime textedit_ime_outside textedit_pointer textedit_undo textfield textfield_ime_undo textfield_long textfield_multiline textfield_state tabs_scrolls theme_family touch_field touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
-  live+=("$root/scenarios/basic/$name.jsonl")
-done
-for path in "$root"/scenarios/packages/*.jsonl; do
-  head -1 "$path" | grep -q '"nativeOnly": "[^"]' || grep -q '"burst"' "$path" || live+=("$path")
-done
+mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort)
 if part mouse; then
 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
 fi

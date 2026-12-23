@@ -59,9 +59,17 @@ export function serve(root) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
+const ended = (chrome) => chrome.exitCode !== null || chrome.signalCode !== null;
+
+// Chrome ends with the run, also when the run is cut off.
+function endWith(chrome) {
+  process.once('exit', () => chrome.kill('SIGKILL'));
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => process.exit(1));
+}
+
 async function devtoolsPort(chrome, profile) {
   for (let attempt = 0; attempt < 600; attempt++) {
-    if (chrome.exitCode !== null) return null;
+    if (ended(chrome)) return null;
     try { return Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]); } catch { await sleep(100); }
   }
   return null;
@@ -92,15 +100,16 @@ async function startChrome(profile, env, flags) {
     chrome.log = [];
     chrome.stderr.setEncoding('utf8');
     chrome.stderr.on('data', (text) => { chrome.log.push(...text.split('\n').filter(Boolean)); if (chrome.log.length > 200) chrome.log.splice(0, chrome.log.length - 200); });
+    endWith(chrome);
     const port = await devtoolsPort(chrome, profile);
     if (port) return { chrome, port };
     const tail = chrome.log.slice(-20).join('\n');
     if (attempt === 1) {
-      if (chrome.exitCode === null) chrome.kill('SIGKILL');
+      chrome.kill('SIGKILL');
       throw new Error(`chrome did not start (twice): ${tail}`);
     }
     chrome.kill('SIGKILL');
-    if (chrome.exitCode === null) await new Promise((resolve) => chrome.once('exit', resolve));
+    if (!ended(chrome)) await new Promise((resolve) => chrome.once('exit', resolve));
     console.log(`browser: chrome did not start in 60 s, retrying once; its stderr: ${tail}`);
   }
 }
@@ -108,7 +117,8 @@ async function startChrome(profile, env, flags) {
 export async function launch(profile, icd) {
   const driver = webgl ? bundledSwiftshader() : icd;
   const pinned = driver ? { VK_DRIVER_FILES: driver, VK_ICD_FILENAMES: driver } : {};
-  const env = { ...process.env, ...pinned, LIBGL_ALWAYS_SOFTWARE: '1' };
+  // With a session bus Chrome moves itself into a scope of the desktop's, out of the caller's memory limit.
+  const env = { ...process.env, ...pinned, LIBGL_ALWAYS_SOFTWARE: '1', DBUS_SESSION_BUS_ADDRESS: 'disabled:' };
   const flags = [...chromeFlags, ...(webgl ? withoutWebgpu : webgpuFlags)];
   const { chrome, port } = await startChrome(profile, env, flags);
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
