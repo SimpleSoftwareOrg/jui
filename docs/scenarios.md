@@ -93,6 +93,8 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 
 A frame that hits a cap (`frame.refused`) fails every check without `notShown`; between checks and in every variant the rule `nothing_refused` finds it (such a scenario lists it as `known`).
+A frame that is laid out more than twice breaks the rule `layouts_per_frame`; a jump to items nobody has seen may take four, in one frame only. A key that moves the focus, such as Tab to a row that is not built, may add a second such frame, not a third. When the last frame of
+a scenario took more than two, the runner draws one more to see whether the page settles.
 
 ### Invariants on every frame
 

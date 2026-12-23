@@ -79,6 +79,11 @@ void pass_found_at(const Pass *pass, const char *rule, PassInstance instance, ui
     }
 }
 
+void invariants_before_frame(Invariants *checks, const JuiEngine *engine) {
+    checks->counting = true;
+    checks->builds = engine->builds;
+}
+
 uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     Pass pass = {checks, engine, &engine->frame};
     checks->frames++;
@@ -103,7 +108,9 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_reachable(&pass);
     rule_scrolls(&pass);
     rule_refused(&pass);
+    rule_layouts(&pass);
     rule_timeline(&pass);
+    checks->counting = false;
     checks->focus_moved = false;
     checks->edited = false;
     checks->focus_row = engine->focus.row;

@@ -97,6 +97,7 @@ void session_options(uint32_t options);
 void session_frame(void);
 void session_packages(uint32_t bound);
 void session_settle(void);
+void session_last(void);
 bool runner_found_open(const char *directory);
 void runner_found(const Invariants *checks, const JuiEngine *engine);
 void runner_trace_open(const char *directory);

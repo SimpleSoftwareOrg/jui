@@ -240,6 +240,7 @@ int main(int count, char **arguments) {
     runner_trace_open(arguments[argument_out]);
     uint32_t length = opened ? load_steps(arguments[argument_steps], arguments[argument_out]) : 0;
     bool done = length > 0 && (stepping || run_steps(arguments[argument_out], length));
+    session_last();
     JuiBytes recorded = {steps, length};
     done = runner_found_close() && runner_trace_close() && done && session_verify(recorded, arguments[argument_out]);
     done = runner_timing_write(arguments[argument_out]) && done;

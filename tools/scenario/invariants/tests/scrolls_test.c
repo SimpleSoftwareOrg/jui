@@ -89,7 +89,44 @@ static void a_scroll_ends_above_a_later_sibling(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static uint32_t laid_out(uint32_t times) {
+    invariants_before_frame(&checks, &engine);
+    engine.builds += times;
+    return invariants_frame(&checks, &engine);
+}
+
+static void a_frame_is_laid_out_at_most_twice(ctest_t *test) {
+    fresh(0);
+    CHECK_EQ_U64(test, laid_out(2), 0);
+    engine.builds += 4;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    CHECK_EQ_U64(test, laid_out(4), 0);
+    CHECK_EQ_U64(test, laid_out(2), 0);
+    CHECK_EQ_U64(test, laid_out(3), 0);
+    CHECK_EQ_U64(test, laid_out(3), 1);
+    CHECK(test, strcmp(checks.found[0].rule, "layouts_per_frame") == 0);
+}
+
+static void a_key_that_moves_the_focus_may_jump_again(ctest_t *test) {
+    fresh(0);
+    CHECK_EQ_U64(test, laid_out(3), 0);
+    checks.focus_moved = true;
+    CHECK_EQ_U64(test, laid_out(3), 0);
+    checks.focus_moved = true;
+    CHECK_EQ_U64(test, laid_out(3), 1);
+    CHECK(test, strcmp(checks.found[0].rule, "layouts_per_frame") == 0);
+}
+
+static void no_frame_is_laid_out_five_times(ctest_t *test) {
+    fresh(0);
+    CHECK_EQ_U64(test, laid_out(5), 1);
+    CHECK(test, strcmp(checks.found[0].rule, "layouts_per_frame") == 0);
+}
+
 CTEST_SUITE("scrolls",
+            { "a_frame_is_laid_out_at_most_twice", a_frame_is_laid_out_at_most_twice },
+            { "a_key_that_moves_the_focus_may_jump_again", a_key_that_moves_the_focus_may_jump_again },
+            { "no_frame_is_laid_out_five_times", no_frame_is_laid_out_five_times },
             { "a_scroll_is_not_longer_than_the_one_around_it", a_scroll_is_not_longer_than_the_one_around_it },
             { "a_scroll_of_three_controls_may_be_longer", a_scroll_of_three_controls_may_be_longer },
             { "a_scroll_ends_above_a_later_sibling", a_scroll_ends_above_a_later_sibling })
