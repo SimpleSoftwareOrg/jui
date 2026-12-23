@@ -1,9 +1,9 @@
 // What a keyboard leaves in the browser's textarea is what the core's field and the agent's data hold (#1199). Lists of events recorded from
 // real keyboards (tests/keyboards/*.json) are played into the web driver in headless Chrome with the real core: Chrome's own test interface
 // composes in another way than an Android keyboard does. An event is played as the browser gave it: the textarea first gets the text and the
-// selection it had then, afterwards the event goes out. The events of a group follow each other at once, as they did on the phone; after each
-// group the field and the textarea must hold the last text of the group, and still 0.1 s later. At the end a Text that shows the same value of
-// the data model must read the same.
+// selection it had then, afterwards the event goes out. The events of a group follow each other at once, as they did on the phone. The field,
+// the textarea and a Text that shows the same value of the data model must hold what the keyboard left (`play` says when), and the textarea
+// must never be written while the keys come.
 // Usage: node same_text_test.mjs STAGE PROFILE ICD
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,13 +14,15 @@ import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
 const [stage, profile, icd] = process.argv.slice(2);
 const keyboards = join(dirname(fileURLToPath(import.meta.url)), 'keyboards');
 const wait = 5000;
+const lateMs = 500;
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
-const messages = [
+const messages = ({ text, field, second }) => [
   { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
-  { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['field', 'shown'] },
-    { id: 'field', component: 'TextField', label: 'Field', value: { '@path': '/value' } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: second === undefined ? ['field', 'shown'] : ['field', 'second', 'shown'] },
+    { id: 'field', component: 'TextField', label: 'Field', value: { '@path': '/value' }, ...field },
+    { id: 'second', component: 'TextField', label: 'Second', value: { '@path': '/second' } },
     { id: 'shown', component: 'Text', text: { '@path': '/value' } }] } },
-  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { value: '' } } },
+  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { value: field ? text : '', second: second ?? '' } } },
 ];
 
 // The page's side: plays one group, and says what the field and the Text beside it hold.
@@ -28,19 +30,49 @@ const player = `(() => {
   const area = () => document.querySelector('textarea');
   const composition = new Set(['compositionstart', 'compositionupdate', 'compositionend']);
   let composing = false;
+  const lose = [];
   window.playGroup = (events) => {
-    for (const [type, data, text, start, end, inputType] of events) {
+    for (const [type, data, text, start, end, more] of events) {
       const textarea = area();
-      if (textarea.value !== text && type === 'input') textarea.value = text;
-      if (textarea.selectionStart !== start || textarea.selectionEnd !== end) textarea.setSelectionRange(start, end);
+      if (type === 'key') { for (const each of ['keydown', 'keyup']) textarea.dispatchEvent(new KeyboardEvent(each, { key: data, bubbles: true, cancelable: true })); continue; }
+      if (type === 'blur' || type === 'focus') { textarea[type](); continue; }
+      const typed = { data, inputType: more, isComposing: composing, bubbles: true };
+      if (type === 'input') { textarea.dispatchEvent(new InputEvent('beforeinput', typed)); textarea.value = text; }
+      if (textarea.value !== text) lose.push('at ' + type + ' ' + JSON.stringify(data) + ' the textarea holds ' + JSON.stringify(textarea.value) + ', the keyboard left ' + JSON.stringify(text));
+      if (textarea.selectionStart !== start || textarea.selectionEnd !== end) textarea.setSelectionRange(start, end, type === 'selection' ? more : 'none');
       if (type === 'compositionstart') composing = true;
       if (type === 'compositionend') composing = false;
       if (composition.has(type)) textarea.dispatchEvent(new CompositionEvent(type, { data, bubbles: true }));
-      if (type === 'input') textarea.dispatchEvent(new InputEvent(type, { data, inputType, isComposing: composing, bubbles: true }));
+      if (type === 'input') textarea.dispatchEvent(new InputEvent(type, typed));
     }
   };
-  window.heldText = () => JSON.stringify({ field: document.querySelector('[role=textbox]').textContent, textarea: area().value,
+  window.lost = () => lose.splice(0).join('; ');
+  window.heldText = () => JSON.stringify({ second: document.querySelectorAll('[role=textbox]')[1]?.textContent, field: document.querySelector('[role=textbox]').textContent, textarea: area().value,
     selection: [area().selectionStart, area().selectionEnd], shown: [...document.querySelectorAll('[data-id]')].filter((each) => each.role !== 'textbox' && !each.children.length).at(-1)?.textContent });
+})()`;
+
+// The core's answers reach the page `window.lateBy` ms late, in their order, or, while `window.holding`, only at `window.release()`.
+const lateScript = `(() => {
+  const Native = window.Worker;
+  const held = [];
+  window.lateBy = 0;
+  window.holding = false;
+  window.release = () => { window.holding = false; held.splice(0).forEach((each) => each()); };
+  window.answers = () => held.filter(({ data }) => data.type === 'ime').length;
+  window.answered = (text) => held.some(({ data }) => data.type === 'ime' && (data.edit ? data.edit.text : null) === text);
+  window.Worker = function (...args) {
+    const worker = new Native(...args);
+    let handler = null;
+    worker.addEventListener('message', (event) => {
+      const pass = () => handler?.(event);
+      if (window.holding) held.push(Object.assign(pass, { data: event.data }));
+      else if (window.lateBy) setTimeout(pass, window.lateBy);
+      else pass();
+    });
+    Object.defineProperty(worker, 'onmessage', { get: () => handler, set: (next) => { handler = next; } });
+    return worker;
+  };
+  window.Worker.prototype = Native.prototype;
 })()`;
 
 async function settles(session, holds) {
@@ -53,57 +85,109 @@ async function settles(session, holds) {
   return held;
 }
 
-async function open(session, origin, { text, caret }) {
+const base = join(stage, 'live', 'same_text');
+let files = 0;
+async function send(session, lines, held = false) {
+  const file = `group-${files++}.jsonl`;
+  writeFileSync(join(base, file), `${lines.map((message) => JSON.stringify(message)).join('\n')}\n`);
+  const sent = `window.runner.then((runner) => runner.messages('${file}'))`;
+  await evaluate(session, held ? `void ${sent}.catch(() => {})` : sent);
+}
+
+async function open(session, origin, list) {
+  const { text, caret } = list;
   await session.send('Page.navigate', { url: 'about:blank' });
   await session.send('Page.navigate', { url: `${origin}/plain/scenario.html?plan=live/same_text/plan.json` });
   await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
   const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
   if (opened) throw new Error(opened);
-  await evaluate(session, 'window.runner.then((runner) => runner.messages("group-0.jsonl"))');
+  await send(session, messages(list));
   await until(session, 'document.querySelector("[role=textbox]") ? "x" : null', wait, 'the field');
   await evaluate(session, `${player}; document.getElementById('screen').focus()`);
   await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
   await until(session, 'document.activeElement === document.querySelector("textarea") ? "x" : null', wait, 'the field to edit');
-  await session.send('Input.insertText', { text });
-  await settles(session, (held) => held.field === text && held.textarea === text);
+  if (!list.field) await session.send('Input.insertText', { text });
+  await settles(session, (held) => held.shown === text && (list.field || held.textarea === text));
   await evaluate(session, `document.querySelector('textarea').setSelectionRange(${caret}, ${caret})`);
   await sleep(100);
 }
 
-async function play(session, list) {
-  for (const [index, events] of list.groups.entries()) {
-    const [, , text] = events.at(-1);
-    await evaluate(session, `window.playGroup(${JSON.stringify(events)})`);
-    const held = await settles(session, ({ field, textarea }) => field === text && textarea === text);
-    if (held.field !== text || held.textarea !== text) return `after group ${index + 1} the keyboard left ${JSON.stringify(text)}, the field holds ${JSON.stringify(held.field)}, the textarea ${JSON.stringify(held.textarea)}`;
-    await sleep(100);
-    const later = JSON.parse(await evaluate(session, 'window.heldText()'));
-    if (later.field !== text) return `after group ${index + 1} the field goes on to ${JSON.stringify(later.field)}`;
+async function undo(session, wanted) {
+  const event = { key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 };
+  await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+  await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+  const held = await settles(session, ({ field, textarea }) => field === wanted && textarea === wanted);
+  return held.field === wanted && held.textarea === wanted ? '' : `one step back gives ${JSON.stringify(held.field)}, not ${JSON.stringify(wanted)}`;
+}
+
+// Both hold what the keyboard left, unless the list says what else must come out (`end`). With a second field, that one is edited at the end.
+function wrong(list, held) {
+  const { end = list.groups.filter(Array.isArray).at(-1).at(-1)[2], secondEnd } = list;
+  const obscured = list.field?.variant === 'obscured';
+  const same = held.textarea === (obscured ? '' : secondEnd ?? end) && held.second === secondEnd;
+  if (held.shown === end && same && (obscured || held.field === end)) return '';
+  return `the end must be ${JSON.stringify([end, secondEnd])}, but it is ${JSON.stringify(held)}`;
+}
+
+const agentChanges = (field) => [{ version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'field', component: 'TextField', label: 'Field', value: { '@path': '/value' }, ...field }] } }];
+const agentWrites = (value) => [{ version: '1.0', updateDataModel: { surfaceId: 'main', path: '/value', value } }];
+
+// One group of the list: events of the keyboard, `release`, which lets the answers through that were held, or what the agent does: a text it
+// writes, or properties it gives the field, with `answer`, the text that the core then tells the page (null: nothing is edited).
+async function step(session, group, held) {
+  if (group === 'release') return evaluate(session, 'window.release()');
+  if (Array.isArray(group)) {
+    // Records of the agent and of the keyboard that reach one frame are read the agent's first, so the agent waits for the answer to the keys.
+    const before = await evaluate(session, `(() => { const before = window.answers(); window.playGroup(${JSON.stringify(group)}); return before; })()`);
+    return held && group.some(([type]) => type === 'input') && until(session, `!window.holding || window.answers() > ${before} ? "x" : null`, wait, 'the answer to the keys');
   }
-  const [, , text] = list.groups.at(-1).at(-1);
-  const { shown } = await settles(session, (held) => held.shown === text);
-  return shown === text ? '' : `the data holds ${JSON.stringify(shown)}, the field ${JSON.stringify(text)}`;
+  await send(session, group.field ? agentChanges(group.field) : agentWrites(group.agent), held);
+  return held && until(session, `window.answered(${JSON.stringify(group.field ? group.answer : group.agent)}) ? "x" : null`, wait, 'the answer to what the agent did');
+}
+
+async function same(session, list, index) {
+  const [, , text] = list.groups[index].at(-1);
+  const held = await settles(session, ({ field, textarea }) => field === text && textarea === text);
+  return held.field === text && held.textarea === text ? '' : `after group ${index + 1} the keyboard left ${JSON.stringify(text)}, but it is ${JSON.stringify(held)}`;
+}
+
+// `prompt`: each group is judged before the next one comes. `late`: the groups come every 60 ms and only the end is judged, but the textarea
+// must hold what the keyboard left in it at every event. `held`: the page gets no answer before the list says `release` or ends.
+async function play(session, list, mode) {
+  await evaluate(session, `window.lateBy = ${mode === 'late' ? lateMs : 0}; window.holding = ${mode === 'held'}`);
+  for (const [index, group] of list.groups.entries()) {
+    await step(session, group, mode === 'held');
+    if (mode === 'late') await sleep(60);
+    const said = mode === 'prompt' && list.end === undefined ? await same(session, list, index) : '';
+    if (said) return said;
+  }
+  if (mode === 'held') await evaluate(session, 'window.release()');
+  await settles(session, (held) => !wrong(list, held));
+  await sleep(100 + (mode === 'late' ? lateMs : 0));
+  const said = wrong(list, JSON.parse(await evaluate(session, 'window.heldText()'))) || await evaluate(session, 'window.lost()');
+  return said || list.undo === undefined ? said : undo(session, list.undo);
 }
 
 async function main() {
-  const base = join(stage, 'live', 'same_text');
   mkdirSync(base, { recursive: true });
-  writeFileSync(join(base, 'group-0.jsonl'), `${messages.map((message) => JSON.stringify(message)).join('\n')}\n`);
   writeFileSync(join(base, 'plan.json'), JSON.stringify({ protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl',
     core: '../../jui.wasm', layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   const server = await serve(stage);
   const { chrome, session } = await launch(profile, icd);
   let [judged, failed] = [0, 0];
   try {
+    await session.send('Page.addScriptToEvaluateOnNewDocument', { source: lateScript });
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 400, deviceScaleFactor: 1, mobile: false });
     for (const file of readdirSync(keyboards).sort()) {
       for (const list of JSON.parse(readFileSync(join(keyboards, file), 'utf8')).lists) {
-        await open(session, `http://127.0.0.1:${server.address().port}`, list);
-        const said = await play(session, list);
-        console.log(`${said ? 'FAIL' : 'ok  '} same text: ${file.replace('.json', '')}: ${list.name}${said ? `: ${said}` : ''}`);
-        judged++;
-        if (said) failed++;
+        for (const mode of list.held ? ['held'] : ['prompt', 'late']) {
+          await open(session, `http://127.0.0.1:${server.address().port}`, list);
+          const said = await play(session, list, mode);
+          console.log(`${said ? 'FAIL' : 'ok  '} same text: ${file.replace('.json', '')}${mode === 'prompt' ? '' : `, ${mode} answers`}: ${list.name}${said ? `: ${said}` : ''}`);
+          judged++;
+          if (said) failed++;
+        }
       }
     }
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));

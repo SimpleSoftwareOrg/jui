@@ -1,4 +1,4 @@
-import { now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './main.js';
+import { headerBytes, kind, now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './main.js';
 
 // Package windows and the package loader (docs/web-driver.md, Packages).
 export const registerStatus = ['ok', 'slot', 'abi', 'catalog', 'bounds', 'shape'];
@@ -236,7 +236,7 @@ const commandTable = [
   (state, [pointer, width, height]) => state.driver.writeAtlas(state.gpu, pointer ? bytesOf(state, pointer, width * height * texelBytes) : null, width, height),
   (state, [pointer]) => state.driver.writeViewport(state.gpu, bytesOf(state, pointer, viewportBytes)),
   (state, [pointer, count, clear, place]) => state.driver.draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear, place),
-  (state, [left, top, width, height]) => state.post({ type: 'ime', x: left | 0, y: top | 0, width: width | 0, height: height | 0, edit: editOf(state) }),
+  (state, area) => { state.area = area.slice(0, 4); answer(state); },
   (state, [pointer, length]) => state.post({ type: 'selection', text: textOf(state, pointer, length) }),
   (state, [code]) => state.post({ type: 'cursor', code }),
   (state, [pointer, length]) => state.post({ type: 'log', text: textOf(state, pointer, length) }),
@@ -249,6 +249,14 @@ const commandTable = [
   (state, [end, pointer, length]) => state.post({ type: 'save', end, bytes: bytesOf(state, pointer, length).slice() }),
   (state, [how, pointer, length]) => state.post({ type: 'route', how, route: textOf(state, pointer, length) }),
 ];
+
+// Where the caret is and what the field holds, with the number of the last input record the core had seen by then (`seen`): the page leaves an
+// answer alone that is older than its own edits.
+function answer(state) {
+  const [x, y, width, height] = new Int32Array(state.area.buffer);
+  state.unanswered = false;
+  state.post({ type: 'ime', x, y, width, height, edit: editOf(state), seen: state.seen });
+}
 
 const editWords = 11;
 const editHeight = 9;
@@ -319,8 +327,20 @@ async function instantiateCore(state) {
   state.memory = state.windows ? state.windows.memory : instance.exports.memory;
 }
 
+// What reaches the core first in a frame: the agent's records, then the person's, so a key always lands in the newest text.
+export const sourcesOf = ({ records, input, capacity }) => [records, input].map((reader) => ({ reader, buffer: new Uint8Array(capacity), used: 0 }));
+
+function note(state, bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  for (let offset = 0; offset < bytes.length; offset += Math.max(headerBytes, recordLength(bytes, offset))) {
+    state.seen = view.getUint32(offset + 8, true);
+    state.unanswered ||= [kind.text, kind.key].includes(view.getUint32(offset + 4, true));
+  }
+}
+
 function stage(state, source, length) {
   const whole = wholePrefix(source.buffer, source.used);
+  if (source.reader === state.input) note(state, source.buffer.subarray(0, whole));
   if (state.inboxUsed + whole > state.capacity) deliver(state);
   state.inbox.set(source.buffer.subarray(0, whole), state.inboxUsed);
   state.inboxUsed += whole;
@@ -375,6 +395,7 @@ function frame(state) {
     result = state.exports.jui_web_frame();
     runCommands(state);
   }
+  if (state.unanswered && state.area) answer(state);
   // After the frame: it too can write messages (a long press selects a row, whose routed calls leave the frame), and nothing else
   // would send them before the next input.
   sendActions(state);
@@ -492,7 +513,7 @@ async function openDriver(config) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, wakeTimer: 0,
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, seen: 0, unanswered: false, area: null, wakeTimer: 0,
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = WebAssembly.compileStreaming(fetch(config.core));
@@ -512,7 +533,7 @@ export async function startRender(message, post, raf) {
   state.inbox = new Uint8Array(state.capacity);
   state.records = openReader(message.records);
   state.input = openReader(message.input);
-  state.sources = [state.records, state.input].map((reader) => ({ reader, buffer: new Uint8Array(state.capacity), used: 0 }));
+  state.sources = sourcesOf(state);
   state.actions = openWriter(message.actions);
   state.exports.jui_web_start();
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
