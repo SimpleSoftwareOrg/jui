@@ -3,6 +3,12 @@ import { locationKind, nestedReferences, nestedUnder } from './basic.mjs';
 
 const reserved = new Set(['id', 'component', '@catalogId']);
 const childKeys = new Set(['children', 'child']);
+// The older spellings that the protocol still takes (protocol/src/legacy.c), unless the component's catalog declares the bare name.
+const legacyKeys = new Set(['catalogId', 'metadata', 'accessibility', 'checks']);
+
+function declares(type, key) {
+  return type?.members?.includes(key) || type?.slots?.has(key) || false;
+}
 const listKinds = new Set(['child_list', 'component_list']);
 const templatePattern = /\$\{([^}]*)\}/g;
 
@@ -142,7 +148,19 @@ export class Compiler {
     for (const component of body.components) this.component(body.surfaceId, surface, component);
   }
 
-  component(surfaceId, surface, definition) {
+  // `definition` with every legacy spelling renamed, in the order written.
+  renamed(surfaceId, written) {
+    const catalogId = written['@catalogId'] ?? written.catalogId;
+    const catalog = catalogId ? this.catalogSlot(catalogId) : this.surfaceCatalog.get(surfaceId);
+    const type = this.typeOf(catalog, written.component);
+    const entries = Object.entries(written).map(([key, value]) => [legacyKeys.has(key) && !declares(type, key) ? `@${key}` : key, value]);
+    const definition = Object.fromEntries(entries);
+    if (Object.keys(definition).length !== entries.length) throw new Error(`${written.component} ${written.id}: a key and its legacy spelling`);
+    return definition;
+  }
+
+  component(surfaceId, surface, written) {
+    const definition = this.renamed(surfaceId, written);
     const slot = this.ids.component(surfaceId, definition.id);
     const keys = Object.keys(definition).filter((key) => !reserved.has(key));
     const catalogId = definition['@catalogId'];
