@@ -62,7 +62,10 @@ async function pushingAgent() {
 const input = "document.querySelector('.jui-input')";
 const box = "document.querySelector('[data-jui-a11y] [role=textbox]').getBoundingClientRect()";
 const typing = `document.activeElement === ${input}`;
-const edited = `[${input}.editing, ${input}.getAttribute('aria-label')].join()`;
+// What the core said last: whether a list glides (docs/web-driver.md, `cursor`) and whether a field is edited.
+const lastOf = (type) => `window.juiMessages.findLast((message) => message.type === '${type}')`;
+const gliding = `(${lastOf('cursor')}?.code > 255)`;
+const edited = `[Boolean(${lastOf('ime')}?.edit), ${input}.getAttribute('aria-label')].join()`;
 
 let judged = 0;
 
@@ -98,7 +101,7 @@ async function tapAt(session, y) {
 async function rest(session) {
   let [last, same] = [null, 0];
   for (let tries = 0; tries < 200 && same < 5; tries++) {
-    const now = await evaluate(session, `[${box}.y, ${input}.gliding === true].join()`);
+    const now = await evaluate(session, `[${box}.y, ${gliding}].join()`);
     same = now === last && now.endsWith('false') ? same + 1 : 0;
     last = now;
     await sleep(100);
@@ -109,7 +112,7 @@ async function stopByFinger(session, state) {
   let [swipes, stops, opened] = [0, 0, 0];
   for (; swipes < swipesMost && stops < stopsLeast; swipes++) {
     await session.send('Input.synthesizeScrollGesture', { x: 195, y: 700, yDistance: -400, speed: 3000, gestureSourceType: 'touch', preventFling: false });
-    const glides = await until(session, `${input}.gliding || null`, 1000, 'a glide').then(() => true, () => false);
+    const glides = await until(session, `${gliding} || null`, 1000, 'a glide').then(() => true, () => false);
     if (!glides) continue;
     const { inside, open, edits } = await tapAt(session, 420);
     stops += edits ? 0 : 1;

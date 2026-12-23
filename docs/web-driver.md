@@ -164,7 +164,11 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   nothing edits the textarea is also read-only. Read-only, disabled and unfocused editors count as not editing; a masked one edits.
   Every focus call passes `preventScroll`. While editing, the textarea's `inputMode` is `decimal` when the edit state's flags carry the
   number bit (8; the core's TextField does not set it yet) and `text` otherwise; `autocomplete`, `autocorrect` and `autocapitalize` are
-  always off, so an obscured field never offers saved text. The live scenarios check all of this (below, the driver invariants).
+  always off. While an obscured field is edited, an `<input type="password">` takes the textarea's place
+  (#1225): only that keeps a phone's keyboard from showing the letters in its suggestions and learning them. Its `autocomplete` is
+  `one-time-code`, because Chrome puts a saved password into a field with `off` by itself. It is made when the first obscured field is edited,
+  has the same listeners, and is empty after each input, when it is left and when the page goes into the background; what is put into it
+  while nobody edits it is thrown away (`tests/password_test.mjs`). In the rest of this text "the textarea" is the one of the two that edits. The live scenarios check all of this (below, the driver invariants).
 - **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `main.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
@@ -213,8 +217,9 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits,
   `copy` and `cut` answer with the textarea's own selection, so a selection the core has not published yet still copies what is
   selected; otherwise they answer with the selection last published by the core. `cut` then deletes the selection in the core (a
-  Delete key record) only when it copied non-empty text. During a composition the textarea still holds the letters just typed, also in
-  an obscured field, so both then answer with the selection last published by the core; `paste` becomes a text commit at the caret, one undo step (the core merges a
+  Delete key record) only when it copied non-empty text. During a composition both answer with the
+  selection last published by the core. In an obscured field, a password input, the browser sends neither event and leaves the clipboard as
+  it is; `paste` becomes a text commit at the caret, one undo step (the core merges a
   commit into the typing step when it lands where typing goes on). The core's
   own clipboard requests (`jui_request_copy`, `jui_request_paste`: a menu or an SDK key, not the chords) come as `host_clipboard`
   (op 13: requests, the copied bytes) and are answered with `navigator.clipboard` where the browser allows it (a gesture, a focused
@@ -244,7 +249,7 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - `tests/clipboard_test.mjs` (Chrome, real core): type, select all, copy, paste at the caret, undo the paste in one step, cut, paste
   back, and copy a selection made in the textarea. `tests/clipboard_selection_test.mjs` holds the core's `selection` message back:
   copy takes the textarea's current selection, not the old one, cut puts the selected text on the clipboard before deleting it, and an
-  obscured field gives nothing to the clipboard and a cut there deletes nothing. WebKit joins when #282 lands; the iPhone check is the
+  obscured field leaves the clipboard as it is and a cut there deletes nothing. WebKit joins when #282 lands; the iPhone check is the
   owner's.
 
 The accessibility DOM (parallel nodes, live region) comes with 0.3; the textarea is where it will start.
@@ -341,7 +346,7 @@ failed, counted from 1, and the first failing one where that is another, or that
     #290). It lies inside `window.visualViewport`.
   - `window.scrollX` and `scrollY` never change from their first reading (focus changes pass `preventScroll`).
   - While editing, `inputMode` is `decimal` for a number field (flags bit 8) and `text` otherwise; a masked field (bit 1) has
-    `autocomplete="off"`.
+    the password input with `autocomplete="one-time-code"`, any other the textarea with `off`.
 - **Record scripts** (`tests/scenario_run.mjs`, `tests/scenarios/*.json`): the stub core with an input script replayed as records (the
   `time` of each entry is the record time), reported as `{digest, canvas: {hash}, actions, errors}` in `window.scenarioResult` and checked
   against `expect` (`actionCount`, `actions`, `digest`, `canvasHash`); `SCENARIOS="a.json b.json" tests/run.sh` picks them. Input entries:

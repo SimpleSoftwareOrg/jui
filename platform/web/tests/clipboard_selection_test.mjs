@@ -50,7 +50,7 @@ async function key(session, name, modifiers = 0) {
 }
 
 async function selected(session, length) {
-  await until(session, `(({ selectionStart, selectionEnd }) => selectionEnd - selectionStart === ${length} ? 'x' : null)(document.querySelector('textarea'))`, wait, 'the selection');
+  await until(session, `(({ selectionStart, selectionEnd }) => selectionEnd - selectionStart === ${length} ? 'x' : null)(document.activeElement)`, wait, 'the selection');
 }
 
 async function value(session, wanted, what, failures) {
@@ -84,12 +84,17 @@ async function clipboard(session, wanted) {
 // A marker goes on the clipboard before a key, so that a text left there cannot pass for the key's answer.
 const mark = (session) => evaluate(session, 'navigator.clipboard.writeText("untouched")');
 
-// The clipboard after the key replaced the marker, or after the wait; read once more so that a later write is seen.
-async function answered(session) {
-  const deadline = Date.now() + wait;
-  while (await evaluate(session, 'navigator.clipboard.readText()') === 'untouched' && Date.now() < deadline) await sleep(25);
-  return clipboard(session);
+// In an obscured field, a password input, the browser leaves the clipboard as it is, as in every password field. Since then no answer comes
+// that could be waited for, the key itself must be seen to reach the field.
+async function leftAlone(session, chord) {
+  await mark(session);
+  await evaluate(session, `window.__reached = ''; document.activeElement.addEventListener('keydown', ({ key, ctrlKey, target }) => { if (key === '${chord}' && ctrlKey) window.__reached = target.type; })`);
+  await key(session, chord, control);
+  await until(session, 'window.__reached || null', wait, 'the key');
+  await sleep(300);
+  return `${await clipboard(session)}, the key reached a ${await evaluate(session, 'window.__reached')} input`;
 }
+const untouched = 'untouched, the key reached a password input';
 
 function check(name, ok, detail, failures) {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` ${detail}`}`);
@@ -155,32 +160,26 @@ async function main() {
     await value(session, 'bravo', 'copy leaves the text in place', failures);
 
     await key(session, 'Tab');
-    await until(session, 'document.querySelector("textarea").getAttribute("aria-label") === "PIN" ? "x" : null', wait, 'the obscured field');
+    await until(session, 'document.activeElement.type === "password" && document.activeElement.getAttribute("aria-label") === "PIN" ? "x" : null', wait, 'the obscured field');
     await until(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].some((element) => element.textContent === "1234") ? "x" : null', wait, 'the obscured value');
     await key(session, 'a', control);
     await sleep(200);
-    await mark(session);
-    await key(session, 'c', control);
-    const maskedCopy = await answered(session);
-    check('copy in an obscured field gives nothing to the clipboard', maskedCopy === '',
+    const maskedCopy = await leftAlone(session, 'c');
+    check('copy in an obscured field leaves the clipboard as it is', maskedCopy === untouched,
       JSON.stringify({ clipboard: maskedCopy, old: 'alpha' }), failures);
-    await mark(session);
-    await key(session, 'x', control);
-    const maskedCut = await answered(session);
-    check('cut in an obscured field gives nothing to the clipboard', maskedCut === '',
+    const maskedCut = await leftAlone(session, 'x');
+    check('cut in an obscured field leaves the clipboard as it is', maskedCut === untouched,
       JSON.stringify({ clipboard: maskedCut, old: 'alpha' }), failures);
     await sleep(300);
     const maskedShown = await evaluate(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].some((element) => element.textContent === "1234")');
     check('cut in an obscured field deletes nothing it did not copy', maskedShown === true, JSON.stringify({ shown: maskedShown }), failures);
     for (const chord of ['c', 'x']) {
       await session.send('Input.imeSetComposition', { text: '9876', selectionStart: 4, selectionEnd: 4 });
-      await until(session, 'document.querySelector("textarea").value === "9876" ? "x" : null', wait, 'the composed letters');
-      await evaluate(session, 'document.querySelector("textarea").setSelectionRange(0, 4)');
+      await until(session, 'document.activeElement.value === "9876" ? "x" : null', wait, 'the composed letters');
+      await evaluate(session, 'document.activeElement.setSelectionRange(0, 4)');
       await selected(session, 4);
-      await mark(session);
-      await key(session, chord, control);
-      const composedClipboard = await answered(session);
-      check(`${commands[chord].toLowerCase()} while composing in an obscured field gives no typed letter to the clipboard`, composedClipboard !== 'untouched' && !/[6-9]/.test(composedClipboard),
+      const composedClipboard = await leftAlone(session, chord);
+      check(`${commands[chord].toLowerCase()} while composing in an obscured field leaves the clipboard as it is`, composedClipboard === untouched,
         JSON.stringify({ clipboard: composedClipboard }), failures);
       await session.send('Input.insertText', { text: '' });
     }
