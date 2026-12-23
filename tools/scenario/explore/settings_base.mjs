@@ -29,7 +29,7 @@ export const bases = {
   CheckBox: { x: { label: 'Agree', value: bound('/flag') }, data: { flag: false } },
   ChoicePicker: { x: { label: 'Pick', options, value: bound('/picked') }, data: { picked: ['one'] } },
   Slider: { x: { label: 'Level', max: 100, value: bound('/number') }, data: { number: 40 } },
-  DateTimeInput: { x: { label: 'When', value: bound('/date') }, data: { date: '2026-12-15T12:00' }, values: { min: ['2027-06-01', '2026-01-05'], max: ['2026-01-05', '2027-06-01'] } },
+  DateTimeInput: { x: { label: 'When', value: bound('/date') }, data: { date: '2026-12-15T12:00' }, values: { min: ['2027-06-01', '2026-01-05', 2, 1], max: ['2026-01-05', '2027-06-01', 2, 1] } },
   Series: { x: series, under: { component: 'ScatterChart', children: ['x'] } },
   LineChart: { x: { children: ['s'], labels: ['a', 'b', 'c'] }, also: [series] },
   BarChart: { x: { children: ['s', 't'], labels: ['a', 'b', 'c'] }, also: [series, { ...series, id: 't', label: 'Left' }] },
