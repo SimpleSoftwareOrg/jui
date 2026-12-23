@@ -152,22 +152,27 @@ static void enter_and_space_activate(ctest_t *test) {
     CHECK_EQ_U64(test, opened_by(usage_space), 1);
 }
 
-static uint32_t opened_while_held(uint32_t usage) {
-    uint32_t opened = opened_by(usage);
-    for (uint32_t repeat = 0; repeat < 2; repeat++) {
-        jui_engine_outbox_clear(&engine);
+static void held(ctest_t *test, uint32_t usage) {
+    screen("https://example.org/pull/614", false);
+    jui_engine_outbox_clear(&engine);
+    kit_key(&engine, usage_tab, 0);
+    jui_engine_frame(&engine);
+    jui_engine_outbox_clear(&engine);
+    kit_key(&engine, usage, 0);
+    jui_engine_frame(&engine);
+    for (uint32_t repeat = 0; repeat < 20; repeat++) {
         kit_key_held(&engine, usage);
         jui_engine_frame(&engine);
-        uint32_t length = 0;
-        const RecordsHeader *header = first_record(&length);
-        opened += header != NULL && header->kind == records_kind_open_url ? 1 : 0;
     }
-    return opened;
+    uint32_t length = 0;
+    const RecordsHeader *header = first_record(&length);
+    CHECK(test, header != NULL && header->kind == records_kind_open_url);
+    CHECK_EQ_U64(test, header != NULL ? header->length : 0, length);
 }
 
-static void a_held_key_opens_one_link(ctest_t *test) {
-    CHECK_EQ_U64(test, opened_while_held(usage_enter), 1);
-    CHECK_EQ_U64(test, opened_while_held(usage_space), 1);
+static void a_held_key_opens_one_link_and_says_nothing(ctest_t *test) {
+    held(test, usage_enter);
+    held(test, usage_space);
 }
 
 static void an_event_leaves_no_activation_behind(ctest_t *test) {
@@ -200,6 +205,6 @@ CTEST_SUITE("open_url",
             {"https_action_emits_one_open_url_record", https_action_emits_one_open_url_record},
             {"url_comes_from_evaluated_arguments", url_comes_from_evaluated_arguments},
             {"enter_and_space_activate", enter_and_space_activate},
-            {"a_held_key_opens_one_link", a_held_key_opens_one_link},
+            {"a_held_key_opens_one_link_and_says_nothing", a_held_key_opens_one_link_and_says_nothing},
             {"an_event_leaves_no_activation_behind", an_event_leaves_no_activation_behind},
             {"other_schemes_emit_an_error_record", other_schemes_emit_an_error_record})

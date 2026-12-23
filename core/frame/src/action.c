@@ -9,6 +9,7 @@ static bool named_action(JuiEngine *engine, JuiValue value) {
 
 static uint32_t payload_of(JuiEngine *engine, uint32_t node, uint32_t slot, bool *dispatched) {
     engine->routing.collect_open = true;
+    engine->routing.mute_refusal = engine->key_repeated;
     JuiValue value = context_action_value(node, slot);
     engine->routing.collect_open = false;
     *dispatched = value.type == jui_type_object && named_action(engine, value);

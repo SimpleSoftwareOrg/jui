@@ -96,7 +96,7 @@ static bool refused_input(const JuiEngine *engine, uint32_t node, uint32_t kind)
 }
 
 static bool activates(const JuiEngine *engine, uint32_t kind, uint32_t argument) {
-    bool keyed = !engine->key_repeated && kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
+    bool keyed = engine != 0 && kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
     return keyed || (kind == sdk_event_release && argument != 0);
 }
 

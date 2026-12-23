@@ -374,7 +374,9 @@ void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message)
     if (routing->collect_open) {
         routing->open.state = jui_open_refused;
         uint32_t known = surface < records_cap_surface ? surface : RECORDS_NONE;
-        (void)keep_error(&routing->book, known, message);
+        if (!routing->mute_refusal) {
+            (void)keep_error(&routing->book, known, message);
+        }
     }
 }
 

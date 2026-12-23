@@ -94,6 +94,7 @@ typedef struct {
     JuiRouteScratch scratch;
     JuiOpenUrl open;
     bool collect_open;
+    bool mute_refusal;
 } JuiRouting;
 
 typedef struct {
