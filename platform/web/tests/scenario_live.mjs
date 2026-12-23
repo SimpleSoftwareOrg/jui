@@ -238,8 +238,9 @@ class Live {
     await this.page('hold(null)');
   }
 
-  async frame(line) {
-    if (!(await this.page('frame()'))) this.fail(`line ${line}: the page drew no frame for the frame tick`);
+  async frame(wall, line) {
+    this.wall = wall;
+    if (!(await this.page(`frame(${wall})`))) this.fail(`line ${line}: the page drew no frame for the frame tick`);
   }
 
   mouse(type, x, y, modifiers = [], extra = {}) {
@@ -418,7 +419,7 @@ class Live {
     if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
       this.fail(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
     }
-    const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - Date.now()) < dayMilliseconds));
+    const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - (this.wall ?? Date.now())) < dayMilliseconds));
     if (stale) this.fail(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
     await this.multilineFollows(value.a11y ?? {}, line);
     await this.attributesFollow(value.a11y ?? {}, line);
@@ -586,7 +587,7 @@ class Live {
     if (step.type !== undefined) return this.type(step.type);
     if (step.ime) return this.ime(step.ime);
     if (step.preferences) return this.preferences(step.preferences);
-    if (step.frame !== undefined) return this.frame(step.line);
+    if (step.frame !== undefined) return this.frame(step.frame, step.line);
     throw new Error(`line ${step.line}: unknown step ${JSON.stringify(step)}`);
   }
 }
