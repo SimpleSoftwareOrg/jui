@@ -240,17 +240,12 @@ static bool tell_cursor(void) {
     return true;
 }
 
-static bool wake_due(void) {
-    uint64_t wake = jui_engine_wake_at(&engine);
-    return wake != UINT64_MAX && wake <= engine.clock;
-}
-
 static uint32_t settle(bool waiting) {
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);
     bool pointed = tell_cursor();
     changed = waiting;
-    look_again = mirror.pending || !told || !pointed || wake_due();
+    look_again = mirror.pending || !told || !pointed || jui_engine_due(&engine);
     return changed || look_again ? jui_core_frame_again : 0;
 }
 

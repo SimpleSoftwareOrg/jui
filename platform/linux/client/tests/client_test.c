@@ -285,6 +285,14 @@ static void toast_expires_on_its_wake_without_input_or_message(ctest_t *test) {
     }
     uint64_t due = client_wake_at();
     CHECK(test, due != UINT64_MAX && due > clock_now);
+    static AccessNode place;
+    place = *toast;
+    place.top += place.height * 3;
+    (void)still_after_a_move(&place);
+    (void)client_frame(clock_now, wall_now(), true);
+    CHECK(test, still_after_a_move(&place));
+    CHECK(test, still_after_a_move(&place));
+    CHECK_EQ_U64(test, client_wake_at(), due);
     uint32_t frames = frame_count();
     clock_now = due - 1;
     CHECK(test, !client_step(clock_now, wall_now()));

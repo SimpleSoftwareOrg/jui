@@ -17,3 +17,7 @@ uint64_t jui_engine_wake_at(const JuiEngine *engine) {
     }
     return sooner(wake, jui_scroll_bar_wake(engine));
 }
+
+bool jui_engine_due(const JuiEngine *engine) {
+    return jui_engine_wake_at(engine) <= engine->clock;
+}
