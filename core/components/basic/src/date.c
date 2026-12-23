@@ -190,21 +190,25 @@ static const char *example_of(const char *format) {
     return format == date_clock ? "14:30" : "2026-12-31T14:30";
 }
 
-void basic_date_from_dotted(SdkNode node) {
+static bool undotted(const DateText *typed, DateText *taken) {
     static const char dotted[] = "DD.MM.YYYY";
-    DateText typed;
-    read_text(node, jui_basic_date_value, &typed);
-    if (basic_date_format(node) != date_day || typed.length != date_day_length ||
-        held(&typed, dotted, date_day_length) != date_day_length) {
-        return;
+    if (typed->length != date_day_length || held(typed, dotted, date_day_length) != date_day_length) {
+        return false;
     }
-    DateText taken = {.length = date_day_length};
-    memcpy(taken.bytes, typed.bytes + date_dotted_year_at, date_year_digits);
-    memcpy(taken.bytes + date_month_at, typed.bytes + date_dotted_month_at, date_pair);
-    memcpy(taken.bytes + date_day_at, typed.bytes, date_pair);
-    taken.bytes[date_month_at - 1] = '-';
-    taken.bytes[date_day_at - 1] = '-';
-    if (!real_day(&taken)) {
+    taken->length = date_day_length;
+    memcpy(taken->bytes, typed->bytes + date_dotted_year_at, date_year_digits);
+    memcpy(taken->bytes + date_month_at, typed->bytes + date_dotted_month_at, date_pair);
+    memcpy(taken->bytes + date_day_at, typed->bytes, date_pair);
+    taken->bytes[date_month_at - 1] = '-';
+    taken->bytes[date_day_at - 1] = '-';
+    return real_day(taken);
+}
+
+void basic_date_from_dotted(SdkNode node) {
+    DateText typed;
+    DateText taken;
+    read_text(node, jui_basic_date_value, &typed);
+    if (basic_date_format(node) != date_day || !undotted(&typed, &taken)) {
         return;
     }
     sdk_scratch_clear();
