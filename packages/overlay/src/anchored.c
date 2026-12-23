@@ -227,7 +227,8 @@ static void paint_tip(SdkNode node, SdkPoint point, SdkSize anchor) {
     SdkSize tip = sdk_size(sdk_width(text) + inset * overlay_halves, sdk_height(text) + inset * overlay_halves);
     SdkPoint corner = tip_corner(node, point, anchor, tip);
     sdk_rect(corner, tip, sdk_box_card);
-    sdk_text_draw(node, overlay_tooltip_text, sdk_point(sdk_left(corner) + inset, sdk_top(corner) + inset), sdk_style_caption);
+    SdkPoint inside = sdk_point(sdk_left(corner) + inset, sdk_top(corner) + inset);
+    sdk_text_draw_width(node, overlay_tooltip_text, inside, sdk_style_caption | sdk_text_uncut | (uint32_t)overlay_menu_width << sdk_text_width_shift);
 }
 
 void overlay_tooltip_paint(SdkNode node, SdkPoint point, SdkSize size) {

@@ -82,9 +82,9 @@ static void stepper(SdkNode node, SdkPoint point, uint32_t part) {
 
 static void quantity(SdkNode node, SdkPoint point) {
     uint32_t cell = sdk_token(sdk_token_control_height);
-    SdkSize text = sdk_text_size(node, pos_cart_line_quantity, sdk_style_strong, cell);
+    SdkSize text = sdk_text_size(node, pos_cart_line_quantity, sdk_style_strong, 0);
     SdkPoint spot = sdk_point(sdk_left(point) + cell + pos_centered(cell, sdk_width(text)), sdk_top(point) + pos_centered(cell, sdk_height(text)));
-    sdk_text_draw(node, pos_cart_line_quantity, spot, sdk_style_strong);
+    sdk_text_draw_width(node, pos_cart_line_quantity, spot, sdk_style_strong | sdk_text_one_line | sdk_text_uncut);
 }
 
 static void draw_line(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width) {
@@ -98,7 +98,8 @@ static void texts(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t left = sdk_left(point) + text_start();
     uint32_t note = sdk_text_length(node, pos_cart_line_note) > 0 ? sdk_token(sdk_token_line_height_caption) : 0;
     uint32_t right = sdk_left(point) + sdk_width(size) - pos_less(sdk_width(size), price_width(node));
-    sdk_text_draw(node, pos_cart_line_price, sdk_point(right, sdk_top(point) + (two ? body + note : 0)), sdk_style_strong);
+    SdkPoint price = sdk_point(right, sdk_top(point) + (two ? body + note : 0));
+    sdk_text_draw_width(node, pos_cart_line_price, price, sdk_style_strong | sdk_text_one_line | sdk_text_uncut);
     uint32_t label = two ? room : remaining(room, price_width(node) + sdk_token(sdk_token_gap));
     draw_line(node, pos_cart_line_label, sdk_point(left, sdk_top(point)), sdk_style_body | label << sdk_text_width_shift);
     draw_line(node, pos_cart_line_note, sdk_point(left, sdk_top(point) + body), sdk_style_caption | room << sdk_text_width_shift);

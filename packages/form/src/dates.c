@@ -80,9 +80,10 @@ static void title_text(uint32_t shown) {
 }
 
 static void centered_scratch(SdkNode node, SdkPoint cell, SdkSize box, uint32_t style) {
-    SdkSize text = sdk_text_size(node, sdk_ref_scratch, style, sdk_width(box));
+    SdkSize text = sdk_text_size(node, sdk_ref_scratch, style, 0);
     uint32_t left = sdk_left(cell) + form_centered(sdk_width(box), sdk_width(text));
-    sdk_text_draw(node, sdk_ref_scratch, sdk_point(left, sdk_top(cell) + form_centered(sdk_height(box), sdk_height(text))), style);
+    SdkPoint point = sdk_point(left, sdk_top(cell) + form_centered(sdk_height(box), sdk_height(text)));
+    sdk_text_draw_width(node, sdk_ref_scratch, point, style | sdk_text_one_line | sdk_text_uncut);
 }
 
 static void paint_arrow(SdkPoint cell, SdkSize box, uint32_t icon_id) {

@@ -126,7 +126,7 @@ static void paint_part(SdkNode node, uint32_t part, SdkPoint point, SdkSize size
     if (part == part_close) {
         sdk_icon(point, size, overlay_icon_close, sdk_style_body);
     } else {
-        sdk_text_draw(node, overlay_toast_action_label, point, sdk_style_link);
+        sdk_text_draw_width(node, overlay_toast_action_label, point, sdk_style_link | sdk_text_one_line | sdk_text_uncut);
     }
 }
 

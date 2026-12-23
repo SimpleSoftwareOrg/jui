@@ -77,7 +77,8 @@ static void paint_toggle(SdkNode node, SdkPoint point, uint32_t line) {
              sdk_size(icon / display_halves, thick), sdk_box_caret);
 }
 
-static void paint_label(SdkNode node, SdkPoint point, uint32_t line) {
+static void paint_label(SdkNode node, SdkPoint point, SdkSize row) {
+    uint32_t line = sdk_height(row);
     uint32_t icon = sdk_token(sdk_token_icon_size);
     uint32_t left = sdk_left(point) + display_indent;
     if (sdk_number(node, display_tree_item_icon) > 0) {
@@ -86,7 +87,8 @@ static void paint_label(SdkNode node, SdkPoint point, uint32_t line) {
         left += icon + sdk_token(sdk_token_gap);
     }
     SdkPoint text = sdk_point(left, sdk_top(point) + display_centered(line, sdk_token(sdk_token_line_height_body)));
-    sdk_text_draw(node, display_tree_item_label, text, sdk_style_body);
+    uint32_t inner = sdk_width(row) - display_less(sdk_width(row), left - sdk_left(point));
+    sdk_text_draw_width(node, display_tree_item_label, text, sdk_style_body | sdk_text_one_line | inner << sdk_text_width_shift);
 }
 
 static bool guided(SdkNode item) {
@@ -117,7 +119,7 @@ void display_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_child_count(node) > 0) {
         paint_toggle(node, point, line);
     }
-    paint_label(node, point, line);
+    paint_label(node, point, sdk_size(sdk_width(size), line));
     if (display_tree_open(node) && guided(node)) {
         paint_guides(node, point, line);
     }

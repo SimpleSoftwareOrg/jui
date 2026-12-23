@@ -105,7 +105,7 @@ static JuiBytes search_fit(JuiBytes text, uint32_t style, uint32_t width, uint32
 }
 
 static JuiBytes fitted_text(JuiBytes text, uint32_t style, uint32_t width, uint32_t height) {
-    if (text.length == 0 || text_fits(text, style, width, height)) {
+    if (text.length == 0 || (style & sdk_text_uncut) != 0 || text_fits(text, style, width, height)) {
         return text;
     }
     JuiBytes mark = {ellipsis_mark, ellipsis_bytes};

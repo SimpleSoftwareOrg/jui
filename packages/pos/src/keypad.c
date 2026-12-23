@@ -37,9 +37,9 @@ static void readout(SdkNode node, SdkPoint point, uint32_t width) {
     uint32_t right = sdk_left(point) + width - padding;
     uint32_t left = right > sdk_width(digits) ? right - sdk_width(digits) : sdk_left(point);
     sdk_value_draw(value, 0, sdk_point(left, sdk_top(point) + pos_centered(height, sdk_height(digits))), sdk_style_strong);
-    SdkSize caption = sdk_text_size(node, pos_keypad_label, sdk_style_caption, pos_less(width, left - sdk_left(point)));
-    SdkPoint start = sdk_point(sdk_left(point) + padding, sdk_top(point) + pos_centered(height, sdk_height(caption)));
-    sdk_text_draw(node, pos_keypad_label, start, sdk_style_caption);
+    SdkPoint start = sdk_point(sdk_left(point) + padding, sdk_top(point) + pos_centered(height, sdk_token(sdk_token_line_height_caption)));
+    uint32_t room = left > sdk_left(start) ? left - sdk_left(start) : 0;
+    sdk_text_draw_width(node, pos_keypad_label, start, sdk_style_caption | sdk_text_one_line | room << sdk_text_width_shift);
 }
 
 static SdkPoint key_corner(SdkPoint point, uint32_t cell, uint32_t key) {
@@ -69,9 +69,10 @@ static void key_face(SdkNode node, uint32_t key, SdkPoint corner, uint32_t cell)
         return;
     }
     uint32_t text = sdk_option(pos_keypad_keys, key, sdk_option_label);
-    SdkSize measured = sdk_text_size(node, text, sdk_style_strong, cell);
+    SdkSize measured = sdk_text_size(node, text, sdk_style_strong, 0);
     uint32_t left = sdk_left(corner) + pos_centered(cell, sdk_width(measured));
-    sdk_text_draw(node, text, sdk_point(left, sdk_top(corner) + pos_centered(key_height(), sdk_height(measured))), sdk_style_strong);
+    SdkPoint start = sdk_point(left, sdk_top(corner) + pos_centered(key_height(), sdk_height(measured)));
+    sdk_text_draw_width(node, text, start, sdk_style_strong | sdk_text_one_line | sdk_text_uncut);
 }
 
 static void ok_key(SdkNode node, SdkPoint corner, uint32_t width, uint32_t pointed) {
