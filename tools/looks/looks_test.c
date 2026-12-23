@@ -19,9 +19,9 @@ enum {
     state_focused = 3,
     state_disabled = 4,
     text_on_page = 1 << sdk_style_body | 1 << sdk_style_caption | 1 << sdk_style_strong | 1 << sdk_style_link | 1 << sdk_style_error |
-                   1 << sdk_style_code | 1 << sdk_style_added | 1 << sdk_style_removed,
+                   1 << sdk_style_code | 1 << sdk_style_added | 1 << sdk_style_removed | 1 << sdk_style_note,
     text_on_button = 1 << sdk_style_body | 1 << sdk_style_strong,
-    text_on_item = text_on_button | 1 << sdk_style_caption | 1 << sdk_style_error,
+    text_on_item = text_on_button | 1 << sdk_style_caption | 1 << sdk_style_error | 1 << sdk_style_note,
     text_on_borderless = text_on_item | 1 << sdk_style_borderless,
     text_in_field = 1 << sdk_style_body | 1 << sdk_style_placeholder,
     text_on_primary = 1 << sdk_style_inverse,

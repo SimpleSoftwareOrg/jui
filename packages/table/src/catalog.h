@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_TABLE_SRC_CATALOG_H
 #define JUI_PACKAGES_TABLE_SRC_CATALOG_H
 
-#define table_catalog_hash 0xb865abb0u
+#define table_catalog_hash 0x67eda94eu
 
 enum {
     table_data_grid = 0,
@@ -22,6 +22,7 @@ enum {
     table_data_grid_selection_mode = 5,
     table_data_grid_action = 6,
     table_data_grid_select_all_label = 8,
+    table_data_grid_empty_text = 9,
     table_data_column_field = 0,
     table_data_column_title = 1,
     table_data_column_type = 2,

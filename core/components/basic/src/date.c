@@ -8,6 +8,8 @@ enum {
     date_year_digits = 4,
     date_pair = 2,
     date_month_at = 5,
+    date_dotted_month_at = 3,
+    date_dotted_year_at = 6,
     date_day_at = 8,
     date_months = 12,
     date_february = 2,
@@ -177,9 +179,8 @@ static bool put_bound(SdkNode node, uint32_t slot, const char *format, const cha
 }
 
 static void put_range(SdkNode node, const char *format) {
-    bool low = put_bound(node, jui_basic_date_min, format, "");
-    put_text(low ? " \xe2\x80\x93" : "\xe2\x80\x93");
-    put_bound(node, jui_basic_date_max, format, " ");
+    bool low = put_bound(node, jui_basic_date_min, format, "From ");
+    put_bound(node, jui_basic_date_max, format, low ? " to " : "Up to ");
 }
 
 static const char *example_of(const char *format) {
@@ -187,6 +188,30 @@ static const char *example_of(const char *format) {
         return "2026-12-31";
     }
     return format == date_clock ? "14:30" : "2026-12-31T14:30";
+}
+
+void basic_date_from_dotted(SdkNode node) {
+    static const char dotted[] = "DD.MM.YYYY";
+    DateText typed;
+    read_text(node, jui_basic_date_value, &typed);
+    if (basic_date_format(node) != date_day || typed.length != date_day_length ||
+        held(&typed, dotted, date_day_length) != date_day_length) {
+        return;
+    }
+    DateText taken = {.length = date_day_length};
+    memcpy(taken.bytes, typed.bytes + date_dotted_year_at, date_year_digits);
+    memcpy(taken.bytes + date_month_at, typed.bytes + date_dotted_month_at, date_pair);
+    memcpy(taken.bytes + date_day_at, typed.bytes, date_pair);
+    taken.bytes[date_month_at - 1] = '-';
+    taken.bytes[date_day_at - 1] = '-';
+    if (!real_day(&taken)) {
+        return;
+    }
+    sdk_scratch_clear();
+    for (uint32_t i = 0; i < taken.length; i++) {
+        sdk_scratch_put(taken.bytes[i]);
+    }
+    sdk_write_text(node, jui_basic_date_value, sdk_ref_scratch);
 }
 
 bool basic_date_note(SdkNode node, uint32_t fault) {
@@ -200,6 +225,7 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
     } else if (fault == basic_date_outside) {
         put_range(node, format);
     } else {
+        put_text("Write it as ");
         put_text(example_of(format));
     }
     return true;

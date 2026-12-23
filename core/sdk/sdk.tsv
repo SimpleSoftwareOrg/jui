@@ -24,7 +24,8 @@ enum	sdk_style	borderless	7
 enum	sdk_style	code	8
 enum	sdk_style	added	9
 enum	sdk_style	removed	10
-enum	sdk_style	count	11
+enum	sdk_style	note	11
+enum	sdk_style	count	12
 enum	sdk_box	surface	0
 enum	sdk_box	card	1
 enum	sdk_box	divider	2
@@ -381,6 +382,7 @@ fn	void	sdk_area	uint32_t first, uint32_t count, uint32_t baseline, uint32_t col
 fn	void	sdk_arc	SdkPoint centre, uint32_t radii, uint32_t turns, uint32_t colour
 fn	void	sdk_layer	SdkNode node
 fn	uint32_t	sdk_list_count	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_list_known	SdkNode node, uint32_t slot
 fn	int32_t	sdk_list_value	SdkNode node, uint32_t slot, uint32_t index
 enum	sdk_format	decimals_mask	15
 enum	sdk_format	compact	16

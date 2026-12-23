@@ -93,6 +93,7 @@ void sdk_area(uint32_t first, uint32_t count, uint32_t baseline, uint32_t colour
 void sdk_arc(SdkPoint centre, uint32_t radii, uint32_t turns, uint32_t colour);
 void sdk_layer(SdkNode node);
 uint32_t sdk_list_count(SdkNode node, uint32_t slot);
+uint32_t sdk_list_known(SdkNode node, uint32_t slot);
 int32_t sdk_list_value(SdkNode node, uint32_t slot, uint32_t index);
 SdkSize sdk_value_size(int32_t value, uint32_t format, uint32_t style);
 void sdk_value_draw(int32_t value, uint32_t format, SdkPoint point, uint32_t style);

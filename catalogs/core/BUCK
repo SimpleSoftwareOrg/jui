@@ -111,6 +111,7 @@ window_module(
         "sdk_arc",
         "sdk_layer",
         "sdk_list_count",
+        "sdk_list_known",
         "sdk_list_value",
         "sdk_value_size",
         "sdk_value_draw",

@@ -42,6 +42,17 @@ uint32_t sdk_list_count(SdkNode node, uint32_t slot) {
     return flat > 0 ? flat : count_of(context_eval(node, slot));
 }
 
+uint32_t sdk_list_known(SdkNode node, uint32_t slot) {
+    if (!context_node(node) || slot >= sdk_slot_count) {
+        return 0;
+    }
+    if (jui_expr_flat_count(context_slot_input(node, slot).program) > 0) {
+        return 1;
+    }
+    uint32_t type = context_eval(node, slot).type;
+    return type == jui_type_list || type == jui_type_node ? 1 : 0;
+}
+
 int32_t sdk_list_value(SdkNode node, uint32_t slot, uint32_t index) {
     JuiValue item;
     if (flat_item(node, slot, index, &item)) {

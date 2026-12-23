@@ -48,6 +48,7 @@ uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument);
 const char *basic_date_format(SdkNode node);
 uint32_t basic_date_keyboard(SdkNode node);
 uint32_t basic_date_fault(SdkNode node);
+void basic_date_from_dotted(SdkNode node);
 bool basic_date_judged(SdkNode node);
 bool basic_date_note(SdkNode node, uint32_t fault);
 SdkSize basic_icon_measure(SdkNode node, SdkSize max);
