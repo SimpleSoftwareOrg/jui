@@ -97,6 +97,16 @@ static bool holds_focus(const JuiEngine *engine, uint32_t row) {
     return false;
 }
 
+static bool is_kept(const JuiFrame *frame, uint32_t node) {
+    return (frame->kept[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
+}
+
+static void keep(JuiFrame *frame, uint32_t node) {
+    if (node < jui_frame_node_cap) {
+        frame->kept[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
+    }
+}
+
 static void add_listed_child(JuiEngine *engine, uint32_t node, uint32_t row) {
     uint32_t child = row != jui_row_none ? add_node(&engine->frame, row, engine->frame.context[node], node) : jui_row_none;
     if (child != jui_row_none) {
@@ -123,6 +133,7 @@ static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
     uint32_t skipped = parts_is_list(engine, engine->frame.row[node]) ? anchor_start(engine, node, count, 0) : 0;
     uint32_t held = held_listed(engine, node, children, skipped);
     if (held != jui_row_none) {
+        keep(&engine->frame, engine->frame.nodes);
         add_listed_child(engine, node, held);
     }
     for (uint32_t i = skipped; i < count; i++) {
@@ -149,6 +160,11 @@ static void add_item(JuiEngine *engine, uint32_t node, const ItemSource *source,
     }
 }
 
+static void add_kept(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t index) {
+    keep(&engine->frame, engine->frame.nodes);
+    add_item(engine, node, source, (Item){index, engine->focus.item});
+}
+
 static uint32_t window_end(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t first) {
     uint32_t wanted = parts_min(source->count - first, jui_list_window);
     return first + crowd_items(engine, node, wanted);
@@ -169,15 +185,14 @@ static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slo
     uint32_t first = parts_is_list(engine, engine->frame.row[node]) ? anchor_start(engine, node, source.count, &source) : 0;
     bool own = engine->focus.item != jui_row_none && holds_focus(engine, source.row);
     uint32_t held = own ? item_focused(engine, &source) : jui_row_none;
-    Item focused = {held, engine->focus.item};
     if (held != jui_row_none && held < first) {
-        add_item(engine, node, &source, focused);
+        add_kept(engine, node, &source, held);
     }
     uint32_t end = window_end(engine, node, &source, first);
     ItemWindow window = {.first = first, .end = end};
     add_items(engine, node, &source, window);
     if (held != jui_row_none && held >= end) {
-        add_item(engine, node, &source, focused);
+        add_kept(engine, node, &source, held);
     }
 }
 
@@ -204,31 +219,17 @@ uint32_t parts_list_position(const JuiEngine *engine, uint32_t child) {
     return templated ? frame->index[child] : listed_position(engine, children, child);
 }
 
-static bool listed_held(const JuiEngine *engine, uint32_t node, JuiBytes children) {
-    const JuiFrame *frame = &engine->frame;
-    uint32_t first = listed_position(engine, children, frame->first[node]);
-    uint32_t second = listed_position(engine, children, frame->first[node] + 1);
-    return second != first + 1;
-}
-
 uint32_t parts_list_held(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    JuiBytes children = jui_component_field(&engine->tables, frame->row[node], jui_field_children);
-    uint32_t template_slot = 0;
-    JuiBytes path = {0, 0};
-    uint32_t count = frame->count[node];
     uint32_t first = frame->first[node];
-    if (count < held_least) {
+    uint32_t last = first + frame->count[node] - 1;
+    if (frame->count[node] < held_least) {
         return jui_row_none;
     }
-    if (!jui_children_template(children, &template_slot, &path)) {
-        return listed_held(engine, node, children) ? first : jui_row_none;
-    }
-    if (frame->index[first + 1] != frame->index[first] + 1) {
+    if (is_kept(frame, first)) {
         return first;
     }
-    uint32_t last = first + count - 1;
-    return frame->index[last] != frame->index[last - 1] + 1 ? last : jui_row_none;
+    return is_kept(frame, last) ? last : jui_row_none;
 }
 
 PartsBuilt parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis) {
@@ -276,6 +277,7 @@ static void reset_marks(JuiFrame *frame) {
     memset(frame->hidden, 0, sizeof frame->hidden);
     memset(frame->unmounted, 0, sizeof frame->unmounted);
     memset(frame->left_out, 0, sizeof frame->left_out);
+    memset(frame->kept, 0, sizeof frame->kept);
     memset(&frame->marks, 0, sizeof frame->marks);
 }
 
