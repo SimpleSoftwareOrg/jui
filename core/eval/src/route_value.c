@@ -13,13 +13,6 @@ enum {
     word_bits = jui_route_word_bits
 };
 
-uint64_t route_mix(uint64_t hash, const uint8_t *bytes, uint32_t length) {
-    for (uint32_t i = 0; i < length; i++) {
-        hash = (hash ^ bytes[i]) * hash_prime;
-    }
-    return hash;
-}
-
 uint64_t route_mix_word(uint64_t hash, uint64_t word) {
     hash = (hash ^ word) * hash_prime;
     return hash ^ hash >> fold_shift;
@@ -61,17 +54,17 @@ uint64_t route_canonical(JuiRouteScratch *scratch, JuiBytes program) {
     for (uint32_t i = 0; records_program_op(program.bytes, program.length, i, &instruction); i++) {
         uint32_t pops = pops_of(&instruction);
         if (pops > used || instruction.code >= records_op_count || used - pops >= depth_cap) {
-            return route_mix(hash_basis, program.bytes, program.length);
+            return jui_bytes_mix(hash_basis, program);
         }
         used -= pops;
         JuiBytes bytes = op_bytes(program, &instruction);
-        uint64_t scalar = route_mix(route_mix_word(hash_basis, instruction.code), bytes.bytes, bytes.length);
+        uint64_t scalar = jui_bytes_mix(route_mix_word(hash_basis, instruction.code), bytes);
         scratch->hashes[used] = pops > 0 || instruction.code == records_op_list || instruction.code == records_op_object
                                      ? combine(scratch->hashes, instruction.code, pops, used)
                                      : scalar;
         used++;
     }
-    return used == 1 ? scratch->hashes[0] : route_mix(hash_basis, program.bytes, program.length);
+    return used == 1 ? scratch->hashes[0] : jui_bytes_mix(hash_basis, program);
 }
 
 static void mark_range(uint32_t *template_map, uint32_t first, uint32_t end) {

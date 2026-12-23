@@ -272,7 +272,7 @@ JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result) {
     if (!eval_missing(format) && !eval_text(call, format, &pattern)) {
         return jui_expr_full;
     }
-    bool fine = eval_same(pattern, "ISO") ? put_iso(call->expr, moment) : put_pattern(call->expr, pattern, &moment);
+    bool fine = jui_bytes_is(pattern, "ISO") ? put_iso(call->expr, moment) : put_pattern(call->expr, pattern, &moment);
     *result = eval_since(call->expr, start);
     return fine ? jui_expr_ok : jui_expr_full;
 }

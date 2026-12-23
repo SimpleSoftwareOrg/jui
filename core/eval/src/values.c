@@ -3,27 +3,11 @@
 #include "internal.h"
 
 enum {
-    word_cap = 256,
-    pair_width = 2,
-    tail_mask = 0xC0,
-    tail_mark = 0x80
+    pair_width = 2
 };
 
 static const uint8_t word_true[] = "true";
 static const uint8_t word_false[] = "false";
-
-static JuiBytes bytes_of(const char *text) {
-    JuiBytes bytes = {(const uint8_t *)text, 0};
-    while (bytes.length < word_cap && text[bytes.length] != 0) {
-        bytes.length++;
-    }
-    return bytes;
-}
-
-bool eval_same(JuiBytes text, const char *word) {
-    JuiBytes other = bytes_of(word);
-    return text.length == other.length && (other.length == 0 || memcmp(text.bytes, other.bytes, other.length) == 0);
-}
 
 JuiValue eval_blank(JuiType type) {
     JuiValue value;
@@ -41,7 +25,7 @@ JuiValue eval_flag(bool flag) {
 
 JuiValue eval_string(const char *text) {
     JuiValue value = eval_blank(jui_type_string);
-    value.text = bytes_of(text);
+    value.text = jui_bytes_of(text);
     return value;
 }
 
@@ -54,7 +38,7 @@ bool eval_listed(const EvalCall *call, JuiValue value) {
 }
 
 JuiValue eval_argument(const EvalCall *call, const char *key) {
-    return jui_expr_key(call->expr, call->data, call->arguments, bytes_of(key));
+    return jui_expr_key(call->expr, call->data, call->arguments, jui_bytes_of(key));
 }
 
 JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint32_t count, JuiValue *result) {
@@ -102,7 +86,7 @@ bool eval_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length) {
 }
 
 bool eval_put_text(JuiExpr *expr, const char *text) {
-    JuiBytes bytes = bytes_of(text);
+    JuiBytes bytes = jui_bytes_of(text);
     return eval_put(expr, bytes.bytes, bytes.length);
 }
 
@@ -127,10 +111,3 @@ bool eval_text(const EvalCall *call, JuiValue value, JuiBytes *text) {
     return !jui_expr_composite(call->data, value) || jui_expr_stringify(call->expr, call->data, value, text) == jui_expr_ok;
 }
 
-uint32_t eval_points(JuiBytes text) {
-    uint32_t points = 0;
-    for (uint32_t i = 0; i < text.length; i++) {
-        points += (text.bytes[i] & tail_mask) != tail_mark ? 1 : 0;
-    }
-    return points;
-}

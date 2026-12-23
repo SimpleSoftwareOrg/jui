@@ -9,7 +9,6 @@ enum {
     route_failed = 2
 };
 
-uint64_t route_mix(uint64_t hash, const uint8_t *bytes, uint32_t length);
 uint64_t route_mix_word(uint64_t hash, uint64_t word);
 uint64_t route_canonical(JuiRouteScratch *scratch, JuiBytes program);
 void route_map_templates(JuiRouteScratch *scratch, JuiBytes program);

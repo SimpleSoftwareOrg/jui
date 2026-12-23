@@ -45,7 +45,7 @@ JuiExprStatus eval_fail(const char *text, JuiBytes detail) {
 
 EvalFunction eval_function_of(JuiBytes name) {
     for (EvalFunction function = eval_required; function < eval_function_count; function++) {
-        if (eval_same(name, function_names[function])) {
+        if (jui_bytes_is(name, function_names[function])) {
             return function;
         }
     }

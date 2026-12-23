@@ -41,7 +41,7 @@ static void upper_since(JuiExpr *expr, uint32_t start) {
 
 static const char *symbol_of(JuiBytes code) {
     for (uint32_t i = 0; i < sizeof currencies / sizeof currencies[0]; i++) {
-        if (eval_same(code, currencies[i].code)) {
+        if (jui_bytes_is(code, currencies[i].code)) {
             return currencies[i].symbol;
         }
     }

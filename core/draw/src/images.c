@@ -13,8 +13,6 @@ enum {
     byte_mask = 255
 };
 
-static const uint32_t fnv_basis = 2166136261u;
-
 void draw_images_open(JuiDrawing *drawing) {
     JuiImages *images = &drawing->images;
     struct render_area band = {0, 0, 0, 0};
@@ -32,10 +30,7 @@ static uint32_t mix(uint32_t hash, uint32_t byte) {
 }
 
 static uint32_t key_of(JuiBytes url, struct images_size size) {
-    uint32_t hash = fnv_basis;
-    for (uint32_t i = 0; i < url.length; i++) {
-        hash = mix(hash, url.bytes[i]);
-    }
+    uint32_t hash = jui_bytes_hash(url);
     uint32_t packed = (uint32_t)size.width << half_shift | ((uint32_t)size.height & half_mask);
     for (uint32_t shift = 0; shift < sizeof packed * byte_bits; shift += byte_bits) {
         hash = mix(hash, packed >> shift);

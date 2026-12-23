@@ -211,7 +211,6 @@ static void rows_found_by_id(ctest_t *test) {
     CHECK_EQ_U64(test, jui_component_named(&tables, 0, 9), row);
     CHECK_EQ_U64(test, jui_component_named(&tables, 1, 9), jui_row_none);
     CHECK_EQ_U64(test, jui_component_named(&tables, 0, 77), jui_row_none);
-    CHECK(test, jui_tables_hash((JuiBytes){(const uint8_t *)"grid", 4}) != jui_tables_hash((JuiBytes){(const uint8_t *)"grie", 4}));
 }
 
 static void children_fit_checks_invalid_and_missing_block(ctest_t *test) {

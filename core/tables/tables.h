@@ -116,7 +116,6 @@ uint32_t jui_component_slot_id(const JuiTables *tables, uint32_t row);
 uint32_t jui_component_kind(const JuiTables *tables, uint32_t row);
 uint32_t jui_component_catalog(const JuiTables *tables, uint32_t row);
 uint32_t jui_component_surface(const JuiTables *tables, uint32_t row);
-uint32_t jui_tables_hash(JuiBytes bytes);
 uint32_t jui_component_named(const JuiTables *tables, uint32_t surface, uint32_t id_hash);
 JuiBytes jui_component_field(const JuiTables *tables, uint32_t row, uint32_t field);
 uint32_t jui_component_state(const JuiTables *tables, uint32_t row);

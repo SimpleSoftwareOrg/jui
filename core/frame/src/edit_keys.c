@@ -98,7 +98,7 @@ static uint32_t vertical(const Edit *edit, int32_t step) {
     uint32_t top = step < 0 ? sdk_top(caret_point) - line : sdk_top(caret_point) + line;
     uint32_t found = jui_host_text_hit(shown, style, width, sdk_point(sdk_left(caret_point), top + line / halves));
     bool stayed = sdk_top(jui_host_text_point(shown, style, width, found)) == sdk_top(caret_point);
-    return step > 0 && stayed ? edit_points(edit_text(edit)) : found;
+    return step > 0 && stayed ? jui_bytes_points(edit_text(edit)) : found;
 }
 
 static uint32_t reach(const Edit *edit, Reach where) {
@@ -107,11 +107,11 @@ static uint32_t reach(const Edit *edit, Reach where) {
     case to_cluster_previous: return jui_host_text_move(text, edit->caret, jui_motion_cluster_previous);
     case to_cluster_next: return jui_host_text_move(text, edit->caret, jui_motion_cluster_next);
     case to_word_previous: return masked() ? 0 : jui_host_text_move(text, edit->caret, jui_motion_word_previous);
-    case to_word_next: return masked() ? edit_points(text) : jui_host_text_move(text, edit->caret, jui_motion_word_next);
+    case to_word_next: return masked() ? jui_bytes_points(text) : jui_host_text_move(text, edit->caret, jui_motion_word_next);
     case to_start: return 0;
     case to_line_up: return vertical(edit, -1);
     case to_line_down: return vertical(edit, 1);
-    default: return edit_points(text);
+    default: return jui_bytes_points(text);
     }
 }
 
@@ -137,8 +137,8 @@ static void copy(Edit *edit, bool cut) {
     }
     JuiEngine *engine = context_engine();
     JuiBytes text = edit_text(edit);
-    uint32_t start = edit_byte(text, edit_low(edit));
-    engine->clip_length = edit_byte(text, edit_high(edit)) - start;
+    uint32_t start = jui_bytes_point_at(text, edit_low(edit));
+    engine->clip_length = jui_bytes_point_at(text, edit_high(edit)) - start;
     memcpy(engine->clip, text.bytes + start, engine->clip_length);
     engine->requests |= jui_request_copy;
     if (cut) {

@@ -219,6 +219,6 @@ SdkNode sdk_node_named(SdkNode node, uint32_t slot) {
     }
     JuiEngine *engine = context_engine();
     uint32_t surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
-    uint32_t row = jui_component_named(&engine->tables, surface, jui_tables_hash(context_text(node, slot)));
+    uint32_t row = jui_component_named(&engine->tables, surface, jui_bytes_hash(context_text(node, slot)));
     return row != jui_row_none ? node_of_row(&engine->frame, row) : sdk_node_none;
 }

@@ -1,40 +1,28 @@
 #include "context.h"
 
-#include <string.h>
-
-static const uint8_t key_severity[] = {'s', 'e', 'v', 'e', 'r', 'i', 't', 'y'};
-static const uint8_t key_message[] = {'m', 'e', 's', 's', 'a', 'g', 'e'};
-static const uint8_t word_warning[] = {'w', 'a', 'r', 'n', 'i', 'n', 'g'};
-static const uint8_t word_info[] = {'i', 'n', 'f', 'o'};
-
-static JuiBytes result_text(JuiValue result, const uint8_t *key, uint32_t length) {
+static JuiBytes result_text(JuiValue result, const char *key) {
     JuiEngine *engine = context_engine();
-    JuiBytes name = {key, length};
     JuiBytes text = {0, 0};
     if (result.type != jui_type_object && result.type != jui_type_node) {
         return text;
     }
-    JuiValue value = jui_expr_key(&engine->expr, &engine->data, result, name);
+    JuiValue value = jui_expr_key(&engine->expr, &engine->data, result, jui_bytes_of(key));
     if (value.type == jui_type_absent || jui_expr_text(&engine->expr, value, &text) != jui_expr_ok) {
         text.length = 0;
     }
     return text;
 }
 
-static bool same_word(JuiBytes text, const uint8_t *word, uint32_t length) {
-    return text.length == length && memcmp(text.bytes, word, length) == 0;
-}
-
 static uint32_t severity_of(JuiValue result) {
-    JuiBytes word = result_text(result, key_severity, sizeof key_severity);
-    if (same_word(word, word_warning, sizeof word_warning)) {
+    JuiBytes word = result_text(result, "severity");
+    if (jui_bytes_is(word, "warning")) {
         return jui_severity_warning;
     }
-    return same_word(word, word_info, sizeof word_info) ? jui_severity_info : jui_severity_error;
+    return jui_bytes_is(word, "info") ? jui_severity_info : jui_severity_error;
 }
 
 static JuiBytes message_of(SdkNode node, uint32_t slot, uint32_t index, JuiValue result) {
-    JuiBytes own = result_text(result, key_message, sizeof key_message);
+    JuiBytes own = result_text(result, "message");
     JuiBytes rule = context_text(node, sdk_option(slot, index, sdk_option_message));
     bool bound = result.type == jui_type_node && own.length > 0;
     return bound || rule.length == 0 ? own : rule;
