@@ -48,7 +48,7 @@ enum {
     jui_scroll_line = 40,
     jui_overlay_cap = 8,
     jui_scope_cap = 8,
-    jui_description_cap = 32,
+    jui_description_cap = 128,
     jui_long_press_us = 500000,
     jui_click_us = 500000,
     jui_click_limit = 3,
