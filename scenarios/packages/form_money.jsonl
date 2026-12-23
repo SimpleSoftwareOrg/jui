@@ -6,7 +6,7 @@
 {"expect": {"golden": "locales"}}
 {"tap": "lev"}
 {"type": "12345"}
-{"expect": {"data": {"/lev": 12345}}}
+{"expect": {"keyboard": "number", "data": {"/lev": 12345}}}
 {"type": "67"}
 {"expect": {"data": {"/lev": 12345}}}
 {"key": "Backspace"}

@@ -52,6 +52,7 @@ import { consoleEvents, consoleLines, evaluate, launch, serve, until, webgl } fr
 import { launchWebkit, Unsupported } from './webkit.mjs';
 import { stagedFontFailures, webFontGap } from './font_gap.mjs';
 
+const ownKeysEdit = 16;
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 const ringCheck = process.env.RING_CHECK;
 const dayMilliseconds = 86400000;
@@ -371,6 +372,7 @@ class Live {
     await this.attributesFollow(value.a11y ?? {}, line);
     await this.textsFollow(value.a11y ?? {}, line);
     await this.boxesFollow(value.a11y ?? {}, line);
+    if (value.keyboard !== undefined) await this.keyboardIs(value.keyboard, line);
     if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
   }
 
@@ -383,6 +385,13 @@ class Live {
         && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
     if (!holds) this.fail(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
+  }
+
+  async keyboardIs(wanted, line) {
+    await this.settle();
+    const { keyboard, inputMode } = await this.page('focus()');
+    const up = !keyboard ? 'none' : inputMode === 'decimal' ? 'number' : 'text';
+    if (up !== wanted) this.failures.push(`line ${line}: the keyboard is ${up}, expected ${wanted}`);
   }
 
   async cursorFollows(wanted, line) {
@@ -452,7 +461,8 @@ class Live {
   async keyboardFollows(line, counted = true) {
     if (!counted) await this.settle();
     const deadline = Date.now() + digestWait;
-    const agrees = (focus) => focus.editing === focus.keyboard && focus.editing === focus.textarea;
+    const wanted = (focus) => focus.editing && !(focus.flags & ownKeysEdit);
+    const agrees = (focus) => wanted(focus) === focus.keyboard && focus.editing === focus.textarea;
     let focus = await this.page('focus()');
     while (!agrees(focus) && Date.now() < deadline) {
       await sleep(25);
@@ -461,7 +471,7 @@ class Live {
     this.scroll ??= focus.scroll;
     this.edited += counted && focus.textarea ? 1 : 0;
     const problems = [
-      focus.keyboard !== focus.editing && `the keyboard is ${focus.keyboard ? 'up' : 'down'} while a text field ${focus.editing ? 'edits' : 'does not edit'}`,
+      focus.keyboard !== wanted(focus) && `the keyboard is ${focus.keyboard ? 'up' : 'down'} while ${!focus.editing ? 'nothing edits' : wanted(focus) ? 'a text field edits' : 'a component with its own keys edits'}`,
       focus.textarea !== focus.editing && `the hidden textarea ${focus.textarea ? 'has' : 'lacks'} focus`,
       String(focus.scroll) !== String(this.scroll) && `the page scrolled to ${focus.scroll}`,
       ...(focus.editing ? editProblems(focus) : []),
@@ -524,7 +534,7 @@ class Live {
 function editProblems({ field, caret, visible, flags, inputMode, autocomplete }) {
   const [left, top, width, height] = visible;
   const inside = field[0] >= left - slack && field[1] >= top - slack && field[0] + field[2] <= left + width + slack && field[1] + field[3] <= top + height + slack;
-  const mode = flags & numberEdit ? 'decimal' : 'text';
+  const mode = flags & ownKeysEdit ? 'none' : flags & numberEdit ? 'decimal' : 'text';
   return [
     (!caret || Math.abs(field[1] - caret[1]) > slack || Math.abs(field[3] - Math.max(1, caret[3])) > slack || field[0] > caret[0] + slack
       || field[0] + field[2] < caret[0] + Math.max(1, caret[2]) - slack) && `the textarea at ${field} is not on the caret at ${caret}`,

@@ -1,0 +1,27 @@
+{"scenario": {"title": "The platform keyboard (#1016): every component that edits asks for it (TextField, MoneyInput, AutoComplete, the filter of a ChoicePicker); a Keypad, which draws its own keys, and a chip do not", "matrix": ["ant-light-comfortable"], "knownTwins": ["drinks#1013"]}}
+{"viewport": [390, 760]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drinks": [], "name": "", "sum": 0, "city": "", "tendered": 0}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["drinks", "name", "sum", "city", "pad"]}, {"id": "drinks", "component": "ChoicePicker", "label": "Drinks", "variant": "multipleSelection", "displayStyle": "chips", "filterable": true, "value": {"@path": "/drinks"}, "options": [{"label": "Espresso", "value": "esp"}, {"label": "Tea", "value": "tea"}]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "sum", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "MoneyInput", "currency": "EUR", "label": "Sum", "value": {"@path": "/sum"}}, {"id": "city", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "value": {"@path": "/city"}, "label": "City"}, {"id": "pad", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "Keypad", "label": "Amount", "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", "Delete"], "value": {"@path": "/tendered"}}]}}
+{"expect": {"keyboard": "none"}}
+{"tap": "name"}
+{"expect": {"keyboard": "text"}}
+{"tap": "sum"}
+{"expect": {"keyboard": "number"}}
+{"tap": "pad"}
+{"expect": {"keyboard": "none"}}
+{"tap": "city"}
+{"expect": {"keyboard": "text"}}
+{"tap": "pad"}
+{"expect": {"keyboard": "none"}}
+{"tap": "name"}
+{"expect": {"keyboard": "text"}}
+{"pointer": ["down", 195, 44]}
+{"pointer": ["up", 195, 44]}
+{"expect": {"keyboard": "text"}}
+{"pointer": ["down", 44, 84]}
+{"pointer": ["up", 44, 84]}
+{"expect": {"keyboard": "none"}}
+{"pointer": ["down", 195, 44]}
+{"pointer": ["up", 195, 44]}
+{"expect": {"keyboard": "text"}}

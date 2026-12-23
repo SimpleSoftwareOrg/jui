@@ -1,0 +1,29 @@
+{"scenario": {"title": "One composition is one undo step, whatever its preedits and commit; a cancelled one is none (#1034)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "pin"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "pin", "component": "TextField", "label": "PIN", "variant": "obscured", "value": {"@path": "/pin"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "pin": "1234", "other": 1}}}
+{"tap": "name"}
+{"ime": {"phase": "preedit", "text": "o", "start": 1, "end": 1}}
+{"ime": {"phase": "preedit", "text": "one", "start": 3, "end": 3}}
+{"type": "one"}
+{"ime": {"phase": "preedit", "text": "t", "start": 1, "end": 1}}
+{"ime": {"phase": "preedit", "text": "two", "start": 3, "end": 3}}
+{"type": "two"}
+{"expect": {"data": {"/name": "onetwo"}}}
+{"ime": {"phase": "preedit", "text": "x", "start": 1, "end": 1}}
+{"ime": {"phase": "preedit", "text": "xy", "start": 2, "end": 2}}
+{"ime": {"phase": "preedit", "text": "", "start": 0, "end": 0}}
+{"expect": {"data": {"/name": "onetwo"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/name": "one"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/name": ""}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/name": "one"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/name": "onetwo"}}}
+{"ime": {"phase": "preedit", "text": "three", "start": 5, "end": 5}}
+{"ime": {"phase": "preedit", "text": "", "start": 0, "end": 0}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/name": "one"}}}

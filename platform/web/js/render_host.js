@@ -58,6 +58,7 @@ export function createPackageLoader({ manifest, base, windows, core, register, r
     const startedAt = performance.now();
     const entry = manifest.catalogs[catalog];
     let reason = entry ? 'no-package' : 'unknown-catalog';
+    let message = '';
     prefetch(catalog);
     try {
       if (compiled.has(catalog)) {
@@ -67,8 +68,11 @@ export function createPackageLoader({ manifest, base, windows, core, register, r
       }
     } catch (error) {
       reason = error.reason || 'instantiate';
+      message = error.message || String(error);
+      if (!error.reason) console.warn(`jui: package ${catalog} failed to instantiate: ${message}`);
     }
     const result = { catalog, loaded: reason === 'ok', reason, milliseconds: performance.now() - startedAt };
+    if (message) result.message = message;
     report(result);
     return result;
   };
