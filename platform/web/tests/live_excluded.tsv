@@ -15,5 +15,5 @@ packages/nav_history	mouse,touch,webgl,webkit	#1163	the live player does not sen
 packages/overlay_menu_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 packages/press_late_frame	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 packages/table_range	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
-packages/held_press	webkit	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native; #1164
-basic/open_url_hold	webkit	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native; #1164
+packages/held_press	webkit	#1164	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native
+basic/open_url_hold	webkit	#1164	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native
