@@ -138,11 +138,6 @@ static uint32_t copy_bytes(uint8_t *target, JuiBytes source, uint32_t capacity) 
     return length;
 }
 
-static JuiBytes open_words(const uint8_t *bytes, uint32_t length) {
-    JuiBytes words = {bytes, length};
-    return words;
-}
-
 void route_open_ready(JuiRouting *routing, uint32_t surface, JuiBytes url) {
     if (!routing->collect_open) {
         return;
