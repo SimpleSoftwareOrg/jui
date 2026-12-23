@@ -425,9 +425,9 @@ a worker round trip.
 ## Replay ring upload (#26)
 
 The core keeps its replay ring (`jui_core_replay`, [scenarios.md](scenarios.md#replay-logs)). `jui.uploadReplay()` (and, with `keepalive`,
-the page's `pagehide`) asks the render side to read it and POST it, as `jui_replay_export` writes it, to the `replay` URL: the option
-`replay`, else the `actions` URL with `/actions` replaced by `/replay` (`none` turns it off), where the demo agent keeps it with the
-session's messages. The answer is `{type: 'replay', uploaded, reason, bytes}`. The driver reads the ring through two core exports,
+the page's `pagehide`) asks the render side to read it and POST it, as `jui_replay_export` writes it, to the URL the host names in the
+option `replay`. The ring can hold what the user typed, so without that option (or with `none`) it is sent nowhere; no URL is derived from
+`actions`. The demo agent keeps what `POST /<screen>/replay` brings with the session's messages. The answer is `{type: 'replay', uploaded, reason, bytes}`. The driver reads the ring through two core exports,
 `jui_web_replay_size()` and `jui_web_replay_export(offset)` (copies the next slice of the export into the inbox and returns its length);
 until the core exports them the answer is `reason: 'core'`. A `keepalive` POST is limited to 64 KiB by browsers, so a full ring at
 `pagehide` may not leave; `uploadReplay()` while the page lives always can.

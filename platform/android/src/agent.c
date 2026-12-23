@@ -12,6 +12,7 @@ enum agent_glue_constants { agent_idle_nanoseconds = 4000000 };
 static const char *const screen_property = "debug.jui.screen";
 static const char *const screen_default = "gallery";
 static const char *const server_property = "debug.jui.server";
+static const char *const replay_property = "debug.jui.replay";
 static const char *const server_default = "10.0.2.2:8040";
 
 struct agent_thread_state {
@@ -115,7 +116,7 @@ void android_agent_stop(void) {
     if (worker.running && pthread_join(worker.thread, NULL) != 0) {
         android_note("agent thread join failed", 0, 0);
     }
-    if (worker.running && worker.screen[0] != 0) {
+    if (worker.running && worker.screen[0] != 0 && android_property_on(replay_property)) {
         upload_ring();
     }
     worker.running = false;

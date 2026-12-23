@@ -27,11 +27,11 @@ $JUI_RENDER_CACHE/linux/jui-linux --agent http://127.0.0.1:8040/till.jsonl --act
 ```
 
 Options: `--agent URL` (the A2UI stream), `--actions URL` (where actions are posted), `--connect unix:PATH` (connect stream and actions
-over one Unix-domain socket; must start with `unix:` and cannot be combined with `--agent` or `--actions`, with no actions URL and no
-derived replay upload URL; an explicit `--replay-upload URL` is kept, and the replay ring goes there over HTTP), `--exit-on-disconnect` (exit on connection failure, disconnect or clean end instead of reconnecting),
+over one Unix-domain socket; must start with `unix:` and cannot be combined with `--agent` or `--actions`, with no actions URL;
+`--replay-upload URL` is kept, and the replay ring goes there over HTTP), `--exit-on-disconnect` (exit on connection failure, disconnect or clean end instead of reconnecting),
 `--fonts DIR` (the font chunks, default `fonts/` beside the binary, where `build.sh` copies them), `--theme ant|material`, `--dark`,
-`--frames N`, `--shot FILE.ppm`, `--script FILE`, `--replay-upload URL|none` (where the replay ring goes, below; default the actions
-URL with `/actions` replaced by `/replay`), `--timing FILE.json`, `--title TEXT` (1 to 32 bytes of UTF-8 without control characters: the
+`--frames N`, `--shot FILE.ppm`, `--script FILE`, `--replay-upload URL|none` (where the replay ring goes, below; default `none`: the
+ring can hold what the user typed, so it is sent nowhere unless a URL is named), `--timing FILE.json`, `--title TEXT` (1 to 32 bytes of UTF-8 without control characters: the
 text in the title bar, the window's name for the desktop and for assistive tools; without it "JUI — Linux" and "JUI"). The title bar holds
 about twenty different letters; a title with more stops the start with a line that says so.
 `JUI_RASTER=cpu` draws with the CPU rasteriser, `JUI_VALIDATE=1` turns on the Khronos validation layer. The Vulkan loader is pinned to
@@ -94,8 +94,9 @@ way to the compositor pastes the clip directly. At most 1 KiB each way (the core
 
 The driver (`platform/native/driver`, shared with Android) keeps the core's replay ring (`core/replay`, [scenarios.md](scenarios.md#replay-logs)):
 every record it applies, a snapshot after each surface or action boundary, every frame's digest, and the digests of the font chunks in the
-order they were handed. The window uploads the ring (`jui_replay_export`, header plus at most 64 KiB) with an HTTP POST at the end of the
-session and on request: `SIGUSR1`, or the test script's `upload`. The demo agent takes it at `POST /<screen>/replay` and, with
+order they were handed. With `--replay-upload URL` the window uploads the ring (`jui_replay_export`, header plus at most 64 KiB) there with
+an HTTP POST at the end of the session and on request: `SIGUSR1`, or the test script's `upload`; without it nothing is sent. The Android
+app sends it nowhere either, unless `debug.jui.replay` is `1` (then to `POST /<screen>/replay` of its server). The demo agent takes it at `POST /<screen>/replay` and, with
 `--replays DIR`, keeps it as `DIR/<screen>-<n>.log` next to the session's messages so far, `DIR/<screen>-<n>.jsonl`.
 
 `jui-replay --replay LOG --session FILE.jsonl [--theme ...] [--dark] [--fonts DIR]` (the Buck2 target `//platform/linux:jui-replay`; `build.sh` builds it and copies it beside `jui-linux`) replays
