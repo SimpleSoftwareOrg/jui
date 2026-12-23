@@ -204,6 +204,7 @@ static void listen_to_bus(void) {
 
 static bool advance(uint64_t now) {
     if (portal.bus.socket >= 0) {
+        bus_new_step(&portal.bus);
         listen_to_bus();
     }
     bool busy = portal.stage != portal_idle && portal.stage != portal_waiting;
@@ -250,4 +251,10 @@ bool portal_step(uint64_t now, JuiBytes link) {
         return taken;
     }
     return take_link(now, link);
+}
+
+void portal_drain(uint64_t now, PortalQueue queue) {
+    while (portal_step(now, queue.next())) {
+        queue.taken();
+    }
 }

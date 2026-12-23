@@ -260,6 +260,9 @@ static void announce(const AccessTree *tree) {
 AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place, bool listening) {
     atspi.context.tree = tree;
     atspi.context.place = place;
+    if (atspi.context.request.action == 0) {
+        bus_new_step(&atspi.bus);
+    }
     atspi.context.request = (AtspiRequest){0, 0, NULL, 0, 0};
     memset(atspi.context.request_text, 0, sizeof atspi.context.request_text);
     if (!atspi.open) {

@@ -375,6 +375,118 @@ static void a_bus_that_closes_while_idle_is_opened_again(ctest_t *test) {
     CHECK_EQ_U64(test, lines(), 0);
 }
 
+static uint32_t queued;
+
+static JuiBytes next_queued(void) {
+    return queued > 0 ? link_of(30) : none();
+}
+
+static void take_queued(void) {
+    queued -= queued > 0 ? 1u : 0u;
+}
+
+static void drain(void) {
+    int kept = dup(STDERR_FILENO);
+    FILE *file = tmpfile();
+    (void)dup2(fileno(file), STDERR_FILENO);
+    portal_drain(now, (PortalQueue){next_queued, take_queued});
+    (void)fflush(stderr);
+    (void)dup2(kept, STDERR_FILENO);
+    close(kept);
+    size_t before = strlen(said);
+    rewind(file);
+    said[before + fread(said + before, 1, sizeof said - 1 - before, file)] = 0;
+    (void)fclose(file);
+}
+
+static void two_links_on_a_silent_bus_are_each_given_up(ctest_t *test) {
+    bus_listen();
+    queued = 2;
+    drain();
+    CHECK_EQ_U64(test, queued, 2);
+    now += portal_wait_micros;
+    drain();
+    CHECK_EQ_U64(test, queued, 1);
+    CHECK(test, portal_deadline() != 0);
+    now += portal_wait_micros;
+    drain();
+    CHECK(test, queued == 0 && portal_deadline() == 0 && portal_descriptor() < 0);
+    CHECK_EQ_U64(test, lines(), 2);
+}
+
+static void two_links_on_a_dying_bus_are_each_given_up(ctest_t *test) {
+    bus_listen();
+    queued = 2;
+    drain();
+    for (uint32_t round = 0; round < 2; round++) {
+        close(accept4(peer.listener, NULL, NULL, SOCK_CLOEXEC));
+        drain();
+        CHECK_EQ_U64(test, queued, 1 - round);
+    }
+    CHECK(test, portal_deadline() == 0 && portal_descriptor() < 0);
+    CHECK_EQ_U64(test, lines(), 2);
+}
+
+static void flood(uint32_t messages) {
+    static char padding[600];
+    memset(padding, 'x', sizeof padding - 1);
+    for (uint32_t message = 0; message < messages; message++) {
+        from((DbusMessage){dbus_signal, 0, 0, second_path, request_interface, "Response", NULL, NULL, "s"}, ":1.6");
+        dbus_text(&reply, padding);
+        deliver();
+    }
+}
+
+static void a_flood_ends_a_step_and_the_response_is_heard_later(ctest_t *test) {
+    (void)waiting_on(test, first_path);
+    flood(60);
+    respond(owner, first_path, 2);
+    (void)step(none());
+    CHECK_EQ_U64(test, lines(), 0);
+    CHECK(test, portal_descriptor() >= 0 && portal_events() == 1);
+    for (uint32_t round = 0; round < 60 && lines() == 0; round++) {
+        (void)step(none());
+    }
+    CHECK_EQ_U64(test, lines(), 1);
+}
+
+static uint32_t taken_in_a_step(Bus *bus) {
+    DbusHeader header;
+    uint32_t count = 0;
+    bus_new_step(bus);
+    while (bus_receive(bus, &header, false)) {
+        count++;
+    }
+    return count;
+}
+
+static void reads_are_limited_and_what_was_read_is_all_handled(ctest_t *test) {
+    static Bus reader;
+    static uint8_t inbox[256];
+    DbusMessage message = {dbus_signal, 1, 0, "/a", "b.c", "D", NULL, NULL, NULL};
+    int pair[2];
+    CHECK(test, socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == 0);
+    bus_init(&reader, inbox, sizeof inbox);
+    reader.socket = pair[0];
+    dbus_begin(&reply, &message);
+    (void)dbus_end(&reply);
+    const uint32_t sent = 100;
+    for (uint32_t index = 0; index < sent; index++) {
+        (void)send(pair[1], reply.bytes, reply.length, MSG_NOSIGNAL);
+    }
+    uint32_t first = taken_in_a_step(&reader);
+    CHECK(test, first > 0 && first <= bus_step_reads * sizeof inbox / reply.length + 1);
+    CHECK(test, dbus_size(inbox + reader.taken, reader.inbox_used - reader.taken) == 0 ||
+                    dbus_size(inbox + reader.taken, reader.inbox_used - reader.taken) > reader.inbox_used - reader.taken);
+    uint32_t total = first;
+    for (uint32_t round = 0; round < sent && total < sent; round++) {
+        total += taken_in_a_step(&reader);
+    }
+    CHECK_EQ_U64(test, total, sent);
+    close(pair[0]);
+    close(pair[1]);
+}
+
 static void screen_reader_says(Bus *reader) {
     DbusMessage message = {dbus_signal, 77, 0, "/org/a11y/atspi/accessible/root", "org.a11y.atspi.Event.Object", "StateChanged", NULL, NULL, "s"};
     dbus_begin(atspi_buffer(), &message);
@@ -444,6 +556,10 @@ CTEST_SUITE("linux_portal", {"links_of_every_length_arrive_whole", links_of_ever
             {"a_cancelled_dialog_says_nothing", a_cancelled_dialog_says_nothing}, {"a_second_link_is_sent_at_once", a_second_link_is_sent_at_once},
             {"a_long_message_does_not_swallow_the_response", a_long_message_does_not_swallow_the_response},
             {"a_silent_portal_is_given_up_once", a_silent_portal_is_given_up_once},
+            {"two_links_on_a_silent_bus_are_each_given_up", two_links_on_a_silent_bus_are_each_given_up},
+            {"two_links_on_a_dying_bus_are_each_given_up", two_links_on_a_dying_bus_are_each_given_up},
+            {"a_flood_ends_a_step_and_the_response_is_heard_later", a_flood_ends_a_step_and_the_response_is_heard_later},
+            {"reads_are_limited_and_what_was_read_is_all_handled", reads_are_limited_and_what_was_read_is_all_handled},
             {"a_message_that_does_not_parse_does_not_hold_up_the_next", a_message_that_does_not_parse_does_not_hold_up_the_next},
             {"a_silent_bus_drops_the_waiting_link", a_silent_bus_drops_the_waiting_link},
             {"without_a_bus_the_link_is_dropped", without_a_bus_the_link_is_dropped},

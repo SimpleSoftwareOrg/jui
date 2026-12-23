@@ -292,9 +292,7 @@ static bool skip_upload(void) {
 }
 
 static void open_links(void) {
-    if (portal_step(app.now, client_link())) {
-        client_link_taken();
-    }
+    portal_drain(app.now, (PortalQueue){client_link, client_link_taken});
 }
 
 static void step(bool scripted) {

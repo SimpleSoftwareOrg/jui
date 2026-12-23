@@ -139,6 +139,7 @@ static void start_over(Bus *bus, int descriptor) {
     bus->inbox_used = 0;
     bus->taken = 0;
     bus->skip = 0;
+    bus->reads_left = bus_step_reads;
     bus->name[0] = 0;
 }
 
@@ -214,6 +215,10 @@ void bus_close(Bus *bus) {
     bus->opening = bus_closed;
 }
 
+void bus_new_step(Bus *bus) {
+    bus->reads_left = bus_step_reads;
+}
+
 uint32_t bus_next_serial(Bus *bus) {
     bus->serial = bus->serial == UINT32_MAX ? 1u : bus->serial + 1u;
     return bus->serial;
@@ -250,8 +255,17 @@ static void drop_taken(Bus *bus) {
     bus->taken = 0;
 }
 
+static bool may_read(Bus *bus, bool wait) {
+    if (wait) {
+        return readable(bus->socket, bus_wait_ms);
+    }
+    bool left = bus->reads_left > 0;
+    bus->reads_left -= left ? 1u : 0u;
+    return left;
+}
+
 static bool fill(Bus *bus, bool wait) {
-    if (bus->socket < 0 || bus->inbox_used == bus->capacity || (wait && !readable(bus->socket, bus_wait_ms))) {
+    if (bus->socket < 0 || bus->inbox_used == bus->capacity || !may_read(bus, wait)) {
         return false;
     }
     ssize_t count = recv(bus->socket, bus->inbox + bus->inbox_used, bus->capacity - bus->inbox_used, MSG_DONTWAIT);
