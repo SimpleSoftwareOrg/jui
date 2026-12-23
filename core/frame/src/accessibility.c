@@ -121,7 +121,7 @@ static JuiNameFrom *mark_for(JuiMarks *marks, uint32_t node) {
         return 0;
     }
     JuiNameFrom *added = &marks->names[marks->name_count];
-    JuiNameFrom none = {node, node, sdk_slot_count, 0, node, sdk_slot_count, 0};
+    JuiNameFrom none = {node, node, sdk_slot_count, 0, node, sdk_slot_count, 0, 0};
     *added = none;
     marks->name_count++;
     return added;
@@ -149,24 +149,33 @@ void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot) 
         context_engine()->frame.refused++;
         return;
     }
+    if (slot == sdk_ref_scratch) {
+        JuiBytes scratch = context_text(source, slot);
+        mark->format_offset = context_keep_text(scratch);
+        mark->format_length = context_engine()->frame.text_used - mark->format_offset;
+        return;
+    }
     mark->flags = flags;
     mark->hint_source = source;
     mark->hint_slot = slot;
-    if (slot == sdk_ref_scratch) {
-        JuiBytes scratch = context_text(source, slot);
-        mark->hint_source = context_keep_text(scratch);
-        mark->hint_length = scratch.length;
-    }
 }
 
-static JuiBytes hint_text(const JuiFrame *frame, const JuiNameFrom *mark) {
-    JuiBytes text = {0, 0};
-    if (mark->hint_slot == sdk_ref_scratch && mark->hint_source + mark->hint_length <= frame->text_used) {
-        text = (JuiBytes){frame->text + mark->hint_source, mark->hint_length};
-    } else if (mark->hint_slot != sdk_ref_scratch && mark->hint_slot != sdk_slot_count) {
-        text = context_text(mark->hint_source, mark->hint_slot);
+static void describe_hint(JuiFrame *frame, uint32_t node, const JuiNameFrom *mark) {
+    JuiBytes hint = mark->hint_slot != sdk_slot_count ? context_text(mark->hint_source, mark->hint_slot) : (JuiBytes){0, 0};
+    JuiBytes format = {frame->text + mark->format_offset, mark->format_length};
+    if (hint.length == 0) {
+        describe(frame, node, format);
+        return;
     }
-    return text;
+    uint32_t before = frame->description_count;
+    describe(frame, node, hint);
+    JuiBytes joint = jui_bytes_of(". ");
+    if (frame->description_count == before || format.length == 0 || joint.length + format.length > jui_frame_text_bytes - frame->text_used) {
+        return;
+    }
+    (void)context_keep_text(joint);
+    (void)context_keep_text(format);
+    frame->descriptions[before].length += joint.length + format.length;
 }
 
 static const JuiNameFrom *hint_of(const JuiMarks *marks, uint32_t node) {
@@ -189,7 +198,7 @@ void jui_frame_hint(JuiEngine *engine, uint32_t node) {
     JuiA11y *entry = mark != 0 ? entry_for(frame, node, false) : 0;
     if (entry != 0) {
         entry->flags |= mark->flags;
-        describe(frame, node, hint_text(frame, mark));
+        describe_hint(frame, node, mark);
     }
 }
 
