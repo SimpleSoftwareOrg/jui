@@ -108,7 +108,7 @@ function navPage() {
     { id: 'side_row', component: 'Row', children: ['rail', 'side'] },
     nav('rail', 'NavigationRail', { route: bound('/nav/route'), children: ids('rail') }), ...items('rail', go),
     nav('side', 'Drawer', { variant: 'permanent', route: bound('/nav/route'), weight: 1, children: ['side_title', ...ids('side')] }),
-    text('side_title', 'Asylum'), ...items('side', go),
+    text('side_title', 'Lantern'), ...items('side', go),
     ...button('drawer_open', 'Open the modal drawer', event('open', { open: '/nav/drawer' })),
     nav('drawer', 'Drawer', { variant: 'modal', open: bound('/nav/drawer'), route: bound('/nav/route'), children: ids('drawer') }), ...items('drawer'),
   ]);
