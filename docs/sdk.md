@@ -110,6 +110,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_composing(node)` | 1 while `node` is the focused editor and an IME composition is open: a change notice in between (`""`, `"I"`) is a composing one; the committed text comes after the composition ends |
 | | `sdk_focus_visible(node)` | 1 when the node has the focus and the last input was a key (draw the focus ring only then) |
 | | `sdk_hovered(node)`, `sdk_pressed(node)` | 1 when the pointer is over the node's target, or the node's target took the press that is still down. A press released before any frame drew it stays pressed for one drawn frame (#371) |
+| | `sdk_pressed_part()` | what the component answered to `sdk_event_part` for the press in hand, 0 for nothing. A component that draws many parts itself (the options of a ChoicePicker, the rows of a DataGrid) finds a part by the point. Data that arrive during the press can put another part there, so at `sdk_event_press` and `sdk_event_release` it looks for the part with this answer and not for the point or a number it kept. No such part any more: do nothing (#1283) |
 | | `sdk_hover_point(node)` | where the pointer is on the hovered node: relative to its `sdk_focus` rectangle, packed as the argument of `sdk_event_press`, so a component that is one target reads the part under the pointer in `paint` with the mapping of its press (a chart's category, #867). `sdk_hover_none` when the node is not hovered, and from any key until the next pointer move: the last input wins, and Escape dismisses a hint under a resting pointer. Derived, never an event: draw from it, store nothing |
 | | `sdk_hover_takes(node, press)` | for a node that is one target with several parts: call it in `paint` with 1 when a press at `sdk_hover_point(node)` would act, so the mouse cursor is the pointer, with `sdk_hover_text` over a part that takes text (the text cursor; give it the hover state of a field), and with 0 when it would not (a gap, a label, a disabled part), so the cursor stays the default. It does nothing unless the node is hovered. Without the call the cursor follows the node's role. Draw the hover look of that part from the same mapping as the press (`sdk_variant_hover` on its box, or a `sdk_box_button_borderless` box behind it) |
 | overlay | `sdk_overlay(node, layer)` | in `constrain`: lift the node's subtree to an overlay layer (`sdk_overlay_modal`, `anchored`, `toast`). It is constrained by the viewport, left out of the stack helpers' flow, painted, hit-tested and announced after the page and the overlays below it, and not clipped by the page. The layers lie in the order page, `modal`, `toast`, `anchored` (#889). A parent may place it with `sdk_place` (an anchored panel next to its anchor); if none does, it gets the whole viewport. The top modal overlay draws a `jui_draw_scrim` under itself and nothing beneath it takes a press. A ninth overlay (or `sdk_overlay` past the cap) in one frame is not refused: it stays hidden for that frame and the core tells the oldest non-modal overlay to close (`sdk_event_dismiss` 1), so it shows on the next frame |
@@ -199,8 +200,12 @@ switched off, or when something new covers it. When there was no control under t
 still closes an overlay it is outside of and lets go of the focus. In every case it can start a scroll or stop a glide. This holds for
 the left and the right mouse button and for a finger. A second press counts as a double press when the control has not moved since the
 first one. The hover follows the new frame. A press on a scroll bar takes
-the bar where it was. Two cases are open: a component that finds a part inside itself from the point (a DataGrid its rows) looks it up
-in the new data (#1283), and a press that waits while a new frame is being computed is judged on that frame (#1284).
+the bar where it was. A component
+that draws many parts itself (the options of a ChoicePicker, the rows of a DataGrid) is asked which part is under the point when the
+pointer comes down: `sdk_event_part`, the point as argument. It answers with a number that stays with the part, a hash of its key, or 0
+for no part, and does nothing else. `sdk_pressed_part()` gives the answer back at the press and the lift. Two cases are open: data
+that came in but are not drawn yet when the pointer comes down count for the part (#1283), and a press that waits while a new frame is
+being computed is judged on that frame (#1284).
 
 Tab into a text editor selects its whole
 text, as browsers do; a press places the caret.

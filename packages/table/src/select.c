@@ -28,6 +28,10 @@ bool table_row_known(SdkNode grid, uint32_t row) {
     return sdk_text_length(grid, key_ref(grid, row)) > 0;
 }
 
+uint32_t table_row_part(SdkNode grid, uint32_t row) {
+    return table_row_known(grid, row) ? sdk_text_hash(grid, key_ref(grid, row)) | 1 : (row + 1) * table_halves;
+}
+
 bool table_selected(SdkNode grid, uint32_t row) {
     return sdk_list_has(grid, grid, table_data_grid_selection, key_ref(grid, row)) != 0;
 }

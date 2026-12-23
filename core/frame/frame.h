@@ -333,6 +333,7 @@ typedef struct {
     JuiShift origin;
     uint32_t row;
     uint32_t item;
+    uint32_t part;
     bool armed;
     bool finger;
 } JuiLongPress;
