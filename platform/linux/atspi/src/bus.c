@@ -270,8 +270,8 @@ static void skip_read(Bus *bus) {
 }
 
 bool bus_receive(Bus *bus, DbusHeader *header, bool wait) {
-    drop_taken(bus);
     for (;;) {
+        drop_taken(bus);
         skip_read(bus);
         uint32_t size = bus->skip > 0 ? 0u : dbus_size(bus->inbox, bus->inbox_used);
         if (size == UINT32_MAX) {
@@ -284,7 +284,10 @@ bool bus_receive(Bus *bus, DbusHeader *header, bool wait) {
         }
         if (size > 0 && size <= bus->inbox_used) {
             bus->taken = size;
-            return dbus_parse(bus->inbox, size, header);
+            if (dbus_parse(bus->inbox, size, header)) {
+                return true;
+            }
+            continue;
         }
         if (!fill(bus, wait)) {
             return false;

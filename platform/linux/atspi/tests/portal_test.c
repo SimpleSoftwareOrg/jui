@@ -283,6 +283,26 @@ static void a_long_message_does_not_swallow_the_response(ctest_t *test) {
     CHECK_EQ_U64(test, lines(), 1);
 }
 
+static void spoil_a_field(void) {
+    for (uint32_t spot = dbus_fixed_bytes; spot + 4 < reply.body_at; spot += 8) {
+        if (reply.bytes[spot] == dbus_field_member && reply.bytes[spot + 1] == 1 && reply.bytes[spot + 2] == 's') {
+            reply.bytes[spot + 2] = 'y';
+        }
+    }
+}
+
+static void a_message_that_does_not_parse_does_not_hold_up_the_next(ctest_t *test) {
+    (void)waiting_on(test, first_path);
+    from((DbusMessage){dbus_signal, 0, 0, second_path, request_interface, "Response", NULL, NULL, "s"}, owner);
+    dbus_text(&reply, "");
+    (void)dbus_end(&reply);
+    spoil_a_field();
+    peer_write(reply.bytes, reply.length);
+    respond(owner, first_path, 2);
+    (void)step(none());
+    CHECK_EQ_U64(test, lines(), 1);
+}
+
 static void a_silent_portal_is_given_up_once(ctest_t *test) {
     uint32_t serial = 0;
     JuiBytes link = link_of(30);
@@ -424,6 +444,7 @@ CTEST_SUITE("linux_portal", {"links_of_every_length_arrive_whole", links_of_ever
             {"a_cancelled_dialog_says_nothing", a_cancelled_dialog_says_nothing}, {"a_second_link_is_sent_at_once", a_second_link_is_sent_at_once},
             {"a_long_message_does_not_swallow_the_response", a_long_message_does_not_swallow_the_response},
             {"a_silent_portal_is_given_up_once", a_silent_portal_is_given_up_once},
+            {"a_message_that_does_not_parse_does_not_hold_up_the_next", a_message_that_does_not_parse_does_not_hold_up_the_next},
             {"a_silent_bus_drops_the_waiting_link", a_silent_bus_drops_the_waiting_link},
             {"without_a_bus_the_link_is_dropped", without_a_bus_the_link_is_dropped},
             {"a_refusal_leaves_the_connection_usable", a_refusal_leaves_the_connection_usable},
