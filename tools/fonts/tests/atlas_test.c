@@ -3,7 +3,7 @@
 #include "tools/fonts/probe/probe.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
 
-enum { side = 256, texel_bytes = 4, letters = 6 };
+enum { side = 256, texel_bytes = 4, letters = 6, gutters = 2 };
 
 static struct font_face face;
 static struct text_atlas cpu_atlas;
@@ -61,7 +61,7 @@ static void gpu_form_uploads_what_the_cpu_form_keeps(ctest_t *test) {
     CHECK(test, text_atlas_view(&gpu_atlas).texels == NULL);
 }
 
-static void gpu_form_waits_for_each_upload(ctest_t *test) {
+static void gpu_upload_carries_the_left_and_right_gutter_and_waits_for_each(ctest_t *test) {
     CHECK(test, open_both());
     request_all();
     CHECK_EQ_U64(test, text_atlas_step(&gpu_atlas, letters), 1);
@@ -71,8 +71,9 @@ static void gpu_form_waits_for_each_upload(ctest_t *test) {
     CHECK(test, !text_atlas_take_upload(&gpu_atlas, &upload));
     const struct text_atlas_glyph *letter = text_atlas_lookup(&gpu_atlas, 0, font_glyph(&face, 'A'));
     CHECK(test, letter != NULL);
-    CHECK_EQ_U64(test, (uint64_t)upload.area.width, (uint64_t)letter->texels.width + 1);
-    CHECK_EQ_U64(test, (uint64_t)upload.stride, ((uint64_t)letter->texels.width + 1) * texel_bytes);
+    CHECK_EQ_U64(test, (uint64_t)upload.area.width, (uint64_t)letter->texels.width + gutters);
+    CHECK_EQ_U64(test, (uint64_t)upload.area.left, 0);
+    CHECK_EQ_U64(test, (uint64_t)upload.stride, ((uint64_t)letter->texels.width + gutters) * texel_bytes);
     struct render_area dirty;
     CHECK(test, !text_atlas_take_dirty(&gpu_atlas, &dirty));
 }
@@ -96,6 +97,6 @@ static void probe_sheet_is_the_same_list_in_both_forms(ctest_t *test) {
 
 CTEST_SUITE("atlas_forms",
             {"gpu_form_uploads_what_the_cpu_form_keeps", gpu_form_uploads_what_the_cpu_form_keeps},
-            {"gpu_form_waits_for_each_upload", gpu_form_waits_for_each_upload},
+            {"gpu_upload_carries_the_left_and_right_gutter_and_waits_for_each", gpu_upload_carries_the_left_and_right_gutter_and_waits_for_each},
             {"atlas_fits_a_small_budget", atlas_fits_a_small_budget},
             {"probe_sheet_is_the_same_list_in_both_forms", probe_sheet_is_the_same_list_in_both_forms})

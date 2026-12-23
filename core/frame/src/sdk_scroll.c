@@ -172,6 +172,12 @@ JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node) {
     return shift;
 }
 
+JuiShift jui_frame_origin(const JuiFrame *frame, uint32_t node) {
+    JuiShift shift = jui_frame_content_shift(frame, node);
+    JuiShift origin = {(int32_t)sdk_left(frame->point[node]) - shift.across, (int32_t)sdk_top(frame->point[node]) - shift.down};
+    return origin;
+}
+
 static bool inside(JuiRect rect, SdkPoint point) {
     uint32_t left = sdk_left(point);
     uint32_t top = sdk_top(point);

@@ -826,7 +826,20 @@ async function main() {
   const varying = { passed: 0, failed: 0 };
   let failed = fontFailures.length;
   let ran = 0;
+  let taken = 0;
   let empty = 0;
+  // players side by side share the list: whoever makes the folder of an entry plays it
+  const queue = process.env.LIVE_QUEUE;
+  const take = (index) => {
+    if (!queue) return true;
+    try {
+      mkdirSync(join(queue, String(index)));
+      return true;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      return false;
+    }
+  };
   const flaky = [];
   try {
     // One run of one scenario in a new page; a hung one leaves a new browser behind.
@@ -855,7 +868,9 @@ async function main() {
       }
       return outcome;
     };
-    for (const path of paths) {
+    for (const [index, path] of paths.entries()) {
+      if (!take(index)) continue;
+      taken += 1;
       const excuse = excuses.get(relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, ''));
       const sometimes = excuse?.sometimes === true;
       let outcome = await play(path);
@@ -916,10 +931,12 @@ async function main() {
     chrome.kill('SIGTERM');
     server.close();
   }
-  console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}, ${known} of them excluded by live_excluded.tsv and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
-  if (!ran) console.log('FAIL live scenarios: none ran');
+  console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by live_excluded.tsv and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
+  // a player that came when the others had taken everything ran nothing, and that is no failure
+  const none = !ran && (!queue || taken > 0);
+  if (none) console.log('FAIL live scenarios: none ran');
   summarize(`live scenarios in ${browserName}${process.env.LIVE_TOUCH ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''}: ${flaky.length} of ${ran} failed once and passed twice after`, flaky);
-  process.exit(failed || !ran ? 1 : 0);
+  process.exit(failed || none ? 1 : 0);
 }
 
 main().catch((error) => {

@@ -36,7 +36,8 @@ void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     bool failed = kind == sdk_box_field && jui_frame_hinted_invalid(&engine->frame, engine->frame.current);
     uint32_t variants = (dimmed ? (uint32_t)sdk_variant_disabled : 0) | (failed ? (uint32_t)sdk_variant_error : 0);
     context_draw(jui_draw_rect, rect, box | variants << sdk_variant_shift, none);
-    engine->frame.caret_rect = kind == sdk_box_caret ? rect : engine->frame.caret_rect;
+    bool caret = kind == sdk_box_caret && engine->frame.current == engine->frame.editor_node;
+    engine->frame.caret_rect = caret ? rect : engine->frame.caret_rect;
     if (kind == sdk_box_selection && engine->frame.draw_count > count) {
         under_text(&engine->frame);
     }
@@ -123,6 +124,8 @@ void sdk_hover_takes(SdkNode node, uint32_t press) {
 uint32_t sdk_pressed(SdkNode node) {
     const JuiEngine *engine = context_engine();
     uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;
+    const JuiLongPress *finger = &engine->long_press;
+    held |= finger->armed && finger->finger ? marked(node, finger->row, finger->item) : 0;
     return marked(node, engine->focus.pressed_row, engine->focus.item) | held;
 }
 

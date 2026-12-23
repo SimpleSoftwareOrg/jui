@@ -3,7 +3,7 @@
 enum { shelf_waste_limit = 2 };
 
 void atlas_open_shelves(struct text_atlas *atlas) {
-    atlas->shelves[0] = (struct text_atlas_shelf){0, atlas->rows, 0, 0};
+    atlas->shelves[0] = (struct text_atlas_shelf){atlas_gutter, atlas->rows - atlas_gutter, 0, 0};
     atlas->shelf_count = 1;
 }
 
@@ -105,7 +105,7 @@ bool atlas_evict(struct text_atlas *atlas) {
 bool atlas_place(struct text_atlas *atlas, struct text_atlas_glyph *entry, int32_t width, int32_t height) {
     int32_t padded_width = width + atlas_gutter;
     int32_t padded_height = height + atlas_gutter;
-    bool wide = padded_width <= atlas->side;
+    bool wide = padded_width <= atlas->side - atlas_gutter;
     uint32_t shelf = wide ? find_shelf(atlas, padded_width, padded_height) : atlas_no_shelf;
     while (shelf == atlas_no_shelf && wide && atlas_evict(atlas)) {
         shelf = find_shelf(atlas, padded_width, padded_height);
@@ -115,9 +115,10 @@ bool atlas_place(struct text_atlas *atlas, struct text_atlas_glyph *entry, int32
         return false;
     }
     struct text_atlas_shelf *chosen = &atlas->shelves[shelf];
-    entry->texels = (struct render_area){chosen->filled, chosen->top, width, height};
+    int32_t left = chosen->filled == 0 ? atlas_gutter : chosen->filled;
+    entry->texels = (struct render_area){left, chosen->top, width, height};
     entry->shelf = shelf;
-    chosen->filled += padded_width;
+    chosen->filled = left + padded_width;
     chosen->used = atlas->frame;
     return true;
 }

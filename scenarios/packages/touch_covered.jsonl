@@ -1,0 +1,17 @@
+{"scenario": {"title": "A list that opens over a resting finger (#1098): the Button that the finger went down on is covered at the lift, so nothing is pressed and the list stays open; once it is closed the Button works", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 480]}
+{"frame": 1766000000000, "time": 100000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["drink", "go"]}, {"id": "drink", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Drink", "placeholder": "Choose a drink", "value": [], "open": false, "children": ["tea", "coffee"]}, {"id": "tea", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Tea", "value": "tea"}, {"id": "coffee", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Coffee", "value": "coffee"}, {"id": "go", "component": "Button", "child": "go_text", "action": {"event": {"name": "go"}}}, {"id": "go_text", "component": "Text", "text": "Go"}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 110], "time": 4000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "drink", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Drink", "placeholder": "Choose a drink", "value": [], "open": true, "children": ["tea", "coffee"]}]}}
+{"expect": {}}
+{"pointer": ["up", 100, 110], "time": 4120000}
+{"expect": {"actions": [], "a11y": {"drink": {"flags": {"expanded": true}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "drink", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Drink", "placeholder": "Choose a drink", "value": [], "open": false, "children": ["tea", "coffee"]}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 110], "time": 6120000}
+{"pointer": ["up", 100, 110], "time": 6240000}
+{"expect": {"focus": "go", "actions": [{"name": "go"}]}}

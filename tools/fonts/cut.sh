@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # tools/fonts/cut.sh: cuts the pinned upstream fonts into the per-script chunks in tools/fonts/chunks/ (J17, #105) and writes its
-# faces.tsv and BUCK. Faces: Noto Sans (Ant) Regular and SemiBold, Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek;
-# and Noto Sans Mono Regular, the code style's face in both themes (#604), in latin and cyrillic only.
+# faces.tsv, BUCK and advances.tsv (the signs of each face and their widths, docs/theme.md). Faces: Noto Sans (Ant) Regular and SemiBold,
+# Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek; and Noto Sans Mono Regular, the code style's face in both themes
+# (#604), in latin and cyrillic only.
 # It also cuts the icon font (#20): the A2UI basic catalogue's icons from Material Symbols Outlined (Apache-2.0), listed in
 # chunks/icons.tsv with their notice, and tools/fonts/icons.py writes icons/src/names.c from that list.
 # Each chunk is a plain TTF with GPOS kerning, no hinting, named by its content hash. Downloads go to JUI_FONTS_CACHE and are

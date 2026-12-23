@@ -1,0 +1,23 @@
+{"scenario": {"title": "A finger that slides on a Button and lifts on it is still a tap where nothing scrolls (#1098); lifted beside the Button it is none", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["go", "line"]}, {"id": "go", "component": "Button", "child": "go_text", "action": {"event": {"name": "go"}}}, {"id": "go_text", "component": "Text", "text": "Button go"}, {"id": "line", "component": "Text", "text": "line"}]}}
+{"expect": {}}
+{"pointer": ["down", 60, 20], "time": 5000000}
+{"pointer": ["move", 95, 22], "time": 5016000}
+{"pointer": ["move", 130, 25], "time": 5032000}
+{"pointer": ["move", 165, 27], "time": 5048000}
+{"pointer": ["move", 200, 30], "time": 5064000}
+{"pointer": ["up", 200, 30], "time": 5080000}
+{"expect": {"focus": "go", "actions": [{"name": "go"}]}}
+{"pointer": ["down", 300, 300], "time": 7080000}
+{"pointer": ["up", 300, 300], "time": 7140000}
+{"expect": {"focus": null}}
+{"pointer": ["down", 60, 20], "time": 9140000}
+{"pointer": ["move", 95, 65], "time": 9156000}
+{"pointer": ["move", 130, 110], "time": 9172000}
+{"pointer": ["move", 165, 155], "time": 9188000}
+{"pointer": ["move", 200, 200], "time": 9204000}
+{"pointer": ["up", 200, 200], "time": 9220000}
+{"expect": {"focus": null, "actions": []}}

@@ -69,6 +69,7 @@ void input_pointer(JuiEngine *engine, const PointerInput *pointer);
 void select_press(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer, uint32_t anchor);
 bool select_drag(JuiEngine *engine, SdkPoint point);
 bool capture_press(JuiEngine *engine, SdkPoint point);
+bool capture_at(const JuiFrame *frame, SdkPoint point);
 bool capture_move(JuiEngine *engine, SdkPoint point);
 void capture_release(JuiEngine *engine);
 bool capture_over(const JuiEngine *engine, uint32_t node);

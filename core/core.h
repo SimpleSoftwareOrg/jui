@@ -18,6 +18,7 @@ enum {
     jui_core_frame_batch = 4,
     jui_core_package_slots = 16,
     jui_core_font_window_bytes = 163840,
+    jui_core_cursor_gliding = 256,
     jui_core_edit_words = 11
 };
 

@@ -1,0 +1,45 @@
+{"scenario": {"title": "A page that moves under a resting finger (#1098): what streamed text pushes into the place of the contact is never pressed. The control of the contact is, wherever it went, by a tap and by a long press; the same part of it, too (the option of a ChoicePicker); when it is gone, or when the contact was on empty ground, nothing is", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"answer": "One line", "name": "Ann", "mail": "ann@example.org"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["answer", "publish", "next", "mail", "name", "chair_menu", "menu"]}, {"id": "answer", "component": "Text", "text": {"@path": "/answer"}}, {"id": "publish", "component": "Button", "child": "publish_text", "action": {"event": {"name": "publish"}}}, {"id": "publish_text", "component": "Text", "text": "Publish"}, {"id": "next", "component": "Button", "child": "next_text", "action": {"event": {"name": "next"}}}, {"id": "next_text", "component": "Text", "text": "Next"}, {"id": "mail", "component": "TextField", "label": "Mail", "value": {"@path": "/mail"}}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "ContextMenu", "children": ["table", "move"]}, {"id": "chair_menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "ContextMenu", "children": ["chair", "sit"]}, {"id": "table", "component": "Button", "child": "table_text", "action": {"event": {"name": "table"}}}, {"id": "table_text", "component": "Text", "text": "Table 7"}, {"id": "chair", "component": "Button", "child": "chair_text", "action": {"event": {"name": "chair"}}}, {"id": "chair_text", "component": "Text", "text": "Chair 9"}, {"id": "move", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Move table", "action": {"event": {"name": "move"}}}, {"id": "sit", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Sit down", "action": {"event": {"name": "sit"}}}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 112], "time": 7000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line\nand another\nand one more"}}
+{"pointer": ["up", 100, 112], "time": 7120000}
+{"expect": {"focus": "next", "actions": [{"name": "next"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line"}}
+{"expect": {}}
+{"pointer": ["down", 100, 396], "time": 9120000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line\nand another\nand one more"}}
+{"pointer": ["move", 100, 396], "time": 9720000}
+{"pointer": ["up", 100, 396], "time": 9736000}
+{"expect": {"actions": []}}
+{"tap": "move"}
+{"expect": {"actions": [{"name": "move"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line"}}
+{"expect": {}}
+{"pointer": ["down", 100, 265], "time": 11736000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line\nand another\nand one more"}}
+{"pointer": ["up", 100, 265], "time": 11856000}
+{"expect": {"focus": "name"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line"}}
+{"expect": {}}
+{"pointer": ["down", 100, 155], "time": 13856000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line\nand another\nand one more"}}
+{"pointer": ["up", 100, 155], "time": 13976000}
+{"expect": {"focus": null, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line"}}
+{"expect": {}}
+{"pointer": ["down", 100, 125], "time": 15976000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["answer", "name", "publish", "mail"]}]}}
+{"pointer": ["up", 100, 125], "time": 16096000}
+{"expect": {"focus": null, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/size", "value": []}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["answer", "size"]}, {"id": "size", "component": "ChoicePicker", "label": "Size", "variant": "mutuallyExclusive", "options": [{"label": "Small", "value": "s"}, {"label": "Middle", "value": "m"}, {"label": "Large", "value": "l"}], "value": {"@path": "/size"}}]}}
+{"expect": {}}
+{"pointer": ["down", 50, 142], "time": 18096000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "One line\nand another\nand one more"}}
+{"pointer": ["up", 50, 142], "time": 18216000}
+{"expect": {"focus": "size", "data": {"/size/0": "m"}}}

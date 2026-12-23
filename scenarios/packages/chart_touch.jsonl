@@ -7,7 +7,7 @@
 {"pointer": ["down", 200, 150]}
 {"pointer": ["move", 200, 90]}
 {"pointer": ["move", 200, 20]}
-{"pointer": ["up", 200, 20]}
+{"pointer": ["up", 200, 20], "time": 3000000}
 {"expect": {"golden": "scrolled"}}
 {"pointer": ["down", 200, 300]}
 {"pointer": ["up", 200, 300]}
