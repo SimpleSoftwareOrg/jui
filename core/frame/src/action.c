@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "context.h"
 
 static uint32_t payload_of(JuiEngine *engine, uint32_t node, uint32_t slot) {
@@ -68,7 +69,11 @@ JuiBytes jui_engine_outbox(const JuiEngine *engine) {
     return bytes;
 }
 
-JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw) {
-    JuiBytes text = {engine->frame.text + draw->text_offset, draw->text_length};
-    return text;
+JuiBytes jui_frame_words(const JuiFrame *frame, const JuiDraw *draw) {
+    uint32_t place = draw->text_offset - jui_text_in_place;
+    if (place < offsetof(JuiEngine, expr)) {
+        return (JuiBytes){(const uint8_t *)frame - offsetof(JuiEngine, frame) + place, draw->text_length};
+    }
+    bool kept = draw->text_offset + draw->text_length <= frame->text_used;
+    return (JuiBytes){frame->text + draw->text_offset, kept ? draw->text_length : 0};
 }

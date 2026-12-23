@@ -102,7 +102,6 @@ uint64_t jui_draw_digest(const JuiEngine *engine) {
     read_look(&look, engine);
     const JuiFrame *frame = &engine->frame;
     uint64_t hash = mix(frame->digest, &look, offsetof(Look, bars) + frame->scroll_count * sizeof look.bars[0]);
-    hash = mix(hash, frame->draws, frame->draw_count * sizeof frame->draws[0]);
     hash = mix(hash, frame->clips, frame->clip_count * sizeof frame->clips[0]);
     hash = mix(hash, frame->scrolls, frame->scroll_count * sizeof frame->scrolls[0]);
     hash = mix(hash, frame->parent, frame->nodes * sizeof frame->parent[0]);

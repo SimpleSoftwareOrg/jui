@@ -32,7 +32,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 32,768 (16 columns) | 238 (gallery) |
 | Draws | `jui_draw_cap` | 512 | 16,384 | 225 (gallery) |
 | Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 1,024 | 4,096 | 336 (the chart package's 7 by 24 heat map golden: two points a cell). Sized for one dashboard: a line chart of three 120-point series with their areas (360), eight 30-point sparklines (240), a 7 by 24 heat map (336) and two 14-bar charts (56), 992 points; held at 4 KiB or less by the lead's RAM decision |
-| Frame text: the drawn texts that lie in view of every scroll container around them, values, descriptions, and the accessible names that cannot be read later ([below](#frame-text)) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 990 (gallery) |
+| Frame text: drawn texts that are computed (`formatString`, a number, a text cut with "…", a masked one) and lie in view, values, descriptions, and the accessible names that cannot be read later ([below](#frame-text)) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 990 (gallery) |
 | Targets (hit test) | `jui_target_cap` | 256 | 5,120 | 60 (gallery) |
 | Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |
@@ -83,9 +83,13 @@ fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links 
 
 ### Frame text
 
-The 8 KiB of a frame hold what is on screen, so a List may hold more text than that (#979).
+The 8 KiB of a frame hold what a frame computes. A text that stands in a component or in the data model as it is drawn takes none of them (#1132).
 
-- **Drawn text.** A text that lies wholly outside the view of a scroll container around it has no bytes. Its record says so
+- **Texts of the page.** The draw points to the text in the component or the data store (`jui_frame_words` finds it), so a page shows as many
+  long answers as the stores hold. Applying a record can move the texts in the stores. So a record that comes while a frame is half painted
+  ends that frame, and the next one starts from the beginning (`drop_outdated_frame` in `core/src/web.c`).
+- **Computed text.** One that no longer fits into the 8 KiB is cut and ends in "…"; texts after it are only "…". Its accessible name stays whole.
+- **Out of view.** A text that lies wholly outside the view of a scroll container around it has no bytes. Its record says so
   (`jui_text_unread`), and the frame digest covers the text all the same.
 - **Accessible names.** A name that is also drawn shares those bytes. Any other name that comes from a slot of its node is read when the
   mirror sends it (`jui_frame_name`), so it is whole wherever its node is. Between applied records and the next frame the mirror waits, so it
@@ -95,7 +99,7 @@ The 8 KiB of a frame hold what is on screen, so a List may hold more text than t
   if each is shown once. The same answer shown twice counts twice.
 - **Values and descriptions** keep their bytes, in view or not.
 
-What does not fit is dropped, counted in `frame.refused`, and its accessible node is marked `shortened`.
+What else does not fit is dropped. All of it is counted in `frame.refused`, and the accessible node is marked `shortened`.
 
 A text has as many lines as it needs (#1130): each line is found from the one before, and none is kept. Its height ends at 65,535 pixels, the largest a
 frame can name.

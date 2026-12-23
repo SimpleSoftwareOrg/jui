@@ -206,7 +206,7 @@ static bool shaped(uint32_t kind) {
 }
 
 static uint64_t mix_draw(uint64_t hash, const JuiDraw *draw) {
-    const uint32_t words[] = {draw->kind, draw->point, draw->size, draw->style, draw->text_length};
+    const uint32_t words[] = {draw->kind, draw->point, draw->size, draw->style, draw->text_length, draw->node};
     hash = mix(hash, words, sizeof words / sizeof words[0]);
     hash = shaped(draw->kind) ? mix(hash, &draw->text_offset, 1) : hash;
     return mix(hash, &draw->clip, 1);

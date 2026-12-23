@@ -98,7 +98,8 @@ static bool dump_outbox(FILE *file, const JuiEngine *engine) {
 }
 
 static bool dump_draw(FILE *file, const JuiEngine *engine, const JuiDraw *draw) {
-    JuiBytes text = jui_engine_draw_text(engine, draw);
+    bool shape = draw->kind >= jui_draw_stroke && draw->kind <= jui_draw_arc;
+    JuiBytes text = shape ? (JuiBytes){0, 0} : jui_engine_draw_text(engine, draw);
     bool done = fprintf(file, "draw %u %u %u %u %u %u %u ", draw->kind, sdk_left(draw->point), sdk_top(draw->point), sdk_width(draw->size),
                         sdk_height(draw->size), draw->style, draw->clip) > 0;
     return done && runner_hex(file, text.bytes, text.length);
