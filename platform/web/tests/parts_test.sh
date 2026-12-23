@@ -60,7 +60,8 @@ table="$here/live_excluded.tsv"
 [ "$(head -1 "$table")" = "$(printf 'scenario\tpasses\tissue\treason')" ] || fail "live_excluded.tsv: the first line is scenario, passes, issue, reason"
 while IFS=$'\t' read -r scenario passes issue reason more; do
   [ -f "$root/scenarios/$scenario.jsonl" ] || fail "live_excluded.tsv: no scenarios/$scenario.jsonl"
-  [[ "$passes" =~ ^(all|(mouse|touch|webgl|webkit)(,(mouse|touch|webgl|webkit))*)$ ]] || fail "live_excluded.tsv: $scenario: passes is all or some of mouse,touch,webgl,webkit"
+  pass="(sometimes:)?(mouse|touch|webgl|webkit)"
+  [[ "$passes" =~ ^(all|$pass(,$pass)*)$ ]] || fail "live_excluded.tsv: $scenario: passes is all or some of mouse,touch,webgl,webkit, each maybe sometimes:"
   [[ "$issue" =~ ^#[0-9]+$ ]] || fail "live_excluded.tsv: $scenario: the issue is #N"
   [ "${#reason}" -gt 9 ] && [ -z "$more" ] || fail "live_excluded.tsv: $scenario: four fields, the last says why the web does not play it"
 done < <(tail -n +2 "$table")

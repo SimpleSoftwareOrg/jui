@@ -38,8 +38,8 @@
 // a frame at every frame the browser drew, every invariant on each (in the touch pass as a touch run, unless the scenario also sent mouse
 // events), and a violation fails the scenario with the browser frame, the input before it, and whether the native run shows it too or
 // only the browser's cadence does.
-// A scenario that live_excluded.tsv names for this pass is played too and must still fail: once it passes, its line is red. A scenario
-// that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
+// A scenario that live_excluded.tsv names for this pass is played too and must still fail: once it passes, its line is red (a
+// `sometimes:` pass may pass or fail, and is counted). A scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -769,11 +769,16 @@ async function runOne(session, server, path) {
   return { ...summaryOf(live), tolerated };
 }
 
-// scenario (below scenarios/, without .jsonl) to the reason and issue, for the lines that name this pass.
+// scenario (below scenarios/, without .jsonl) to the reason and issue, for the lines that name this pass. A pass written
+// `sometimes:PASS` names a difference that comes and goes: such a run is played and may pass or fail, and says which.
 function excluded() {
   const lines = readFileSync(join(root, 'platform/web/tests/live_excluded.tsv'), 'utf8').split('\n').slice(1).filter(Boolean);
-  return new Map(lines.map((line) => line.split('\t')).filter(([, passes]) => passes === 'all' || passes.split(',').includes(passName))
-    .map(([scenario, , issue, reason]) => [scenario, `${issue}: ${reason}`]));
+  const found = lines.map((line) => line.split('\t')).map(([scenario, passes, issue, reason]) => {
+    const named = passes.split(',');
+    const sometimes = named.includes(`sometimes:${passName}`);
+    return sometimes || passes === 'all' || named.includes(passName) ? [scenario, { why: `${issue}: ${reason}`, sometimes }] : null;
+  });
+  return new Map(found.filter(Boolean));
 }
 
 async function within(limit, name, run) {
@@ -794,6 +799,7 @@ async function main() {
   let { chrome, session } = await open();
   const excuses = excluded();
   let known = 0;
+  const varying = { passed: 0, failed: 0 };
   let failed = fontFailures.length;
   let ran = 0;
   let empty = 0;
@@ -802,6 +808,7 @@ async function main() {
       let outcome;
       let hung = false;
       const excuse = excuses.get(relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, ''));
+      const sometimes = excuse?.sometimes === true;
       try {
         outcome = await within(scenarioLimit, basename(path, '.jsonl'), runOne(session, server, path));
       } catch (error) {
@@ -829,13 +836,15 @@ async function main() {
         ({ chrome, session } = await open());
       }
       const still = excuse !== undefined && outcome.failures.length > 0;
-      known += still ? 1 : 0;
+      known += still && !sometimes ? 1 : 0;
+      if (sometimes) varying[outcome.failures.length ? 'failed' : 'passed'] += 1;
       if (still) rmSync(join(failedRoot, `${basename(path, '.jsonl')}-${modeOf(outcome.touch)}`), { recursive: true, force: true });
-      failed += !still && (outcome.failures.length || excuse !== undefined) ? 1 : 0;
+      failed += !still && !sometimes && (outcome.failures.length || excuse !== undefined) ? 1 : 0;
       const summary = `${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`;
       const failedAt = outcome.firstFailed ? `first failing check ${outcome.firstFailed}` : 'failed before the first check';
-      if (still) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, still fails (${excuse}); ${failedAt}`);
-      else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${passName} out of its line in platform/web/tests/live_excluded.tsv (${excuse})`);
+      if (sometimes) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, fails sometimes (${excuse.why}); ${still ? `failed this time, ${failedAt}` : 'passed this time'}`);
+      else if (still) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, still fails (${excuse.why}); ${failedAt}`);
+      else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${passName} out of its line in platform/web/tests/live_excluded.tsv (${excuse.why})`);
       else console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of still ? outcome.failures.slice(0, 1) : outcome.failures) console.log(`  ${still ? 'excluded: ' : ''}${failure}`);
@@ -849,7 +858,7 @@ async function main() {
     chrome.kill('SIGTERM');
     server.close();
   }
-  console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}, ${known} of them excluded by live_excluded.tsv and still failing`);
+  console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}, ${known} of them excluded by live_excluded.tsv and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
   if (!ran) console.log('FAIL live scenarios: none ran');
   process.exit(failed || !ran ? 1 : 0);
 }

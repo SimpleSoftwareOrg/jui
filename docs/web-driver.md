@@ -281,7 +281,8 @@ failed, counted from 1, and the first failing one where that is another, or that
   `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays every scenario under
   `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
   `platform/web/tests/live_excluded.tsv` names what the web does not play yet: scenario, passes (`mouse`, `touch`, `webgl`, `webkit` or
-  `all`), issue and reason. A named scenario is played too and must still fail; once it passes, its line is red. A scenario that has not
+  `all`), issue and reason. A named scenario is played too and must still fail; once it passes, its line is red. A pass
+  written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which. A scenario that has not
   ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser.
 
   **Touch pass** (#268). `run.sh` plays every live scenario twice on WebGPU: by mouse, then by touch (`LIVE_TOUCH=1`); WebGL2 runs all
