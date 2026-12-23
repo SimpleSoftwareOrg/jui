@@ -32,6 +32,10 @@ bool runner_input_frames(void) {
     return (run_options & option_checks_only) == 0;
 }
 
+bool runner_finger(void) {
+    return (run_options & option_finger) != 0;
+}
+
 static uint32_t extra_state;
 
 static bool extra_frame(void) {

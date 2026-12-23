@@ -300,6 +300,13 @@ OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$
 report="$work/hover.report"
 node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 \
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
+code=0
+OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'touch_field.jsonl: swipe_scrolls: f0: a swipe from it does not scroll; .*changes selection' "$report" \
+  || broken "swipe_scrolls passes a mouse, whose drag from a text field selects its text (exit $code)"
+code=0
+OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/basic/button.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
 node "$root/tools/scenario/tests/twins_test.mjs" "$work/twins" > "$report" 2>&1 \
   || broken "the rule twins passes a page whose second copy acts otherwise, or fails it without its message"
 node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"

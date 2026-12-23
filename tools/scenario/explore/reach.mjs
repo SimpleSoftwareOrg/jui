@@ -38,7 +38,7 @@ const kinds = {
 };
 const defaults = { themes: 'ant,material', modes: 'light', densities: 'touch,comfortable,compact', scales: '100,200', arrows: 'on' };
 
-function sdkEnums(root) {
+export function sdkEnums(root) {
   const enums = { roles: new Map(), flags: new Map() };
   for (const line of readFileSync(join(root, 'core/sdk/sdk.tsv'), 'utf8').split('\n')) {
     const [word, family, name, value] = line.split('\t');

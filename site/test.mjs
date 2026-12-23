@@ -4,7 +4,7 @@
 // header's entry count of entries, and end with the session's JSON (version, screen, matrix, device, viewport, scale, scroll). No request
 // may leave the page while saving. With RUNNER (the native scenario runner) the file converts to a scenario (from_replay.mjs, #278) whose
 // native frames have the session's digests from the first on (#379). --save FILE keeps the download (the fixture of tools/scenario/tests/sessions).
-// The meter (?meter=1, #1089) must show a page at rest as 0, and a loop of frames, a timer chain and a frame drawn twice as what they are.
+// The scenario player plays a scenario of touch with a finger (#677). The meter (?meter=1, #1089) must show a page at rest as 0, and a loop of frames, a timer chain and a frame drawn twice as what they are.
 // It prints the time from navigation to the first frame with content (the first accessibility update of the render side, #668).
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -76,6 +76,20 @@ async function findingsPage(session, base, site) {
   await until(session, 'window.siteReady', 30000, 'the site');
   await until(session, 'document.getElementById("where").textContent', 30000, 'the first frame of the found scenario');
   check('Play opens the finding in the site\'s scenario player', true);
+}
+
+// A scenario of touch is played by a finger (#677): the swipe of its first step scrolls the List and leaves the focus where it was.
+async function touchScenario(session, base) {
+  await session.send('Page.navigate', { url: `${base}/index.html?view=scenario:basic/touch_field` });
+  await until(session, 'window.siteReady', 30000, 'the site with a scenario');
+  const fields = `[...document.querySelectorAll('#stage [role=textbox],#stage input,#stage textarea:not(.jui-input)')]`;
+  await until(session, `${fields}.length || null`, 30000, 'the text fields of the scenario');
+  const place = () => evaluate(session, `${fields}.map((field) => Math.round(field.getBoundingClientRect().y)).slice(0, 8)`);
+  const before = await place();
+  await evaluate(session, 'document.getElementById("next").click()');
+  const moved = await until(session, `${fields}.some((field, index) => Math.abs(field.getBoundingClientRect().y - ${JSON.stringify(before)}[index]) > 50) || null`, 10000, 'the scroll').catch(() => false);
+  check('the scenario player swipes with a finger: the List scrolls and no field takes the focus', moved && await evaluate(session, 'document.activeElement.tagName !== "TEXTAREA"'),
+    `${before} then ${await place()}`);
 }
 
 // The meter (?meter=1, #1089): the page rests at 0, and the meter would show a page that does not: a loop of animation frames, a timer
@@ -232,6 +246,7 @@ async function main() {
     check(`the session converts to a scenario whose ${frames} native frames have the session's digests`, frames > 0 && !gaps.length, gaps[0]);
   } finally {
     const base = `http://127.0.0.1:${server.address().port}/plain`;
+    await touchScenario(session, base).catch((error) => check('a scenario of touch', false, error.message));
     await meterPage(session, base, server).catch((error) => check('the meter', false, error.message));
     await findingsPage(session, base, site).catch((error) => check('the findings page', false, error.message));
     chrome.kill('SIGTERM');

@@ -74,6 +74,8 @@ void pan_press(JuiEngine *engine, SdkPoint point);
 bool pan_move(JuiEngine *engine, SdkPoint point);
 void pan_release(JuiEngine *engine);
 bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
+bool select_near(SdkPoint first, SdkPoint second);
+bool parts_edits_text(const JuiFrame *frame, uint32_t node);
 bool parts_inside(JuiRect rect, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);
 uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);

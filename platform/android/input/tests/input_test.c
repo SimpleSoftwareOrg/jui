@@ -95,13 +95,27 @@ static void motion_actions_become_phases(ctest_t *test) {
 
 static void pointer_record_carries_subpixels(ctest_t *test) {
     input_inbox_reset(&inbox, 7);
-    struct input_pointer pointer = {1234, input_action_down, 2, 10.5f, 20.25f, 0.0f, -1.0f, 1, input_meta_shift};
+    struct input_pointer pointer = {1234, input_action_down, 2, 10.5f, 20.25f, 0.0f, -1.0f, 1, input_tool_mouse, input_meta_shift};
     CHECK(test, input_write_pointer(&inbox, &pointer));
     RecordsPointer record;
     CHECK(test, first_record(records_kind_pointer, &record, sizeof record));
     CHECK(test, record.pos_x == 672 && record.pos_y == 1296 && record.delta_y == -64);
     CHECK(test, record.header.sequence == 7 && record.phase == records_pointer_down && record.pointer == 2);
     CHECK(test, record.modifiers == records_modifier_shift && record.time == 1234);
+}
+
+static uint32_t buttons_of(uint32_t tool) {
+    input_inbox_reset(&inbox, 0);
+    struct input_pointer pointer = {.time = 1, .action = input_action_down, .tool = tool};
+    RecordsPointer record;
+    bool read = input_write_pointer(&inbox, &pointer) && first_record(records_kind_pointer, &record, sizeof record);
+    return read ? record.buttons : UINT32_MAX;
+}
+
+static void only_a_finger_is_marked_as_touch(ctest_t *test) {
+    CHECK_EQ_U64(test, buttons_of(input_tool_finger), records_button_touch);
+    CHECK_EQ_U64(test, buttons_of(input_tool_stylus), 0);
+    CHECK_EQ_U64(test, buttons_of(input_tool_mouse), 0);
 }
 
 static void key_record_carries_code_and_repeat(ctest_t *test) {
@@ -255,6 +269,7 @@ CTEST_SUITE("input", {"named_keys_follow_the_shared_table", named_keys_follow_th
             {"digits_and_punctuation_are_unshifted_only", digits_and_punctuation_are_unshifted_only},
             {"modifiers_map_every_meta_bit", modifiers_map_every_meta_bit}, {"motion_actions_become_phases", motion_actions_become_phases},
             {"pointer_record_carries_subpixels", pointer_record_carries_subpixels},
+            {"only_a_finger_is_marked_as_touch", only_a_finger_is_marked_as_touch},
             {"key_record_carries_code_and_repeat", key_record_carries_code_and_repeat},
             {"viewport_scale_follows_density", viewport_scale_follows_density},
             {"text_record_carries_utf8_and_cursor", text_record_carries_utf8_and_cursor},

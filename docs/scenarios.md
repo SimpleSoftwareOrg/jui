@@ -133,7 +133,9 @@ excuses nothing fails whenever that relation runs. `tools/scenario/tests/self_te
 `//tools/scenario/invariants:invariants_test` covers the rules no component can break on purpose (two radios checked, a selected item
 without its box, a 20 px icon Button beside another, a 32 px Button in a phone run).
 
-**Phone runs.** `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
+**Phone runs.** In a touch run the presses are a finger's (`records_button_touch`), except those with a modifier or `right`; else a mouse's.
+`hover` plays a mouse and, for its `touch` ways, a finger; `twins` plays a mouse; `swipe` plays a finger; `reach` plays a finger only in a scenario with
+`"device": "phone"`. The live web test by touch compares with a native run that plays a finger too. `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
 24 px bound). `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
 ## Variants
@@ -191,6 +193,21 @@ opening) in ant and material, light, in the touch, comfortable and compact densi
 known one goes in the scenario header as `"knownReach": ["control_reachable:componentId#issue"]`, and an entry that excuses nothing fails
 the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
 `--arrows off`.
+
+## A swipe from every control
+
+`tools/scenario/explore/swipe.mjs` (`swipe_scrolls`, #677) asks whether a page can be scrolled wherever the finger lands. It shows the
+opening of every scenario in a small phone's window (320 x 480, touch density) and goes down the page. Where the wheel over a control
+moves the page, a finger that swipes from that control must move it too, and no value, action, selection or focus may change. The
+finger then swipes back and moves sideways: the page stays, and a text field keeps focus and text.
+
+CI runs it on every PR. The last line says from how many controls a finger swiped, on how many pages, and how many long pages were left
+before their end; no control at all fails. Known faults stand with their issue in `known` in the script, and an entry that excuses
+nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field; the self test uses it.
+
+```sh
+RUNNER=... node tools/scenario/explore/swipe.mjs [SCENARIO.jsonl ...]
+```
 
 ## Every screen twice on one page
 

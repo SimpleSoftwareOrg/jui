@@ -7,7 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 // iOS user agent, so the iOS scroll profile), with the render worker started a second after the document (a busy wait before the
 // page's scripts, as a phone that loads the page over the network), and no runner clock: the page and the worker keep their own clocks.
 // 1. the frame record's time is on the document's time base (wall - time = the document's timeOrigin, within 2 ms);
-// 2. a fling of a long list of borderless Button rows glides from the release: the third frame drawn after the release that differs from the
+// 2. a fling of a long list of TextFields, by finger, glides from the release: the third frame drawn after the release that differs from the
 //    frame before it (the last frame of the drag may still be in flight) comes at most 2 s after the release. Without #638's fix that frame comes after the render worker's start-up delay (the
 //    page makes it 4 s) while frames are drawn and unchanged. The judge waits for that frame, up to 8 s, not for a fixed 500 ms. A renderer
 //    starved by a busy machine, one that drew fewer than 3 unchanged frames before the glide showed, is not judged: the fling is repeated
@@ -15,7 +15,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 //    FLING_THROTTLE=N slows the page's CPU by N (Emulation.setCPUThrottlingRate) to rehearse a starved machine. Exit 0: both hold.
 // 3. no frame of the drags, the glides and the fading scrollbar has the picture of the frame before (#1090): site/meter.js counts the
 //    draws and compares what they were given, in the page and in the worker, without the driver. New texels make a frame another one.
-// The list has no TextField: a touch press on a TextField starts a text selection drag, so a fling that starts on one never scrolls.
+// Every row is a TextField: a fling that starts on one scrolls like any other (#677).
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
 const rowCount = 300;
@@ -37,10 +37,11 @@ function check(name, ok, detail = '') {
 }
 
 const flingScript = (up) => `import('./js/main.js').then(async ({ pointerPhase }) => {
+  const touch = 256;
   const box = document.getElementById('screen').getBoundingClientRect();
   const unit = (css) => Math.round(css * devicePixelRatio * 64);
   const start = Math.round(performance.now() * 1000);
-  const send = (phase, y, buttons, at) => window.jui.inject((batch) => batch.pointer(start + at, phase, 1, unit(195 - box.left), unit(y - box.top), 0, 0, buttons, 0));
+  const send = (phase, y, buttons, at) => window.jui.inject((batch) => batch.pointer(start + at, phase, 1, unit(195 - box.left), unit(y - box.top), 0, 0, buttons | touch, 0));
   const wait = () => new Promise((resolve) => setTimeout(resolve, 16));
   let y = ${up ? 700 : 250};
   send(pointerPhase.down, y, 1, 0);
@@ -58,8 +59,7 @@ function listContent(surfaceId = 'fling') {
     { version: '1.0', updateDataModel: { surfaceId, value: { rows } } },
     { version: '1.0', updateComponents: { surfaceId, components: [
       { id: 'root', component: 'List', children: { path: '/rows', componentId: 'row' } },
-      { id: 'row', component: 'Button', variant: 'borderless', child: 'row_label', action: { event: { name: 'row' } } },
-      { id: 'row_label', component: 'Text', text: { '@path': 'name' } },
+      { id: 'row', component: 'TextField', label: 'Name', value: { '@path': 'name' } },
     ] } },
   ];
 }
