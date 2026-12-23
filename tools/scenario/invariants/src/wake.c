@@ -3,7 +3,8 @@
 #include "pass.h"
 
 enum {
-    wake_millisecond_us = 1000
+    wake_millisecond_us = 1000,
+    wake_horizon_ticks = 60
 };
 
 typedef struct {
@@ -53,6 +54,20 @@ static JuiBytes slice_of(const JuiFrame *frame, uint32_t offset, uint32_t length
 
 static bool same_draw_head(const JuiDraw *left, const JuiDraw *right) {
     return left->kind == right->kind && left->node == right->node && left->style == right->style && left->clip == right->clip;
+}
+
+static bool places_match(const JuiFrame *before, const DrawChange *change) {
+    const JuiFrame *after = &shadow_engine.frame;
+    for (uint32_t index = 0; index < before->draw_count; index++) {
+        const JuiDraw *left = &before->draws[index];
+        const JuiDraw *right = &after->draws[index];
+        bool same = memcmp(&left->point, &right->point, sizeof left->point) == 0 &&
+                    memcmp(&left->size, &right->size, sizeof left->size) == 0;
+        if (!same && left->node != change->node) {
+            return false;
+        }
+    }
+    return true;
 }
 
 static bool draws_match(const JuiEngine *engine, const JuiFrame *before, DrawChange *change) {
@@ -153,7 +168,7 @@ static bool shadow_matches(const JuiEngine *engine, uint64_t data) {
     if (!layout_match(before, after) || !draws_match(engine, before, &change) || !change.changed) {
         return false;
     }
-    return a11y_match(before, after, &change) && descriptions_match(before, after);
+    return places_match(before, &change) && a11y_match(before, after, &change) && descriptions_match(before, after);
 }
 
 static bool wake_can_animate(const JuiEngine *engine) {
@@ -166,8 +181,10 @@ bool timeline_wake_only_clock(JuiEngine *engine, uint64_t data) {
         return false;
     }
     shadow_copy(engine);
-    bool ticked = shadow_tick(engine->wake_at);
-    bool only = ticked && shadow_matches(engine, data);
+    bool only = true;
+    for (uint32_t ticks = 0; only && ticks < wake_horizon_ticks && wake_can_animate(&shadow_engine); ticks++) {
+        only = shadow_tick(shadow_engine.wake_at) && shadow_matches(engine, data);
+    }
     jui_frame_enter(engine);
     return only;
 }

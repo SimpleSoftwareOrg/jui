@@ -98,7 +98,7 @@ text (a disabled box or a11y node at or above it), text over an image or under a
 **Temporal rules** (#273) look across frames. They keep a history per instance (component, item), with gesture boundaries taken from the
 input records: pointer down to up or cancel is one gesture, and an action sent to the next agent message is one round trip.
 
-They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`.
+They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`. `settles` lets a running clock be: on a copy of the engine it plays up to 60 of the pending wake-ups, and each may change one component's text and value only; a wake-up that changes anything else, the place of a neighbour included, fails.
 
 The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The rules that no component
 breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.
