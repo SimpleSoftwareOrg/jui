@@ -95,7 +95,7 @@ jobs:
           echo "::notice title=nightly control_reachable::$((SECONDS - start))s exit=$code"
           exit "$code"
       - name: The agent writes while a person acts, every opening (tools/scenario/explore/both.mjs, #1280)
-        if: success() || failure()
+        if: ${{ !inputs.names && (success() || failure()) }}
         run: |
           start=$SECONDS
           runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
