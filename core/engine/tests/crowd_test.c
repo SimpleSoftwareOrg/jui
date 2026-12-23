@@ -329,7 +329,7 @@ static void the_request_for_rows_names_those_in_view(ctest_t *test) {
     put_card();
     kit_data_length(&engine, "/cards", many_cards);
     jui_engine_frame(&engine);
-    uint32_t extent = jui_component_extent(&engine.tables, jui_component_row(&engine.tables, slot_card));
+    uint32_t extent = kit_item_step(&engine, 0);
     kit_scroll(&engine, 1, 1, (int32_t)(extent * scrolled_cards));
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, jui_frame_scrolled(&engine, 0), extent * scrolled_cards);
@@ -373,7 +373,7 @@ static void one_card_over_the_node_cap_is_refused(ctest_t *test) {
     CHECK(test, engine.frame.draw_count > 0);
 }
 
-static void a_frame_is_laid_out_at_most_twice(ctest_t *test) {
+static void three_lists_beside_a_probe(ctest_t *test) {
     static const uint32_t page[] = {slot_probe, slot_page};
     start();
     kit_catalog(&engine, probe_catalog, "https://example.org/probe.json", probe_hash);
@@ -386,15 +386,33 @@ static void a_frame_is_laid_out_at_most_twice(ctest_t *test) {
     put_uneven_cards();
     layouts = 0;
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, layouts, 2);
-    CHECK(test, view_is_filled(slot_lines));
+}
+
+static uint32_t most_layouts(ctest_t *test, int32_t delta) {
+    uint32_t most = 0;
     for (uint32_t turn = 0; turn < cards; turn++) {
-        kit_scroll(&engine, 1, screen_height / 2, screen_height + (int32_t)turn);
+        kit_scroll(&engine, 1, screen_height / 2, delta < 0 ? delta - (int32_t)turn : delta + (int32_t)turn);
         layouts = 0;
         jui_engine_frame(&engine);
-        CHECK(test, layouts <= 2);
+        most = layouts > most ? layouts : most;
         CHECK_EQ_U64(test, engine.frame.refused, 0);
     }
+    return most;
+}
+
+static void a_frame_is_laid_out_at_most_twice(ctest_t *test) {
+    three_lists_beside_a_probe(test);
+    CHECK_EQ_U64(test, layouts, 2);
+    CHECK(test, view_is_filled(slot_lines));
+    CHECK(test, most_layouts(test, screen_height) <= 2);
+}
+
+static void a_fast_way_up_takes_at_most_three_layouts(ctest_t *test) {
+    three_lists_beside_a_probe(test);
+    kit_scroll(&engine, 1, screen_height / 2, UINT16_MAX);
+    jui_engine_frame(&engine);
+    CHECK(test, most_layouts(test, -(int32_t)screen_height) <= 3);
+    CHECK_EQ_U64(test, engine.frame.index[engine.frame.first[kit_node_of(&engine, slot_cards)]], 0);
 }
 
 static void a_list_scrolled_to_its_end_is_not_refused(ctest_t *test) {
@@ -442,6 +460,7 @@ CTEST_SUITE("crowd",
             { "a_page_that_scrolls_gives_its_lists_the_same_height_at_once", a_page_that_scrolls_gives_its_lists_the_same_height_at_once },
             { "one_card_over_the_node_cap_is_refused", one_card_over_the_node_cap_is_refused },
             { "a_frame_is_laid_out_at_most_twice", a_frame_is_laid_out_at_most_twice },
+            { "a_fast_way_up_takes_at_most_three_layouts", a_fast_way_up_takes_at_most_three_layouts },
             { "a_view_with_room_for_all_is_refused_too", a_view_with_room_for_all_is_refused_too },
             { "a_list_scrolled_to_its_end_is_not_refused", a_list_scrolled_to_its_end_is_not_refused },
             { "a_short_list_in_a_page_that_scrolls_is_not_refused", a_short_list_in_a_page_that_scrolls_is_not_refused },

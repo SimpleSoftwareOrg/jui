@@ -14,6 +14,7 @@ static const uint8_t root_identifier[] = "root";
 static const uint32_t location_basis = 2166136261u;
 static const uint32_t location_prime = 16777619u;
 static const uint32_t tab_rounds = 4;
+static const uint32_t layout_rounds = 3;
 
 static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
     JuiBytes bytes = {records_span_bytes(header, span), span.length};
@@ -421,7 +422,7 @@ static void frame_cost_check_overflow(const JuiFrame *frame) {
 }
 #endif
 
-static void rebuild(JuiEngine *engine) {
+static void lay_out(JuiEngine *engine) {
 #ifdef JUI_FRAME_COST
     cost_state.rebuilds++;
     uint64_t started = frame_cost_now();
@@ -435,6 +436,13 @@ static void rebuild(JuiEngine *engine) {
 #ifdef JUI_FRAME_COST
     frame_cost_check_overflow(&engine->frame);
 #endif
+}
+
+static void rebuild(JuiEngine *engine) {
+    lay_out(engine);
+    for (uint32_t round = 1; round <= layout_rounds && layout_unsettled(engine, round == layout_rounds) && round < layout_rounds; round++) {
+        lay_out(engine);
+    }
 }
 
 static void resume_tab(JuiEngine *engine) {
@@ -463,20 +471,8 @@ void jui_engine_frame(JuiEngine *engine) {
 #endif
 }
 
-static bool scroll_clamped(const JuiFrame *frame) {
-    bool clamped = false;
-    for (uint32_t i = 0; i < frame->scroll_count; i++) {
-        clamped = clamped || frame->shift[frame->scrolls[i].node] > frame->scrolls[i].offset;
-    }
-    return clamped;
-}
-
 static void build_settled(JuiEngine *engine) {
     rebuild(engine);
-    if (engine->overlay_evicted || (engine->frame.crowd < jui_list_window && crowd_short(engine)) || scroll_clamped(&engine->frame)) {
-        engine->overlay_evicted = false;
-        rebuild(engine);
-    }
     if (input_hover_again(engine)) {
         rebuild(engine);
     }

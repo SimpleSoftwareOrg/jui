@@ -96,16 +96,6 @@ void jui_component_set_state(JuiTables *tables, uint32_t row, uint32_t state) {
     }
 }
 
-uint32_t jui_component_extent(const JuiTables *tables, uint32_t row) {
-    return block_is_row(tables, row) ? tables->extent[row] : 0;
-}
-
-void jui_component_set_extent(JuiTables *tables, uint32_t row, uint32_t extent) {
-    if (block_is_row(tables, row)) {
-        tables->extent[row] = extent;
-    }
-}
-
 uint32_t jui_tables_rows_used(const JuiTables *tables) {
     return tables->used;
 }

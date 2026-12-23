@@ -57,7 +57,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
-| Kept state of nodes: the state word, anchor and flags of an item of a List, and the offset of every scrolled List, Row, Column, Card or DataGrid (#1021) | `core/frame/states.h` `jui_item_state_cap` | 256 | 3,080 | |
+| Kept state of nodes: the state word, anchor and flags of an item of a List, the offset of every scrolled List, Row, Column, Card or DataGrid (#1021), and the anchor of a scrolled List (#1160) | `core/frame/states.h` `jui_item_state_cap` | 256 | 7,176 | |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
 | Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line (`desktop` profile `JUI_PROFILE=desktop`: 4 logs, 256 KiB, 8,192 lines, 1,024 B a line) | 10,272 (desktop: 1,310,848) | 50 lines (`packages/log`) |
 

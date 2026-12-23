@@ -13,7 +13,6 @@ basic/touch_raised	webkit	#1164	webkit.mjs can only tap, nothing can arrive unde
 basic/touch_sorted	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
 found/one_line-textfield-3	touch	#1125	natively no frame falls due inside the 640 ms hold, so the text grows before the long press; the browser draws one at 500 ms
 hosts/factory_full_log	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squeezed fields under the hit size in a frame only the browser draws
-hosts/posting_keys	mouse,touch,webgl	#1160	the browser draws more frames in a scroll over cards of two heights and stands elsewhere, line 8
 packages/display_picture	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
 packages/display_picture_ends	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
 packages/nav_history	mouse,touch,webgl,webkit	#1163	the live player does not send its route record, the way back of the host
