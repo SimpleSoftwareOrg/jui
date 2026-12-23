@@ -68,7 +68,7 @@ function endWith(chrome) {
 }
 
 async function devtoolsPort(chrome, profile) {
-  for (let attempt = 0; attempt < 600; attempt++) {
+  for (let attempt = 0; attempt < 150; attempt++) {
     if (ended(chrome)) return null;
     try { return Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]); } catch { await sleep(100); }
   }
@@ -110,7 +110,7 @@ async function startChrome(profile, env, flags) {
     }
     chrome.kill('SIGKILL');
     if (!ended(chrome)) await new Promise((resolve) => chrome.once('exit', resolve));
-    console.log(`browser: chrome did not start in 60 s, retrying once; its stderr: ${tail}`);
+    console.log(`browser: chrome did not start in 15 s, retrying once; its stderr: ${tail}`);
   }
 }
 
