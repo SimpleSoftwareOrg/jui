@@ -26,6 +26,8 @@
     { "name": "an obscured field", "text": "", "caret": 0, "field": { "variant": "obscured" }, "end": "sto", "groups": [
       [["input", "s", "s", 1, 1, "insertText"]], [["input", "t", "t", 1, 1, "insertText"]],
       [["compositionstart", "", "", 0, 0], ["compositionupdate", "o", "", 0, 0], ["input", "o", "o", 1, 1, "insertCompositionText"], ["compositionend", "o", "o", 1, 1]]] },
+    { "name": "two letters and the Backspace key in an obscured field", "text": "", "caret": 0, "field": { "variant": "obscured" }, "end": "s", "groups": [
+      [["input", "s", "s", 1, 1, "insertText"]], [["input", "t", "t", 1, 1, "insertText"]], [["key", "Backspace"]]] },
     { "name": "one emoji takes the place of another", "text": "tea \ud83d\ude00", "caret": 6, "groups": [
       [["input", "\ud83d\ude01", "tea \ud83d\ude01", 6, 6, "insertReplacementText"]]] },
     { "name": "the agent writes, then a letter at the caret", "until": "#1222: the caret keeps its number", "held": true, "text": "two cups", "caret": 8, "end": "three cupxs", "groups": [
@@ -34,6 +36,12 @@
       [["input", "s", "two cups of teas", 16, 16, "insertText"]], { "agent": "éé" }, [["input", "awful", "two cups awful teas", 14, 14, "insertReplacementText"]]] },
     { "name": "a word is replaced between the two bytes of letters that the agent wrote", "held": true, "text": "two cups of tea", "caret": 15, "end": "éééééawful", "groups": [
       [["input", "s", "two cups of teas", 16, 16, "insertText"]], { "agent": "éééééé" }, [["input", "awful", "two cups awful teas", 14, 14, "insertReplacementText"]]] },
+    { "name": "the agent writes while a word is marked but not changed", "held": true, "text": "two cups", "caret": 3, "end": "six cups", "groups": [
+      [["compositionstart", "", "two cups", 3, 3], ["compositionupdate", "two", "two cups", 3, 3]], { "agent": "six cups" }, "release",
+      [["compositionend", "two", "six cups", 3, 3]]] },
+    { "name": "letters are deleted in a field that the agent has just locked, then it unlocks it", "held": true, "text": "two cups", "caret": 8, "end": "two cups", "groups": [
+      [["selection", null, "two cups", 0, 3, "forward"]], { "field": { "readOnly": true }, "answer": null },
+      [["input", null, " cups", 0, 0, "deleteContentBackward"]], { "field": { "readOnly": false }, "answer": "two cups" }] },
     { "name": "another field is edited before the first one's answer is there", "held": true, "text": "two", "caret": 3, "second": "", "end": "twox", "secondEnd": "y", "groups": [
       [["input", "x", "twox", 4, 4, "insertText"], ["key", "Tab"], ["input", "y", "twoxy", 5, 5, "insertText"]]] },
     { "name": "the field is left before its answer is there, then edited again", "held": true, "text": "two", "caret": 3, "end": "twoxy", "groups": [

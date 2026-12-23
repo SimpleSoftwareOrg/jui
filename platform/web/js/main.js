@@ -266,7 +266,7 @@ function modifiersOf(event) {
     | (event.altKey ? modifier.alt : 0) | (event.metaKey ? modifier.meta : 0);
 }
 
-export const microseconds = (event) => Math.round(event.timeStamp * 1000);
+const microseconds = (event) => Math.round(event.timeStamp * 1000);
 export const clock = () => Math.round(performance.now() * 1000);
 const dpr = () => self.devicePixelRatio || 1;
 const units = (css) => Math.round(css * dpr() * pointerUnit);

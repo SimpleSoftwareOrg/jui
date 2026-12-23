@@ -58,7 +58,7 @@ const lateScript = `(() => {
   window.lateBy = 0;
   window.holding = false;
   window.release = () => { window.holding = false; held.splice(0).forEach((each) => each()); };
-  window.answered = (text) => held.some(({ data }) => data.type === 'ime' && data.edit?.text === text);
+  window.answered = (text) => held.some(({ data }) => data.type === 'ime' && (data.edit ? data.edit.text : null) === text);
   window.Worker = function (...args) {
     const worker = new Native(...args);
     let handler = null;
@@ -129,14 +129,16 @@ function wrong(list, held) {
   return `the end must be ${JSON.stringify([end, secondEnd])}, but it is ${JSON.stringify(held)}`;
 }
 
+const agentChanges = (field) => [{ version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'field', component: 'TextField', label: 'Field', value: { '@path': '/value' }, ...field }] } }];
 const agentWrites = (value) => [{ version: '1.0', updateDataModel: { surfaceId: 'main', path: '/value', value } }];
 
-// One group of the list: events of the keyboard, `release`, which lets the answers through that were held, or the text that the agent writes.
+// One group of the list: events of the keyboard, `release`, which lets the answers through that were held, or what the agent does: a text it
+// writes, or properties it gives the field, with `answer`, the text that the core then tells the page (null: nothing is edited).
 async function step(session, group, held) {
   if (group === 'release') return evaluate(session, 'window.release()');
   if (Array.isArray(group)) return evaluate(session, `window.playGroup(${JSON.stringify(group)})`);
-  await send(session, agentWrites(group.agent), held);
-  return held && until(session, `window.answered(${JSON.stringify(group.agent)}) ? "x" : null`, wait, 'the answer to what the agent wrote');
+  await send(session, group.field ? agentChanges(group.field) : agentWrites(group.agent), held);
+  return held && until(session, `window.answered(${JSON.stringify(group.field ? group.answer : group.agent)}) ? "x" : null`, wait, 'the answer to what the agent did');
 }
 
 async function same(session, list, index) {

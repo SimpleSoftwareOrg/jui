@@ -331,7 +331,7 @@ function note(state, bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   for (let offset = 0; offset < bytes.length; offset += Math.max(headerBytes, recordLength(bytes, offset))) {
     state.seen = view.getUint32(offset + 8, true);
-    state.unanswered ||= view.getUint32(offset + 4, true) === kind.text;
+    state.unanswered ||= [kind.text, kind.key].includes(view.getUint32(offset + 4, true));
   }
 }
 

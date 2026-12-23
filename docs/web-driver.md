@@ -17,7 +17,7 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
 request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
 `main.js` loads `text_input.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
-fewer bytes (the WebGPU path's JS is held to 16,384 B gz).
+fewer bytes (the WebGPU path's JS is held to 18,432 B gz).
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
@@ -183,8 +183,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
     place in the text: a `compose_region` record and a `commit`, which are one step to undo. When the agent changes the same text at
     that moment, the place can hold other letters than the ones the keyboard meant. It is held to the text and to whole letters.
   - Every `ime` message says with `seen` which input record the core had read when it was written. While that is older than the textarea's
-    last edit, the message places the textarea and leaves its text alone. After a text record the render side always answers once, so
-    what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
+    last edit, the message places the textarea and leaves its text alone. After a text or a key record the render side always answers
+    once, so what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
   - An obscured field's textarea is empty after each input.
 
   Composition is the part between the text before and after its region: the selection at `compositionstart`, or, when an IME reopens the
