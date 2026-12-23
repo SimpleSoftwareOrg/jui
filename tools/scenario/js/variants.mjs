@@ -70,6 +70,10 @@ export const relations = {
       { name: 'dark_contrast', ids: at(comfortable, dark), variant: {}, transform: withPreferences({ scheme: 'dark', contrast: 'high' }) },
     ],
   },
+  desktop: {
+    compare: () => [],
+    variants: [{ name: 'desktop', ids: at(comfortable), variant: {}, transform: withPreferences({ scroll: 'desktop' }) }],
+  },
   coalescing: {
     compare: sameResults,
     variants: [

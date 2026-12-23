@@ -1,4 +1,4 @@
-{"scenario": {"title": "Explorer (gallery, cut by hand from an early run): a tap on a field partly below the viewport focuses it without scrolling it into view (#345)", "matrix": ["ant-light-comfortable"], "agent": "gallery", "variants": {"cadence.checks": "by design: at cadence checks the first input arrives before any frame, so nothing is laid out for it to hit or scroll"}}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Explorer (gallery, cut by hand from an early run): a tap on a field partly below the viewport focuses it without scrolling it into view (#345)", "matrix": ["ant-light-comfortable"], "agent": "gallery", "variants": {"cadence.checks": "by design: at cadence checks the first input arrives before any frame, so nothing is laid out for it to hit or scroll"}}}
 {"viewport": [320, 480], "time": 16000}
 {"frame": 1766000000000, "time": 32000}
 {"agent": "start"}

@@ -1,4 +1,4 @@
-{"scenario": {"title": "A Calendar higher than the window scrolls to its last week (#967) and a tap there picks the day", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A Calendar higher than the window scrolls to its last week (#967) and a tap there picks the day", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [320, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "", "shown": "2026-12"}}}

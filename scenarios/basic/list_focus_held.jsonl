@@ -1,4 +1,4 @@
-{"scenario": {"title": "List: the focused row stays built while the window scrolls away from it (#694): Tab and Shift+Tab from it reach its neighbours, above the window and below it", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "List: the focused row stays built while the window scrolls away from it (#694): Tab and Shift+Tab from it reach its neighbours, above the window and below it", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

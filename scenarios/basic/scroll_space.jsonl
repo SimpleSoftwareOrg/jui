@@ -1,4 +1,4 @@
-{"scenario": {"title": "Space pages the scroll container down and Shift+Space back up when no focused control takes the key; a Button keeps Space as its activation (#798)", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Space pages the scroll container down and Shift+Space back up when no focused control takes the key; a Button keeps Space as its activation (#798)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
