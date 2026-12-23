@@ -132,8 +132,8 @@ function nativeSteps(log) {
   return { taps: presses, nodes };
 }
 
-function nativeRun(name, path) {
-  const compiled = compileScenario(table, readScenario(path), createAgent, { finger: touch });
+function nativeRun(name, path, entries = readScenario(path)) {
+  const compiled = compileScenario(table, entries, createAgent, { finger: touch });
   const out = join(stage, 'live', name, 'native');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -142,7 +142,13 @@ function nativeRun(name, path) {
   if (run.status !== 0) throw new Error(`the native runner stopped (exit ${run.status}): ${run.stderr}`);
   const digests = compiled.checks.map((check, index) => parseResult(readFileSync(join(out, `check-${index}.txt`), 'utf8')).digest);
   const log = readFileSync(join(out, 'replay.log'));
-  return { digests, ...nativeSteps(log), log };
+  const found = nativeSteps(log);
+  // The replay log is a ring: a long scenario's first presses have left it by the end. Each tap's press is then the last one of a run
+  // that stops at its line.
+  if (found.taps.length < compiled.taps.length) {
+    found.taps = compiled.taps.map((line) => nativeRun(`${name}.tap`, path, entries.filter((entry) => entry.line <= line)).taps.at(-1));
+  }
+  return { digests, ...found, log };
 }
 
 // A timer the core starts on the first frame (a Toast's duration) then counts scenario time, not the time a loaded machine takes.
