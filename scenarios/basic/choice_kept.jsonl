@@ -1,0 +1,48 @@
+{"scenario": {"title": "ChoicePicker: options that arrive in front between two keys leave the keyboard's option as it was (#1317)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pick"]}, {"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Mocha", "value": "mocha"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "multipleSelection"}]}}
+{"key": "Tab"}
+{"expect": {"focus": "pick"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Mocha", "value": "mocha"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "mutuallyExclusive"}]}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "New", "value": "new"}, {"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Mocha", "value": "mocha"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "mutuallyExclusive"}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "latte"}}}
+{"key": "ArrowDown"}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Newer", "value": "newer"}, {"label": "New", "value": "new"}, {"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Mocha", "value": "mocha"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "mutuallyExclusive"}]}}
+{"key": " "}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "mocha"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Newer", "value": "newer"}, {"label": "New", "value": "new"}, {"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "mutuallyExclusive"}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "lungo"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Latte", "value": "latte"}], "value": {"@path": "/picked"}, "variant": "mutuallyExclusive"}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "latte"}}}
+{"key": ["Tab", "shift"]}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pick"]}, {"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Mocha", "value": "mocha"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "multipleSelection"}]}}
+{"key": "Tab"}
+{"expect": {"focus": "pick"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Mocha", "value": "mocha"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "multipleSelection"}]}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "New", "value": "new"}, {"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Mocha", "value": "mocha"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "multipleSelection"}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "latte"}}}
+{"key": "ArrowDown"}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Newer", "value": "newer"}, {"label": "New", "value": "new"}, {"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Mocha", "value": "mocha"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "multipleSelection"}]}}
+{"key": " "}
+{"expect": {"data": {"/picked": {"$count": 2}, "/picked/0": "latte", "/picked/1": "mocha"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Newer", "value": "newer"}, {"label": "New", "value": "new"}, {"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Lungo", "value": "lungo"}], "value": {"@path": "/picked"}, "variant": "multipleSelection"}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": {"$count": 3}, "/picked/0": "latte", "/picked/1": "mocha", "/picked/2": "lungo"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Latte", "value": "latte"}], "value": {"@path": "/picked"}, "variant": "multipleSelection"}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/picked": {"$count": 2}, "/picked/0": "mocha", "/picked/1": "lungo"}}}

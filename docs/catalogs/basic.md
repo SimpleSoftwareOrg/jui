@@ -120,6 +120,8 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
   (case-insensitive, anywhere in the label), Backspace removes the last letter, and the arrows and Space act on the options left.
   The filter keeps up to 3 letters in the node's state: a longer one needs a local text that is not bound to the data model, from
   the core. `scenarios/basic/choice_filter.jsonl`.
+- The option that the arrow keys stand on is kept by its `value`. When options arrive in front or go between two keys, Enter and Space
+  take the same option as before. When that option is gone, the one now in its place takes over (#1317). `scenarios/basic/choice_kept.jsonl`.
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.
   `scenarios/basic/modal_button.jsonl`.
 
