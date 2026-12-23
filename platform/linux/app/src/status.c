@@ -167,6 +167,25 @@ static uint32_t paint_with_steps(struct text_atlas *atlas, void *context, app_st
     return missing;
 }
 
+static uint32_t try_words(const struct app_status_title *title, const struct text_font *font, const char *words) {
+    struct text_style style = {font, status_text_height * status_subpixel, status_ink};
+    struct text_canvas canvas = {title->list, title->atlas};
+    struct text_span span = {(const uint8_t *)words, (uint32_t)strlen(words)};
+    struct text_pen pen = {0, text_ascent(&style)};
+    return text_draw(&canvas, &style, span, pen);
+}
+
+static uint32_t try_title(void *context) {
+    const struct app_status_title *title = (const struct app_status_title *)context;
+    struct render_surface surface = {app_chrome_side, app_chrome_side, app_chrome_side, app_chrome_side};
+    render_list_reset(title->list, title->storage, title->capacity, &surface);
+    return try_words(title, title->strong, title->text) + try_words(title, title->regular, "\xE2\x80\x93\xC3\x97");
+}
+
+uint32_t app_status_title_missing(struct app_status_title *title) {
+    return paint_with_steps(title->atlas, title, try_title);
+}
+
 static void draw_title_part(struct app_status_chrome *chrome) {
     if (*chrome->bar_used_atlas) {
         (void)chrome->reset_atlas(chrome->context);

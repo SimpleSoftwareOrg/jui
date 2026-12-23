@@ -130,6 +130,70 @@ static void nested_children_carry_their_item(ctest_t *test) {
     }
 }
 
+static void groups_screen(uint32_t groups, uint32_t height) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, height);
+    kit_component(&engine, slot_root, "root", "List");
+    kit_template(&engine, slot_root, slot_item, "/groups");
+    kit_component(&engine, slot_item, "rows", "List");
+    kit_template(&engine, slot_item, slot_item + 1, "rows");
+    kit_component(&engine, slot_item + 1, "row", "Text");
+    kit_bound(&engine, slot_item + 1, "text", "name");
+    for (uint32_t i = 0; i < groups; i++) {
+        snprintf(path, sizeof path, "/groups/%u/rows", i);
+        kit_data_length(&engine, path, 1);
+    }
+}
+
+static bool asked_for(uint32_t group) {
+    char wanted[48];
+    uint32_t length = (uint32_t)snprintf(wanted, sizeof wanted, "/groups/%u/rows", group);
+    JuiBytes outbox = jui_engine_outbox(&engine);
+    bool found = false;
+    for (uint32_t i = 0; i + length <= outbox.length; i++) {
+        found = found || memcmp(outbox.bytes + i, wanted, length) == 0;
+    }
+    return found;
+}
+
+static void every_item_asks_for_its_rows_once(ctest_t *test) {
+    groups_screen(2, 400);
+    kit_data_length(&engine, "/groups/1/rows", 2);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, ranges_sent(), 2);
+    CHECK(test, asked_for(0) && asked_for(1));
+    jui_engine_outbox_clear(&engine);
+    for (uint32_t i = 0; i < 3; i++) {
+        kit_pointer(&engine, records_pointer_move, 10 + i, 10);
+        jui_engine_frame(&engine);
+    }
+    CHECK_EQ_U64(test, ranges_sent(), 0);
+}
+
+static void more_lists_than_reports_take_turns(ctest_t *test) {
+    enum { groups = jui_window_cap + 2 };
+    groups_screen(groups, 1000);
+    jui_engine_frame(&engine);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, ranges_sent(), jui_window_cap);
+    CHECK(test, !asked_for(jui_window_cap));
+    jui_engine_outbox_clear(&engine);
+    for (uint32_t i = 0; i < 2; i++) {
+        snprintf(path, sizeof path, "/groups/%u/rows/0/name", i);
+        kit_data_text(&engine, path, "Row");
+    }
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), engine.clock + 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, ranges_sent(), 2);
+    CHECK(test, asked_for(jui_window_cap) && asked_for(jui_window_cap + 1));
+    jui_engine_outbox_clear(&engine);
+    jui_engine_frame(&engine);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, ranges_sent(), 0);
+}
+
 static void scratch_screen(const SdkPackage *package) {
     jui_engine_init(&engine);
     kit_create(&engine);
@@ -158,6 +222,8 @@ static void engine_init_clears_package_window(ctest_t *test) {
 
 CTEST_SUITE("window",
            { "engine_init_clears_package_window", engine_init_clears_package_window },
+           { "every_item_asks_for_its_rows_once", every_item_asks_for_its_rows_once },
+           { "more_lists_than_reports_take_turns", more_lists_than_reports_take_turns },
            { "nested_children_carry_their_item", nested_children_carry_their_item },
            { "declared_array_has_its_length", declared_array_has_its_length },
            { "holes_in_view_ask_for_the_range", holes_in_view_ask_for_the_range },

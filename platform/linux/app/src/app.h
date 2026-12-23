@@ -130,6 +130,7 @@ typedef struct {
 bool fallback_lookup(uint32_t codepoint, FallbackMatch *match);
 bool app_chrome_open(struct app_state *app);
 bool app_chrome_reset_atlas(struct app_state *app);
+bool app_chrome_holds(struct app_state *app, const char *title);
 void app_chrome_paint(struct app_state *app);
 void app_chrome_paint_status(struct app_state *app);
 uint32_t app_hit_at(const struct app_state *app, int32_t across, int32_t down);

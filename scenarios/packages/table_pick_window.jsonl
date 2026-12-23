@@ -1,4 +1,4 @@
-{"scenario": {"title": "DataGrid picking a row whose data is not here yet (#610): End goes to the last of 1,000 windowed rows, Enter and Space there change no selection and send no action; once the window has arrived, Enter picks that row; when other rows take its place, Enter picks the one that is there now", "matrix": ["ant-light-comfortable"], "knownTwins": ["opening#1014"]}}
+{"scenario": {"title": "DataGrid picking a row whose data is not here yet (#610): End goes to the last of 1,000 windowed rows, Enter and Space there change no selection and send no action; once the window has arrived, Enter picks that row; when other rows take its place, Enter picks the one that is there now", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [400, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": ["r1"]}}

@@ -25,6 +25,16 @@ static const char field_surface[] =
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"f\",\"components\":[{\"id\":\"root\",\"component\":\"TextField\",\"label\":\"Name\","
     "\"value\":{\"@path\":\"/name\"}}]}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"f\",\"value\":{\"name\":\"\xd0\xbf\xd1\x80\"}}}\n";
+static const char rows_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"r\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"r\",\"components\":[{\"id\":\"root\",\"component\":\"List\","
+    "\"children\":{\"path\":\"/rows\",\"componentId\":\"row\"}},{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"name\"}}]}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"r\",\"value\":{\"rows\":["
+    "{\"name\":\"Row 00\"},{\"name\":\"Row 01\"},{\"name\":\"Row 02\"},{\"name\":\"Row 03\"},{\"name\":\"Row 04\"},{\"name\":\"Row 05\"},"
+    "{\"name\":\"Row 06\"},{\"name\":\"Row 07\"},{\"name\":\"Row 08\"},{\"name\":\"Row 09\"},{\"name\":\"Row 10\"},{\"name\":\"Row 11\"},"
+    "{\"name\":\"Row 12\"},{\"name\":\"Row 13\"},{\"name\":\"Row 14\"},{\"name\":\"Row 15\"},{\"name\":\"Row 16\"},{\"name\":\"Row 17\"},"
+    "{\"name\":\"Row 18\"},{\"name\":\"Row 19\"},{\"name\":\"Row 20\"},{\"name\":\"Row 21\"},{\"name\":\"Row 22\"},{\"name\":\"\xe6\x9d\xb1\xe4\xba\xac\"}"
+    "]}}}\n";
 static const char other_id[] = "https://example.org/other";
 static const char nav_id[] = "io.github.simplesoftwareorg.jui.nav.v1";
 static const char nav_surface[] =
@@ -293,6 +303,46 @@ static void frame_text_holds_the_labels(ctest_t *test) {
     CHECK(test, found);
 }
 
+static bool text_holds(const char *wanted, uint32_t length) {
+    JuiBytes text = driver_text();
+    for (uint32_t offset = 0; offset + length <= text.length; offset++) {
+        if (memcmp(text.bytes + offset, wanted, length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void scroll_down(uint32_t pixels) {
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsPointer *scroll = records_writer_start(&writer, records_kind_pointer, RECORDS_NONE);
+    scroll->phase = records_pointer_scroll;
+    scroll->pos_x = 10 * pointer_unit;
+    scroll->pos_y = 10 * pointer_unit;
+    scroll->delta_y = (int32_t)(pixels * pointer_unit);
+    driver_input(scratch, records_writer_finish(&writer));
+    driver_frame();
+}
+
+static void a_row_scrolled_into_view_is_new_text(ctest_t *test) {
+    static const char capital[] = "\xe6\x9d\xb1\xe4\xba\xac";
+    CHECK(test, show(rows_surface));
+    CHECK(test, with_font(NULL));
+    driver_frame();
+    CHECK(test, driver_text_new());
+    driver_frame();
+    CHECK(test, !driver_text_new());
+    CHECK(test, !text_holds(capital, sizeof capital - 1));
+    uint32_t length = driver_text().length;
+    uint32_t applied = driver_report().applied;
+    scroll_down(4000);
+    CHECK(test, text_holds(capital, sizeof capital - 1));
+    CHECK_EQ_U64(test, driver_text().length, length);
+    CHECK_EQ_U64(test, driver_report().applied, applied);
+    CHECK(test, driver_text_new());
+}
+
 static void press(uint32_t code, uint32_t modifiers) {
     RecordsWriter writer;
     records_writer_open(&writer, scratch, sizeof scratch, 0);
@@ -407,4 +457,5 @@ CTEST_SUITE("driver", {"a_frame_is_still_only_when_its_picture_was_painted", a_f
             {"a_bound_package_is_noted_in_the_ring", a_bound_package_is_noted_in_the_ring},
             {"a_replay_binds_only_the_noted_packages", a_replay_binds_only_the_noted_packages},
             {"accessibility_mirror_lists_the_nodes", accessibility_mirror_lists_the_nodes}, {"frame_text_holds_the_labels", frame_text_holds_the_labels},
+            {"a_row_scrolled_into_view_is_new_text", a_row_scrolled_into_view_is_new_text},
             {"edit_state_follows_the_focused_field", edit_state_follows_the_focused_field}, {"copy_and_paste_raise_requests", copy_and_paste_raise_requests})

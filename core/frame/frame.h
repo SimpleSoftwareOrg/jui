@@ -235,6 +235,8 @@ typedef struct {
     uint32_t description_count;
     uint32_t refused;
     uint64_t digest;
+    uint64_t unread;
+    bool applied;
     SdkPoint points[jui_point_cap];
     uint32_t point_count;
     uint32_t editor_node;
@@ -302,6 +304,7 @@ typedef struct {
 
 typedef struct {
     uint32_t row;
+    uint32_t item;
     uint32_t first;
     uint32_t count;
 } JuiWindowReport;
@@ -428,7 +431,7 @@ typedef struct {
     _Alignas(8) uint8_t local[jui_local_bytes];
     uint8_t payload[jui_payload_bytes];
     JuiWindowReport windows[jui_window_cap];
-    uint32_t window_next;
+    uint32_t windows_asked;
     uint64_t action_digest[jui_action_digest_cap];
     uint32_t action_count;
     uint32_t protocol_sequence;
@@ -473,7 +476,6 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
 uint64_t jui_frame_digest(const JuiFrame *frame);
 bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
-bool jui_frame_window_send(JuiEngine *engine, const JuiWindowReport *seen, JuiBytes path, uint32_t length);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
 JuiRouteChange jui_engine_route_take(const JuiEngine *engine);

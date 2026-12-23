@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "launch",
-    srcs = ["src/launch.c"],
+    srcs = ["src/launch.c", "src/title.c"],
     headers = ["launch.h"],
     exported_deps = ["//platform/linux/transport:transport"],
     visibility = ["//platform/linux/..."],

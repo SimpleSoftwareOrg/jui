@@ -84,6 +84,12 @@ bool app_chrome_open(struct app_state *app) {
     return app_chrome_reset_atlas(app);
 }
 
+bool app_chrome_holds(struct app_state *app, const char *title) {
+    struct app_chrome *chrome = &app->chrome;
+    struct app_status_title trial = {&chrome->atlas, &chrome->regular, &chrome->strong, &chrome->list, chrome_storage, app_chrome_instances, title};
+    return title == NULL || (app_status_title_missing(&trial) == 0 && app_chrome_reset_atlas(app));
+}
+
 static void box(struct app_state *app, struct app_hit place, struct render_colour fill, struct render_colour border) {
     struct render_box_style style = {{0, 0, 0, 0}, border.alpha == 0 ? 0 : app_device(app, 1), fill, border};
     struct render_area area = {app_device(app, place.left), app_device(app, place.top), app_device(app, place.width), app_device(app, place.height)};
@@ -130,7 +136,9 @@ void app_chrome_paint(struct app_state *app) {
     box(app, bar, white, clear);
     box(app, (struct app_hit){0, 0, app_title_height - 1, app->size.width, 1}, line, clear);
     add_hit(chrome, hit_title, bar);
-    words(app, &chrome->strong, ink, (struct app_hit){0, 14, 9, 0, 14}, "JUI \xE2\x80\x94 Linux");
+    words(app, &chrome->strong, ink, (struct app_hit){0, 14, 9, 0, 14},
+          app->launch.title != NULL ? app->launch.title : "JUI \xE2\x80\x94 Linux");
+    box(app, (struct app_hit){0, app->size.width - 3 * app_button_width, 0, 3 * app_button_width, app_title_height - 1}, white, clear);
     for (int32_t index = 0; index < 3; index++) {
         button(app, index);
     }
