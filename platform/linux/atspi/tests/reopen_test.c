@@ -221,6 +221,43 @@ static void a_bus_that_comes_back_is_opened(ctest_t *test) {
     open_all_the_way(test);
 }
 
+static bool closed_by_the_window(void) {
+    uint8_t byte = 0;
+    ssize_t count = 1;
+    while (count > 0) {
+        count = recv(peer.peer, &byte, sizeof byte, MSG_DONTWAIT);
+    }
+    return count == 0;
+}
+
+static void stalled_until_the_next_try(ctest_t *test) {
+    uint64_t due = atspi_deadline();
+    for (uint32_t index = 0; index < 3; index++) {
+        step();
+    }
+    CHECK(test, atspi_deadline() == due && !take_connection() && !closed_by_the_window());
+    now = due;
+    step();
+    CHECK(test, closed_by_the_window());
+    CHECK(test, take_connection());
+    CHECK(test, !take_connection());
+}
+
+static void a_bus_that_accepts_and_says_nothing_is_given_up(ctest_t *test) {
+    start();
+    step();
+    CHECK(test, take_connection());
+    stalled_until_the_next_try(test);
+}
+
+static void a_bus_that_never_tells_the_address_is_given_up(ctest_t *test) {
+    start();
+    step();
+    CHECK(test, greet(test));
+    CHECK(test, next() != NULL && dbus_equal(got.member, "GetAddress"));
+    stalled_until_the_next_try(test);
+}
+
 static void the_healthy_bridge_asks_for_no_wake(ctest_t *test) {
     start();
     open_all_the_way(test);
@@ -233,4 +270,6 @@ CTEST_SUITE("linux_reopen", {"everything_is_announced_again", everything_is_anno
             {"nothing_of_the_old_connection_reaches_the_new", nothing_of_the_old_connection_reaches_the_new},
             {"a_dead_bus_is_tried_once_in_ten_seconds", a_dead_bus_is_tried_once_in_ten_seconds},
             {"a_bus_that_comes_back_is_opened", a_bus_that_comes_back_is_opened},
+            {"a_bus_that_accepts_and_says_nothing_is_given_up", a_bus_that_accepts_and_says_nothing_is_given_up},
+            {"a_bus_that_never_tells_the_address_is_given_up", a_bus_that_never_tells_the_address_is_given_up},
             {"the_healthy_bridge_asks_for_no_wake", the_healthy_bridge_asks_for_no_wake})
