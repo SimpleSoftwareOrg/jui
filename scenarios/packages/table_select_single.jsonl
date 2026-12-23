@@ -7,7 +7,7 @@
 {"pointer": ["down", 200, 100]}
 {"pointer": ["move", 200, 70]}
 {"pointer": ["move", 200, 40]}
-{"pointer": ["up", 200, 40]}
+{"pointer": ["up", 200, 40], "time": 3000000}
 {"expect": {"data": {"/grid/selection/0": "$absent"}}}
 {"pointer": ["down", 200, 100]}
 {"pointer": ["up", 200, 100]}

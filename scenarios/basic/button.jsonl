@@ -10,7 +10,9 @@
 {"pointer": ["down", 20, 16]}
 {"expect": {"golden": "pressed"}}
 {"pointer": ["up", 300, 70]}
-{"expect": {}}
+{"expect": {"actions": []}}
+{"tap": "cancel"}
+{"expect": {"actions": [{"name": "cancel"}]}}
 {"key": "Tab"}
 {"expect": {"golden": "focused"}}
 {"key": "Enter"}

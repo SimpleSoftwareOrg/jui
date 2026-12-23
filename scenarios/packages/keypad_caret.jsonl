@@ -1,0 +1,9 @@
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A digit typed on a Keypad, or a tap in a field, leaves the page where it is: only the caret of the editor counts as one, not a mark another component paints like it (a CartLine's minus)", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [320, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"tendered": 0, "beer": 2, "none": 0, "note": "Two plates"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pad", "beer", "none", "note"]}, {"id": "pad", "component": "Keypad", "label": "Tendered", "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", ""], "value": {"@path": "/tendered"}, "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1"}, {"id": "beer", "component": "CartLine", "label": "Beer", "price": "9,00", "quantity": {"@path": "/beer"}, "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1"}, {"id": "none", "component": "CartLine", "label": "Cola", "price": "0,00", "quantity": {"@path": "/none"}, "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1"}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"expect": {}}
+{"pointer": ["down", 160, 224], "time": 5000000}
+{"pointer": ["up", 160, 224], "time": 5060000}
+{"expect": {"focus": "pad", "data": {"/tendered": 2}, "a11y": {"pad": {"box": [0, 0, 320, 448]}}}}

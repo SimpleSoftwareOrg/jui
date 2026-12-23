@@ -80,7 +80,7 @@ pointers into the core's memory valid until the core runs again):
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
 | `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
-| `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), sent only when it changes: the core derives it after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
+| `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), plus `jui_core_cursor_gliding` (256) while a list glides or springs back (#1098), sent only when it changes, so once when a glide begins and once when it ends: the core derives the cursor after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
 | `log` | debug text |
 
 `jui_web_edit_state()` is the address of eleven words, valid until the core runs again: the focused text editor's text (address and
@@ -159,7 +159,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   the canvas has the focus and takes the keys itself (a printable key on it is also committed from the keydown, so a key typed right
   after Tab into a field is not lost). iOS opens the on-screen keyboard whenever a textarea takes focus inside a gesture, so a tap on a
   Button or a list item must not focus it. A press over an enabled text box of the accessibility tree focuses the textarea at once
-  (inside the gesture, so the keyboard opens); after that the edit state moves the focus between the canvas and the textarea. While
+  (inside the gesture, so the keyboard opens), unless the press came while the core said that a list glides (`cursor`): a finger that stops a glide
+  types nowhere (#1098), however slowly the mirror's boxes arrive, and a field that streamed text pushes opens as any other; after that the edit state moves the focus between the canvas and the textarea. While
   nothing edits the textarea is also read-only. Read-only, disabled and unfocused editors count as not editing; a masked one edits.
   Every focus call passes `preventScroll`. While editing, the textarea's `inputMode` is `decimal` when the edit state's flags carry the
   number bit (8; the core's TextField does not set it yet) and `text` otherwise; `autocomplete`, `autocorrect` and `autocapitalize` are

@@ -24,6 +24,10 @@ static const JuiDragArea *area_at(const JuiFrame *frame, SdkPoint point) {
     return 0;
 }
 
+bool capture_at(const JuiFrame *frame, SdkPoint point) {
+    return area_at(frame, point) != 0;
+}
+
 static const JuiDragArea *area_of(const JuiFrame *frame, const JuiCapture *capture) {
     for (uint32_t i = frame->drag_areas.count; i > 0; i--) {
         const JuiDragArea *area = &frame->drag_areas.items[i - 1];

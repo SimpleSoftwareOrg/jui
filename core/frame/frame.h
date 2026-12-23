@@ -326,6 +326,7 @@ typedef struct {
 typedef struct {
     uint64_t down;
     SdkPoint point;
+    JuiShift origin;
     uint32_t row;
     uint32_t item;
     bool armed;
