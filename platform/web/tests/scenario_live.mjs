@@ -44,7 +44,7 @@
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, renameSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 import { compileScenario, readScenario } from '../../../tools/scenario/js/compile.mjs';
@@ -845,7 +845,7 @@ async function main() {
       let once = null;
       // A run that fails by chance must not turn the job red: it is played twice more, and red when either of them fails. What
       // passed both is named in the job summary and its first failure kept. A hang is red at once.
-      if (outcome.failures.length && !outcome.skipped && !outcome.hung && excuse === undefined) {
+      if (process.env.LIVE_RETRY !== '0' && outcome.failures.length && !outcome.skipped && !outcome.hung && excuse === undefined) {
         const first = outcome;
         // the first run's pictures stay: a later failure is kept beside them, not over them
         const kept = join(failedRoot, `${basename(path, '.jsonl')}-${modeOf(first.touch)}`);
@@ -856,6 +856,11 @@ async function main() {
         const bad = reruns.find((run) => run.failures.length);
         outcome = bad ?? reruns[1];
         if (!bad) once = first;
+        // for the nightly, which repeats what is listed (flaky.sh)
+        const listed = relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, '');
+        const browser = webkit ? 'webkit' : webgl ? 'webgl' : 'chrome';
+        const wrong = /digest ([0-9a-f]{16}), native/.exec(first.failures[0])?.[1] ?? '-';
+        if (!bad) appendFileSync(join(dirname(failedRoot), 'flaky.tsv'), `${listed}\t${browser}\t${process.env.LIVE_TOUCH ? 1 : 0}\t${wrong}\n`);
       }
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);

@@ -228,6 +228,14 @@ jobs:
           path: ${{ runner.temp }}/jui-web/failed
           retention-days: 7
           if-no-files-found: ignore
+      # what failed once and passed twice after, for the nightly to repeat (tools/ci/flaky_list.sh)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: flaky-${{ matrix.part }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/jui-web/flaky.tsv
+          retention-days: 7
+          if-no-files-found: ignore
 
   fuzz:
     needs: reuse

@@ -287,7 +287,9 @@ failed, counted from 1, and the first failing one where that is another, or that
   written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which. A scenario that has not
   ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser. A scenario no
   line names that fails is played twice more in a new page: it is red when either of those fails; when both pass, the job summary names it
-  (`sometimes: NAME, check N, ...`), its first failure is in the `failed` folder, and the job stays green. A hang is red at once.
+  (`sometimes: NAME, check N, ...`), its first failure is in the `failed` folder, and the job stays green. A hang is red at once. The nightly plays each scenario so named in the last day 20 times in that pass,
+  without the retry, and is red if one run fails, or if the same wrong digest was named twice: that is a second state of the program
+  (`platform/web/tests/flaky.sh`).
 
   **Touch pass** (#268). `run.sh` plays every live scenario twice on WebGPU: by mouse, then by touch (`LIVE_TOUCH=1`); WebGL2 runs all
   of them by mouse and `button`, `list`, `textfield`, `textedit` and `touch_keyboard` by touch. The touch pass sets a mobile viewport
