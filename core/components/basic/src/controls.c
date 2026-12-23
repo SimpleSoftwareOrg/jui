@@ -87,7 +87,7 @@ static uint32_t button_box(SdkNode node) {
     uint32_t box = variant == jui_basic_variant_primary ? sdk_box_button_primary : sdk_box_button;
     box = variant == jui_basic_variant_borderless ? sdk_box_button_borderless : box;
     uint32_t state = basic_states(node) | (sdk_state(node) != 0 ? sdk_variant_pressed : 0);
-    return box | (button_off(node) ? sdk_variant_disabled : state) << sdk_variant_shift;
+    return box | (button_off(node) ? sdk_variant_disabled | (state & sdk_variant_focused) : state) << sdk_variant_shift;
 }
 
 static void button_ink(SdkNode node) {

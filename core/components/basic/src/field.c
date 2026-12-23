@@ -127,8 +127,10 @@ static void paint_caret(SdkNode node, SdkPoint origin, uint32_t right) {
     if (anchor != caret) {
         paint_selection(origin, anchor < caret ? anchor_at : caret_at, anchor < caret ? caret_at : anchor_at, right);
     }
-    SdkSize bar = sdk_size(sdk_token(sdk_token_caret_width), sdk_token(sdk_token_line_height_body));
-    sdk_rect(moved(origin, caret_at), bar, sdk_box_caret);
+    if ((editor_flags(node) & sdk_editor_read_only) == 0) {
+        SdkSize bar = sdk_size(sdk_token(sdk_token_caret_width), sdk_token(sdk_token_line_height_body));
+        sdk_rect(moved(origin, caret_at), bar, sdk_box_caret);
+    }
 }
 
 static void describe_date(SdkNode node, uint32_t shown) {
@@ -198,7 +200,7 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_clip(node, field, box);
     sdk_text_editor(node, value_slot(node), editor_flags(node));
     paint_value(node, text_origin(field));
-    if (focused) {
+    if (focused && sdk_disabled(node) == 0) {
         paint_caret(node, text_origin(field), inner_width(box));
     }
     sdk_focus(node, field, box);

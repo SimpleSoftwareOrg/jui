@@ -32,12 +32,13 @@ SdkSize edit_button_measure(SdkNode node, SdkSize max) {
 }
 
 static uint32_t states(SdkNode node) {
+    uint32_t focused = sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0;
     if (!enabled(node)) {
-        return sdk_variant_disabled;
+        return sdk_variant_disabled | focused;
     }
     uint32_t state = sdk_hovered(node) != 0 ? sdk_variant_hover : 0;
     state |= sdk_pressed(node) != 0 ? sdk_variant_pressed : 0;
-    return state | (sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0);
+    return state | focused;
 }
 
 static void place_label(SdkNode node, SdkPoint point, SdkSize size) {

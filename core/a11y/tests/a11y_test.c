@@ -96,6 +96,19 @@ static void focus_and_removal_are_sent(ctest_t *test) {
     CHECK_EQ_U64(test, word_at(1 + jui_a11y_node_words + 1 + 4), sdk_a11y_removed);
 }
 
+static void a_focused_control_that_is_disabled_stays_focused(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    engine.focus.row = 2;
+    engine.focus.item = UINT32_MAX;
+    engine.frame.target_count = 0;
+    engine.frame.a11y_count = 2;
+    engine.frame.a11y[1].flags |= sdk_a11y_disabled;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    uint32_t button = 1 + jui_a11y_node_words;
+    CHECK_EQ_U64(test, word_at(button + 4), sdk_a11y_disabled | sdk_a11y_focusable | sdk_a11y_focused);
+}
+
 static void a_full_update_is_finished_later(ctest_t *test) {
     jui_a11y_reset(&mirror);
     memset(&engine, 0, sizeof engine);
@@ -368,5 +381,6 @@ CTEST_SUITE("a11y",
             { "first_update_sends_every_node", first_update_sends_every_node },
             { "unchanged_nodes_are_not_sent", unchanged_nodes_are_not_sent },
             { "focus_and_removal_are_sent", focus_and_removal_are_sent },
+            { "a_focused_control_that_is_disabled_stays_focused", a_focused_control_that_is_disabled_stays_focused },
             { "a_full_update_is_finished_later", a_full_update_is_finished_later },
             { "multiline_textboxes_are_sent_as_such", multiline_textboxes_are_sent_as_such })
