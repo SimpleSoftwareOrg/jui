@@ -68,7 +68,7 @@ function endWith(chrome) {
 }
 
 async function devtoolsPort(chrome, profile) {
-  for (let attempt = 0; attempt < 150; attempt++) {
+  for (let attempt = 0; attempt < 600; attempt++) {
     if (ended(chrome)) return null;
     try { return Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]); } catch { await sleep(100); }
   }
@@ -101,8 +101,13 @@ async function startChrome(profile, env, flags) {
     chrome.stderr.setEncoding('utf8');
     chrome.stderr.on('data', (text) => { chrome.log.push(...text.split('\n').filter(Boolean)); if (chrome.log.length > 200) chrome.log.splice(0, chrome.log.length - 200); });
     endWith(chrome);
+    const asked = Date.now();
     const port = await devtoolsPort(chrome, profile);
-    if (port) return { chrome, port };
+    // Printed for every start: what a day of CI logs says a start limit can be.
+    if (port) {
+      console.log(`browser: chrome started in ${Date.now() - asked} ms`);
+      return { chrome, port };
+    }
     const tail = chrome.log.slice(-20).join('\n');
     if (attempt === 1) {
       chrome.kill('SIGKILL');
@@ -110,7 +115,7 @@ async function startChrome(profile, env, flags) {
     }
     chrome.kill('SIGKILL');
     if (!ended(chrome)) await new Promise((resolve) => chrome.once('exit', resolve));
-    console.log(`browser: chrome did not start in 15 s, retrying once; its stderr: ${tail}`);
+    console.log(`browser: chrome did not start in 60 s, retrying once; its stderr: ${tail}`);
   }
 }
 
