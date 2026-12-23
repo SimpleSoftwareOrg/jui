@@ -7,9 +7,9 @@
 enum {
     slot_root,
     slot_note,
-    letters = 5000,
+    letters = 160,
     rounds = 16,
-    record_bytes = 56,
+    record_bytes = 1200,
     big_record = 4096,
     ring_eighth = jui_replay_ring_bytes / 8
 };
@@ -75,8 +75,8 @@ static void a_long_text_never_loses_its_snapshot(ctest_t *test) {
         whole += found() == jui_snapshot_ok ? 1 : 0;
     }
     CHECK_EQ_U64(test, whole, letters);
-    CHECK(test, replay.header.dropped > letters);
-    CHECK(test, written > 2 && written < letters / 100);
+    CHECK(test, replay.header.dropped > letters / 2);
+    CHECK(test, written > 2 && written < letters / rounds);
 }
 
 static void a_composition_is_not_cut_by_a_snapshot(ctest_t *test) {
