@@ -40,6 +40,10 @@ static int replay(struct app_state *app) {
         return 2;
     }
     ReplayVerdict verdict = replay_check(log, session);
+    JuiReplayHeader header;
+    if (jui_replay_header(log, &header) && jui_replay_fonts_late(&header)) {
+        fputs("jui: fonts came late or not at all in this session, the replay is not exact\n", stderr);
+    }
     fprintf(stderr, "jui: replay %s after %u frames%s, digest %016llx, recorded %016llx\n", verdicts[verdict.status], verdict.frames,
             verdict.from_snapshot != 0 ? " from the newest snapshot" : " from the start", (unsigned long long)verdict.found,
             (unsigned long long)verdict.expected);

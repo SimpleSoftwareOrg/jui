@@ -1,0 +1,213 @@
+// A file of the start that fails once or comes late costs a person nothing, and one that never comes is told to the host (#1253). One page that
+// shows letters, an icon and a component of a package with a semibold figure, opened behind a server that spoils files:
+// - every file refused the first time, every file 5 s late, every file in drops (longer than a try may be silent, never silent that long):
+//   the last picture is the good one;
+// - a font answered at the third try only: the page is drawn before, the last picture is the good one, and the replay ring tells it;
+// - one file never answered, each in its turn: the host gets a message that names it, the page then asks no more, and without a font it is
+//   drawn all the same;
+// - a file that is not there (404) is asked for once.
+// The files that the page itself imports (main.js and what it imports) are the host's to load, and are not spoiled for the page.
+// Timers on the page and in the workers run ten times as fast, and so do the 5 s.
+// Usage: node start_files_test.mjs STAGE PROFILE ICD
+import { createServer } from 'node:http';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { evaluate, launch, serve, until } from './browser.mjs';
+
+const [stage, profile, icd] = process.argv.slice(2);
+process.setMaxListeners(0);
+const faster = 10;
+const lateMs = 5000 / faster;
+const drops = 10;
+const dropMs = 3000 / faster;
+const tries = 5;
+const beside = 4;
+const wait = 20000;
+const headerFonts = 152; // where JuiReplayHeader.fonts (core/replay/replay.h) begins
+const chart = 'io.github.simplesoftwareorg.jui.chart.v1';
+const messages = [
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [
+    { id: 'root', component: 'Column', children: ['words', 'sign', 'figure'] },
+    { id: 'words', component: 'Text', text: 'Letters' },
+    { id: 'sign', component: 'Icon', name: 'favorite' },
+    { id: 'figure', '@catalogId': chart, component: 'Kpi', label: 'Guests', value: 312 }] } },
+];
+
+const manifest = JSON.parse(readFileSync(join(stage, 'catalogs/manifest.json'), 'utf8'));
+const fonts = JSON.parse(readFileSync(join(stage, 'fonts/fonts.json'), 'utf8'));
+const family = fonts.families[fonts.default];
+const fontFile = (part) => fonts.files.findIndex((file, index) => family.includes(index) && file.includes(part));
+// What the host is told about a file that never comes: a message that names it, or the number of the font.
+const named = (name) => (all) => all.some(({ type, error }) => type === 'error' && String(error).includes(name));
+const font = (part) => ({ file: fonts.files[fontFile(part)], told: (all) => all.some(({ type, results }) => type === 'fonts' && results.some(({ file, status }) => file === fontFile(part) && status === 'fetch')), drawn: true });
+const fontFiles = ['regular-latin', 'semibold-latin', 'icons'].map((part) => fonts.files[fontFile(part)]);
+const files = [
+  // Without a worker there is nobody to tell it but startJui itself.
+  { file: 'render_host.js', told: (all, refused) => refused.includes('render_host.js') },
+  ...['transport.js', 'jui.wasm', 'protocol.wasm', 'quad.wgsl'].map((file) => ({ file, told: named(file) })),
+  { file: 'manifest.json', told: named('manifest.json'), askers: 2 },
+  { file: 'fonts.json', told: named('fonts.json'), drawn: true },
+  font('regular-latin'), font('semibold-latin'), font('icons'),
+  { file: manifest.packages.chart, told: (all) => all.some(({ type, catalog, loaded, reason }) => type === 'package' && catalog === chart && !loaded && reason === 'fetch'), drawn: true },
+];
+
+// The timers of the page and of its workers, `faster` times as fast. The module worker of the driver is started through this one.
+const quick = `const [real, stop] = [self.setTimeout.bind(self), AbortSignal.timeout.bind(AbortSignal)];
+self.setTimeout = (call, delay = 0, ...given) => real(call, delay / ${faster}, ...given);
+AbortSignal.timeout = (delay) => stop(delay / ${faster});
+if (self.document) {
+  const Real = self.Worker;
+  self.Worker = class extends Real {
+    constructor(url, options) { super(URL.createObjectURL(new Blob([[import.meta.url, String(url)].map((each) => 'import ' + JSON.stringify(each) + ';').join('')], { type: 'text/javascript' })), options); }
+  };
+}`;
+
+function writePage() {
+  const base = join(stage, 'start');
+  mkdirSync(base, { recursive: true });
+  writeFileSync(join(base, 'page.jsonl'), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
+  writeFileSync(join(stage, 'quick.js'), quick);
+  const page = readFileSync(join(stage, 'index.html'), 'utf8');
+  const tag = /<script type="module" src="([^"]+)"><\/script>/;
+  if (!tag.test(page)) throw new Error('index.html has no module script');
+  writeFileSync(join(stage, 'quick_index.html'), page.replace(tag, (whole, source) => `<script type="module">import './quick.js'; await import('./${source}'); window.juiReady.catch((error) => { window.refusedToStart = String(error); });</script>`));
+}
+
+// The server in front of the stage. `spoil(name, times)` says what becomes of the request: nothing, 'refuse', 'absent', 'late', 'drops' or 'never'.
+async function spoiler(inner, spoil) {
+  const state = { spoil, asked: new Map() };
+  const outer = createServer(async (request, response) => {
+    const name = basename(request.url.split('?')[0]);
+    const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && request.headers.referer?.includes('quick_index');
+    const times = (state.asked.get(name) ?? 0) + 1;
+    state.asked.set(name, times);
+    const fate = byPage ? '' : state.spoil(name, times);
+    if (fate === 'never') return;
+    if (fate === 'late') await sleep(lateMs);
+    if (fate === 'refuse') { response.writeHead(503); response.end(); return; }
+    if (fate === 'absent') { response.writeHead(404); response.end(); return; }
+    const reply = await fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
+    response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
+    const bytes = Buffer.from(await reply.arrayBuffer());
+    for (let drop = 0; fate === 'drops' && drop < drops; drop++) {
+      response.write(bytes.subarray(Math.floor(bytes.length * drop / drops), Math.floor(bytes.length * (drop + 1) / drops)));
+      await sleep(dropMs);
+    }
+    response.end(fate === 'drops' ? '' : bytes);
+  });
+  await new Promise((resolve) => outer.listen(0, '127.0.0.1', resolve));
+  return { state, outer, port: outer.address().port };
+}
+
+const told = async (session) => JSON.parse(await evaluate(session, 'JSON.stringify((window.juiMessages ?? []).filter(({ type }) => ["error", "fonts", "package"].includes(type)))'));
+const picture = async (session) => (await session.send('Page.captureScreenshot', { format: 'png' })).result?.data ?? '';
+
+// How many fonts the session began with: the replay ring's header names them (JuiReplayHeader, core/replay/replay.h).
+const fontsInRing = async (session) => evaluate(session, `window.jui.uploadReplay(false, '').then(({ ring }) => {
+  const view = new DataView(ring.buffer ?? ring);
+  return [0, 1, 2, 3, 4, 5, 6].filter((slot) => view.getBigUint64(${headerFonts} + 8 * slot, true)).length;
+})`);
+
+let opened = 0;
+async function open(inner, spoil) {
+  const { state, outer, port } = await spoiler(inner, spoil);
+  const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
+  await session.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 420, deviceScaleFactor: 1, mobile: false });
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/quick_index.html?debug&protocol=protocol.wasm&stream=start/page.jsonl&render=worker&adapter=swiftshader` });
+  return { session, asked: state.asked, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
+}
+
+async function good(inner) {
+  const { session, close } = await open(inner, () => '');
+  await until(session, 'window.juiMessages?.some(({ type, loaded }) => type === "package" && loaded) && window.juiMessages.some(({ type }) => type === "fonts") || null', wait, 'the good page');
+  let [last, same] = ['', 0];
+  while (same < 5) {
+    const now = await picture(session);
+    same = now === last ? same + 1 : 0;
+    last = now;
+    await sleep(100);
+  }
+  const all = await told(session);
+  const ring = await fontsInRing(session);
+  close();
+  if (all.some(({ type, results }) => type === 'error' || results?.some(({ status }) => status))) throw new Error(`the good page is not good: ${JSON.stringify(all)}`);
+  return { picture: last, fonts: ring };
+}
+
+async function becomes(session, holds) {
+  const deadline = Date.now() + wait;
+  while (Date.now() < deadline) {
+    if (await holds()) return true;
+    await sleep(100);
+  }
+  return holds();
+}
+
+let failures = 0;
+function check(what, ok, detail) {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} start files: ${what}${ok ? '' : `: ${detail}`}`);
+  failures += ok ? 0 : 1;
+}
+
+// A file that is not there. Without the core nothing is drawn, so this page is also what an empty one looks like.
+async function absent(inner) {
+  const { session, asked, close } = await open(inner, (name) => (name === 'jui.wasm' ? 'absent' : ''));
+  const heard = await becomes(session, async () => named('jui.wasm')(await told(session)));
+  check('a file that is not there: the host is told', heard, JSON.stringify(await told(session)));
+  check('a file that is not there: asked for once', asked.get('jui.wasm') === 1, `asked ${asked.get('jui.wasm')} times`);
+  const empty = await picture(session);
+  close();
+  return empty;
+}
+
+const spoiled = (name) => files.some(({ file }) => file === name);
+
+async function heals(inner, wanted, what, spoil) {
+  const { session, asked, close } = await open(inner, (name, times) => (spoiled(name) ? spoil(times) : ''));
+  const same = await becomes(session, async () => await picture(session) === wanted);
+  check(`${what}: the good picture in the end`, same, `asked ${JSON.stringify([...asked].filter(([name]) => spoiled(name)))}, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
+  close();
+}
+
+async function never(inner, empty, { file, told: hears, drawn, askers = 1 }) {
+  const { session, asked, close } = await open(inner, (name) => (name === file ? 'never' : ''));
+  const heard = await becomes(session, async () => hears(await told(session), await evaluate(session, 'window.refusedToStart ?? ""')));
+  check(`${file} never answered: the host is told`, heard, JSON.stringify(await told(session)).slice(0, 300));
+  if (drawn) check(`${file} never answered: the rest of the page is drawn`, await becomes(session, async () => ![empty, ''].includes(await picture(session))), 'the page stays empty');
+  check(`${file} never answered: asked for ${tries} times`, asked.get(file) <= tries * askers && asked.get(file) >= tries, `${asked.get(file)} times`);
+  close();
+}
+
+async function thirdTry(inner, wanted, empty) {
+  const [text] = fontFiles;
+  const { session, close } = await open(inner, (name, times) => (name !== text ? '' : times < 3 ? 'never' : 'drops'));
+  check('a font at the third try: the page is drawn before', await becomes(session, async () => ![empty, wanted, ''].includes(await picture(session))), 'empty');
+  check('a font at the third try: the good picture in the end', await becomes(session, async () => await picture(session) === wanted), JSON.stringify(await told(session)));
+  const kept = await fontsInRing(session);
+  check('a font at the third try: the ring tells it', kept === 6, `${kept} of 7`);
+  close();
+}
+
+async function main() {
+  writePage();
+  const inner = await serve(stage);
+  const { picture: wanted, fonts: whole } = await good(inner);
+  check('the ring of the good page names every font', whole === 7, `${whole} of 7`);
+  const empty = await absent(inner);
+  const pages = [
+    () => heals(inner, wanted, 'every file refused the first time', (times) => (times === 1 ? 'refuse' : '')),
+    () => heals(inner, wanted, 'every file late', () => 'late'),
+    () => heals(inner, wanted, 'every file in drops', () => 'drops'),
+    () => thirdTry(inner, wanted, empty),
+    ...files.map((file) => () => never(inner, empty, file)),
+  ];
+  // Most of the time is waiting: some pages stand side by side, each with a server of its own.
+  await Promise.all(Array.from({ length: beside }, async () => { while (pages.length) await pages.shift()(); }));
+  inner.close();
+  console.log(`start files: ${files.length} files, ${failures ? `${failures} checks fail` : 'all checks hold'}`);
+  process.exit(failures ? 1 : 0);
+}
+
+main().catch((error) => { console.error(error); process.exit(1); });
