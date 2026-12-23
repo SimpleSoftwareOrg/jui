@@ -44,8 +44,22 @@ first, but none goes below what its view needs (by the average height of its ite
 Templates of other components are not shortened. A single item that needs more nodes than a frame has is still cut off.
 `scenarios/hosts/posting_keys.jsonl` is a page of 32 heavy cards.
 
+### Where a scrolled List stands: the anchor
+
+Items have the heights they have, and a List knows only those of the items it built. So it keeps, beside its offset, an **anchor**
+(`core/engine/src/anchor.c`, #1160): the first item in view, by its key, and where that item starts in the content.
+
+- The items after the anchor are placed from it by their real sizes, so a wheel of 30 px moves every item in view by 30 px.
+- An item that comes in above the anchor is laid out first and placed upwards from it.
+- The items that were not built count with the mean size of those that were; only the length of the thumb and the place that End,
+  or a drag of the thumb, leaps to depend on it. At the first and at the last item the place is made exact.
+- Items put in front of a scrolled List, or taken away there, leave the picture where it is: the anchor follows the item's `id` (#1177).
+- When a leap lands where nothing is built, the same frame is laid out again, three times at most. A List at rest asks for no frame.
+
+Every List has an anchor of its own, along its `direction`, also when two Lists name the same template (#1013).
+
 One more item is built when the focus is on an item outside that window (#694), as browsers keep a focused element in the
-accessibility tree: it takes the slot just before the window (the List's content offset moves up one item) or just after it, outside
+accessibility tree: it takes the slot just before the window (the content begins one item higher) or just after it, outside
 the List's clip, so it is not painted or hit but keeps its a11y node and its focus target. Tab from it scrolls the List so its next item
 is built and moves there; Shift+Tab does the same for the item before it. `scenarios/basic/list_focus_held.jsonl` checks both sides.
 A List with listed children (no template) skips the children wholly above its scroll position; the one holding the focus stays built the same way (#811), its slot before the first built child, and Tab and Shift+Tab leave it the same way (`scenarios/basic/list_listed_focus_held.jsonl`).
@@ -88,5 +102,5 @@ checks that the data model's node count and the frame's node count are the same 
 
 ## Later (table catalog, #49 / #55)
 
-Row heights other than the template's measured extent, scroll extents over the whole declared length (the scrollbar of #129), keyboard
+Scroll extents over the whole declared length (the scrollbar of #129), keyboard
 paging across holes, and prefetch hints in the action (direction, velocity) belong to the table work.

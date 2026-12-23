@@ -98,7 +98,6 @@ static uint32_t take_row(JuiTables *tables, uint32_t slot) {
     tables->slot_of[row] = slot;
     keep_row_of(tables, slot, row);
     tables->state[row] = 0;
-    tables->extent[row] = 0;
     tables->used++;
     return row;
 }

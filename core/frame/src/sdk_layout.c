@@ -148,14 +148,6 @@ static Content content_of(SdkNode node, Stack stack) {
     return content;
 }
 
-static void remember_extent(SdkNode node, Stack stack) {
-    JuiEngine *engine = context_engine();
-    uint32_t first = engine->frame.first[node];
-    for (uint32_t child = first; child < first + engine->frame.count[node]; child++) {
-        jui_component_set_extent(&engine->tables, engine->frame.row[child], main_of(engine->frame.size[child], stack.axis) + stack.gap);
-    }
-}
-
 SdkSize sdk_stack_measure(SdkNode node, SdkSize max, uint32_t layout) {
     Stack stack = stack_of(layout);
     Content content = content_of(node, stack);
@@ -164,9 +156,6 @@ SdkSize sdk_stack_measure(SdkNode node, SdkSize max, uint32_t layout) {
     bool fill_main = max_main < context_unbounded && (stack.justify != sdk_justify_start || content.weights > 0);
     uint32_t main = fill_main ? max_main : context_min(content.main, max_main);
     uint32_t cross = context_min(content.cross, max_cross);
-    if (context_node(node)) {
-        remember_extent(node, stack);
-    }
     return oriented(main, cross, stack.axis);
 }
 

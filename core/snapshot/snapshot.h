@@ -84,13 +84,13 @@ typedef struct {
 typedef struct {
     uint32_t slot;
     uint32_t state;
-    uint32_t extent;
 } JuiSnapshotRow;
 
 typedef struct {
     uint32_t slot;
     uint32_t item;
     uint32_t value;
+    JuiAnchor anchor;
 } JuiSnapshotItemState;
 
 bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay);

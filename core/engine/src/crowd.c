@@ -23,12 +23,12 @@ static bool in_an_item(const JuiEngine *engine, uint32_t node) {
     return false;
 }
 
-uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted, uint32_t extent) {
+uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted) {
     uint32_t crowd = engine->frame.crowd;
     if (crowd == 0 || !parts_is_list(engine, engine->frame.row[node]) || in_an_item(engine, node)) {
         return wanted;
     }
-    uint32_t least = parts_min(needed(engine, extent), wanted);
+    uint32_t least = parts_min(needed(engine, sdk_left(jui_frame_anchor(engine, node).mean)), wanted);
     if (crowd >= crowd_steps) {
         return parts_min(least, crowd_end - crowd);
     }

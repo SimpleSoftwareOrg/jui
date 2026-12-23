@@ -456,3 +456,8 @@ void kit_slider_screen(JuiEngine *engine) {
     jui_engine_frame(engine);
     jui_frame_enter(engine);
 }
+
+uint32_t kit_item_step(const JuiEngine *engine, uint32_t node) {
+    uint32_t first = engine->frame.first[node];
+    return sdk_height(engine->frame.point[first + 1]) - sdk_height(engine->frame.point[first]);
+}
