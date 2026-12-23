@@ -214,4 +214,5 @@ void overlays_reset(JuiEngine *engine) {
     engine->long_press.armed = false;
     engine->wake_at = 0;
     engine->call_package = 0;
+    engine->activating = false;
 }

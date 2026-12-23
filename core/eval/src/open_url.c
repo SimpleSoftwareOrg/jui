@@ -4,6 +4,9 @@
 
 enum {
     case_bit = 0x20,
+    two_bytes = 2,
+    three_bytes = 3,
+    four_bytes = 4,
     ascii_end = 0x80,
     continuation_mask = 0xC0,
     continuation_mark = 0x80,
@@ -53,14 +56,14 @@ static uint32_t sequence_length(uint8_t lead) {
         return 0;
     }
     if (lead < lead_three) {
-        return 2;
+        return two_bytes;
     }
-    return lead < lead_four ? 3 : 4;
+    return lead < lead_four ? three_bytes : four_bytes;
 }
 
 static bool point_fits(uint32_t point, uint32_t length) {
     bool surrogate = point >= surrogate_first && point <= surrogate_last;
-    bool overlong = (length == 3 && point < least_three) || (length == 4 && point < least_four);
+    bool overlong = (length == three_bytes && point < least_three) || (length == four_bytes && point < least_four);
     return !surrogate && !overlong && point <= point_last;
 }
 
