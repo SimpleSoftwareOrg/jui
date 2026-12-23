@@ -437,6 +437,42 @@ jobs:
           VULKAN_INCLUDE: /usr/include
         run: platform/android/vulkan/host.sh
 
+  desktop_log:
+    name: desktop log
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: lavapipe, Vulkan headers, the Khronos validation layer, Weston and Xvfb
+        run: .github/ci/apt.sh mesa-vulkan-drivers libvulkan1 libvulkan-dev vulkan-validationlayers weston xvfb libxkbcommon0 xkb-data
+      - name: Gate and pinned Buck2 for the Linux window (.github/ci/setup.sh)
+        run: .github/ci/setup.sh
+      - name: The desktop log profile in the Linux window, and jui-replay against its recordings (platform/linux/desktop_log.sh, #597)
+        env:
+          JUI_RENDER_CACHE: ${{ runner.temp }}/render
+          VULKAN_INCLUDE: /usr/include
+        run: platform/linux/desktop_log.sh
+      - name: Budget numbers of the desktop jui-linux (platform/linux/budget.sh)
+        env:
+          JUI_PROFILE: desktop
+        run: |
+          mkdir -p "$RUNNER_TEMP/budget"
+          platform/linux/budget.sh "$RUNNER_TEMP/render/linux-desktop/jui-linux" "$RUNNER_TEMP/budget/jui_linux_desktop.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: budget-jui-linux-desktop
+          path: ${{ runner.temp }}/budget/jui_linux_desktop.json
+          retention-days: 90
+          if-no-files-found: error
+
   fonts:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
@@ -517,10 +553,10 @@ jobs:
           exit "$code"
 
   budget:
-    needs: [reuse, build, gate, fonts, vulkan]
+    needs: [reuse, build, gate, fonts, vulkan, desktop_log]
     if: >-
       ${{ !cancelled() && !needs.reuse.outputs.run && needs.build.result == 'success' && needs.gate.result == 'success'
-      && needs.fonts.result == 'success' && needs.vulkan.result == 'success' }}
+      && needs.fonts.result == 'success' && needs.vulkan.result == 'success' && needs.desktop_log.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -608,7 +644,7 @@ jobs:
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [reuse, build, scenarios, web, fuzz, gate, fonts, budget, vulkan, conformance]
+    needs: [reuse, build, scenarios, web, fuzz, gate, fonts, budget, vulkan, desktop_log, conformance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

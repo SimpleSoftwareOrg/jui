@@ -101,6 +101,12 @@
         "owned_ram_bytes": 1048576
       }
     },
+    "jui_linux_desktop": {
+      "measured_by": "platform/linux/budget.sh in the desktop_log job, on JUI_PROFILE=desktop platform/linux/build.sh: the render side",
+      "budgets": {
+        "owned_ram_bytes": 8388608
+      }
+    },
     "fonts": {
       "measured_by": "tools/fonts/measure.py, in the fonts job after tools/fonts/cut.sh --check",
       "budgets": {
