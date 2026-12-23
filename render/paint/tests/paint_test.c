@@ -128,6 +128,8 @@ static void fonts_follow_the_style(ctest_t *test) {
     CHECK(test, paint_font_of(&fonts, sdk_style_caption) == &regular);
     CHECK(test, paint_font_of(&fonts, sdk_style_strong) == &strong);
     CHECK(test, paint_font_of(&fonts, sdk_style_code) == &code);
+    CHECK(test, paint_font_of(&fonts, sdk_style_added) == &code);
+    CHECK(test, paint_font_of(&fonts, sdk_style_removed) == &code);
     CHECK(test, paint_font_of(&fonts, sdk_style_count) == &regular);
     fonts.code = NULL;
     CHECK(test, paint_font_of(&fonts, sdk_style_code) == &regular);

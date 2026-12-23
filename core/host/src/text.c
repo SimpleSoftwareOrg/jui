@@ -24,6 +24,8 @@ static const Words words[sdk_style_count] = {
     [sdk_style_error] = {sdk_token_font_size_body, sdk_token_line_height_body},
     [sdk_style_borderless] = {sdk_token_font_size_body, sdk_token_line_height_body},
     [sdk_style_code] = {sdk_token_font_size_body, sdk_token_line_height_body},
+    [sdk_style_added] = {sdk_token_font_size_body, sdk_token_line_height_body},
+    [sdk_style_removed] = {sdk_token_font_size_body, sdk_token_line_height_body},
 };
 
 static struct text_line line_storage[line_capacity];
