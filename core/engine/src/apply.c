@@ -431,6 +431,7 @@ static void rebuild(JuiEngine *engine) {
     build_frame(engine);
 #endif
     passes_run(engine);
+    engine->frame.refused += crowd_short(engine) ? 1 : 0;
 #ifdef JUI_FRAME_COST
     frame_cost_check_overflow(&engine->frame);
 #endif
@@ -472,7 +473,7 @@ static bool scroll_clamped(const JuiFrame *frame) {
 
 static void build_settled(JuiEngine *engine) {
     rebuild(engine);
-    if (engine->overlay_evicted || scroll_clamped(&engine->frame)) {
+    if (engine->overlay_evicted || (engine->frame.crowd < jui_list_window && crowd_short(engine)) || scroll_clamped(&engine->frame)) {
         engine->overlay_evicted = false;
         rebuild(engine);
     }
