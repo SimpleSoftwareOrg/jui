@@ -26,6 +26,9 @@ to its end (#970, #967).
   place, so a button bar stays at the foot below a long form. When the content fits, nothing changes (#1041).
   A weighted part is never lower than its content or three controls (`control_height`), whichever is less; when that does not fit, the
   page scrolls (`weight_floor.jsonl`).
+  A List, a DataGrid or a LogView in such a `Row` or `Card` ends where the `Row` or `Card` ends and scrolls itself: it gives way, down to the
+  same floor, before the `Row` or `Card` scrolls. In a `Column` without a `weight` of its own it is at most as high as the `Column`
+  (`given_row_lists.jsonl`, `packages/given_row_views.jsonl`, #1126).
   `scenarios/basic/weight_*.jsonl`, `scenarios/basic/tabs_scrolls.jsonl`.
 
 Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scenarios/packages/form_calendar_low_window.jsonl`.

@@ -24,6 +24,7 @@ c_library(
         "src/reachable.c",
         "src/refused.c",
         "src/reached.c",
+        "src/scrolls.c",
         "src/states.c",
         "src/targets.c",
         "src/thumb.c",
@@ -75,6 +76,15 @@ c_test(
     name = "reached_test",
     srcs = ["tests/reached_test.c"],
     deps = [":invariants"],
+)
+
+c_test(
+    name = "scrolls_test",
+    srcs = ["tests/scrolls_test.c"],
+    deps = [
+        ":invariants",
+        "//core/host:text",
+    ],
 )
 
 c_test(

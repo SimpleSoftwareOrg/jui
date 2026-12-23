@@ -60,6 +60,7 @@ enum {
     jui_shortcut_cap = 32,
     jui_shortcut_primary = 256,
     jui_clip_layer = 1073741824,
+    jui_weight_floor = 3,
     jui_scroll_bar_inset = 2,
     jui_scroll_bar_least = 24,
     jui_scroll_bar_opaque = 255,

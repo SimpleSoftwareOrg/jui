@@ -3,8 +3,7 @@
 #include <string.h>
 
 enum {
-    weight_limit = 1000,
-    weight_floor = 3
+    weight_limit = 1000
 };
 
 #ifdef JUI_FRAME_COST
@@ -122,7 +121,7 @@ static uint32_t weight_of(SdkNode child) {
 }
 
 static uint32_t floor_of(SdkNode child, uint32_t axis) {
-    uint32_t least = axis == sdk_axis_vertical ? sdk_token(sdk_token_control_height) * weight_floor : 0;
+    uint32_t least = axis == sdk_axis_vertical ? sdk_token(sdk_token_control_height) * jui_weight_floor : 0;
     return context_min(main_of(sdk_child_size(child), axis), least);
 }
 
