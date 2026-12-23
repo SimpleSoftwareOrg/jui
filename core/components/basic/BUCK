@@ -16,5 +16,6 @@ c_library(
     headers = ["basic.h"],
     deps = ["//core/frame:frame"],
     exported_deps = ["//core/sdk:sdk"],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
