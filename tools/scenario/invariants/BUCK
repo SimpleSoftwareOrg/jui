@@ -28,6 +28,7 @@ c_library(
         "src/targets.c",
         "src/thumb.c",
         "src/timeline.c",
+        "src/under.c",
         "src/wake.c",
     ],
     headers = ["invariants.h"],

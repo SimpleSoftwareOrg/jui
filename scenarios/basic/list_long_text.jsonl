@@ -1,4 +1,4 @@
-{"scenario": {"title": "A List whose rows hold more text than a frame does (#979): only the rows on screen use the frame's text, so the button after it keeps its label, and every row keeps its whole name", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A List whose rows hold more text than a frame does (#979): only the rows on screen use the frame's text, so the button after it keeps its label, and every row keeps its whole name", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [400, 300]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

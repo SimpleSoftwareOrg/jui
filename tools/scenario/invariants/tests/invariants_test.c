@@ -273,6 +273,23 @@ static void unnamed_focus_stops(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void under_a_resting_bar(ctest_t *test) {
+    fresh(0);
+    engine.preferences_record.scroll = records_scroll_desktop;
+    engine.frame.row[root_node] = focus_row;
+    JuiScroll *scroll = &engine.frame.scrolls[engine.frame.scroll_count++];
+    *scroll = (JuiScroll){.node = root_node, .axis = sdk_axis_vertical, .content = far_down};
+    scroll->rect = (JuiRect){sdk_point(0, 0), sdk_size(view_side, view_side)};
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.size[second_node] = sdk_size(view_side, side);
+    CHECK(test, broke("under_scroll_bar"));
+    engine.drag.bar_row = focus_row;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.drag.bar_row = jui_row_none;
+    engine.preferences_record.scroll = records_scroll_android;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 static void phone_targets(ctest_t *test) {
     fresh(invariant_touch | invariant_phone);
     target(first_node, 0, button_side);
@@ -472,6 +489,7 @@ static void a_full_frame_is_reported(ctest_t *test) {
 }
 
 CTEST_SUITE("invariants",
+            { "under_a_resting_bar", under_a_resting_bar },
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
             { "selected_item_without_its_box", selected_item_without_its_box },

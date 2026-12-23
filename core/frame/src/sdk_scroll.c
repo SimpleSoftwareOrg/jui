@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/host/host.h"
 
 static uint32_t saturated_add(uint32_t total, uint32_t value) {
     return value > UINT32_MAX - total ? UINT32_MAX : total + value;
@@ -266,6 +267,11 @@ static uint32_t faded(uint64_t part, uint64_t whole, uint32_t level) {
 static uint64_t bar_lasts(const JuiEngine *engine) {
     bool instant = engine->preferences_record.motion == records_motion_reduced;
     return instant ? jui_scroll_bar_still_us : jui_scroll_bar_still_us + jui_scroll_bar_fade_us;
+}
+
+uint32_t jui_scroll_bar_room(const JuiEngine *engine) {
+    bool desktop = engine->preferences_record.scroll == records_scroll_desktop;
+    return desktop ? jui_host_token(sdk_token_scrollbar_size) + jui_scroll_bar_inset : 0;
 }
 
 uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll) {

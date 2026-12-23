@@ -22,6 +22,7 @@ bool jui_scroll_point(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint p
 void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 uint32_t jui_scroll_limit(const JuiScroll *scroll);
 bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb);
+uint32_t jui_scroll_bar_room(const JuiEngine *engine);
 uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll);
 bool jui_scroll_bar_fading(const JuiEngine *engine);
 uint64_t jui_scroll_bar_wake(const JuiEngine *engine);

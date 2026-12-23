@@ -174,7 +174,7 @@ scenario_checks() { # the checks of build linux that need the runner, side by si
   }
   run_one scenarios_and_self_test
   drop="$out/variants" run_one drop_on_pass step variants env RUNNER="$out/bin/runner" OUT="$out/variants" \
-    RELATIONS=cadence,density,textScale,opening tools/scenario/variants.sh
+    RELATIONS=cadence,density,textScale,opening,desktop tools/scenario/variants.sh
   drop="$out/variants_changed" run_one drop_on_pass step variants_changed env RUNNER="$out/bin/runner" OUT="$out/variants_changed" \
     tools/scenario/changed_variants.sh "$base_sha" HEAD
   drop="$out/reach" run_one drop_on_pass step reach env RUNNER="$out/bin/runner" OUT="$out/reach" \

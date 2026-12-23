@@ -1,4 +1,4 @@
-{"scenario": {"title": "The on-screen keyboard shrinks the viewport (#840): the focused field stays in view, a text field by its caret and a MoneyInput (a key editor, no caret) by its box", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "The on-screen keyboard shrinks the viewport (#840): the focused field stays in view, a text field by its caret and a MoneyInput (a key editor, no caret) by its box", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
 {"viewport": [360, 640]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f1": "", "f2": "", "f3": "", "f4": "", "f5": "", "f6": "", "f7": "", "f8": "", "f9": "", "deposit": 5000}}}

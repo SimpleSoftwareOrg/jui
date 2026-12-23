@@ -1,4 +1,4 @@
-{"scenario": {"title": "A List that was never scrolled hides the Button of its third row behind the button bar (#1071): on the bar's empty part the pointer, a press, a right press, a long press and the wheel do nothing to that Button; once it is scrolled into view it is pressed", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A List that was never scrolled hides the Button of its third row behind the button bar (#1071): on the bar's empty part the pointer, a press, a right press, a long press and the wheel do nothing to that Button; once it is scrolled into view it is pressed", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 300]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
