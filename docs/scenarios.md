@@ -221,6 +221,7 @@ the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its d
 opening of every scenario in a small phone's window (320 x 480, touch density) and goes down the page. Where the wheel over a control
 moves the page, a finger that swipes from that control must move it too, and no value, action, selection or focus may change. The
 finger then swipes back and moves sideways: the page stays, and a text field keeps focus and text.
+Another control may take a finger that slides and lifts on it as a tap; the page may then change with what it does.
 
 CI runs it on every PR. The last line says from how many controls a finger swiped, on how many pages, and how many long pages were left
 before their end; no control at all fails. Known faults stand with their issue in `known` in the script, and an entry that excuses
@@ -395,7 +396,7 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 
 `RUNNER` names a runner binary (default: Buck2 builds `//tools/scenario:runner` for `linux_release`), `OUT` the output directory
 (default `buck-out/scenarios`). A runner built before a catalog of the tree changed is refused (rebuild it), and a scenario whose
-`matrix` names no entry of `theme/matrix.json` fails. CI runs both scripts in the `build linux` job.
+`matrix` names no entry of `theme/matrix.json` fails. CI runs `run.sh` in the job `scenarios sweeps` and `variants.sh` in `scenarios relations`.
 
 In CI the scenario step saves each check's output and `tools/scenario/summary.mjs` writes one table to the job summary: every check, pass
 or fail, its count line and opt-out count, the first failures, and the known entries and opt-outs that scenario headers gain against the

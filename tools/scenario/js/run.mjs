@@ -1,6 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
+import { isMainThread, workerData } from 'node:worker_threads';
+import { inOrder, serveJobs } from './pool.mjs';
 import { Checker, parseResult } from './check.mjs';
 import { compileScenario, readScenario, uncheckedEnd } from './compile.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
@@ -74,29 +76,49 @@ function runOne(context, path) {
   return { name, checks: compiled.checks.length, failures };
 }
 
-const [root, runner, out, ...picked] = process.argv.slice(2);
-const context = {
-  root, runner, out, table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) }, matrix: matrixOf(root), rest: new Rest(root),
-  update: process.env.UPDATE === '1', tolerance: Number(process.env.TOLERANCE ?? 0),
-};
-let failed = 0;
-let total = 0;
-const paths = scenarioFiles(root, picked);
-if (!picked.length) paths.push(...screenScenarios(out));
-for (const path of paths) {
+function contextOf(root, runner, out) {
+  return {
+    root, runner, out, table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) }, matrix: matrixOf(root),
+    update: process.env.UPDATE === '1', tolerance: Number(process.env.TOLERANCE ?? 0),
+  };
+}
+
+// One scenario, with what it adds to the count of runs judged at rest.
+function judged(context, path) {
+  const rest = new Rest(context.root);
   let outcome;
   try {
-    outcome = runOne(context, path);
+    outcome = runOne({ ...context, rest }, path);
   } catch (error) {
     outcome = { name: basename(path), checks: 0, failures: [`${basename(path)}: ${error.message}`] };
   }
-  total += 1;
-  failed += outcome.failures.length ? 1 : 0;
-  console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} ${relative(root, path)} (${outcome.checks} checks)`);
-  for (const failure of outcome.failures) console.log(`  ${failure}`);
+  return { ...outcome, path, rest: { runs: rest.runs, scenarios: [...rest.scenarios], running: [...rest.running] } };
 }
-const missing = picked.length ? [] : context.rest.missing();
-for (const text of missing) console.log(`FAIL ${text}`);
-console.log(context.rest.line());
-console.log(`scenarios: ${total - failed} of ${total} passed${context.update ? ' (goldens written)' : ''}`);
-process.exit(failed || missing.length ? 1 : 0);
+
+async function main() {
+  const [root, runner, out, ...picked] = process.argv.slice(2);
+  const rest = new Rest(root);
+  let failed = 0;
+  let total = 0;
+  const paths = scenarioFiles(root, picked);
+  if (!picked.length) paths.push(...screenScenarios(out));
+  await inOrder(new URL(import.meta.url), { root, runner, out }, paths, (outcome) => {
+    total += 1;
+    failed += outcome.failures.length ? 1 : 0;
+    rest.add(outcome.rest);
+    console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} ${relative(root, outcome.path)} (${outcome.checks} checks)`);
+    for (const failure of outcome.failures) console.log(`  ${failure}`);
+  });
+  const missing = picked.length ? [] : rest.missing();
+  for (const text of missing) console.log(`FAIL ${text}`);
+  console.log(rest.line());
+  console.log(`scenarios: ${total - failed} of ${total} passed${process.env.UPDATE === '1' ? ' (goldens written)' : ''}`);
+  process.exit(failed || missing.length ? 1 : 0);
+}
+
+if (isMainThread) {
+  main();
+} else {
+  const context = contextOf(workerData.root, workerData.runner, workerData.out);
+  serveJobs((path) => judged(context, path));
+}

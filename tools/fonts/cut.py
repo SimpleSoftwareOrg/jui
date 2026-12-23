@@ -176,12 +176,37 @@ def table(rows):
     return "".join("\t".join(row) + "\n" for row in [header] + rows)
 
 
+def runs(numbers):
+    found = []
+    for number in sorted(numbers):
+        if found and number == found[-1][-1] + 1:
+            found[-1].append(number)
+        else:
+            found.append([number])
+    return found
+
+
+def advances(files, rows):
+    """The signs of each face and their widths: a line for each range without a gap."""
+    faces = {}
+    for chunk, family, weight, *_ in rows:
+        font = TTFont(io.BytesIO(files[chunk]))
+        widths = {sign: font["hmtx"][glyph][0] for sign, glyph in font.getBestCmap().items()}
+        faces.setdefault((family, weight, font["head"].unitsPerEm), {}).update(widths)
+    lines = ["\t".join(["family", "weight", "units_per_em", "first", "last", "advances"])]
+    for (family, weight, units), widths in faces.items():
+        lines += ["\t".join([family, weight, str(units), f"U+{run[0]:04X}", f"U+{run[-1]:04X}", ",".join(str(widths[sign]) for sign in run)])
+                  for run in runs(widths)]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     directory, fonts = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     files, rows = chunks(directory)
     icon_files, icon_row = icons(directory)
     files.update(icon_files)
     files["faces.tsv"] = table(rows).encode()
+    files["advances.tsv"] = advances(files, rows).encode()
     files["BUCK"] = buck(rows + [icon_row]).encode()
     present = {path.name: path.read_bytes() for path in fonts.iterdir() if path.is_file()} if fonts.is_dir() else {}
     if "--check" in sys.argv[3:]:

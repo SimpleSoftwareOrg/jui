@@ -197,6 +197,18 @@ text, as browsers do; a press places the caret.
 case), or `records_key_named_base` plus the index of a named key (Enter 0, Backspace 1, Delete 2, Tab 3, Escape 4, arrows 5–8, Home 9,
 End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generated `records_named_*` table in `records/`). `core/engine/src/convert.c` turns code and modifiers into `sdk_key_*`.
 
+**By finger (#1098).** A finger's press (`records_button_touch`) reaches nothing at the first contact. The control shows its pressed
+look, and at the lift, when it is still a tap, the core does all of it at once: focus, `sdk_event_press` at the point of the first
+contact, `sdk_event_release`, and closing what lies open beside it. It is a tap while nothing scrolled and the finger stayed on the
+control; on a text field and on empty ground, while it moved no further than `jui_scroll_slop`. A finger that stops a glide is no tap.
+A long press takes the focus after `jui_long_press_us`. What is pressed is the
+control of the first contact, at the same spot of it, also when the page moved it meanwhile; when it is gone, has left the window or
+is covered by a dialog or a panel, nothing is, and never what slid under the finger. Here a finger and a mouse
+differ: a mouse button lifted beside the control it pressed is no click, as in a browser, also when a sorted List moved the control away. A
+finger's tap goes to the item it began on, wherever that stands now: a tap is shorter than anybody can react to the change (`touch_sorted`,
+`item_id`). A finger that stays for `jui_long_press_us` or longer is a long press, and its lift presses nothing.
+A control with an `sdk_drag_area` still gets its press at once (#1082).
+
 **Text editors (#126).** The core does the editing of the focused text editor itself, so every package gets the same behaviour:
 
 - Keys, before any package sees them: arrows step by grapheme cluster (and collapse a selection), Ctrl or Alt with an arrow by word,

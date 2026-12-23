@@ -130,6 +130,18 @@ it waits for the lead to time it.
   theme's regular face ([web-driver.md](web-driver.md), Fonts).
 - **Android.** The Android app does not fetch the monospaced chunks yet, so there `code` draws in Roboto Regular.
 
+## Signs and widths of the fonts (#1215)
+
+`tools/fonts/chunks/advances.tsv` says which signs the shipped fonts have and how wide each one is, so a server can check a text before it
+sends it. `tools/fonts/cut.py` makes it from the font chunks when it cuts them, and CI makes it again and compares.
+
+- **Lines.** Each line is one range of code points without a gap, in one face: `family`, `weight`, `units_per_em`, `first`, `last`, and
+  `advances` with one width for each sign from `first` to `last`. A sign that is in no line of a face has no glyph there.
+- **Width.** In pixels a sign is `advance * font size / units_per_em` wide. Kerning is not in the file; it moves some pairs of letters
+  closer together or further apart. So a sum of widths is an estimate.
+- **Faces.** Ant draws in `noto-sans` regular and semibold, Material in `roboto` regular and medium, `code` in `noto-sans-mono`, which the
+  web page does not load yet. Linux and Android also look in the fonts of the system for a sign that is missing here; the web page does not.
+
 ## WCAG adjustments (#384, #385, #386)
 
 The looks lint (`tools/looks/looks_test.c`) holds every theme to WCAG: 4.5:1 for text, 3:1 for the focus ring, and a distinct look per

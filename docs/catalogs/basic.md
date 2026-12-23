@@ -131,6 +131,7 @@ in Ant light and Material dark.
 Every control draws hover, pressed and keyboard focus through the paint variants. The focus outline is described in docs/theme.md.
 
 - **Release, not press.** Button, CheckBox and ChoicePicker act on release inside the control. A press that is cancelled, or that leaves the control, changes nothing.
+- **What a date field takes.** `enableDate` asks for `YYYY-MM-DD`, `enableTime` for `HH:MM`, both for `YYYY-MM-DDTHH:MM`; with neither the field takes any text. The format is the empty field's placeholder and its accessible description. On Android a date-only or time-only field opens the date keyboard. What is typed is not yet judged against the format or `min` and `max` (#1187).
 - **Checks on fields.** TextField and DateTimeInput read `@checks` from slot 8 (after `weight` at 7, core #453). While a check
   fails the field draws the error variant, shows the first failing check's message on one caption line under the box, and is
   announced as invalid; the message line is part of the measured height.
