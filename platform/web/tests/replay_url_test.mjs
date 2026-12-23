@@ -1,5 +1,6 @@
 // The replay ring can hold what a user typed (#1072): a page sends it nowhere unless its host names a URL for it. A page that only
-// names `actions` is left by a navigation and nothing is posted; a page that names `replay` posts its ring there.
+// names `actions`, or sets `replay` to 'none', is left by a navigation and nothing is posted; a page that names a `replay` URL posts its
+// ring there. Judged on what the server was asked, whatever it answered.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -11,10 +12,11 @@ const messages = [
   { version: '1.0', createSurface: { surfaceId: 'main', catalogId } },
   { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Text', text: 'Left' }] } },
 ];
-const cases = [
+const cases = ['worker', 'main'].flatMap((render) => [
   { name: 'a page that names only the actions URL posts nothing when it is left', query: 'actions=left/actions', posted: [] },
+  { name: "a page with replay 'none' posts nothing when it is left", query: 'actions=left/actions&replay=none', posted: [] },
   { name: 'a page that names a replay URL posts its ring there when it is left', query: 'actions=left/actions&replay=left/kept', posted: ['/plain/left/kept'] },
-];
+].map((entry) => ({ ...entry, name: `${entry.name} (renderer on ${render})`, query: `${entry.query}&render=${render}` })));
 
 async function main() {
   const folder = join(stage, 'left');

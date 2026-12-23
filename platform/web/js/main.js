@@ -743,7 +743,7 @@ function watchPreferences(report) {
 }
 
 function replayUrl(config) {
-  return config.replay && config.replay !== 'none' ? config.replay : null;
+  return config.replay || null;
 }
 
 function worker() {
@@ -815,10 +815,11 @@ function startProtocol(session) {
 }
 
 async function startOnMainThread(session, canvas) {
-  const { startRender } = await import('./render_host.js');
+  const { startRender, uploadReplay } = await import('./render_host.js');
   const { inputIn, recordsIn, actionsOut } = session.ends;
-  return startRender({ canvas, config: session.config, records: recordsIn, input: inputIn, actions: actionsOut },
+  const state = await startRender({ canvas, config: session.config, records: recordsIn, input: inputIn, actions: actionsOut },
     (data) => hostMessage(session, data), (callback) => requestAnimationFrame(callback));
+  return Object.assign(state, { upload: uploadReplay });
 }
 
 function watchSize(canvas, session, resize) {
@@ -835,6 +836,7 @@ function watchSize(canvas, session, resize) {
 export async function startJui(canvas, options = {}) {
   const { onMessage, ...rest } = options;
   const config = { ...defaults, ...rest, origin: performance.timeOrigin };
+  if (config.replay === 'none') delete config.replay;
   for (const key of ['core', 'protocol', 'stream', 'actions', 'replay', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
   const listener = onMessage || (() => {});
   const session = connect(canvas, config, listener);
@@ -873,7 +875,7 @@ export async function startJui(canvas, options = {}) {
   };
   const uploadReplay = async (keepalive = false, url = replayUrl(config)) => {
     if (inWorker) return ask({ type: 'replay', url, keepalive });
-    return (await import('./render_host.js')).uploadReplay(mainState, url, keepalive);
+    return mainState?.upload(mainState, url, keepalive);
   };
   const leave = () => { uploadReplay(true); };
   addEventListener('pagehide', leave);
