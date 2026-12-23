@@ -59,7 +59,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
 | Kept state of nodes: the state word, anchor and flags of an item of a List, and the offset of every scrolled List, Row, Column, Card or DataGrid (#1021) | `core/frame/states.h` `jui_item_state_cap` | 256 | 3,080 | |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
-| Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line | 10,272 | 50 lines (`packages/log`) |
+| Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line (`desktop` profile `JUI_PROFILE=desktop`: 4 logs, 256 KiB, 8,192 lines, 1,024 B a line) | 10,272 (desktop: 1,310,848) | 50 lines (`packages/log`) |
 
 ## Web path (`//core:core`)
 
@@ -171,6 +171,9 @@ measurement: guards, not targets.
 - Snapshots for replay (#26) live in the replay ring, written as records at surface and action boundaries (no copy of the engine,
   [scenarios.md](scenarios.md)); a data model too large for the ring leaves the session without a whole snapshot, and replay then
   needs the ring from the start.
+- Replay ring build id (`platform/native/driver/src/driver.c`): mixes in the log profile caps, adding `0` for the default caps so
+  default recordings remain readable. `jui-replay` is built with the default caps and refuses recordings made with another log
+  profile (including `JUI_PROFILE=desktop`) as `another build (the log profile may differ)`.
 
 # Limits of the protocol binary (0.1)
 

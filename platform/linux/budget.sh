@@ -13,7 +13,13 @@ binary="${1:?usage: platform/linux/budget.sh JUI_LINUX OUT.json}"
 out="${2:?usage: platform/linux/budget.sh JUI_LINUX OUT.json}"
 map="$binary.map"
 [ -f "$map" ] || { echo "budget: no link map $map (platform/linux/build.sh writes it)" >&2; exit 1; }
-"${NM:-nm}" -S "$binary" | awk -v out="$out" -v bytes="$(wc -c < "$binary")" '
+profile="${JUI_PROFILE:-default}"
+case "$profile" in
+  default) target="jui_linux"; protocol_target="jui_linux_protocol"; artefact="platform/linux/build.sh jui-linux" ;;
+  desktop) target="jui_linux_desktop"; protocol_target="jui_linux_desktop_protocol"; artefact="JUI_PROFILE=desktop platform/linux/build.sh jui-linux" ;;
+  *) echo "budget: unknown JUI_PROFILE '$profile' (expected default or desktop)" >&2; exit 1 ;;
+esac
+"${NM:-nm}" -S "$binary" | awk -v out="$out" -v bytes="$(wc -c < "$binary")" -v target="$target" -v protocol_target="$protocol_target" -v artefact="$artefact" '
   function hex(text,   value, i) {
     sub(/^0x/, "", text); value = 0
     for (i = 1; i <= length(text); i++) value = value * 16 + index("0123456789abcdef", tolower(substr(text, i, 1))) - 1
@@ -47,9 +53,9 @@ map="$binary.map"
   END {
     if (cpu == 0) { print "budget: no cpu_texels in the binary" > "/dev/stderr"; exit 1 }
     if (count == 0) { print "budget: no data or bss sections in the link map" > "/dev/stderr"; exit 1 }
-    printf "{\"target\": \"jui_linux\", \"artefact\": \"platform/linux/build.sh jui-linux, render side\", \"owned_ram_bytes\": %d, ", total["render"] > out
+    printf "{\"target\": \"%s\", \"artefact\": \"%s, render side\", \"owned_ram_bytes\": %d, ", target, artefact, total["render"] > out
     printf "\"cpu_fallback_owned_ram_bytes\": %d, \"file_bytes\": %d}\n", total["render"] + cpu, bytes > out
-    printf "{\"target\": \"jui_linux_protocol\", \"artefact\": \"platform/linux/build.sh jui-linux, protocol side\", \"owned_ram_bytes\": %d}\n", total["protocol"] > out
+    printf "{\"target\": \"%s\", \"artefact\": \"%s, protocol side\", \"owned_ram_bytes\": %d}\n", protocol_target, artefact, total["protocol"] > out
     printf "budget: render side %d B (CPU fallback %d B with cpu_texels), protocol side %d B\n", total["render"], total["render"] + cpu, total["protocol"]
     for (key in pool) if (pool[key] >= 4096) { split(key, part, SUBSEP); printf "budget:   %s %d %s\n", part[1], pool[key], part[2] | "sort -k2,2 -k3,3nr" }
   }' "$map" -
