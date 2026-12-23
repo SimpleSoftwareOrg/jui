@@ -45,6 +45,7 @@ static void put_controls(void) {
     kit_property(slot_label, "text", "Go");
     kit_component(slot_note, "note", "TextField");
     kit_property(slot_note, "label", "Note");
+    kit_property(slot_note, "value", "wwwwwwwwwwww");
     kit_component(slot_photo, "photo", "Image");
     kit_property(slot_photo, "url", "photo.png");
 }
@@ -317,12 +318,13 @@ static void a_scrollbar_under_the_mouse_draws(ctest_t *test) {
     CHECK_EQ_U64(test, move_to(50, 251), 1);
 }
 
-static void a_timer_draws_only_when_it_is_due(ctest_t *test) {
-    screen();
-    kit_tick_at(1000000);
-    CHECK_EQ_U64(test, jui_web_frame(), 0);
+static uint32_t draws_while_held(ctest_t *test, uint32_t top) {
+    for (uint32_t frame = 0; frame < 3; frame++) {
+        kit_tick();
+        (void)run();
+    }
     kit_open();
-    kit_pointer(records_pointer_down, 50, first_y, 1);
+    kit_pointer(records_pointer_down, 50, top, 1);
     CHECK_EQ_U64(test, kit_send(), 1);
     CHECK(test, frame_drawn_once());
     uint32_t left = jui_web_wake_ms();
@@ -332,8 +334,17 @@ static void a_timer_draws_only_when_it_is_due(ctest_t *test) {
         kit_tick();
         drawn += frame_drawn_once() ? 1 : 0;
     }
-    CHECK_EQ_U64(test, drawn, 1);
     CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
+    return drawn;
+}
+
+static void a_timer_draws_only_when_it_is_due(ctest_t *test) {
+    screen();
+    kit_tick_at(1000000);
+    CHECK_EQ_U64(test, jui_web_frame(), 0);
+    CHECK_EQ_U64(test, draws_while_held(test, first_y), 0);
+    (void)pointer_to(records_pointer_up, 50, first_y);
+    CHECK_EQ_U64(test, draws_while_held(test, note_y), 1);
 }
 
 CTEST_SUITE("web_idle",
