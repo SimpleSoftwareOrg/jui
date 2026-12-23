@@ -7,7 +7,8 @@
 # the gate's structure check, the house rules, the tests of the repository's own tools and that the committed shaders are naga's; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
 # `conformance` runs the A2UI conformance suites against the protocol; `budget` holds the numbers to budgets.json; on main, `ledger`
-# keeps them on the branch ledger. The merge queue puts the commit it tested on main, so on main `reuse` looks for that commit's green
+# keeps them on the branch ledger. In a merge group run a red job cancels the run (actions: write, for that step), so the pull request
+# leaves the queue at once; `ci green` still runs and fails. The merge queue puts the commit it tested on main, so on main `reuse` looks for that commit's green
 # merge group run (tools/ci/reuse.sh): found, only `ledger` runs, with that run's record; not found, every job runs.
 name: ci
 on:
@@ -58,6 +59,9 @@ jobs:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -168,11 +172,19 @@ jobs:
           path: ${{ runner.temp }}/out
           retention-days: 14
           if-no-files-found: ignore
+      - name: A red job ends the merge queue's run, so that the pull request leaves and the ones behind it do not build on it
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
 
   scenarios:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -212,6 +224,8 @@ jobs:
           code=0
           OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           took 'relations'
+          # in the merge queue a red check ends the job at once, and with it the run
+          [ "$code" = 0 ] || [ "$GITHUB_EVENT_NAME" != merge_group ] || exit "$code"
           [ -z "$BASE" ] || OUT="$RUNNER_TEMP/out/variants_changed" tools/scenario/changed_variants.sh "$BASE" HEAD 2>&1 \
             | tee "$reports/variants_changed.txt" || code=1
           took 'changed_variants'
@@ -226,6 +240,7 @@ jobs:
           code=0
           OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/run.sh 2>&1 | tee "$reports/scenarios.txt" || code=1
           took 'run.sh'
+          [ "$code" = 0 ] || [ "$GITHUB_EVENT_NAME" != merge_group ] || exit "$code"
           # beside the sweeps, in its own folder of OUT: run.sh is done
           OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh > "$reports/self_test.txt" 2>&1 &
           self_test=$!
@@ -265,11 +280,19 @@ jobs:
           path: ${{ runner.temp }}/out
           retention-days: 14
           if-no-files-found: ignore
+      - name: A red job ends the merge queue's run, so that the pull request leaves and the ones behind it do not build on it
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
 
   web:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -314,11 +337,19 @@ jobs:
           path: ${{ runner.temp }}/jui-web/flaky.tsv
           retention-days: 7
           if-no-files-found: ignore
+      - name: A red job ends the merge queue's run, so that the pull request leaves and the ones behind it do not build on it
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
 
   fuzz:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -345,11 +376,19 @@ jobs:
           path: ${{ runner.temp }}/fuzz
           retention-days: 14
           if-no-files-found: ignore
+      - name: A red job ends the merge queue's run, so that the pull request leaves and the ones behind it do not build on it
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
 
   gate:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -385,11 +424,19 @@ jobs:
           overwrite: true
           path: ${{ runner.temp }}/budget/webgl2.json
           if-no-files-found: ignore
+      - name: A red job ends the merge queue's run, so that the pull request leaves and the ones behind it do not build on it
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
 
   vulkan:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -463,12 +510,20 @@ jobs:
           JUI_ANDROID_CACHE: ${{ runner.temp }}/android
           VULKAN_INCLUDE: /usr/include
         run: platform/android/vulkan/host.sh
+      - name: A red job ends the merge queue's run, so that the pull request leaves and the ones behind it do not build on it
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
 
   desktop_log:
     name: desktop log
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -501,11 +556,19 @@ jobs:
           path: ${{ runner.temp }}/budget/jui_linux_desktop.json
           retention-days: 90
           if-no-files-found: error
+      - name: A red job ends the merge queue's run, so that the pull request leaves and the ones behind it do not build on it
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
 
   fonts:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -532,11 +595,19 @@ jobs:
           path: ${{ runner.temp }}/budget/fonts.json
           retention-days: 90
           if-no-files-found: error
+      - name: A red job ends the merge queue's run, so that the pull request leaves and the ones behind it do not build on it
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
 
   conformance:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -582,6 +653,11 @@ jobs:
           cat "$RUNNER_TEMP/conformance.txt"
           { echo "### A2UI conformance (conformance/run.sh)"; echo; grep '^|' "$RUNNER_TEMP/conformance.txt" || true; } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
+      - name: A red job ends the merge queue's run, so that the pull request leaves and the ones behind it do not build on it
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
 
   budget:
     needs: [reuse, build, gate, fonts, vulkan, desktop_log]
