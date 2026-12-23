@@ -1,0 +1,96 @@
+// One run of one live scenario from its page's load to its verdict, and what a failed one leaves behind.
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { readScenario } from '../../../../tools/scenario/js/compile.mjs';
+import { consoleEvents, consoleLines, evaluate, until, webgl } from '../browser.mjs';
+import { watchedPage } from '../rest.mjs';
+import { root, stage, offsite, sharedImageWarnings, webkit, browserName, touch } from './config.mjs';
+import { summaryOf } from './report.mjs';
+import { nativeRun, timedSteps, planOf } from './native.mjs';
+import { Live } from './player.mjs';
+import { checkRing, restHolds } from './ring.mjs';
+
+const traceEvents = `for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) document.getElementById('screen')
+  .addEventListener(type, (event) => console.log('trace', type, event.pointerType, event.offsetX, event.offsetY, event.buttons, event.timeStamp.toFixed(1)))`;
+
+async function trace(live, step, name) {
+  const { session } = live;
+  if (process.env.LIVE_TRACE) {
+    const events = consoleLines(session).filter((text) => text.includes('trace')).join(' | ');
+    console.log(`  line ${step.line ?? '-'} ${JSON.stringify(step).slice(0, 80)} digest ${await live.page('digest()')} ${events}`);
+    session.events.length = 0;
+  }
+  if (process.env.LIVE_SHOT && step.line === Number(process.env.LIVE_SHOT)) {
+    const shot = await session.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(stage, 'live', name, 'shot.png'), Buffer.from(shot.result.data, 'base64'));
+  }
+}
+
+// A red CI job uploads this folder (.github/workflows/ci.yml): per failed scenario the plan, its messages, the browser's ring
+// (session.bin), the picture at the end, the console and the failures.
+export const failedRoot = join(stage, '..', 'failed');
+
+export async function picture(session, name) {
+  const shot = await session.send('Page.captureScreenshot', { format: 'png' }).catch(() => null);
+  if (shot?.result) writeFileSync(join(stage, 'live', name, 'failed.png'), Buffer.from(shot.result.data, 'base64'));
+}
+
+export function keep(name, mode, failures, lines) {
+  const folder = join(failedRoot, `${name}-${mode}`);
+  cpSync(join(stage, 'live', name), folder, { recursive: true });
+  writeFileSync(join(folder, 'failures.txt'), `${failures.join('\n')}\n`);
+  writeFileSync(join(folder, 'console.txt'), `${lines.join('\n')}\n`);
+}
+
+export const modeOf = (touch) => `${browserName}-${touch ? 'touch' : 'mouse'}${webgl ? '-webgl2' : ''}`.toLowerCase().replaceAll(' ', '-');
+
+export let running = null;
+
+const page = watchedPage(root, stage, 'scenario.html');
+
+export async function runOne(session, server, path) {
+  const name = basename(path, '.jsonl');
+  mkdirSync(join(stage, 'live', name), { recursive: true });
+  const native = nativeRun(name, path);
+  const steps = planOf(name, path);
+  const live = new Live(session, native, name);
+  running = live;
+  if (timedSteps(steps)) Object.assign(live, { timed: true, heldFrom: 0 });
+  const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  live.phone = header.device === 'phone';
+  if (live.phone || header.pointer === 'touch') live.touch = true;
+  await session.send('Page.navigate', { url: 'about:blank' });
+  await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/${page}?plan=live/${name}/plan.json` });
+  await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
+  const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
+  if (opened) throw new Error(opened);
+  const adapter = await live.page('adapter()');
+  const backend = webkit ? adapter.vendor === 'webgl2' : webgl === (adapter.vendor === 'webgl2') && /swiftshader/i.test(adapter.architecture);
+  if (!backend) live.fail(`backend ${JSON.stringify(adapter)}`);
+  await evaluate(session, 'document.getElementById("screen").focus()');
+  if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
+  await live.preferences({});
+  const first = steps.find((step) => step.viewport);
+  for (const step of steps.filter((item) => item !== first)) {
+    await live.step(step);
+    if (!step.expect && !step.messages && step.frame === undefined) await live.keyboardFollows(step.line, false);
+    await trace(live, step, name);
+  }
+  await live.inFront(steps.at(-1)?.line);
+  await live.letGo();
+  Object.assign(live, { steps, path });
+  await restHolds(live, await checkRing(live, server, name));
+  const errors = await live.page('errors()');
+  if (errors.length) live.fail(`the driver reported ${JSON.stringify(errors)}`);
+  await live.page('quiet()');
+  if (live.failures.length) await picture(session, name);
+  await live.release();
+  await session.send('Page.navigate', { url: 'about:blank' });
+  const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
+  if (lines.length) live.fail(`console: ${lines.join(' | ')}`);
+  const tolerated = webgl ? consoleEvents(session).filter((line) => sharedImageWarnings.test(line)).length : 0;
+  if (live.failures.length) keep(name, modeOf(live.touch), live.failures, consoleEvents(session));
+  session.events.length = 0;
+  return { ...summaryOf(live), tolerated };
+}
