@@ -145,6 +145,19 @@ c_test(
 )
 
 c_test(
+    name = "kept_test",
+    srcs = [
+        "tests/kept_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "keys_test",
     srcs = [
         "tests/keys_test.c",

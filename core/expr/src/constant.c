@@ -106,7 +106,7 @@ static void visit(Walk *walk, uint32_t tag, uint32_t ref) {
 
 uint32_t jui_expr_constant(JuiExpr *expr, const JuiData *data, JuiValue value, JuiSpace out) {
     Walk walk = {expr, data, 0, false};
-    if (expr->member_used >= jui_expr_member_cap) {
+    if (jui_expr_room(expr) == 0) {
         return 0;
     }
     expr->members[expr->member_used] = value;

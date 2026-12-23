@@ -29,6 +29,7 @@ void context_batch_apply(const LocalBatch *batch);
 bool context_node(uint32_t node);
 JuiBytes context_name_from(uint32_t node);
 uint32_t context_child_flags(uint32_t node);
+JuiExprInput context_slot_input(uint32_t node, uint32_t slot);
 JuiValue context_slot_value(uint32_t node, uint32_t slot);
 bool context_slot_unbound(uint32_t node, uint32_t slot);
 uint32_t context_local_flags(uint32_t node);

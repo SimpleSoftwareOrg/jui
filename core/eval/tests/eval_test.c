@@ -8,6 +8,8 @@ static JuiExpr expr;
 static RecordsProgramWriter writer;
 static uint8_t program[24576];
 static uint32_t pairs;
+static const uint32_t emails = 10;
+static const uint32_t most_numbers = 177;
 
 static void text_op(uint32_t code, const char *text) {
     records_program_text(&writer, code, (const uint8_t *)text, (uint32_t)strlen(text));
@@ -371,6 +373,63 @@ static void format_string_joins_text_and_calls(ctest_t *test) {
     CHECK(test, text_is(result, "Count: 42 for 32.5true"));
 }
 
+static uint32_t emails_after(uint32_t numbers) {
+    records_program_reset(&writer);
+    for (uint32_t i = 0; i < numbers; i++) {
+        records_program_number(&writer, i);
+    }
+    for (uint32_t i = 0; i < emails; i++) {
+        text_op(records_op_string, "value");
+        text_op(records_op_string, "test@test.c");
+        records_program_emit(&writer, records_op_object, 1, 0);
+        text_op(records_op_call, "email");
+    }
+    records_program_emit(&writer, records_op_list, numbers + emails, 0);
+    return records_program_finish(&writer, program, sizeof program);
+}
+
+static JuiExprStatus evaluate(uint32_t length, JuiValue *result) {
+    JuiExprInput input = {{program, length}, &data, jui_data_root(&data, 0), 0};
+    return jui_eval(&expr, input, result);
+}
+
+static void answers_and_waiting_values_share_the_room(ctest_t *test) {
+    JuiValue result;
+    JuiBytes name = {(const uint8_t *)"code", 4};
+    reset_model();
+    CHECK_EQ_U64(test, evaluate(emails_after(most_numbers), &result), jui_expr_ok);
+    CHECK_EQ_U64(test, jui_expr_integer(jui_expr_item(&expr, &data, result, most_numbers - 1)), most_numbers - 1);
+    CHECK(test, text_is(jui_expr_key(&expr, &data, jui_expr_item(&expr, &data, result, most_numbers), name), "INVALID_EMAIL"));
+    CHECK(test, text_is(jui_expr_key(&expr, &data, jui_expr_item(&expr, &data, result, most_numbers + emails - 1), name), "INVALID_EMAIL"));
+    CHECK_EQ_U64(test, evaluate(emails_after(most_numbers + 1), &result), jui_expr_full);
+}
+
+static void a_kept_list_gives_way(ctest_t *test) {
+    JuiValue result;
+    JuiValue list;
+    JuiBytes bytes = {program, 0};
+    reset_model();
+    records_program_reset(&writer);
+    for (uint32_t i = 0; i < most_numbers; i++) {
+        records_program_number(&writer, i);
+    }
+    records_program_emit(&writer, records_op_list, most_numbers, 0);
+    bytes.length = records_program_finish(&writer, program, sizeof program);
+    CHECK_EQ_U64(test, evaluate(bytes.length, &result), jui_expr_ok);
+    jui_expr_keep(&expr, bytes, result);
+    CHECK(test, jui_expr_kept(&expr, bytes, &list) && list.first == result.first && list.count == most_numbers);
+    begin();
+    with_text("value", "user@example.com");
+    static uint8_t second[256];
+    records_program_emit(&writer, records_op_object, pairs, 0);
+    text_op(records_op_call, "email");
+    JuiExprInput input = {{second, records_program_finish(&writer, second, sizeof second)}, &data, jui_data_root(&data, 0), 0};
+    CHECK_EQ_U64(test, jui_eval(&expr, input, &result), jui_expr_ok);
+    CHECK(test, jui_expr_kept(&expr, bytes, &list) && jui_expr_integer(jui_expr_item(&expr, &data, list, most_numbers - 1)) == (int32_t)most_numbers - 1);
+    CHECK_EQ_U64(test, evaluate(emails_after(most_numbers), &result), jui_expr_ok);
+    CHECK(test, !jui_expr_kept(&expr, bytes, &list));
+}
+
 CTEST_SUITE("eval",
             { "checks_return_validation_results", checks_return_validation_results },
             { "email_reports_a_code", email_reports_a_code },
@@ -385,4 +444,6 @@ CTEST_SUITE("eval",
             { "pluralize_picks_a_category", pluralize_picks_a_category },
             { "logic_coerces_validation_results", logic_coerces_validation_results },
             { "failures_explain_themselves", failures_explain_themselves },
-            { "format_string_writes_json", format_string_writes_json })
+            { "format_string_writes_json", format_string_writes_json },
+            { "answers_and_waiting_values_share_the_room", answers_and_waiting_values_share_the_room },
+            { "a_kept_list_gives_way", a_kept_list_gives_way })

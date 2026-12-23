@@ -280,6 +280,7 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
         return jui_apply_ok;
     }
     note_input(engine, header);
+    jui_expr_forget(&engine->expr);
     JuiApplyStatus status = protocol_record(engine, view, header->kind);
     jui_frame_record_applied(engine, header->kind);
     return status;
