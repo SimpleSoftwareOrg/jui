@@ -275,6 +275,8 @@ pixels read back from the canvas (theme colours of the Ant light and dark tables
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
 the live passes by mouse, by touch and on WebGL2 each in shards of their own (jobs `web`, `LIVE_SHARD=K/3` by mouse and touch and `K/2` on WebGL2 dealt out by the length of each scenario (`live_seconds.tsv`, taken anew from the `time:` lines of a run when the shards drift apart), two browsers side by side that take from one list, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in `build
 wasm32`.
+The last WebGL2 shard also plays three scenarios by touch in Chrome with the renderer on the page (`LIVE_RENDER_MAIN=1`), the path of a
+browser that cannot draw in a worker, and with a player that lags when it lets the held clock go (`LIVE_LAG=1000`).
 A wait of these tests follows the page: it gives up after 5 s only when the driver has sent nothing new (no frame, field or record),
 and then says how many frames were drawn, where the focus is and the last console error. A red CI job uploads `failed-web-*` (7 days):
 per failed live scenario the plan, its messages, the browser's ring (`session.bin`), the picture, the console and the failures.

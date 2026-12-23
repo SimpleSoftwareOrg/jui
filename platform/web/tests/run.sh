@@ -36,6 +36,7 @@ shard="${LIVE_SHARD:-1/1}"
 shard_index="${BASH_REMATCH[1]}" shard_count="${BASH_REMATCH[2]}"
 [ "$shard" = 1/1 ] || { [ -n "$only" ] && [ "$only" != base ]; } || { echo "run.sh: LIVE_SHARD needs LIVE_PART mouse, touch or webgl" >&2; exit 2; }
 first_shard() { [ "$shard_index" = 1 ]; }
+last_shard() { [ "$shard_index" = "$shard_count" ]; }
 browsers="${LIVE_BROWSERS:-1}"
 # live_pass PROFILE SCENARIO...: scenario_live.mjs over the scenarios in LIVE_BROWSERS players side by side, each in a browser of its
 # own; each takes the next scenario nobody has taken (LIVE_QUEUE), so neither waits while the other has a slow half left. Their output
@@ -185,6 +186,11 @@ JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
 if first_shard; then
 JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \
   "$root"/scenarios/basic/{button,list,textfield,textedit,touch_keyboard}.jsonl
+fi
+# The renderer on the page, as where a browser cannot draw in a worker (Safari without WebGPU): a held clock, a press and typing, so
+# that a fault of that path alone is seen on a pull request and not only in the nightly's WebKit; the player lags a second (LIVE_LAG).
+if last_shard; then
+LIVE_RENDER_MAIN=1 LIVE_LAG=1000 LIVE_TOUCH=1 live_pass chrome-profile-live-page "$root"/scenarios/{basic/tabs,basic/textfield,demo/till}.jsonl
 fi
 fi
 if part base && { [ -n "${CLANG:-}" ] || [ -n "$list" ]; }; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi
