@@ -35,6 +35,19 @@ static void maps_codepoints_to_glyphs(ctest_t *test) {
     CHECK(test, font_glyph(&face, 0x0416) != 0);
 }
 
+static void two_open_fonts_keep_their_own_letters(ctest_t *test) {
+    struct font_face latin;
+    struct font_face cyrillic;
+    CHECK(test, font_open(&latin, noto_regular_latin, (uint32_t)noto_regular_latin_len));
+    CHECK(test, font_open(&cyrillic, noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len));
+    for (uint32_t round = 0; round < 2; round++) {
+        CHECK(test, font_glyph(&latin, 'A') != 0);
+        CHECK(test, font_glyph(&cyrillic, 0x0416) != 0);
+        CHECK_EQ_U64(test, font_glyph(&latin, 0x0416), 0);
+        CHECK_EQ_U64(test, font_glyph(&cyrillic, 'A'), 0);
+    }
+}
+
 static void reads_advances_and_kerning(ctest_t *test) {
     CHECK(test, open_embedded(roboto_regular_latin, roboto_regular_latin_len));
     uint32_t letter_a = font_glyph(&face, 'A');
@@ -75,6 +88,7 @@ CTEST_SUITE("font",
             { "opens_a_chunk_and_reads_its_header", opens_a_chunk_and_reads_its_header },
             { "refuses_a_truncated_font", refuses_a_truncated_font },
             { "maps_codepoints_to_glyphs", maps_codepoints_to_glyphs },
+            { "two_open_fonts_keep_their_own_letters", two_open_fonts_keep_their_own_letters },
             { "reads_advances_and_kerning", reads_advances_and_kerning },
             { "reads_outlines", reads_outlines },
             { "mono_chunks_have_one_advance", mono_chunks_have_one_advance })

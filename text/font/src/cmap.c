@@ -1,4 +1,4 @@
-#include "text/font/font.h"
+#include "internal.h"
 
 enum {
     word_bytes = 2,
@@ -23,10 +23,10 @@ enum {
 static const uint32_t glyph_mask = 0xFFFFu;
 static const uint32_t basic_plane_end = 0xFFFFu;
 
-static uint32_t subtable_score(const struct font_face *face, uint32_t record) {
+static uint32_t subtable_score(const struct font_face *face, uint32_t map, uint32_t record) {
     uint32_t platform = font_read16(face, record);
     uint32_t encoding = font_read16(face, record + word_bytes);
-    uint32_t format = font_read16(face, face->character_map + font_read32(face, record + long_bytes));
+    uint32_t format = font_read16(face, map + font_read32(face, record + long_bytes));
     if (format == format_groups && (platform == platform_unicode || (platform == platform_windows && encoding == encoding_full))) {
         return format_groups;
     }
@@ -36,16 +36,16 @@ static uint32_t subtable_score(const struct font_face *face, uint32_t record) {
     return 0;
 }
 
-static uint32_t best_subtable(const struct font_face *face) {
-    uint32_t count = font_read16(face, face->character_map + record_count_at);
+uint32_t font_best_map(const struct font_face *face, uint32_t map) {
+    uint32_t count = font_read16(face, map + record_count_at);
     uint32_t best = 0;
     uint32_t best_score = 0;
     for (uint32_t index = 0; index < count; index++) {
-        uint32_t record = face->character_map + records_at + index * record_bytes;
-        uint32_t score = subtable_score(face, record);
+        uint32_t record = map + records_at + index * record_bytes;
+        uint32_t score = subtable_score(face, map, record);
         if (score > best_score) {
             best_score = score;
-            best = face->character_map + font_read32(face, record + long_bytes);
+            best = map + font_read32(face, record + long_bytes);
         }
     }
     return best;
@@ -102,7 +102,7 @@ static uint32_t group_glyph(const struct font_face *face, uint32_t table, uint32
 }
 
 uint32_t font_glyph(const struct font_face *face, uint32_t codepoint) {
-    uint32_t table = best_subtable(face);
+    uint32_t table = face->character_map;
     if (table == 0) {
         return 0;
     }
