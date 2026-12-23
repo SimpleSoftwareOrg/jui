@@ -16,7 +16,7 @@ export const enum_device = { other: 0, phone: 1 };
 export const enum_a11y = { focus: 1, activate: 2, set_value: 3, increment: 4, decrement: 5, dismiss: 6, scroll_forward: 7, scroll_backward: 8, long_press: 9 };
 export const enum_agent = { activated: 1 };
 export const enum_log = { clear: 1 };
-export const kind = { hello: 1, pointer: 13, key: 14, text: 15, viewport: 16, frame: 17, preferences: 18, a11y_action: 19, route: 24, open_url: 26 };
+export const kind = { hello: 1, commit: 2, pointer: 13, key: 14, text: 15, viewport: 16, frame: 17, preferences: 18, a11y_action: 19, route: 24, open_url: 26 };
 export const sizes = { hello: 32, pointer: 56, key: 40, text: 48, viewport: 40, frame: 40, preferences: 48, a11y_action: 40, route: 32, open_url: 24 };
 export const fields = {
   hello: [[16, 'u64'], [24, 'u32'], [28, 'u32']],

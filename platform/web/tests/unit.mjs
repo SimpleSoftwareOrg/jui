@@ -173,6 +173,7 @@ console.log('ok   only the named font gap is excused, and a stale one fails');
 // A message the core writes during a frame leaves in that frame, without further input.
 globalThis.self = { document: {} }; // the host is a worker's module too: it listens for messages only where there is no document
 const { sourcesOf, splitOpenUrls, wake } = await import('../js/render_host.js');
+const silent = () => sourcesOf({ records: { drain: () => 0 }, input: { drain: () => 0 }, capacity: 64 });
 let written = 0;
 const sent = [];
 const memory = new WebAssembly.Memory({ initial: 1 });
@@ -180,9 +181,10 @@ new Uint8Array(memory.buffer, 64, 2).set([7, 9]);
 const nothing = () => {};
 wake({
   memory,
-  scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), sources: [],
+  scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), sources: silent(),
   frames: { frame: nothing, take: () => new Uint8Array(0) },
   exports: {
+    jui_web_inbox: () => 128,
     jui_web_frame: () => { written = 2; return 0; },
     jui_web_commands_take: () => 0,
     jui_web_outbox: () => 64,
@@ -200,6 +202,7 @@ const readerOf = (bytes) => ({ arm: nothing, drain: (into) => { const length = b
 const [agent, person] = [new RecordBatch(4096), new RecordBatch(4096)];
 const dataWrite = 9; // records_kind_data_write (records/records.h); the page's own layout has only what the page sends
 agent.begin(dataWrite, 64);
+agent.begin(kind.commit, 24);
 for (const letter of 'xy') person.text(1, textPhase.commit, 1, 1, letter);
 const posted = [];
 let read = [];
@@ -213,7 +216,7 @@ const host = { memory, scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, 
     } },
   raf: (callback) => callback() };
 wake(Object.assign(host, { sources: sourcesOf(host) }));
-assert.deepEqual(read, [dataWrite, kind.text, kind.text]);
+assert.deepEqual(read, [dataWrite, kind.commit, kind.text, kind.text]);
 assert.deepEqual(posted.map(({ type, seen }) => [type, seen]), [['ime', 2]]);
 console.log('ok   what the agent and the person send in one frame is read the agent\'s first, and answered once');
 
@@ -241,6 +244,103 @@ for (const [page, script, place] of [['../../../site/index.html', 'site.js', fro
   assert.doesNotMatch(readFileSync(new URL(page, import.meta.url), 'utf8'), /rel="preload"[^>]*as="fetch"/, `${page.replaceAll('../', '')} preloads no file for a fetch`);
 }
 console.log('ok   every page names the modules it loads in modulepreload lines');
+// The order in which the records of a frame reach the core. A reader gives at most 4096 bytes at once, like a small shared ring.
+const inboxBytes = 1024;
+function stageHost() {
+  const clock = { now: performance.now(), timers: [] };
+  const ring = (waiting = new Uint8Array(0)) => ({
+    arm: nothing,
+    push: (bytes) => { waiting = Uint8Array.from([...waiting, ...bytes]); },
+    drain: (into) => {
+      const length = Math.min(waiting.length, into.length, 4096);
+      into.set(waiting.subarray(0, length));
+      waiting = waiting.slice(length);
+      return length;
+    },
+  });
+  const [records, input] = [ring(), ring()];
+  let handed = [];
+  const stage = { memory, scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: inboxBytes, seen: 0, records, input,
+    frames: { frame: nothing, take: () => new Uint8Array(0) }, post: nothing, raf: (callback) => callback(),
+    exports: { jui_web_inbox: () => 2048, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0, jui_web_frame: () => 0,
+      jui_web_accept: (length) => {
+        assert.ok(length <= inboxBytes);
+        const [bytes, before] = [new Uint8Array(memory.buffer, 2048, length).slice(), handed.length];
+        for (let at = 0; at < length; at += recordLength(bytes, at)) handed.push(new DataView(bytes.buffer).getUint32(at + 4, true));
+        return handed.length - before;
+      } } };
+  stage.sources = sourcesOf(stage);
+  const inTime = (turn) => {
+    const [realNow, realTimeout] = [performance.now, globalThis.setTimeout];
+    performance.now = () => clock.now;
+    globalThis.setTimeout = (callback, wait) => clock.timers.push({ callback, at: clock.now + wait });
+    try { turn(); } finally { performance.now = realNow; globalThis.setTimeout = realTimeout; }
+    const taken = handed;
+    handed = [];
+    return taken;
+  };
+  const frame = () => inTime(() => wake(stage));
+  const later = (wait) => inTime(() => {
+    clock.now += wait;
+    const due = clock.timers.filter(({ at }) => at <= clock.now);
+    clock.timers = clock.timers.filter(({ at }) => at > clock.now);
+    due.forEach(({ callback }) => callback());
+  });
+  return { frame, later, agent: (bytes) => records.push(bytes), person: (bytes) => input.push(bytes) };
+}
+
+const wrote = (count, ended = true, size = 64) => {
+  const batch = new RecordBatch(size * count + 64);
+  for (let index = 0; index < count; index++) batch.begin(dataWrite, size);
+  if (ended) batch.begin(kind.commit, 24);
+  return batch.take();
+};
+const did = (...acts) => {
+  const batch = new RecordBatch(1024);
+  acts.forEach((act) => (act === kind.pointer ? batch.pointer(1, 1, 0, 5, 5, 0, 0, 1, 0) : batch.text(1, textPhase.commit, 1, 1, 'x')));
+  return batch.take();
+};
+const { pointer: pressed, text: typed, commit: ended } = kind;
+
+const halves = stageHost();
+halves.agent(wrote(3, false));
+assert.deepEqual(halves.frame(), []);
+halves.person(did(pressed, typed));
+assert.deepEqual(halves.frame(), [pressed, typed]);
+halves.agent(wrote(2));
+assert.deepEqual(halves.frame(), [...Array(5).fill(dataWrite), ended]);
+halves.agent(Uint8Array.from([...wrote(1), ...wrote(2, false)]));
+assert.deepEqual(halves.frame(), [dataWrite, ended]);
+halves.agent(wrote(0));
+assert.deepEqual(halves.frame(), [dataWrite, dataWrite, ended]);
+console.log('ok   a message reaches the core whole, and the person goes on while one is open');
+
+const long = stageHost();
+long.agent(wrote(300, false));
+assert.deepEqual(long.frame(), []);
+long.agent(wrote(300));
+assert.deepEqual(long.frame(), [...Array(600).fill(dataWrite), ended]);
+long.agent(wrote(3, true, inboxBytes));
+assert.deepEqual(long.frame(), [dataWrite, dataWrite, dataWrite, ended]);
+console.log('ok   a message larger than the ring and than the inbox of the core arrives whole and in order');
+
+const stopped = stageHost();
+stopped.agent(wrote(2, false));
+assert.deepEqual(stopped.frame(), []);
+assert.deepEqual(stopped.later(249), []);
+stopped.agent(wrote(1, false));
+assert.deepEqual(stopped.frame(), []);
+assert.deepEqual(stopped.later(249), []);
+assert.deepEqual(stopped.later(2), [dataWrite, dataWrite, dataWrite]);
+assert.deepEqual(stopped.later(1000), []);
+console.log('ok   250 ms after its last part a message that does not end is handed over as it is');
+
+const together = stageHost();
+const inOneFrame = (...acts) => { together.agent(wrote(2)); together.person(did(...acts)); return together.frame(); };
+assert.deepEqual(inOneFrame(pressed, pressed), [pressed, pressed, dataWrite, dataWrite, ended]);
+assert.deepEqual(inOneFrame(typed, pressed), [dataWrite, dataWrite, ended, typed, pressed]);
+assert.deepEqual(inOneFrame(pressed, typed, pressed), [pressed, dataWrite, dataWrite, ended, typed, pressed]);
+console.log('ok   a press means the picture before the agent\'s records of its frame, and never overtakes what was typed before it');
 
 // A wait follows a page that goes on working and gives up on one that stands still, saying what the page did.
 const working = (answers) => {
@@ -295,9 +395,10 @@ console.warn = () => {};
 let pending = frameOut.length;
 wake({
   memory,
-  scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), sources: [],
+  scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), sources: silent(),
   frames: { frame: nothing, take: () => new Uint8Array(0) },
   exports: {
+    jui_web_inbox: () => 128,
     jui_web_frame: () => 0,
     jui_web_commands_take: () => 0,
     jui_web_outbox: () => 1024,
