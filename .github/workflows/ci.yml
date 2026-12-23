@@ -265,7 +265,10 @@ jobs:
       fail-fast: false
       matrix:
         part: [mouse, touch, webgl]
-        shard: [1, 2]
+        shard: [1, 2, 3]
+        # WebGL2 plays a chosen set on a pull request: two shards are enough for it
+        exclude:
+          - { part: webgl, shard: 3 }
     name: web ${{ matrix.part }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -281,7 +284,7 @@ jobs:
       - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
         env:
           LIVE_PART: ${{ matrix.part }}
-          LIVE_SHARD: ${{ matrix.shard }}/2
+          LIVE_SHARD: ${{ matrix.shard }}/${{ matrix.part == 'webgl' && 2 || 3 }}
           LIVE_BROWSERS: "2"
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"

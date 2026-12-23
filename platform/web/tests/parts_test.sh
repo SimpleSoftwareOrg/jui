@@ -45,12 +45,17 @@ done < <(find "$root/scenarios" -name '*.jsonl')
 grep -q 'LIVE_ALL: "1"' "$root/.github/workflows/nightly.yml" || fail "nightly.yml plays no WebGL2 pass over all scenarios"
 
 # The shards that ci.yml starts play a live pass's scenarios together, each once.
-count="$(sed -n 's|^ *LIVE_SHARD: \${{ matrix.shard }}/\([0-9]\)$|\1|p' "$ci")"
-[ -n "$count" ] || fail "ci.yml sets no LIVE_SHARD"
+read -r webgl_count count <<< "$(sed -n "s/^ *LIVE_SHARD: \${{ matrix.shard }}\/\${{ matrix.part == 'webgl' \&\& \([0-9]\) || \([0-9]\) }}$/\1 \2/p" "$ci")"
+[ -n "$count" ] && [ "$webgl_count" -le "$count" ] || fail "ci.yml sets no LIVE_SHARD with a count for webgl and one for the other passes"
 [ "$(sed -n 's/^ *shard: \[\(.*\)\]$/\1/p' "$ci" | tr -d ',')" = "$(seq -s ' ' "$count")" ] || fail "ci.yml starts other shards than 1 to $count"
+# every shard the matrix has beyond WebGL2's count is left out for it, and no other
+[ "$(sed -n 's/^ *- { part: \([a-z]*\), shard: \([0-9]\) }$/\1 \2/p' "$ci")" = "$(for ((k = webgl_count + 1; k <= count; k++)); do echo "webgl $k"; done)" ] \
+  || fail "ci.yml does not exclude exactly the shards of webgl above $webgl_count"
 scenarios() { grep -F 'scenario_live.mjs' | tr ' ' '\n' | grep '\.jsonl$' | sort; }
 for pass in mouse touch webgl; do
-  for shard in $(seq "$count"); do LIVE_SHARD="$shard/$count" list "$pass" | scenarios; done | sort > "$work/shards-$pass"
+  of="$count"
+  [ "$pass" != webgl ] || of="$webgl_count"
+  for shard in $(seq "$of"); do LIVE_SHARD="$shard/$of" list "$pass" | scenarios; done | sort > "$work/shards-$pass"
   scenarios < "$work/$pass" | diff - "$work/shards-$pass" > "$work/diff" \
     || { cat "$work/diff" >&2; fail "the shards of $pass do not add up to it (<: in no shard, >: in more than one)"; }
 done
