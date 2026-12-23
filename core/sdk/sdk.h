@@ -68,6 +68,15 @@ uint32_t sdk_argument_path(uint32_t text);
 void sdk_write_text(SdkNode node, uint32_t target, uint32_t source);
 void sdk_list_push(SdkNode node, uint32_t target, uint32_t source);
 uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into);
+enum {
+    sdk_fit_fill = 0,
+    sdk_fit_contain = 1,
+    sdk_fit_cover = 2,
+    sdk_fit_none = 4,
+    sdk_fit_scale_down = 5,
+    sdk_fit_shift = 16
+};
+
 void sdk_image(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size);
 void sdk_overlay(SdkNode node, uint32_t layer);
 uint32_t sdk_covered(SdkPoint point, SdkSize size);

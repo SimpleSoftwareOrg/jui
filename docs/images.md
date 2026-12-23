@@ -45,6 +45,16 @@ library never grows. The component and its cache keys belong to the core lane; t
 | Android | `AImageDecoder` with `setTargetSize` and `ANDROID_BITMAP_FORMAT_RGBA_8888` (premultiplied by default) | decode into the staging rows, then `images_write`, then upload the area it returns |
 | Linux | the system's `libpng16`, `libjpeg` (turbo) and `libwebp`, opened at run time like `libxkbcommon`, with scaled decoding where the format has it (JPEG DCT scaling, then a box filter) | `images_write`, then upload the area |
 
+## Fit
+
+`Image.fit` means what CSS `object-fit` means, with the picture centred. An `Image` without `fit` has the catalog's default,
+`fill`: the picture is stretched to the box. The core does not know a picture's natural size, so the fit goes to the host with the
+request, together with the width of the box in CSS px, and the host draws into the slot with it: `cover` takes the middle part,
+`contain` leaves transparent margins, `none` shows one source pixel per CSS px and `scaleDown` the smaller of `none` and
+`contain`. The fit is part of the pool's key. For a fit other than `fill` the web host decodes the source once at its natural size
+to learn that size, and frees it before the upload. When the pool gives a smaller slot than the box, the picture keeps its place
+and size on screen and is less sharp.
+
 ## Formats
 
 - **Required:** PNG, JPEG and WebP. These are the formats the A2UI catalogue's examples use and every platform decodes.

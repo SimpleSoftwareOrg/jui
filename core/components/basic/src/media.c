@@ -37,8 +37,18 @@ SdkSize basic_image_measure(SdkNode node, SdkSize max) {
     return sdk_size(square(node) ? height : width, height);
 }
 
+static uint32_t image_fit(SdkNode node) {
+    switch (sdk_number(node, jui_basic_image_fit)) {
+    case jui_basic_image_contain: return sdk_fit_contain;
+    case jui_basic_image_cover: return sdk_fit_cover;
+    case jui_basic_image_none: return sdk_fit_none;
+    case jui_basic_image_scale_down: return sdk_fit_scale_down;
+    default: return sdk_fit_fill;
+    }
+}
+
 void basic_image_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_image(node, jui_basic_image_url, point, size);
+    sdk_image(node, jui_basic_image_url | image_fit(node) << sdk_fit_shift, point, size);
     sdk_a11y(node, sdk_role_image, jui_basic_image_description);
 }
 
