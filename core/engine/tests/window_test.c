@@ -11,7 +11,11 @@ enum {
     slot_item,
     total_rows = 100000,
     far_row = 99000,
-    window_rows = 20
+    window_rows = 20,
+    screen_width = 400,
+    screen_height = 200,
+    uneven_rows = 60,
+    offsets = 300
 };
 
 static JuiEngine engine;
@@ -21,7 +25,7 @@ static const char range_name[] = "jui.visibleRange";
 static void rows_screen(void) {
     jui_engine_init(&engine);
     kit_create(&engine);
-    kit_viewport(&engine, 400, 200);
+    kit_viewport(&engine, screen_width, screen_height);
     kit_component(&engine, slot_root, "root", "List");
     kit_template(&engine, slot_root, slot_item, "/rows");
     kit_component(&engine, slot_item, "item", "Text");
@@ -59,6 +63,10 @@ static bool find_text(const char *text) {
 static uint32_t first_item(void) {
     uint32_t list = kit_node_of(&engine, slot_root);
     return engine.frame.index[engine.frame.first[list]];
+}
+
+static void scroll_to_offset(uint32_t offset) {
+    jui_frame_scroll_to(&engine, kit_node_of(&engine, slot_root), offset);
 }
 
 static void scroll_to(uint32_t row) {
@@ -108,6 +116,69 @@ static void far_window_keeps_memory_flat(ctest_t *test) {
     CHECK_EQ_U64(test, jui_data_nodes_used(&engine.data), nodes);
     CHECK(test, engine.frame.nodes <= jui_list_window + 1);
     CHECK(test, find_text("Row"));
+}
+
+static bool row_in_view(uint32_t row) {
+    JuiShift shift = jui_frame_content_shift(&engine.frame, row);
+    int64_t left = (int64_t)sdk_left(engine.frame.point[row]) - shift.across;
+    int64_t top = (int64_t)sdk_top(engine.frame.point[row]) - shift.down;
+    bool across = left + sdk_width(engine.frame.size[row]) > 0 && left < screen_width;
+    return across && top + sdk_height(engine.frame.size[row]) > 0 && top < screen_height;
+}
+
+static JuiVisibleRange rows_in_view(void) {
+    const JuiFrame *frame = &engine.frame;
+    uint32_t list = kit_node_of(&engine, slot_root);
+    JuiVisibleRange range = {.node = list};
+    for (uint32_t row = frame->first[list]; row < frame->first[list] + frame->count[list]; row++) {
+        bool seen = row_in_view(row);
+        range.first = seen && range.count == 0 ? frame->index[row] : range.first;
+        range.count += seen ? 1 : 0;
+    }
+    return range;
+}
+
+static void check_every_offset(ctest_t *test) {
+    uint32_t most = 0;
+    uint32_t least = UINT32_MAX;
+    for (uint32_t offset = 0; offset < offsets; offset++) {
+        scroll_to_offset(offset);
+        jui_engine_frame(&engine);
+        jui_engine_outbox_clear(&engine);
+        JuiVisibleRange range = rows_in_view();
+        CHECK_EQ_U64(test, engine.windows[0].first, range.first);
+        CHECK_EQ_U64(test, engine.windows[0].count, range.count);
+        most = range.count > most ? range.count : most;
+        least = range.count < least ? range.count : least;
+    }
+    CHECK(test, most > least);
+}
+
+static void a_row_that_shows_at_the_bottom_is_asked_for(ctest_t *test) {
+    rows_screen();
+    jui_engine_frame(&engine);
+    check_every_offset(test);
+}
+
+static void a_sideways_list_asks_for_its_last_item_in_view(ctest_t *test) {
+    rows_screen();
+    kit_text(&engine, slot_root, "direction", "horizontal");
+    kit_component(&engine, slot_item, "item", "Button");
+    kit_child_at(&engine, slot_item, "child", slot_item + 1);
+    kit_component(&engine, slot_item + 1, "label", "Text");
+    kit_text(&engine, slot_item + 1, "text", "Open");
+    jui_engine_frame(&engine);
+    check_every_offset(test);
+}
+
+static void rows_of_uneven_height_are_asked_for(ctest_t *test) {
+    rows_screen();
+    for (uint32_t row = 0; row < uneven_rows; row += 3) {
+        snprintf(path, sizeof path, "/rows/%u/name", row);
+        kit_data_text(&engine, path, row % 2 == 0 ? "One line" : "A name of so many words that it takes two or three lines at this width");
+    }
+    jui_engine_frame(&engine);
+    check_every_offset(test);
 }
 
 static void nested_children_carry_their_item(ctest_t *test) {
@@ -227,4 +298,7 @@ CTEST_SUITE("window",
            { "nested_children_carry_their_item", nested_children_carry_their_item },
            { "declared_array_has_its_length", declared_array_has_its_length },
            { "holes_in_view_ask_for_the_range", holes_in_view_ask_for_the_range },
+           { "a_row_that_shows_at_the_bottom_is_asked_for", a_row_that_shows_at_the_bottom_is_asked_for },
+           { "a_sideways_list_asks_for_its_last_item_in_view", a_sideways_list_asks_for_its_last_item_in_view },
+           { "rows_of_uneven_height_are_asked_for", rows_of_uneven_height_are_asked_for },
            { "far_window_keeps_memory_flat", far_window_keeps_memory_flat })
