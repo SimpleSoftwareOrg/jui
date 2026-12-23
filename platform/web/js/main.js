@@ -297,6 +297,7 @@ function createInput(canvas, send) {
     event.preventDefault();
     if (document.activeElement !== textarea) canvas.focus(still);
   });
+  textarea.addEventListener('mousedown', () => textarea.editing && textarea.focus(still));
   canvas.addEventListener('focus', () => textarea.editing && textarea.focus(still));
   return {
     textarea,
@@ -313,7 +314,8 @@ function createInput(canvas, send) {
     },
     imeArea: (x, y, width, height, edit) => {
       follow(canvas, textarea, edit);
-      placeTextarea(textarea, canvas, dpr(), x, y, width, height);
+      textarea.place = () => placeTextarea(textarea, canvas, dpr(), x, y, width, height);
+      textarea.place();
       if (edit.text !== undefined && !state.composing) mirror(textarea, state, edit);
     },
     route: (text) => add(() => batch.route(clock(), text)),
@@ -696,7 +698,7 @@ export function createA11y(canvas, send, textarea, setValue) {
       }
       const field = entries.get(state.focused);
       textarea.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
-      if (!textarea.field) textarea.style.pointerEvents = 'none';
+      textarea.place?.();
     },
     destroy: () => host.remove(),
   };
