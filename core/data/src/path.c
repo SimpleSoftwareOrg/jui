@@ -106,14 +106,10 @@ bool jui_data_paths_related(JuiBytes left, JuiBytes right) {
     uint32_t right_offset = 0;
     JuiBytes left_segment = {0, 0};
     JuiBytes right_segment = {0, 0};
-    bool left_more = path_next(left, &left_offset, &left_segment);
-    bool right_more = path_next(right, &right_offset, &right_segment);
-    while (left_more && right_more) {
+    while (path_next(left, &left_offset, &left_segment) && path_next(right, &right_offset, &right_segment)) {
         if (!tree_bytes_equal(left_segment, right_segment)) {
             return false;
         }
-        left_more = path_next(left, &left_offset, &left_segment);
-        right_more = path_next(right, &right_offset, &right_segment);
     }
     return true;
 }

@@ -42,7 +42,7 @@ JuiExprStatus eval_length_call(const EvalCall *call, JuiValue *result) {
     if (!listed && !eval_text(call, value, &text)) {
         return jui_expr_full;
     }
-    count = listed ? count : eval_points(text);
+    count = listed ? count : jui_bytes_points(text);
     return eval_validity(call, eval_bounds_hold(call, count), result);
 }
 

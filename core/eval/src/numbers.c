@@ -116,20 +116,6 @@ bool eval_parse_number(JuiBytes text, JuiNumber *number) {
     return shaped && normalized(&reader, negative, number);
 }
 
-bool eval_number(JuiValue value, JuiNumber *number) {
-    number->mantissa = 0;
-    number->scale = 0;
-    if (value.type == jui_type_number) {
-        *number = value.number;
-        return value.number.scale <= jui_data_scale_cap;
-    }
-    if (value.type == jui_type_bool) {
-        number->mantissa = value.flag ? 1 : 0;
-        return true;
-    }
-    return value.type == jui_type_string && eval_parse_number(value.text, number);
-}
-
 static bool bound_holds(JuiValue bound, double number, bool lower) {
     JuiNumber limit = {0, 0};
     if (eval_missing(bound)) {

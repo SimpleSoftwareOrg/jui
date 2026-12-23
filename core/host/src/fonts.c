@@ -12,6 +12,11 @@ enum {
     font_count = code_font + families
 };
 
+typedef struct {
+    uint32_t first;
+    uint32_t count;
+} FontPart;
+
 _Static_assert(scripts + 1 + jui_font_fallback_more_count <= text_face_capacity, "every configured fallback family joins its font");
 _Static_assert(jui_font_mono_count + scripts + 1 <= text_face_capacity, "a code font holds the mono chunks, its family's regular chunks and a fallback");
 
@@ -21,46 +26,38 @@ static uint32_t atlas_face[jui_font_file_count];
 static struct text_font fonts[font_count];
 static struct text_atlas *bound;
 
-static void add_face(struct text_font *target, uint32_t file) {
-    if (present[file] && target->count < text_face_capacity) {
-        target->faces[target->count] = &faces[file];
-        target->atlas_faces[target->count] = atlas_face[file];
-        target->count++;
+static void add_faces(struct text_font *target, FontPart part) {
+    for (uint32_t file = part.first; file < part.first + part.count; file++) {
+        if (present[file] && target->count < text_face_capacity) {
+            target->faces[target->count] = &faces[file];
+            target->atlas_faces[target->count] = atlas_face[file];
+            target->count++;
+        }
     }
 }
 
-static void build_font(uint32_t font, uint32_t first, uint32_t count) {
-    fonts[font].count = 0;
-    for (uint32_t i = 0; i < count; i++) {
-        add_face(&fonts[font], first + i);
+static void add_family(struct text_font *target, uint32_t regular, bool code) {
+    bool noto = regular < weights;
+    const FontPart parts[] = {
+        {jui_font_mono, code ? jui_font_mono_count : 0},
+        {regular * scripts, scripts},
+        {noto ? jui_font_noto_fallback : jui_font_roboto_fallback, 1},
+        {noto ? jui_font_noto_fallback_more : jui_font_roboto_fallback_more, code ? 0 : jui_font_fallback_more_count},
+    };
+    for (uint32_t i = 0; i < sizeof parts / sizeof parts[0]; i++) {
+        add_faces(target, parts[i]);
     }
-}
-
-static void add_fallbacks(struct text_font *target, uint32_t family) {
-    add_face(target, family == 0 ? jui_font_noto_fallback : jui_font_roboto_fallback);
-    uint32_t more = family == 0 ? jui_font_noto_fallback_more : jui_font_roboto_fallback_more;
-    for (uint32_t i = 0; i < jui_font_fallback_more_count; i++) {
-        add_face(target, more + i);
-    }
-}
-
-static void build_code(uint32_t family) {
-    struct text_font *target = &fonts[code_font + family];
-    build_font(code_font + family, jui_font_mono, jui_font_mono_count);
-    for (uint32_t i = 0; i < scripts; i++) {
-        add_face(target, family * weights * scripts + i);
-    }
-    add_face(target, family == 0 ? jui_font_noto_fallback : jui_font_roboto_fallback);
 }
 
 static void rebuild(void) {
-    for (uint32_t font = 0; font < icon_font; font++) {
-        build_font(font, font * scripts, scripts);
-        add_fallbacks(&fonts[font], font / weights);
-    }
-    build_font(icon_font, jui_font_icons, 1);
-    for (uint32_t family = 0; family < families; family++) {
-        build_code(family);
+    for (uint32_t font = 0; font < font_count; font++) {
+        bool code = font > icon_font;
+        fonts[font].count = 0;
+        if (font == icon_font) {
+            add_faces(&fonts[font], (FontPart){jui_font_icons, 1});
+        } else {
+            add_family(&fonts[font], code ? (font - code_font) * weights : font, code);
+        }
     }
 }
 

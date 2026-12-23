@@ -1,7 +1,14 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "bytes",
+    srcs = [
+        "src/hash.c",
+        "src/points.c",
+        "src/word.c",
+    ],
     headers = ["bytes.h"],
     visibility = ["PUBLIC"],
 )
+
+c_test(name = "bytes_test", srcs = ["tests/bytes_test.c"], deps = [":bytes"])

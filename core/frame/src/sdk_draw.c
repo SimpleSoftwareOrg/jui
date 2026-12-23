@@ -195,7 +195,7 @@ void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
 
 static uint64_t mix(uint64_t hash, const uint32_t *words, uint32_t count) {
     const void *bytes = words;
-    return context_mix(hash, (JuiBytes){bytes, count * word_bytes});
+    return jui_bytes_mix(hash, (JuiBytes){bytes, count * word_bytes});
 }
 
 static bool shaped(uint32_t kind) {
@@ -225,7 +225,7 @@ uint64_t jui_frame_digest(const JuiFrame *frame) {
         hash = mix_draw(hash, &frame->draws[i]);
     }
     hash = (hash ^ frame->unread) * digest_prime;
-    hash = context_mix(hash, (JuiBytes){frame->text, frame->text_used});
+    hash = jui_bytes_mix(hash, (JuiBytes){frame->text, frame->text_used});
     for (uint32_t i = 0; i < frame->target_count; i++) {
         const uint32_t words[] = {frame->targets[i].rect.point, frame->targets[i].rect.size};
         hash = mix(hash, words, sizeof words / sizeof words[0]);

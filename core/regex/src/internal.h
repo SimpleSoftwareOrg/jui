@@ -152,6 +152,7 @@ typedef struct {
     RegexMachine machine;
 } RegexSpace;
 
+bool regex_utf8_valid(JuiBytes text);
 uint32_t regex_decode(const uint8_t *bytes, uint32_t length, uint32_t offset, uint32_t *width);
 uint32_t regex_peek(const RegexScanner *scanner);
 uint32_t regex_peek_second(const RegexScanner *scanner);

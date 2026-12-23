@@ -2,12 +2,7 @@
 
 #include <string.h>
 
-static const uint32_t fnv_basis = 2166136261u;
-
-enum {
-    fnv_prime = 16777619u,
-    option_text_cap = 128
-};
+enum { option_text_cap = 128 };
 
 typedef struct {
     uint8_t bytes[option_text_cap];
@@ -24,16 +19,8 @@ uint32_t sdk_option_count(SdkNode node, uint32_t slot) {
     return context_node(node) ? jui_expr_length(&context_engine()->data, context_eval(node, slot)) : 0;
 }
 
-static uint32_t hash_of(JuiBytes text) {
-    uint32_t hash = fnv_basis;
-    for (uint32_t i = 0; i < text.length; i++) {
-        hash = (hash ^ text.bytes[i]) * fnv_prime;
-    }
-    return hash;
-}
-
 uint32_t sdk_text_hash(SdkNode node, uint32_t slot) {
-    return hash_of(context_text(node, slot));
+    return jui_bytes_hash(context_text(node, slot));
 }
 
 static bool keep_option(SdkNode node, uint32_t option) {

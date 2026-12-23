@@ -14,9 +14,6 @@ typedef struct {
     uint32_t anchor;
 } Edit;
 
-uint32_t edit_points(JuiBytes text);
-uint32_t edit_byte(JuiBytes text, uint32_t index);
-uint32_t edit_index(JuiBytes text, uint32_t byte);
 JuiBytes edit_text(const Edit *edit);
 uint32_t edit_low(const Edit *edit);
 uint32_t edit_high(const Edit *edit);

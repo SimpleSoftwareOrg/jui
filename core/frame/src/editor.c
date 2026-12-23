@@ -30,7 +30,7 @@ JuiBytes edit_shown(uint32_t node, uint32_t slot, uint32_t style) {
         return text;
     }
     note_masked(node);
-    uint32_t points = edit_points(text);
+    uint32_t points = jui_bytes_points(text);
     uint32_t used = 0;
     for (uint32_t i = 0; i < points && used + sizeof bullet - 1 <= sizeof masked_text; i++) {
         memcpy(masked_text + used, bullet, sizeof bullet - 1);
@@ -59,7 +59,7 @@ bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node) {
 }
 
 static void compose_check(JuiFocus *focus, JuiBytes text) {
-    if (focus->compose_end > focus->compose_start && jui_tables_hash(text) != focus->compose_over) {
+    if (focus->compose_end > focus->compose_start && jui_bytes_hash(text) != focus->compose_over) {
         focus->compose_start = 0;
         focus->compose_end = 0;
     }
@@ -79,7 +79,7 @@ void edit_register(uint32_t node, uint32_t slot) {
     compose_check(&engine->focus, context_text(node, slot));
     if (engine->focus.select_all) {
         engine->focus.select_all = false;
-        engine->focus.caret = edit_points(context_text(node, slot));
+        engine->focus.caret = jui_bytes_points(context_text(node, slot));
         engine->focus.anchor = 0;
     }
 }
@@ -151,7 +151,7 @@ bool edit_open(Edit *edit) {
     }
     compose_check(&engine->focus, text);
     memcpy(engine->edit, text.bytes, text.length);
-    uint32_t total = edit_points(text);
+    uint32_t total = jui_bytes_points(text);
     Edit opened = {engine->edit, text.length, context_min(engine->focus.caret, total), context_min(engine->focus.anchor, total)};
     *edit = opened;
     return true;
@@ -160,20 +160,20 @@ bool edit_open(Edit *edit) {
 static bool writable(const Edit *edit, JuiBytes before) {
     uint32_t flags = edit_flags();
     uint32_t limit = flags >> sdk_editor_limit_shift & limit_mask;
-    uint32_t points = edit_points(edit_text(edit));
-    bool fits = limit == 0 || points <= limit || points <= edit_points(before);
+    uint32_t points = jui_bytes_points(edit_text(edit));
+    bool fits = limit == 0 || points <= limit || points <= jui_bytes_points(before);
     return (flags & (sdk_editor_read_only | sdk_editor_disabled)) == 0 && fits;
 }
 
 static bool spacing(JuiBytes text, uint32_t index) {
-    uint32_t byte = edit_byte(text, index);
+    uint32_t byte = jui_bytes_point_at(text, index);
     return byte < text.length && (text.bytes[byte] == ' ' || text.bytes[byte] == '\t' || text.bytes[byte] == '\n');
 }
 
 static uint32_t change_kind(const Edit *edit, JuiBytes before) {
     const JuiFocus *focus = &context_engine()->focus;
-    uint32_t was = edit_points(before);
-    uint32_t now = edit_points(edit_text(edit));
+    uint32_t was = jui_bytes_points(before);
+    uint32_t now = jui_bytes_points(edit_text(edit));
     if (focus->caret != focus->anchor) {
         return jui_change_other;
     }
@@ -257,8 +257,8 @@ static void underline_run(JuiRect rect, uint32_t left, uint32_t right, uint32_t 
 }
 
 static JuiBytes glyph_before(JuiBytes text, uint32_t index) {
-    uint32_t from = edit_byte(text, index - 1);
-    JuiBytes glyph = {text.bytes + from, edit_byte(text, index) - from};
+    uint32_t from = jui_bytes_point_at(text, index - 1);
+    JuiBytes glyph = {text.bytes + from, jui_bytes_point_at(text, index) - from};
     return glyph;
 }
 
@@ -320,7 +320,7 @@ void edit_follow(const Edit *old) {
     while (suffix < shorter - prefix && now.bytes[now.length - 1 - suffix] == was.bytes[was.length - 1 - suffix]) {
         suffix++;
     }
-    uint32_t caret = edit_index(now, now.length - suffix);
+    uint32_t caret = jui_bytes_points_before(now, now.length - suffix);
     engine->frame.editor_changed = true;
     engine->focus.caret = caret;
     engine->focus.anchor = caret;

@@ -53,8 +53,6 @@ JuiValue eval_since(const JuiExpr *expr, uint32_t start);
 bool eval_text(const EvalCall *call, JuiValue value, JuiBytes *text);
 bool eval_number(JuiValue value, JuiNumber *number);
 bool eval_parse_number(JuiBytes text, JuiNumber *number);
-uint32_t eval_points(JuiBytes text);
-bool eval_same(JuiBytes text, const char *word);
 JuiExprStatus eval_fail(const char *reason, JuiBytes detail);
 
 bool eval_bounds_hold(const EvalCall *call, double number);
@@ -74,6 +72,9 @@ JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result);
 bool eval_email_valid(JuiBytes text);
+bool eval_letter(uint8_t byte);
+bool eval_alphanumeric(uint8_t byte);
+bool eval_same_folded(JuiBytes text, const char *word);
 bool eval_scan_digit(const EvalScan *scan);
 int32_t eval_scan_number(EvalScan *scan, uint32_t digits);
 bool eval_scan_take(EvalScan *scan, uint8_t byte);

@@ -41,7 +41,7 @@ static void upper_since(JuiExpr *expr, uint32_t start) {
 
 static const char *symbol_of(JuiBytes code) {
     for (uint32_t i = 0; i < sizeof currencies / sizeof currencies[0]; i++) {
-        if (eval_same(code, currencies[i].code)) {
+        if (jui_bytes_is(code, currencies[i].code)) {
             return currencies[i].symbol;
         }
     }
@@ -117,18 +117,13 @@ JuiExprStatus eval_pluralize_call(const EvalCall *call, JuiValue *result) {
     return text_result(call, chosen, result);
 }
 
-static bool letter(uint8_t byte) {
-    uint8_t lower = byte | case_bit;
-    return lower >= 'a' && lower <= 'z';
-}
-
 static bool scheme_byte(uint8_t byte) {
-    return letter(byte) || (byte >= '0' && byte <= '9') || byte == '+' || byte == '-' || byte == '.';
+    return eval_alphanumeric(byte) || byte == '+' || byte == '-' || byte == '.';
 }
 
 static uint32_t scheme_end(JuiBytes url, uint32_t start) {
     uint32_t spot = start;
-    bool first = spot < url.length && letter(url.bytes[spot]);
+    bool first = spot < url.length && eval_letter(url.bytes[spot]);
     while (first && spot < url.length && url.bytes[spot] != ':') {
         first = scheme_byte(url.bytes[spot]);
         spot++;
@@ -136,21 +131,11 @@ static uint32_t scheme_end(JuiBytes url, uint32_t start) {
     return first && spot < url.length ? spot : start;
 }
 
-static bool folded_same(JuiBytes text, const char *word) {
-    uint32_t length = 0;
-    bool same = true;
-    for (uint32_t i = 0; same && i < text.length; i++) {
-        same = word[i] != 0 && (text.bytes[i] | case_bit) == (uint8_t)word[i];
-        length = i + 1;
-    }
-    return same && word[length] == 0;
-}
-
 static bool allowed_scheme(JuiBytes scheme) {
     static const char *const allowed[] = {"http", "https", "mailto", "tel"};
     bool found = false;
     for (uint32_t i = 0; i < sizeof allowed / sizeof allowed[0]; i++) {
-        found = found || folded_same(scheme, allowed[i]);
+        found = found || eval_same_folded(scheme, allowed[i]);
     }
     return found;
 }

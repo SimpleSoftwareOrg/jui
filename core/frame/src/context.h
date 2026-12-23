@@ -39,7 +39,6 @@ JuiValue context_log_text(uint32_t node, uint32_t slot);
 bool context_local_put(uint32_t node, JuiBytes text);
 bool context_row_path(uint32_t reference, JuiBytes *path);
 JuiBytes context_text(uint32_t node, uint32_t slot);
-uint64_t context_mix(uint64_t hash, JuiBytes text);
 bool context_kept_last(JuiBytes text);
 uint32_t context_share_name(JuiBytes name, uint32_t *offset, uint32_t *length);
 uint32_t context_keep_name(uint32_t node, uint32_t slot, uint32_t *offset, uint32_t *length);

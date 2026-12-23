@@ -16,7 +16,7 @@ uint32_t context_keep_name(uint32_t node, uint32_t slot, uint32_t *offset, uint3
     if (name.length == 0 || !again || context_kept_last(name)) {
         return context_share_name(name, offset, length);
     }
-    engine->frame.unread = context_mix(engine->frame.unread, name);
+    engine->frame.unread = jui_bytes_mix(engine->frame.unread, name);
     *offset = slot;
     *length = jui_name_unread;
     return 0;

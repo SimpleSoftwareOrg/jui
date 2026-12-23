@@ -1,8 +1,6 @@
 #include "text/font/font.h"
 
 enum {
-    byte_bits = 8,
-    word_bytes = 2,
     long_bytes = 4,
     table_count_at = 4,
     table_records_at = 12,
@@ -20,8 +18,6 @@ enum {
     profile_bytes = 6,
 };
 
-static const uint32_t sign_bit = 0x8000u;
-static const int32_t word_span = 0x10000;
 static const uint32_t tag_cmap = 0x636d6170u;
 static const uint32_t tag_glyf = 0x676c7966u;
 static const uint32_t tag_loca = 0x6c6f6361u;
@@ -30,25 +26,6 @@ static const uint32_t tag_gpos = 0x47504f53u;
 static const uint32_t tag_head = 0x68656164u;
 static const uint32_t tag_hhea = 0x68686561u;
 static const uint32_t tag_maxp = 0x6d617870u;
-
-uint32_t font_read16(const struct font_face *face, uint32_t offset) {
-    if (offset > face->size || face->size - offset < word_bytes) {
-        return 0;
-    }
-    return (uint32_t)face->bytes[offset] << byte_bits | face->bytes[offset + 1];
-}
-
-uint32_t font_read32(const struct font_face *face, uint32_t offset) {
-    if (offset > face->size || face->size - offset < long_bytes) {
-        return 0;
-    }
-    return font_read16(face, offset) << (byte_bits * word_bytes) | font_read16(face, offset + word_bytes);
-}
-
-int32_t font_signed16(const struct font_face *face, uint32_t offset) {
-    uint32_t value = font_read16(face, offset);
-    return (value & sign_bit) != 0 ? (int32_t)value - word_span : (int32_t)value;
-}
 
 static uint32_t find_table(const struct font_face *face, uint32_t tag, uint32_t least_bytes) {
     uint32_t count = font_read16(face, table_count_at);

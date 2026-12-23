@@ -2,30 +2,15 @@
 
 #include "core/frame/names.h"
 
-#include <string.h>
-
-static const uint8_t key_label[] = {'l', 'a', 'b', 'e', 'l'};
-static const uint8_t key_description[] = {'d', 'e', 's', 'c', 'r', 'i', 'p', 't', 'i', 'o', 'n'};
-static const uint8_t key_hidden[] = {'h', 'i', 'd', 'd', 'e', 'n'};
-static const uint8_t key_live[] = {'l', 'i', 'v', 'e'};
-static const uint8_t live_polite[] = {'p', 'o', 'l', 'i', 't', 'e'};
-static const uint8_t live_assertive[] = {'a', 's', 's', 'e', 'r', 't', 'i', 'v', 'e'};
-static const uint8_t name_joint[] = {',', ' '};
-
-static JuiBytes bytes_of(const uint8_t *bytes, uint32_t length) {
-    JuiBytes view = {bytes, length};
-    return view;
-}
-
 static JuiValue object;
 static JuiValue found;
 
-static const JuiValue *member(JuiEngine *engine, JuiBytes key) {
-    found = jui_expr_key(&engine->expr, &engine->data, object, key);
+static const JuiValue *member(JuiEngine *engine, const char *key) {
+    found = jui_expr_key(&engine->expr, &engine->data, object, jui_bytes_of(key));
     return &found;
 }
 
-static JuiBytes member_text(JuiEngine *engine, JuiBytes key) {
+static JuiBytes member_text(JuiEngine *engine, const char *key) {
     JuiBytes text = {0, 0};
     const JuiValue *value = member(engine, key);
     if (value->type == jui_type_absent || jui_expr_text(&engine->expr, *value, &text) != jui_expr_ok) {
@@ -34,16 +19,12 @@ static JuiBytes member_text(JuiEngine *engine, JuiBytes key) {
     return text;
 }
 
-static bool same(JuiBytes text, const uint8_t *bytes, uint32_t length) {
-    return text.length == length && memcmp(text.bytes, bytes, length) == 0;
-}
-
 static uint32_t live_flags(JuiEngine *engine) {
-    JuiBytes live = member_text(engine, bytes_of(key_live, sizeof key_live));
-    if (same(live, live_assertive, sizeof live_assertive)) {
+    JuiBytes live = member_text(engine, "live");
+    if (jui_bytes_is(live, "assertive")) {
         return sdk_a11y_live_assertive;
     }
-    return same(live, live_polite, sizeof live_polite) ? sdk_a11y_live_polite : 0;
+    return jui_bytes_is(live, "polite") ? sdk_a11y_live_polite : 0;
 }
 
 static JuiA11y *entry_for(JuiFrame *frame, uint32_t node, bool labelled) {
@@ -92,8 +73,9 @@ static void apply_label(JuiFrame *frame, JuiA11y *entry, JuiBytes label, bool ke
     uint32_t offset = context_keep_text(label);
     JuiBytes given = keep_name ? jui_frame_name(context_engine(), entry->node, entry->text_offset, entry->text_length) : (JuiBytes){0, 0};
     if (given.length > 0) {
-        wanted += sizeof name_joint + given.length;
-        (void)context_keep_text(bytes_of(name_joint, sizeof name_joint));
+        JuiBytes joint = jui_bytes_of(", ");
+        wanted += joint.length + given.length;
+        (void)context_keep_text(joint);
         (void)context_keep_text(given);
     }
     entry->text_offset = offset;
@@ -108,7 +90,7 @@ void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name) {
         return;
     }
     JuiFrame *frame = &engine->frame;
-    JuiBytes label = member_text(engine, bytes_of(key_label, sizeof key_label));
+    JuiBytes label = member_text(engine, "label");
     JuiA11y *entry = entry_for(frame, node, label.length > 0);
     if (entry != 0 && label.length > 0) {
         apply_label(frame, entry, label, keep_name);
@@ -122,11 +104,11 @@ void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node) {
     }
     JuiFrame *frame = &engine->frame;
     JuiA11y *entry = entry_for(frame, node, false);
-    bool hidden = jui_expr_truthy(*member(engine, bytes_of(key_hidden, sizeof key_hidden)));
+    bool hidden = jui_expr_truthy(*member(engine, "hidden"));
     if (entry != 0) {
         entry->flags |= live_flags(engine) | (hidden ? sdk_a11y_hidden : 0);
     }
-    describe(frame, node, member_text(engine, bytes_of(key_description, sizeof key_description)));
+    describe(frame, node, member_text(engine, "description"));
 }
 
 static JuiNameFrom *mark_for(JuiMarks *marks, uint32_t node) {

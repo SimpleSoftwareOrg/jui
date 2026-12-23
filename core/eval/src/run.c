@@ -2,50 +2,14 @@
 
 #include "route.h"
 
-enum {
-    reason_cap = 192
-};
-
 static const char *const function_names[] = {
     "required", "regex",          "length",     "numeric", "email",   "formatString", "formatNumber",
     "formatCurrency", "formatDate", "pluralize", "openUrl", "and", "or", "not",
 };
 
-static uint8_t reason_text[reason_cap];
-static JuiBytes reason = {reason_text, 0};
-
-JuiBytes jui_eval_reason(void) {
-    return reason;
-}
-
-static void note(const uint8_t *bytes, uint32_t length) {
-    for (uint32_t i = 0; i < length && reason.length < reason_cap; i++) {
-        reason_text[reason.length] = bytes[i];
-        reason.length++;
-    }
-}
-
-static void note_text(const char *text) {
-    for (uint32_t i = 0; text[i] != 0 && reason.length < reason_cap; i++) {
-        reason_text[reason.length] = (uint8_t)text[i];
-        reason.length++;
-    }
-}
-
-void eval_note_reset(const char *text, JuiBytes detail) {
-    reason.length = 0;
-    note_text(text);
-    note(detail.bytes, detail.length);
-}
-
-JuiExprStatus eval_fail(const char *text, JuiBytes detail) {
-    eval_note_reset(text, detail);
-    return jui_expr_type_error;
-}
-
 EvalFunction eval_function_of(JuiBytes name) {
     for (EvalFunction function = eval_required; function < eval_function_count; function++) {
-        if (eval_same(name, function_names[function])) {
+        if (jui_bytes_is(name, function_names[function])) {
             return function;
         }
     }
@@ -94,8 +58,7 @@ JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction functi
 JuiExprStatus jui_eval_answer(JuiExpr *expr, const JuiData *data) {
     EvalFunction function = eval_function_of(expr->called);
     if (function == eval_function_count) {
-        reason.length = 0;
-        note(expr->called.bytes, expr->called.length);
+        eval_note_reset("", expr->called);
         bool captured = expr->capture && expr->called_catalog < records_cap_catalog;
         return captured ? jui_expr_answer(expr, expr->arguments) : jui_expr_unknown_function;
     }
@@ -104,15 +67,14 @@ JuiExprStatus jui_eval_answer(JuiExpr *expr, const JuiData *data) {
 
 JuiExprStatus eval_explained(JuiExprStatus status) {
     if (status == jui_expr_no_template) {
-        reason.length = 0;
-        note_text("@index function can only be evaluated inside a collection template iteration scope.");
+        eval_note_reset("@index function can only be evaluated inside a collection template iteration scope.", (JuiBytes){0, 0});
     }
     return status;
 }
 
 JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
     *result = eval_blank(jui_type_absent);
-    reason.length = 0;
+    eval_note_clear();
     return jui_expr_start(expr, input);
 }
 
