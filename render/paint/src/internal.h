@@ -3,7 +3,7 @@
 
 #include "render/paint/paint.h"
 
-enum { paint_none = sdk_token_count, paint_keep = sdk_token_count + 1 };
+enum { paint_none = sdk_token_count, paint_keep = sdk_token_count + 1, paint_black = sdk_token_count + 2 };
 
 struct paint_look {
     uint8_t fill;

@@ -41,7 +41,8 @@ enum	sdk_box	caret	10
 enum	sdk_box	selection	11
 enum	sdk_box	placeholder	12
 enum	sdk_box	popup	15
-enum	sdk_box	count	16
+enum	sdk_box	ink	16
+enum	sdk_box	count	17
 enum	sdk_variant	shift	8
 enum	sdk_variant	hover	1
 enum	sdk_variant	pressed	2
