@@ -192,6 +192,17 @@ assert.deepEqual(split.urls, ['https://example.org/open']);
 assert.equal(split.rest.length, 32);
 console.log('ok   open_url records leave the outbox for the host before the protocol');
 
+// An outbox that holds no whole record goes to the protocol as it is: nothing is read past its end.
+for (const length of [0, 1, 3, 15]) {
+  const cut = Uint8Array.from({ length }, (_, at) => at + 1);
+  assert.deepEqual(splitOpenUrls(cut), { urls: [], rest: cut });
+}
+const header = new RecordBatch(256);
+assert.equal(header.hello(3), true);
+const short = header.take().slice(0, 12);
+assert.deepEqual(splitOpenUrls(short), { urls: [], rest: short });
+console.log('ok   an outbox shorter than a record is left as it is');
+
 const windows = [];
 openLink({ open: (...words) => windows.push(words) }, 'https://example.org/open');
 assert.deepEqual(windows, [['https://example.org/open', '_blank', 'noopener,noreferrer']]);
