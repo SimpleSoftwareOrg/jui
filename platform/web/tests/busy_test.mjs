@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { consoleLines, evaluate, launch, serve, until, webgl, withoutWorkerPreloads } from './browser.mjs';
 import { launchWebkit } from './webkit.mjs';
 
 const [root, stage, profile, icd] = process.argv.slice(2);
@@ -110,7 +110,7 @@ async function main() {
     for (const finger of webkit ? [false] : [true, false]) for (const stall of heldStalls) await held(session, place, finger, stall);
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter((message) => message.type === "error" || message.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
-    const complaints = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
+    const complaints = withoutWorkerPreloads(consoleLines(session), webkit).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     check('no console warning or error', complaints.length === 0, complaints.join(' | '));
   } finally {
     await chrome.kill('SIGTERM');

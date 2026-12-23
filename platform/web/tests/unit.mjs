@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { keyCode, openLink } from '../js/main.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/main.js';
 import { actionForKey, again, decodeUpdate, flag, setAway } from '../js/main.js';
-import { glNotices } from './browser.mjs';
+import { glNotices, withoutWorkerPreloads } from './browser.mjs';
 import { fontGapFailures } from './font_gap.mjs';
 
 const batch = new RecordBatch(1024);
@@ -318,3 +318,9 @@ const windows = [];
 openLink({ open: (...words) => windows.push(words) }, 'https://example.org/open');
 assert.deepEqual(windows, [['https://example.org/open', '_blank', 'noopener,noreferrer']]);
 console.log('ok   a link opens in a new window that knows nothing of this one');
+
+const preload = (file) => `warning: The resource http://127.0.0.1:1/plain/js/${file} was preloaded using link preload but not used within a few seconds from the window's load event.`;
+const others = [preload('main.js'), preload('gl.js'), 'warning: transport.js is deprecated', preload('transport.js').replace('warning', 'error')];
+assert.deepEqual(withoutWorkerPreloads([preload('render_host.js'), ...others, preload('transport.js')], true), others);
+assert.deepEqual(withoutWorkerPreloads([preload('render_host.js')], false), [preload('render_host.js')]);
+console.log('ok   only WebKit\'s unused preload of the two worker modules is left out of its console');
