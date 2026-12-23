@@ -1,13 +1,13 @@
 // Draws the probe's components sheet on WebGPU from GPU-form atlas tiles (one writeTexture per glyph) and returns the pixels next to
 // the CPU raster of the same sheet from the CPU-form atlas. platform/web/tests/atlas/atlas_test.mjs compares them.
-import { createAtlasPage, createPipeline, decodeImage, encode, requestDevice, writeAtlasImage, writeAtlasTile, writeViewport } from '../js/render_host.js';
+import { createAtlasPage, createPipeline, decodePicture, encode, requestDevice, writePicture, writeAtlasTile, writeViewport } from '../js/render_host.js';
 
 const instanceBytes = 88;
 const headerWords = 4;
 const texelBytes = 4;
 const rowAlignment = 256;
 const imageSide = 8;
-const imageTop = 448;
+const pictureNumber = 1;
 
 function tilesOf(memory, pointer, length) {
   const bytes = new Uint8Array(memory.buffer, pointer, length).slice();
@@ -48,7 +48,7 @@ function targetOf(device, width, height) {
 async function drawSheet(device, sheet) {
   const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const viewport = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  const gpu = { device, format: 'rgba8unorm', context: targetOf(device, sheet.width, sheet.height), sampler, viewport, clear: 0, count: sheet.count };
+  const gpu = { device, format: 'rgba8unorm', context: targetOf(device, sheet.width, sheet.height), sampler, viewport, pictures: new Map(), parts: [], clear: 0, count: sheet.count };
   createPipeline(gpu, await (await fetch('../quad.wgsl')).text());
   createAtlasPage(gpu, sheet.side);
   sheet.tiles.forEach((tile) => writeAtlasTile(gpu, tile.texels, tile.left, tile.top, tile.width, tile.height, tile.width * texelBytes));
@@ -72,23 +72,23 @@ async function rowsOf(readback, stride, width, height) {
   return pixels;
 }
 
-async function imageUrl() {
+async function image() {
   const canvas = new OffscreenCanvas(imageSide, imageSide);
   const context = canvas.getContext('2d');
   context.fillStyle = 'rgb(0, 128, 255)';
   context.fillRect(0, 0, imageSide, imageSide / 2);
   context.fillStyle = 'rgba(255, 0, 0, 0.5)';
   context.fillRect(0, imageSide / 2, imageSide, imageSide / 2);
-  return URL.createObjectURL(await canvas.convertToBlob({ type: 'image/png' }));
+  return canvas.convertToBlob({ type: 'image/png' });
 }
 
-async function imageInPage(gpu) {
-  const bitmap = await decodeImage(await imageUrl(), imageSide, imageSide);
-  writeAtlasImage(gpu, bitmap, 0, imageTop, imageSide, imageSide);
-  bitmap.close();
+async function pictureOf(gpu) {
+  const picture = await decodePicture(await image(), imageSide, imageSide);
+  writePicture(gpu, pictureNumber, picture);
+  picture.bitmap.close();
   const readback = gpu.device.createBuffer({ size: rowAlignment * imageSide, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   const encoder = gpu.device.createCommandEncoder();
-  encoder.copyTextureToBuffer({ texture: gpu.atlas, origin: [0, imageTop] }, { buffer: readback, bytesPerRow: rowAlignment }, [imageSide, imageSide]);
+  encoder.copyTextureToBuffer({ texture: gpu.pictures.get(pictureNumber).texture }, { buffer: readback, bytesPerRow: rowAlignment }, [imageSide, imageSide]);
   gpu.device.queue.submit([encoder.finish()]);
   const pixels = await rowsOf(readback, rowAlignment, imageSide, imageSide);
   const firstOf = (row) => Array.from(pixels.subarray(row * imageSide * texelBytes, row * imageSide * texelBytes + texelBytes));
@@ -111,7 +111,7 @@ async function run() {
   const { device, info } = await requestDevice({ expectAdapter: 'swiftshader' });
   const sheet = sheetOf(await loadProbe());
   const { gpu, pixels } = await drawSheet(device, sheet);
-  const image = await imageInPage(gpu);
+  const image = await pictureOf(gpu);
   const inked = sheet.expected.some((value, index) => index % texelBytes !== 3 && value < 128);
   return { adapter: info, image, tiles: sheet.tiles.length, instances: sheet.count, width: sheet.width, height: sheet.height, inked,
     ...compare(pixels, sheet.expected), pixels: Array.from(pixels), expected: Array.from(sheet.expected) };

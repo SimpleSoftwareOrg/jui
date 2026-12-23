@@ -102,7 +102,7 @@ function nativeRun(table, name, page, work) {
 }
 
 const noop = () => {};
-const driver = { createPipeline: noop, writeAtlas: noop, writeViewport: noop, draw: noop, writeAtlasTile: noop, writeAtlasImage: noop };
+const driver = { createPipeline: noop, writeAtlas: noop, writeViewport: noop, draw: noop, writeAtlasTile: noop, writePicture: noop, forgetPicture: noop };
 
 function loadStage() {
   const read = (...path) => readFileSync(join(stage, ...path));

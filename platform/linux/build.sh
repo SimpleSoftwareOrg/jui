@@ -47,7 +47,7 @@ vulkan_include="${VULKAN_INCLUDE:-$(JUI_RENDER_CACHE="$cache" "$here/vulkan/buil
 "$here/vulkan/build.sh" spirv "$out/gen"
 cmp -s "$out/gen/quad_spirv.h" "$here/vulkan/src/quad_spirv.h" || { echo "build: vulkan/src/quad_spirv.h is not render/shaders/quad.spv (platform/linux/vulkan/build.sh spirv platform/linux/vulkan/src)" >&2; exit 1; }
 libraries=(records protocol protocol/json core/a11y core/arena core/bytes core/components/basic core/data core/draw core/engine core/eval core/expr core/frame
-  core/log core/host core/regex core/replay core/scroll core/snapshot core/tables icons render render/paint render/shade render/raster render/images theme text/atlas
+  core/log core/host core/regex core/replay core/scroll core/snapshot core/tables icons render render/paint render/shade render/raster theme text/atlas
   text/breaks text/edit text/font text/glyph text/layout text/msdf platform/native/driver platform/native/packages platform/native/replay
   platform/linux/transport platform/linux/input platform/linux/access platform/linux/atspi platform/linux/client platform/linux/fallback platform/linux/launch platform/native/save
   packages/nav packages/overlay packages/table packages/form packages/display packages/pos packages/chart packages/edit packages/log)

@@ -40,7 +40,7 @@ static uint32_t drawn;
 static uint32_t twice;
 static uint32_t updates;
 static uint32_t calls_out;
-static uint32_t image_origin;
+static uint32_t image_number;
 static uint32_t image_size;
 
 static const uint8_t *instances_at(uint32_t low) {
@@ -55,14 +55,14 @@ static const uint8_t *instances_at(uint32_t low) {
 
 static void take_one(const uint32_t *command) {
     bool draw = command[0] == host_op_draw;
-    bool image = command[0] == host_op_atlas_image;
+    bool image = command[0] == host_op_picture;
     if (draw) {
         uint64_t seed = (command[4] & UINT16_MAX) == 0 ? command[3] : picture;
         picture = render_digest(seed, instances_at(command[1]), (size_t)command[2] * instance_bytes);
     }
     updates += command[0] == host_op_a11y ? 1 : 0;
     calls_out += command[0] == host_op_route ? 1 : 0;
-    image_origin = image ? command[3] : image_origin;
+    image_number = image ? command[3] : image_number;
     image_size = image ? command[4] : image_size;
 }
 
@@ -289,7 +289,7 @@ static void what_the_digest_does_not_hold_draws_in_the_sleep(ctest_t *test) {
     CHECK_EQ_U64(test, jui_web_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_DENSITY_COMFORTABLE), 1);
     CHECK(test, draws_now());
     CHECK(test, image_size != 0);
-    CHECK_EQ_U64(test, jui_web_image_ready(image_origin, image_size, 1), 1);
+    CHECK_EQ_U64(test, jui_web_image_ready(image_number, 1), 1);
     CHECK(test, draws_now());
     jui_web_font_clear();
     CHECK(test, draws_now());

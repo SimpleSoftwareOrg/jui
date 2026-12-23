@@ -4,7 +4,8 @@
 #include "runner.h"
 
 enum {
-    picture_rows = jui_draw_cpu_atlas_side / jui_draw_image_band_share,
+    texel_bytes = text_atlas_texel_bytes,
+    pool_texels = jui_draw_picture_texels * 4,
     checker_shift = 3,
     channel_top = 255,
     dark_share = 3,
@@ -16,7 +17,9 @@ enum {
 };
 
 static const uint32_t fnv_basis = 2166136261u;
-static uint8_t picture[(size_t)jui_draw_cpu_atlas_side * picture_rows * images_texel_bytes];
+static uint8_t pool[(size_t)pool_texels * texel_bytes];
+static struct render_picture held[jui_draw_picture_cap];
+static uint32_t held_count;
 
 static bool starts_with(JuiBytes url, const char *prefix) {
     size_t length = strlen(prefix);
@@ -88,14 +91,13 @@ static Placed placed_of(const JuiImageRequest *request) {
     return placed;
 }
 
-static void fill_row(uint32_t tint, const Placed *placed, uint32_t row) {
-    uint8_t *line = picture + (size_t)row * placed->width * images_texel_bytes;
+static void fill_row(uint8_t *line, uint32_t tint, const Placed *placed, uint32_t row) {
     int64_t down = (int64_t)row - placed->top;
     for (uint32_t column = 0; column < placed->width; column++) {
-        uint8_t *pixel = line + (size_t)column * images_texel_bytes;
+        uint8_t *pixel = line + (size_t)column * texel_bytes;
         int64_t across = (int64_t)column - placed->left;
         if (across < 0 || down < 0 || across >= placed->drawn_width || down >= placed->drawn_height) {
-            memset(pixel, 0, images_texel_bytes);
+            memset(pixel, 0, texel_bytes);
             continue;
         }
         bool dark = (((across >> checker_shift) + (down >> checker_shift)) & 1) != 0;
@@ -106,21 +108,54 @@ static void fill_row(uint32_t tint, const Placed *placed, uint32_t row) {
     }
 }
 
-static bool deliver(JuiDrawing *drawing, const JuiImageRequest *request) {
-    uint32_t width = request->size & half_mask;
-    uint32_t height = request->size >> half_bits;
-    bool fits = width > 0 && height > 0 && (size_t)width * height * images_texel_bytes <= sizeof picture;
-    if (starts_with(request->url, "broken:")) {
-        return jui_draw_image_ready(drawing, request->origin, request->size, 0);
+static void forget(uint32_t number) {
+    uint8_t *place = pool;
+    uint32_t kept = 0;
+    for (uint32_t i = 0; i < held_count; i++) {
+        struct render_picture picture = held[i];
+        size_t bytes = (size_t)picture.page.width * picture.page.height * texel_bytes;
+        if (picture.number != number) {
+            memmove(place, picture.page.texels, bytes);
+            picture.page.texels = place;
+            place += bytes;
+            held[kept++] = picture;
+        }
     }
-    if (!starts_with(request->url, "pattern:") || !fits) {
+    held_count = kept;
+}
+
+static uint8_t *free_texels(void) {
+    uint8_t *place = pool;
+    for (uint32_t i = 0; i < held_count; i++) {
+        place += (size_t)held[i].page.width * held[i].page.height * texel_bytes;
+    }
+    return place;
+}
+
+static bool hold(const JuiImageRequest *request) {
+    Placed placed = placed_of(request);
+    uint8_t *place = free_texels();
+    size_t line = (size_t)placed.width * texel_bytes;
+    if (held_count >= jui_draw_picture_cap || line * placed.height > sizeof pool - (size_t)(place - pool)) {
         return false;
     }
-    Placed placed = placed_of(request);
-    for (uint32_t row = 0; row < height; row++) {
-        fill_row(tint_of(request->url), &placed, row);
+    for (uint32_t row = 0; row < placed.height; row++) {
+        fill_row(place + row * line, tint_of(request->url), &placed, row);
     }
-    return jui_draw_cpu_image(drawing, request, picture);
+    held[held_count] = (struct render_picture){request->picture, {place, placed.width, placed.height}};
+    held_count++;
+    return true;
+}
+
+static bool deliver(JuiDrawing *drawing, const JuiImageRequest *request) {
+    if (request->url.length == 0) {
+        forget(request->picture);
+        return false;
+    }
+    if (starts_with(request->url, "broken:")) {
+        return jui_draw_image_ready(drawing, request->picture, 0);
+    }
+    return starts_with(request->url, "pattern:") && hold(request) && jui_draw_image_ready(drawing, request->picture, 1);
 }
 
 bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine) {
@@ -129,5 +164,6 @@ bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine) {
     while (jui_draw_image_request(drawing, engine, &request)) {
         changed = deliver(drawing, &request) || changed;
     }
+    jui_draw_cpu_pictures(held, held_count);
     return changed;
 }

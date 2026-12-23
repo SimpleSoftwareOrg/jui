@@ -264,6 +264,7 @@ bool render_list_image(struct render_list *list, const struct render_area *area,
     const struct render_colour tint = {opaque, opaque, opaque, style->opacity};
     set_texture_rect(instance->extra, &style->texels, &list->surface);
     set_params(instance->params, render_kind_image, 0.0f, 0.0f);
+    instance->params[render_param_picture] = (float)style->picture;
     set_colour(instance->fill, tint);
     set_colour(instance->edge, tint);
     return true;
