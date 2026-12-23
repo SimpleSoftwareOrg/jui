@@ -1,7 +1,7 @@
-{"scenario": {"title": "Deliberately cadence-dependent: the Button arrives in the same batch as the click, so the click lands only when a frame runs before input (the cadence relation must fail with checks only)"}}
+{"scenario": {"title": "Deliberately cadence-dependent: the Button arrives in the same batch as Tab and Enter, so Tab finds it only when a frame runs before input (the cadence relation must fail with checks only)"}}
 {"viewport": [240, 120]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Button", "child": "label", "action": {"event": {"name": "pay"}}}, {"id": "label", "component": "Text", "text": "Pay"}]}}
-{"pointer": ["down", 20, 16]}
-{"pointer": ["up", 20, 16]}
+{"key": "Tab"}
+{"key": "Enter"}
 {"expect": {"actions": [{"name": "pay"}]}}

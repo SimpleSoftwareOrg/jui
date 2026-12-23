@@ -323,6 +323,8 @@ OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios
 [ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
 node "$root/tools/scenario/tests/press_test.mjs" "$work/press" > "$report" 2>&1 \
   || broken "press.mjs passes a hold that does nothing or a control that moves under a tap, or fails it without its message"
+node "$root/tools/scenario/tests/both_test.mjs" "$work/both" > "$report" 2>&1 \
+  || broken "both.mjs passes a press judged on a picture nobody saw, a glide that stops, a letter that is lost, another tab or a page that jumps, or fails it without its message"
 node "$root/tools/scenario/tests/twins_test.mjs" "$work/twins" > "$report" 2>&1 \
   || broken "the rule twins passes a page whose second copy acts otherwise, or fails it without its message"
 node "$root/tools/scenario/tests/limits_test.mjs" "$work/limits" > "$report" 2>&1 \

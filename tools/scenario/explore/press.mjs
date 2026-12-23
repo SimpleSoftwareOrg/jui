@@ -147,7 +147,7 @@ export async function sweep(context, enums, name, file, { matrix }, Kind = Press
   await runner.close();
   const findings = [...runner.findings].map(([id, problems]) => `${id}: ${[...problems].join('; ')}`);
   if (error) findings.push(`not judged: ${error}`);
-  return { name, long: runner.long === true, pressed: runner.pressed, findings, known: [...runner.known] };
+  return { name, long: runner.long === true, pressed: runner.pressed, fields: runner.fields, glides: runner.glides, findings, known: [...runner.known] };
 }
 
 async function main() {

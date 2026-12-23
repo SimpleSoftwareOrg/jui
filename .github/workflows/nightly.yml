@@ -70,6 +70,18 @@ jobs:
             grep -v '^control_reachable:' "$RUNNER_TEMP/reach.txt" | head -n 100 | sed 's/^/    /' || true; } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=nightly control_reachable::$((SECONDS - start))s exit=$code"
           exit "$code"
+      - name: The agent writes while a person acts, every opening (tools/scenario/explore/both.mjs, #1280)
+        if: success() || failure()
+        run: |
+          start=$SECONDS
+          runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
+          code=0
+          RUNNER="$runner" OUT="$RUNNER_TEMP/both" node tools/scenario/explore/both.mjs > "$RUNNER_TEMP/both.txt" || code=$?
+          cat "$RUNNER_TEMP/both.txt"
+          { echo "### both_at_once (tools/scenario/explore/both.mjs)"; echo; tail -n 1 "$RUNNER_TEMP/both.txt"; echo
+            head -n 100 "$RUNNER_TEMP/both.txt" | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=nightly both_at_once::$((SECONDS - start))s exit=$code"
+          exit "$code"
       - name: From which size on a page loses something, every size and at 200 % text (tools/scenario/explore/limits.mjs, #588)
         if: success() || failure()
         run: |
