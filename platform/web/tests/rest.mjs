@@ -10,6 +10,7 @@ const counts = { drawn: 'frames drawn', asked: 'animation frames asked for', tim
   resized: 'resize events', scrolled: 'scroll events' };
 const settleMs = 15000;
 const pollMs = 50;
+const looksMost = 4;
 // One timer each that runs once and ends: what it is for.
 const meant = [
   { thread: 'page', delay: 10000, why: 'the wait for the answer whether a worker has WebGPU' },
@@ -67,10 +68,18 @@ export async function comeToRest(session, { limit = settleMs, ...state } = {}) {
   }
 }
 
+// The look after `least` ms must find what the first one found. What was under way may still arrive once (an image that failed to load, the
+// scroll event of a field), so a look that finds a change is followed by another one; what goes round changes the counts at every look.
 export async function stayAtRest(session, first, { least, ...state }) {
-  if (first.problems.length) return first.problems;
-  await sleep(Math.max(0, first.at + least - Date.now()));
-  const after = await look(session);
-  const problems = [...outstanding(after, state), ...(state.wakes ? [] : moved(first.threads, after))];
-  return problems.length ? [`runs on at rest, ${Date.now() - first.at} ms later: ${problems.join(', ')}`] : [];
+  let { threads, at, problems } = first;
+  for (let looks = 0; looks < looksMost && !problems.length; looks++) {
+    await sleep(Math.max(0, at + least - Date.now()));
+    const after = await look(session);
+    problems = outstanding(after, state);
+    const changed = state.wakes ? [] : moved(threads, after);
+    if (!problems.length && !changed.length) return [];
+    if (looks === looksMost - 1) problems.push(...changed);
+    [threads, at] = [after, Date.now()];
+  }
+  return first.problems.length ? first.problems : [`runs on at rest, ${Date.now() - first.at} ms later: ${problems.join(', ')}`];
 }

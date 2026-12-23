@@ -18,7 +18,6 @@ const rowCount = 80;
 const stateLeast = 300;
 const pageLeast = 1000;
 const pressed = 150;
-const hiddenLimit = 6000;
 const wantedJudged = { states: 32, faults: 6 };
 const judged = { states: 0, faults: 0 };
 let failures = 0;
@@ -43,17 +42,6 @@ const content = [
 
 async function rests(session, name, { least = stateLeast, ...state } = {}) {
   const problems = await stayAtRest(session, await comeToRest(session, state), { least, ...state });
-  judged.states++;
-  check(name, problems.length === 0, problems.join('; '));
-}
-
-// A page that is hidden while it moves may still draw what is under way, but it must stop: the tab nobody sees costs nothing.
-async function stops(session, name) {
-  const deadline = Date.now() + hiddenLimit;
-  let problems;
-  do {
-    problems = await stayAtRest(session, await comeToRest(session, { hidden: true }), { hidden: true, least: pageLeast });
-  } while (problems.length && Date.now() < deadline);
   judged.states++;
   check(name, problems.length === 0, problems.join('; '));
 }
@@ -128,7 +116,7 @@ async function states(session, name) {
   await show(session, other);
   await fling(session);
   other = await hide(session, 'in a glide');
-  await stops(session, `${name}, hidden in the middle of a glide`);
+  await rests(session, `${name}, hidden in the middle of a glide`, { hidden: true, least: pageLeast });
   await show(session, other);
   await rests(session, `${name}, shown again`, { least: pageLeast });
 }

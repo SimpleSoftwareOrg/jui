@@ -384,7 +384,8 @@ the count of [`site/watch.js`](../site/watch.js), which wraps the browser's func
 
 `tests/rest.mjs` judges. First nothing may be outstanding: no animation frame, no timer and no frame that the graphics chip has yet to
 finish, in any thread. That is read, not waited for, so it costs nothing on a fast page. Then a second look, 0.25 to 1 s later, must find
-every count as it was: that finds what goes round without a timer, such as a message that is answered with another one. Two timers of the
+every count as it was: that finds what goes round without a timer, such as a message that is answered with another one. What was under
+way may arrive once, such as an image that failed to load, so a look that finds a change is followed by up to three more. Two timers of the
 page run once and are named there with their reason. A scenario whose core has a wake-up left (an Elapsed clock) may keep that one timer.
 In a hidden tab the browser holds back animation frames, so one that waits there is no fault. `rest_test.mjs` also starts six loops of its
 own, and each must be called busy for its reason.
