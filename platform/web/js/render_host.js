@@ -641,6 +641,6 @@ if (!self.document) onmessage = ({ data }) => {
   }
   if (data.type === 'debug') debugCommand(data);
   if (data.type === 'replay' && worker) uploadReplay(worker, data.url, data.keepalive).then((result) => postMessage({ ...result, id: data.id }));
-  if (data.type === 'protocol') startProtocol(data);
-  if (data.type === 'stream') stream(data.url, data.tag);
+  if (data.type === 'protocol') wire.started = startProtocol(data);
+  if (data.type === 'stream') wire.started.then(() => stream(data.url, data.tag));
 };

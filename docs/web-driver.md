@@ -315,6 +315,9 @@ failed, counted from 1, and the first failing one where that is another, or that
 
 The debug digest (`jui.debug({command: 'digest'})`) prints the high word first, as the native runner does.
 
+A host may post `{type: 'stream'}` to the protocol worker as soon as `startJui()` has resolved: the protocol worker starts the stream when its
+wasm is there, and what it sends waits for the render side.
+
 The gallery (#125) opens through `index.html?core=...&protocol=protocol.wasm&stream=<agent URL>&actions=<agent URL>`: the stream is the
 agent's A2UI JSONL, and each action the render core sends is turned into A2UI `action` JSON by the protocol wasm and POSTed to `actions`;
 the response body is fed back as more messages. When the page has a package release (`packages`, by default `catalogs/manifest.json`
