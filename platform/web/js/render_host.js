@@ -327,6 +327,9 @@ async function instantiateCore(state) {
   state.memory = state.windows ? state.windows.memory : instance.exports.memory;
 }
 
+// What reaches the core first in a frame: the agent's records, then the person's, so a key always lands in the newest text.
+export const sourcesOf = ({ records, input, capacity }) => [records, input].map((reader) => ({ reader, buffer: new Uint8Array(capacity), used: 0 }));
+
 function note(state, bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   for (let offset = 0; offset < bytes.length; offset += Math.max(headerBytes, recordLength(bytes, offset))) {
@@ -530,7 +533,7 @@ export async function startRender(message, post, raf) {
   state.inbox = new Uint8Array(state.capacity);
   state.records = openReader(message.records);
   state.input = openReader(message.input);
-  state.sources = [state.records, state.input].map((reader) => ({ reader, buffer: new Uint8Array(state.capacity), used: 0 }));
+  state.sources = sourcesOf(state);
   state.actions = openWriter(message.actions);
   state.exports.jui_web_start();
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);

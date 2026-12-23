@@ -58,6 +58,7 @@ const lateScript = `(() => {
   window.lateBy = 0;
   window.holding = false;
   window.release = () => { window.holding = false; held.splice(0).forEach((each) => each()); };
+  window.answers = () => held.filter(({ data }) => data.type === 'ime').length;
   window.answered = (text) => held.some(({ data }) => data.type === 'ime' && (data.edit ? data.edit.text : null) === text);
   window.Worker = function (...args) {
     const worker = new Native(...args);
@@ -136,7 +137,11 @@ const agentWrites = (value) => [{ version: '1.0', updateDataModel: { surfaceId: 
 // writes, or properties it gives the field, with `answer`, the text that the core then tells the page (null: nothing is edited).
 async function step(session, group, held) {
   if (group === 'release') return evaluate(session, 'window.release()');
-  if (Array.isArray(group)) return evaluate(session, `window.playGroup(${JSON.stringify(group)})`);
+  if (Array.isArray(group)) {
+    // Records of the agent and of the keyboard that reach one frame are read the agent's first, so the agent waits for the answer to the keys.
+    const before = await evaluate(session, `(() => { const before = window.answers(); window.playGroup(${JSON.stringify(group)}); return before; })()`);
+    return held && group.some(([type]) => type === 'input') && until(session, `!window.holding || window.answers() > ${before} ? "x" : null`, wait, 'the answer to the keys');
+  }
   await send(session, group.field ? agentChanges(group.field) : agentWrites(group.agent), held);
   return held && until(session, `window.answered(${JSON.stringify(group.field ? group.answer : group.agent)}) ? "x" : null`, wait, 'the answer to what the agent did');
 }

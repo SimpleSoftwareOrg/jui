@@ -184,7 +184,7 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
     that moment, the place can hold other letters than the ones the keyboard meant. It is held to the text and to whole letters.
   - Every `ime` message says with `seen` which input record the core had read when it was written. While that is older than the textarea's
     last edit, the message places the textarea and leaves its text alone. After a text or a key record the render side always answers
-    once, so what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
+    once (the agent's records of a frame are read before the person's, so a key lands in the newest text), so what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
   - An obscured field's textarea is empty after each input.
 
   Composition is the part between the text before and after its region: the selection at `compositionstart`, or, when an IME reopens the
