@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -427,11 +428,42 @@ static void a_non_default_theme_survives_a_snapshot(ctest_t *test) {
     reset_theme(test);
 }
 
+static JuiSnapshotStatus status_with_theme_bytes(size_t field, uint8_t fill, size_t width) {
+    JuiBytes log = snapshot_log();
+    static JuiSnapshotState state;
+    uint32_t offset = 0;
+    if (jui_snapshot_find(log, &offset, &state) != jui_snapshot_ok) {
+        return jui_snapshot_layout;
+    }
+    agent_messages(&twin);
+    JuiReplayEntry entry;
+    JuiSnapshotStatus status = jui_snapshot_ok;
+    while (status == jui_snapshot_ok && jui_replay_next(log, &offset, &entry)) {
+        if (entry.kind == jui_replay_state) {
+            memset(log_bytes + (entry.bytes.bytes - log.bytes) + field, fill, width);
+        }
+        status = jui_snapshot_apply(&twin, &entry);
+    }
+    return status;
+}
+
+static void a_theme_out_of_range_is_refused(ctest_t *test) {
+    reset_theme(test);
+    agent_messages(&engine);
+    kit_frame(&engine, 1766000000000u);
+    size_t theme = offsetof(JuiSnapshotState, theme) + offsetof(JuiSnapshotTheme, theme);
+    size_t scale = offsetof(JuiSnapshotState, theme) + offsetof(JuiSnapshotTheme, text_scale_percent);
+    CHECK_EQ_U64(test, status_with_theme_bytes(theme, 0xff, 1), jui_snapshot_malformed);
+    CHECK_EQ_U64(test, status_with_theme_bytes(scale, 0, sizeof(uint16_t)), jui_snapshot_malformed);
+    reset_theme(test);
+}
+
 CTEST_SUITE("snapshot",
             { "the_resting_pointer_survives_a_snapshot", the_resting_pointer_survives_a_snapshot },
             { "a_hover_point_survives_a_snapshot", a_hover_point_survives_a_snapshot },
             { "restored_state_draws_the_same", restored_state_draws_the_same },
             { "a_non_default_theme_survives_a_snapshot", a_non_default_theme_survives_a_snapshot },
+            { "a_theme_out_of_range_is_refused", a_theme_out_of_range_is_refused },
             { "local_texts_are_restored", local_texts_are_restored },
             { "lost_start_is_not_a_snapshot", lost_start_is_not_a_snapshot },
             { "boundaries_make_snapshots_due", boundaries_make_snapshots_due },
