@@ -42,6 +42,7 @@ c_library(
         "//text/layout:layout",
     ],
     exported_deps = ["//core/frame:frame"],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 
