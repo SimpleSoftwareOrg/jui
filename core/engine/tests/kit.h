@@ -53,6 +53,7 @@ typedef struct {
 } KitPlace;
 
 JuiApplyStatus kit_pointer_at(JuiEngine *engine, uint32_t phase, KitPlace place);
+JuiApplyStatus kit_touch_at(JuiEngine *engine, uint32_t phase, KitPlace place);
 JuiApplyStatus kit_right_press(JuiEngine *engine, uint32_t left, uint32_t top);
 JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta);
 JuiApplyStatus kit_scroll_sideways(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta);

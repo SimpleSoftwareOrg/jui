@@ -187,10 +187,22 @@ keeps the focus across frames by its component row and its item key. The item ke
 (its component id and, for a list inside an item, that item's key) with the item's `id` field (a string or a number, #1177) or, without
 one, its index, so the same position in two lists that name one template is two targets (`frame.item`, #999). With an `id` the focus, a
 held press and the kept state follow the item when the list is sorted or gets items in front, and go with it when it is removed. Of two
-items with the same `id` the first has it and the second falls back to its index. A key, a text, a press or a release that comes in
+items with the same `id` the first has it and the second falls back to its index. A key, a text or a release that comes in
 the same batch after an agent's data write or delete gets a frame first, so that it meets the items where they are now
 (`core/engine/src/settle.c`). `@index` and the list window use the plain index
-(`frame.index`). Tab into a text editor selects its whole
+(`frame.index`).
+
+**A press belongs to the picture the person saw (#1280).** A press that comes in the same batch after an agent's data write or delete
+is looked up in the last frame. Then the core builds a new frame and gives the press to the same control where it is now, with the
+point at the same place inside the control. The action therefore reads the new data. Nothing is pressed when the control is gone or
+switched off, or when something new covers it. When there was no control under the point, no new one is pressed either, and the press
+still closes an overlay it is outside of and lets go of the focus. In every case it can start a scroll or stop a glide. This holds for
+the left and the right mouse button and for a finger. A second press counts as a double press when the control has not moved since the
+first one. The hover follows the new frame. A press on a scroll bar takes
+the bar where it was. Two cases are open: a component that finds a part inside itself from the point (a DataGrid its rows) looks it up
+in the new data (#1283), and a press that waits while a new frame is being computed is judged on that frame (#1284).
+
+Tab into a text editor selects its whole
 text, as browsers do; a press places the caret.
 
 **Key codes.** A key record's `code` is the logical key ([records.md](records.md)): a character's Unicode scalar (letters in either
