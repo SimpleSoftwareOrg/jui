@@ -30,7 +30,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Routing scratch (the arguments as a constant, a decoded answer, the canonical argument hash, the template map) and one renderer function's answer (`jui_eval_rpc`) | `core/eval/src/route_value.c`, `core/eval/src/rpc.c` | 64 values, 2 KiB | 7,320 | |
 | Open URL request (`JuiOpenUrl`, #614): the URL an activated action's `openUrl` evaluated, until the frame's `open_url` record | `core/eval/eval.h` `jui_route_open_bytes` | 2 KiB | 2,056 | 1 |
 | Local function names (#523: per catalog slot, the `catalog` record's `functions` and the bound package's functions, as 64-bit hashes; [sdk.md](sdk.md#package-entry)) | `core/eval/eval.h` `jui_route_name_cap` | 32 names | 392 | 5 (nav, edit, table) |
-| Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 32,768 (16 columns) | 238 (gallery) |
+| Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 35,328 (17 columns and a byte) | 238 (gallery) |
 | Draws | `jui_draw_cap` | 512 | 16,384 | 225 (gallery) |
 | Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 1,024 | 4,096 | 336 (the chart package's 7 by 24 heat map golden: two points a cell). Sized for one dashboard: a line chart of three 120-point series with their areas (360), eight 30-point sparklines (240), a 7 by 24 heat map (336) and two 14-bar charts (56), 992 points; held at 4 KiB or less by the lead's RAM decision |
 | Frame text: drawn texts that are computed (`formatString`, a number, a text cut with "…", a masked one) and lie in view, values, descriptions, and the accessible names that cannot be read later ([below](#frame-text)) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 990 (gallery) |

@@ -304,6 +304,20 @@ c_test(
 )
 
 c_test(
+    name = "wrap_test",
+    srcs = [
+        "tests/wrap_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:host",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "bar_test",
     srcs = [
         "tests/bar_test.c",
