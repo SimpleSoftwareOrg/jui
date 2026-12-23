@@ -64,6 +64,7 @@ typedef struct {
     int64_t spring_place;
     int64_t spring_speed;
     bool thumb;
+    bool undecided;
     uint32_t grab;
     JuiPlace bar;
     bool bar_hold;

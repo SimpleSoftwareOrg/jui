@@ -58,10 +58,12 @@ import { modeLabel, summaryOf, failureLine } from './live/report.mjs';
 import { Live } from './live/player.mjs';
 import { failedRoot, picture, keep, modeOf, running, runOne } from './live/run.mjs';
 
+const headerOf = (path) => readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+
 // The reason why this pass does not play the scenario, from its header's `notLive`. A pass written `sometimes:PASS` names a difference
 // that comes and goes: such a run is played and may pass or fail, and says which.
 function excuseOf(path) {
-  const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  const header = headerOf(path);
   for (const [passes, why] of Object.entries(header.notLive ?? {})) {
     const named = passes.split(',');
     const sometimes = named.includes(`sometimes:${passName}`);
@@ -102,6 +104,7 @@ async function main() {
   let ran = 0;
   let taken = 0;
   let rested = 0;
+  let mice = 0;
   let empty = 0;
   // players side by side share the list: whoever makes the folder of an entry plays it
   const queue = process.env.LIVE_QUEUE;
@@ -146,6 +149,12 @@ async function main() {
     for (const [index, path] of paths.entries()) {
       if (!take(index)) continue;
       taken += 1;
+      // a page about the mouse says nothing about a finger
+      if (touch && headerOf(path).pointer === 'mouse') {
+        mice += 1;
+        console.log(`left out: live scenario ${basename(path, '.jsonl')} by touch, a page of the mouse ("pointer": "mouse")`);
+        continue;
+      }
       const excuse = excuseOf(path);
       const sometimes = excuse?.sometimes === true;
       const started = Date.now();
@@ -211,9 +220,9 @@ async function main() {
     server.close();
   }
   console.log(`at rest: ${rested} of the ${ran} that ran were judged after their last line`);
-  console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by their notLive and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
+  console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by their notLive and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed; ${mice} pages of the mouse left out`);
   // a player that came when the others had taken everything ran nothing, and that is no failure
-  const none = !ran && (!queue || taken > 0);
+  const none = !ran && !mice && (!queue || taken > 0);
   if (none) console.log('FAIL live scenarios: none ran');
   summarize(`live scenarios in ${browserName}${process.env.LIVE_TOUCH ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''}: ${flaky.length} of ${ran} failed once and passed twice after`, flaky);
   process.exit(failed || none ? 1 : 0);

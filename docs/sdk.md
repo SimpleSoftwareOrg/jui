@@ -237,7 +237,11 @@ differ: a mouse button lifted beside the control it pressed is no click, as in a
 finger's tap goes to the item it began on, wherever that stands now: a tap is shorter than anybody can react to the change (`touch_sorted`,
 `item_id`). A press held for `jui_long_press_us` or longer, by finger or by mouse, is taken away only by a long press that did something: it
 opened a menu, toggled a row or selected a word. Else the lift presses, when the control is still under the finger (`held_press`, #1230).
-A control with an `sdk_drag_area` still gets its press at once (#1082).
+A finger that moves on is decided by its first way past the slop, for the whole touch (#1082, #1099). Up or down goes to the innermost
+part that scrolls that way. Across goes to the `sdk_drag_area` it began on (first the press at that point, then `sdk_event_drag`), else to
+a component that takes `sdk_scroll_pan`, else to the innermost part that scrolls across. When nothing takes the first way, the other way
+has the finger: a thumb that starts in an arc still scrolls the page. A finger held first on a drag area has it for
+every way, and opens nothing there. The mouse has a drag area from the press on.
 
 **Text editors (#126).** The core does the editing of the focused text editor itself, so every package gets the same behaviour:
 

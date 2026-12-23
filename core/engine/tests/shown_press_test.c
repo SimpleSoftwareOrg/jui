@@ -262,14 +262,15 @@ static void a_finger_that_taps_goes_there_too(ctest_t *test) {
     check_told(test, 0, second_told(sdk_event_press));
 }
 
-static void a_finger_on_what_slides_goes_there_at_once(ctest_t *test) {
+static void a_finger_that_slides_goes_there_too(ctest_t *test) {
     pads_screen();
     slides();
     push(pushed);
     finger(records_pointer_down, second_top);
+    CHECK_EQ_U64(test, told_count, 0);
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){across + halves * further, second_top, now += tap_us});
     check_told(test, 0, second_told(sdk_event_press));
-    finger(records_pointer_move, second_top + pushed + further);
-    check_told(test, 1, (Told){slot_second, jui_row_none, sdk_event_drag, sdk_point(across, inside + further)});
+    check_told(test, 1, (Told){slot_second, jui_row_none, sdk_event_drag, sdk_point(across + halves * further, 0)});
 }
 
 static void a_right_press_goes_there_too(ctest_t *test) {
@@ -476,7 +477,7 @@ static void what_a_text_pushed_is_held_by_a_mouse(ctest_t *test) {
 }
 
 CTEST_SUITE("shown_press",
-            { "a_finger_on_what_slides_goes_there_at_once", a_finger_on_what_slides_goes_there_at_once },
+            { "a_finger_that_slides_goes_there_too", a_finger_that_slides_goes_there_too },
             { "a_press_goes_to_what_the_person_saw", a_press_goes_to_what_the_person_saw },
             { "a_move_before_the_press_changes_nothing", a_move_before_the_press_changes_nothing },
             { "a_finger_that_taps_goes_there_too", a_finger_that_taps_goes_there_too },
