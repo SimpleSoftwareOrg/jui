@@ -166,6 +166,8 @@ A frame runs three passes over the layout tree, level by level, with no recursio
    so, a Column, Row or Card that is the root of a surface has an unbounded height because the page scrolls, and a component that
    measures to its content then takes its full size; a scroll container caps itself with `sdk_scroller`.
 2. `measure(node, max)`, children first: return the node's size, reading the children's with `sdk_child_size`.
+   A part of a Row that gets less width than it was offered is constrained and measured a second time with all that is in it, once in a
+   layout however many Rows are around it (#1152): neither call may count on being the only one.
 3. `paint(node, point, size)`, parents first: place the children with `sdk_place` and draw.
 
 `event(node, kind, argument)` takes input that the hit test or the focus routed to the node (`sdk_event_*`; keys are `sdk_key_*`,
