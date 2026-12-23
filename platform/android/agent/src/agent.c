@@ -1,15 +1,22 @@
+#define _GNU_SOURCE 1
+
+#include <errno.h>
 #include <pthread.h>
 #include <string.h>
+#include <time.h>
 
 #include "platform/android/agent/src/internal.h"
 #include "platform/android/fetch/fetch.h"
 
-enum agent_constants { agent_retry_rounds = 500 };
+enum agent_constants { agent_micros_per_second = 1000000, agent_nanos_per_micro = 1000, agent_retry_micros = 2000000 };
 
 static const char error_marker[] = "\"error\":";
 
 struct agent_state {
     pthread_mutex_t lock;
+    pthread_cond_t wake;
+    bool wake_open;
+    bool woken;
     Protocol protocol;
     PackagesProtocol linked;
     struct agent_call call;
@@ -17,7 +24,7 @@ struct agent_state {
     AgentReport report;
     bool session;
     bool started;
-    uint32_t idle;
+    uint64_t retry_at;
     uint32_t actions_used;
     char screen[agent_name_bytes];
     char path[agent_path_bytes];
@@ -36,6 +43,28 @@ static void unlock(void) {
     if (pthread_mutex_unlock(&agent.lock) != 0) {
         agent.report.faults++;
     }
+}
+
+static bool open_wake(void) {
+    pthread_condattr_t clock;
+    if (agent.wake_open) {
+        return true;
+    }
+    agent.wake_open = pthread_condattr_init(&clock) == 0 && pthread_condattr_setclock(&clock, CLOCK_MONOTONIC) == 0;
+    agent.wake_open = agent.wake_open && pthread_cond_init(&agent.wake, &clock) == 0;
+    (void)pthread_condattr_destroy(&clock);
+    return agent.wake_open;
+}
+
+static void wake(void) {
+    agent.woken = true;
+    agent.report.faults += pthread_cond_signal(&agent.wake) != 0 ? 1u : 0u;
+}
+
+static uint64_t now_micros(void) {
+    struct timespec now = {0, 0};
+    (void)clock_gettime(CLOCK_MONOTONIC, &now);
+    return (uint64_t)now.tv_sec * agent_micros_per_second + (uint64_t)now.tv_nsec / agent_nanos_per_micro;
 }
 
 static bool copy_name(char *target, const char *source) {
@@ -63,6 +92,7 @@ static bool make_path(const char *head, const char *tail) {
 
 bool agent_open(const PackagesList *list, const char *screen, const char *server) {
     lock();
+    bool opened = open_wake();
     bool named = copy_name(agent.screen, screen) && copy_name(agent.call.server, server);
     bool linked = packages_protocol(list, &agent.linked);
     protocol_open(&agent.protocol, &agent.linked.config);
@@ -70,22 +100,22 @@ bool agent_open(const PackagesList *list, const char *screen, const char *server
     agent.feeding = (AgentBody){NULL, 0};
     agent.session = named && agent.screen[0] != 0;
     agent.started = false;
-    agent.idle = 0;
+    agent.retry_at = 0;
+    agent.woken = false;
     agent.actions_used = 0;
     agent.path[0] = 0;
     unlock();
-    return named && linked;
+    return opened && named && linked;
 }
 
 static uint32_t begin_session(void) {
-    if (agent.idle > 0) {
-        agent.idle--;
+    if (now_micros() < agent.retry_at) {
         return agent_quiet;
     }
     AgentBody none = {NULL, 0};
     agent.started = make_path("/", ".jsonl") && agent_call_format(&agent.call, fetch_get, agent.path, &none) &&
                     agent_call_run(&agent.call, &agent.feeding, &agent.report);
-    agent.idle = agent.started ? 0u : (uint32_t)agent_retry_rounds;
+    agent.retry_at = now_micros() + agent_retry_micros;
     agent.report.sessions += agent.started ? 1u : 0u;
     return agent.started ? agent_session_started : agent_session_failed;
 }
@@ -163,6 +193,27 @@ uint32_t agent_step(void) {
     return feed() | post();
 }
 
+uint64_t agent_next_at(void) {
+    return agent.session && !agent.started ? agent.retry_at : UINT64_MAX;
+}
+
+void agent_wait(uint64_t until) {
+    struct timespec limit = {(time_t)(until / agent_micros_per_second), (long)(until % agent_micros_per_second) * agent_nanos_per_micro};
+    lock();
+    while (!agent.woken && now_micros() < until) {
+        int waited = until == UINT64_MAX ? pthread_cond_wait(&agent.wake, &agent.lock) : pthread_cond_timedwait(&agent.wake, &agent.lock, &limit);
+        agent.report.faults += waited != 0 && waited != ETIMEDOUT ? 1u : 0u;
+    }
+    agent.woken = false;
+    unlock();
+}
+
+void agent_wake(void) {
+    lock();
+    wake();
+    unlock();
+}
+
 bool agent_busy(void) {
     return agent.feeding.length > 0;
 }
@@ -193,6 +244,7 @@ const uint8_t *agent_records_open(uint32_t *length) {
 void agent_records_close(uint32_t used) {
     if (used > 0) {
         protocol_records_drained(&agent.protocol, used);
+        wake();
     }
     unlock();
 }
@@ -223,6 +275,9 @@ uint32_t agent_send(const uint8_t *bytes, uint32_t length) {
     agent.actions_used += taken;
     (void)receive();
     uint32_t skipped = taken == 0 && agent.actions_used == 0 ? oversized(bytes, length) : 0u;
+    if (taken > 0) {
+        wake();
+    }
     unlock();
     return taken + skipped;
 }

@@ -2,6 +2,7 @@
 #include <pthread.h>
 #include <stddef.h>
 #include <string.h>
+#include <sys/prctl.h>
 #include <time.h>
 
 #include "internal.h"
@@ -370,6 +371,7 @@ static uint32_t drain(void) {
 
 static void *render_main(void *unused) {
     (void)unused;
+    (void)prctl(PR_SET_NAME, "jui-render");
     bool running = true;
     while (running) {
         uint32_t orders = drain();

@@ -51,6 +51,9 @@ typedef struct {
 
 bool agent_open(const PackagesList *list, const char *screen, const char *server);
 uint32_t agent_step(void);
+uint64_t agent_next_at(void);
+void agent_wait(uint64_t until);
+void agent_wake(void);
 bool agent_busy(void);
 bool agent_fetch(const char *path, AgentBody *body);
 const uint8_t *agent_records_open(uint32_t *length);
