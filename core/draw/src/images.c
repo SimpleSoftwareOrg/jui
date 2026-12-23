@@ -93,7 +93,7 @@ static JuiPicture *place_for(JuiImages *images, uint64_t room) {
         if (away == NULL) {
             return NULL;
         }
-        away->gone = away->state == state_wanted ? away->gone : away->number;
+        away->gone = away->number;
         away->state = state_free;
         place = away;
     }
@@ -118,14 +118,17 @@ static JuiPicture *admit(JuiImages *images, uint32_t key, uint32_t size, const s
     return place;
 }
 
+static uint32_t key_at(const JuiEngine *engine, const JuiDraw *draw, int32_t scale) {
+    JuiBytes url = draw->kind == jui_draw_image ? jui_engine_draw_text(engine, draw) : (JuiBytes){NULL, 0};
+    uint32_t size = url.length > 0 ? size_of(draw, scale) : 0;
+    return size > 0 ? key_of(url, size, draw->style) : 0;
+}
+
 static void note(JuiDrawing *drawing, const JuiEngine *engine, uint32_t index, int32_t scale) {
-    const JuiDraw *draw = &engine->frame.draws[index];
-    JuiBytes url = jui_engine_draw_text(engine, draw);
-    uint32_t size = size_of(draw, scale);
-    if (url.length == 0 || size == 0) {
+    uint32_t key = key_at(engine, &engine->frame.draws[index], scale);
+    if (key == 0) {
         return;
     }
-    uint32_t key = key_of(url, size, draw->style);
     JuiPicture *picture = known(&drawing->images, key);
     if (picture != NULL) {
         picture->seen = drawing->images.frame;
@@ -149,18 +152,43 @@ static void settle(JuiDrawing *drawing, const JuiEngine *engine, struct paint_im
     }
 }
 
+static void drop_unasked(JuiImages *images) {
+    for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
+        images->pictures[i].state = images->pictures[i].state == state_wanted ? state_free : images->pictures[i].state;
+    }
+}
+
+static void look_ahead(JuiImages *images, const JuiEngine *engine, uint32_t index, int32_t scale) {
+    const JuiDraw *draw = &engine->frame.draws[index];
+    struct render_surface surface = jui_draw_surface(engine, 1);
+    uint32_t key = key_at(engine, draw, scale);
+    if (key == 0 || known(images, key) != NULL || texels_held(images) > room_beside(&surface, size_of(draw, scale))) {
+        return;
+    }
+    JuiPicture *picture = admit(images, key, size_of(draw, scale), &surface);
+    if (picture != NULL) {
+        picture->seen = images->frame - 1;
+        picture->draw = index;
+    }
+}
+
 void draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale) {
     const JuiFrame *frame = &engine->frame;
     struct render_surface surface = jui_draw_surface(engine, 1);
+    uint32_t count = frame->draw_count < jui_draw_cap ? frame->draw_count : jui_draw_cap;
     drawing->images.frame++;
     drawing->picture_count = 0;
-    for (uint32_t i = 0; i < frame->draw_count && i < jui_draw_cap && drawing->picture_count < jui_draw_picture_cap; i++) {
+    drop_unasked(&drawing->images);
+    for (uint32_t i = 0; i < count && drawing->picture_count < jui_draw_picture_cap; i++) {
         if (frame->draws[i].kind == jui_draw_image && paint_in_view(frame, &frame->draws[i], &surface, scale)) {
             note(drawing, engine, i, scale);
         }
     }
     for (uint32_t i = 0; i < drawing->picture_count; i++) {
         settle(drawing, engine, &drawing->pictures[i], scale);
+    }
+    for (uint32_t i = 0; i < count && free_place(&drawing->images) != NULL; i++) {
+        look_ahead(&drawing->images, engine, i, scale);
     }
 }
 
@@ -177,18 +205,18 @@ static void ask(const JuiEngine *engine, JuiPicture *picture, JuiImageRequest *r
 }
 
 bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiImageRequest *request) {
-    JuiImages *images = &drawing->images;
+    JuiPicture *next = NULL;
     for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
-        JuiPicture *picture = &images->pictures[i];
+        JuiPicture *picture = &drawing->images.pictures[i];
         if (forgotten(picture, request)) {
             return true;
         }
-        if (picture->state == state_wanted && picture->seen == images->frame) {
-            ask(engine, picture, request);
-            return true;
-        }
+        next = picture->state == state_wanted && (next == NULL || picture->number < next->number) ? picture : next;
     }
-    return false;
+    if (next != NULL) {
+        ask(engine, next, request);
+    }
+    return next != NULL;
 }
 
 bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t number, uint32_t loaded) {

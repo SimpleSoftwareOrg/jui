@@ -30,6 +30,7 @@ static struct text_atlas atlas;
 static struct render_instance storage[instance_cap];
 static SdkSize picture_size;
 static uint32_t picture_top;
+static uint32_t first_top;
 static uint32_t picture_count;
 static JuiImageRequest request;
 
@@ -49,7 +50,7 @@ static void picture_paint(SdkNode node, SdkPoint point, SdkSize size) {
         return;
     }
     for (uint32_t i = 0; i < picture_count; i++) {
-        sdk_image(node, sdk_model(i), sdk_point(sdk_left(point), sdk_top(point) + picture_top), size);
+        sdk_image(node, sdk_model(i), sdk_point(sdk_left(point), sdk_top(point) + picture_top + (i == 0 ? first_top : 0)), size);
     }
 }
 
@@ -68,6 +69,7 @@ static void screen(void) {
     static const uint32_t root[] = {slot_picture};
     picture_size = sdk_size(picture_width, picture_height);
     picture_top = 0;
+    first_top = 0;
     picture_count = 1;
     jui_engine_init(&engine);
     kit_create(&engine);
@@ -158,14 +160,31 @@ static void a_new_url_is_a_new_picture(ctest_t *test) {
     CHECK(test, !asked());
 }
 
-static void a_picture_out_of_view_is_asked_for_when_it_comes_into_view(ctest_t *test) {
+static void a_picture_out_of_view_is_asked_for_after_those_in_view(ctest_t *test) {
     screen();
-    picture_top = page_height;
+    picture_count = 2;
+    first_top = page_height;
+    paint();
+    CHECK(test, load(1) && load(0));
+    CHECK(test, !asked());
+    paint();
+    CHECK_EQ_U64(test, image_instances(), 1);
+    first_top = 0;
     paint();
     CHECK(test, !asked());
-    viewport(page_width, page_height + 1, phone_scale);
+    CHECK_EQ_U64(test, image_instances(), 2);
+}
+
+static void a_picture_out_of_view_waits_when_there_is_no_room(ctest_t *test) {
+    large_screen();
+    picture_count = url_count;
+    first_top = window_side;
     paint();
-    CHECK(test, load(0));
+    CHECK(test, load(1) && load(2) && load(3));
+    CHECK(test, !asked());
+    paint();
+    CHECK(test, !asked());
+    CHECK_EQ_U64(test, image_instances(), url_count - 1);
 }
 
 static void the_picture_longest_out_of_view_makes_room(ctest_t *test) {
@@ -238,7 +257,8 @@ CTEST_SUITE("images",
             { "a_loaded_picture_replaces_its_placeholder", a_loaded_picture_replaces_its_placeholder },
             { "a_failed_picture_keeps_its_placeholder", a_failed_picture_keeps_its_placeholder },
             { "a_new_url_is_a_new_picture", a_new_url_is_a_new_picture },
-            { "a_picture_out_of_view_is_asked_for_when_it_comes_into_view", a_picture_out_of_view_is_asked_for_when_it_comes_into_view },
+            { "a_picture_out_of_view_is_asked_for_after_those_in_view", a_picture_out_of_view_is_asked_for_after_those_in_view },
+            { "a_picture_out_of_view_waits_when_there_is_no_room", a_picture_out_of_view_waits_when_there_is_no_room },
             { "the_picture_longest_out_of_view_makes_room", the_picture_longest_out_of_view_makes_room },
             { "a_picture_in_view_never_makes_room", a_picture_in_view_never_makes_room },
             { "a_wall_with_more_pictures_than_places_stands_still", a_wall_with_more_pictures_than_places_stands_still })

@@ -18,7 +18,8 @@ texels belong to the driver.
      difference on WebGPU (0.13 and 0.14 ms in the script), 0.1 ms more in the script on WebGL2.
 2. **The core keeps a table of 64 pictures (`core/draw/src/images.c`).** An entry has the key (a hash of the address, the size and the
    fit), the number, the size and the frame it was last in view.
-   - **Asked for in view:** a picture that is laid out but scrolled or clipped away is not asked for. It is when it comes into view.
+   - **In view first:** the pictures in view are asked for first. After them come those that are laid out but not in view, so that
+     they are there when the page is scrolled. Those take only what is free: they never push another picture out.
    - **Budget:** three windows full of texels, at least 4 Mi texels (16 MiB). On a phone of 390 x 844 px that is 16 MiB at scale 2
      and 34 MiB at scale 3.
    - **What goes first:** the picture that is out of view for the longest time. Its number is told to the driver, which frees the
