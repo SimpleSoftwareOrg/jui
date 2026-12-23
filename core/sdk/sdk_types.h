@@ -347,6 +347,8 @@ enum {
     sdk_editor_number = 8,
     sdk_editor_own_keys = 16,
     sdk_editor_limit_shift = 16,
+    sdk_editor_date = 32,
+    sdk_editor_time = 64,
 };
 
 enum {
