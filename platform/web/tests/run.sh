@@ -22,9 +22,10 @@
 # LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs build wasm32 and web); unset, every part runs:
 #   mouse   the live scenarios by mouse on WebGPU
 #   touch   the same by touch
-#   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them
+#   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs, on WebGPU and on WebGL2
 #   base    everything else, the fling and frame-time tests among them: they stay alone on their runner
-# LIVE_SHARD=K/N (a live part only) plays the Kth of N shares of about equal length of the list, and what the webgl part plays besides in K 1.
+# LIVE_SHARD=K/N (a live part only) plays the Kth of N shares of about equal length of the list, and what the webgl part runs besides in K 1,
+# but for the runs it gives the last shard.
 # parts_test.sh holds the parts and their shards to the full list. JUI_WEB_LIST=1 builds nothing and prints the node commands the run would make.
 # JUI_WEB_STAGE_ONLY=FILE stops after staging and writes the ring_check and scenario runner paths to FILE (webkit.sh). Exit 0: every check holds.
 set -euo pipefail
@@ -140,8 +141,6 @@ node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chr
 JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit-gl" "$icd"
-node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest" "$icd"
-JUI_WEBGL=1 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
 node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache/chrome-profile-keyboard" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
@@ -187,6 +186,13 @@ JUI_WEBGL=1 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$s
   "$root/scenarios/demo/gallery.jsonl"
 fi
 JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
+# rest_test.mjs, one renderer in each shard: in the base part its two runs made the longest job longer.
+if first_shard; then
+node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest" "$icd"
+fi
+if last_shard; then
+JUI_WEBGL=1 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest-gl" "$icd"
+fi
 if first_shard; then
 JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \
   "$root"/scenarios/basic/{button,list,textfield,textedit,touch_keyboard}.jsonl
