@@ -407,8 +407,10 @@ measurement goes through `core/host`; the core links only its header, and the fi
 `//core/host:text` measures, wraps, places carets and hits with `text/layout` on the theme's faces (Noto Sans for Ant, Roboto for
 Material, regular and strong, Latin, Cyrillic and Greek, plus the icon font; the `code` style draws in Noto Sans Mono, Latin and
 Cyrillic, in both themes, files `jui_font_mono` and `jui_font_mono + 1`, then the theme's regular chunks); the binary hands it each font chunk
-(`jui_fonts_add`; on the web the driver copies fetched chunks into the font window, docs/web-driver.md) and, for a script whose
-chunk is not there, it falls back to fixed advances. Each family has one fallback file (`jui_font_noto_fallback`,
+(`jui_fonts_add`; on the web the driver copies fetched chunks into the font window, docs/web-driver.md). While no chunk is there at all,
+it measures with fixed advances and draws no text. A sign that no chunk has is drawn as U+FFFD, one for each grapheme cluster (a flag or a
+family is one). When only a mark on a letter is missing, the letter is drawn alone. Signs without width (joiners, direction marks, variation selectors) draw nothing and take no room, and a space that no
+chunk has, such as U+202F in a price, is as wide as the space (`text/layout/src/walk.c`, #1215). Each family has one fallback file (`jui_font_noto_fallback`,
 `jui_font_roboto_fallback`): a face the platform found for a missing script (Android `AFontMatcher`, Linux fontconfig) joins
 both weights of that family after its chunks, so the driver logs and adds it like a chunk (J17). Two more fallback files per family (`jui_font_noto_fallback_more`, `jui_font_roboto_fallback_more`) join after it; a font holds `text_face_capacity` (6) faces, so all three chunks and all three fallbacks join (a guard in `core/host/src/fonts.c` keeps it so). `//core/host:tokens` answers `sdk_token` from the theme
 library (`theme/`: Ant or Material, light or dark, touch, comfortable or compact, contrast, motion and text scale from the

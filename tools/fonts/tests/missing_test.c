@@ -1,0 +1,118 @@
+#include "ctest/ctest.h"
+#include "text/layout/layout.h"
+#include "tools/fonts/chunks/noto_regular_cyrillic.h"
+#include "tools/fonts/chunks/noto_regular_latin.h"
+
+enum { atlas_side = 256, pixel = 64, text_size = 16 * pixel };
+
+static uint8_t texels[atlas_side * atlas_side * text_atlas_texel_bytes];
+static struct text_atlas atlas;
+static struct font_face faces[2];
+static struct text_font font;
+static struct render_list list;
+
+typedef struct {
+    int32_t width;
+    uint32_t signs;
+} Drawn;
+
+typedef struct {
+    const char *text;
+    const char *seen;
+} Pair;
+
+static struct text_span span_of(const char *text) {
+    struct text_span span = {(const uint8_t *)text, 0};
+    while (text[span.length] != 0) {
+        span.length++;
+    }
+    return span;
+}
+
+static bool open_fonts(void) {
+    bool opened = font_open(&faces[0], noto_regular_latin, (uint32_t)noto_regular_latin_len);
+    opened = font_open(&faces[1], noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len) && opened;
+    opened = text_atlas_reset(&atlas, texels, atlas_side) && opened;
+    font.count = 2;
+    for (uint32_t index = 0; index < font.count; index++) {
+        font.faces[index] = &faces[index];
+        font.atlas_faces[index] = text_atlas_add_face(&atlas, &faces[index]);
+    }
+    return opened;
+}
+
+static Drawn drawn(ctest_t *test, const char *text) {
+    CHECK(test, open_fonts());
+    struct text_style style = {&font, text_size, {0, 0, 0, 255}};
+    struct text_canvas canvas = {&list, &atlas};
+    struct text_pen pen = {0, 0};
+    uint32_t signs = text_draw(&canvas, &style, span_of(text), pen);
+    return (Drawn){text_width(&style, span_of(text)), signs};
+}
+
+static void check_pairs(ctest_t *test, const Pair *pairs, uint32_t count) {
+    for (uint32_t index = 0; index < count; index++) {
+        Drawn shown = drawn(test, pairs[index].text);
+        Drawn wanted = drawn(test, pairs[index].seen);
+        if (shown.signs != wanted.signs || shown.width != wanted.width) {
+            CHECK_EQ_STR(test, pairs[index].text, pairs[index].seen);
+        }
+        CHECK_EQ_U64(test, shown.signs, wanted.signs);
+        CHECK_EQ_U64(test, (uint64_t)shown.width, (uint64_t)wanted.width);
+    }
+}
+
+static void a_sign_no_font_has_is_seen(ctest_t *test) {
+    const Pair pairs[] = {
+        {"FREE \U0001D5D9\U0001D5E5 \U0001F389 \u2501", "FREE \uFFFD\uFFFD \uFFFD \uFFFD"},
+        {"\u03B1\u03B2", "\uFFFD\uFFFD"},
+        {"\u0436", "\u0436"},
+    };
+    check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
+}
+
+static void a_cluster_has_one_sign(ctest_t *test) {
+    const Pair pairs[] = {
+        {"\U0001F468\u200D\U0001F469\u200D\U0001F467!", "\uFFFD!"},
+        {"\U0001F44D\U0001F3FD\U0001F44D", "\uFFFD\uFFFD"},
+        {"\u2764\uFE0F\u2764\uFE0F", "\uFFFD\uFFFD"},
+        {"\U0001F1E7\U0001F1EC\U0001F1E9\U0001F1EA", "\uFFFD\uFFFD"},
+        {"\U0001F44D\U0001F3FD\u200D\U0001F467x\U0001F467", "\uFFFDx\uFFFD"},
+        {"a\u200D\U0001F389", "a\uFFFD"},
+    };
+    check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
+}
+
+static void a_letter_stays_when_only_its_mark_is_missing(ctest_t *test) {
+    const Pair pairs[] = {
+        {"Mu\u0308ller cafe\u0301", "Muller cafe"},
+        {"1\uFE0F\u20E32\uFE0F\u20E3", "12"},
+        {"\u0301a", "\uFFFDa"},
+        {"\u200B\u0301", "\uFFFD"},
+    };
+    check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
+}
+
+static void signs_without_width_take_no_room(ctest_t *test) {
+    const Pair pairs[] = {
+        {"a\u200Bb\u200Dc\uFE0Fd\u200Ee\u2060f\uFEFFg", "a\u200Bb\u200Bc\u200Bd\u200Be\u200Bf\u200Bg"},
+        {"\u200B\u200C\u200D\u200E\u200F\u202A\u202E\u2066\u2069\u061C\u034F\U000E0067", ""},
+        {"\U0001F389\u200B\U0001F389", "\uFFFD\uFFFD"},
+    };
+    check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
+}
+
+static void a_space_no_font_has_is_a_space(ctest_t *test) {
+    const Pair pairs[] = {
+        {"1\u202F000\u2009\u20AC", "1 000 \u20AC"},
+        {"a\u3000b\u2003c", "a b c"},
+    };
+    check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
+}
+
+CTEST_SUITE("missing",
+            { "a_sign_no_font_has_is_seen", a_sign_no_font_has_is_seen },
+            { "a_cluster_has_one_sign", a_cluster_has_one_sign },
+            { "a_letter_stays_when_only_its_mark_is_missing", a_letter_stays_when_only_its_mark_is_missing },
+            { "signs_without_width_take_no_room", signs_without_width_take_no_room },
+            { "a_space_no_font_has_is_a_space", a_space_no_font_has_is_a_space })

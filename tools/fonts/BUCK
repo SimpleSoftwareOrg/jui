@@ -91,6 +91,17 @@ c_test(
 )
 
 c_test(
+    name = "missing_test",
+    srcs = ["tests/missing_test.c"],
+    deps = [
+        "//text/atlas:atlas",
+        "//text/layout:layout",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+    ],
+)
+
+c_test(
     name = "icon_test",
     srcs = ["tests/icon_test.c"],
     deps = [":probe", "//icons:icons", "//text/glyph:glyph", "//tools/fonts/chunks:icons_material"],
